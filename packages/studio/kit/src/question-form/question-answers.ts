@@ -6,7 +6,8 @@
  * picked. With `allowOther`, it offers an extra "Other" choice answered in writing; an option
  * with `freeText` is answered in writing too. Only `true` counts for either. A question with
  * both, as Paperclip sends them, shows no extra "Other": its `freeText` option is the written
- * choice (see {@link offersOther}).
+ * choice (see {@link offersOther}). An option with `noteRequired`, such as a verdict's Reject,
+ * needs a note written with it: its field is labelled `noteLabel` (see {@link noteOptionOf}).
  */
 export interface FormQuestion {
   readonly id: string;
@@ -16,6 +17,8 @@ export interface FormQuestion {
     readonly id: string;
     readonly label: string;
     readonly freeText?: boolean | undefined;
+    readonly noteRequired?: boolean | undefined;
+    readonly noteLabel?: string | undefined;
   }[];
   readonly required: boolean;
   readonly allowOther?: boolean | undefined;
@@ -23,7 +26,8 @@ export interface FormQuestion {
 
 /**
  * The options picked for one {@link FormQuestion}, by ID, in the order offered, and the written
- * answer of its "Other" choice or its picked `freeText` option.
+ * answer of its "Other" choice or its picked `freeText` option, or the note of a picked option
+ * that needs one.
  */
 export interface FormAnswer {
   readonly question: string;
@@ -110,10 +114,47 @@ export function offersOther(question: FormQuestion): boolean {
   return question.allowOther === true && !question.options.some(isFreeText);
 }
 
-/** Whether a question's picks include its written-text choice: "Other", or a `freeText` option. */
+/**
+ * Whether a question's picks include a written-text choice: "Other", a `freeText` option, or an
+ * option that needs a note.
+ */
 export function writesIn(question: FormQuestion, chosen: ReadonlySet<string>): boolean {
   if (offersOther(question) && chosen.has(otherChoice)) return true;
-  return question.options.some((option) => option.freeText === true && chosen.has(option.id));
+  return question.options.some((option) => isWrittenOption(option) && chosen.has(option.id));
+}
+
+/**
+ * The picked option that needs a note, the first one offered, or none.
+ *
+ * @example
+ * noteOptionOf(verdictQuestion, new Set(["reject"])); // the Reject option, which needs a reason
+ */
+export function noteOptionOf(
+  question: FormQuestion,
+  chosen: ReadonlySet<string> | undefined,
+): FormQuestion["options"][number] | undefined {
+  return question.options.find(
+    (option) => option.noteRequired === true && chosen?.has(option.id) === true,
+  );
+}
+
+/**
+ * The form's picks after a question's choices change. A note belongs to the option it was
+ * written for, so once another option that needs a note, or none, is picked, what was written is
+ * dropped: a reason for Reject is never sent with another verdict, nor shown again.
+ */
+export function withChoices(
+  picks: FormPicks,
+  question: FormQuestion,
+  chosen: ReadonlySet<string>,
+): FormPicks {
+  const picked = new Map(picks.picked).set(question.id, chosen);
+  if (noteOptionOf(question, picks.picked.get(question.id)) === noteOptionOf(question, chosen)) {
+    return { ...picks, picked };
+  }
+  const written = new Map(picks.written);
+  written.delete(question.id);
+  return { picked, written };
 }
 
 /**
@@ -168,9 +209,13 @@ function isFreeText(option: FormQuestion["options"][number]): boolean {
   return option.freeText === true;
 }
 
+function isWrittenOption(option: FormQuestion["options"][number]): boolean {
+  return option.freeText === true || option.noteRequired === true;
+}
+
 function isWrittenChoice(question: FormQuestion, choice: string): boolean {
   if (choice === otherChoice) return true;
-  return question.options.some((option) => option.id === choice && option.freeText === true);
+  return question.options.some((option) => option.id === choice && isWrittenOption(option));
 }
 
 function writtenText(picks: FormPicks, question: string): string {
