@@ -24,6 +24,7 @@ export {
   type ActionService,
   type ActionSignInResult,
   type ActionStepRef,
+  type ActionUnusable,
   type ActionValue,
   actionOperationFields,
   actionOperations,

@@ -8,7 +8,9 @@ mod support;
 
 use halonic_action_send::{Answer, Refusal, SendRequest, SendResult};
 use serde_json::{Value, json};
-use support::{FakeDialogs, FakeKeychain, FakeLog, FakeNetwork, NOW, TOKEN, routes, send_with};
+use support::{
+    FakeDialogs, FakeKeychain, FakeLog, FakeNetwork, NOW, TOKEN, routes, send_with, succeeded,
+};
 
 fn approve(placeholders: Value) -> Value {
     json!({ "definition": "acme.approve-run", "version": 1, "step": 1, "placeholders": placeholders })
@@ -56,14 +58,7 @@ fn a_step_on_the_list_goes_to_github_with_the_token_in_one_header() {
             ..Answer::default()
         }),
     );
-    assert_eq!(
-        result,
-        SendResult::Answered {
-            status: 204,
-            kept: serde_json::Map::new(),
-            error: None
-        }
-    );
+    assert_eq!(result, succeeded(204, serde_json::Map::new()));
     let calls = network.calls();
     assert_eq!(calls.len(), 1);
     assert_eq!(calls[0].method, "POST");
@@ -179,6 +174,7 @@ fn a_redirect_is_not_followed_and_its_address_isnt_shown() {
         status,
         kept,
         error,
+        ..
     } = &result
     else {
         panic!("{result:?}")
@@ -201,11 +197,7 @@ fn only_the_routes_kept_fields_come_back() {
     let expected = json!({ "status": "completed", "head_sha": "abc1234" });
     assert_eq!(
         result,
-        SendResult::Answered {
-            status: 200,
-            kept: expected.as_object().cloned().unwrap_or_default(),
-            error: None
-        }
+        succeeded(200, expected.as_object().cloned().unwrap_or_default())
     );
     assert_eq!(network.calls()[0].method, "GET");
 }
@@ -231,11 +223,7 @@ fn a_dotted_kept_name_keeps_a_nested_plain_value_under_that_name() {
     });
     assert_eq!(
         result,
-        SendResult::Answered {
-            status: 200,
-            kept: expected.as_object().cloned().unwrap_or_default(),
-            error: None
-        }
+        succeeded(200, expected.as_object().cloned().unwrap_or_default())
     );
 }
 

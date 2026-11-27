@@ -238,6 +238,13 @@ export type ActionRefusal =
   | "kept-missing"
   | "kept-mismatch";
 
+/**
+ * Why a `GET` step's successful answer, or an operation's lookup before it writes, can't be used. `more-than-one`: the
+ * answer listed more than one match, and a step works on exactly one. The sender sends no text with it, so the caller
+ * words it itself.
+ */
+export type ActionUnusable = "more-than-one";
+
 /** What sending a step did. `cancelled`: the user closed the sender's native dialog, and nothing was sent. */
 export type ActionSendResult =
   | {
@@ -247,11 +254,16 @@ export type ActionSendResult =
       kept: Readonly<Record<string, ActionValue>>;
       /**
        * For a failed status, the service's own message, cut to `maxActionErrorLength` of `@halonicjs/events` and with
-       * anything that looks like a token dropped: untrusted text, shown quoted.
+       * anything that looks like a token dropped: untrusted text, shown quoted. Never set on a successful status.
        */
       error?: string;
       /** The run's id, when the request named a run: the one the sender made on its first step. */
       run?: string;
+      /**
+       * Set only on a successful status of a `GET` step, or of an operation's lookup before it writes, whose answer
+       * can't be used; `kept` is then empty.
+       */
+      unusable?: ActionUnusable;
     }
   | { outcome: "refused"; reason: ActionRefusal }
   | { outcome: "cancelled" }

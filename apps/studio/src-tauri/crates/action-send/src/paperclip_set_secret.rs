@@ -17,12 +17,12 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
 
-use crate::answer::{MORE_THAN_ONE, cleaned_text, redirect_text};
+use crate::answer::{cleaned_text, redirect_text};
 use crate::ask::{AskSheet, TypedText, checked};
 use crate::call::Refusal;
 use crate::paperclip_admin::{PaperclipConnection, admin_session};
 use crate::paperclip_calls::{PaperclipCall, is_allowed, is_paperclip_id, json_body};
-use crate::send::{Answer, ConfirmSheet, Dialogs, Outgoing, SendResult, Transport};
+use crate::send::{Answer, ConfirmSheet, Dialogs, Outgoing, SendResult, Transport, Unusable};
 use crate::sign_in::{Clock, Keychain};
 use crate::wipe::Wiped;
 
@@ -259,7 +259,8 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
             return Err(SendResult::Answered {
                 status: 200,
                 kept: Map::new(),
-                error: Some(MORE_THAN_ONE.to_owned()),
+                error: None,
+                unusable: Some(Unusable::MoreThanOne),
             });
         }
         if !is_paperclip_id(&found.id) {
@@ -283,6 +284,7 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
             status: answer.status,
             kept: Map::new(),
             error: Some("Paperclip's answer couldn't be read.".to_owned()),
+            unusable: None,
         })
     }
 
@@ -336,6 +338,7 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
                 status: answer.status,
                 kept: Map::new(),
                 error: Some(redirect_text()),
+                unusable: None,
             });
         }
         Ok(answer)
@@ -359,6 +362,7 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
             status: answer.status,
             kept: Map::new(),
             error,
+            unusable: None,
         }
     }
 
