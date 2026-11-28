@@ -39,8 +39,9 @@ export const cardBodyClasses = "flex flex-col gap-4 overflow-y-auto p-4 short:ov
 /**
  * An agent's foot, under its body; see {@link cardClasses}. It never shrinks or scrolls, so the
  * body is the card's one scroll area: a form of several questions scrolls there, while the lines
- * and **Submit** in the foot stay in view (`inbox.card-bar-reach`). In a short window the item
- * pane scrolls the whole card.
+ * and **Submit** in the foot stay in view (`inbox.card-bar-reach`). The reasons Halonic can't
+ * run a card's stepper scroll there too, while **Decline** stays in the foot
+ * (`inbox.cannot-run-reach`). In a short window the item pane scrolls the whole card.
  */
 export const agentCardFootClasses = "flex shrink-0 flex-col gap-3 border-t border-border p-4";
 
