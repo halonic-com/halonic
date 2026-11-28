@@ -70,48 +70,51 @@ The steps, in `src/steps/`:
 | 18 | A checkbox confirmation | `inbox.agent-inbox-items`, `messenger.question-cards`, `paperclip-client.card-kinds`, `kit.checkbox-words` | on each surface the box of the option whose words wrap sits beside their first line; then ticking Email and Blog in the Inbox and Social in the chat, then Submit, leaves the test Paperclip with each copy accepted with those picks |
 | 19 | Item verdicts | `inbox.agent-inbox-items`, `messenger.question-cards`, `paperclip-client.card-kinds`, `inbox.card-bar-reach` | a verdict per item (Approve and Defer, the other way round in the chat), then Submit, leaves each copy answered with those verdicts |
 | 20 | Suggested tasks | `inbox.agent-inbox-items`, `messenger.question-cards`, `paperclip-client.card-kinds` | ticking one draft on each surface, then Submit, leaves each copy accepted, with that draft made and the other skipped |
-| 21 | Disconnect | `studio.src-tauri.paperclip-key-keep` | Disconnect says the key is revoked, and the test Paperclip refuses that key |
-| 22 | The demo is the shown workspace | `workspace.try-sample`, `studio.try-sample`, `workspace.workspace-window`, `workspace.workspace-menu`, `workspace.menu-sample-tag`, `workspace.recent-workspaces`, `shell.window-title` | the window title reads "*page* · *workspace* · Halonic", and the workspace switcher's menu lists `Acme demo` under Recent with the Demo tag, then Open a folder… |
-| 23 | The window tabs | `shell.window-tab-strip`, `shell.tab-set`, `shell.window-keys`, `shell.frame` | The active tab has the framed panel's fill, not the frame's under the strip (`TABS_NOT_ON_FRAME`); New tab adds a tab to the Open tabs strip, Ctrl W closes it and Ctrl Shift T brings it back |
-| 24 | Close workspace | `workspace.workspace-window`, `shell.welcome-open`, `shell.welcome-recent`, `shell.welcome-sample` | the workspace menu's Close workspace shows Welcome, with the demo under Recent with the Demo tag, and Open demo |
-| 25 | Theme | `settings.feature`, `settings.appearance-section`, `settings.appearance-theme` | Settings › Appearance › Theme Dark sets the window's `data-theme="dark"`, and System takes it off again |
-| 26 | Formats | `settings.formats-section`, `settings.formats-format` | Settings › Formats' example turns Dutch (`12.345,60`) after Dutch (Netherlands), and back after Follow this computer |
-| 27 | Settings' two columns | `shell.settings-two-columns`, `kit.list-column` | Settings › Appearance's list column ("Settings sections") is 34% of the dialog's row, between 208px and 380px, and only the current row has a fill, in Light and in Dark; System again after (`studio-click-test.settings-two-columns-look`) |
-| 28 | Agent sandbox and About Halonic | `settings.agent-sandbox-section`, `settings.agent-sandbox-state`, `settings.about-section` | Agent sandbox shows a state chip without a button pressed, and About Halonic shows Check now and Update Halonic automatically |
-| 29 | Writer's Try it chat comes back | `agents.chat.saved`, `agents.chat.first-load`, `kit.chat-message`, `kit.chat-message-corner` | in the demo the Settings steps opened again, Writer opened from the Agents list (reached through Library on the rail when Places leaves Agents out, as after an Inbox tab) shows step 1's message, in a filled bubble with 7.5px corners (`studio-click-test.conversation-look`) |
-| 30 | A key in a Try it message is held | `agents.chat.box-lines` | a message with a made-up key stays out of the chat while the key line shows, and Send anyway sends it |
-| 31 | The Model page checks the harness | `agents.configuration.harness-model` | on Writer's page, Configuration (after the panel's button in the 800 px window) › Harness › Codex, then Model › `default` (the demo's test model) shows "This model can't be used with Codex. Choose another.", and Writer goes back to Halonic |
-| 32 | The places open | `shell.sidebar-places`, `inbox.page`, `inbox.request`, `runs.app-list`, `library.library-place`, `library.library-page`, `source-control.changes-page`, `runs.list-column`, `runs.runs-table`, `source-control.list-column` | with Settings closed, Inbox, Runs, Library and Changes each open from Places and show their own text (New request, the Runs app's "No runs yet today.", the Skills sentence, a Changes state); in a 1280 × 800 window, Runs shows "All runs" and Changes with history shows its content pane's `h2` "Changes" (`NO_RUNS_WIDE_PAGE`, `NO_CHANGES_WIDE_PAGE`), then the window gets its size back; every place is tried, and the note names each that failed |
-| 33 | The focus ring after a click | `shell.focus-ring-after-pointer` | from Welcome (the demo closed first), Open demo leaves the page's title focused with no ring and `<html data-input="pointer">`; Shift alone keeps that mark and Tab turns it to `keyboard`; then Enter on Runs in Places opens that page, whose title takes focus with the ring |
-| 34 | A wait step's answers | `inbox.wait-card` | in a 1280 × 800 window, the demo's Support reply, started from New request with an invented email, waits at its review step, and that card's Reject and Approve sit in one right-aligned row at their natural width, Approve at the right end |
-| 35 | The file tree's search and rows | `files.ui.tree-search`, `files.ui.tree-rows` | in a 1280 × 800 window the sidebar's Files tab shows the tree, read only in the sidebar's own panel; "writer" in Search files shows only file rows with it in their path and the count for them ("1 file" in a fresh demo), a row is at least 32px high with 8px corners, 10px inside the column, 13px in at the top and 16px further in one level down, Escape shows the tree as before, and the same holds for "agents/" ("3 files"); the sidebar goes back to Studio |
-| 36 | A file's menu opens and closes, and Copy path shows a toast | `kit.menu`, `kit.toast` | in a wide window, the sidebar's Files view opens its first file; the ⋮ in the file's header opens its menu (`aria-expanded="true"`, the menu shown) and Escape closes it; Copy path shows "Copied …" or "Couldn't copy the path." in the Notifications region, and the toast's close button removes it |
-| 37 | New file opens a dialog, and Escape closes it | `kit.dialog` | in a wide window, the sidebar's Files view's New file opens a `<dialog>` headed "New file", and Escape closes it |
-| 38 | A tab's tooltip shows on keyboard focus, and Escape hides it | `kit.tooltip` | in a wide window with a second tab from New tab, ArrowLeft from the clicked last tab shows the tooltip of the tab before it, Escape hides it, and Ctrl W closes a tab again |
+| 21 | A hire approval | `inbox.decisions`, `messenger.inline-cards`, `paperclip-client.approval-fields`, `messenger.option-note` | Approve in the Inbox and Reject in the chat (which leaves Request changes and its note to the Inbox, and says so) leave the test Paperclip with each copy approved or rejected |
+| 22 | A strategy approval sent back with a note | `inbox.decisions`, `messenger.inline-cards`, `paperclip-client.approval-fields`, `inbox.option-note`, `messenger.option-note` | in the Inbox, Request changes opens "What should change?" and sends the note, which the test Paperclip keeps with the copy `revision_requested`; the chat leaves Request changes out, says so, and Approve answers it |
+| 23 | A standalone decision | `inbox.decisions`, `messenger.inline-cards`, `paperclip-client.decisions` | an option's button answers each copy (both posted in the agent's run), and the test Paperclip has each decided with that option |
+| 24 | Disconnect | `studio.src-tauri.paperclip-key-keep` | Disconnect says the key is revoked, and the test Paperclip refuses that key |
+| 25 | The demo is the shown workspace | `workspace.try-sample`, `studio.try-sample`, `workspace.workspace-window`, `workspace.workspace-menu`, `workspace.menu-sample-tag`, `workspace.recent-workspaces`, `shell.window-title` | the window title reads "*page* · *workspace* · Halonic", and the workspace switcher's menu lists `Acme demo` under Recent with the Demo tag, then Open a folder… |
+| 26 | The window tabs | `shell.window-tab-strip`, `shell.tab-set`, `shell.window-keys`, `shell.frame` | The active tab has the framed panel's fill, not the frame's under the strip (`TABS_NOT_ON_FRAME`); New tab adds a tab to the Open tabs strip, Ctrl W closes it and Ctrl Shift T brings it back |
+| 27 | Close workspace | `workspace.workspace-window`, `shell.welcome-open`, `shell.welcome-recent`, `shell.welcome-sample` | the workspace menu's Close workspace shows Welcome, with the demo under Recent with the Demo tag, and Open demo |
+| 28 | Theme | `settings.feature`, `settings.appearance-section`, `settings.appearance-theme` | Settings › Appearance › Theme Dark sets the window's `data-theme="dark"`, and System takes it off again |
+| 29 | Formats | `settings.formats-section`, `settings.formats-format` | Settings › Formats' example turns Dutch (`12.345,60`) after Dutch (Netherlands), and back after Follow this computer |
+| 30 | Settings' two columns | `shell.settings-two-columns`, `kit.list-column` | Settings › Appearance's list column ("Settings sections") is 34% of the dialog's row, between 208px and 380px, and only the current row has a fill, in Light and in Dark; System again after (`studio-click-test.settings-two-columns-look`) |
+| 31 | Agent sandbox and About Halonic | `settings.agent-sandbox-section`, `settings.agent-sandbox-state`, `settings.about-section` | Agent sandbox shows a state chip without a button pressed, and About Halonic shows Check now and Update Halonic automatically |
+| 32 | Writer's Try it chat comes back | `agents.chat.saved`, `agents.chat.first-load`, `kit.chat-message`, `kit.chat-message-corner` | in the demo the Settings steps opened again, Writer opened from the Agents list (reached through Library on the rail when Places leaves Agents out, as after an Inbox tab) shows step 1's message, in a filled bubble with 7.5px corners (`studio-click-test.conversation-look`) |
+| 33 | A key in a Try it message is held | `agents.chat.box-lines` | a message with a made-up key stays out of the chat while the key line shows, and Send anyway sends it |
+| 34 | The Model page checks the harness | `agents.configuration.harness-model` | on Writer's page, Configuration (after the panel's button in the 800 px window) › Harness › Codex, then Model › `default` (the demo's test model) shows "This model can't be used with Codex. Choose another.", and Writer goes back to Halonic |
+| 35 | The places open | `shell.sidebar-places`, `inbox.page`, `inbox.request`, `runs.app-list`, `library.library-place`, `library.library-page`, `source-control.changes-page`, `runs.list-column`, `runs.runs-table`, `source-control.list-column` | with Settings closed, Inbox, Runs, Library and Changes each open from Places and show their own text (New request, the Runs app's "No runs yet today.", the Skills sentence, a Changes state); in a 1280 × 800 window, Runs shows "All runs" and Changes with history shows its content pane's `h2` "Changes" (`NO_RUNS_WIDE_PAGE`, `NO_CHANGES_WIDE_PAGE`), then the window gets its size back; every place is tried, and the note names each that failed |
+| 36 | The focus ring after a click | `shell.focus-ring-after-pointer` | from Welcome (the demo closed first), Open demo leaves the page's title focused with no ring and `<html data-input="pointer">`; Shift alone keeps that mark and Tab turns it to `keyboard`; then Enter on Runs in Places opens that page, whose title takes focus with the ring |
+| 37 | A wait step's answers | `inbox.wait-card` | in a 1280 × 800 window, the demo's Support reply, started from New request with an invented email, waits at its review step, and that card's Reject and Approve sit in one right-aligned row at their natural width, Approve at the right end |
+| 38 | The file tree's search and rows | `files.ui.tree-search`, `files.ui.tree-rows` | in a 1280 × 800 window the sidebar's Files tab shows the tree, read only in the sidebar's own panel; "writer" in Search files shows only file rows with it in their path and the count for them ("1 file" in a fresh demo), a row is at least 32px high with 8px corners, 10px inside the column, 13px in at the top and 16px further in one level down, Escape shows the tree as before, and the same holds for "agents/" ("3 files"); the sidebar goes back to Studio |
+| 39 | A file's menu opens and closes, and Copy path shows a toast | `kit.menu`, `kit.toast` | in a wide window, the sidebar's Files view opens its first file; the ⋮ in the file's header opens its menu (`aria-expanded="true"`, the menu shown) and Escape closes it; Copy path shows "Copied …" or "Couldn't copy the path." in the Notifications region, and the toast's close button removes it |
+| 40 | New file opens a dialog, and Escape closes it | `kit.dialog` | in a wide window, the sidebar's Files view's New file opens a `<dialog>` headed "New file", and Escape closes it |
+| 41 | A tab's tooltip shows on keyboard focus, and Escape hides it | `kit.tooltip` | in a wide window with a second tab from New tab, ArrowLeft from the clicked last tab shows the tooltip of the tab before it, Escape hides it, and Ctrl W closes a tab again |
 
 Steps 4 to 8 cover the Connections requirements (`requirements/connections-steps.md`, HAL-18868).
-They and steps 9 to 21 come straight after Connect Paperclip: the restart after a failing step used
+They and steps 9 to 24 come straight after Connect Paperclip: the restart after a failing step used
 to sign step 3's connection out (HAL-19027), so a failure in between would fail them too. Step 6
 restarts the app on purpose, whatever the step before did, and checks the sign-in survives it: the
 board's acceptance for HAL-18910 on every preview build. Not covered, because the click test can't bring them about on a real install: the list
 failing (`connections.list-retry`), a signed-out or expiring key, and a keychain that refuses the key.
 
-Steps 9 to 21 are the rest of the phase 1 list on the connected Paperclip (HAL-18354), which the
-suite seeds itself, with quick ask's box (step 14, HAL-20826) and the card kinds (steps 15 to 20,
-HAL-19002) after the Start menu shortcuts, and Disconnect last. Steps 22 to 24 are the Studio basics
-(HAL-18866), steps 25 to 28 Settings
+Steps 9 to 24 are the rest of the phase 1 list on the connected Paperclip (HAL-18354), which the
+suite seeds itself, with quick ask's box (step 14, HAL-20826) and the card kinds (steps 15 to 23,
+HAL-19002) after the Start menu shortcuts, and Disconnect last. Steps 25 to 27 are the Studio basics
+(HAL-18866), steps 28 to 31 Settings
 (HAL-18867). Close workspace
 ends the basics because it leaves the window on Welcome; a later step that needs a workspace, such
-as each Settings step, opens the demo again from there. Steps 29 and 30 are Try it (HAL-18869);
+as each Settings step, opens the demo again from there. Steps 32 and 33 are Try it (HAL-18869);
 they come straight after Settings so they find step 1's chat in that reopened demo. The Build chat
-has no step: the desktop app doesn't load the Assistant feature. Step 31 puts Writer in Codex
-for the Model page's check (HAL-18930) on the page Try it leaves open, and back on Halonic. Step 32
+has no step: the desktop app doesn't load the Assistant feature. Step 34 puts Writer in Codex
+for the Model page's check (HAL-18930) on the page Try it leaves open, and back on Halonic. Step 35
 opens the other places (HAL-18870), so its page visits come after Try it has read the chat.
-Steps 33 and 34 come after it (HAL-20621): step 33 closes and reopens the demo, and step 34 leaves
-its run waiting in the Inbox. Step 35 reads the file tree (HAL-20764): it switches the sidebar from
+Steps 36 and 37 come after it (HAL-20621): step 36 closes and reopens the demo, and step 37 leaves
+its run waiting in the Inbox. Step 38 reads the file tree (HAL-20764): it switches the sidebar from
 the places to Files, and back to Studio when it is done.
-Steps 36 to 38 check the kit's Menu, Toast, Dialog and Tooltip on the installed app (HAL-20752,
-`requirements/kit-steps.md`). Steps 36 and 37 use the sidebar's Files view too: Code's own entry in
+Steps 39 to 41 check the kit's Menu, Toast, Dialog and Tooltip on the installed app (HAL-20752,
+`requirements/kit-steps.md`). Steps 39 and 40 use the sidebar's Files view too: Code's own entry in
 the rail shows only for a workspace with a code folder, and the desktop app doesn't spot one yet.
 Not covered: a toast with two actions on one row (`action` and `secondAction`, HAL-21125). Studio
 shows one only after a failure the click test can't bring about on a real install (a save that
@@ -154,8 +157,8 @@ $env:CLICK_TEST_BUILD = '9115b95'
 pnpm --filter @halonicjs/testing-studio-click-test click-test
 ```
 
-Steps 4 to 21 need step 3. Steps 9, 10 and 15 to 21 also check their click through the test
-Paperclip's API, not only on screen. Step 21 checks that the test Paperclip refuses the key Studio signed in
+Steps 4 to 24 need step 3. Steps 9, 10 and 15 to 24 also check their click through the test
+Paperclip's API, not only on screen. Step 24 checks that the test Paperclip refuses the key Studio signed in
 with, which the suite reads from the recording proxy.
 
 Results: `click-test/results.json`, `click-test/results.md` and `click-test/screenshots/NN-step.png`.
