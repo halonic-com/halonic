@@ -57,7 +57,7 @@ export type TeamRunStep =
       /** What the agent shared of its thinking in one turn, checked like a command. */
       kind: "thinking";
       at: string;
-      text: string;
+      text: readonly TeamRunCommandPart[];
     };
 
 /** Which run's steps to read. */

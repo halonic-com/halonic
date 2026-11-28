@@ -178,6 +178,7 @@ verifies("agent-host.paperclip-key", () => {
         "listLiveRuns",
         "listRuns",
         "getRun",
+        "readRunLog",
         "cancelRun",
         "createFeedbackTask",
         "listTaskAttachments",
