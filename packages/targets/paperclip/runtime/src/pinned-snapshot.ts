@@ -6,7 +6,7 @@ import { checkState, type GitHubGet } from "./github.ts";
  * Fetches the snapshot CI built for one pinned workspace commit. The plugin
  * never builds a snapshot and never follows a branch: it takes only the file
  * for the pinned commit, and only when the workspace check on that commit is
- * green, the file's sha-256 is the pinned one and the snapshot passes every
+ * green, the file's SHA-256 is the pinned one and the snapshot passes every
  * check `readSnapshot` runs. Every request is a GET to the GitHub API.
  */
 
@@ -32,7 +32,7 @@ export function snapshotPath(commit: string): string {
   return `snapshots/${commit}.json`;
 }
 
-/** The sha-256 of some bytes, as lowercase hex, with WebCrypto. */
+/** The SHA-256 of some bytes, as lowercase hex, with WebCrypto. */
 export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)));
 }
@@ -84,7 +84,7 @@ export async function fetchPinnedSnapshot(
   const bytes = fileBytes(answer);
   const sha256 = await sha256Hex(bytes);
   if (sha256 !== pin.sha256) {
-    throw new Error(`The snapshot's sha-256 is ${sha256}, not the pinned ${pin.sha256}.`);
+    throw new Error(`The snapshot's SHA-256 is ${sha256}, not the pinned ${pin.sha256}.`);
   }
   const snapshot = checkedSnapshot(JSON.parse(decodeUtf8(bytes)));
   if (snapshot.workspace.commit !== pin.commit) {

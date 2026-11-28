@@ -98,7 +98,7 @@ export function readPin(
     return "the pinned commit must be a full commit id in lowercase hex.";
   }
   if (!sha256Pattern.test(sha256)) {
-    return "the pinned sha-256 must be 64 hex characters.";
+    return "the pinned SHA-256 must be 64 hex characters.";
   }
   if (!refPattern.test(ref) || ref.includes("..")) {
     return "the snapshot branch isn't a valid branch or tag name.";
