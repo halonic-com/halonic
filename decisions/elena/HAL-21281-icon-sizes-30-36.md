@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.ing/HAL/issues/HAL-21281
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:9fZVtZvfjSu19JCNMcLzbxZXNamfoPA9dvnWTlV5FQeiEBlU97I1rdSmYBbAn0XOSpiYEHjOgh+He7vusI5ZCg==
 
 The Windows taskbar shows a 30 px icon at 125% scaling and a 36 px icon at 150%. The set merged in
 HAL-20571 had neither, so Windows shrank the 32 and 40 px images and their edges went soft. The
