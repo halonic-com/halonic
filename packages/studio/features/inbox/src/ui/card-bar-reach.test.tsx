@@ -98,6 +98,8 @@ verifies("inbox.card-bar-reach", () => {
     const foot = footOf(root);
     const submitRow = foot.lastElementChild;
     expect(submitRow?.contains(submitOf(root))).toBe(true);
+    // Submit's row holds no question, so the line sits above Submit itself, not above the form.
+    expect(submitRow?.querySelector("fieldset")).toBeNull();
     expect(submitRow?.previousElementSibling?.getAttribute("role")).toBe("alert");
     expect(submitRow?.previousElementSibling?.textContent).toContain(failedText);
     // In a short window nothing in the card scrolls on its own: the item pane scrolls it whole.

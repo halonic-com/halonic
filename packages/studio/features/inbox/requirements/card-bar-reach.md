@@ -8,7 +8,8 @@ When an agent's card asks several questions in a window taller than 576px, the I
 
 ## Examples
 
-- Given an 800 by 600px window and an open agent's card that asks for a verdict on two items,
+- Given an 800 by 600px window and an open agent's card that asks for a verdict on two items
+  and whose answer failed to send,
   when its questions are scrolled to the top or to the bottom,
   then **Submit** and the failure line are both in the card's foot, in view.
 - Given an agent's card whose answer failed to send,
