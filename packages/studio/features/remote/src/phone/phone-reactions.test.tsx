@@ -112,6 +112,11 @@ function chip(id: string, emoji: string): HTMLElement | undefined {
   );
 }
 
+/** An element's classes, one by one, so "sr-only" doesn't match "…:not-sr-only". */
+function classesOf(element: Element | null | undefined): string[] {
+  return element?.className.split(/\s+/u) ?? [];
+}
+
 const sheet = () => document.querySelector("dialog[open]");
 const sheetTitle = () => sheet()?.querySelector("h2")?.textContent;
 
@@ -249,6 +254,35 @@ verifies("remote.phone-reactions", () => {
       await openReacted();
       rest("m1", { kind: "pen" });
       expect(sheetTitle()).toBe("React to Elena's message");
+    });
+
+    it("takes a keyboard to the sheet through Add a reaction, and back to it on close", async () => {
+      await openReacted();
+      const stops = [...(messageLi("m1")?.querySelectorAll<HTMLElement>("button") ?? [])];
+      const add = stops.at(-1);
+      expect(
+        stops.map((each) => each.getAttribute("aria-label") ?? each.getAttribute("data-chip")),
+      ).toEqual(["👍", "👀", "Add a reaction"]);
+      expect(add?.tabIndex).toBe(0);
+      // Out of sight until focus is inside the message; the row hides, so the button keeps 32 px.
+      const row = add?.closest<HTMLElement>("[data-add-reaction-row]");
+      expect(classesOf(row?.parentElement)).toContain("group/reactable");
+      expect(classesOf(row)).toEqual(
+        expect.arrayContaining([
+          "sr-only",
+          "group-focus-within/reactable:not-sr-only",
+          "group-focus-within/reactable:mt-1.5",
+        ]),
+      );
+      expect(classesOf(add)).toContain("size-8");
+      expect(classesOf(add).filter((name) => name.endsWith("sr-only"))).toEqual([]);
+      act(() => add?.focus());
+      // A focused button's Enter is its click.
+      await act(async () => add?.click());
+      expect(sheetTitle()).toBe("React to Elena's message");
+      await act(async () => buttonNamed("Close")?.click());
+      expect(sheet()).toBeNull();
+      expect(document.activeElement).toBe(add);
     });
 
     it("reads every page of the chat's reactions", async () => {
