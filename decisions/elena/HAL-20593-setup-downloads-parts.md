@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-20583 (plan revision 3, design 4, approved by Liam, and by Julian for security; built on HAL-20593)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:TlzhRVePKBMBZJKqX/+44ykbi3o+sq5uA9tOWW8NPl6pZ9qMsyNCbooa2kyUhcyLJYsjQwSnPturRMzNh2cuBg==
 
 `agent-host.wsl-setup-command` gains a required flag, `--wsl-image-sha256`, which the shell fills with the
 image's pinned SHA-256. Without it, or with a value that isn't 64 lowercase hex digits, the command refuses with
