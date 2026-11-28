@@ -111,7 +111,7 @@ export function ChatHeader({
  * person's own sit on the right in the kit's `surface-muted` box; a reply takes the full width
  * under its author's picture and name, which is also its heading for a screen reader, so in a
  * channel each says who wrote it. While the computer keeps reactions, each message shows its chips
- * and a long-press on it calls `onLongPress`.
+ * and a long-press on it, or its "Add a reaction" button, calls `onLongPress`.
  */
 export function ChatLines({
   messages,

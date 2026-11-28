@@ -55,19 +55,24 @@ export function Reactable({
 
 /**
  * The round "Add a reaction" button after a message's chips. It is in the tab order but out of
- * sight and takes no room until focus is inside its message, so a finger's chat looks as before.
- * The kit's sheet puts focus back on it when it closes, as on any opener.
+ * sight and takes no room until focus is inside its message. Where a tapped chip takes focus
+ * (Android's Chromium), the button shows under that message until focus leaves it. The wrapper
+ * hides and shows, because `not-sr-only` resets the size and would shrink the button itself. The
+ * kit's sheet puts focus back on it when it closes, as on any opener.
  */
 function AddReaction({ end, onOpen }: { readonly end: boolean; readonly onOpen: () => void }) {
   return (
-    <div className={`flex ${end ? "justify-end" : ""}`}>
+    <div
+      data-add-reaction-row
+      className={`sr-only flex group-focus-within/reactable:not-sr-only group-focus-within/reactable:mt-1.5 ${end ? "justify-end" : ""}`}
+    >
       <button
         type="button"
         data-add-reaction
         aria-label={words.add}
         aria-haspopup="dialog"
         onClick={onOpen}
-        className="focus-ring sr-only flex size-8 items-center justify-center rounded-full border border-border-strong bg-surface text-fg-muted group-focus-within/reactable:not-sr-only group-focus-within/reactable:mt-1.5"
+        className="focus-ring flex size-8 items-center justify-center rounded-full border border-border-strong bg-surface text-fg-muted"
       >
         <span className="size-4">
           <AddReactionIcon />

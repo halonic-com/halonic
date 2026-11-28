@@ -112,6 +112,11 @@ function chip(id: string, emoji: string): HTMLElement | undefined {
   );
 }
 
+/** An element's classes, one by one, so "sr-only" doesn't match "…:not-sr-only". */
+function classesOf(element: Element | null | undefined): string[] {
+  return element?.className.split(/\s+/u) ?? [];
+}
+
 const sheet = () => document.querySelector("dialog[open]");
 const sheetTitle = () => sheet()?.querySelector("h2")?.textContent;
 
@@ -259,8 +264,18 @@ verifies("remote.phone-reactions", () => {
         stops.map((each) => each.getAttribute("aria-label") ?? each.getAttribute("data-chip")),
       ).toEqual(["👍", "👀", "Add a reaction"]);
       expect(add?.tabIndex).toBe(0);
-      expect(add?.className).toContain("sr-only");
-      expect(add?.className).toContain("group-focus-within/reactable:not-sr-only");
+      // Out of sight until focus is inside the message; the row hides, so the button keeps 32 px.
+      const row = add?.closest<HTMLElement>("[data-add-reaction-row]");
+      expect(classesOf(row?.parentElement)).toContain("group/reactable");
+      expect(classesOf(row)).toEqual(
+        expect.arrayContaining([
+          "sr-only",
+          "group-focus-within/reactable:not-sr-only",
+          "group-focus-within/reactable:mt-1.5",
+        ]),
+      );
+      expect(classesOf(add)).toContain("size-8");
+      expect(classesOf(add).filter((name) => name.endsWith("sr-only"))).toEqual([]);
       act(() => add?.focus());
       // A focused button's Enter is its click.
       await act(async () => add?.click());
