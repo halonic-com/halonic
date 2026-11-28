@@ -126,9 +126,9 @@ verifies("check.versions-agree", () => {
       fixture("connect.Cargo.toml")
         .replace('name = "halonic-connect"', `name = "${name}"`)
         .replace("version.workspace = true", 'version = "0.1.1"');
-    expect(
-      problems(repo("0.1.0", { [connectManifest]: named("halonic-e2e-noise-wasm") })),
-    ).toEqual([]);
+    expect(problems(repo("0.1.0", { [connectManifest]: named("halonic-e2e-noise-wasm") }))).toEqual(
+      [],
+    );
     expect(problems(repo("0.1.0", { [connectManifest]: named("halonic-other") }))).toHaveLength(1);
   });
 
