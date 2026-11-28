@@ -104,3 +104,57 @@ test.describe("800 by 500", () => {
     );
   });
 });
+
+/** Opens the page on the card whose stepper Halonic can't run, for 17 reasons. */
+async function cannotRunCard(page: Page): Promise<Locator> {
+  await page.goto("/card-bar-reach.html?card=cannot-run");
+  const card = page.getByRole("region", { name: "Set up the Acme release" });
+  await expect(card).toBeVisible();
+  return card;
+}
+
+test.describe("800 by 600, 17 reasons Halonic can't run the stepper", () => {
+  test.use({ viewport: { width: 800, height: 600 } });
+
+  test("Decline stays in the card and the window, the reasons in the one scroll area", async ({
+    page,
+  }) => {
+    const card = await cannotRunCard(page);
+    const body = card.locator(".overflow-y-auto");
+    await expect(body, "the card has one scroll area").toHaveCount(1);
+    await expect(body.getByText("Halonic can't run this card's stepper:")).toBeVisible();
+    await expect(body.getByRole("listitem")).toHaveCount(17);
+    const window: Box = { x: 0, y: 0, width: 800, height: 600 };
+    const decline = card.getByRole("button", { name: "Decline" });
+    for (const end of ["top", "bottom"] as const) {
+      await body.evaluate((element, to) => {
+        element.scrollTop = to === "top" ? 0 : element.scrollHeight;
+      }, end);
+      const box = await boxOf(decline, "Decline");
+      expectInside(
+        box,
+        await boxOf(card, "the card"),
+        `Decline, reasons at the ${end}, in the card`,
+      );
+      expectInside(box, window, `Decline, reasons at the ${end}, in the window`);
+    }
+  });
+});
+
+// A short window (at most 576px): the item pane scrolls the whole card, so Decline is reached there.
+test.describe("800 by 500, 17 reasons Halonic can't run the stepper", () => {
+  test.use({ viewport: { width: 800, height: 500 } });
+
+  test("nothing in the card scrolls on its own and Decline scrolls into the window", async ({
+    page,
+  }) => {
+    const card = await cannotRunCard(page);
+    for (const area of await card.locator(".overflow-y-auto").all()) {
+      expect(await area.evaluate((element) => getComputedStyle(element).overflowY)).toBe("visible");
+    }
+    const decline = card.getByRole("button", { name: "Decline" });
+    await decline.scrollIntoViewIfNeeded();
+    const window: Box = { x: 0, y: 0, width: 800, height: 500 };
+    expectInside(await boxOf(decline, "Decline"), window, "Decline, in the window");
+  });
+});

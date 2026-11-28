@@ -31,7 +31,7 @@ import {
 } from "../agent/agent-item-text.ts";
 import { AgentAttachments } from "./agent-attachments.tsx";
 import { AgentMarkdown } from "./agent-markdown.tsx";
-import { CannotRun } from "./cannot-run.tsx";
+import { CannotRunReasons, DeclineButton } from "./cannot-run.tsx";
 import {
   agentCardFootClasses,
   CardHeader,
@@ -156,6 +156,7 @@ export function AgentItemCard({
   const since = item.state.kind === "open" ? waitingSince(new Date(item.createdAt), now()) : null;
   const label = source?.label;
   const stepper = asksForAStepper(item, cannotRun);
+  const cannotRunShown = stepper && ended === undefined;
 
   const head = (
     <>
@@ -214,13 +215,18 @@ export function AgentItemCard({
       </section>
     );
   }
+  // The reasons Halonic can't run it scroll with the body; Decline stays alone in the foot
+  // (`inbox.cannot-run-reach`).
   return (
     <section aria-labelledby={titleId} className={cardClasses}>
-      <div className={cardBodyClasses}>{head}</div>
+      <div className={cardBodyClasses}>
+        {head}
+        {cannotRunShown ? <CannotRunReasons reasons={cannotRun ?? []} /> : null}
+      </div>
       <div className={agentCardFootClasses}>
         {lines}
-        {!stepper || ended !== undefined ? null : (
-          <CannotRun
+        {!cannotRunShown ? null : (
+          <DeclineButton
             reasons={cannotRun ?? []}
             unavailable={unavailable}
             busy={busy(declined)}

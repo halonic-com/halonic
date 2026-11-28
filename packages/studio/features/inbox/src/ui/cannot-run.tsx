@@ -1,7 +1,28 @@
 import { Button, Callout } from "@halonicjs/studio-kit";
 
-/** Props for {@link CannotRun}. */
-export interface CannotRunProps {
+/**
+ * Why Halonic can't run an action request: the reasons as plain text, never Markdown. It sits in
+ * the card's body and scrolls with it, however many reasons there are, so **Decline** in the foot
+ * stays in view (`inbox.cannot-run-reach`). Nothing here can run it. Without reasons it shows
+ * nothing.
+ */
+export function CannotRunReasons({ reasons }: { readonly reasons: readonly string[] }) {
+  if (reasons.length === 0) return null;
+  return (
+    <Callout tone="attention" title="Halonic can't run this card's stepper:">
+      <ul className="list-disc pl-5">
+        {reasons.map((reason) => (
+          <li key={reason} className="wrap-break-word">
+            <QuotedAsCode text={reason} />
+          </li>
+        ))}
+      </ul>
+    </Callout>
+  );
+}
+
+/** Props for {@link DeclineButton}. */
+export interface DeclineButtonProps {
   readonly reasons: readonly string[];
   readonly unavailable: { readonly reason: string } | undefined;
   readonly busy: boolean;
@@ -9,28 +30,17 @@ export interface CannotRunProps {
 }
 
 /**
- * An action request Halonic can't run: the reasons as plain text, never Markdown, and **Decline**,
- * so the agent hears it won't run. Nothing here can run it. Without reasons it shows nothing.
+ * **Decline** for an action request Halonic can't run, so the agent hears it won't run. It shows
+ * only with the reasons ({@link CannotRunReasons}), alone in the card's foot.
  */
-export function CannotRun({ reasons, unavailable, busy, onDecline }: CannotRunProps) {
+export function DeclineButton({ reasons, unavailable, busy, onDecline }: DeclineButtonProps) {
   if (reasons.length === 0) return null;
   return (
-    <>
-      <Callout tone="attention" title="Halonic can't run this card's stepper:">
-        <ul className="list-disc pl-5">
-          {reasons.map((reason) => (
-            <li key={reason} className="wrap-break-word">
-              <QuotedAsCode text={reason} />
-            </li>
-          ))}
-        </ul>
-      </Callout>
-      <div>
-        <Button variant="secondary" unavailable={unavailable} busy={busy} onClick={onDecline}>
-          Decline
-        </Button>
-      </div>
-    </>
+    <div>
+      <Button variant="secondary" unavailable={unavailable} busy={busy} onClick={onDecline}>
+        Decline
+      </Button>
+    </div>
   );
 }
 
