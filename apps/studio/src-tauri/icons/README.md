@@ -8,7 +8,7 @@ the files hold another drawing.
   ink glass around a point of light in the centre of the square. `dark-blue-icons.mjs` draws all seven apps
   (Studio, Messenger, Inbox, Workspaces, Code, Runs, Ask), ported from the designer's `icons-v4.mjs` so its SVGs
   come out the same to the byte. Each size is drawn on its own pixel grid, so never scale one size to make
-  another; the glow starts at 32 px. Each .ico holds 16, 20, 24, 32, 40, 48, 64 and 256 px.
+  another; the glow starts at 32 px. Each .ico holds 16, 20, 24, 30, 32, 36, 40, 48, 64 and 256 px.
 - `tuned/<app>-<pixels>.png` (optional, `<app>` is `studio`, `inbox` or `messenger`): a hand-tuned image. The
   script puts it in the .ico in place of the drawn one. There is none for the current set.
 - `icon.ico`, Halonic's own icon, Studio's point of light, which the exe, the installer and the Halonic shortcut
