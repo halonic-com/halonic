@@ -8,8 +8,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { HomeListColumn } from "./home-list-column.tsx";
 
 /*
- * Where Home's failure line puts Try again in the scrolling list column (HAL-21045). The rest of
- * the line's behaviour is in home-view.test.tsx.
+ * Where Home's failure line puts Try again in the scrolling list column (HAL-21045), and New chat's
+ * ring on the column's edge (HAL-21019). The rest of the line's behaviour is in home-view.test.tsx.
  */
 
 let root: Root | undefined;
@@ -59,6 +59,16 @@ verifies("home.list-column", () => {
     expect(lineClasses).not.toContain("px-3");
     // Whole classes: "focus-ring" is a substring of "focus-ring-inset".
     const buttonClasses = tryAgain.className.split(" ");
+    expect(buttonClasses).toContain("focus-ring-inset");
+    expect(buttonClasses).not.toContain("focus-ring");
+  });
+
+  it("draws New chat's focus ring inside it, on the scrolling column's edge", async () => {
+    const page = await showFailure();
+    const newChat = [...page.querySelectorAll("button")].find(
+      (each) => each.textContent?.includes("New chat") === true,
+    ) as HTMLElement;
+    const buttonClasses = newChat.className.split(" ");
     expect(buttonClasses).toContain("focus-ring-inset");
     expect(buttonClasses).not.toContain("focus-ring");
   });

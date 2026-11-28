@@ -46,6 +46,8 @@ export function HomeListColumn({ context, open, setOpen }: HomeListColumnProps) 
       <Button
         ref={newChatButton}
         variant="ghost"
+        // Flush on the scrolling column's edge, which would clip an outer ring (HAL-21019).
+        ring="inset"
         icon={<PlusIcon />}
         onClick={() => void newChat()}
       >
