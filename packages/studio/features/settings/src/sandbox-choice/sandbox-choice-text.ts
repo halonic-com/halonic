@@ -145,7 +145,7 @@ export const PERMISSION_NEXT_PASSWORD =
 export const OFFLINE = "We couldn't download what we need. Check your connection.";
 /** On the Sandbox in WSL card while offline: its setup downloads the sandbox (HAL-20593). */
 export const WSL_NEEDS_CONNECTION =
-  "Setting this up downloads the sandbox, so it needs an internet connection.";
+  "You're offline. Setting this up downloads the sandbox, so it needs an internet connection.";
 export const TRY_AGAIN = "Try again";
 export const STEPS_WSL = [
   "Check your computer",

@@ -26,7 +26,7 @@ const backend = (id: SandboxBackendId): SandboxBackendStatus => ({
 });
 const choice = { active: null, setting: null, backends: [backend("srt-wsl"), backend("srt")] };
 const NEEDS_CONNECTION =
-  "Setting this up downloads the sandbox, so it needs an internet connection.";
+  "You're offline. Setting this up downloads the sandbox, so it needs an internet connection.";
 
 verifies("settings.agent-sandbox-setup-download", () => {
   it("shows the download, in megabytes, before the setup itself", () => {
@@ -67,7 +67,9 @@ verifies("settings.agent-sandbox-setup-download", () => {
 
   it("says offline that the setup needs a connection, and still offers it", () => {
     const v = view({ check: { state: "needs-setup", withoutAdmin: true }, offlineSetup: true });
-    expect(v.hint).toBe("Setting up downloads the sandbox, so it needs an internet connection.");
+    expect(v.hint).toBe(
+      "You're offline. The setup downloads the sandbox, so it needs an internet connection.",
+    );
     expect(v.primary).toMatchObject({ action: "set-up", busy: false });
   });
 
