@@ -21,10 +21,13 @@ async function openWindow(page: Page, theme: "light" | "dark") {
   await page.evaluate((name) => {
     document.documentElement.setAttribute("data-theme", name);
     // Colours may ease to the theme's; reading a style starts those transitions, and finishing
-    // them reads the new colours at once, without waiting.
+    // them reads the new colours at once, without waiting. An endless one, such as the engine's
+    // starting spinner, can't be finished and changes no fill, so it's left running.
     getComputedStyle(document.documentElement).color;
     for (const animation of document.getAnimations()) {
-      animation.finish();
+      if (animation.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY) {
+        animation.finish();
+      }
     }
   }, theme);
   return band;
