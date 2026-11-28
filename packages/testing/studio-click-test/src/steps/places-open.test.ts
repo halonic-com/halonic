@@ -99,16 +99,19 @@ verifies("studio-click-test.places-open", () => {
       expect(studio.windowSize).toEqual({ width: 800, height: 600 });
     });
 
-    it("looks for no Changes content pane on a page without history or git", async () => {
-      const changes = placePages.find((page) => page.place.text === "Changes");
-      for (const state of changes?.onePage ?? []) {
-        const studio = studioWithPlaces((name) =>
-          name === "Changes" ? state.text : shownPage(name),
-        );
+    it.each(["Keep a history of your work", "Halonic needs git to keep versions."])(
+      "looks for no Changes content pane on a page that says %s",
+      async (state) => {
+        const studio = studioWithPlaces((name) => (name === "Changes" ? state : shownPage(name)));
         studio.elements.delete(paneHeadingNamed("Changes"));
         await expect(placesOpen.run(studio.context)).resolves.toEqual({ passed: true });
+        // Only Runs widens the window.
         expect(studio.resizes).toHaveLength(2);
-      }
+      },
+    );
+
+    it("looks for the content pane's h2, not the page's own h1 of the same words", () => {
+      expect(paneHeadingNamed("Changes")).toBe("//h2[normalize-space()='Changes']");
     });
 
     it("fails as NO_RUNS_WIDE_PAGE when a wide window shows no content pane beside the list", async () => {

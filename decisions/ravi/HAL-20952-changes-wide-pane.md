@@ -19,9 +19,14 @@ Nothing is taken out: every existing check of the step stays, and its tests only
 
 ## Why
 
-`source-control.list-column` is active, and only unit tests checked its layout. The installed
-app's 800 × 600 window shows one pane, so without this the click test never sees the content pane
-the requirement describes.
+`source-control.list-column` is active, and only unit tests checked its layout; the click test
+never looked for the content pane the requirement describes. Changes draws its list column and
+content pane at any desktop width, so the installed app's 800 × 600 window shows them too. The
+step still widens the window, as it does for Runs, so it checks the pane at the size the
+requirement's examples use (1280 × 800), with the sidebar docked beside it.
+
+The examples of `studio-click-test.places-open` now name the step by its number in the README's
+table, 32, where they said 16.
 
 ## Covers
 
