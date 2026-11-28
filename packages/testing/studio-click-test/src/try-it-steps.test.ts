@@ -8,7 +8,7 @@ import { clickTestSteps } from "./steps.ts";
 import { keys } from "./webdriver.ts";
 import { closeSettingsLabel, screenText } from "./words.ts";
 
-const { agents, keyLine, places, sendAnyway, writer } = screenText;
+const { agents, keyLine, library, places, sendAnyway, writer } = screenText;
 
 function main(studio: FakeStudio) {
   const window = studio.windows.get("main");
@@ -106,6 +106,31 @@ verifies("studio-click-test.try-it-steps", () => {
         code: "NOT_SAVED",
       });
       expect(studio.clicks).toEqual([places.text, agents.text, writer.text, writerBox]);
+    });
+
+    // Run 46192747538: the card steps left an Inbox tab, so Places listed only the Inbox.
+    it("opens Library on the rail first, since Places lists Agents only beside its entry", async () => {
+      const studio = fakeStudio("Acme");
+      let inLibrary = false;
+      button(studio, "main", library.text, () => {
+        inLibrary = true;
+      });
+      button(studio, "main", places.text, () => {
+        if (!inLibrary) return;
+        button(studio, "main", agents.text, () => showAgents(studio, probeMessage));
+      });
+      drawStyles(studio, ownBubbleWith(probeMessage), {
+        "border-top-left-radius": "7.5px",
+        "background-color": "rgb(219, 231, 254)",
+      });
+      await expect(chatComesBack.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.clicks).toEqual([
+        library.text,
+        places.text,
+        agents.text,
+        writer.text,
+        writerBox,
+      ]);
     });
 
     it("needs step 1", () => {
