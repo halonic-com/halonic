@@ -23,5 +23,7 @@ card, so every text the requester chose is shown as one code span with line brea
 step of its own, show a link or load an image. A `browser` block's address can't hold `[ ] ( ) ! < >` or a backtick, and a value filled into
 a catalog page's address is percent-encoded, those included, so an `Open` line can't do it either.
 
-API steps (`call`, `check`) are a `{ kind: "script", ref }` placeholder until the ToolScript ADR (HAL-17560); address
+An `operation` step names one of the sender's own operations (`ActionOperation` in `core/ports`, today `paperclip.set-secret`) instead of a catalog route: it gets the operation's own route, with its placeholders and secret field, and nothing is kept. Its definition must be `admin` and its service must be the operation's own (requirement `action-steppers.operation-step`).
+
+Other API steps (`call`, `check`) are a `{ kind: "script", ref }` placeholder until the ToolScript ADR (HAL-17560); address
 and body building, the plan, resume rules and the stepper service come in the next pull request.
