@@ -129,7 +129,8 @@ const tryItFile = "packages/studio/features/agents/src/chat/try-it-words.ts";
 export const screenText = {
   places: { text: "Places", file: "packages/studio/shell/src/sidebar/places-list.tsx" },
   agents: { text: "Agents", file: "packages/studio/shell/src/points/frame.ts" },
-  library: { text: "Library", file: "packages/studio/shell/src/points/frame.ts" },
+  // The name of Library's button on the icon rail, which the Try it step clicks (HAL-21300).
+  library: { text: "Library", file: "packages/studio/features/library/src/rail-entry.ts" },
   inbox: { text: "Inbox", file: "packages/studio/shell/src/points/frame.ts" },
   // The Inbox row names a Paperclip approval by its type in words (paperclip-client.approval-fields).
   strategyApproval: {

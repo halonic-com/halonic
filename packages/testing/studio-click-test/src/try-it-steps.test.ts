@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { button, drawStyles, type FakeStudio, fakeStudio } from "./fake-studio.test-helper.ts";
 import { ownBubbleWith } from "./steps/conversation-look.ts";
 import { probeMessage } from "./steps/engine-answers.ts";
-import { chatComesBack, keyHeld, keyMessage, writerBox } from "./steps/try-it.ts";
+import { chatComesBack, keyHeld, keyMessage, openPlacesButton, writerBox } from "./steps/try-it.ts";
 import { clickTestSteps } from "./steps.ts";
 import { keys } from "./webdriver.ts";
 import { closeSettingsLabel, screenText } from "./words.ts";
@@ -40,6 +40,27 @@ function studioOnWriter(saved: string): FakeStudio {
     "background-color": "rgb(219, 231, 254)",
   });
   return studio;
+}
+
+/**
+ * A workspace with an Inbox tab active, as the card steps leave it (run 46192747538): its Places
+ * list holds only the Inbox until Library is opened ({@link openLibrary}).
+ */
+function studioOnInbox(): FakeStudio {
+  const studio = fakeStudio("Acme");
+  button(studio, "main", places.text);
+  drawStyles(studio, ownBubbleWith(probeMessage), {
+    "border-top-left-radius": "7.5px",
+    "background-color": "rgb(219, 231, 254)",
+  });
+  return studio;
+}
+
+/** Library on the rail: its entry holds Agents, so Places then lists Agents. */
+function openLibrary(studio: FakeStudio) {
+  button(studio, "main", places.text, () => {
+    button(studio, "main", agents.text, () => showAgents(studio, probeMessage));
+  });
 }
 
 /** Writer's chat, whose Enter holds a message with a key until Send anyway. */
@@ -110,19 +131,8 @@ verifies("studio-click-test.try-it-steps", () => {
 
     // Run 46192747538: the card steps left an Inbox tab, so Places listed only the Inbox.
     it("opens Library on the rail first, since Places lists Agents only beside its entry", async () => {
-      const studio = fakeStudio("Acme");
-      let inLibrary = false;
-      button(studio, "main", library.text, () => {
-        inLibrary = true;
-      });
-      button(studio, "main", places.text, () => {
-        if (!inLibrary) return;
-        button(studio, "main", agents.text, () => showAgents(studio, probeMessage));
-      });
-      drawStyles(studio, ownBubbleWith(probeMessage), {
-        "border-top-left-radius": "7.5px",
-        "background-color": "rgb(219, 231, 254)",
-      });
+      const studio = studioOnInbox();
+      button(studio, "main", library.text, () => openLibrary(studio));
       await expect(chatComesBack.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.clicks).toEqual([
         library.text,
@@ -131,6 +141,16 @@ verifies("studio-click-test.try-it-steps", () => {
         writer.text,
         writerBox,
       ]);
+    });
+
+    // In the 800 px window the open Places drawer lies over the rail, so Library can't be clicked.
+    it("closes an open Places drawer before it clicks Library", async () => {
+      const studio = studioOnInbox();
+      button(studio, "main", openPlacesButton, () => {
+        button(studio, "main", library.text, () => openLibrary(studio));
+      });
+      await expect(chatComesBack.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.clicks.slice(0, 3)).toEqual([openPlacesButton, library.text, places.text]);
     });
 
     it("needs step 1", () => {

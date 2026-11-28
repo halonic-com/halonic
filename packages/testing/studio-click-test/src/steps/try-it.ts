@@ -1,7 +1,6 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
 import {
   buttonNamed,
-  clickPlaceWhenShown,
   clickWhenShown,
   clickXPathWhenShown,
   lastWords,
@@ -12,7 +11,7 @@ import { keys } from "../webdriver.ts";
 import { buttonLabels, errorCodeIn, screenText } from "../words.ts";
 import { ownBubbleLook } from "./conversation-look.ts";
 import { probeMessage } from "./engine-answers.ts";
-import { onWorkspaceWithoutSettings } from "./open-demo.ts";
+import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
 
 /**
  * A key the key check holds (`findSecretShape`: `sk-` and 16 or more letters and digits), made
@@ -116,25 +115,22 @@ export async function onWriterPage(context: StepContext): Promise<boolean> {
  * it, it has no Agents (run 46192747538): Library's rail entry, which holds Agents, opens first.
  */
 async function openAgents(context: StepContext): Promise<boolean> {
-  const { places, agents } = screenText;
+  const { agents } = screenText;
   if (await clickWhenShown(context, agents.text, 10_000)) return true;
   await openLibrary(context);
-  return (
-    (await clickPlaceWhenShown(context, agents.text, 2_000)) ||
-    ((await clickWhenShown(context, places.text, 10_000)) &&
-      (await clickPlaceWhenShown(context, agents.text, 10_000)))
-  );
+  return openPlace(context, agents.text);
 }
 
 /** The narrow window's ☰ Places button while its drawer is open, which covers the rail. */
-const openPlacesButton = "//header//button[@aria-expanded='true' and @aria-controls]";
+export const openPlacesButton = `//header//button[@aria-label='${screenText.places.text}' and @aria-expanded='true']`;
 
 /** The icon rail (`icon-rail.tsx`). */
 const rail = "//nav[@aria-label='Apps']";
 
 /**
  * Clicks Library on the icon rail, closing an open Places drawer first. A window without Library
- * on its rail goes on as it is: with no entry selected, as on Home, the list keeps every place.
+ * on its rail goes on as it is; Places then lists Agents only while no rail entry is selected, as
+ * on the Search page, since a hidden entry still keeps its places out of the list.
  */
 async function openLibrary(context: StepContext): Promise<void> {
   await clickXPathWhenShown(context, openPlacesButton, 0);
