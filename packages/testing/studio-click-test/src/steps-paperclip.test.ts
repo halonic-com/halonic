@@ -79,7 +79,8 @@ verifies("studio-click-test.paperclip-steps", () => {
           main(studio).text = `Needs you ${screenText.strategyApproval.text}`;
           button(studio, "main", screenText.strategyApproval.text, () => {
             main(studio).text = `${staleLine}${screenText.strategyApproval.text} ${seedNames.card}`;
-            // An approval is risky: Approve opens the shell's own confirmation (HAL-21189).
+            // The seeded approve_ceo_strategy is risky: Approve opens the shell's own confirmation
+            // (HAL-21189). A request_board_approval is normal and would open none.
             button(studio, "main", buttonLabels.approve.text, () => {
               if (!asks) return;
               studio.shellDialogs.set(riskyApprove, () => {

@@ -8,11 +8,13 @@ import { buttonLabels } from "../words.ts";
 const confirmWaitMs = 30_000;
 
 /**
- * Says yes in the shell's own "Approve this?" dialog, which an Approve of a risky item, such as
- * an approval or a hire, opens before anything reaches Paperclip (`risky-answer-confirm`). A step
- * calls it right after its Approve click, on any surface; without it the answer stays pending
- * (HAL-21189). It fails as `NO_SHELL_CONFIRMATION` when the dialog never showed or its button
- * couldn't be pressed, with the shell log's agent host lines.
+ * Says yes in the shell's own "Approve this?" dialog, which an Approve of a risky item opens
+ * before anything reaches Paperclip (`risky-answer-confirm`). Every Paperclip approval type is
+ * risky except `request_board_approval` (`approvalRisk` in paperclip-client): an Approve of that
+ * one, or of any `normal` item, opens no dialog, so calling this after it fails after 30 s. A step
+ * calls it right after the Approve click of a risky item, on any surface; without it the answer
+ * stays pending (HAL-21189). It fails as `NO_SHELL_CONFIRMATION` when the dialog never showed or
+ * its button couldn't be pressed, with the shell log's agent host lines.
  */
 export async function confirmApproveInShell(context: StepContext): Promise<StepOutcome> {
   const refused = await context.pressShellDialog(
