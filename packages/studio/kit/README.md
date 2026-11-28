@@ -1311,6 +1311,14 @@ the grey fill is dropped.
 `width` is one of a fixed set (`1/3`, `2/5`, `1/2`, `3/5`, `2/3`, `7/10`, `full`), never random,
 so tests and screenshots stay the same.
 
+## QuestionForm
+
+An agent card's questions as a form: a `fieldset` per question, then **Submit**, off until every
+required question is answered. By default Submit follows the questions. Pass `arrange` to place the
+two parts yourself: it gets `{ questions, submit }` and returns the layout, so a card can scroll
+the questions with Submit pinned below them (requirement `kit.question-form-arrange`). The form
+then renders with `display: contents`, so both parts sit in the card's layout.
+
 ## ChatStart and ChatLoading
 
 Two states of a chat's transcript, for an agent's Try it chat and the Assistant.
