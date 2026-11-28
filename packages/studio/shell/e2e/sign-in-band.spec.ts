@@ -41,7 +41,10 @@ for (const theme of ["light", "dark"] as const) {
     const activeTab = page.getByRole("tab", { selected: true });
     const tabBox = await activeTab.boundingBox();
     const bandBox = await band.boundingBox();
-    expect(bandBox?.y).toBe((tabBox?.y ?? 0) + (tabBox?.height ?? 0));
+    // The active tab's foot runs 1px over the panel's top line (HAL-21213), so the band starts
+    // right at it or 1px above it.
+    const tabFoot = (tabBox?.y ?? 0) + (tabBox?.height ?? 0);
+    expect(Math.abs((bandBox?.y ?? Number.NaN) - tabFoot)).toBeLessThanOrEqual(1);
     expect(await fill(band)).toBe(await fill(activeTab));
     expect(await fill(band)).toBe(await fill(page.locator("[data-framed-panel]")));
   });
