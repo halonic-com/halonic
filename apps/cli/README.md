@@ -86,7 +86,8 @@ start route; only a sentence of Halonic's own checks goes back, any other failur
 `--debug` lines. `run` prints the `!` lines it would print before a run of its own first. A
 request over the console's 4 KB is refused with a sentence that says so. With `--event`,
 `--harness` or `--follow`, or no console to reach, `run` keeps the lock's refusal
-(`cli.local-engine-lock`).
+(`cli.local-engine-lock`). The user's side of it:
+[Run a workflow while `halonic serve` is running](../../docs/how-to/run-a-workflow-while-serve-is-running.md).
 
 `halonic routines watch` passes `openWorkspaceEngine` an `onStuck`, so a stuck step is
 reported and the watch goes on; without it, as for `run` and `runs send`, the step's last error
