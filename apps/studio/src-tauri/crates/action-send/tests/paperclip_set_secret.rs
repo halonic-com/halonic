@@ -238,6 +238,25 @@ fn a_failed_write_says_why_without_the_value() {
 }
 
 #[test]
+fn a_failed_write_without_a_reason_says_what_to_do_not_the_status() {
+    let keys = keys(true);
+    let outcome = set_secret(
+        &keys,
+        STEP,
+        typing_the_value(),
+        vec![me(), company(), catalog(existing()), answer(500, json!({}))],
+    );
+    assert_eq!(
+        outcome.result,
+        SendResult::Answered {
+            status: 500,
+            kept: serde_json::Map::new(),
+            error: Some("Paperclip couldn't save the secret. Try again in a moment.".to_owned())
+        }
+    );
+}
+
+#[test]
 fn the_dialog_shows_the_create_on_the_connections_own_origin_and_company() {
     // Julian's review of #6946: the address comes from the key's record,
     // whatever the step's placeholders say.

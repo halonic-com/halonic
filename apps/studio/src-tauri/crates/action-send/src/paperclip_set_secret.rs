@@ -73,6 +73,10 @@ struct CatalogEntry {
     status: Option<String>,
 }
 
+/// What the person sees when Paperclip's failure gives no reason; the status
+/// goes only to the log.
+const NOT_SAVED: &str = "Paperclip couldn't save the secret. Try again in a moment.";
+
 #[derive(Deserialize)]
 struct Failure {
     error: String,
@@ -347,10 +351,8 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
         let error = if (200..300).contains(&answer.status) {
             None
         } else {
-            let text = serde_json::from_slice::<Failure>(&answer.body).map_or_else(
-                |_| format!("Paperclip answered {}.", answer.status),
-                |failure| failure.error,
-            );
+            let text = serde_json::from_slice::<Failure>(&answer.body)
+                .map_or_else(|_| NOT_SAVED.to_owned(), |failure| failure.error);
             Some(cleaned_text(&text, hidden))
         };
         SendResult::Answered {

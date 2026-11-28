@@ -66,7 +66,13 @@ verifies("action-steppers.review", () => {
       expect(action).toEqual({ kind: "operation", operation: "paperclip.set-secret" });
       if (action === undefined || action.kind === "call") throw new Error("not an operation");
       expect(actionLine(action)).toBe(
-        "Runs the desktop app's built-in step paperclip.set-secret; you type the value into the app's secure field",
+        "Studio saves the secret in Paperclip; you type the value into Studio's secure field",
+      );
+    });
+
+    it("never shows an operation's id, even one it has no words for", () => {
+      expect(actionLine({ kind: "operation", operation: "acme.rotate-key" })).toBe(
+        "Studio runs one of its own steps; you type the value into Studio's secure field",
       );
     });
   });
