@@ -4,7 +4,7 @@
 - Since: 0.1.0
 - Source: HAL-1199
 
-When `pnpm version:sync` runs, it shall copy the version in `apps/studio/package.json` into the top-level `version` of `apps/studio/src-tauri/tauri.conf.json`, the `[workspace.package]` version of `apps/studio/src-tauri/Cargo.toml` and every crate of that Cargo workspace in `Cargo.lock`, change nothing else in those files, and leave out the ones that don't exist yet. If the package.json version is missing or not semver, then it shall change no file and fail.
+When `pnpm version:sync` runs, it shall copy the version in `apps/studio/package.json` into the top-level `version` of `apps/studio/src-tauri/tauri.conf.json`, the `[workspace.package]` version of `apps/studio/src-tauri/Cargo.toml` and every crate of that Cargo workspace in `Cargo.lock` except `halonic-e2e-noise-wasm`, change nothing else in those files, and leave out the ones that don't exist yet. If the package.json version is missing or not semver, then it shall change no file and fail.
 
 ## Examples
 

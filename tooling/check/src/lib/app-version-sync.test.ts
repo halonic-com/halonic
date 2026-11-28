@@ -121,6 +121,26 @@ verifies("check.versions-agree", () => {
     ]);
   });
 
+  test("accepts the noise-wasm crate with its own version, by name only", () => {
+    const named = (name: string) =>
+      fixture("connect.Cargo.toml")
+        .replace('name = "halonic-connect"', `name = "${name}"`)
+        .replace("version.workspace = true", 'version = "0.1.1"');
+    expect(
+      problems(repo("0.1.0", { [connectManifest]: named("halonic-e2e-noise-wasm") })),
+    ).toEqual([]);
+    expect(problems(repo("0.1.0", { [connectManifest]: named("halonic-other") }))).toHaveLength(1);
+  });
+
+  test("leaves the noise-wasm crate out of the Cargo.lock sync and check", () => {
+    const lock = `${fixture("Cargo.lock")}\n[[package]]\nname = "halonic-e2e-noise-wasm"\nversion = "0.1.1"\n`;
+    expect(problems(repo("0.1.0", { [appVersionFiles.cargoLock]: lock }))).toEqual([]);
+    const changed = syncAppVersion(repo("0.2.0", { [appVersionFiles.cargoLock]: lock }));
+    expect(changed.get(appVersionFiles.cargoLock)).toContain(
+      'name = "halonic-e2e-noise-wasm"\nversion = "0.1.1"',
+    );
+  });
+
   test("accepts the inline-table way of inheriting the version", () => {
     const inline = fixture("connect.Cargo.toml").replace(
       "version.workspace = true",

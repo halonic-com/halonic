@@ -16,6 +16,13 @@ export const appVersionFiles = {
 /** A Cargo.toml of the Studio shell's Cargo workspace, the root one included. */
 export const appCrateManifest = /^apps\/studio\/src-tauri\/(?:.+\/)?Cargo\.toml$/;
 
+/**
+ * The one crate that keeps its own version: its bytes are committed as
+ * noise.wasm, so a version bump would change them and break every release
+ * (HAL-21316). Named, never a pattern.
+ */
+export const ownVersionCrate = "halonic-e2e-noise-wasm";
+
 /** A version Changesets, Tauri and Cargo all accept: semver, no leading `v`. */
 export const semverPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -81,7 +88,7 @@ export function setCargoWorkspaceVersion(text: string, version: string): string 
   return lines.join("\n");
 }
 
-/** True when a crate's `[package]` takes its version from the workspace. */
+/** True when a crate's `[package]` takes its version from the workspace, or is the one crate allowed its own. */
 export function inheritsWorkspaceVersion(text: string): boolean {
   const lines = text.split("\n");
   const table = tableLines(lines, "[package]");
@@ -89,6 +96,9 @@ export function inheritsWorkspaceVersion(text: string): boolean {
     return true;
   }
   const own = lines.slice(table[0] + 1, table[1]);
+  if (own.some((line) => line.trim() === `name = "${ownVersionCrate}"`)) {
+    return true;
+  }
   return own.some((line) =>
     /^version\s*(?:\.\s*workspace\s*=\s*true|=\s*\{\s*workspace\s*=\s*true\s*\})/.test(line),
   );
@@ -128,6 +138,9 @@ function forEachLocalEntry(
     const entry = lines.slice(start + 1, end);
     const name = /^name\s*=\s*"([^"]*)"/.exec(entry.find((line) => line.startsWith("name")) ?? "");
     const versionAt = entry.findIndex((line) => versionLine.test(line));
+    if (name?.[1] === ownVersionCrate) {
+      continue;
+    }
     if (name !== null && versionAt !== -1 && !entry.some((line) => line.startsWith("source"))) {
       visit(name[1] ?? "", start + 1 + versionAt, lines);
     }
