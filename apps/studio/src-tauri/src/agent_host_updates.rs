@@ -16,18 +16,15 @@
 //! runs them at most once a day; the result is logged and the host starts
 //! whatever it says.
 //!
-//! And the runtime this Studio ships (HAL-14644): installed by the updater's
-//! `install` step before the host starts in the distro, when the distro's
-//! `current` runtime is another version or none, so a Studio update brings
-//! its runtime and a distro set up without one gets it.
+//! The runtime this Studio pins is installed before them, in
+//! `agent_host_runtime.rs` (HAL-14644, HAL-20594).
 
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use halonic_agent_host::{
-    BundledRuntime, RuntimeStep, RuntimeUpdate, SecurityUpdates, WslError, bundled_runtime,
-    current_runtime, halonic_is_default, run_runtime_step_within, runtime_command,
-    security_updates, update_runtime,
+    RuntimeStep, SecurityUpdates, WslError, halonic_is_default, run_runtime_step_within,
+    runtime_command, security_updates,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
@@ -147,96 +144,6 @@ fn cleanup_log(result: Result<String, WslError>) -> String {
         Ok(printed) => format!("import mounts: {}", printed.trim()),
         Err(error) => {
             format!("import mounts: the clean-up didn't finish, starting anyway: {error}")
-        }
-    }
-}
-
-/// How long installing the runtime may take before it is stopped: the
-/// archive is sent and unpacked in the distro, which WSL may start first. A
-/// stuck install must not hold up the start for good.
-const RUNTIME_INSTALL_LIMIT: Duration = Duration::from_secs(300);
-
-/// Installs the runtime beside the app in `app_folder` into the distro
-/// behind `wsl`, unless the updater's `status` names it as `current`, and
-/// logs what happened. A build that ships only the runtime's pin takes the
-/// archive the setup downloaded into `parts` (HAL-20593). A build that ships
-/// no runtime keeps the distro's.
-///
-/// # Errors
-///
-/// Only when the runtime couldn't be installed and `status` answered that
-/// the distro has none to start. A `status` that couldn't be read doesn't
-/// say the distro has none, so the host starts on whatever it has and the
-/// log says why (HAL-15147).
-pub(super) fn install_bundled_runtime(
-    wsl: &Path,
-    app_folder: &Path,
-    parts: &Path,
-) -> Result<(), String> {
-    let read_current = || {
-        runtime_command(wsl, RuntimeStep::Status)
-            .and_then(|command| run_runtime_step_within(command, STATUS_LIMIT))
-            .map(|printed| current_runtime(&printed))
-    };
-    let mut current = read_current();
-    let known = current.as_ref().ok().and_then(Option::as_deref);
-    let update = bundled_runtime(app_folder).and_then(|bundled| {
-        bundled
-            .map(|bundled| bundled.or_downloaded(parts))
-            .map(|bundled| {
-                update_runtime(wsl, &bundled, known, RUNTIME_INSTALL_LIMIT)
-                    .map(|update| (bundled, update))
-            })
-            .transpose()
-    });
-    // A stopped install may still finish in the distro, so `status` is read
-    // again before the start is refused for want of a runtime (HAL-15233).
-    // A second read that fails keeps the first answer.
-    if update.is_err()
-        && matches!(current, Ok(None))
-        && let Ok(again) = read_current()
-    {
-        current = Ok(again);
-    }
-    let (line, outcome) = runtime_ending(current.as_ref().map(Option::as_deref), update);
-    halonic_shell_log::record("wsl", line);
-    outcome
-}
-
-/// The log line for the runtime's install, and whether the host may start:
-/// it may unless the install failed and `status` answered that the distro
-/// has no runtime. `current` is `Err` when `status` couldn't be read.
-fn runtime_ending(
-    current: Result<Option<&str>, &WslError>,
-    update: Result<Option<(BundledRuntime, RuntimeUpdate)>, WslError>,
-) -> (String, Result<(), String>) {
-    let kept = match current {
-        Ok(Some(version)) => version.to_owned(),
-        Ok(None) => "none".to_owned(),
-        Err(error) => format!("unknown, its status couldn't be read: {error}"),
-    };
-    match update {
-        Ok(None) => (
-            format!("runtime: this build ships none, keeping the distro's ({kept})"),
-            Ok(()),
-        ),
-        Ok(Some((bundled, RuntimeUpdate::AlreadyCurrent))) => {
-            (format!("runtime: {} is current", bundled.version), Ok(()))
-        }
-        Ok(Some((bundled, RuntimeUpdate::Installed))) => (
-            format!("runtime: installed {} (was {kept})", bundled.version),
-            Ok(()),
-        ),
-        Err(error) if !matches!(current, Ok(None)) => (
-            format!(
-                "runtime: couldn't install this build's, starting the distro's ({kept}): {error}"
-            ),
-            Ok(()),
-        ),
-        Err(error) => {
-            let reason =
-                format!("the runtime couldn't be installed in Halonic's WSL distro: {error}");
-            (format!("runtime: {reason}"), Err(reason))
         }
     }
 }

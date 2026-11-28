@@ -8,7 +8,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use halonic_agent_host::parts::parts_folder;
+use halonic_agent_host::runtime_update::RuntimeEnding;
 use halonic_agent_host::{
     AgentHost, AgentHostError, Handshake, SettingCopy, WslError, copy_sandbox_setting,
     distro_host_command, distro_installed_within, executable_beside, host_command, wsl_exe,
@@ -20,10 +20,8 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use super::choice::{HostKind, host_for, saved_setting};
 use super::progress::{FailureCause, StartFailure};
-use super::updates::{
-    DistroStartChecks, clean_import_mounts, install_bundled_runtime, read_in_distro,
-    run_security_update,
-};
+use super::runtime::update_runtime_in_distro;
+use super::updates::{DistroStartChecks, clean_import_mounts, read_in_distro, run_security_update};
 use super::{
     AgentHostState, DistroCommand, HostRefusal, Launch, START_WAIT, poisoned, unavailable,
 };
@@ -103,7 +101,7 @@ fn start_host<R: Runtime>(
                 let (wsl, command) = times.timed("wsl", distro_host_command_for_real_wsl)?;
                 state.progress.wsl_ready();
                 times.timed("mounts", || clean_import_mounts(&wsl));
-                times.timed("runtime", || install_runtime_beside_shell(app, &wsl))?;
+                times.timed("runtime", || install_pinned_runtime(app, &wsl))?;
                 times.timed("copy", || copy_into_distro(&wsl, setting.as_ref()))?;
                 times.timed("security update", || run_security_update(&wsl));
                 let started = times.timed("start", || {
@@ -160,21 +158,17 @@ pub(super) fn chosen_host<R: Runtime>(
     Ok((host_for(backend, profile.platform), setting))
 }
 
-/// Installs the runtime beside the shell, or the one the WSL setup
-/// downloaded by its pin (HAL-20593), into the distro (HAL-14644) before
-/// anything runs the distro's host, refusing the start only when the install
-/// failed and `status` answered that the distro has no runtime.
-fn install_runtime_beside_shell<R: Runtime>(
-    app: &AppHandle<R>,
-    wsl: &Path,
-) -> Result<(), HostRefusal> {
-    let shell = std::env::current_exe().map_err(|error| HostRefusal::new("io", error))?;
-    let folder = shell
-        .parent()
-        .ok_or_else(|| HostRefusal::new("io", "the app has no folder"))?;
-    let profile = cli_profile(app).map_err(HostRefusal::from)?;
-    let parts = parts_folder(Path::new(&profile.root));
-    install_bundled_runtime(wsl, folder, &parts).map_err(runtime_missing)
+/// Makes the runtime this app pins the distro's `current` (HAL-14644,
+/// HAL-20594) before anything runs the distro's host, refusing the start
+/// when the distro's runtime is below the pin's floor, or missing, and
+/// couldn't be updated.
+fn install_pinned_runtime<R: Runtime>(app: &AppHandle<R>, wsl: &Path) -> Result<(), HostRefusal> {
+    match update_runtime_in_distro(app, wsl)? {
+        RuntimeEnding::Held { reason } => Err(runtime_missing(format!(
+            "the runtime in Halonic's WSL distro couldn't be updated: {reason}"
+        ))),
+        _ => Ok(()),
+    }
 }
 
 /// The refusal for a distro left without a runtime to start: the sandbox

@@ -19,6 +19,7 @@ use std::process::Command;
 use std::sync::Mutex;
 use std::time::Duration;
 
+use halonic_agent_host::parts::PartLocks;
 use halonic_agent_host::{AgentHost, Answer, Method, Route, find_route};
 use serde::Serialize;
 use serde_json::Value;
@@ -41,6 +42,9 @@ mod messaging;
 
 #[path = "agent_host_updates.rs"]
 pub mod updates;
+
+#[path = "agent_host_runtime.rs"]
+mod runtime;
 pub use updates::DistroStartChecks;
 
 #[path = "agent_host_choice_save.rs"]
@@ -143,6 +147,8 @@ pub struct AgentHostState {
     /// The distro's start checks as read when the host there started, or
     /// `None` for a host beside the shell.
     start_checks: Mutex<Option<DistroStartChecks>>,
+    /// The sandbox parts downloading now (`agent_host_runtime.rs`).
+    part_locks: PartLocks,
     /// How far Studio's start has got, for `start_status`.
     progress: StartProgress,
     launch: Launch,
