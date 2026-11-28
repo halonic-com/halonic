@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-20267 (Liam's OK on option 1, a structured signal, with his three conditions; found in the security review of #6718 on HAL-20263)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:dl1NrTP7WuQPJzkjCBnPAUhF1Qsy19LN2NLX1D1ZMbibrnGkfaNKKLjYMnbDcBODUo+uPo3rsNQ9hKMRWKTxCw==
 
 Since #6718 the shell answered a Cloudflare step whose list held more than
 one match with status 200, nothing kept and its own sentence in `error`.
