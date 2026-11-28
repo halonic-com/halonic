@@ -2,7 +2,6 @@
 
 - Approval: the task asks for this change (HAL-20594, PR 4 of the plan on HAL-20583, design 5, which Liam approved and Julian approved for security); Liam approves and signs this note in review
 - Kind: internal
-- Signature: pending
 
 ## What changes
 
