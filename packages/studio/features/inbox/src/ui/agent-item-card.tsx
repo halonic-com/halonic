@@ -156,7 +156,8 @@ export function AgentItemCard({
   const since = item.state.kind === "open" ? waitingSince(new Date(item.createdAt), now()) : null;
   const label = source?.label;
   const stepper = asksForAStepper(item, cannotRun);
-  const cannotRunShown = stepper && ended === undefined;
+  // Why Halonic can't run it, while it's open; both parts below show nothing without reasons.
+  const reasons = stepper && ended === undefined ? (cannotRun ?? []) : [];
 
   const head = (
     <>
@@ -217,24 +218,22 @@ export function AgentItemCard({
   }
   // The reasons Halonic can't run it scroll with the body, its page link after them, so Decline
   // stays alone in the foot (`inbox.cannot-run-reach`).
-  const reasonsShown = cannotRunShown && (cannotRun ?? []).length > 0;
+  const reasonsShown = reasons.length > 0;
   return (
     <section aria-labelledby={titleId} className={cardClasses}>
       <div className={cardBodyClasses}>
         {head}
-        {cannotRunShown ? <CannotRunReasons reasons={cannotRun ?? []} /> : null}
+        <CannotRunReasons reasons={reasons} />
         {reasonsShown ? <PageLink item={item} /> : null}
       </div>
       <div className={agentCardFootClasses}>
         {lines}
-        {!cannotRunShown ? null : (
-          <DeclineButton
-            reasons={cannotRun ?? []}
-            unavailable={unavailable}
-            busy={busy(declined)}
-            onDecline={() => void send(declined)}
-          />
-        )}
+        <DeclineButton
+          reasons={reasons}
+          unavailable={unavailable}
+          busy={busy(declined)}
+          onDecline={() => void send(declined)}
+        />
         <AnswerControls
           item={item}
           hidden={stepper || ended !== undefined}
