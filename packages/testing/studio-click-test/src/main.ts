@@ -12,7 +12,6 @@
 // CLICK_TEST_CHANGED a file listing, one per line, the paths the build changed
 //                    since CLICK_TEST_SINCE; then only the short check and the
 //                    steps those touched run (HAL-18863). Unset: every step.
-import { spawn } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -20,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import { chooseSteps } from "./affected.ts";
 import { findMainWindow } from "./main-window.ts";
 import { startPaperclipBoard } from "./paperclip-board.ts";
+import { powershell } from "./powershell.ts";
 import { requirementFiles } from "./requirement-files.ts";
 import { allPassed, type LeftOut, resultsMarkdown } from "./results.ts";
 import { runSteps, type StepContext } from "./runner.ts";
@@ -182,19 +182,4 @@ async function openShortcut(name: string, args: readonly string[] = []): Promise
     "$target = (New-Object -ComObject WScript.Shell).CreateShortcut($env:CLICK_TEST_SHORTCUT).TargetPath; Start-Process -FilePath $target -ArgumentList $env:CLICK_TEST_ARGS",
     { CLICK_TEST_SHORTCUT: shortcut, CLICK_TEST_ARGS: args.join(" ") },
   );
-}
-
-/** Runs one PowerShell command; the values it needs go in the environment, not the command line. */
-async function powershell(command: string, values: Record<string, string> = {}): Promise<void> {
-  await new Promise<void>((resolve, reject) => {
-    const child = spawn("powershell.exe", ["-NoProfile", "-Command", command], {
-      env: { ...environment, ...values },
-      stdio: "inherit",
-      windowsHide: true,
-    });
-    child.on("error", reject);
-    child.on("exit", (code) =>
-      code === 0 ? resolve() : reject(new Error(`${command} exited ${code}`)),
-    );
-  });
 }

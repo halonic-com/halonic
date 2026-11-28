@@ -73,8 +73,9 @@ async function backToList(
  * line says the Inbox shows what it read last, over the card or over the list after the answer
  * (HAL-19190). The card's row is exactly 72px high with a 48px avatar (HAL-20558, HAL-20675),
  * its title clamped to two lines, its meta line cut on one and its avatar's badge 20px
- * (HAL-20759). An approval is risky, so Approve opens the shell's own confirmation, and the
- * step says yes there (HAL-21189). The click must reach the test Paperclip: its API says
+ * (HAL-20759). The seeded card is an `approve_ceo_strategy` approval, which is risky (every
+ * approval type but `request_board_approval` is), so Approve opens the shell's own confirmation,
+ * and the step says yes there (HAL-21189). The click must reach the test Paperclip: its API says
  * approved, and the card leaves Needs you.
  */
 export const inboxAnswer: Step = {

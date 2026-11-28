@@ -1,12 +1,14 @@
-import { spawn } from "node:child_process";
+import { type RunPowershell, runPowershell } from "./powershell.ts";
 
 /**
  * Presses a button in a native dialog the Studio shell shows, such as its "Approve this?" before
  * a risky approve is sent (HAL-20441). WebDriver reaches only the page, and the shell's dialog is
  * a Windows task dialog the page can't draw or answer, so the click test finds it with Windows UI
- * Automation, as a screen reader would, and invokes the button a person would click (HAL-21189).
- * The dialog is a top-level window or, owned by Studio's window, one of its children; its button
- * is looked for only inside it, so the search never walks the WebView's own tree.
+ * Automation, as a screen reader would, and presses the button a person would click (HAL-21189).
+ * The dialog is a top-level window or one of a top-level window's children: the shell gives it the
+ * app window that has the keyboard focus, else Studio's window (`dialog_parent` in
+ * `native_dialogs.rs`), so in a Messenger step it's the Messenger window. Its button is looked for
+ * only inside it, so the search never walks the WebView's own tree.
  *
  * Run 46170065817 found the dialog, but a control-view search for a Button named Approve found
  * nothing in it. Run 46173800785 showed why: the task dialog's buttons are Win32 push buttons
@@ -88,14 +90,16 @@ const notShown = 3;
 
 /**
  * Presses `button` in the shell's native dialog titled `dialog`, waiting at most `waitMs` for it
- * to show. Resolves to why it couldn't, or undefined once pressed.
+ * to show. Resolves to why it couldn't, or undefined once pressed. `run` runs the script; tests
+ * give a fake.
  */
 export async function pressShellDialog(
   dialog: string,
   button: string,
   waitMs: number,
+  run: RunPowershell = runPowershell,
 ): Promise<string | undefined> {
-  const { code, output } = await runPowershell(pressScript, {
+  const { code, output } = await run(pressScript, {
     CLICK_TEST_DIALOG: dialog,
     CLICK_TEST_BUTTON: button,
     CLICK_TEST_WAIT_MS: String(waitMs),
@@ -107,30 +111,8 @@ export async function pressShellDialog(
     return undefined;
   }
   if (code === notShown) {
-    return `The shell's "${dialog}" dialog with ${button} didn't show within ${waitMs / 1000} s.${said}`;
+    const seconds = waitMs / 1000;
+    return `The shell's "${dialog}" dialog with ${button} didn't show within ${seconds} s.${said}`;
   }
   return `Pressing ${button} in the shell's "${dialog}" dialog exited ${code}.${said}`;
-}
-
-/** Runs a PowerShell script with `values` in its environment; resolves to its exit code and output. */
-async function runPowershell(
-  script: string,
-  values: Record<string, string>,
-): Promise<{ code: number | null; output: string }> {
-  return new Promise((resolve, reject) => {
-    const child = spawn("powershell.exe", ["-NoProfile", "-Command", script], {
-      env: { ...process.env, ...values },
-      stdio: ["ignore", "pipe", "pipe"],
-      windowsHide: true,
-    });
-    let output = "";
-    child.stdout.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
-    });
-    child.stderr.on("data", (chunk: Buffer) => {
-      output += chunk.toString();
-    });
-    child.on("error", reject);
-    child.on("exit", (code) => resolve({ code, output }));
-  });
 }
