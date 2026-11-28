@@ -20,6 +20,7 @@ use halonic_agent_host::{
 };
 use tauri::{AppHandle, Manager, Runtime};
 
+use super::choice::HostKind;
 use super::{AgentHostState, HostRefusal};
 use crate::profile::cli_profile;
 
@@ -49,12 +50,14 @@ impl DistroRuntime for WslRuntime<'_> {
     }
 }
 
-/// Makes the app's pinned runtime the distro's `current` and logs how it
-/// ended.
+/// Makes the app's pinned runtime the distro's `current`, for a host that
+/// runs there, and logs how it ended. `None` for the native sandbox's host
+/// ([`runtime_update_for`]).
 pub(super) fn update_runtime_in_distro<R: Runtime>(
     app: &AppHandle<R>,
+    kind: HostKind,
     wsl: &Path,
-) -> Result<RuntimeEnding, HostRefusal> {
+) -> Result<Option<RuntimeEnding>, HostRefusal> {
     let app_folder = app_folder()?;
     let profile = cli_profile(app).map_err(HostRefusal::from)?;
     let parts = parts_folder(Path::new(&profile.root));
@@ -67,9 +70,25 @@ pub(super) fn update_runtime_in_distro<R: Runtime>(
         fetch: fetch.as_ref(),
         wait: &std::thread::sleep,
     };
-    let ending = update_distro_runtime(&source, &WslRuntime { wsl });
-    halonic_shell_log::record("wsl", runtime_log(&ending));
+    let ending = runtime_update_for(kind, &source, &WslRuntime { wsl });
+    if let Some(ending) = &ending {
+        halonic_shell_log::record("wsl", runtime_log(ending));
+    }
     Ok(ending)
+}
+
+/// The runtime update for a host of `kind`. Only the host in the distro has
+/// a runtime part; the native sandbox's host never fetches one, so `None`
+/// without touching the download or the distro.
+pub(super) fn runtime_update_for(
+    kind: HostKind,
+    source: &PartSource<'_>,
+    distro: &dyn DistroRuntime,
+) -> Option<RuntimeEnding> {
+    match kind {
+        HostKind::Local => None,
+        HostKind::Distro => Some(update_distro_runtime(source, distro)),
+    }
 }
 
 /// The log line for how the runtime's update ended.

@@ -20,7 +20,8 @@ use std::time::Duration;
 
 use crate::bundled_runtime::{BundledRuntime, bundled_runtime};
 use crate::parts::{
-    PartError, PartFetch, PartKind, PartLocks, PartPin, read_pin, remove_installed, resolve_part,
+    FetchBody, FetchError, PartError, PartFetch, PartKind, PartLocks, PartPin, read_pin,
+    remove_installed, resolve_part,
 };
 use crate::wsl::WslError;
 
@@ -113,10 +114,18 @@ pub fn update_distro_runtime(source: &PartSource<'_>, distro: &dyn DistroRuntime
     let pin = match runtime_pin(source.app_folder) {
         Ok(Some(pin)) => pin,
         Ok(None) => return RuntimeEnding::NoPin,
-        Err(reason) => return after_failure(distro, None, &reason),
+        // A pin that can't be read has no floor to trust: hold the start,
+        // as for a version that can't be compared.
+        Err(reason) => {
+            return RuntimeEnding::Held {
+                reason: format!("the runtime pin can't be used: {reason}"),
+            };
+        }
     };
     let floor = pin.min_runtime.as_deref();
-    let current = distro.current();
+    // A slow WSL may miss the first read; a second one spares a download of
+    // a runtime the distro may already have.
+    let current = distro.current().or_else(|_| distro.current());
     if matches!(&current, Ok(Some(version)) if *version == pin.version) {
         forget(source.parts, &pin);
         return within_floor(
@@ -127,7 +136,14 @@ pub fn update_distro_runtime(source: &PartSource<'_>, distro: &dyn DistroRuntime
             },
         );
     }
-    match install_pinned(source, distro, &pin) {
+    // Without an answer, the distro may already run this version, so only a
+    // copy beside the app or in the cache is installed, never a download.
+    let fetch: &dyn PartFetch = if current.is_err() {
+        &LocalOnly
+    } else {
+        source.fetch
+    };
+    match install_pinned(source, fetch, distro, &pin) {
         Ok(()) => {
             forget(source.parts, &pin);
             within_floor(
@@ -145,11 +161,16 @@ pub fn update_distro_runtime(source: &PartSource<'_>, distro: &dyn DistroRuntime
 /// The runtime's pin from the app's folder. A manifest without a `url`,
 /// as the CI builds bundle, is a pin whose part can only be beside the app:
 /// its empty URL is refused before anything is sent, and it has no floor.
+/// Any other pin `read_pin` refuses is an error, so a broken pin never
+/// drops the floor.
 fn runtime_pin(app_folder: &Path) -> Result<Option<PartPin>, String> {
     let pin_error = match read_pin(app_folder, PartKind::Runtime) {
         Ok(pin) => return Ok(pin),
         Err(error) => describe(&error),
     };
+    if !is_manifest_without_url(app_folder) {
+        return Err(pin_error);
+    }
     let bundled = bundled_runtime(app_folder).map_err(|_| pin_error)?;
     Ok(bundled.map(|bundled| PartPin {
         size: std::fs::metadata(&bundled.archive).map_or(0, |metadata| metadata.len()),
@@ -160,9 +181,31 @@ fn runtime_pin(app_folder: &Path) -> Result<Option<PartPin>, String> {
     }))
 }
 
-/// Finds the pinned part and installs it.
+/// Whether the runtime's file beside the app is JSON with no `url`, the
+/// manifest a build without release assets ships.
+fn is_manifest_without_url(app_folder: &Path) -> bool {
+    std::fs::read_to_string(app_folder.join(PartKind::Runtime.pin_file()))
+        .ok()
+        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+        .is_some_and(|manifest| manifest.is_object() && manifest.get("url").is_none())
+}
+
+/// The download while the distro's `status` can't be read: none.
+struct LocalOnly;
+
+impl PartFetch for LocalOnly {
+    fn open(&self, _url: &str, _from: u64) -> Result<FetchBody, FetchError> {
+        Err(FetchError::Refused(
+            "the distro's status couldn't be read, so only a copy beside the app or in the cache is used".to_owned(),
+        ))
+    }
+}
+
+/// Finds the pinned part, downloading through `fetch` when needed, and
+/// installs it.
 fn install_pinned(
     source: &PartSource<'_>,
+    fetch: &dyn PartFetch,
     distro: &dyn DistroRuntime,
     pin: &PartPin,
 ) -> Result<(), String> {
@@ -172,7 +215,7 @@ fn install_pinned(
         PartKind::Runtime,
         pin,
         source.locks,
-        source.fetch,
+        fetch,
         source.wait,
     )
     .map_err(|error| describe(&error))?;

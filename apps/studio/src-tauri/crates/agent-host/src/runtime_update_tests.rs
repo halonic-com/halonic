@@ -107,6 +107,8 @@ enum Status {
 /// The distro: its `status`, and an install that makes the runtime
 /// `current` unless it fails.
 struct Distro {
+    /// Answers given before `status`, one per read.
+    first_reads: Mutex<Vec<Status>>,
     status: Mutex<Status>,
     install_fails: bool,
     installed: Mutex<Vec<BundledRuntime>>,
@@ -115,6 +117,7 @@ struct Distro {
 impl Distro {
     fn on(current: Option<&'static str>) -> Self {
         Self {
+            first_reads: Mutex::default(),
             status: Mutex::new(Status::Version(current)),
             install_fails: false,
             installed: Mutex::default(),
@@ -139,7 +142,13 @@ impl Distro {
 
 impl DistroRuntime for Distro {
     fn current(&self) -> Result<Option<String>, WslError> {
-        match self.status.lock().expect("the status").clone() {
+        let mut first_reads = self.first_reads.lock().expect("the reads");
+        let answer = if first_reads.is_empty() {
+            self.status.lock().expect("the status").clone()
+        } else {
+            first_reads.remove(0)
+        };
+        match answer {
             Status::Unreadable => Err(WslError::Archive("status timed out".to_owned())),
             Status::Version(version) => Ok(version.map(str::to_owned)),
         }
@@ -329,11 +338,65 @@ fn an_unreadable_status_starts_the_host_and_waits() {
     folder.pin(FLOOR);
     let distro = Distro::on(None);
     *distro.status.lock().expect("the status") = Status::Unreadable;
-    let ending = update(&folder, &Fixture::new(vec![not_found()]), &distro);
+    let ending = update(&folder, &Fixture::none(), &distro);
     assert!(
         matches!(ending, RuntimeEnding::Waiting { .. }),
         "{ending:?}"
     );
+}
+
+/// Requirement `studio.src-tauri.runtime-update-by-version`: a `status`
+/// that misses its first read is read again, and a distro that already has
+/// the pinned runtime downloads nothing.
+#[test]
+fn a_slow_status_is_read_again_before_any_download() {
+    let folder = TempFolder::new();
+    folder.pin(FLOOR);
+    let distro = Distro::on(Some(PINNED));
+    *distro.first_reads.lock().expect("the reads") = vec![Status::Unreadable];
+    assert_eq!(
+        update(&folder, &Fixture::none(), &distro),
+        RuntimeEnding::Current {
+            version: PINNED.to_owned()
+        }
+    );
+}
+
+/// Requirement `studio.src-tauri.runtime-update-by-version`: while `status`
+/// can't be read, a cached copy is installed but nothing is downloaded.
+#[test]
+fn an_unreadable_status_installs_only_a_local_copy() {
+    let folder = TempFolder::new();
+    folder.pin(FLOOR);
+    fs::create_dir_all(folder.parts()).expect("the parts folder");
+    fs::write(
+        cached_path(&folder.parts(), PartKind::Runtime, &pinned()),
+        PART,
+    )
+    .expect("the cached part");
+    let distro = Distro::on(None);
+    *distro.status.lock().expect("the status") = Status::Unreadable;
+    assert_eq!(
+        update(&folder, &Fixture::none(), &distro),
+        RuntimeEnding::Installed {
+            version: PINNED.to_owned()
+        }
+    );
+}
+
+/// Requirement `studio.src-tauri.runtime-update-by-version`: a pin that
+/// can't be read, here a `minRuntime` that isn't text, keeps the host
+/// stopped instead of dropping the floor, and fetches nothing.
+#[test]
+fn a_broken_pin_keeps_the_host_stopped() {
+    let folder = TempFolder::new();
+    let pin = format!(
+        r#"{{"version":"{PINNED}","sha256":"{PART_SHA}","size":{},"url":"{URL}","minRuntime":5}}"#,
+        PART.len()
+    );
+    fs::write(folder.app().join("halonic-runtime.json"), pin).expect("the pin");
+    let ending = update(&folder, &Fixture::none(), &Distro::on(Some(PINNED)));
+    assert!(matches!(ending, RuntimeEnding::Held { .. }), "{ending:?}");
 }
 
 /// Requirement `studio.src-tauri.runtime-update-by-version`: a build with no

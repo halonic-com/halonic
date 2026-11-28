@@ -163,8 +163,8 @@ pub(super) fn chosen_host<R: Runtime>(
 /// when the distro's runtime is below the pin's floor, or missing, and
 /// couldn't be updated.
 fn install_pinned_runtime<R: Runtime>(app: &AppHandle<R>, wsl: &Path) -> Result<(), HostRefusal> {
-    match update_runtime_in_distro(app, wsl)? {
-        RuntimeEnding::Held { reason } => Err(runtime_missing(format!(
+    match update_runtime_in_distro(app, HostKind::Distro, wsl)? {
+        Some(RuntimeEnding::Held { reason }) => Err(runtime_missing(format!(
             "the runtime in Halonic's WSL distro couldn't be updated: {reason}"
         ))),
         _ => Ok(()),
