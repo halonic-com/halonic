@@ -1,7 +1,9 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { decisionCard, hireCard, strategyCard } from "./card-fixtures.ts";
+import { decisionCard, hireCard, promptOn, strategyCard } from "./card-fixtures.ts";
+import { cardHolding, cardWaitMs, rowOpenMs } from "./card-step.ts";
 import { cardStudio, shellApprove, statusOf } from "./card-studio.test-helper.ts";
+import { buttonNamed } from "./screen.ts";
 import { cardDecision, cardHire, cardStrategy, changesNote } from "./steps/approval-cards.ts";
 import { seedNames } from "./test-paperclip.ts";
 import { buttonLabels, screenText, words } from "./words.ts";
@@ -45,11 +47,58 @@ verifies("studio-click-test.approval-card-steps", () => {
         hireCard,
         { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
         { [buttonLabels.reject.text]: { status: "rejected" } },
-        { chatText: leavesChanges, otherRowFirst: true },
+        { chatText: leavesChanges, otherRows: 1 },
       );
       await expect(cardHire.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.clicks.filter((each) => each === hireCard.inboxRow)).toHaveLength(2);
       expect(studio.clicks).toContain(screenText.backToInbox.text);
+    });
+
+    it("ends the row search as NO_ROW within the card wait when every row shows another title", async () => {
+      const studio = cardStudio(
+        hireCard,
+        { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
+        { [buttonLabels.reject.text]: { status: "rejected" } },
+        { chatText: leavesChanges, otherRows: Number.POSITIVE_INFINITY },
+      );
+      await expect(cardHire.run(studio.context)).resolves.toMatchObject({
+        code: "NO_ROW",
+        note: expect.stringMatching(/^Inbox:/),
+      });
+      // Each opened row takes at least its own wait, so the card wait bounds how many are opened.
+      expect(studio.rowOpens).toBeGreaterThan(1);
+      expect(studio.rowOpens).toBeLessThanOrEqual(cardWaitMs / rowOpenMs);
+      expect(statusOf(studio, "messenger-hire")).toBe("rejected");
+    });
+
+    it("fails as NO_DETAILS when a copy doesn't show the hire's name and role", async () => {
+      const studio = cardStudio(
+        hireCard,
+        { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
+        { [buttonLabels.reject.text]: { status: "rejected" } },
+        { chatText: leavesChanges, withoutDetails: true },
+      );
+      await expect(cardHire.run(studio.context)).resolves.toMatchObject({
+        code: "NO_DETAILS",
+        note: expect.stringMatching(/^Inbox: No Acme Copywriter, general\./),
+      });
+      expect(statusOf(studio, "inbox-hire")).toBe("pending");
+    });
+
+    it("fails as NOTE_OPTION_IN_CHAT when the chat offers Request changes without a note", async () => {
+      const studio = cardStudio(
+        hireCard,
+        { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
+        { [buttonLabels.reject.text]: { status: "rejected" } },
+        { chatText: leavesChanges },
+      );
+      const chatCard = cardHolding("Messenger", promptOn(hireCard, "Messenger"));
+      studio.elements.set(`${chatCard}${buttonNamed(buttonLabels.requestChanges.text)}`, 1);
+      await expect(cardHire.run(studio.context)).resolves.toMatchObject({
+        code: "NOTE_OPTION_IN_CHAT",
+        note: expect.stringMatching(/^Messenger:/),
+      });
+      expect(statusOf(studio, "messenger-hire")).toBe("pending");
     });
 
     it("fails as NO_NOTE_LINE when the chat doesn't say Request changes is in the Inbox", async () => {
@@ -88,6 +137,29 @@ verifies("studio-click-test.approval-card-steps", () => {
       await expect(cardStrategy.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.typed).toEqual([changesNote]);
       expect(studio.shellPresses).toEqual([shellApprove]);
+      // Once sent back, the copy's row is opened again to see it still listed.
+      expect(studio.rowOpens).toBe(2);
+    });
+
+    it("fails as BUTTONS_AFTER_ANSWER when the sent-back copy still offers an answer", async () => {
+      const studio = cardStudio(
+        strategyCard,
+        {
+          [buttonLabels.requestChanges.text]: {
+            status: "revision_requested",
+            result: { decisionNote: changesNote },
+            shows: screenText.whatShouldChange.text,
+          },
+        },
+        { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
+        { chatText: leavesChanges },
+      );
+      const inboxCard = cardHolding("Inbox", promptOn(strategyCard, "Inbox"));
+      studio.elements.set(`${inboxCard}${buttonNamed(buttonLabels.approve.text)}`, 1);
+      await expect(cardStrategy.run(studio.context)).resolves.toMatchObject({
+        code: "BUTTONS_AFTER_ANSWER",
+        note: expect.stringMatching(/^Inbox: The sent-back card still offers Approve\./),
+      });
     });
 
     it("fails as NO_NOTE_FIELD when Request changes sends without its field", async () => {

@@ -80,7 +80,7 @@ verifies("studio-click-test.approval-card-steps", () => {
         return reads < 2 ? [] : [{ id: "d1", title: "x" }];
       };
       await expect(seedDecision(call, seeded, decisionCard, async () => undefined)).rejects.toThrow(
-        "the agent never posted the decision card on its chat",
+        "the agent never posted the decisions",
       );
       expect(asked).toEqual([
         {

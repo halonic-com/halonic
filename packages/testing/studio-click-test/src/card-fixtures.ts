@@ -47,6 +47,8 @@ export interface ApprovalFixture {
   readonly inboxRow: string;
   /** The approval's payload for one copy's title. */
   readonly payload: (prompt: string) => Readonly<Record<string, unknown>>;
+  /** The payload's own fields, which each copy's card must show (`paperclip-client.approval-fields`). */
+  readonly details: readonly string[];
 }
 
 /**
@@ -174,6 +176,10 @@ export const suggestedTasksCard: CardFixture = {
   }),
 };
 
+const hireName = "Acme Copywriter";
+const hireRole = "general";
+const strategyPlan = "Grow the Acme newsletter to 5,000 readers.";
+
 /**
  * A hire approval with no agent behind it: Approve makes the agent from the payload, a `process`
  * agent with no command, and Reject makes nothing.
@@ -184,7 +190,8 @@ export const hireCard: ApprovalFixture = {
   type: "hire_agent",
   prompt: "Hire the Acme copywriter",
   inboxRow: "Hire an agent",
-  payload: (prompt) => ({ title: prompt, name: "Acme Copywriter", role: "general" }),
+  payload: (prompt) => ({ title: prompt, name: hireName, role: hireRole }),
+  details: [hireName, hireRole],
 };
 
 /** A strategy approval, which Request changes sends back to the agent with a note. */
@@ -194,7 +201,8 @@ export const strategyCard: ApprovalFixture = {
   type: "approve_ceo_strategy",
   prompt: "The Acme spring strategy",
   inboxRow: "Strategy approval",
-  payload: (prompt) => ({ title: prompt, plan: "Grow the Acme newsletter to 5,000 readers." }),
+  payload: (prompt) => ({ title: prompt, plan: strategyPlan }),
+  details: [strategyPlan],
 };
 
 /** A decision with two options and no effects. */

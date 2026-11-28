@@ -65,18 +65,19 @@ export function drawWrappingOption(
  * `messenger` say. `chatText` is added to the chat, such as the line a card says under it. With
  * `leftOpen`, the Inbox opens on an answered card that hides the list until Back to Inbox. The
  * checkbox card's wrapping option is drawn as the kit draws it; `drawWrappingOption` redraws it.
- * An approval's row says its type, and with `otherRowFirst` the row tried first opens another
- * title.
+ * An approval's row says its type, and the first `otherRows` rows tried open another title. An
+ * approval's copies show its details, unless `withoutDetails`.
  */
 export function cardStudio(
   fixture: SeedFixture,
   inbox: Answers,
   messenger: Answers,
-  { chatText = "", leftOpen = false, otherRowFirst = false } = {},
+  { chatText = "", leftOpen = false, otherRows = 0, withoutDetails = false } = {},
 ) {
-  const studio = fakeStudio("Acme");
+  const studio = Object.assign(fakeStudio("Acme"), { rowOpens: 0 });
   if (fixture === checkboxCard) for (const surface of surfaces) drawWrappingOption(studio, surface);
   const inboxPrompt = promptOn(fixture, "Inbox");
+  const details = fixture.record === "approval" && !withoutDetails ? fixture.details.join(" ") : "";
   const main = () => studio.windows.get("main") ?? { text: "", buttons: new Map() };
   const answer = (copy: string, window: () => { text: string }, answers: Answers) => {
     for (const [label, { status, result = {}, shows = "", confirms }] of Object.entries(answers)) {
@@ -89,19 +90,21 @@ export function cardStudio(
     }
   };
   const row = rowOf(fixture);
-  let otherFirst = otherRowFirst;
+  let othersLeft = otherRows;
   const showList = () => {
     main().text = `Needs you ${fixture.record === "decision" ? `2 cards from ${row}` : row}`;
     if (fixture.record === "approval") studio.elements.set(rowsContaining(row), 2);
     if (fixture.record === "decision") studio.elements.set(rowsContaining(row), 1);
     button(studio, "main", row, () => {
-      if (otherFirst) {
-        otherFirst = false;
+      if (othersLeft > 0) {
+        othersLeft -= 1;
+        studio.rowOpens += 1;
         main().text = `${row} Another title`;
         button(studio, "main", screenText.backToInbox.text, showList);
         return;
       }
-      main().text = `${inboxPrompt} ${buttonLabels.accept.text}`;
+      studio.rowOpens += 1;
+      main().text = `${inboxPrompt} ${details} ${buttonLabels.accept.text}`;
       answer("inbox", main, inbox);
     });
   };
@@ -115,7 +118,7 @@ export function cardStudio(
   Object.assign(studio.context, {
     openShortcut: async (name: string) => {
       studio.shortcuts.push(name);
-      const text = `${seedNames.agent} ${promptOn(fixture, "Messenger")} ${chatText}`;
+      const text = `${seedNames.agent} ${promptOn(fixture, "Messenger")} ${details} ${chatText}`;
       const chat = { text, buttons: new Map<string, () => void>() };
       // The fake names a window by its label, and the shortcut opens Messenger's.
       studio.windows.set(messengerWindowLabel, chat);

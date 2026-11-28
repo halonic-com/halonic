@@ -57,7 +57,7 @@ export async function seedDecision(
   const [inbox, messenger] = await askAgent(
     call,
     setup,
-    { label: fixture.key, posts },
+    { label: `${fixture.key}s`, posts },
     async () => {
       const open = await call("GET", `${path}?status=open&originAgentId=${setup.agentId}`);
       const found = titles.map((title) =>

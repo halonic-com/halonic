@@ -1,10 +1,10 @@
 // The seeded agent's command on the throwaway Paperclip (HAL-19002). A message on its chat wakes
 // it, and in that run it makes every post in CARDS_FILE, a card on the chat or a decision, as the
 // agent: Paperclip takes an agent's card or decision only from one of its runs, and the Messenger
-// shows only the chat agent's own cards. The seed writes the file before it wakes the agent, and empties it once the card
-// came. A card Paperclip refuses goes to the run log, and the step that waits for it says it
-// never came; the run still ends well, since an agent whose run failed wakes no more, which
-// would fail every later card step too.
+// shows only the chat agent's own cards. The seed writes the file before it wakes the agent,
+// and empties it once the posts came. A post Paperclip refuses goes to the run log, and the step
+// that waits for it says it never came; the run still ends well, since an agent whose run failed
+// wakes no more, which would fail every later card step too.
 import { readFile } from "node:fs/promises";
 
 const { CARDS_FILE, PAPERCLIP_API_URL, PAPERCLIP_API_KEY, PAPERCLIP_RUN_ID } = process.env;

@@ -24,13 +24,13 @@ import { screenText } from "./words.ts";
  * `@halonicjs/host-paperclip-sync`; all windows share one focus flag), as after step 13 opens
  * the focused apps' windows. The wait covers one such poll and a margin.
  */
-const cardWaitMs = 150_000;
+export const cardWaitMs = 150_000;
 /** How many times, 2 s apart, Paperclip is read for an answer the surface sent. */
 const answerPolls = 15;
 /** How long an open card's Back to Inbox gets to show; without an open card there's none. */
 const backWaitMs = 2_000;
 /** How long a row opened by its type gets to show the copy's prompt before the next is tried. */
-const rowOpenMs = 4_000;
+export const rowOpenMs = 4_000;
 
 /**
  * What a card step clicks on one surface once its copy shows: `card` is an XPath for that copy,
@@ -50,6 +50,8 @@ export interface CardStepSpec {
   readonly fixture: SeedFixture;
   readonly clicks: Readonly<Record<Surface, AnswerClicks>>;
   readonly answered: Readonly<Record<Surface, AnswerCheck>>;
+  /** What a surface must still show once Paperclip has its answer, such as a sent-back approval. */
+  readonly afterAnswer?: Readonly<Partial<Record<Surface, AnswerClicks>>>;
 }
 
 /**
@@ -101,9 +103,21 @@ async function answerOn(
     text.includes(prompt) ? true : undefined,
   );
   if (card.value !== true) return { passed: false, code: "NO_CARD", note: lastWords(card.text) };
+  const missing = detailsOf(spec.fixture).filter((detail) => !card.text.includes(detail));
+  if (missing.length > 0) {
+    return { passed: false, code: "NO_DETAILS", note: `No ${missing.join(", ")}.` };
+  }
   const clicked = await spec.clicks[surface](context, cardHolding(surface, prompt));
   if (!clicked.passed) return clicked;
-  return answerOnPaperclip(context, ref, spec.answered[surface]);
+  const onPaperclip = await answerOnPaperclip(context, ref, spec.answered[surface]);
+  const after = spec.afterAnswer?.[surface];
+  if (!onPaperclip.passed || after === undefined) return onPaperclip;
+  return after(context, cardHolding(surface, prompt));
+}
+
+/** What an open copy must show besides its prompt: an approval's own fields. */
+function detailsOf(fixture: SeedFixture): readonly string[] {
+  return fixture.record === "approval" ? fixture.details : [];
 }
 
 /**
@@ -147,7 +161,9 @@ export function inboxRowOf(fixture: SeedFixture): string | undefined {
 /**
  * Opens the rows holding `rowText`, last first, until one shows `prompt`, for at most the card
  * wait. An approval's row says only its type, and both copies, step 9's card too, can say the
- * same, so a row that shows another title is closed again with Back to Inbox.
+ * same, so a row that shows another title is closed again with Back to Inbox. Each row opened
+ * counts its own wait against the card wait, so a copy that never shows ends the search on time
+ * however many rows share the text: the results are written only after the last step.
  */
 export async function openRowShowing(
   context: StepContext,
@@ -155,12 +171,15 @@ export async function openRowShowing(
   prompt: string,
 ): Promise<boolean> {
   const rows = rowsContaining(rowText);
-  for (let read = 0; read < cardWaitMs / pollEveryMs; read += 1) {
+  let spentMs = 0;
+  while (spentMs < cardWaitMs) {
     const count = await context.driver.count(rows);
-    for (let index = count; index >= 1; index -= 1) {
+    for (let index = count; index >= 1 && spentMs < cardWaitMs; index -= 1) {
       if (await openedShowing(context, `(${rows})[${index}]`, prompt)) return true;
+      spentMs += rowOpenMs + backWaitMs;
     }
     await context.sleep(pollEveryMs);
+    spentMs += pollEveryMs;
   }
   return false;
 }

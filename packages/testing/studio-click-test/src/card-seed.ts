@@ -73,7 +73,7 @@ export async function seedCard(
   const messenger = await askAgent(
     call,
     setup,
-    { label: fixture.key, posts: [{ path: chatCards, body: messengerBody }] },
+    { label: `${fixture.key} card on its chat`, posts: [{ path: chatCards, body: messengerBody }] },
     async () => {
       const cards = await call("GET", chatCards);
       return Array.isArray(cards)
@@ -106,7 +106,7 @@ export async function askAgent<T>(
     for (let poll = 0; poll < agentPolls; poll += 1) {
       if (poll % wakeAgainAt === 0) {
         await call("POST", `/api/issues/${setup.chatId}/comments`, {
-          body: `Click test: post the ${ask.label} card.`,
+          body: `Click test: post the ${ask.label}.`,
           clientRequestId: crypto.randomUUID(),
         });
       }
@@ -117,7 +117,7 @@ export async function askAgent<T>(
   } finally {
     await writeFile(setup.cardsFile, "[]");
   }
-  throw new Error(`the agent never posted the ${ask.label} card on its chat`);
+  throw new Error(`the agent never posted the ${ask.label}`);
 }
 
 /** A copy's `interactions` body, with its document written and bound first when it has one. */
