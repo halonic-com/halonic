@@ -53,7 +53,7 @@ export const definition: StepperDefinition<Parameters> = {
       address: settingsPage,
       instructions: [
         "Under **Danger Zone**, click **Change visibility**, then **Change to {visibility}**.",
-        "Read what GitHub says changes, type the repository name to confirm, and click the button below it.",
+        "Read what GitHub says will change, type the repository name to confirm, and click the button below it.",
       ],
       checkedOn: "from docs",
     },

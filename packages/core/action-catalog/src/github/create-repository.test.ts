@@ -161,7 +161,7 @@ verifies("action-catalog.github-create-repository", () => {
       const preview = definition.preview(parameters, kept.get(12));
       expect(preview).toHaveLength(definition.steps.length);
       expect(preview[11]).toBe(
-        "acme/new-app: public (as asked), default branch `main`, squash merging on (as our default), merge commits off (as our default), rebase merging off (as our default), auto-merge on (as our default), deleting the branch after a merge on (as our default).",
+        "acme/new-app: public (as asked), default branch `main`, squash merging on (as this stepper sets it), merge commits off (as this stepper sets it), rebase merging off (as this stepper sets it), auto-merge on (as this stepper sets it), deleting the branch after a merge on (as this stepper sets it).",
       );
     });
 
@@ -189,7 +189,7 @@ verifies("action-catalog.github-create-repository", () => {
         "Opens acme/new-app's settings; it stays private, so there is nothing to change.",
       );
       expect(before[11]).toBe(
-        "Reads acme/new-app's settings back and shows them next to our defaults.",
+        "Reads acme/new-app's settings back and shows them next to the settings this stepper sets.",
       );
       expect(definition.preview(parameters)[10]).toBe(
         "Opens acme/new-app's settings, where you make it public. Everyone can then see it, and that can't be undone.",
@@ -204,7 +204,7 @@ verifies("action-catalog.github-create-repository", () => {
         delete_branch_on_merge: true,
       };
       expect(definition.preview(parameters, changed)[11]).toBe(
-        "acme/new-app: private (the request asked for public), default branch `main`, squash merging on (as our default), merge commits on (our default is off), rebase merging off (as our default), auto-merge off (our default is on), deleting the branch after a merge on (as our default).",
+        "acme/new-app: private (the request asked for public), default branch `main`, squash merging on (as this stepper sets it), merge commits on (this stepper sets it off), rebase merging off (as this stepper sets it), auto-merge off (this stepper sets it on), deleting the branch after a merge on (as this stepper sets it).",
       );
       expect(definition.targets(parameters)).toEqual([
         { service: "github", kind: "repository", name: "acme/new-app" },
@@ -276,7 +276,7 @@ verifies("action-catalog.github-create-repository", () => {
           "34. Open https://github.com/acme/new-app/settings",
           "35. The request asks for a `public` repository. If that's `private`, there's nothing to do here: it is private already.",
           "36. If it's `public`: under **Danger Zone**, click **Change visibility**, then **Change to public**.",
-          "37. Read what GitHub says changes, type the repository's name to confirm, and click the button below it.",
+          "37. Read what GitHub says will change, type the repository's name to confirm, and click the button below it.",
           "38. Open https://github.com/acme/new-app/settings",
           "39. Check that the default branch is `main`, and that under **Pull Requests** only squash merging is allowed, with auto-merge and deleting head branches ticked.",
           "40. Open https://paperclip.acme.example/ACME/projects/new-app",
