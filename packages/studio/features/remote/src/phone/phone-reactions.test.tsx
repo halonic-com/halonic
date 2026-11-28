@@ -264,18 +264,24 @@ verifies("remote.phone-reactions", () => {
         stops.map((each) => each.getAttribute("aria-label") ?? each.getAttribute("data-chip")),
       ).toEqual(["👍", "👀", "Add a reaction"]);
       expect(add?.tabIndex).toBe(0);
-      // Out of sight until focus is inside the message; the row hides, so the button keeps 32 px.
-      const row = add?.closest<HTMLElement>("[data-add-reaction-row]");
-      expect(classesOf(row?.parentElement)).toContain("group/reactable");
-      expect(classesOf(row)).toEqual(
-        expect.arrayContaining([
-          "sr-only",
-          "group-focus-within/reactable:not-sr-only",
-          "group-focus-within/reactable:mt-1.5",
-        ]),
+      // Out of sight until focus is inside the message; the wrapper hides, so the button
+      // keeps 32 px.
+      const wrapper = add?.closest<HTMLElement>("[data-add-reaction-row]");
+      expect(classesOf(wrapper)).toEqual(
+        expect.arrayContaining(["sr-only", "group-focus-within/reactable:not-sr-only"]),
       );
       expect(classesOf(add)).toContain("size-8");
       expect(classesOf(add).filter((name) => name.endsWith("sr-only"))).toEqual([]);
+      // A message without chips keeps a line of its own under it, shown with the button.
+      const bare = messageLi("m2")?.querySelector<HTMLElement>("[data-add-reaction-row]");
+      expect(classesOf(bare)).toEqual(
+        expect.arrayContaining(["sr-only", "group-focus-within/reactable:not-sr-only"]),
+      );
+      const bareLine = bare?.parentElement;
+      expect(classesOf(bareLine?.parentElement)).toContain("group/reactable");
+      expect(classesOf(bareLine)).toEqual(
+        expect.arrayContaining(["group-focus-within/reactable:mt-1.5", "justify-end"]),
+      );
       act(() => add?.focus());
       // A focused button's Enter is its click.
       await act(async () => add?.click());
@@ -283,6 +289,55 @@ verifies("remote.phone-reactions", () => {
       await act(async () => buttonNamed("Close")?.click());
       expect(sheet()).toBeNull();
       expect(document.activeElement).toBe(add);
+    });
+
+    it("puts Add a reaction in the chips' row, not on a line of its own (HAL-21296)", async () => {
+      const { scene } = await openChannel(messages);
+      answer(scene, "reactions", [
+        { message: "m1", reactions: onMorning },
+        { message: "m2", reactions: [onMorning[1]] },
+      ]);
+      await settle();
+      const addIn = (id: string) =>
+        messageLi(id)?.querySelector<HTMLElement>("[data-add-reaction-row]");
+      const rowOf = (id: string) => messageLi(id)?.querySelector("[data-reactions]");
+      // A reply's chips sit at the start: the button follows the last chip.
+      expect(addIn("m1")?.parentElement).toBe(rowOf("m1"));
+      expect(rowOf("m1")?.lastElementChild).toBe(addIn("m1"));
+      expect(classesOf(addIn("m1"))).not.toContain("order-first");
+      // The person's own sit at the end: the button shows before the first chip, towards
+      // the middle.
+      expect(addIn("m2")?.parentElement).toBe(rowOf("m2"));
+      expect(classesOf(rowOf("m2"))).toContain("justify-end");
+      expect(classesOf(addIn("m2"))).toContain("order-first");
+      // No line of its own, and still after the chips in the tab order.
+      for (const id of ["m1", "m2"]) {
+        expect(classesOf(addIn(id)).some((name) => name.includes("mt-"))).toBe(false);
+        expect(classesOf(rowOf(id))).not.toContain("group-focus-within/reactable:mt-1.5");
+        const stops = [...(messageLi(id)?.querySelectorAll("button") ?? [])];
+        expect(stops.at(-1)?.getAttribute("aria-label")).toBe("Add a reaction");
+      }
+    });
+
+    it("keeps focus on Add a reaction when the sheet adds a first reaction or takes off the last", async () => {
+      const { scene } = await openChannel(messages);
+      answer(scene, "reactions", []);
+      await settle();
+      const add = messageLi("m1")?.querySelector<HTMLElement>("[data-add-reaction]");
+      // A reply without chips: its line under the message, at the start.
+      const line = add?.parentElement?.parentElement;
+      expect(classesOf(line)).toContain("group-focus-within/reactable:mt-1.5");
+      expect(classesOf(line)).not.toContain("justify-end");
+      expect(classesOf(add?.parentElement)).not.toContain("order-first");
+      for (const after of [["❤️ 1 (mine)"], []]) {
+        act(() => add?.focus());
+        await act(async () => add?.click());
+        await act(async () => buttonNamed("Heart")?.click());
+        expect(sheet()).toBeNull();
+        expect(chipsUnder("m1")).toEqual(after);
+        expect(add?.isConnected).toBe(true);
+        expect(document.activeElement).toBe(add);
+      }
     });
 
     it("reads every page of the chat's reactions", async () => {
