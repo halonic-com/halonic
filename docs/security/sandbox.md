@@ -156,6 +156,22 @@ run `halonic sandbox setup`, which runs that install with one administrator
 prompt. Studio's Settings › Agent sandbox
 runs the same install.
 
+Windows stays a preview while one gap is open: srt's Windows mode can deny
+writes only to a path that already exists. Halonic makes the tool folders it
+denies (such as `.vscode` or `.claude`) as empty folders when they are missing,
+so those are covered. Two kinds of path are still not covered on Windows:
+
+- single files at the project root that don't exist yet when the session
+  starts: `.npmrc`, `.mcp.json`, `.envrc`, `mise.toml` and the hook-manager
+  configs (`.pre-commit-config.yaml`, lefthook, lint-staged,
+  simple-git-hooks);
+- a `.git` folder made during the session, for example by `git init`, with its
+  hooks and config.
+
+An agent can create these, and a tool outside the sandbox may run them later.
+Linux and macOS deny them. Windows will too once srt can deny a path that
+doesn't exist yet.
+
 Removing the sandbox (Settings › Agent sandbox, or the uninstaller) also takes
 back the write access srt kept on your folders between sessions. A removal that
 runs with administrator rights, such as an uninstall started as administrator
