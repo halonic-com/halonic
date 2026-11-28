@@ -43,7 +43,8 @@ again if the pairing turned it on.
 
 A paired phone can view your agents, answer approvals, send prompts and use
 Messenger. It also shows a read-only team status. It has no shell and can't read
-your files or secrets directly.
+your files or secrets directly. To react to a message in a chat, see
+[React to a message on your phone](react-to-a-message-on-your-phone.md).
 
 For now every tool approval counts as **risky**, and so do Paperclip's hiring,
 budget, CEO strategy, secret and join approvals, and any Paperclip decision with
@@ -58,8 +59,7 @@ the desktop app asks "Let phones answer risky approvals?" in a window of its own
 The switch is off until you turn it on, and the phone asks its owner for a
 strong biometric check (not only unlocking the phone) before it answers.
 When the phone is offline, it shows what it last read and turns Approve, Reject
-and the prompt box off until it reconnects. To react to a message in a chat, see
-[React to a message on your phone](react-to-a-message-on-your-phone.md).
+and the prompt box off until it reconnects.
 
 ## Unpair a phone
 
