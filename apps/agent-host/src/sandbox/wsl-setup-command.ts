@@ -48,7 +48,9 @@ export function systemWslSetupMachine(): WslSetupMachine {
 /**
  * Runs the WSL setup from the Windows side and prints the result as one JSON
  * line. Every value it uses comes from flags the shell fixes (`--wsl-image`,
- * `--wsl-resume`) or from the host's own profile and `LOCALAPPDATA`. The
+ * `--wsl-image-sha256`, `--wsl-resume`) or from the host's own profile and
+ * `LOCALAPPDATA`. The image is hashed as it is imported, and a distro whose
+ * image isn't the pinned one is unregistered before it starts. The
  * runtime step is left to the shell, which installs the runtime when it next
  * starts the host in the distro.
  *
@@ -83,6 +85,7 @@ async function setUpWsl(
     store: fileWslSetupStore(flags.profileFolder),
     location: flags.location,
     rootfs: flags.image,
+    rootfsSha256: flags.imageSha256,
     resumeCommand: flags.resume,
     runtime: "left-to-shell",
   });
@@ -96,6 +99,8 @@ async function setUpWsl(
 interface SetupFlags {
   profileFolder: string;
   image: string;
+  /** The image's pinned SHA-256, as the shell read it from the pin beside the app. */
+  imageSha256: string;
   resume: string;
   /** Where the distro's disk goes: `%LOCALAPPDATA%\Halonic\wsl\halonic`. */
   location: string;
@@ -113,6 +118,10 @@ function setupFlags(
   if (image === undefined || !isDrivePath(image)) {
     return { problem: "--wsl-image must be an absolute path on a drive" };
   }
+  const imageSha256 = flagValue(args, "--wsl-image-sha256");
+  if (imageSha256 === undefined || !/^[0-9a-f]{64}$/.test(imageSha256)) {
+    return { problem: "--wsl-image-sha256 must be 64 lowercase hex digits" };
+  }
   const resume = flagValue(args, "--wsl-resume");
   if (resume === undefined || !startsWithQuotedProgram(resume)) {
     return { problem: "--wsl-resume must start with a quoted absolute path on a drive" };
@@ -122,7 +131,7 @@ function setupFlags(
     return { problem: "LOCALAPPDATA isn't an absolute path on a drive" };
   }
   const location = win32.join(localAppData, "Halonic", "wsl", HALONIC_DISTRO);
-  return { profileFolder, image, resume, location };
+  return { profileFolder, image, imageSha256, resume, location };
 }
 
 /** The value after `name`, unless it is missing or another flag. */

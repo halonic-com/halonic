@@ -29,6 +29,16 @@ pub use fetch::{
     part_url_allowed,
 };
 
+#[path = "parts_setup.rs"]
+mod setup;
+pub use setup::{PartProgress, Progress, SetupImage, SetupPartsError, SetupPlace, setup_parts};
+
+/// The profile's folder for downloaded parts: `<profile>/parts`.
+#[must_use]
+pub fn parts_folder(profile_root: &Path) -> PathBuf {
+    profile_root.join("parts")
+}
+
 /// Retries after a first download attempt that broke off.
 pub const PART_RETRIES: u32 = 3;
 
@@ -133,7 +143,14 @@ pub fn read_pin(folder: &Path, kind: PartKind) -> Result<Option<PartPin>, PartEr
 /// Where a downloaded part is kept: `<parts>/<name>-<sha256>.tar.gz`.
 #[must_use]
 pub fn cached_path(parts: &Path, kind: PartKind, pin: &PartPin) -> PathBuf {
-    parts.join(format!("{}-{}.tar.gz", kind.name(), pin.sha256))
+    cached_file(parts, kind, &pin.sha256)
+}
+
+/// Where a downloaded part with SHA-256 `sha256` is kept, for a caller that
+/// has the hash but not the whole pin, such as the runtime's manifest.
+#[must_use]
+pub fn cached_file(parts: &Path, kind: PartKind, sha256: &str) -> PathBuf {
+    parts.join(format!("{}-{sha256}.tar.gz", kind.name()))
 }
 
 /// Where a part downloads until it matches: `<parts>/<name>-<sha256>.tmp`.
@@ -149,7 +166,7 @@ pub fn partial_path(parts: &Path, kind: PartKind, pin: &PartPin) -> PathBuf {
 ///
 /// The read error, other than a missing file.
 pub fn matches_pin(path: &Path, pin: &PartPin) -> io::Result<bool> {
-    let mut file = match File::open(path) {
+    let file = match File::open(path) {
         Ok(file) => file,
         Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
         Err(error) => return Err(error),
@@ -157,6 +174,19 @@ pub fn matches_pin(path: &Path, pin: &PartPin) -> io::Result<bool> {
     if file.metadata()?.len() != pin.size {
         return Ok(false);
     }
+    Ok(sha256_of(file)? == pin.sha256)
+}
+
+/// The SHA-256 of the file at `path`, as 64 lowercase hex digits.
+///
+/// # Errors
+///
+/// The open or read error.
+pub fn file_sha256(path: &Path) -> io::Result<String> {
+    sha256_of(File::open(path)?)
+}
+
+fn sha256_of(mut file: File) -> io::Result<String> {
     let mut hasher = Sha256::new();
     let mut buffer = vec![0_u8; 64 * 1024];
     loop {
@@ -166,7 +196,7 @@ pub fn matches_pin(path: &Path, pin: &PartPin) -> io::Result<bool> {
         }
         hasher.update(&buffer[..read]);
     }
-    Ok(hex(&hasher.finalize()) == pin.sha256)
+    Ok(hex(&hasher.finalize()))
 }
 
 /// Finds or downloads `kind`'s part for `pin`, and answers its path once

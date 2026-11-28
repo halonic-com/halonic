@@ -3,12 +3,13 @@ import { cantRunWords } from "@halonicjs/studio-feature-runs/api";
 import { detailsOf, engineReasonFor, engineWordsOf, isUnexplained } from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AgentSandboxHost } from "../api.ts";
+import { outcomeLine } from "./sandbox-callout.ts";
 import {
   afterResult,
   checkedAtLabel,
   type KeptAccess,
-  outcomeLine,
   type SandboxCheckFacts,
+  type SandboxDownload,
   type SandboxFacts,
   type SandboxOutcome,
   type SandboxResult,
@@ -17,6 +18,7 @@ import {
   sandboxView,
 } from "./sandbox-state.ts";
 import * as text from "./sandbox-text.ts";
+import { useOnline } from "./use-online.ts";
 
 /** The last check each host answered, so reopening Settings shows it at once while a new check runs. */
 const lastChecks = new WeakMap<AgentSandboxHost, SandboxCheckFacts>();
@@ -47,6 +49,7 @@ export function useAgentSandbox(
   const [outcome, setOutcome] = useState<SandboxResult | null>(null);
   const [updatesOverdue, setUpdatesOverdue] = useState(false);
   const [defaultDistro, setDefaultDistro] = useState(false);
+  const online = useOnline();
   const alive = useRef(true);
   const busy = useRef(false);
   // The container passes a new `announce` on every render; the effects must not restart for it.
@@ -79,7 +82,7 @@ export function useAgentSandbox(
       const current = () => alive.current && press.current === mine;
       setOutcome(null);
       setRunning({ verb, step: joining ? "running" : "elevating" });
-      const timer =
+      const limit = () =>
         verb === "remove"
           ? undefined
           : setTimeout(() => {
@@ -89,10 +92,24 @@ export function useAgentSandbox(
               setRunning(null);
               setOutcome({ kind: "setup", how: "timed-out", repairing: verb === "repair" });
             }, SETUP_TIME_LIMIT_MS);
-      const ended = await runCommand(host, verb, joining, follow.signal, readCheck, () => {
+      let timer = limit();
+      const onDownload = (download: SandboxDownload) => {
+        // A download that moves isn't stuck: the setup's limit counts from its last step.
         clearTimeout(timer);
-        if (current()) setRunning({ verb, step: "checking" });
-      });
+        timer = limit();
+        if (current()) setRunning({ verb, step: "running", download });
+      };
+      const ended = await runCommand(
+        host,
+        verb,
+        { joining, onDownload },
+        follow.signal,
+        readCheck,
+        () => {
+          clearTimeout(timer);
+          if (current()) setRunning({ verb, step: "checking" });
+        },
+      );
       clearTimeout(timer);
       if (!current() || ended === undefined) return;
       busy.current = false;
@@ -154,6 +171,7 @@ export function useAgentSandbox(
       rechecking,
       securityUpdatesOverdue: updatesOverdue,
       defaultDistro,
+      offlineSetup: host?.setupDownloads === true && !online,
     },
     setUp: () => void run(check.state === "needs-repair" ? "repair" : "setup"),
     remove: () => void run("remove"),
@@ -284,16 +302,16 @@ type Ended =
 async function runCommand(
   host: AgentSandboxHost,
   verb: SandboxRunning["verb"],
-  joining: boolean,
+  how: { readonly joining: boolean; readonly onDownload: (download: SandboxDownload) => void },
   signal: AbortSignal,
   readCheck: () => Promise<SandboxCheckFacts>,
   onChecking: () => void,
 ): Promise<Ended | undefined> {
   const removing = verb === "remove";
-  const start = removing ? host.remove : host.setUp;
-  const command = joining
-    ? host.follow(removing ? "remove" : "setup", { signal })
-    : start.call(host, { signal });
+  let command: Promise<SandboxResult | null | undefined>;
+  if (how.joining) command = host.follow(removing ? "remove" : "setup", { signal });
+  else if (removing) command = host.remove({ signal });
+  else command = host.setUp({ signal, onDownload: how.onDownload });
   const ended = await command.catch((error: unknown): SandboxOutcome => {
     const reason = `${reasonOf(error)}.`;
     const line = removing ? text.removeFailed(reason) : text.failedSetUp(reason);

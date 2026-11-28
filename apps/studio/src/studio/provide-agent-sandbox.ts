@@ -14,7 +14,11 @@ import {
   AgentSandboxService,
   SandboxChoiceHostService,
 } from "@halonicjs/studio-feature-settings/api";
-import { type TauriIpc, tauriAgentHostTransport } from "@halonicjs/studio-services";
+import {
+  type TauriIpc,
+  tauriAgentHostTransport,
+  tauriChannelIpc,
+} from "@halonicjs/studio-services";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
 import { AgentHostSandboxFacts } from "./agent-sandbox-host.ts";
 import { observedSandboxStartCheck } from "./observed-sandbox-start-check.ts";
@@ -68,7 +72,8 @@ export async function provideAgentSandbox(
         ipc === undefined ? undefined : await elevateHelperOf(ipc),
         // Not awaited: the host may still be starting, and the folder opens without it (HAL-19599).
         studioStartsUnfencedOn(transport),
-        ipc === undefined ? undefined : await wslSetupOf(ipc),
+        // The channel brings the download's progress before the setup (HAL-20593).
+        ipc === undefined ? undefined : await wslSetupOf(ipc, tauriChannelIpc(window)),
       ),
     );
 }

@@ -108,6 +108,26 @@ fn runtime_update_reads_the_runtime_beside_the_app() {
 }
 
 #[test]
+fn runtime_update_takes_the_downloaded_runtime_when_only_its_pin_is_beside_the_app() {
+    let folder = TempFolder::new();
+    folder.write(RUNTIME_MANIFEST, manifest(VERSION, ARCHIVE_SHA).as_bytes());
+    let parts = folder.0.join("parts");
+    let pinned = bundled_runtime(&folder.0)
+        .expect("the pin")
+        .expect("a runtime");
+    assert_eq!(
+        pinned.clone().or_downloaded(&parts).archive,
+        parts.join(format!("halonic-runtime-{ARCHIVE_SHA}.tar.gz"))
+    );
+    folder.write(RUNTIME_ARCHIVE, ARCHIVE);
+    assert_eq!(
+        pinned.or_downloaded(&parts).archive,
+        folder.0.join(RUNTIME_ARCHIVE),
+        "the runtime beside the app comes first"
+    );
+}
+
+#[test]
 fn runtime_update_finds_none_in_a_build_that_ships_none() {
     let folder = TempFolder::new();
     assert_eq!(bundled_runtime(&folder.0), Ok(None));

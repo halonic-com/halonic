@@ -1,6 +1,9 @@
 import type { ProgramResult, WslDistro, WslHost, WslPolicy } from "./host.ts";
 import { RUNTIME_UPDATER } from "./runtime.ts";
 
+/** The SHA-256 the fake's image has, unless a test changes `machine.imageSha256`. */
+export const FAKE_IMAGE_SHA256 = "c0".repeat(32);
+
 /** A Windows machine as a test sets it up: what WSL says, and every call the setup made. */
 export interface FakeWsl {
   host: WslHost;
@@ -28,6 +31,8 @@ export interface FakeWsl {
     runtimeInstallCode: number;
     /** The image version `status` reports; `""` is an image from before HAL-15161. */
     image: string;
+    /** The SHA-256 of the bytes `wsl --import` reads, or `null` when it stops early. */
+    imageSha256: string | null;
   };
 }
 
@@ -58,6 +63,7 @@ export function fakeWsl(): FakeWsl {
       runtime: null,
       runtimeInstallCode: 0,
       image: "1",
+      imageSha256: FAKE_IMAGE_SHA256,
     },
     host: undefined as never,
   };
@@ -93,13 +99,20 @@ export function fakeWsl(): FakeWsl {
     },
     importDistro: async (name, location, rootfs) => {
       fake.calls.push(`wsl --import ${name} ${location} ${rootfs} --version 2`);
-      if (machine.importCode !== 0) return { code: machine.importCode, output: "import failed" };
+      const sha256 = machine.imageSha256;
+      if (machine.importCode !== 0)
+        return { code: machine.importCode, output: "import failed", sha256 };
       fake.distros.push({
         name,
         state: "Stopped",
         version: 2,
         isDefault: fake.distros.length === 0,
       });
+      return { ...ok(), sha256 };
+    },
+    unregisterDistro: async (name) => {
+      fake.calls.push(`wsl --unregister ${name}`);
+      fake.distros = fake.distros.filter((distro) => distro.name !== name);
       return ok();
     },
     runInDistro: async (_name, program) => {

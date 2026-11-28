@@ -3,11 +3,19 @@
 //! as the host beside it started once with `--wsl-setup`. With no distro the
 //! host in it can't start, so it can't be asked to set the distro up.
 //!
-//! The page names nothing: it calls `sandbox_wsl_setup` with no argument.
-//! The shell picks the host beside the app, the profile folder, the image
-//! beside the app and the app itself as the command that resumes the setup
-//! after a restart. When the setup is done, the shell starts the host in the
-//! new distro, which installs the runtime beside the app into it.
+//! The page names nothing: it calls `sandbox_wsl_setup` with only a channel
+//! for the download's progress. The shell picks the host beside the app, the
+//! profile folder and the app itself as the command that resumes the setup
+//! after a restart. First it finds or downloads the image and the runtime by
+//! their pins (HAL-20593, `sandbox_wsl_setup_parts.rs`) and passes the
+//! image's SHA-256, which the setup checks the imported bytes against. When
+//! the setup is done, the shell deletes the downloaded image and starts the
+//! host in the new distro, which installs the runtime into it.
+
+// Only Windows runs the setup; elsewhere only the tests use it.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[path = "sandbox_wsl_setup_parts.rs"]
+mod parts;
 
 use serde::Serialize;
 #[cfg(windows)]
@@ -15,6 +23,8 @@ use tauri::Manager;
 use tauri::{AppHandle, Runtime};
 
 use halonic_agent_host::WslSetupEnd;
+#[cfg(windows)]
+use halonic_agent_host::parts::PartLocks;
 #[cfg(windows)]
 use halonic_agent_host::{WslSetupRun, WslSetupRuns};
 
@@ -43,8 +53,13 @@ pub enum WslSetupAnswer {
     TimedOut,
     /// A setup started earlier still runs, so no other started.
     StillRunning,
-    /// The distro's image isn't beside the app, so nothing started.
+    /// This build has neither the distro's image nor its pin, so nothing
+    /// started.
     ImageMissing,
+    /// A sandbox part couldn't be downloaded or read, offline among others,
+    /// so nothing started. `part` is `image` or `runtime`; `details` is for
+    /// **Copy details** only.
+    DownloadFailed { part: String, details: String },
     /// The host beside the app didn't start, and why.
     NotStarted { details: String },
     /// The setup ended without saying how, with its exit code if it had one.
@@ -59,10 +74,11 @@ pub enum WslSetupAnswer {
 #[cfg(windows)]
 const LIMIT: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 
-/// The one run of the setup at a time, on Windows.
+/// The one run of the setup at a time, and one download per part, on
+/// Windows.
 #[cfg(windows)]
 #[derive(Default)]
-pub struct WslSetupState(WslSetupRuns);
+pub struct WslSetupState(WslSetupRuns, PartLocks);
 
 /// Whether the page offers the WSL setup: on Windows, when the host the
 /// shell starts runs in Halonic's distro, as it does with no saved choice or
@@ -76,15 +92,19 @@ pub async fn sandbox_wsl_setup_offered<R: Runtime>(app: AppHandle<R>) -> bool {
     .unwrap_or(false)
 }
 
-/// Runs the WSL setup and waits at most five minutes for it; once it is
-/// done, starts the host in the distro. Windows only, and only where the
-/// host runs in the distro.
+/// Finds or downloads the sandbox parts, telling `progress` how the
+/// download goes, then runs the WSL setup and waits at most five minutes for
+/// it; once it is done, starts the host in the distro. Windows only, and
+/// only where the host runs in the distro.
 #[tauri::command]
-pub async fn sandbox_wsl_setup<R: Runtime>(app: AppHandle<R>) -> Result<WslSetupAnswer, String> {
+pub async fn sandbox_wsl_setup<R: Runtime>(
+    app: AppHandle<R>,
+    progress: Option<tauri::ipc::Channel<parts::PartDownload>>,
+) -> Result<WslSetupAnswer, String> {
     #[cfg(windows)]
     {
         let run_app = app.clone();
-        let answer = tauri::async_runtime::spawn_blocking(move || run_setup(&run_app))
+        let answer = tauri::async_runtime::spawn_blocking(move || run_setup(&run_app, progress))
             .await
             .map_err(|error| error.to_string())??;
         if answer != WslSetupAnswer::Done {
@@ -99,17 +119,21 @@ pub async fn sandbox_wsl_setup<R: Runtime>(app: AppHandle<R>) -> Result<WslSetup
     }
     #[cfg(not(windows))]
     {
-        let _ = app;
+        let _ = (app, progress);
         Err("only Windows has a WSL setup".to_owned())
     }
 }
 
 /// Runs the setup with the shell's own arguments, or answers why it can't.
 #[cfg(windows)]
-fn run_setup<R: Runtime>(app: &AppHandle<R>) -> Result<WslSetupAnswer, String> {
+fn run_setup<R: Runtime>(
+    app: &AppHandle<R>,
+    progress: Option<tauri::ipc::Channel<parts::PartDownload>>,
+) -> Result<WslSetupAnswer, String> {
     use std::path::Path;
 
-    use halonic_agent_host::{WSL_IMAGE, executable_beside, resume_command, wsl_setup_command};
+    use halonic_agent_host::parts::{PartKind, parts_folder, remove_installed};
+    use halonic_agent_host::{executable_beside, resume_command, wsl_setup_command};
 
     if !crate::agent_host::host_runs_in_distro(app) {
         return Err("the sandbox choice doesn't use Halonic's WSL distro".to_owned());
@@ -117,22 +141,33 @@ fn run_setup<R: Runtime>(app: &AppHandle<R>) -> Result<WslSetupAnswer, String> {
     let profile = crate::profile::cli_profile(app).map_err(|problem| problem.to_string())?;
     let shell = std::env::current_exe()
         .map_err(|error| format!("the app's folder isn't known: {error}"))?;
-    let image = shell.with_file_name(WSL_IMAGE);
-    // Until the installer ships the image (HAL-16765 PR 3), this is where a
-    // build without it stops, before anything runs.
-    if !image.is_file() {
-        return Ok(WslSetupAnswer::ImageMissing);
-    }
+    let beside = shell
+        .parent()
+        .ok_or_else(|| "the app has no folder".to_owned())?;
+    let parts = parts_folder(Path::new(&profile.root));
+    let state = app.state::<WslSetupState>();
+    let image = match parts::prepare(app, beside, &parts, &state.1, progress) {
+        Ok(image) => image,
+        Err(answer) => return Ok(answer),
+    };
     let host = executable_beside(&shell).map_err(|error| error.to_string())?;
     let command = wsl_setup_command(
         &host,
         Path::new(&profile.root),
-        &image,
+        &image.path,
+        &image.sha256,
         &resume_command(&shell),
     );
-    Ok(answer_of(
-        app.state::<WslSetupState>().0.run(command, LIMIT),
-    ))
+    let answer = answer_of(state.0.run(command, LIMIT));
+    // Only once the distro is imported: a restart or a failure needs the
+    // image again. "Set up again" downloads it anew.
+    if answer == WslSetupAnswer::Done
+        && let Some(pin) = &image.downloaded
+        && let Err(error) = remove_installed(&parts, PartKind::Image, pin)
+    {
+        halonic_shell_log::record("wsl", format!("the downloaded image stays: {error}"));
+    }
+    Ok(answer)
 }
 
 /// The page's answer for a run.
@@ -254,6 +289,13 @@ mod tests {
             (
                 WslSetupAnswer::ImageMissing,
                 json!({"outcome": "image_missing"}),
+            ),
+            (
+                WslSetupAnswer::DownloadFailed {
+                    part: "image".to_owned(),
+                    details: "d".to_owned(),
+                },
+                json!({"outcome": "download_failed", "part": "image", "details": "d"}),
             ),
             (
                 WslSetupAnswer::NotStarted {

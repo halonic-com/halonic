@@ -37,6 +37,7 @@ export type WslResidual = "default-distro" | "docker-desktop-visible" | "image-o
  *
  * - `wsl-install-failed`: `wsl --install` ended with an error code.
  * - `import-failed`: `wsl --import` ended with an error code.
+ * - `image-mismatch` (HAL-20593): the bytes streamed into `wsl --import` aren't the pinned image. The distro was unregistered before it ever started.
  * - `distro-not-ours` (W8): a distro called `halonic` is there that Halonic didn't import. Nothing is overwritten.
  * - `distro-wont-start`: the distro is imported but a program doesn't start in it.
  * - `kernel-too-old` (W11): the WSL kernel is below the floor; `wsl --update` fixes it.
@@ -46,6 +47,7 @@ export type WslResidual = "default-distro" | "docker-desktop-visible" | "image-o
 export type WslSetupFailureCode =
   | "wsl-install-failed"
   | "import-failed"
+  | "image-mismatch"
   | "distro-not-ours"
   | "distro-wont-start"
   | "kernel-too-old"
@@ -78,6 +80,11 @@ export interface WslSetupOptions {
   location: string;
   /** The image's `.tar.gz`. */
   rootfs: string;
+  /**
+   * The image's pinned SHA-256, 64 lowercase hex digits. The import hashes the bytes it streams
+   * and unregisters the distro when they don't match (`image-mismatch`).
+   */
+  rootfsSha256: string;
   /** What `RunOnce` runs after the restart: Studio's own program with its resume flag. */
   resumeCommand: string;
   /**
@@ -108,7 +115,7 @@ export interface WslSetupOptions {
  * never throws for a failed step: the result says how it ended.
  *
  * @example
- * const setup = new WslSetup({ host, store, location, rootfs, resumeCommand, runtime });
+ * const setup = new WslSetup({ host, store, location, rootfs, rootfsSha256, resumeCommand, runtime });
  * const result = await setup.run(); // `restart-needed`, then after the restart:
  * await setup.run(); // `{ outcome: "done", residuals: [] }`
  */
@@ -259,6 +266,16 @@ export class WslSetup {
       this.#options.location,
       this.#options.rootfs,
     );
+    // Checked before the exit code: whatever went in, bytes that aren't the pinned image never
+    // start. The distro goes before `checking`, its first start (HAL-20593).
+    if (imported.sha256 !== this.#options.rootfsSha256) {
+      const gone = await this.#host.unregisterDistro(this.#distro);
+      return failed(
+        "image-mismatch",
+        "other",
+        `the image's SHA-256 is ${imported.sha256 ?? "unknown, as it wasn't read to its end"}, not ${this.#options.rootfsSha256}; wsl --unregister ended with ${gone.code ?? "no start"}`,
+      );
+    }
     if (imported.code !== 0) {
       return failed(
         "import-failed",

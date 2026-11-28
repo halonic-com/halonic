@@ -7,6 +7,7 @@ import type { UpdaterHost } from "@halonicjs/studio-services";
 import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type {
   SandboxCheckFacts,
+  SandboxDownload,
   SandboxOutcome,
   SandboxRemoved,
 } from "./agent-sandbox/sandbox-state.ts";
@@ -37,6 +38,7 @@ export const DisplaySettingsService: ServiceKey<DisplaySettings> =
 
 export type {
   SandboxCheckFacts,
+  SandboxDownload,
   SandboxOutcome,
   SandboxRemoved,
 } from "./agent-sandbox/sandbox-state.ts";
@@ -94,9 +96,18 @@ export interface AgentSandboxHost {
   /**
    * Runs the one-time setup, or the repair, until the host says how it ended: `null` when it
    * worked (the caller then checks), else why it didn't. Joins a setup that already runs. The
-   * command itself isn't stopped when `signal` aborts: the host stops following it.
+   * command itself isn't stopped when `signal` aborts: the host stops following it. A setup that
+   * downloads the sandbox first tells `onDownload` how far it has got (HAL-20593).
    */
-  setUp(options?: { readonly signal?: AbortSignal }): Promise<SandboxOutcome | null>;
+  setUp(options?: {
+    readonly signal?: AbortSignal;
+    readonly onDownload?: (download: SandboxDownload) => void;
+  }): Promise<SandboxOutcome | null>;
+  /**
+   * True when the setup downloads the sandbox first, as the WSL setup does (HAL-20593), so it
+   * needs an internet connection. Absent reads as false: the native sandbox needs none.
+   */
+  readonly setupDownloads?: boolean;
   /**
    * Runs the removal until it ends, with the same answer as `setUp`, or {@link SandboxRemoved}
    * when it worked but kept some access until Halonic next starts.

@@ -8,6 +8,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use halonic_agent_host::parts::parts_folder;
 use halonic_agent_host::{
     AgentHost, AgentHostError, Handshake, SettingCopy, WslError, copy_sandbox_setting,
     distro_host_command, distro_installed_within, executable_beside, host_command, wsl_exe,
@@ -102,7 +103,7 @@ fn start_host<R: Runtime>(
                 let (wsl, command) = times.timed("wsl", distro_host_command_for_real_wsl)?;
                 state.progress.wsl_ready();
                 times.timed("mounts", || clean_import_mounts(&wsl));
-                times.timed("runtime", || install_runtime_beside_shell(&wsl))?;
+                times.timed("runtime", || install_runtime_beside_shell(app, &wsl))?;
                 times.timed("copy", || copy_into_distro(&wsl, setting.as_ref()))?;
                 times.timed("security update", || run_security_update(&wsl));
                 let started = times.timed("start", || {
@@ -159,15 +160,21 @@ pub(super) fn chosen_host<R: Runtime>(
     Ok((host_for(backend, profile.platform), setting))
 }
 
-/// Installs the runtime beside the shell into the distro (HAL-14644) before
+/// Installs the runtime beside the shell, or the one the WSL setup
+/// downloaded by its pin (HAL-20593), into the distro (HAL-14644) before
 /// anything runs the distro's host, refusing the start only when the install
 /// failed and `status` answered that the distro has no runtime.
-fn install_runtime_beside_shell(wsl: &Path) -> Result<(), HostRefusal> {
+fn install_runtime_beside_shell<R: Runtime>(
+    app: &AppHandle<R>,
+    wsl: &Path,
+) -> Result<(), HostRefusal> {
     let shell = std::env::current_exe().map_err(|error| HostRefusal::new("io", error))?;
     let folder = shell
         .parent()
         .ok_or_else(|| HostRefusal::new("io", "the app has no folder"))?;
-    install_bundled_runtime(wsl, folder).map_err(runtime_missing)
+    let profile = cli_profile(app).map_err(HostRefusal::from)?;
+    let parts = parts_folder(Path::new(&profile.root));
+    install_bundled_runtime(wsl, folder, &parts).map_err(runtime_missing)
 }
 
 /// The refusal for a distro left without a runtime to start: the sandbox

@@ -17,6 +17,9 @@ export const BUSY_SET_UP = "Setting up…";
 export const BUSY_REPAIR = "Repairing…";
 
 export const ADMIN_ONCE = "Windows asks for administrator rights once.";
+/** In place of the hint while offline, where the setup downloads the sandbox (HAL-20593). */
+export const SETUP_NEEDS_CONNECTION =
+  "Setting up downloads the sandbox, so it needs an internet connection.";
 export const REPAIR_HINT =
   "Windows asks for administrator rights once. Your agents and workspaces don't change.";
 export const VIEW_ONLY = "View only here. Set up the sandbox on the computer running Halonic.";
@@ -58,6 +61,12 @@ export const cannotCheck = (reason: string) => `Couldn't check the sandbox: ${re
 
 export const UAC_WAITING =
   "Windows is asking for administrator rights. Check the taskbar if you don't see the request.";
+/** While the setup downloads the sandbox first (HAL-20593). */
+export const STEP_DOWNLOADING = "Downloading the agent sandbox…";
+const MEGABYTE = 1_000_000;
+/** How much of the download is in, in whole megabytes, such as "12 of 80 MB". */
+export const downloaded = (received: number, size: number) =>
+  `${Math.floor(received / MEGABYTE)} of ${Math.ceil(size / MEGABYTE)} MB`;
 export const STEP_SETTING_UP = "Setting up the agent sandbox…";
 export const STEP_SET_UP = "Set up the agent sandbox";
 export const STEP_CHECKING = "Checking the agent sandbox";

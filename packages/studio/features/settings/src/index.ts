@@ -8,6 +8,7 @@ export {
   DisplaySettingsService,
   HostSettingsService,
   type SandboxCheckFacts,
+  type SandboxDownload,
   type SandboxOutcome,
   type SandboxRemoved,
   type SecurityUpdatesFacts,

@@ -125,7 +125,7 @@ mod pair_scan;
 #[cfg(desktop)]
 #[allow(
     dead_code,
-    reason = "setup (HAL-20583 PR 3b) and the updater (PR 4) call it"
+    reason = "only Windows' WSL setup calls it until the updater (PR 4) does"
 )]
 mod parts_download;
 mod phone_nearby;
