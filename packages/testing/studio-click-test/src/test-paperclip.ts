@@ -1,5 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { setTimeout as wait } from "node:timers/promises";
+import { seedCannotRunCard } from "./cannot-run-seed.ts";
 import type { SeedFixture } from "./card-fixtures.ts";
 import {
   type CardRecord,
@@ -44,6 +45,8 @@ export interface TestPaperclip {
   studioKeyWorks(): Promise<boolean | undefined>;
   /** Seeds a card kind's Inbox and Messenger copies (HAL-19002): a card, approval or decision. */
   seedCard(fixture: SeedFixture): Promise<SeededCard>;
+  /** Seeds an Inbox card pinning a stepper request Halonic can't run (HAL-21313). */
+  seedCannotRunCard(): Promise<CardRef>;
   /** One seeded copy as Paperclip has it now. */
   card(ref: CardRef): Promise<CardRecord>;
 }
@@ -114,6 +117,7 @@ export function testPaperclip(
       return stringField(await answer.json(), "source") === "board_key";
     },
     seedCard: (fixture) => seedAny(call, seeded, fixture),
+    seedCannotRunCard: () => seedCannotRunCard(call, seeded.companyId),
     card: (ref) => ("record" in ref ? readRecord(call, ref) : readCard(call, ref)),
   };
 }

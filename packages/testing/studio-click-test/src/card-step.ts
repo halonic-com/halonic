@@ -97,7 +97,9 @@ async function answerOn(
 ): Promise<StepOutcome> {
   const prompt = promptOn(spec.fixture, surface);
   const shown =
-    surface === "Inbox" ? await openInInbox(context, spec.fixture) : await openInChat(context);
+    surface === "Inbox"
+      ? await openInInbox(context, prompt, inboxRowOf(spec.fixture))
+      : await openInChat(context);
   if (!shown.passed) return shown;
   const card = await waitForText(context, cardWaitMs, (text) =>
     text.includes(prompt) ? true : undefined,
@@ -123,10 +125,14 @@ function detailsOf(fixture: SeedFixture): readonly string[] {
 /**
  * The main window's Inbox, with the copy's row clicked open. The card step before can leave its
  * answered card open, and in the 800 px window that card hides the list, so the step goes back to
- * the list first, as step 9 does (run 46006509779).
+ * the list first, as step 9 does (run 46006509779). A row that doesn't show its prompt is found
+ * by `rowText`, then opened on the copy that shows the prompt.
  */
-async function openInInbox(context: StepContext, fixture: SeedFixture): Promise<StepOutcome> {
-  const prompt = promptOn(fixture, "Inbox");
+export async function openInInbox(
+  context: StepContext,
+  prompt: string,
+  rowText?: string,
+): Promise<StepOutcome> {
   const workspace = await onWorkspace(context);
   if (!workspace.passed) return workspace;
   await closeDialogs(context);
@@ -134,7 +140,6 @@ async function openInInbox(context: StepContext, fixture: SeedFixture): Promise<
     return { passed: false, code: "NO_INBOX", note: "No Inbox in Places." };
   }
   await clickWhenShown(context, screenText.backToInbox.text, backWaitMs);
-  const rowText = inboxRowOf(fixture);
   const opened =
     rowText === undefined
       ? await clickRow(context, prompt, cardWaitMs)

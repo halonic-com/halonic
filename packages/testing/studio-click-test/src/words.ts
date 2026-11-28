@@ -186,6 +186,17 @@ export const screenText = {
     text: "What should change?",
     file: "packages/adapters/paperclip-client/src/approval-words.ts",
   },
+  // A card whose stepper Halonic can't run: the title over its reasons, the reason a request of
+  // more than one stepper gets, and its one answer (HAL-21313).
+  cannotRunTitle: {
+    text: "Halonic can't run this card's stepper:",
+    file: "packages/studio/features/inbox/src/ui/cannot-run.tsx",
+  },
+  notOneStepper: {
+    text: "this version of Halonic opens only a request for one whole stepper",
+    file: "packages/studio/features/action-steppers/src/review/stepper-item.ts",
+  },
+  decline: { text: "Decline", file: "packages/studio/features/inbox/src/ui/cannot-run.tsx" },
   search: { text: "Search", file: "packages/studio/shell/src/palette/command-palette.tsx" },
   overview: { text: "Overview", file: "packages/studio/features/overview/src/feature.ts" },
   recap: { text: "Recap", file: "packages/studio/features/overview/src/ui/recap-view.tsx" },

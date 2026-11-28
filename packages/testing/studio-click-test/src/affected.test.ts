@@ -67,6 +67,7 @@ verifies("studio-click-test.affected-steps", () => {
         ...needs,
         "inbox-answer",
         ...cardSteps,
+        "card-cannot-run",
         "places-open",
         "wait-card",
         "notice-bell",
