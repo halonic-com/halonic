@@ -42,10 +42,7 @@ export function Reactable({
 }) {
   const press = useLongPress(onLongPress);
   return (
-    <div
-      {...press}
-      className="group/reactable pointer-coarse:select-none [-webkit-touch-callout:none]"
-    >
+    <div {...press} className="pointer-coarse:select-none [-webkit-touch-callout:none]">
       {children}
       <ReactionChips reactions={reactions} end={end} onToggle={onToggle} onAdd={onLongPress} />
     </div>
@@ -54,11 +51,12 @@ export function Reactable({
 
 /**
  * The round "Add a reaction" button, last in its message's row. It is in the tab order but out of
- * sight and takes no room until focus is inside its message. Where a tapped chip takes focus
- * (Android's Chromium), the button shows in the chips' own row, as high as a chip, so nothing
- * below it moves while the row has room for it (HAL-21296). The wrapper hides and shows, because
- * `not-sr-only` resets the size and would shrink the button itself. The kit's sheet puts focus
- * back on it when it closes, as on any opener.
+ * sight and takes no room until the button itself has focus, as on the desktop: it is the route of
+ * a keyboard, a switch and a screen reader, while a finger uses the long-press. A tapped chip or
+ * link that takes focus (Android's Chromium) so shows nothing and moves nothing (HAL-21301). When
+ * shown, it sits in the chips' own row, as high as a chip (HAL-21296). The wrapper hides and
+ * shows, because `not-sr-only` resets the size and would shrink the button itself. The kit's sheet
+ * puts focus back on it when it closes, as on any opener.
  */
 function AddReaction({ first, onOpen }: { readonly first: boolean; readonly onOpen: () => void }) {
   // `first`: the person's own chips line up at the end, so the button shows before them, towards
@@ -66,7 +64,7 @@ function AddReaction({ first, onOpen }: { readonly first: boolean; readonly onOp
   return (
     <div
       data-add-reaction-row
-      className={`sr-only flex group-focus-within/reactable:not-sr-only ${first ? "order-first" : ""}`}
+      className={`sr-only flex focus-within:not-sr-only ${first ? "order-first" : ""}`}
     >
       <button
         type="button"
@@ -90,7 +88,7 @@ function AddReaction({ first, onOpen }: { readonly first: boolean; readonly onOp
  * without opening the sheet. "Add a reaction" ends the row. The row stays one element with or
  * without chips, so the button never changes parent and the sheet can give focus back to it after
  * adding a message's first reaction or taking off its last. Without chips the row is a line under
- * the message that shows only while focus is inside it: a keyboard's, or a tapped link's.
+ * the message that opens only while the button, its one focusable child, has focus.
  */
 function ReactionChips({
   reactions,
@@ -104,8 +102,7 @@ function ReactionChips({
   readonly onAdd: () => void;
 }) {
   const chips = chipsOf(reactions);
-  const spacing =
-    chips.length > 0 ? "mt-1.5 flex-wrap gap-1.5" : "group-focus-within/reactable:mt-1.5";
+  const spacing = chips.length > 0 ? "mt-1.5 flex-wrap gap-1.5" : "focus-within:mt-1.5";
   return (
     <div
       data-reactions={chips.length > 0 ? "" : undefined}
