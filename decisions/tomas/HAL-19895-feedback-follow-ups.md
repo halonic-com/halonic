@@ -12,7 +12,8 @@ whenever the shell doesn't save the keys. The example for `taken` becomes one fo
 refuses, and the examples of this requirement and of `feedback.unavailable` use the default
 Ctrl+Shift+F instead of the old Ctrl+Alt+F. The Keyboard section's `taken` branch goes with its
 test "keeps the old keys and says so when another app holds the new ones", so
-`feedback.settings-shortcut` runs one test fewer.
+`feedback.settings-shortcut` runs one test fewer. `feedback.settings-quick-ask` no longer says its
+`taken` line uses the same words as the Send feedback row, since that row has no such line now.
 
 ## Why
 
@@ -25,4 +26,6 @@ are registered system-wide.
 ## Covers
 
 - feedback.settings-shortcut
+- feedback.settings-quick-ask
 - feedback.unavailable
+- packages/studio/features/feedback/src/settings/keyboard-section.test.tsx

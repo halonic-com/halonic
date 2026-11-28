@@ -48,9 +48,9 @@ export interface MainWindowFeedbackParts {
  * toast in the window. Feedback kept to send later is sent when its folder shows, when the window
  * regains focus and when a connection of the shown folder changes, with "Feedback sent" for each.
  * It says whether Studio is connected to Paperclip: whether a connection of the shown folder holds
- * its key (`feedback.connected-only`), and whether that connection is offline, for the dialog's note
- * (`feedback.send-states`). A list that comes after another folder showed counts for nothing. It begins a feedback for Help and Ctrl K
- * (`feedback.help-send-feedback`).
+ * its key (`feedback.connected-only`), and whether that connection is offline, for the dialog's
+ * note (`feedback.send-states`). A list that comes after another folder showed counts for nothing.
+ * It begins a feedback for Help and Ctrl K (`feedback.help-send-feedback`).
  */
 export class MainWindowFeedback implements FeedbackConnected {
   readonly #parts: MainWindowFeedbackParts;
@@ -168,7 +168,7 @@ export class MainWindowFeedback implements FeedbackConnected {
         if (folder !== undefined && holding !== undefined) {
           this.#connectionOf.set(folder.location, holding.id);
         }
-        this.#setConnection(connectionOf(holding));
+        this.#setConnection(feedbackConnectionOf(holding));
         this.flush();
       })
       .catch((error: unknown) => {
@@ -212,7 +212,7 @@ export class MainWindowFeedback implements FeedbackConnected {
 }
 
 /** How Send goes through the connection that holds its key, or `not-connected` when none does. */
-function connectionOf(holding: AgentConnection | undefined): FeedbackConnection {
+function feedbackConnectionOf(holding: AgentConnection | undefined): FeedbackConnection {
   if (holding === undefined) return "not-connected";
   return holding.state.kind === "offline" ? "offline" : "online";
 }

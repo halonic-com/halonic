@@ -234,36 +234,63 @@ verifies("feedback.send-states", () => {
   });
 });
 
+/**
+ * The main window showing Acme, whose list of connections hasn't come yet, then Globex, whose
+ * connections are `globexRows`. Gives the feedback and how Acme's list comes or fails.
+ */
+async function acmeThenGlobex(globexRows: readonly AgentConnection[]) {
+  let answerAcme: (rows: readonly AgentConnection[]) => void = () => undefined;
+  let failAcme: (error: Error) => void = () => undefined;
+  const acme = {
+    list: () =>
+      new Promise<readonly AgentConnection[]>((resolve, reject) => {
+        answerAcme = resolve;
+        failAcme = reject;
+      }),
+    subscribe: () => () => undefined,
+  };
+  const globex = { list: async () => globexRows, subscribe: () => () => undefined };
+  let shown: ShownFolder = {
+    location: "/work/acme",
+    connections: acme as unknown as AgentConnections,
+  };
+  let showAnother: () => void = () => undefined;
+  const feedback = new MainWindowFeedback({
+    ...mainWindowParts(),
+    shown: () => shown,
+    subscribeShown: (listener) => {
+      showAnother = listener;
+      return () => undefined;
+    },
+  });
+  feedback.start(new EventTarget());
+
+  shown = { location: "/work/globex", connections: globex as unknown as AgentConnections };
+  showAnother();
+  await settle();
+  return { feedback, answerAcme, failAcme };
+}
+
+const onlineBoard = { id: "board", state: { kind: "online", asOf: "" } } as AgentConnection;
+
 verifies("feedback.connected-only", () => {
   it("ignores the connections of a folder read after another folder showed", async () => {
-    let answerAcme: (rows: readonly AgentConnection[]) => void = () => undefined;
-    const acme = {
-      list: () => new Promise<readonly AgentConnection[]>((resolve) => (answerAcme = resolve)),
-      subscribe: () => () => undefined,
-    };
-    const globex = { list: async () => [], subscribe: () => () => undefined };
-    let shown: ShownFolder = {
-      location: "/work/acme",
-      connections: acme as unknown as AgentConnections,
-    };
-    let showAnother: () => void = () => undefined;
-    const feedback = new MainWindowFeedback({
-      ...mainWindowParts(),
-      shown: () => shown,
-      subscribeShown: (listener) => {
-        showAnother = listener;
-        return () => undefined;
-      },
-    });
-    feedback.start(new EventTarget());
+    const { feedback, answerAcme } = await acmeThenGlobex([]);
 
-    shown = { location: "/work/globex", connections: globex as unknown as AgentConnections };
-    showAnother();
-    await settle();
-    answerAcme([{ id: "board", state: { kind: "online", asOf: "" } } as AgentConnection]);
+    answerAcme([onlineBoard]);
     await settle();
 
     expect(feedback.current()).toBe(false);
+  });
+
+  it("ignores a folder's connections that couldn't be read after another folder showed", async () => {
+    const { feedback, failAcme } = await acmeThenGlobex([onlineBoard]);
+    expect(feedback.current()).toBe(true);
+
+    failAcme(new Error("The agent host isn't answering."));
+    await settle();
+
+    expect(feedback.current()).toBe(true);
   });
 });
 

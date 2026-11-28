@@ -256,7 +256,6 @@ verifies("feedback.send-window", () => {
   });
 });
 
-/** Types `text` into the dialog's field as React hears it. */
 verifies("feedback.send-states", () => {
   it("says Studio is offline in the dialog while it is, and takes the note away once online", async () => {
     let connection: FeedbackConnection = "offline";
@@ -281,6 +280,7 @@ verifies("feedback.send-states", () => {
   });
 });
 
+/** Types `text` into the dialog's field as React hears it. */
 function typeInDialog(text: string) {
   const field = document.querySelector("textarea");
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
