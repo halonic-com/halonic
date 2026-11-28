@@ -17,10 +17,23 @@ export interface PlacePage {
    * installed app's 800 × 600 window shows one pane, so the step widens it to look.
    */
   readonly wide?: TextInFile;
+  /**
+   * The `h2` the page's content pane shows with nothing open, which a wide window must show too,
+   * unless the page shows one of its `onePage` states, which have no content pane.
+   */
+  readonly paneHeading?: TextInFile;
+  /** The states the page shows over its whole width, with no content pane to look for. */
+  readonly onePage?: readonly TextInFile[];
 }
 
 const placeNames = "packages/studio/shell/src/points/frame.ts";
 const changesWords = "packages/studio/features/source-control/src/changes-words.ts";
+
+/** The Changes states shown over the page's whole width, with no content pane. */
+const changesOnePage: readonly TextInFile[] = [
+  { text: "Keep a history of your work", file: changesWords },
+  { text: "Halonic needs git to keep versions.", file: changesWords },
+];
 
 /** The Inbox's New request, which opens its request form; step 34 clicks it too. */
 export const newRequestText: TextInFile = {
@@ -71,14 +84,17 @@ export const placePages: readonly PlacePage[] = [
     ],
   },
   {
-    // Whether the demo's folder keeps a history depends on the install, so each state passes.
+    // Whether the demo's folder keeps a history depends on the install, so each state passes. In
+    // a wide window, a folder with history shows the content pane's "Changes" beside the list
+    // (`source-control.list-column`); without history or git, the page has no content pane.
     place: { text: "Changes", file: placeNames },
     shows: [
       { text: "Since your last version", file: changesWords },
       { text: "Nothing has changed since your last version.", file: changesWords },
-      { text: "Keep a history of your work", file: changesWords },
-      { text: "Halonic needs git to keep versions.", file: changesWords },
+      ...changesOnePage,
     ],
     failed: { code: "CHANGES_LOAD_FAILED", text: "Couldn't load changes", file: changesWords },
+    paneHeading: { text: "Changes", file: changesWords },
+    onePage: changesOnePage,
   },
 ];

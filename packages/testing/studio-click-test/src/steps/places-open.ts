@@ -1,6 +1,6 @@
 import { type PlacePage, placePages, type TextInFile } from "../place-words.ts";
 import type { Step, StepContext } from "../runner.ts";
-import { clickWhenShown, lastWords, waitForText } from "../screen.ts";
+import { clickWhenShown, foundWithin, lastWords, waitForText, xpathString } from "../screen.ts";
 import { screenText } from "../words.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
 import { inWideWindow } from "./wide-window.ts";
@@ -30,6 +30,7 @@ export const placesOpen: Step = {
     "runs.app-list",
     "runs.list-column",
     "runs.runs-table",
+    "source-control.list-column",
     "library.library-place",
     "library.library-page",
     "source-control.changes-page",
@@ -65,7 +66,12 @@ async function checkPlace(
   if (shown.value !== "shown") {
     return { code: shown.value ?? noPage, note: `${name}: ${lastWords(shown.text)}` };
   }
-  return page.wide === undefined ? undefined : checkWide(context, name, page.wide);
+  if (page.wide !== undefined) return checkWide(context, name, page.wide);
+  const { paneHeading } = page;
+  if (paneHeading === undefined) return undefined;
+  // A state shown over the page's whole width has no content pane to look for.
+  if (page.onePage?.some((line) => shown.text.includes(line.text))) return undefined;
+  return checkPaneHeading(context, name, paneHeading);
 }
 
 /**
@@ -78,12 +84,51 @@ async function checkWide(
   name: string,
   wide: TextInFile,
 ): Promise<PlaceFailure | undefined> {
-  const outcome = await inWideWindow(context, async () => {
+  return inWidePage(context, name, async () => {
     const shown = await waitForText(context, pageWaitMs, (text) =>
       text.includes(wide.text) ? "shown" : undefined,
     );
-    if (shown.value === "shown") return { passed: true };
-    const note = `${name}, in a wide window: ${lastWords(shown.text)}`;
+    return shown.value === "shown" ? undefined : lastWords(shown.text);
+  });
+}
+
+/**
+ * Widens the window and waits for the content pane's `h2`, such as "Changes" beside the Changes
+ * list (`source-control.list-column`); fails as `NO_<PLACE>_WIDE_PAGE` without it.
+ */
+async function checkPaneHeading(
+  context: StepContext,
+  name: string,
+  heading: TextInFile,
+): Promise<PlaceFailure | undefined> {
+  return inWidePage(context, name, async () => {
+    if (await foundWithin(context, paneHeadingNamed(heading.text), pageWaitMs)) return undefined;
+    const text = await context.driver.pageText().catch(() => "");
+    return `no "${heading.text}" heading in a content pane. ${lastWords(text)}`;
+  });
+}
+
+/**
+ * The content pane's heading: an `h2`, so the page's own `h1` with the same words, or the place
+ * of that name in the sidebar, doesn't count.
+ */
+export function paneHeadingNamed(text: string): string {
+  return `//h2[normalize-space()=${xpathString(text)}]`;
+}
+
+/**
+ * Runs `look` in a wide window, which returns what the page showed instead when it misses what it
+ * looks for, and fails as `NO_<PLACE>_WIDE_PAGE` with that.
+ */
+async function inWidePage(
+  context: StepContext,
+  name: string,
+  look: () => Promise<string | undefined>,
+): Promise<PlaceFailure | undefined> {
+  const outcome = await inWideWindow(context, async () => {
+    const missed = await look();
+    if (missed === undefined) return { passed: true };
+    const note = `${name}, in a wide window: ${missed}`;
     return { passed: false, code: `NO_${name.toUpperCase()}_WIDE_PAGE`, note };
   });
   return outcome.passed ? undefined : { code: outcome.code, note: outcome.note };
