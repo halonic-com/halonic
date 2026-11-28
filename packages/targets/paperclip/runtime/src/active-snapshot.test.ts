@@ -70,7 +70,7 @@ verifies("runtime.snapshot-fallback", () => {
       const wrongSum = await publishedSnapshot(acmeSnapshot());
       const first = runtime({ ...wrongSum.pin, snapshotSha256: "f".repeat(64) }, wrongSum.answers);
       expect((await first.active()).staleReason).toBe(
-        `The snapshot's sha-256 is ${wrongSum.sha256}, not the pinned ${"f".repeat(64)}.`,
+        `The snapshot's SHA-256 is ${wrongSum.sha256}, not the pinned ${"f".repeat(64)}.`,
       );
       const other = await publishedSnapshot(
         acmeSnapshot({ workspace: { name: "acme", commit: "2".repeat(40) } }),

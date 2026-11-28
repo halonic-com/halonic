@@ -24,7 +24,7 @@ The plugin builder (`halonic build paperclip-plugin`, a later step) writes three
 1. With no pin in the plugin settings: `snapshot.json`.
 2. With a pin (`workspaceRepo`, `snapshotCommit`, `snapshotSha256`): the file
    `snapshots/<commit>.json` on the `halonic-snapshots` branch of the workspace repository, once the
-   workspace check (`ci-ok`) on that commit is green, the file's sha-256 is the pinned one (the
+   workspace check (`ci-ok`) on that commit is green, the file's SHA-256 is the pinned one (the
    SHA-256 of `snapshot.json` in the plugin file built from that commit) and
    `readSnapshot` accepts it. It is kept as the last good snapshot.
 3. When the pin can't be loaded: the last good snapshot, or `snapshot.json`, unchanged. The plugin
