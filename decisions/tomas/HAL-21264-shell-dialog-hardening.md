@@ -3,6 +3,7 @@
 - Approval: Nora left this for a follow-up in her approval of #6972 (HAL-21189), on HAL-21264;
   Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:e5umddbzUsPlLtQOVcmJDupSTQ3E751ibJw+8KAqjZ1ewIEvA6S4fce2+YW6SI/hZIGvsGfF9xSpNDnwKh0oCA==
 - Task: HAL-21264
 
 ## What changes
