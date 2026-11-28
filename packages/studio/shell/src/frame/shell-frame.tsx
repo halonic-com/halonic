@@ -316,8 +316,11 @@ function FramedContent(props: {
           {frame.tabs}
         </div>
       ) : null}
+      {/* `data-under-tabs`: the active tab joins the panel here, so a strip at its top, such as
+          the kit's sign-in band, takes the panel's fill instead of its own (HAL-21279). */}
       <div
         data-framed-panel={desktop ? "" : undefined}
+        data-under-tabs={squareCorner ? "" : undefined}
         className={desktop ? `${panel} ${squareCorner ? "rounded-ss-none" : ""}` : "contents"}
       >
         {desktop ? <EngineLine engine={frame.engine} starting={frame.engineStarting} /> : null}

@@ -33,6 +33,7 @@ export default defineConfig({
         "stacked-cards": `${import.meta.dirname}/e2e/pages/stacked-cards.html`,
         "inline-link": `${import.meta.dirname}/e2e/pages/inline-link.html`,
         "rail-frame": `${import.meta.dirname}/e2e/pages/rail-frame.html`,
+        "sign-in-band": `${import.meta.dirname}/e2e/pages/sign-in-band.html`,
       },
     },
   },

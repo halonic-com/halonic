@@ -210,6 +210,21 @@ verifies("kit.sign-in-prompt", () => {
     expect(tile?.classList.contains("size-7")).toBe(true);
   });
 
+  it("takes the panel's fill instead of its tint under the window tabs (HAL-21279)", () => {
+    const { container } = render(
+      <SignInBand
+        signIns={[row("Acme team")]}
+        unreadable={false}
+        onSignIn={() => undefined}
+        onTryAgain={() => undefined}
+      />,
+    );
+    const classes = container.querySelector("section")?.className.split(" ") ?? [];
+    expect(classes).toContain("bg-surface-muted");
+    expect(classes).toContain("in-data-under-tabs:bg-surface");
+    expect(classes).toContain("border-b");
+  });
+
   it("draws no band while there is nothing to say", () => {
     const { container } = render(
       <SignInBand

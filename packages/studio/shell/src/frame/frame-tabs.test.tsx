@@ -84,6 +84,15 @@ verifies("shell.frame", () => {
     expect(panel?.className.split(" ")).not.toContain("rounded-ss-none");
   });
 
+  it("marks the panel as under the tabs only while a tab can join it, for a strip's fill (HAL-21279)", () => {
+    const container = renderFrame();
+    const panel = container.querySelector("[data-framed-panel]");
+    expect(panel?.hasAttribute("data-under-tabs")).toBe(true);
+
+    act(() => media.resize(800));
+    expect(panel?.hasAttribute("data-under-tabs")).toBe(false);
+  });
+
   it("doesn't clip the tab row, so the focus ring of + at its end stays whole", () => {
     const container = renderFrame();
     const row = container.querySelector("[data-panel-tabs]");
