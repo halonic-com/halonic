@@ -294,8 +294,12 @@ verifies("messenger.pinned-chats", () => {
     const sources = await messenger.sourceIds();
 
     expect(isGoneFrom(rows, { source: acme.id, conversation: "left-channel" }, sources)).toBe(true);
-    expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" }, sources)).toBe(false);
-    expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" }, sources)).toBe(false);
+    expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" }, sources)).toBe(
+      false,
+    );
+    expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" }, sources)).toBe(
+      false,
+    );
   });
 
   it("counts a pin from a source removed from Connections as gone", () => {
