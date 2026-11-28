@@ -6,7 +6,7 @@ import { Messenger } from "../messenger.ts";
 import { button, openDialog, polyfillModals } from "../test-support/modal.ts";
 import { byText, openChat, openMessenger, press, pressKey, typeIn } from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
-import { isGoneFrom } from "./use-chat-pins.tsx";
+import { isGoneFrom, isHiddenFrom } from "./use-chat-pins.tsx";
 
 beforeEach(polyfillModals);
 afterEach(() => {
@@ -289,23 +289,18 @@ verifies("messenger.pinned-chats", () => {
     messaging.addConversation(messaging.addAgent(acme.id, { name: "Chief" }).id);
     messaging.addConversation(messaging.addAgent(beta.id, { name: "Kim" }).id);
     messaging.goOffline(beta.id);
-    const messenger = new Messenger(messaging);
-    const rows = await messenger.rows();
-    const sources = await messenger.sourceIds();
+    const rows = await new Messenger(messaging).rows();
 
-    expect(isGoneFrom(rows, { source: acme.id, conversation: "left-channel" }, sources)).toBe(true);
-    expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" }, sources)).toBe(
-      false,
-    );
-    expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" }, sources)).toBe(
-      false,
-    );
+    expect(isGoneFrom(rows, { source: acme.id, conversation: "left-channel" })).toBe(true);
+    expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" })).toBe(false);
+    expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" })).toBe(false);
   });
 
-  it("counts a pin from a source removed from Connections as gone", () => {
+  it("counts a pin as hidden when its source isn't listed, once the sources are read", () => {
     const pin = { source: "removed", conversation: "chief" };
 
-    expect(isGoneFrom([], pin, ["acme"])).toBe(true);
-    expect(isGoneFrom([], pin, undefined)).toBe(false);
+    expect(isHiddenFrom(["acme"], pin)).toBe(true);
+    expect(isHiddenFrom(["acme", "removed"], pin)).toBe(false);
+    expect(isHiddenFrom(undefined, pin)).toBe(false);
   });
 });

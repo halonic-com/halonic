@@ -54,6 +54,20 @@ verifies("messenger.pinned-chats", () => {
       expect(pins.pin(chat("d"), isGone)).toBe("full");
     });
 
+    it("keeps 3 per shown account, and the hidden account's pins survive", () => {
+      const pins = new StoredChatPins(memory());
+      const bo = (conversation: string) => ({ source: "bo", conversation });
+      for (const id of ["x", "y", "z"]) pins.pin(bo(id));
+      const boHidden = (pin: { source: string }) => pin.source === "bo";
+      for (const id of ["a", "b", "c"]) {
+        expect(pins.pin(chat(id), undefined, boHidden)).toBe("pinned");
+      }
+      expect(pins.pin(chat("d"), undefined, boHidden)).toBe("full");
+      const acmeHidden = (pin: { source: string }) => pin.source === "acme";
+      expect(pins.pin(bo("w"), undefined, acmeHidden)).toBe("full");
+      expect(pins.list()).toHaveLength(6);
+    });
+
     it("keeps the pins for this page when storage refuses them, and says so", () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
       const pins = new StoredChatPins({

@@ -30,7 +30,8 @@ export function useChatPins(): ChatPinning | undefined {
 
 /**
  * The Messenger page's pins (`messenger.pinned-chats`), kept on this device; `given` stands in for
- * the device's storage in tests. A gone pin ({@link isGoneFrom}) doesn't count toward the limit.
+ * the device's storage in tests. A gone pin ({@link isGoneFrom}) or a hidden one
+ * ({@link isHiddenFrom}) doesn't count toward the limit.
  */
 export function useChatPinning(
   given: ChatPins | undefined,
@@ -46,11 +47,12 @@ export function useChatPinning(
   });
   return useMemo<ChatPinning>(() => {
     const isPinned = (row: ConversationRow) => pinned.some((pin) => isRowOf(row, pin));
-    const isGone = (pin: PinnedChat) => isGoneFrom(rows ?? [], pin, sources);
+    const isGone = (pin: PinnedChat) => isGoneFrom(rows ?? [], pin);
+    const isHidden = (pin: PinnedChat) => isHiddenFrom(sources, pin);
     const toggle = (row: ConversationRow) => {
       const chat = { source: row.conversation.source, conversation: row.conversation.id };
       const wasPinned = isPinned(row);
-      const wasFull = !wasPinned && pins.pin(chat, isGone) === "full";
+      const wasFull = !wasPinned && pins.pin(chat, isGone, isHidden) === "full";
       if (wasPinned) pins.unpin(chat);
       setFull((last) => ({ shown: wasFull, count: last.count + (wasFull ? 1 : 0) }));
       const what = wasPinned ? "unpinned" : "pinned";
@@ -84,18 +86,23 @@ export function ChatPinsProvider({
 }
 
 /**
- * Whether a pinned chat is gone: its source was removed from Connections (it isn't among
- * `sources`, once they are read), or, as `messenger.read-marks` decides for its marks, its source is
+ * Whether a pinned chat is gone, as `messenger.read-marks` decides for its marks: its source is
  * online and lists chats, but not this one. An offline source, or one whose read listed nothing
  * (a failed read, say), keeps its pins.
  */
-export function isGoneFrom(
-  rows: readonly ConversationRow[],
-  pin: PinnedChat,
-  sources: readonly MessagingId[] | undefined,
-): boolean {
-  if (sources !== undefined && !sources.includes(pin.source)) return true;
+export function isGoneFrom(rows: readonly ConversationRow[], pin: PinnedChat): boolean {
   const fromSource = rows.filter((row) => row.conversation.source === pin.source);
   const online = fromSource.some((row) => row.source?.state.kind === "online");
   return online && !fromSource.some((row) => isRowOf(row, pin));
+}
+
+/**
+ * Whether a pinned chat's source isn't listed (once the sources are read): another account's, or a
+ * connection removed from Connections. Its pin is kept but doesn't count toward the limit.
+ */
+export function isHiddenFrom(
+  sources: readonly MessagingId[] | undefined,
+  pin: PinnedChat,
+): boolean {
+  return sources !== undefined && !sources.includes(pin.source);
 }
