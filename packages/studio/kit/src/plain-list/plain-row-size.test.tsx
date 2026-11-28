@@ -90,6 +90,27 @@ verifies("kit.plain-row-size", () => {
     expect(classesOf(meta)).toContain("text-body");
   });
 
+  it.each<[string, Partial<ListRow>]>([
+    ["an icon", { icon: <svg /> }],
+    ["nothing", {}],
+  ])("draws a plain List's row with %s before it at least 56px, 6px padded", (_, leading) => {
+    const { avatar: _avatar, ...withoutAvatar } = row;
+    const { container } = render(
+      <List
+        label="Since your last version"
+        rows={[{ ...withoutAvatar, ...leading }]}
+        onOpen={() => undefined}
+        plain
+      />,
+    );
+    const inside = container.querySelector('[role="gridcell"] > div');
+
+    // 6px + a 24px title + a 20px meta line + 6px: exactly 56px (HAL-20958).
+    expect(classesOf(inside)).toEqual(expect.arrayContaining(["min-h-14", "py-1.5"]));
+    expect(classesOf(inside)).not.toContain("h-row");
+    expect(classesOf(inside)).not.toContain("py-3");
+  });
+
   it("keeps a List that isn't plain at its sizes", () => {
     const { inside, leading, title, meta } = renderListRow(false);
 
@@ -149,5 +170,36 @@ verifies("kit.plain-row-size", () => {
     expect(classesOf(firstRow(plainList).firstElementChild)).toContain("size-12");
     expect(classesOf(firstRow(boxed))).toContain("min-h-14");
     expect(classesOf(firstRow(boxed).firstElementChild)).toContain("size-7");
+  });
+
+  it("loads a plain List without an avatar block in its real rows' 56px height", () => {
+    vi.useFakeTimers();
+    const { container } = render(
+      <List
+        rows={[]}
+        label="History"
+        loading
+        loadingLabel="Loading the history"
+        skeleton={{ leading: "icon" }}
+        plain
+      />,
+    );
+    act(() => vi.advanceTimersByTime(SKELETON_AFTER_MS));
+    const skeletonRow = container.querySelector('[aria-hidden="true"] > div');
+    unmountAll();
+    const { avatar: _avatar, ...withoutAvatar } = row;
+    const real = render(
+      <List
+        label="History"
+        rows={[{ ...withoutAvatar, icon: <svg /> }]}
+        onOpen={() => undefined}
+        plain
+      />,
+    ).container.querySelector('[role="gridcell"] > div');
+    const height = (element: Element | null) =>
+      classesOf(element).filter((name) => name.startsWith("min-h-") || name.startsWith("py-"));
+
+    expect(height(skeletonRow)).toEqual(["min-h-14", "py-1.5"]);
+    expect(height(real)).toEqual(height(skeletonRow));
   });
 });

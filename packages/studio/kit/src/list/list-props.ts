@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode, Ref } from "react";
-import type { ListHeadingTone } from "../list-heading/list-heading.tsx";
+import type { ListHeadingLayout, ListHeadingTone } from "../list-heading/list-heading.tsx";
 import type { PlainRowAction } from "../plain-list/plain-list.tsx";
 import type { PlainRowUnread } from "../plain-list/unread-mark.tsx";
 import type { ListEmpty } from "./empty-list.tsx";
@@ -245,6 +245,8 @@ export interface ListGroup<Id extends string = string, Row extends AnyListRow<Id
     readonly detail?: ReactNode;
     readonly headingLevel?: 2 | 3 | 4;
     readonly tone?: ListHeadingTone;
+    /** `end` for a chip `detail`, such as a count (see `ListHeading`). */
+    readonly layout?: ListHeadingLayout;
   };
   /** A group with no rows isn't drawn, heading and all. */
   readonly rows: readonly Row[];

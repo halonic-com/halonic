@@ -4,6 +4,7 @@ import { ChevronRightIcon } from "../icons/chevron-right-icon.tsx";
 import { lineActionClasses } from "../line-frame/line-frame.tsx";
 import { UnreadMark } from "../plain-list/unread-mark.tsx";
 import { StatusChip } from "../status-chip/status-chip.tsx";
+import { PLAIN_ROW_WITHOUT_AVATAR } from "./list-lines.ts";
 import type { AnyListRow, ListColumn, ListRowAction } from "./list-props.ts";
 import { RowColumns } from "./row-columns.tsx";
 import { Leading, lineFit, MetaLine, showsError } from "./row-parts.tsx";
@@ -35,9 +36,14 @@ function heightClasses(phone: boolean, dense: boolean, hasMeta: boolean, wrap: b
  * fit in the 60px between (`kit.plain-row-fit`), so the height is fixed rather than a minimum:
  * the board's correction on HAL-10 (HAL-20019). A row whose text isn't cut (`wrap`, an error's
  * reason), a part under the meta line or text buttons may need more room, so such a row grows: in
- * a fixed row they would spill over the next one.
+ * a fixed row they would spill over the next one. A row without an avatar, such as an icon row,
+ * is at least 56px with 6px above and below, so a title over a meta line (24px and 20px) makes
+ * exactly 56px (HAL-20958).
  */
 function plainHeight(row: AnyListRow): string {
+  if (row.avatar === undefined) {
+    return PLAIN_ROW_WITHOUT_AVATAR;
+  }
   const grows =
     row.wrap === true ||
     showsError(row) ||

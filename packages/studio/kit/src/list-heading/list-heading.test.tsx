@@ -67,6 +67,25 @@ verifies("kit.list-heading", () => {
     expect(spokenText(heading)).toBe("Acme, Workspace settings");
   });
 
+  it("keeps a chip at the end of the name's line with no dot, wrapping the name, in the end layout", () => {
+    const { container } = render(
+      <ListHeading
+        name="Since your last version"
+        detail={<span className="rounded-full border">3 items</span>}
+        layout="end"
+      />,
+    );
+    const heading = container.querySelector("h2") as HTMLElement;
+    const [name, detail] = Array.from(heading.children) as HTMLElement[];
+    expect(heading.className).toContain("flex items-baseline justify-between gap-2");
+    expect(heading.className).not.toContain("flex-wrap");
+    expect(name?.className).toBe("min-w-0 wrap-break-word");
+    expect(name?.className).not.toContain("truncate");
+    expect(detail?.className).toBe("shrink-0");
+    expect(heading.textContent).not.toContain("·");
+    expect(spokenText(heading)).toBe("Since your last version, 3 items");
+  });
+
   it("can be focused from code only, keeping the outline the ring needs, when it has a ref", () => {
     const ref = createRef<HTMLHeadingElement>();
     const { container } = render(<ListHeading name="Needs you" headingRef={ref} />);

@@ -10,7 +10,7 @@ import {
 import { Button } from "../button/button.tsx";
 import { ListHeading, type ListHeadingProps } from "../list-heading/list-heading.tsx";
 import { SkeletonBar, type SkeletonBarWidth } from "../skeleton-bar/skeleton-bar.tsx";
-import { boxClasses, type ListLook, lineClasses } from "./list-lines.ts";
+import { boxClasses, type ListLook, lineClasses, PLAIN_ROW_WITHOUT_AVATAR } from "./list-lines.ts";
 import type { ListColumn } from "./list-props.ts";
 import { columnKey, columnWidthClasses } from "./row-columns.tsx";
 
@@ -186,11 +186,12 @@ function skeletonSpacing(look: ListLook): string {
   return look === "plain" ? "flex flex-col gap-1" : "";
 }
 
-/** A skeleton row's height: a `plain` List's sidebar row, else a real row with a meta line. */
-function skeletonHeight(look: ListLook, phone: boolean): string {
-  // A sidebar row is exactly 72px, on a phone too (HAL-20675, `kit.plain-row-size`).
+/** A skeleton row's height: a `plain` List's row, else a real row with a meta line. */
+function skeletonHeight(look: ListLook, phone: boolean, avatar: boolean): string {
+  // A sidebar row is exactly 72px, on a phone too (HAL-20675, `kit.plain-row-size`); a plain
+  // row without an avatar is the real one's 56px row, so nothing moves when it arrives (HAL-20958).
   if (look === "plain") {
-    return "h-row py-1.5";
+    return avatar ? "h-row py-1.5" : PLAIN_ROW_WITHOUT_AVATAR;
   }
   // A real row with a meta line: 56px, or at least 64px on a phone.
   return phone ? "min-h-16 py-3" : "min-h-14";
@@ -214,7 +215,7 @@ function SkeletonRow({
   const leading = look === "plain" && shape.leading === "avatar" ? "sidebar" : shape.leading;
   return (
     <div
-      className={`flex items-center gap-3 bg-surface ${look === "plain" ? "px-3" : "px-4"} ${skeletonHeight(look, phone)} ${line}`}
+      className={`flex items-center gap-3 bg-surface ${look === "plain" ? "px-3" : "px-4"} ${skeletonHeight(look, phone, shape.leading === "avatar")} ${line}`}
     >
       {leading === undefined ? null : <SkeletonBar kind={leading} />}
       <div className="flex min-w-0 flex-1 flex-col gap-2">

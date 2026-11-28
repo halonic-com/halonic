@@ -27,3 +27,10 @@ export const boxClasses: Record<ListLook, string> = {
   flush: "",
   plain: "",
 };
+
+/**
+ * A plain List's row without an avatar, real or loading: at least 56px with 6px above and below,
+ * so a title over a meta line makes exactly 56px and the rows don't move when they arrive
+ * (HAL-20958, `kit.plain-row-size`).
+ */
+export const PLAIN_ROW_WITHOUT_AVATAR = "min-h-14 py-1.5";

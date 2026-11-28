@@ -3,9 +3,11 @@ import type { ReactNode, Ref } from "react";
 /**
  * `inline` puts the detail after the name ("ACME · WORKSPACE SETTINGS") and moves it onto its own
  * line when the two don't fit; a detail too long even for its own line wraps, and is never cut.
- * `stacked` always puts the name over the detail, for a narrow column.
+ * `stacked` always puts the name over the detail, for a narrow column. `end` is for a chip, such
+ * as a count: the chip stays at the end of the name's line with no "·", and the name wraps rather
+ * than push it down or be cut (HAL-20958).
  */
-export type ListHeadingLayout = "inline" | "stacked";
+export type ListHeadingLayout = "inline" | "stacked" | "end";
 
 /**
  * A group heading's colour when the group is a state that asks for something: `warning` for
@@ -16,7 +18,10 @@ export type ListHeadingTone = "warning" | "danger";
 
 /** The props of `ListHeading`. */
 export interface ListHeadingProps {
-  /** The group's name, written in sentence case: CSS draws the capitals. It may be cut. */
+  /**
+   * The group's name, written in sentence case: CSS draws the capitals. It may be cut, except in
+   * the `end` layout, where it wraps.
+   */
   readonly name: string;
   /** Says which group: "Workspace settings". Never cut. */
   readonly detail?: ReactNode;
@@ -56,6 +61,19 @@ const toneClasses: Record<ListHeadingTone | "none", string> = {
 const layoutClasses: Record<ListHeadingLayout, string> = {
   inline: "flex flex-wrap items-baseline gap-x-1",
   stacked: "flex flex-col gap-0.5",
+  end: "flex items-baseline justify-between gap-2",
+};
+
+const nameClasses: Record<ListHeadingLayout, string> = {
+  inline: "min-w-0 truncate",
+  stacked: "min-w-0 truncate",
+  end: "min-w-0 wrap-break-word",
+};
+
+const detailClasses: Record<ListHeadingLayout, string> = {
+  inline: "min-w-0 wrap-break-word",
+  stacked: "min-w-0 wrap-break-word",
+  end: "shrink-0",
 };
 
 /**
@@ -93,9 +111,9 @@ export function InsetListHeading({
       tabIndex={headingRef === undefined ? undefined : -1}
       className={`${insetClasses[inset]} ${shared} ${toneClasses[tone ?? "none"]} ${layoutClasses[layout]}`}
     >
-      <span className="min-w-0 truncate">{name}</span>
+      <span className={nameClasses[layout]}>{name}</span>
       {hasDetail ? (
-        <span className="min-w-0 wrap-break-word">
+        <span className={detailClasses[layout]}>
           {layout === "inline" ? <span aria-hidden="true">· </span> : null}
           <span className="sr-only">, </span>
           {detail}

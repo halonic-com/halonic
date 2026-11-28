@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, expect, it } from "vitest";
+import { Avatar } from "../avatar/avatar.tsx";
 import { render, unmountAll } from "../test/render.tsx";
 import { List } from "./list.tsx";
 import type { ListRow } from "./list-props.ts";
@@ -14,6 +15,8 @@ const refund: ListRow = {
   metaEnd: " · Waiting 1 h",
   wrapTitle: true,
   wrapMeta: true,
+  // A sidebar row has a picture; a row without one is the 56px row (`kit.plain-row-size`).
+  avatar: <Avatar name="Acme" size="sidebar" />,
 };
 
 /** The row's main cell, its text column's title and meta line, in a plain List or not. */
