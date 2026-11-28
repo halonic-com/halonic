@@ -162,7 +162,7 @@ verifies("messenger.pinned-chats", () => {
     expect(rowNames(page).slice(0, 3)).toEqual(["Mara", "Kim", "Chief"]);
   });
 
-  it("lets three new pins take the place of a pin whose source was removed from Connections", async () => {
+  it("keeps a hidden source's pin out of the count, and shows it again with its source", async () => {
     const before = acme([]);
     const old = before.addSource({ label: "Paperclip · Old" });
     before.addConversation(before.addAgent(old.id, { name: "Chief" }).id);
@@ -179,6 +179,10 @@ verifies("messenger.pinned-chats", () => {
 
     expect(page.textContent).not.toContain("You can pin up to 3 chats.");
     expect(rowNames(page)).toEqual(["Sofia", "Mara", "Kim"]);
+    unmountAll();
+
+    const again = await openMessenger(before);
+    expect(again.querySelector("[data-pinned-chats]")?.textContent).toContain("Chief");
   });
 
   it("reads only the new line after Leave then Pin chat, not the Leave result again", async () => {

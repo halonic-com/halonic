@@ -24,7 +24,7 @@ export function useChats(messenger: Messenger) {
   const [connected, setConnected] = useState<boolean | undefined>(undefined);
   // The last read's failure; a read that lands clears it.
   const [failure, setFailure] = useState<unknown>(undefined);
-  // The connected sources' ids, for the pins of a source removed from Connections.
+  // The listed sources' ids, so pins of another account or a removed connection stay hidden.
   const [sources, setSources] = useState<readonly MessagingId[] | undefined>(undefined);
   // Grows on each change a source reports, so the list and the open conversation read again.
   const [changed, setChanged] = useState(0);

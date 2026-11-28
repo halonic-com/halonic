@@ -8,7 +8,8 @@ export const pinLimit = 3;
 
 /**
  * How many pins this device keeps across every source, the shown and the hidden ones (another
- * account's, a removed connection's), so the key can't grow without end; the oldest go first.
+ * account's, a removed connection's), so the key can't grow without end. Past it, the oldest
+ * hidden pin goes first; the shown ones never do.
  */
 const keptLimit = 30;
 
@@ -36,7 +37,7 @@ export interface ChatPins {
    * those, the pins stay as they are and it says `full`; otherwise the new pin takes the place of
    * the oldest gone pin (a channel the person left, say), if there's no room for it. A pin that
    * `isHidden` (its source isn't listed: another account's, or a removed connection's) neither
-   * counts nor makes room, and stays.
+   * counts nor makes room, and stays until the device holds 30 pins; then the oldest hidden goes.
    */
   pin(
     chat: PinnedChat,
@@ -84,7 +85,8 @@ export class StoredChatPins implements ChatPins {
     while (next.filter((each) => !isHidden(each)).length > pinLimit) {
       next.splice(next.findLastIndex(shownGone), 1);
     }
-    this.#write(next.slice(0, keptLimit));
+    while (next.length > keptLimit) next.splice(next.findLastIndex(isHidden), 1);
+    this.#write(next);
     return "pinned";
   }
 

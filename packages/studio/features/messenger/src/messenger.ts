@@ -259,7 +259,7 @@ export class Messenger {
 
   /**
    * The connected sources' ids: none tells "nothing connected" from "no chats", and a pin from a
-   * source not among them is gone (`messenger.pinned-chats`).
+   * source not among them is hidden: kept, but out of the count (`messenger.pinned-chats`).
    */
   async sourceIds(): Promise<readonly MessagingId[]> {
     const sources = await this.messaging.listSources();
