@@ -79,7 +79,7 @@ export function actionLine(action: Exclude<StepAction, { readonly kind: "call" }
     case "script":
       return `Runs the reviewed script ${action.script}`;
     case "operation":
-      return `Runs the desktop app's own step ${action.operation}; you type the value into its secure field`;
+      return `Runs the desktop app's built-in step ${action.operation}; you type the value into the app's secure field`;
     case "sign-in":
       return signInLines[action.phase];
     case "input":

@@ -66,7 +66,7 @@ verifies("action-steppers.review", () => {
       expect(action).toEqual({ kind: "operation", operation: "paperclip.set-secret" });
       if (action === undefined || action.kind === "call") throw new Error("not an operation");
       expect(actionLine(action)).toBe(
-        "Runs the desktop app's own step paperclip.set-secret; you type the value into its secure field",
+        "Runs the desktop app's built-in step paperclip.set-secret; you type the value into the app's secure field",
       );
     });
   });
