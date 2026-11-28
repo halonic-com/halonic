@@ -67,6 +67,7 @@ verifies("studio-click-test.affected-steps", () => {
         ...cardSteps,
         "places-open",
         "wait-card",
+        "notice-bell",
       ]);
       expect(idsRun(["packages/adapters/paperclip-client/src/cards.ts"])).toEqual(
         expect.arrayContaining([...needs, "card-one-question"]),

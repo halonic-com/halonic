@@ -21,6 +21,7 @@ import { harnessModel } from "./steps/harness-model.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { messengerEmpty } from "./steps/messenger-empty.ts";
 import { messengerSend } from "./steps/messenger-send.ts";
+import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
@@ -48,7 +49,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
- * that Files view and its tooltip in the window tabs (HAL-20752). The
+ * that Files view and its tooltip in the window tabs (HAL-20752), then a routine's failed run
+ * in Notices (HAL-20794), last because it closes the demo and leaves a notice in the Inbox. The
  * Paperclip steps come straight after Connect Paperclip because a restart after a failing step
  * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
  * between would fail them too; the restart step now checks that this no longer happens.
@@ -95,4 +97,5 @@ export const clickTestSteps: readonly Step[] = [
   fileMenuToast,
   newFileDialog,
   tabTooltip,
+  noticeBell,
 ];

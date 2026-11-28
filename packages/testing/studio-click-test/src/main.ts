@@ -22,7 +22,7 @@ import { startPaperclipBoard } from "./paperclip-board.ts";
 import { powershell } from "./powershell.ts";
 import { requirementFiles } from "./requirement-files.ts";
 import { allPassed, type LeftOut, resultsMarkdown } from "./results.ts";
-import { runSteps, type StepContext } from "./runner.ts";
+import { type DemoFiles, runSteps, type StepContext } from "./runner.ts";
 import { pressShellDialog } from "./shell-dialog.ts";
 import { clickTestSteps } from "./steps.ts";
 import { seedPaperclip, testPaperclip } from "./test-paperclip.ts";
@@ -50,6 +50,15 @@ const paperclip = testPaperclip(
   board.studioKey,
 );
 const sleep = (milliseconds: number) => delay(milliseconds);
+/**
+ * The demo's files, in `Acme demo` in Documents, where Open demo makes its first copy on a fresh
+ * profile (`apps/studio/src/studio/sample-host.ts`).
+ */
+const demoFolder = join(required("USERPROFILE"), "Documents", "Acme demo");
+const demoFiles: DemoFiles = {
+  read: (path) => readFile(join(demoFolder, path), "utf8"),
+  write: (path, text) => writeFile(join(demoFolder, path), text),
+};
 const devTools = required("HALONIC_DEVTOOLS");
 let driver = await startApp();
 try {
@@ -109,6 +118,7 @@ async function contextFor(current: Driver): Promise<StepContext> {
     approveSignIn: () => board.approveSignIn(30_000, sleep),
     pressShellDialog,
     paperclip,
+    demoFiles,
   };
 }
 

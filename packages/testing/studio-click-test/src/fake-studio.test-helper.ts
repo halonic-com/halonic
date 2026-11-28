@@ -57,6 +57,10 @@ export interface FakeStudio {
   readonly resizes: WindowSize[];
   /** Set to make the driver refuse to size the window, with this error. */
   resizeRefusal: string | undefined;
+  /** The demo's files by their path in it; reading one it doesn't name fails as a missing file. */
+  readonly demoFiles: Map<string, string>;
+  /** Every demo file a step wrote, with its text, in order. */
+  readonly demoWrites: { readonly path: string; readonly text: string }[];
   readonly context: StepContext;
 }
 
@@ -86,6 +90,8 @@ export function fakeStudio(text = ""): FakeStudio {
     windowSize: { width: 800, height: 600 },
     resizes: [],
     resizeRefusal: undefined,
+    demoFiles: new Map(),
+    demoWrites: [],
     context: undefined as unknown as StepContext,
   };
   const window = () => studio.windows.get(studio.current) ?? { text: "", buttons: new Map() };
@@ -193,6 +199,17 @@ export function fakeStudio(text = ""): FakeStudio {
         return undefined;
       },
       paperclip,
+      demoFiles: {
+        read: async (path: string) => {
+          const text = studio.demoFiles.get(path);
+          if (text === undefined) throw new Error(`ENOENT: no such file, open '${path}'`);
+          return text;
+        },
+        write: async (path: string, text: string) => {
+          studio.demoWrites.push({ path, text });
+          studio.demoFiles.set(path, text);
+        },
+      },
     } satisfies StepContext,
   });
   return studio;
@@ -265,6 +282,21 @@ export function drawStyles(
   for (const [property, value] of Object.entries(values)) {
     studio.styles.set(`${xpath} ${property}`, value);
   }
+}
+
+/**
+ * Draws a row of filter chips whose first chip is at `parts`, with the kit's 32px least height and
+ * full corners unless `values` says otherwise.
+ */
+export function drawFilterChip(
+  studio: FakeStudio,
+  parts: { readonly chip: string; readonly pill: string },
+  values: { readonly minHeight?: string; readonly radius?: string } = {},
+): void {
+  drawStyles(studio, parts.chip, { "min-height": values.minHeight ?? "32px" });
+  drawStyles(studio, parts.pill, {
+    "border-top-left-radius": values.radius ?? "3.40282e+38px",
+  });
 }
 
 /**

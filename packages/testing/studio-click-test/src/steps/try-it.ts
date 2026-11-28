@@ -11,6 +11,7 @@ import { keys } from "../webdriver.ts";
 import { buttonLabels, errorCodeIn, screenText } from "../words.ts";
 import { ownBubbleLook } from "./conversation-look.ts";
 import { probeMessage } from "./engine-answers.ts";
+import { filterChipLook } from "./filter-chip-look.ts";
 import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
 
 /**
@@ -27,7 +28,8 @@ export const writerBox = `//textarea[@aria-label='${screenText.messageTo.text}${
 /**
  * Step 20 (HAL-18869): Writer's Try it chat comes back. Runs after Close workspace and the
  * Settings steps, which open the demo again, then goes to the Agents list (an 800 px window folds
- * the tabs into a menu, so there's no tab to close; run 45705871308), opens Writer, and passes
+ * the tabs into a menu, so there's no tab to close; run 45705871308). The demo's two hubs give
+ * that list its Hub chips, whose look it reads there (HAL-20794). It opens Writer, and passes
  * once the chat shows step 1's message again, read from the saved chats, in the person's bubble
  * (HAL-20763).
  */
@@ -39,6 +41,7 @@ export const chatComesBack: Step = {
     "agents.chat.first-load",
     "kit.chat-message",
     "kit.chat-message-corner",
+    "kit.filter-chips",
   ],
   needs: ["engine-answers"],
   run: async (context) => {
@@ -49,6 +52,8 @@ export const chatComesBack: Step = {
       text.includes(probeMessage) ? undefined : true,
     );
     if (left.value !== true) return await failure(context, "STILL_ON_WRITER", "");
+    const chips = await filterChipLook(context, "The Agents list", 10_000);
+    if (!chips.passed) return chips;
     if (!(await openWriter(context))) return await failure(context, "NO_CHAT", "No Writer.");
     const back = await waitForText(context, 30_000, (text) =>
       text.includes(probeMessage) ? true : undefined,
@@ -132,7 +137,7 @@ const rail = "//nav[@aria-label='Apps']";
  * on its rail goes on as it is; Places then lists Agents only while no rail entry is selected, as
  * on the Search page, since a hidden entry still keeps its places out of the list.
  */
-async function openLibrary(context: StepContext): Promise<void> {
+export async function openLibrary(context: StepContext): Promise<void> {
   await clickXPathWhenShown(context, openPlacesButton, 0);
   await clickXPathWhenShown(context, `${rail}${buttonNamed(screenText.library.text)}`, 10_000);
 }
