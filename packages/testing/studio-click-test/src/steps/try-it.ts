@@ -1,10 +1,17 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
-import { clickWhenShown, lastWords, pollEveryMs, waitForText } from "../screen.ts";
+import {
+  buttonNamed,
+  clickWhenShown,
+  clickXPathWhenShown,
+  lastWords,
+  pollEveryMs,
+  waitForText,
+} from "../screen.ts";
 import { keys } from "../webdriver.ts";
 import { buttonLabels, errorCodeIn, screenText } from "../words.ts";
 import { ownBubbleLook } from "./conversation-look.ts";
 import { probeMessage } from "./engine-answers.ts";
-import { onWorkspaceWithoutSettings } from "./open-demo.ts";
+import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
 
 /**
  * A key the key check holds (`findSecretShape`: `sk-` and 16 or more letters and digits), made
@@ -103,15 +110,31 @@ export async function onWriterPage(context: StepContext): Promise<boolean> {
 
 /**
  * Opens the Agents list: the agent page's back link is named Agents, as is the row in the Places
- * list, which the ☰ Places button opens and closes.
+ * list, which the ☰ Places button opens and closes. That list leaves out the places other rail
+ * entries hold (`shell.rail-frame`), so with the active tab in the Inbox, as the card steps leave
+ * it, it has no Agents (run 46192747538): Library's rail entry, which holds Agents, opens first.
  */
 async function openAgents(context: StepContext): Promise<boolean> {
-  const { places, agents } = screenText;
-  return (
-    (await clickWhenShown(context, agents.text, 10_000)) ||
-    ((await clickWhenShown(context, places.text, 10_000)) &&
-      (await clickWhenShown(context, agents.text, 10_000)))
-  );
+  const { agents } = screenText;
+  if (await clickWhenShown(context, agents.text, 10_000)) return true;
+  await openLibrary(context);
+  return openPlace(context, agents.text);
+}
+
+/** The narrow window's ☰ Places button while its drawer is open, which covers the rail. */
+export const openPlacesButton = `//header//button[@aria-label='${screenText.places.text}' and @aria-expanded='true']`;
+
+/** The icon rail (`icon-rail.tsx`). */
+const rail = "//nav[@aria-label='Apps']";
+
+/**
+ * Clicks Library on the icon rail, closing an open Places drawer first. A window without Library
+ * on its rail goes on as it is; Places then lists Agents only while no rail entry is selected, as
+ * on the Search page, since a hidden entry still keeps its places out of the list.
+ */
+async function openLibrary(context: StepContext): Promise<void> {
+  await clickXPathWhenShown(context, openPlacesButton, 0);
+  await clickXPathWhenShown(context, `${rail}${buttonNamed(screenText.library.text)}`, 10_000);
 }
 
 /** Opens Writer from the Agents list and waits for its message box. */
