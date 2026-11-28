@@ -5,26 +5,27 @@ import { filesWords } from "../files-words.ts";
 export function TreeBody({
   tree,
   files,
-  noProblems,
+  note,
   noMatch,
 }: {
   readonly tree: ReactNode;
   readonly files: readonly string[];
-  readonly noProblems: boolean;
+  /** The line in place of the tree when the chips leave no file, such as "No problems in your files." */
+  readonly note: string | undefined;
   /** The search finds nothing: its own status says so, and only this empty region stays. */
   readonly noMatch: boolean;
 }) {
   // `workspace.yaml` alone stays a row, with a quiet line under it and no button: the + is the way in.
   const onlyWorkspaceFile = files.every((path) => path === "workspace.yaml");
-  const showTree = !noProblems && !noMatch;
+  const showTree = note === undefined && !noMatch;
   return (
     <>
       {/* The region stays in the page, so a screen reader reads the line once when it comes. */}
       <div role="status">
-        {noProblems && !noMatch && (
+        {note !== undefined && !noMatch && (
           // Go to Files lands here when the chips leave no row to focus (`files.code-list-chips`).
           <p data-tree-note tabIndex={-1} className="px-5 py-2 text-small text-fg-muted">
-            {filesWords.noProblemFiles}
+            {note}
           </p>
         )}
       </div>

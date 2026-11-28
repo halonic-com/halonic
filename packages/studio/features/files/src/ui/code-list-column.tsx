@@ -6,6 +6,7 @@ import { filesWords } from "../files-words.ts";
 import type { RenameAsks } from "../rename-request.ts";
 import type { TreeFilter } from "../tree/tree-filter.ts";
 import { FilesSidebarView } from "./files-sidebar-view.tsx";
+import { type FilesToReview, useFilesToReview } from "./use-files-to-review.ts";
 
 /**
  * What Code's list column gets: a place's list column's `context`, `open` and `setOpen`, so the
@@ -31,9 +32,33 @@ function paneOf(open: string | undefined, setOpen: (path: string) => void): Pane
   return { get: () => open, show: setOpen, subscribe: () => () => {} };
 }
 
+const noFiles: ReadonlySet<string> = new Set();
+
+/** The Changed chip, with its count once the files to review are read; none without the service. */
+function changedChip(toReview: FilesToReview | undefined) {
+  if (toReview === undefined) return [];
+  const count = toReview.kind === "ready" ? toReview.paths.size : undefined;
+  return [
+    {
+      value: "changed" as const,
+      label: filesWords.changedChip,
+      ...(count === undefined
+        ? {}
+        : { count: { value: count, name: filesWords.changedCount(count) } }),
+    },
+  ];
+}
+
+/** The line in place of the tree when Changed leaves no file: none to review, or why they can't be read. */
+function changedNote(toReview: FilesToReview | undefined): string {
+  if (toReview?.kind === "error") return filesWords.changedUnreadable(toReview.reason);
+  return filesWords.noChangedFiles;
+}
+
 /**
- * Code's list column (`files.code-page`, `files.code-list-chips`): the "Code" title with **New
- * file**, the search field, the All and Problems chips, and the file tree. A file the tree opens
+ * Code's list column (`files.code-page`, `files.code-list-chips`, `files.code-list-changed-chip`):
+ * the "Code" title with **New file**, the search field, the All, Changed and Problems chips, and
+ * the file tree. A file the tree opens
  * shows in the content pane through `setOpen`; the open file's row is marked.
  */
 export function CodeListColumn({ context, open, setOpen, renames }: CodeListColumnProps) {
@@ -43,6 +68,7 @@ export function CodeListColumn({ context, open, setOpen, renames }: CodeListColu
     () => treeContext(context, paneOf(open, setOpen)),
     [context, open, setOpen],
   );
+  const toReview = useFilesToReview(context.services);
   // Flush inside 20px sides, so the chips start in line with the title and the search field.
   const chips = (
     <div className="px-5">
@@ -50,6 +76,7 @@ export function CodeListColumn({ context, open, setOpen, renames }: CodeListColu
         label={filesWords.chipsLabel}
         options={[
           { value: "all", label: filesWords.allChip },
+          ...changedChip(toReview),
           { value: "problems", label: filesWords.problemsChip },
         ]}
         value={filter}
@@ -64,6 +91,8 @@ export function CodeListColumn({ context, open, setOpen, renames }: CodeListColu
       title={filesWords.codeTitle}
       chips={chips}
       filter={filter}
+      changed={toReview?.kind === "ready" ? toReview.paths : noFiles}
+      {...(filter === "changed" ? { filterNote: changedNote(toReview) } : {})}
       showAll={showAll}
       pageAsks={renames}
     />

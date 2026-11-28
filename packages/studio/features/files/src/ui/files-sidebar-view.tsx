@@ -53,6 +53,10 @@ export interface FilesSidebarViewProps {
   readonly chips?: ReactNode;
   /** Which files the tree lists, as the chips say (`files.code-list-chips`); all by default. */
   readonly filter?: TreeFilter;
+  /** The files with changes to review, which the "changed" filter lists (`files.code-list-changed-chip`). */
+  readonly changed?: ReadonlySet<string>;
+  /** The line in place of the tree when the filter leaves no file; "No problems in your files." by default. */
+  readonly filterNote?: string;
   /**
    * Called when a row the filter may hide must show, such as a renamed file: the chips show all.
    */
@@ -83,6 +87,8 @@ export function FilesSidebarView({
   pageAsks,
   chips,
   filter = "all",
+  changed,
+  filterNote = filesWords.noProblemFiles,
   showAll,
 }: FilesSidebarViewProps) {
   const host = context.services.get(FilesHostService);
@@ -152,8 +158,8 @@ export function FilesSidebarView({
   // The rows to draw: the files the chips leave, then only what the search field asks for.
   const listing = loaded.kind === "ready" ? loaded.listing : undefined;
   const shown = useMemo(
-    () => (listing === undefined ? undefined : filteredListing(listing, filter)),
-    [listing, filter],
+    () => (listing === undefined ? undefined : filteredListing(listing, filter, changed)),
+    [listing, filter, changed],
   );
   const search = useTreeSearch(shown, state, setState);
   const { roots, allRoots, type: typeSearch } = search;
@@ -387,7 +393,7 @@ export function FilesSidebarView({
     <TreeBody
       tree={tree}
       files={files}
-      noProblems={filter === "problems" && roots.length === 0}
+      note={filter !== "all" && roots.length === 0 ? filterNote : undefined}
       noMatch={search.searching && search.matches === 0}
     />
   );
