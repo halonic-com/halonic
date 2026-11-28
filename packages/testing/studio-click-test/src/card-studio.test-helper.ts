@@ -1,5 +1,4 @@
 import {
-  type CardFixture,
   checkboxCard,
   promptOn,
   type SeedFixture,
@@ -8,15 +7,28 @@ import {
   wrappingOption,
 } from "./card-fixtures.ts";
 import { cardHolding } from "./card-step.ts";
-import { button, type FakeStudio, fakeStudio } from "./fake-studio.test-helper.ts";
+import { button, type FakeStudio, fakeStudio, shellDialogKey } from "./fake-studio.test-helper.ts";
 import { messengerWindowLabel } from "./main-window.ts";
 import { rowsContaining } from "./screen.ts";
 import { checkboxWordsParts } from "./steps/checkbox-words.ts";
 import { seedNames } from "./test-paperclip.ts";
 import { buttonLabels, screenText } from "./words.ts";
 
-/** What one button of a copy does on the fake Paperclip: the status and result it leaves. */
-export type Answers = Record<string, { status: string; result?: unknown; shows?: string }>;
+/**
+ * What one button of a copy does on the fake Paperclip: the status and result it leaves. With
+ * `confirms`, the button opens the shell's "Approve this?" instead, and only its Approve leaves
+ * them, as a risky approve does in the app (HAL-20441).
+ */
+export type Answers = Record<
+  string,
+  { status: string; result?: unknown; shows?: string; confirms?: boolean }
+>;
+
+/** The key of the shell's "Approve this?" Approve in `FakeStudio.shellDialogs`. */
+export const shellApprove = shellDialogKey(
+  buttonLabels.riskyApproveTitle.text,
+  buttonLabels.riskyApproveButton.text,
+);
 
 /** How the fake draws the checkbox card's wrapping option; a desktop's, on its first line, by default. */
 export interface DrawnCheckbox {
@@ -67,9 +79,11 @@ export function cardStudio(
   const inboxPrompt = promptOn(fixture, "Inbox");
   const main = () => studio.windows.get("main") ?? { text: "", buttons: new Map() };
   const answer = (copy: string, window: () => { text: string }, answers: Answers) => {
-    for (const [label, { status, result = {}, shows = "" }] of Object.entries(answers)) {
+    for (const [label, { status, result = {}, shows = "", confirms }] of Object.entries(answers)) {
+      const answered = () => studio.cards?.set(`${copy}-${fixture.key}`, { status, result });
       button(studio, copy === "inbox" ? "main" : messengerWindowLabel, label, () => {
-        studio.cards?.set(`${copy}-${fixture.key}`, { status, result });
+        if (confirms === true) studio.shellDialogs.set(shellApprove, answered);
+        else answered();
         window().text += ` ${shows}`;
       });
     }

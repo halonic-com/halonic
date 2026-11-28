@@ -8,7 +8,6 @@ import {
   yesNoCard,
 } from "../card-fixtures.ts";
 import { type AnswerClicks, answeredAs, cardStep } from "../card-step.ts";
-import type { StepContext, StepOutcome } from "../runner.ts";
 import {
   buttonNamed,
   clickXPathOrWhyNot,
