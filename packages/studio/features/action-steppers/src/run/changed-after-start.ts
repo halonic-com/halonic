@@ -16,6 +16,32 @@ export const noStartMessage = "Open the page from this stepper first, then check
 export const byHandMessage =
   "Halonic has to read this on the service, so it can't be marked done by hand. Run the check instead.";
 
+/** Shown on a step asked to run before the `changedAfterStart` check before it has read the service. */
+export const notJudgedMessage = "Run the check before this step first.";
+
+/**
+ * Why step `step` can't be sent or opened yet (`action-steppers.changed-check-gate`): the message
+ * of the first `changedAfterStart` check before it whose last run isn't a read that succeeded and
+ * passed its judgement, or `undefined` when each has. Core's gate skips a check that compares
+ * nothing with the request, so this is the only gate such a check has. A check recorded as skipped
+ * read nothing, so it doesn't pass either.
+ */
+export function unjudgedCheckBefore(
+  definition: StepperDefinition,
+  events: readonly ActionRecordEvent[],
+  step: number,
+): string | undefined {
+  for (let number = 1; number < step; number += 1) {
+    const check = definition.steps[number - 1];
+    if (check?.kind !== "check" || check.changedAfterStart === undefined) continue;
+    const judged = lastSuccess(events, guidedStepBefore(definition, number), number);
+    const message =
+      judged === undefined ? notJudgedMessage : judgement(judged, check.changedAfterStart);
+    if (message !== undefined) return message;
+  }
+  return undefined;
+}
+
 /**
  * A check that doesn't count as done, with the message the stepper shows. `reopen`: the guided
  * step whose page the stepper never opened, such as one the user marked done by hand, which shows

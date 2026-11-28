@@ -11,7 +11,7 @@
  * screen stays in review mode and only **Decline** answers.
  */
 import type { SignInPhase } from "@halonicjs/action-steppers";
-import type { ActionKeptValue, ActionOutcome } from "@halonicjs/events";
+import type { ActionKeptValue, ActionOutcome, ActionRecordEvent } from "@halonicjs/events";
 import { checkPastedResult } from "../pasted-result.ts";
 import { reviewActionItem } from "../review/action-item-review.ts";
 import { bindPaperclipHost, noConnections } from "../review/paperclip-host.ts";
@@ -25,6 +25,7 @@ import {
 import {
   answeredAsChanged,
   unchangedChecks,
+  unjudgedCheckBefore,
   withJudgement,
   withPagesToReopen,
 } from "./changed-after-start.ts";
@@ -55,6 +56,8 @@ export class StepperRun {
   private busy = false;
   /** The request's record as {@link refresh} read it last, for the stop after a check. */
   private record: RecordState | undefined;
+  /** That record's events, for the gate after a `changedAfterStart` check. */
+  private history: readonly ActionRecordEvent[] = [];
   private signingIn = false;
   /** How this run ended, for a Studio that keeps no record, such as one in a browser. */
   private endedWith: ActionOutcome | undefined;
@@ -185,6 +188,7 @@ export class StepperRun {
     const history = await steps.history(this.request);
     const record = foldRecord(history);
     this.record = record;
+    this.history = history;
     const current = checkedValues(this.definition(), record);
     const unchanged = unchangedChecks(this.definition(), history);
     const shown = withJudgement(
@@ -314,7 +318,9 @@ export class StepperRun {
   private refusal(number: number, record: RecordState): string | undefined {
     const { catalog, item } = this.options;
     const gate = gateRefusal(catalog, item.action, number, record);
-    return gate.ok ? undefined : gate.message;
+    if (!gate.ok) return gate.message;
+    // Core's gate skips a check that names only `changedAfterStart`; its judgement gates here.
+    return unjudgedCheckBefore(this.definition(), this.history, number);
   }
 
   private markRunning(number: number): void {

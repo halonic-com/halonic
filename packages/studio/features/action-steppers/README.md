@@ -43,8 +43,10 @@ parameter as a one-item list, such as `environment_ids: [161]`, and **Show the r
 same body. A `check` that names `changedAfterStart`, such as the Actions secret's
 `updated_at`, is done only when that time is later than when the stepper first opened the guided
 step's page (requirement `action-steppers.changed-after-start-run`); otherwise it shows as failed
-with its message and the run bar offers it again. All of these come from the record, so a request
-opened again stops the same way.
+with its message and the run bar offers it again. Such a check has no **Do it by hand**, since only
+Halonic's own read on the service can finish it, and no step after it is sent or opened until it
+has passed (requirement `action-steppers.changed-check-gate`). All of these come from the record,
+so a request opened again stops the same way.
 Outside the desktop app it runs nothing and **Decline** still answers. Without the services, the
 catalog is empty and the default policy holds.
 
