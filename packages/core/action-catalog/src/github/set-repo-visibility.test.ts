@@ -71,7 +71,7 @@ verifies("action-catalog.github-set-repo-visibility", () => {
           "2. Under **Danger Zone**, read **Change repository visibility**: it says whether the repository is public or private.",
           "3. Open https://github.com/acme/app/settings",
           "4. Under **Danger Zone**, click **Change visibility**, then **Change to `public`**.",
-          "5. Read what GitHub says changes, type the repository name to confirm, and click the button below it.",
+          "5. Read what GitHub says will change, type the repository name to confirm, and click the button below it.",
           "",
         ].join("\n"),
       );

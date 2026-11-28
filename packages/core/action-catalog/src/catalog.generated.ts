@@ -85,7 +85,7 @@ export const catalogEntries = {
   },
   "github/create-repository": {
     definition: githubCreateRepository,
-    sourceHash: "275930ec42a7a671cbe22af8e094d9b448c76ba1ba6ed2fb8fcc095f9faff31c",
+    sourceHash: "4ca48dbc094befa38c72a3886b0d645bc300b5ff534504a6b1b3194324210ba8",
   },
   "github/merge-release-pr": {
     definition: githubMergeReleasePr,
@@ -109,7 +109,7 @@ export const catalogEntries = {
   },
   "github/set-repo-visibility": {
     definition: githubSetRepoVisibility,
-    sourceHash: "04876a31e75e607fd58a8ef9b53d960fdcb3a600dbece7a7ea4d26163958d162",
+    sourceHash: "2b6e2c6b3fb6ab0e7970220260e4092134d055ef9fced1eb74bc25a432766263",
   },
   "github/upload-social-preview": {
     definition: githubUploadSocialPreview,

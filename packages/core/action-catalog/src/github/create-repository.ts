@@ -60,7 +60,7 @@ export const definition: StepperDefinition<RepositoryParameters> = {
   service: "github",
   title: "Create a repository",
   summary:
-    "Creates a repository in a GitHub organisation with our defaults, and gives the agents access.",
+    "Creates a repository in a GitHub organisation with squash merging only, auto-merge on and branches deleted after a merge, and gives the agents access.",
   // A public repository can't be taken back once it is seen, and risk is the whole definition's.
   risk: "irreversible",
   parameters: strictParameters({
@@ -188,7 +188,7 @@ export const definition: StepperDefinition<RepositoryParameters> = {
       instructions: [
         "The request asks for a {visibility} repository. If that's `private`, there's nothing to do here: it is private already.",
         "If it's `public`: under **Danger Zone**, click **Change visibility**, then **Change to public**.",
-        "Read what GitHub says changes, type the repository's name to confirm, and click the button below it.",
+        "Read what GitHub says will change, type the repository's name to confirm, and click the button below it.",
       ],
       // Checked against GitHub's documentation for the page; the live smoke test walks it.
       checkedOn: "2026-11-28",
@@ -241,16 +241,19 @@ function previewOf(parameters: RepositoryParameters, current: Kept): readonly st
   ];
 }
 
-/** The settings GitHub answered next to our defaults, once the last check read them. */
+/** The settings GitHub answered next to the settings this stepper sets, once the last check read them. */
 function settingsSentence(repository: string, visibility: string, current: Kept): string {
   const branch = current["default_branch"];
   if (typeof branch !== "string") {
-    return `Reads ${repository}'s settings back and shows them next to our defaults.`;
+    return `Reads ${repository}'s settings back and shows them next to the settings this stepper sets.`;
   }
   const settings = repositoryDefaults.map(([field, wanted, words]) => {
     const value = current[field];
     const today = value === true ? "on" : "off";
-    const mark = value === wanted ? "as our default" : `our default is ${wanted ? "on" : "off"}`;
+    const mark =
+      value === wanted
+        ? "as this stepper sets it"
+        : `this stepper sets it ${wanted ? "on" : "off"}`;
     return `${words} ${today} (${mark})`;
   });
   const shown = String(current["visibility"]);
