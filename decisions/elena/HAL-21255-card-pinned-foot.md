@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21255 (follow-up to #6982, from Noah's look check on HAL-21253). Liam approves the change in review on HAL-21255.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:zVfDBk05szQCCp4SHXFSxMRKajVSmzL1nvZTs9QNxphzDs95ES2Os9Mg8SsjpVVZkl6AI5+8+FJu5aWG8MafCw==
 
 ## What changes
 
