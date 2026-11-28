@@ -41,30 +41,56 @@ export function Reactable({
   readonly children: ReactNode;
 }) {
   const press = useLongPress(onLongPress);
+  const chips = chipsOf(reactions);
   return (
     <div
       {...press}
       className="group/reactable pointer-coarse:select-none [-webkit-touch-callout:none]"
     >
       {children}
-      <ReactionChips reactions={reactions} end={end} onToggle={onToggle} />
-      <AddReaction end={end} onOpen={onLongPress} />
+      {chips.length === 0 ? (
+        <AddReaction placement={end ? "own-line-end" : "own-line"} onOpen={onLongPress} />
+      ) : (
+        <ReactionChips chips={chips} end={end} onToggle={onToggle}>
+          <AddReaction placement={end ? "chips-before" : "chips-after"} onOpen={onLongPress} />
+        </ReactionChips>
+      )}
     </div>
   );
 }
 
+/** Where "Add a reaction" shows: in the chips' row, or on a line of its own under a bare message. */
+type AddReactionPlacement = "chips-after" | "chips-before" | "own-line" | "own-line-end";
+
+/** The wrapper's classes for each placement, the hiding ones first. */
+const addReactionClasses: Readonly<Record<AddReactionPlacement, string>> = {
+  "chips-after": "",
+  // The person's own chips line up at the end: the button goes towards the middle, so the chip
+  // under the finger stays put. Only its place on screen moves; the tab order stays after the chips.
+  "chips-before": "order-first",
+  "own-line": "group-focus-within/reactable:mt-1.5",
+  "own-line-end": "group-focus-within/reactable:mt-1.5 justify-end",
+};
+
 /**
  * The round "Add a reaction" button after a message's chips. It is in the tab order but out of
  * sight and takes no room until focus is inside its message. Where a tapped chip takes focus
- * (Android's Chromium), the button shows under that message until focus leaves it. The wrapper
- * hides and shows, because `not-sr-only` resets the size and would shrink the button itself. The
- * kit's sheet puts focus back on it when it closes, as on any opener.
+ * (Android's Chromium), the button shows in the chips' own row, as high as a chip, so nothing
+ * below it moves (HAL-21296); a message without chips gets a line under it, which only a keyboard
+ * shows. The wrapper hides and shows, because `not-sr-only` resets the size and would shrink the
+ * button itself. The kit's sheet puts focus back on it when it closes, as on any opener.
  */
-function AddReaction({ end, onOpen }: { readonly end: boolean; readonly onOpen: () => void }) {
+function AddReaction({
+  placement,
+  onOpen,
+}: {
+  readonly placement: AddReactionPlacement;
+  readonly onOpen: () => void;
+}) {
   return (
     <div
       data-add-reaction-row
-      className={`sr-only flex group-focus-within/reactable:not-sr-only group-focus-within/reactable:mt-1.5 ${end ? "justify-end" : ""}`}
+      className={`sr-only flex group-focus-within/reactable:not-sr-only ${addReactionClasses[placement]}`}
     >
       <button
         type="button"
@@ -85,19 +111,19 @@ function AddReaction({ end, onOpen }: { readonly end: boolean; readonly onOpen: 
 /**
  * The chips under a message, 32 px high (sketch section 1): one per emoji used, in the set's
  * order, with its count; the person's own in `accent-soft`. A tap toggles the person's own
- * without opening the sheet.
+ * without opening the sheet. `children` follow the chips in the row: the "Add a reaction" button.
  */
 function ReactionChips({
-  reactions,
+  chips,
   end,
   onToggle,
+  children,
 }: {
-  readonly reactions: readonly MessageReaction[];
+  readonly chips: ReturnType<typeof chipsOf>;
   readonly end: boolean;
   readonly onToggle: (emoji: ReactionEmoji) => void;
+  readonly children: ReactNode;
 }) {
-  const chips = chipsOf(reactions);
-  if (chips.length === 0) return null;
   return (
     <div data-reactions className={`mt-1.5 flex flex-wrap gap-1.5 ${end ? "justify-end" : ""}`}>
       {chips.map(({ emoji, count, mine, names }) => (
@@ -120,6 +146,7 @@ function ReactionChips({
           <span className="sr-only">{words.chip(emoji, names)}</span>
         </button>
       ))}
+      {children}
     </div>
   );
 }
