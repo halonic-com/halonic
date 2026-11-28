@@ -184,10 +184,12 @@ verifies("feedback.send-states", () => {
     await settle();
 
     pressFeedbackShortcut();
-    await vi.waitFor(() =>
-      expect(document.querySelector("[data-feedback-overlay]")).not.toBeNull(),
-    );
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    // The overlay hears Enter once React has run its effects, which may be after it shows, so
+    // Enter is pressed until the shell is asked to select; the first press it hears ends the wait.
+    await vi.waitFor(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      expect(ipc.invoke).toHaveBeenCalledWith("plugin:feedback|select", expect.anything());
+    });
     await vi.waitFor(() => expect(document.body.textContent).toContain("Studio is offline"));
 
     connection.turn("online");
