@@ -162,6 +162,25 @@ verifies("messenger.pinned-chats", () => {
     expect(rowNames(page).slice(0, 3)).toEqual(["Mara", "Kim", "Chief"]);
   });
 
+  it("lets three new pins take the place of a pin whose source was removed from Connections", async () => {
+    const before = acme([]);
+    const old = before.addSource({ label: "Paperclip · Old" });
+    before.addConversation(before.addAgent(old.id, { name: "Chief" }).id);
+    const first = await openMessenger(before);
+    await openChat(first, "Chief");
+    await chatMenu(first, "Chief", "Pin chat");
+    unmountAll();
+
+    const page = await openMessenger(acme(["Kim", "Mara", "Sofia"]));
+    for (const name of ["Kim", "Mara", "Sofia"]) {
+      await openChat(page, name);
+      await chatMenu(page, name, "Pin chat");
+    }
+
+    expect(page.textContent).not.toContain("You can pin up to 3 chats.");
+    expect(rowNames(page)).toEqual(["Sofia", "Mara", "Kim"]);
+  });
+
   it("reads only the new line after Leave then Pin chat, not the Leave result again", async () => {
     const page = await openMessenger(acmeWithChannel());
     await leaveChannel(page, "Design");
@@ -270,10 +289,19 @@ verifies("messenger.pinned-chats", () => {
     messaging.addConversation(messaging.addAgent(acme.id, { name: "Chief" }).id);
     messaging.addConversation(messaging.addAgent(beta.id, { name: "Kim" }).id);
     messaging.goOffline(beta.id);
-    const rows = await new Messenger(messaging).rows();
+    const messenger = new Messenger(messaging);
+    const rows = await messenger.rows();
+    const sources = await messenger.sourceIds();
 
-    expect(isGoneFrom(rows, { source: acme.id, conversation: "left-channel" })).toBe(true);
-    expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" })).toBe(false);
-    expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" })).toBe(false);
+    expect(isGoneFrom(rows, { source: acme.id, conversation: "left-channel" }, sources)).toBe(true);
+    expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" }, sources)).toBe(false);
+    expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" }, sources)).toBe(false);
+  });
+
+  it("counts a pin from a source removed from Connections as gone", () => {
+    const pin = { source: "removed", conversation: "chief" };
+
+    expect(isGoneFrom([], pin, ["acme"])).toBe(true);
+    expect(isGoneFrom([], pin, undefined)).toBe(false);
   });
 });

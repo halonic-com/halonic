@@ -1,3 +1,4 @@
+import type { MessagingId } from "@halonicjs/ports";
 import { createContext, type ReactNode, use, useMemo, useState } from "react";
 import { type ChatPins, isRowOf, type PinnedChat, StoredChatPins } from "../chat-pins.ts";
 import type { ConversationRow } from "../messenger.ts";
@@ -34,6 +35,7 @@ export function useChatPins(): ChatPinning | undefined {
 export function useChatPinning(
   given: ChatPins | undefined,
   rows: readonly ConversationRow[] | undefined,
+  sources: readonly MessagingId[] | undefined,
 ): ChatPinning {
   const pins = useMemo(() => given ?? new StoredChatPins(globalThis.localStorage ?? null), [given]);
   const [pinned, setPinned] = useState(() => pins.list());
@@ -44,7 +46,7 @@ export function useChatPinning(
   });
   return useMemo<ChatPinning>(() => {
     const isPinned = (row: ConversationRow) => pinned.some((pin) => isRowOf(row, pin));
-    const isGone = (pin: PinnedChat) => isGoneFrom(rows ?? [], pin);
+    const isGone = (pin: PinnedChat) => isGoneFrom(rows ?? [], pin, sources);
     const toggle = (row: ConversationRow) => {
       const chat = { source: row.conversation.source, conversation: row.conversation.id };
       const wasPinned = isPinned(row);
@@ -67,7 +69,7 @@ export function useChatPinning(
       done: done.what,
       doneCount: done.count,
     };
-  }, [pins, pinned, full, done, rows]);
+  }, [pins, pinned, full, done, rows, sources]);
 }
 
 /** Gives the page's list and open chat the pins {@link useChatPinning} keeps. */
@@ -82,11 +84,17 @@ export function ChatPinsProvider({
 }
 
 /**
- * Whether a pinned chat is gone, as `messenger.read-marks` decides for its marks: its source is
+ * Whether a pinned chat is gone: its source was removed from Connections (it isn't among
+ * `sources`, once they are read), or, as `messenger.read-marks` decides for its marks, its source is
  * online and lists chats, but not this one. An offline source, or one whose read listed nothing
  * (a failed read, say), keeps its pins.
  */
-export function isGoneFrom(rows: readonly ConversationRow[], pin: PinnedChat): boolean {
+export function isGoneFrom(
+  rows: readonly ConversationRow[],
+  pin: PinnedChat,
+  sources: readonly MessagingId[] | undefined,
+): boolean {
+  if (sources !== undefined && !sources.includes(pin.source)) return true;
   const fromSource = rows.filter((row) => row.conversation.source === pin.source);
   const online = fromSource.some((row) => row.source?.state.kind === "online");
   return online && !fromSource.some((row) => isRowOf(row, pin));
