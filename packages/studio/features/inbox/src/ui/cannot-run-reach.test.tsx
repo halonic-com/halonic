@@ -16,7 +16,7 @@ const reasons = Array.from(
   (_, index) => `Step ${index + 1} asks for \`acme-tool-${index + 1}\`, which isn't installed.`,
 );
 
-/** An agent's card whose stepper Halonic can't run, for 17 reasons. */
+/** An agent's card whose stepper Halonic can't run, for 17 reasons, with its page in Paperclip. */
 async function cannotRunCard(): Promise<HTMLElement> {
   const messaging = new FakeAgentMessaging({ now: () => now });
   const source = messaging.addSource({ label: "Paperclip · Acme", provider: "paperclip" });
@@ -24,6 +24,7 @@ async function cannotRunCard(): Promise<HTMLElement> {
     question:
       "Set up the Acme release\n\nChief wants the release of acme/app set up before Monday.",
     options: [],
+    webLink: { link: "https://paperclip.acme.test/ACME/issues/ACME-7", site: "Paperclip" },
   });
   const [read] = await messaging.listSources();
   return render(
@@ -71,6 +72,16 @@ verifies("inbox.cannot-run-reach", () => {
     expect(foot.className.split(" ")).toContain("shrink-0");
     expect(foot.textContent).not.toContain("can't run");
     expect(foot.querySelectorAll("li")).toHaveLength(0);
+  });
+
+  it("puts the card's page link in the body, after the reasons, so the foot holds only Decline", async () => {
+    const root = await cannotRunCard();
+    const [body] = scrollAreas(root);
+    const text = body?.textContent ?? "";
+    expect(text).toContain("Open in Paperclip");
+    expect(text.indexOf("acme-tool-17")).toBeLessThan(text.indexOf("Open in Paperclip"));
+    const foot = declineOf(root).closest<HTMLElement>(".border-t");
+    expect(foot?.textContent).toBe("Decline");
   });
 
   it("lets the item pane scroll the whole card in a short window", async () => {

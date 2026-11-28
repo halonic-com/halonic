@@ -215,13 +215,15 @@ export function AgentItemCard({
       </section>
     );
   }
-  // The reasons Halonic can't run it scroll with the body; Decline stays alone in the foot
-  // (`inbox.cannot-run-reach`).
+  // The reasons Halonic can't run it scroll with the body, its page link after them, so Decline
+  // stays alone in the foot (`inbox.cannot-run-reach`).
+  const reasonsShown = cannotRunShown && (cannotRun ?? []).length > 0;
   return (
     <section aria-labelledby={titleId} className={cardClasses}>
       <div className={cardBodyClasses}>
         {head}
         {cannotRunShown ? <CannotRunReasons reasons={cannotRun ?? []} /> : null}
+        {reasonsShown ? <PageLink item={item} /> : null}
       </div>
       <div className={agentCardFootClasses}>
         {lines}
@@ -240,7 +242,7 @@ export function AgentItemCard({
           busy={busy}
           send={(chosen) => void send(chosen)}
         />
-        <PageLink item={item} />
+        {reasonsShown ? null : <PageLink item={item} />}
       </div>
     </section>
   );
