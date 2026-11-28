@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { verifies } from "@halonicjs/testing-spec";
+import { createRef } from "react";
 import { afterEach, expect, it } from "vitest";
 import { Avatar } from "../avatar/avatar.tsx";
 import { render, unmountAll } from "../test/render.tsx";
@@ -47,5 +48,51 @@ verifies("kit.content-header", () => {
     const { container } = render(<ContentHeader picture={<Avatar name="Ada" />} title="Ada" />);
     expect(container.querySelector("p")).toBeNull();
     expect(container.querySelector("h2")?.textContent).toBe("Ada");
+  });
+});
+
+verifies("kit.content-header-hairline", () => {
+  it("draws a hairline under the header in place of the shadow", () => {
+    const { container } = render(
+      <ContentHeader picture={<Avatar name="Ada" />} title="Ada" edge="hairline" />,
+    );
+    const classes = (container.querySelector("header") as HTMLElement).className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["h-16", "border-b", "border-border"]));
+    expect(classes).not.toContain("shadow-header");
+  });
+
+  it("keeps the shadow without an edge", () => {
+    const { container } = render(<ContentHeader picture={<Avatar name="Ada" />} title="Ada" />);
+    const classes = (container.querySelector("header") as HTMLElement).className.split(" ");
+    expect(classes).toContain("shadow-header");
+    expect(classes).not.toContain("border-border");
+  });
+});
+
+verifies("kit.content-header-heading-ref", () => {
+  it("hands the ref its heading, focusable from code but not from Tab", () => {
+    const headingRef = createRef<HTMLHeadingElement>();
+    const { container } = render(
+      <ContentHeader
+        picture={<Avatar name="Ada" />}
+        title="orders.ts"
+        titleHint="src/checkout/orders.ts"
+        headingRef={headingRef}
+      />,
+    );
+    const heading = container.querySelector("h2") as HTMLElement;
+
+    expect(headingRef.current).toBe(heading);
+    expect(heading.getAttribute("tabindex")).toBe("-1");
+    expect(heading.getAttribute("title")).toBe("src/checkout/orders.ts");
+    headingRef.current?.focus();
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it("leaves the heading out of the focus without a ref", () => {
+    const { container } = render(<ContentHeader picture={<Avatar name="Ada" />} title="Ada" />);
+    const heading = container.querySelector("h2") as HTMLElement;
+    expect(heading.hasAttribute("tabindex")).toBe(false);
+    expect(heading.hasAttribute("title")).toBe(false);
   });
 });
