@@ -81,35 +81,28 @@ const wslSetupSchema = s.discriminatedUnion("outcome", [
  * The shell's WSL setup, where the shell offers it: on Windows, with the agent host in Halonic's
  * WSL distro, as with no saved choice or `srt-wsl`. The shell answers `sandbox_wsl_setup_offered`
  * for exactly that. `undefined` otherwise, also where the shell doesn't grant the command.
- * `callbacks` open the channel the download's progress comes on; without them the setup runs
- * without progress.
+ * `ipc` also opens the channel the download's progress comes on, which the command needs.
  */
 export async function wslSetupOf(
-  ipc: TauriIpc,
-  callbacks?: TauriCallbacks,
+  ipc: TauriIpc & TauriCallbacks,
 ): Promise<WslSetupHelper | undefined> {
   const offered = await ipc.invoke("sandbox_wsl_setup_offered").catch(() => false);
   if (offered !== true) return undefined;
   return async (onProgress) => {
-    const channel =
-      callbacks === undefined || onProgress === undefined
-        ? undefined
-        : new TauriChannel(callbacks, (message) => {
-            const download = parse(downloadSchema, message);
-            // A step Studio can't read only leaves the progress where it was.
-            if (download.ok) onProgress(download.value);
-            else console.error("The shell sent a download step Studio can't read.", message);
-          });
+    // The shell's command always takes the channel; without `onProgress` its steps go nowhere.
+    const channel = new TauriChannel(ipc, (message) => {
+      const download = parse(downloadSchema, message);
+      // A step Studio can't read only leaves the progress where it was.
+      if (download.ok) onProgress?.(download.value);
+      else console.error("The shell sent a download step Studio can't read.", message);
+    });
     try {
-      const raw = await ipc.invoke(
-        "sandbox_wsl_setup",
-        channel === undefined ? undefined : { progress: channel.argument },
-      );
+      const raw = await ipc.invoke("sandbox_wsl_setup", { progress: channel.argument });
       const answer = parse(wslSetupSchema, raw);
       if (!answer.ok) throw new Error("The shell gave an answer Studio can't read.");
       return answer.value;
     } finally {
-      channel?.close();
+      channel.close();
     }
   };
 }

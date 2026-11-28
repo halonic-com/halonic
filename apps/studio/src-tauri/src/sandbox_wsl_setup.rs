@@ -99,7 +99,7 @@ pub async fn sandbox_wsl_setup_offered<R: Runtime>(app: AppHandle<R>) -> bool {
 #[tauri::command]
 pub async fn sandbox_wsl_setup<R: Runtime>(
     app: AppHandle<R>,
-    progress: Option<tauri::ipc::Channel<parts::PartDownload>>,
+    progress: tauri::ipc::Channel<parts::PartDownload>,
 ) -> Result<WslSetupAnswer, String> {
     #[cfg(windows)]
     {
@@ -128,7 +128,7 @@ pub async fn sandbox_wsl_setup<R: Runtime>(
 #[cfg(windows)]
 fn run_setup<R: Runtime>(
     app: &AppHandle<R>,
-    progress: Option<tauri::ipc::Channel<parts::PartDownload>>,
+    progress: tauri::ipc::Channel<parts::PartDownload>,
 ) -> Result<WslSetupAnswer, String> {
     use std::path::Path;
 

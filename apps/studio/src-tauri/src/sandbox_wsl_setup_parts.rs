@@ -97,7 +97,7 @@ pub(super) fn prepare<R: tauri::Runtime>(
     beside: &std::path::Path,
     parts: &std::path::Path,
     locks: &halonic_agent_host::parts::PartLocks,
-    channel: Option<tauri::ipc::Channel<PartDownload>>,
+    channel: tauri::ipc::Channel<PartDownload>,
 ) -> Result<halonic_agent_host::parts::SetupImage, WslSetupAnswer> {
     use std::sync::Arc;
 
@@ -106,7 +106,7 @@ pub(super) fn prepare<R: tauri::Runtime>(
     let downloader = crate::parts_download::PartDownloader::for_app(app);
     let throttle = Throttle::default();
     let progress: Progress = Arc::new(move |step: PartProgress| {
-        let (Some(channel), Some(message)) = (&channel, throttle.pass(step)) else {
+        let Some(message) = throttle.pass(step) else {
             return;
         };
         // A page that went away while the download ran doesn't stop it: the

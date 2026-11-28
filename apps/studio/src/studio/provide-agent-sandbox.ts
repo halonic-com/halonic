@@ -49,6 +49,7 @@ export async function provideAgentSandbox(
 ): Promise<void> {
   const transport = tauriAgentHostTransport(window);
   if (transport === undefined) return;
+  const channelIpc = tauriChannelIpc(window);
   // The start check only reads: "Check again" on a run page and in the Inbox works whether or not
   // this build offers the section's setup (D44).
   const { check, passes } = observedSandboxStartCheck(
@@ -72,8 +73,8 @@ export async function provideAgentSandbox(
         ipc === undefined ? undefined : await elevateHelperOf(ipc),
         // Not awaited: the host may still be starting, and the folder opens without it (HAL-19599).
         studioStartsUnfencedOn(transport),
-        // The channel brings the download's progress before the setup (HAL-20593).
-        ipc === undefined ? undefined : await wslSetupOf(ipc, tauriChannelIpc(window)),
+        // Through the channel IPC: its progress comes on a channel (HAL-20593).
+        channelIpc === undefined ? undefined : await wslSetupOf(channelIpc),
       ),
     );
 }

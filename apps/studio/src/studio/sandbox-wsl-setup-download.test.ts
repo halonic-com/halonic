@@ -77,7 +77,7 @@ verifies("studio.sandbox-wsl-setup-through-shell", () => {
     const { ipc, asked, callbacks } = downloadingShell(steps, { outcome: "done" });
     const heard: ShellPartDownload[] = [];
 
-    const setUp = await wslSetupOf(ipc, ipc);
+    const setUp = await wslSetupOf(ipc);
     expect(await setUp?.((download) => heard.push(download))).toEqual({ outcome: "done" });
 
     expect(asked[1]).toEqual({ command: "sandbox_wsl_setup", args: { progress: "__CHANNEL__:1" } });
@@ -92,7 +92,7 @@ verifies("studio.sandbox-wsl-setup-through-shell", () => {
       details: "the download failed: no route to host",
     };
     const { ipc } = downloadingShell([], answer);
-    expect(await (await wslSetupOf(ipc, ipc))?.(() => {})).toEqual(answer);
+    expect(await (await wslSetupOf(ipc))?.(() => {})).toEqual(answer);
   });
 
   it("skips a step it can't read and goes on with the setup", async () => {
@@ -101,7 +101,7 @@ verifies("studio.sandbox-wsl-setup-through-shell", () => {
       outcome: "done",
     });
     const heard: ShellPartDownload[] = [];
-    expect(await (await wslSetupOf(ipc, ipc))?.((download) => heard.push(download))).toEqual({
+    expect(await (await wslSetupOf(ipc))?.((download) => heard.push(download))).toEqual({
       outcome: "done",
     });
     expect(heard).toEqual([]);
