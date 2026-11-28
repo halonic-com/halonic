@@ -654,6 +654,14 @@ export {
   teamRunControlVersion,
 } from "./team-run-control.ts";
 export type {
+  TeamRunCommandPart,
+  TeamRunStep,
+  TeamRunStepState,
+  TeamRunSteps,
+  TeamRunStepsQuery,
+  TeamRunToolLabel,
+} from "./team-run-steps.ts";
+export type {
   TeamRun,
   TeamRunState,
   TeamRuns,

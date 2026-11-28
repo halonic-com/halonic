@@ -1,4 +1,5 @@
 import type { MessagingAuthor, MessagingId } from "./agent-messaging.ts";
+import type { TeamRunSteps, TeamRunStepsQuery } from "./team-run-steps.ts";
 import type { TeamRuns, TeamRunsQuery } from "./team-runs.ts";
 
 /** Version of the {@link TeamStatus} port. A breaking change bumps it and comes with an ADR. */
@@ -273,6 +274,12 @@ export interface TeamStatus {
    * source. Optional, as `agent` is: a source without it serves no runs.
    */
   runs?(query: TeamRunsQuery): Promise<readonly TeamRuns[]>;
+  /**
+   * One run's steps (requirement `ports.team-run-steps`): its commands, other
+   * tools as fixed labels, and shared thinking, never output. `undefined` when
+   * the source doesn't know the run. Optional, as `runs` is.
+   */
+  runSteps?(query: TeamRunStepsQuery): Promise<TeamRunSteps | undefined>;
   /** The ID of each source whose team status changed. Ends when the reader stops. */
   changes(): AsyncIterable<MessagingId>;
 }
