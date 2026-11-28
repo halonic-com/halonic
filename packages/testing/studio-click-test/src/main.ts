@@ -26,7 +26,13 @@ import { type DemoFiles, runSteps, type StepContext } from "./runner.ts";
 import { pressShellDialog } from "./shell-dialog.ts";
 import { clickTestSteps } from "./steps.ts";
 import { seedPaperclip, testPaperclip } from "./test-paperclip.ts";
-import { parseTopLevelWindows, topLevelWindowsScript } from "./top-level-windows.ts";
+import {
+  type KeyboardFocus,
+  keyboardFocusScript,
+  parseKeyboardFocus,
+  parseTopLevelWindows,
+  topLevelWindowsScript,
+} from "./top-level-windows.ts";
 import { type Driver, openSession } from "./webdriver.ts";
 
 const environment = process.env;
@@ -116,6 +122,7 @@ async function contextFor(current: Driver): Promise<StepContext> {
     shellLog,
     openShortcut,
     topLevelWindows,
+    keyboardFocus,
     mainWindow,
     approveSignIn: () => board.approveSignIn(30_000, sleep),
     pressShellDialog,
@@ -199,7 +206,22 @@ async function openShortcut(name: string, args: readonly string[] = []): Promise
 
 /** The process images of the visible top-level windows whose image is named `exe`. */
 async function topLevelWindows(exe: string): Promise<string[]> {
-  const { code, output } = await runPowershell(topLevelWindowsScript, { CLICK_TEST_EXE: exe });
-  if (code !== 0) throw new Error(`The top-level window list exited ${code}: ${output.trim()}`);
-  return parseTopLevelWindows(output);
+  return parseTopLevelWindows(
+    await powershellOutput(topLevelWindowsScript, { CLICK_TEST_EXE: exe }),
+  );
+}
+
+/** Where typing goes now: the foreground window's image and whether its page has the focus. */
+async function keyboardFocus(): Promise<KeyboardFocus> {
+  return parseKeyboardFocus(await powershellOutput(keyboardFocusScript));
+}
+
+/** Runs one PowerShell script and gives back what it printed; throws unless it exits 0. */
+async function powershellOutput(
+  script: string,
+  values: Record<string, string> = {},
+): Promise<string> {
+  const { code, output } = await runPowershell(script, values);
+  if (code !== 0) throw new Error(`${script} exited ${code}: ${output.trim()}`);
+  return output;
 }
