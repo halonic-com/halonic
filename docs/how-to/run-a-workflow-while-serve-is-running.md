@@ -3,8 +3,8 @@
 A workspace has one engine at a time. While `halonic serve` runs for a
 workspace, it holds that engine, so `halonic run` can't open its own. On Linux
 and macOS, `run` hands the run to the running `serve` instead: `serve` starts
-it on its engine, and the run shows in the served Studio and in the Inbox on
-your paired phone.
+it on its engine, and the run shows in the served Studio. When it waits for
+you, it also shows in the Inbox there and on your paired phone.
 
 ## Start the run
 
@@ -25,15 +25,22 @@ your paired phone.
 
    `run` doesn't follow the run step by step. It goes on in `serve`. Answer
    what it waits for in the served Studio or on your phone, and see how far it
-   got with `halonic runs show <run-id>`.
+   got with `halonic runs show <run-id>`. The "Answer with:" line of
+   `halonic runs show` doesn't work while `serve` runs.
 
 `halonic run --json` gives the run's id as `run.id`.
 
 `serve` checks the run as it checks one you start in the served Studio: the
 workspace must be trusted on this computer, the run starts from the live
-version, and an agent in Claude Code or Codex runs in the sandbox. Before the
-started line, `run` prints the same `!` lines it prints for a run of its own,
-such as saved changes that aren't live yet.
+version, and an agent in Claude Code or Codex runs in the sandbox, unless it's
+set to run on this computer. Before the started line, `run` prints the lines it
+prints before a run of its own, such as "Your uncommitted changes aren't used.
+Commit them to run them." and a `!` line for each agent that runs without the
+sandbox.
+
+`serve` asks nobody to trust an agent's instructions. When they aren't trusted
+on this computer yet, the run ends refused: trust them with
+`halonic trust instructions <agent>`, then run again.
 
 ## When `run` still asks you to stop `serve`
 
@@ -41,9 +48,11 @@ such as saved changes that aren't live yet.
 (process 4242).", with the fix "Stop it with Ctrl C there, then run again.",
 when:
 
-- you give `--event`, `--harness` or `--follow`. These need the run to be
-  followed in your terminal, which a run in `serve` isn't;
+- you give `--event`, `--harness` or `--follow`. `serve` can't take these: it
+  gets only the workflow and its input;
 - you're on Windows, where `run` can't reach `serve`;
+- `serve` said when it started that `halonic serve pair` and
+  `halonic serve devices` won't work. `run` reaches `serve` the same way;
 - the `serve` that runs is from a Halonic version before this hand-over.
 
 Stop `serve` with Ctrl C, run the workflow, then start `serve` again.
@@ -52,7 +61,7 @@ Stop `serve` with Ctrl C, run the workflow, then start `serve` again.
 
 | `run` says | What to do |
 | --- | --- |
-| halonic serve didn't start the run: … | Fix what the reason names, such as a workspace that changed since you trusted it, then run again. Nothing ran. |
+| halonic serve didn't start the run: … | Fix what the reason names, then run again. Nothing ran. For "This workspace isn't trusted on this computer yet." or "This workspace changed since it was trusted on this computer.", trust it with `halonic trust`, then run again; `serve` needs no restart. |
 | halonic serve didn't start the run: its live version has no such workflow. | Commit the workflow or make it live in Halonic Studio, then run again. |
 | halonic serve couldn't start the run. | Start `serve` again with `--debug`, run again, and read why in `serve`'s terminal. |
 | The input is too big to hand to the running Studio (over 4 KB). Nothing ran. | Stop `serve` with Ctrl C, then run again: `run` then runs it itself. |
