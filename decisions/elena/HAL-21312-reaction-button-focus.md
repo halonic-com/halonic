@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21312 (the look decision on HAL-21301, follow-up to #6997). Liam approves the change in review on HAL-21312.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:sB04qR0ifm/d6LU+kfbSq0jYYEBlVq679Br4V2hNSp5M3DiDG2jLxHeCWly6LT0c3PK7BsGOGwTCb2K637XoBw==
 
 ## What changes
 
