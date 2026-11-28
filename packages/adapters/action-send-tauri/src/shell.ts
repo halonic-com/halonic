@@ -14,6 +14,11 @@ export const actionCommands = {
   openPage: "action_open_page",
   /** `{ service, code }` → the sign-in's result; the device code comes over the channel `code`. */
   signIn: "action_sign_in",
+  /**
+   * `{ connection }` → the sign-in's result: the separate Paperclip admin key of the keychain
+   * connection named `connection`, through Paperclip's own approval page; no device code.
+   */
+  paperclipSignIn: "action_paperclip_sign_in",
   /** No arguments → nothing; cancels the sign-in this page started. */
   cancelSignIn: "action_sign_in_cancel",
   /** `{ service }` → nothing; also when nobody is signed in. */

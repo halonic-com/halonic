@@ -100,7 +100,16 @@ export class FakeActionSender implements ActionSender {
     return Promise.resolve(this.accounts.get(service));
   }
 
-  signIn(service: ActionService): Promise<ActionSignInResult> {
+  /**
+   * Signs in as `signInAs` names. Like the desktop sender, a `paperclip` sign-in without the
+   * keychain connection's id throws instead of answering.
+   */
+  signIn(service: ActionService, connection?: string): Promise<ActionSignInResult> {
+    if (service === "paperclip" && (connection === undefined || connection === "")) {
+      return Promise.reject(
+        new Error("A Paperclip sign-in needs the id of the connection it signs in to."),
+      );
+    }
     if (!this.routes.some((route) => route.service === service)) {
       return Promise.resolve({ outcome: "not-available" });
     }

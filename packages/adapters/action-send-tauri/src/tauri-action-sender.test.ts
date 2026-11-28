@@ -67,7 +67,7 @@ verifies("action-send-tauri.commands", () => {
     it("shows the device code from the sign-in's channel, then closes the channel", async () => {
       const { shell, sender } = setUp();
       const shown: unknown[] = [];
-      const result = await sender.signIn("github", (code) => shown.push(code));
+      const result = await sender.signIn("github", undefined, (code) => shown.push(code));
       expect(result).toEqual({
         outcome: "signed-in",
         account: { service: "github", name: "acme-dev" },

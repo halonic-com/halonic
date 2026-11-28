@@ -35,7 +35,7 @@ import { type ActionShell, type ActionUserCode, actionCommands } from "./shell.t
  *
  * @example
  * const sender = new TauriActionSender(shell);
- * const result = await sender.signIn("github", (code) => showCode(code));
+ * const result = await sender.signIn("github", undefined, (code) => showCode(code));
  */
 export class TauriActionSender implements ActionSender {
   readonly #shell: ActionShell;
@@ -59,15 +59,23 @@ export class TauriActionSender implements ActionSender {
    * Starts the service's sign-in; the shell opens its page in the user's
    * browser. Called only from a user's click, never from a request.
    *
+   * For `paperclip` it signs in for the separate admin key of the keychain
+   * connection `connection` (`action_paperclip_sign_in`), which shows no code.
+   *
+   * @param connection - for `paperclip` only, and required there: the keychain
+   *   connection's id; other services ignore it
    * @param showCode - shows the device code the user types on that page;
    *   without it the user has no code to type
+   * @throws Error for `paperclip` without a connection, before anything is sent
    * @throws ActionShellError when the sign-in fails, a sign-in page opened a
    *   moment ago (`too-often`) or the shell sends a code that isn't one
    */
   async signIn(
     service: ActionService,
+    connection?: string,
     showCode?: (code: ActionUserCode) => void,
   ): Promise<ActionSignInResult> {
+    if (service === "paperclip") return this.#paperclipSignIn(connection);
     let cancelling: Promise<unknown> | undefined;
     const channel = this.#shell.openChannel((message) => {
       const code = readUserCode(message);
@@ -93,6 +101,18 @@ export class TauriActionSender implements ActionSender {
     } finally {
       channel.close();
     }
+  }
+
+  /**
+   * The Paperclip admin key's sign-in for one keychain connection. Without a connection it throws
+   * rather than answering `signed-out`, so a caller that forgot it fails loudly.
+   */
+  async #paperclipSignIn(connection: string | undefined): Promise<ActionSignInResult> {
+    if (connection === undefined || connection === "") {
+      throw new Error("A Paperclip sign-in needs the id of the connection it signs in to.");
+    }
+    const answer = await this.#call(actionCommands.paperclipSignIn, { connection });
+    return readSignInResult("paperclip", answer);
   }
 
   /** Cancels the sign-in this page started; nothing it hasn't stored yet is kept. */

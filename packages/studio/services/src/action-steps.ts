@@ -51,11 +51,16 @@ export interface ActionSteps {
   readonly canRun: boolean;
   /** The account signed in to the service, or `undefined` when nobody is. */
   account(service: ActionService): Promise<ActionAccount | undefined>;
-  /** Signs in to the service for `request`, showing the device code with `showCode`, and records who. */
+  /**
+   * Signs in to the service for `request`, showing the device code with `showCode`, and records
+   * who. For `paperclip`, `connection` is the id of the keychain connection whose admin key it
+   * signs in for, and is required.
+   */
   signIn(
     request: string,
     service: ActionService,
     showCode: (code: ActionUserCode) => void,
+    connection?: string,
   ): Promise<ActionSignInResult | DesktopOnly>;
   /** Cancels a sign-in this page started, for example when the stepper closes. */
   cancelSignIn(): Promise<void>;
@@ -87,6 +92,7 @@ export interface ActionSteps {
 export interface StepSender extends ActionSender {
   signIn(
     service: ActionService,
+    connection?: string,
     showCode?: (code: ActionUserCode) => void,
   ): Promise<ActionSignInResult>;
   cancelSignIn(): Promise<void>;
@@ -118,8 +124,8 @@ export function createActionSteps(options: ActionStepsOptions): ActionSteps {
   return {
     canRun: true,
     account: (service) => sender.account(service),
-    async signIn(request, service, showCode) {
-      const result = await sender.signIn(service, showCode);
+    async signIn(request, service, showCode, connection) {
+      const result = await sender.signIn(service, connection, showCode);
       if (result.outcome === "signed-in") {
         const { name } = result.account;
         await records.append({

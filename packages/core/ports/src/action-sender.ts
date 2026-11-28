@@ -225,8 +225,16 @@ export type ActionSignInResult =
 export interface ActionSender {
   /** The account signed in to the service, or `undefined` when nobody is. */
   account(service: ActionService): Promise<ActionAccount | undefined>;
-  /** Starts the service's sign-in. Called only from a user's click, never from a request. */
-  signIn(service: ActionService): Promise<ActionSignInResult>;
+  /**
+   * Starts the service's sign-in. Called only from a user's click, never from a request.
+   *
+   * @param connection - for `paperclip` only, and required there: the id of the keychain
+   *   connection the sender signs in to, as Studio's connection file names it, such as
+   *   `paperclip-acme`. Never a URL, a key or a token: the sender reads the connection's origin
+   *   and company from its own keychain entry. Other services ignore it.
+   * @throws Error from a sender with a `paperclip` sign-in when `connection` is missing
+   */
+  signIn(service: ActionService, connection?: string): Promise<ActionSignInResult>;
   /** Forgets the service's token. Does nothing when nobody is signed in. */
   signOut(service: ActionService): Promise<void>;
   /** Sends one reviewed call or operation step, or refuses it before sending. */

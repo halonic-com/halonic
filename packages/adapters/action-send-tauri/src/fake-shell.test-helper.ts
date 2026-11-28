@@ -81,6 +81,9 @@ export class FakeActionShell implements ActionShell {
       case "action_sign_in":
         expectKeys(command, args, "service", "code");
         return this.#signIn(String(args["service"]), String(args["code"]));
+      case "action_paperclip_sign_in":
+        expectKeys(command, args, "connection");
+        return this.#decider.signIn("paperclip", String(args["connection"]));
       case "action_sign_in_cancel":
         expectKeys(command, args);
         return Promise.resolve(null);
