@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { placePages } from "../place-words.ts";
 import { closeSettingsLabel, screenText } from "../words.ts";
-import { placesOpen } from "./places-open.ts";
+import { paneHeadingNamed, placesOpen } from "./places-open.ts";
 
 /**
  * A workspace whose Places list opens each place, which then shows `pageText`
@@ -25,6 +25,8 @@ function studioWithPlaces(pageText: (name: string) => string): FakeStudio {
       });
     }
   });
+  // A folder with history shows "Changes" as the content pane's h2 in a wide window.
+  studio.elements.set(paneHeadingNamed("Changes"), 1);
   return studio;
 }
 
@@ -76,13 +78,37 @@ verifies("studio-click-test.places-open", () => {
       });
     });
 
-    it("widens the window to see the Runs page's content pane, then gives the size back", async () => {
+    it("widens the window to see the Runs and Changes content panes, then gives the size back", async () => {
       const studio = studioWithPlaces(shownPage);
       await expect(placesOpen.run(studio.context)).resolves.toEqual({ passed: true });
-      expect(studio.resizes).toEqual([
+      const wideAndBack = [
         { width: 1280, height: 800 },
         { width: 800, height: 600 },
-      ]);
+      ];
+      expect(studio.resizes).toEqual([...wideAndBack, ...wideAndBack]);
+    });
+
+    it("fails as NO_CHANGES_WIDE_PAGE when a wide window shows no Changes content pane", async () => {
+      const studio = studioWithPlaces(shownPage);
+      studio.elements.delete(paneHeadingNamed("Changes"));
+      const outcome = await placesOpen.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "NO_CHANGES_WIDE_PAGE" });
+      expect(outcome.passed ? "" : outcome.note).toContain(
+        'Changes, in a wide window: no "Changes" heading in a content pane.',
+      );
+      expect(studio.windowSize).toEqual({ width: 800, height: 600 });
+    });
+
+    it("looks for no Changes content pane on a page without history or git", async () => {
+      const changes = placePages.find((page) => page.place.text === "Changes");
+      for (const state of changes?.onePage ?? []) {
+        const studio = studioWithPlaces((name) =>
+          name === "Changes" ? state.text : shownPage(name),
+        );
+        studio.elements.delete(paneHeadingNamed("Changes"));
+        await expect(placesOpen.run(studio.context)).resolves.toEqual({ passed: true });
+        expect(studio.resizes).toHaveLength(2);
+      }
     });
 
     it("fails as NO_RUNS_WIDE_PAGE when a wide window shows no content pane beside the list", async () => {
@@ -101,6 +127,7 @@ verifies("studio-click-test.places-open", () => {
       ...page.shows,
       ...(page.failed === undefined ? [] : [page.failed]),
       ...(page.wide === undefined ? [] : [page.wide]),
+      ...(page.paneHeading === undefined ? [] : [page.paneHeading]),
     ]);
     it.each(texts)("reads $text from $file, which still holds it", async ({ text, file }) => {
       const source = await readFile(new URL(file, repo), "utf8");
