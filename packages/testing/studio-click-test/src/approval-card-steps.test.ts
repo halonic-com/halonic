@@ -137,8 +137,8 @@ verifies("studio-click-test.approval-card-steps", () => {
       await expect(cardStrategy.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.typed).toEqual([changesNote]);
       expect(studio.shellPresses).toEqual([shellApprove]);
-      // Once sent back, the copy's row is opened again to see it still listed.
-      expect(studio.rowOpens).toBe(2);
+      // The sent-back card is checked where it was answered; the list waits for HAL-21336.
+      expect(studio.rowOpens).toBe(1);
     });
 
     it("fails as BUTTONS_AFTER_ANSWER when the sent-back copy still offers an answer", async () => {

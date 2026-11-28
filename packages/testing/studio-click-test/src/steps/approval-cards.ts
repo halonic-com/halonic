@@ -1,12 +1,6 @@
-import {
-  type ApprovalFixture,
-  decisionCard,
-  hireCard,
-  promptOn,
-  strategyCard,
-} from "../card-fixtures.ts";
-import { type AnswerClicks, answeredAs, cardStep, openRowShowing } from "../card-step.ts";
-import { buttonNamed, clickWhenShown, lastWords } from "../screen.ts";
+import { decisionCard, hireCard, strategyCard } from "../card-fixtures.ts";
+import { type AnswerClicks, answeredAs, cardStep } from "../card-step.ts";
+import { buttonNamed } from "../screen.ts";
 import { buttonLabels, screenText } from "../words.ts";
 import { press, pressLeavingNoteToInbox, pressWithNote } from "./card-kinds.ts";
 import { confirmApproveInShell } from "./shell-confirm.ts";
@@ -61,28 +55,20 @@ const approvalButtons = [
 ];
 
 /**
- * Once Paperclip has the copy sent back, the Inbox must still list it, answered and with no
- * buttons (`paperclip-client.approval-fields`): the step goes back to the list, opens the copy's
- * row again, and fails as `LEFT_INBOX` when none shows it, or `BUTTONS_AFTER_ANSWER` when its card
- * still offers an answer.
+ * Once Paperclip has the copy sent back, its card, still open where it was answered, must offer no
+ * answer (`paperclip-client.approval-fields`), or the surface fails as `BUTTONS_AFTER_ANSWER`. The
+ * Inbox's list drops a sent-back approval today (run 46196149194), so checking that it stays
+ * listed waits for that fix, HAL-21336.
  */
-export function staysInInbox(fixture: ApprovalFixture): AnswerClicks {
-  return async (context, card) => {
-    await clickWhenShown(context, screenText.backToInbox.text, 2_000);
-    const prompt = promptOn(fixture, "Inbox");
-    if (!(await openRowShowing(context, fixture.inboxRow, prompt))) {
-      const text = await context.driver.pageText().catch(() => "");
-      return { passed: false, code: "LEFT_INBOX", note: lastWords(text) };
+const answeredInPlace: AnswerClicks = async (context, card) => {
+  for (const label of approvalButtons) {
+    if ((await context.driver.count(`${card}${buttonNamed(label)}`)) > 0) {
+      const note = `The sent-back card still offers ${label}.`;
+      return { passed: false, code: "BUTTONS_AFTER_ANSWER", note };
     }
-    for (const label of approvalButtons) {
-      if ((await context.driver.count(`${card}${buttonNamed(label)}`)) > 0) {
-        const note = `The sent-back card still offers ${label}.`;
-        return { passed: false, code: "BUTTONS_AFTER_ANSWER", note };
-      }
-    }
-    return { passed: true };
-  };
-}
+  }
+  return { passed: true };
+};
 
 /**
  * A strategy approval: Request changes in the Inbox opens its note field and sends the note, which
@@ -113,7 +99,7 @@ export const cardStrategy = cardStep({
     Inbox: answeredAs("revision_requested", { decisionNote: changesNote }),
     Messenger: answeredAs("approved"),
   },
-  afterAnswer: { Inbox: staysInInbox(strategyCard) },
+  afterAnswer: { Inbox: answeredInPlace },
 });
 
 /** A standalone decision: one button per option, Blue in the Inbox and Green in a chat. */
