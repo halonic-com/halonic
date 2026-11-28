@@ -41,7 +41,8 @@ verifies("studio-click-test.affected-steps", () => {
     it("runs the short check and the Messenger steps for a change only to Messenger", () => {
       const changed = ["packages/studio/features/messenger/src/view.tsx"];
       // Sending a message needs a connected Paperclip, so Connect Paperclip runs too; the account
-      // pins step needs a second account, so Add another account does.
+      // pins step needs a second account, so Add another account does. The rail step picks
+      // Messenger (`messenger.rail-entry`).
       const run = [
         ...shortCheck,
         "messenger-empty",
@@ -55,6 +56,7 @@ verifies("studio-click-test.affected-steps", () => {
         ...cardSteps.filter((id) => id !== "card-join"),
         // Messenger's page in Studio's window, opened from the rail (HAL-21060).
         "messenger-in-studio",
+        "rail-current",
       ];
       expect(idsRun(changed)).toEqual(run);
       // Every other step is named as left out, whatever steps main has added since.
