@@ -21,6 +21,7 @@ import { filesTreeSearch } from "./steps/files-tree.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
+import { inboxListColumn } from "./steps/inbox-list-column.ts";
 import { messengerEmpty } from "./steps/messenger-empty.ts";
 import { messengerFramedList, messengerPins } from "./steps/messenger-list.ts";
 import { messengerSend } from "./steps/messenger-send.ts";
@@ -51,7 +52,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
  * on Writer's page as Try it leaves it, then the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
- * leave their run waiting in the Inbox (HAL-20621), then the file tree (HAL-20764), which
+ * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
+ * window (HAL-20772), then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then Code's page from the rail
  * (HAL-21076), then a routine's failed run in Notices (HAL-20794), last because it closes the
@@ -101,6 +103,7 @@ export const clickTestSteps: readonly Step[] = [
   placesOpen,
   focusRingAfterPointer,
   waitCardAnswers,
+  inboxListColumn,
   filesTreeSearch,
   fileMenuToast,
   newFileDialog,
