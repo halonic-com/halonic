@@ -41,56 +41,32 @@ export function Reactable({
   readonly children: ReactNode;
 }) {
   const press = useLongPress(onLongPress);
-  const chips = chipsOf(reactions);
   return (
     <div
       {...press}
       className="group/reactable pointer-coarse:select-none [-webkit-touch-callout:none]"
     >
       {children}
-      {chips.length === 0 ? (
-        <AddReaction placement={end ? "own-line-end" : "own-line"} onOpen={onLongPress} />
-      ) : (
-        <ReactionChips chips={chips} end={end} onToggle={onToggle}>
-          <AddReaction placement={end ? "chips-before" : "chips-after"} onOpen={onLongPress} />
-        </ReactionChips>
-      )}
+      <ReactionChips reactions={reactions} end={end} onToggle={onToggle} onAdd={onLongPress} />
     </div>
   );
 }
 
-/** Where "Add a reaction" shows: in the chips' row, or on a line of its own under a bare message. */
-type AddReactionPlacement = "chips-after" | "chips-before" | "own-line" | "own-line-end";
-
-/** The wrapper's classes for each placement, the hiding ones first. */
-const addReactionClasses: Readonly<Record<AddReactionPlacement, string>> = {
-  "chips-after": "",
-  // The person's own chips line up at the end: the button goes towards the middle, so the chip
-  // under the finger stays put. Only its place on screen moves; the tab order stays after the chips.
-  "chips-before": "order-first",
-  "own-line": "group-focus-within/reactable:mt-1.5",
-  "own-line-end": "group-focus-within/reactable:mt-1.5 justify-end",
-};
-
 /**
- * The round "Add a reaction" button after a message's chips. It is in the tab order but out of
+ * The round "Add a reaction" button, last in its message's row. It is in the tab order but out of
  * sight and takes no room until focus is inside its message. Where a tapped chip takes focus
  * (Android's Chromium), the button shows in the chips' own row, as high as a chip, so nothing
- * below it moves (HAL-21296); a message without chips gets a line under it, which only a keyboard
- * shows. The wrapper hides and shows, because `not-sr-only` resets the size and would shrink the
- * button itself. The kit's sheet puts focus back on it when it closes, as on any opener.
+ * below it moves while the row has room for it (HAL-21296). The wrapper hides and shows, because
+ * `not-sr-only` resets the size and would shrink the button itself. The kit's sheet puts focus
+ * back on it when it closes, as on any opener.
  */
-function AddReaction({
-  placement,
-  onOpen,
-}: {
-  readonly placement: AddReactionPlacement;
-  readonly onOpen: () => void;
-}) {
+function AddReaction({ first, onOpen }: { readonly first: boolean; readonly onOpen: () => void }) {
+  // `first`: the person's own chips line up at the end, so the button shows before them, towards
+  // the middle, and the chip under the finger stays put. The tab order stays after the chips.
   return (
     <div
       data-add-reaction-row
-      className={`sr-only flex group-focus-within/reactable:not-sr-only ${addReactionClasses[placement]}`}
+      className={`sr-only flex group-focus-within/reactable:not-sr-only ${first ? "order-first" : ""}`}
     >
       <button
         type="button"
@@ -111,21 +87,30 @@ function AddReaction({
 /**
  * The chips under a message, 32 px high (sketch section 1): one per emoji used, in the set's
  * order, with its count; the person's own in `accent-soft`. A tap toggles the person's own
- * without opening the sheet. `children` follow the chips in the row: the "Add a reaction" button.
+ * without opening the sheet. "Add a reaction" ends the row. The row stays one element with or
+ * without chips, so the button never changes parent and the sheet can give focus back to it after
+ * adding a message's first reaction or taking off its last. Without chips the row is a line under
+ * the message that shows only while focus is inside it: a keyboard's, or a tapped link's.
  */
 function ReactionChips({
-  chips,
+  reactions,
   end,
   onToggle,
-  children,
+  onAdd,
 }: {
-  readonly chips: ReturnType<typeof chipsOf>;
+  readonly reactions: readonly MessageReaction[];
   readonly end: boolean;
   readonly onToggle: (emoji: ReactionEmoji) => void;
-  readonly children: ReactNode;
+  readonly onAdd: () => void;
 }) {
+  const chips = chipsOf(reactions);
+  const spacing =
+    chips.length > 0 ? "mt-1.5 flex-wrap gap-1.5" : "group-focus-within/reactable:mt-1.5";
   return (
-    <div data-reactions className={`mt-1.5 flex flex-wrap gap-1.5 ${end ? "justify-end" : ""}`}>
+    <div
+      data-reactions={chips.length > 0 ? "" : undefined}
+      className={`flex ${spacing} ${end ? "justify-end" : ""}`}
+    >
       {chips.map(({ emoji, count, mine, names }) => (
         <button
           key={emoji}
@@ -146,7 +131,7 @@ function ReactionChips({
           <span className="sr-only">{words.chip(emoji, names)}</span>
         </button>
       ))}
-      {children}
+      <AddReaction first={end && chips.length > 0} onOpen={onAdd} />
     </div>
   );
 }
