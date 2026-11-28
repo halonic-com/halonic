@@ -281,6 +281,17 @@ verifies("remote.phone-messenger", () => {
       expect(title?.textContent).toBe("No chats yet");
     });
 
+    it("leaves the focus where the person put it when the read after Back fails", async () => {
+      const scene = await backFromEngineering();
+      render(<button type="button">Elsewhere</button>);
+      buttonNamed("Elsewhere")?.focus();
+      const reads = scene.tunnel.sentOf("msg-read").filter((read) => read.what === "conversations");
+      scene.host({ type: "error", replyTo: reads.at(-1)?.id ?? "", code: "signed-out" });
+      answer(scene, "agents", []);
+      await settle();
+      expect(document.activeElement).toBe(buttonNamed("Elsewhere"));
+    });
+
     it("leaves the focus on the row the person moved it to when the chat's row leaves", async () => {
       const scene = await backFromEngineering();
       const chief = rowNamed("Chief");
@@ -353,6 +364,7 @@ verifies("remote.phone-messenger-tab", () => {
       expect(document.body.textContent).toBe(
         "No chats yetChats you start on Work laptop show up here.",
       );
+      expect(document.activeElement).toBe(document.body);
     });
 
     it("says why a failed read failed, never No chats yet", async () => {
@@ -368,6 +380,7 @@ verifies("remote.phone-messenger-tab", () => {
       );
       expect(document.body.textContent).not.toContain("No chats yet");
       expect(chips()).toBeNull();
+      expect(document.activeElement).toBe(document.body);
     });
 
     it("loads again from Try again after a failed read, never No chats yet", async () => {
