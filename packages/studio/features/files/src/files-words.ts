@@ -13,7 +13,7 @@ export const filesWords = {
   problemsChip: "Problems",
   /** In place of the tree when the Problems chip is on and no file has a problem. */
   noProblemFiles: "No problems in your files.",
-  /** The chip that lists the files with the assistant's changes to review (`files.code-list-changed-chip`). */
+  /** The chip that lists the files with the assistant's changes to review. */
   changedChip: "Changed",
   /** Read after "Changed" for the chip's count. */
   changedCount: (count: number): string =>

@@ -3,7 +3,7 @@
 
 import type { FilesListing } from "../files-host.ts";
 
-/** What the tree lists: every file, only the files with a problem, or only those with changes to review. */
+/** What the tree lists: every file, the files with a problem, or those with changes to review. */
 export type TreeFilter = "all" | "problems" | "changed";
 
 /** Whether the file at `path` has an error or a warning in the listing's marks. */

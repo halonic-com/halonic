@@ -1,4 +1,4 @@
-import { FilterChips } from "@halonicjs/studio-kit";
+import { Button, FilterChips } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { useCallback, useMemo, useState } from "react";
 import { type PaneFile, treeContext } from "../code-page.ts";
@@ -6,7 +6,8 @@ import { filesWords } from "../files-words.ts";
 import type { RenameAsks } from "../rename-request.ts";
 import type { TreeFilter } from "../tree/tree-filter.ts";
 import { FilesSidebarView } from "./files-sidebar-view.tsx";
-import { type FilesToReview, useFilesToReview } from "./use-files-to-review.ts";
+import type { TreeNote } from "./tree-body.tsx";
+import { type FilesToReviewView, useFilesToReview } from "./use-files-to-review.ts";
 
 /**
  * What Code's list column gets: a place's list column's `context`, `open` and `setOpen`, so the
@@ -35,9 +36,10 @@ function paneOf(open: string | undefined, setOpen: (path: string) => void): Pane
 const noFiles: ReadonlySet<string> = new Set();
 
 /** The Changed chip, with its count once the files to review are read; none without the service. */
-function changedChip(toReview: FilesToReview | undefined) {
+function changedChip(toReview: FilesToReviewView | undefined) {
   if (toReview === undefined) return [];
-  const count = toReview.kind === "ready" ? toReview.paths.size : undefined;
+  const { found } = toReview;
+  const count = found.kind === "ready" ? found.paths.size : undefined;
   return [
     {
       value: "changed" as const,
@@ -49,17 +51,34 @@ function changedChip(toReview: FilesToReview | undefined) {
   ];
 }
 
-/** The line in place of the tree when Changed leaves no file: none to review, or why they can't be read. */
-function changedNote(toReview: FilesToReview | undefined): string {
-  if (toReview?.kind === "error") return filesWords.changedUnreadable(toReview.reason);
-  return filesWords.noChangedFiles;
+/**
+ * The line in place of the tree when Changed leaves no row: that none is to review once the list
+ * is read and empty, or why it can't be read, with Try again. Nothing while the first read is out,
+ * or while the list names a file the tree doesn't hold yet, as that line would not be true.
+ */
+function changedNote(toReview: FilesToReviewView | undefined): TreeNote | null {
+  const found = toReview?.found;
+  if (found?.kind === "ready" && found.paths.size === 0) return { text: filesWords.noChangedFiles };
+  if (toReview === undefined || found?.kind !== "error") return null;
+  const retry = (
+    <Button
+      variant="secondary"
+      size="sm"
+      busy={toReview.retrying}
+      busyLabel={filesWords.retrying}
+      onClick={toReview.retry}
+    >
+      {filesWords.retry}
+    </Button>
+  );
+  return { text: filesWords.changedUnreadable(found.reason), action: retry };
 }
 
 /**
  * Code's list column (`files.code-page`, `files.code-list-chips`, `files.code-list-changed-chip`):
  * the "Code" title with **New file**, the search field, the All, Changed and Problems chips, and
- * the file tree. A file the tree opens
- * shows in the content pane through `setOpen`; the open file's row is marked.
+ * the file tree. A file the tree opens shows in the content pane through `setOpen`; the open
+ * file's row is marked.
  */
 export function CodeListColumn({ context, open, setOpen, renames }: CodeListColumnProps) {
   const [filter, setFilter] = useState<TreeFilter>("all");
@@ -91,7 +110,7 @@ export function CodeListColumn({ context, open, setOpen, renames }: CodeListColu
       title={filesWords.codeTitle}
       chips={chips}
       filter={filter}
-      changed={toReview?.kind === "ready" ? toReview.paths : noFiles}
+      changed={toReview?.found.kind === "ready" ? toReview.found.paths : noFiles}
       {...(filter === "changed" ? { filterNote: changedNote(toReview) } : {})}
       showAll={showAll}
       pageAsks={renames}

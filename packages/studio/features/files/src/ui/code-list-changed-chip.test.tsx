@@ -48,6 +48,30 @@ function reviewOf(paths: readonly string[] | Error) {
   return { host, change, stop, listeners };
 }
 
+/** A review host whose reads answer in turn with `answers`, and whose listeners the test calls. */
+function queuedReview(answers: Array<Promise<readonly string[]>>) {
+  const { host, listeners } = reviewOf([]);
+  const queued = {
+    ...host,
+    filesToReview: vi.fn(() => answers.shift() ?? Promise.resolve([])),
+  } satisfies FileReviewHost;
+  const wake = async () => {
+    await act(async () => {
+      for (const listener of [...listeners]) listener();
+    });
+  };
+  return { host: queued, wake };
+}
+
+/** A read that answers when the test says so. */
+function pendingRead() {
+  let answer: (paths: readonly string[]) => void = () => undefined;
+  const promise = new Promise<readonly string[]>((resolve) => {
+    answer = resolve;
+  });
+  return { promise, answer };
+}
+
 /** A failure with no reason of its own to show, as an internal one reads. */
 const unreadable = new Error("EACCES: review/acme.json");
 
@@ -144,5 +168,51 @@ verifies("files.code-list-changed-chip", () => {
     for (const listener of late) listener();
     await settled();
     expect(host.filesToReview.mock.calls.length).toBe(reads);
+  });
+
+  it("keeps the newest read when an older one answers last", async () => {
+    const slow = pendingRead();
+    const { host, wake } = queuedReview([
+      Promise.resolve(["README.md"]),
+      slow.promise,
+      Promise.resolve([]),
+    ]);
+    const { page } = await showCodePage({ review: host });
+    await wake();
+    await wake();
+    await settled();
+    await act(async () => slow.answer(["README.md", "src/checkout/orders.ts"]));
+    await settled();
+    expect(chipLabels(page)).toContain("Changed0, 0 files to review");
+  });
+
+  it("says nothing and shows no number while the first read is out", async () => {
+    const { host } = queuedReview([pendingRead().promise]);
+    const { page } = await showCodePage({ review: host });
+    await pick(page, "Changed");
+    expect(chipLabels(page)).toContain("Changed");
+    expect(note(page)).toBeUndefined();
+  });
+
+  it("says nothing while the files to review name a file the tree doesn't list yet", async () => {
+    const { host } = reviewOf(["src/checkout/new-refunds.ts"]);
+    const { page } = await showCodePage({ review: host });
+    await pick(page, "Changed");
+    expect(chipLabels(page)).toContain("Changed1, 1 file to review");
+    expect(note(page)).toBeUndefined();
+  });
+
+  it("reads the files again with Try again after a failed read", async () => {
+    const { host } = queuedReview([Promise.reject(unreadable), Promise.resolve(["README.md"])]);
+    const { page } = await showCodePage({ review: host });
+    await pick(page, "Changed");
+    const tryAgain = [...page.querySelectorAll("button")].find((button) =>
+      button.textContent?.startsWith("Try again"),
+    );
+    expect(tryAgain).toBeDefined();
+    await act(async () => tryAgain?.click());
+    await settled();
+    expect(note(page)).toBeUndefined();
+    expect(shownPaths(page)).toEqual(["README.md"]);
   });
 });
