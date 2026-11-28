@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-19895 (Julian's review of the Send feedback docs page, item 3; the shortcut is heard in Studio's own windows only since HAL-19270)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:zIW3IJQTDODx0+KI9OQHNdpEkkxrEj85UWE0k9ULusA/Zy4GYkbhjm2PbApjLukUaitsEhKb0KnuMPqZUeUdAg==
 
 ## What changes
 
