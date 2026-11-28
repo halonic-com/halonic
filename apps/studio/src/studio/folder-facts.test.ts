@@ -1,7 +1,7 @@
 import type { InboxItem } from "@halonicjs/studio-feature-inbox/api";
 import type { ChangesRead } from "@halonicjs/studio-feature-source-control/api";
 import { verifies } from "@halonicjs/testing-spec";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FolderFactsFromServices } from "./folder-facts.ts";
 
 /** A service with state that tells its listeners when the test changes it. */
@@ -24,6 +24,19 @@ class FakeState<State> {
   }
 }
 
+/** The folder's files: each listing answers with the paths the test set last, or fails. */
+class FakeFiles extends FakeState<{ paths: readonly string[] }> {
+  failing: Error | undefined;
+  /** The newest listing's answer, which a test awaits before it reads the facts. */
+  answered: Promise<unknown> = Promise.resolve();
+  list(): Promise<{ paths: readonly string[] }> {
+    const listing =
+      this.failing === undefined ? Promise.resolve(this.state) : Promise.reject(this.failing);
+    this.answered = listing.catch(() => undefined);
+    return listing;
+  }
+}
+
 /** A Google setup in the Acme Inbox; `fixed` ones stay to say so and don't wait. */
 function setup(account: string, fixed = false): InboxItem {
   return {
@@ -42,13 +55,14 @@ function setUp() {
   const changes = new FakeState<{ read: ChangesRead | undefined }>({ read: undefined });
   const runs = new FakeState<{ runs: readonly unknown[] }>({ runs: [] });
   const inbox = new FakeState<{ items: readonly InboxItem[] }>({ items: [] });
-  const facts = new FolderFactsFromServices({ changes, runs, inbox });
+  const files = new FakeFiles({ paths: ["workspace.yaml"] });
+  const facts = new FolderFactsFromServices({ changes, runs, inbox, files });
   let told = 0;
   const listen = () =>
     facts.subscribe(() => {
       told += 1;
     });
-  return { changes, runs, inbox, facts, listen, told: () => told };
+  return { changes, runs, inbox, files, facts, listen, told: () => told };
 }
 
 verifies("studio.folder-facts", () => {
@@ -115,6 +129,7 @@ verifies("studio.folder-facts", () => {
         changes: undefined,
         runs: undefined,
         inbox: undefined,
+        files: undefined,
       });
       expect(facts.facts).toEqual({
         kind: "workspace-project",
@@ -127,6 +142,72 @@ verifies("studio.folder-facts", () => {
     });
   });
 
+  describe("code folder inside", () => {
+    it("spots a top-level folder the format doesn't use, such as src/, and tells the rail once", async () => {
+      const folder = setUp();
+      folder.files.state = { paths: ["workspace.yaml", "src/index.ts", "src/refund.ts"] };
+      folder.listen();
+      await folder.files.answered;
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+      expect(folder.told()).toBe(1);
+    });
+
+    it("leaves out the format's folders, the examples, the agents' files and hidden folders", async () => {
+      const folder = setUp();
+      folder.files.state = {
+        paths: [
+          "workspace.yaml",
+          "hubs/support/hub.yaml",
+          "Library/tools/my-prs.tool.yaml",
+          "providers/mock.yaml",
+          "examples/refund-question.json",
+          "files/agents/writer/draft.md",
+          ".halonic/state.json",
+          ".vscode/settings.json",
+          "README.md",
+        ],
+      };
+      folder.listen();
+      await folder.files.answered;
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(false);
+    });
+
+    it("lists the files again when they change, as when src/ is added outside Halonic", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.files.answered;
+      folder.files.set({ paths: ["workspace.yaml", "src/index.ts"] });
+      await folder.files.answered;
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+    });
+
+    it("keeps the last answer and reports the error when the files can't be listed", async () => {
+      const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const folder = setUp();
+        folder.files.state = { paths: ["src/index.ts"] };
+        folder.listen();
+        await folder.files.answered;
+        folder.files.failing = new Error("The folder can't be read.");
+        folder.files.set({ paths: [] });
+        await folder.files.answered;
+        expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+        expect(report).toHaveBeenCalledWith(expect.any(String), folder.files.failing);
+      } finally {
+        report.mockRestore();
+      }
+    });
+
+    it("drops a listing's answer that comes after the rail stopped listening", async () => {
+      const folder = setUp();
+      folder.files.state = { paths: ["src/index.ts"] };
+      const stop = folder.listen();
+      stop();
+      await folder.files.answered;
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(false);
+    });
+  });
+
   describe("listening", () => {
     it("keeps the same facts object while nothing changed", () => {
       const folder = setUp();
@@ -136,13 +217,15 @@ verifies("studio.folder-facts", () => {
       expect(folder.facts.facts).toBe(before);
     });
 
-    it("stops listening to the history, the Runs list and the Inbox once the rail stops", () => {
+    it("stops listening to the history, the Runs list, the Inbox and the files once the rail stops", () => {
       const folder = setUp();
       const stop = folder.listen();
       stop();
       expect(
-        [folder.changes, folder.runs, folder.inbox].map((service) => service.listening),
-      ).toEqual([0, 0, 0]);
+        [folder.changes, folder.runs, folder.inbox, folder.files].map(
+          (service) => service.listening,
+        ),
+      ).toEqual([0, 0, 0, 0]);
     });
   });
 });
