@@ -29,7 +29,9 @@ hand it in, with the key behind its guard.
   and Esc `plugin:feedback|end` (`feedback.overlay`). Once the shell kept the crop, `send/` is the
   Send feedback dialog in that same window (`feedback.send-window`): under the crop, the app and
   window from the window's title at the press, and "Select again", which closes the dialog,
-  keeps the text and starts a new selection (`feedback.select-again`).
+  keeps the text and starts a new selection (`feedback.select-again`). The dialog says whether
+  Studio is offline or not connected to Paperclip from the window's `connection`, and follows it
+  while it shows (`feedback.send-states`).
 - `feedback-windows.tsx`: the pages Studio mounts in the shell's feedback windows, with no
   workspace. `unavailable/` is
   the window a press opens where no still can be taken, macOS and Wayland

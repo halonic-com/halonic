@@ -4,38 +4,17 @@ import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { OutgoingFeedback } from "../send/hand-on.ts";
-import { type InAppFeedback, startInAppFeedback, stillLifetime } from "./in-app-feedback.tsx";
+import type { FeedbackConnection } from "../send/send-notice.tsx";
+import {
+  type InAppFeedback,
+  type InAppFeedbackParts,
+  startInAppFeedback,
+  stillLifetime,
+} from "./in-app-feedback.tsx";
+import { details, fakeShell, stubDialogAndCanvas, unstubCanvas } from "./in-app-test-page.spec.ts";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** The shell's answer to `plugin:feedback|crop`: a 20 × 10 crop, its size first. */
-function cropBytes(): ArrayBuffer {
-  const bytes = new Uint8Array(8 + 20 * 10 * 4);
-  const header = new DataView(bytes.buffer);
-  header.setUint32(0, 20, true);
-  header.setUint32(4, 10, true);
-  return bytes.buffer;
-}
-
-function fakeShell(start: () => Promise<unknown> = async () => ({ width: 200, height: 100 })) {
-  return {
-    invoke: vi.fn(async (command: string, _args?: Record<string, unknown>): Promise<unknown> => {
-      if (command === "plugin:feedback|start") return start();
-      if (command === "plugin:feedback|crop") return cropBytes();
-      return null;
-    }),
-  };
-}
-
-const details = {
-  project: "Acme apps",
-  assignee: "Robin",
-  studioVersion: "0.2.0",
-  mac: false,
-  now: () => new Date("2026-11-25T17:04:05Z"),
-};
-
-const canvasPrototype = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
 let inApp: InAppFeedback | undefined;
 let sent: OutgoingFeedback[] = [];
 /** Frames the window asked for and hasn't drawn yet; {@link drawFrame} draws them. */
@@ -46,24 +25,7 @@ beforeEach(() => {
   Object.assign(window, { innerWidth: 100, innerHeight: 50 });
   // The test draws the frames itself, so nothing waits on the clock (HAL-19693).
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) => frames.push(frame));
-  // jsdom has `<dialog>` but no `showModal()` or `close()`, and its canvas draws nothing.
-  HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
-    this.setAttribute("open", "");
-  };
-  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
-    this.removeAttribute("open");
-  };
-  canvasPrototype["getContext"] = () => ({
-    createImageData: (width: number, height: number) => ({
-      data: new Uint8ClampedArray(width * height * 4),
-    }),
-    putImageData: () => undefined,
-    drawImage: () => undefined,
-  });
-  vi.stubGlobal("ImageData", class {});
-  canvasPrototype["toBlob"] = function toBlob(done: (blob: Blob | null) => void) {
-    done(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }));
-  };
+  stubDialogAndCanvas();
 });
 
 afterEach(() => {
@@ -72,15 +34,14 @@ afterEach(() => {
   sent = [];
   frames = [];
   toasts = [];
-  delete canvasPrototype["getContext"];
-  delete canvasPrototype["toBlob"];
-  vi.unstubAllGlobals();
+  unstubCanvas();
 });
 
 function startWith(
   shell: ReturnType<typeof fakeShell>,
   shortcut = "CommandOrControl+Shift+F",
   connected?: () => boolean,
+  more: Partial<InAppFeedbackParts> = {},
 ) {
   inApp = startInAppFeedback({
     ipc: shell,
@@ -96,6 +57,7 @@ function startWith(
     ...(connected === undefined
       ? {}
       : { connected: { current: connected, subscribe: () => () => undefined } }),
+    ...more,
   });
 }
 
@@ -295,6 +257,30 @@ verifies("feedback.send-window", () => {
 });
 
 /** Types `text` into the dialog's field as React hears it. */
+verifies("feedback.send-states", () => {
+  it("says Studio is offline in the dialog while it is, and takes the note away once online", async () => {
+    let connection: FeedbackConnection = "offline";
+    let changed: () => void = () => undefined;
+    const connected = {
+      current: () => true,
+      subscribe: (listener: () => void) => {
+        changed = listener;
+        return () => undefined;
+      },
+    };
+    startWith(fakeShell(), undefined, undefined, { connected, connection: () => connection });
+    await press(ctrlShiftF);
+    await settle();
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })));
+    await settle();
+    expect(document.body.textContent).toContain("Studio is offline");
+
+    connection = "online";
+    act(() => changed());
+    expect(document.body.textContent).not.toContain("Studio is offline");
+  });
+});
+
 function typeInDialog(text: string) {
   const field = document.querySelector("textarea");
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;

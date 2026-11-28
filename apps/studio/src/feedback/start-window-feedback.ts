@@ -157,6 +157,7 @@ export function startWindowFeedback(
     send: feedback.send,
     toasts,
     connected: feedback,
+    connection: () => feedback.connection(),
   });
   feedback.beginWith(inApp.start);
   return () => {

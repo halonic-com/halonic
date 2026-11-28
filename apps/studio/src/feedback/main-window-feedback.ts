@@ -1,4 +1,5 @@
 import {
+  type FeedbackConnection,
   FeedbackOutbox,
   type FeedbackSender,
   type FeedbackStore,
@@ -7,7 +8,7 @@ import {
   type SendOutgoing,
 } from "@halonicjs/studio-feature-feedback";
 import type { FeedbackConnected } from "@halonicjs/studio-feature-feedback/api";
-import type { AgentConnections } from "@halonicjs/studio-services";
+import type { AgentConnection, AgentConnections } from "@halonicjs/studio-services";
 import { destinationOf, holdsKey } from "./folder-feedback-sender.ts";
 
 /** A toast, as the window's toast region shows it. */
@@ -47,7 +48,8 @@ export interface MainWindowFeedbackParts {
  * toast in the window. Feedback kept to send later is sent when its folder shows, when the window
  * regains focus and when a connection of the shown folder changes, with "Feedback sent" for each.
  * It says whether Studio is connected to Paperclip: whether a connection of the shown folder holds
- * its key (`feedback.connected-only`), and begins a feedback for Help and Ctrl K
+ * its key (`feedback.connected-only`), and whether that connection is offline, for the dialog's note
+ * (`feedback.send-states`). A list that comes after another folder showed counts for nothing. It begins a feedback for Help and Ctrl K
  * (`feedback.help-send-feedback`).
  */
 export class MainWindowFeedback implements FeedbackConnected {
@@ -56,7 +58,9 @@ export class MainWindowFeedback implements FeedbackConnected {
   readonly #outboxes = new Map<string, Promise<FeedbackOutbox>>();
   /** Each folder's connection that feedback goes through: the last seen holding its key. */
   readonly #connectionOf = new Map<string, string>();
-  #connected = false;
+  #connection: FeedbackConnection = "not-connected";
+  /** The folder whose connections count now; a list read for another one is ignored. */
+  #following: ShownFolder | undefined;
   #stopConnections: (() => void) | undefined;
   #begin: (() => void) | undefined;
 
@@ -78,7 +82,12 @@ export class MainWindowFeedback implements FeedbackConnected {
   }
 
   current(): boolean {
-    return this.#connected;
+    return this.#connection !== "not-connected";
+  }
+
+  /** Whether Send sends now, or saves the feedback until Studio is online or connected. */
+  connection(): FeedbackConnection {
+    return this.#connection;
   }
 
   /** Sets how a feedback begins in the window, as its shortcut does; until then none begins. */
@@ -120,7 +129,7 @@ export class MainWindowFeedback implements FeedbackConnected {
   flush(): void {
     const location = this.#parts.shown()?.location;
     const connection = location === undefined ? undefined : this.#connectionOf.get(location);
-    if (location === undefined || connection === undefined || !this.#connected) return;
+    if (location === undefined || connection === undefined || !this.current()) return;
     this.#outboxFor(location, connection)
       .then((outbox) => outbox.flush())
       .then((report) => {
@@ -140,6 +149,7 @@ export class MainWindowFeedback implements FeedbackConnected {
     this.#stopConnections?.();
     this.#stopConnections = undefined;
     const folder = this.#parts.shown();
+    this.#following = folder;
     const connections = folder?.connections;
     if (folder !== undefined && connections !== undefined) {
       this.#stopConnections = connections.subscribe(() => this.#readConnections(folder));
@@ -152,23 +162,25 @@ export class MainWindowFeedback implements FeedbackConnected {
     const listed = connections === undefined ? Promise.resolve([]) : connections.list();
     listed
       .then((rows) => {
+        if (folder !== this.#following) return;
         const holding = rows.find(holdsKey);
         // Kept while none holds its key, so the feedback kept then waits for that same connection.
         if (folder !== undefined && holding !== undefined) {
           this.#connectionOf.set(folder.location, holding.id);
         }
-        this.#setConnected(holding !== undefined);
+        this.#setConnection(connectionOf(holding));
         this.flush();
       })
       .catch((error: unknown) => {
-        this.#setConnected(false);
+        if (folder !== this.#following) return;
+        this.#setConnection("not-connected");
         this.#parts.log("The Paperclip connections couldn't be read:", error);
       });
   }
 
-  #setConnected(connected: boolean): void {
-    if (connected === this.#connected) return;
-    this.#connected = connected;
+  #setConnection(connection: FeedbackConnection): void {
+    if (connection === this.#connection) return;
+    this.#connection = connection;
     for (const listener of this.#listeners) listener();
   }
 
@@ -197,4 +209,10 @@ export class MainWindowFeedback implements FeedbackConnected {
   #toast(message: ToastMessage | undefined): void {
     if (message !== undefined) this.#parts.toasts.show(message);
   }
+}
+
+/** How Send goes through the connection that holds its key, or `not-connected` when none does. */
+function connectionOf(holding: AgentConnection | undefined): FeedbackConnection {
+  if (holding === undefined) return "not-connected";
+  return holding.state.kind === "offline" ? "offline" : "online";
 }
