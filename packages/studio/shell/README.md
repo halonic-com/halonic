@@ -157,7 +157,7 @@ Each tab's tooltip is its full path, "Workflows / Support reply" (component spec
 when there are places above the tab's own; a tab on Home is already named "Home".
 
 ```tsx
-<ShellFrame titleBar={<WindowTabStrip tabs={workspace.tabs} parentsOf={parentsOf} />} …>
+<ShellFrame tabs={<WindowTabStrip tabs={workspace.tabs} parentsOf={parentsOf} />} …>
 ```
 
 `useWindowKeys` binds the window-wide keys in the desktop app only: Ctrl T opens a tab (and calls
@@ -260,10 +260,11 @@ There are no window tabs and no status bar.
 
 There's no toolbar row: the panel starts with the page. The title bar holds, from the left,
 `TitleBarBrand` (Studio's logo and "Halonic Studio", not a link; under 900px only the logo, named
-"Halonic Studio") and `HistoryButtons`. The window tabs sit beside it on the frame, above the framed panel. Back and Forward move focus to the new
-page's `h1`. With nowhere to go, they stay in the Tab order as unavailable, and screen readers hear
-"Nothing to go back to" or "Nothing to go forward to". The window-wide Back and Forward keys come
-in a later pull request.
+"Halonic Studio") and `HistoryButtons`. The window tabs aren't in the title bar: they sit on the
+frame right above the framed panel, starting at its start edge (`shell.frame`). Back and Forward
+move focus to the new page's `h1`. With nowhere to go, they stay in the Tab order as unavailable,
+and screen readers hear "Nothing to go back to" or "Nothing to go forward to". The window-wide Back
+and Forward keys come in a later pull request.
 
 ## The side panel
 
