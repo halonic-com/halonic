@@ -2,6 +2,7 @@
 
 - Approval: the Paperclip task HAL-20952 (follow-up to HAL-20732, which put Changes in a list column beside a content pane)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:EZesX4XKJIKF9YtVAehV2uZBjJr5KK+LD7T8y4lNSN7gI4dngF9a7RLqFBUA8l3JzFVYzcqJ0A030nst4osjDQ==
 
 ## What changes
 
