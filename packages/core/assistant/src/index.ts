@@ -19,7 +19,6 @@ export {
 export {
   builderToolNames,
   pageSiteOf,
-  readBefore,
   requestLogLinesIn,
   sitesRead,
   sitesReadBefore,
