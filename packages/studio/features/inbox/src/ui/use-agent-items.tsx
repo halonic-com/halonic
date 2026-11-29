@@ -19,6 +19,8 @@ import {
   bundleAgentItems,
   bundleAsker,
   bundleTitle,
+  isSentBack,
+  listedBundles,
   rowKeyHolding,
 } from "../agent/agent-bundles.ts";
 import { AgentInbox, type AgentInboxState } from "../agent/agent-inbox.ts";
@@ -35,6 +37,7 @@ import { lineEndingInWait, WaitTime, wholeLine } from "./inbox-row.tsx";
 import type { ItemHeading } from "./item-header.tsx";
 import { ProjectTag } from "./project-tag.tsx";
 import { agentMark } from "./row-marks.tsx";
+import { sentBackRow } from "./sent-back-row.tsx";
 import { type SettlingRowsOptions, settledRow, useSettlingRows } from "./settling-rows.tsx";
 import { StepperItemCard } from "./stepper-item-card.tsx";
 import type { ActionChecks } from "./use-action-checks.ts";
@@ -54,6 +57,8 @@ export interface AgentItems {
   /**
    * One row per open item or bundle of them that the project filter shows, after the Inbox's own
    * rows (`inbox.agent-item-bundles`). A bundle holds one project's items, so it shows whole or not.
+   * An item sent back to whoever asked keeps a row of its own, though it no longer waits
+   * (`inbox.sent-back-row`).
    */
   readonly rows: (now: Date, filter: ProjectFilter) => ListRow[];
   /** Over the list: each source that can't take answers, and a read that failed. */
@@ -145,9 +150,11 @@ export function useAgentItems(
   const [opened, setOpened] = useState<Opened | undefined>(undefined);
   const waiting = state.items.filter((item) => item.state.kind === "open");
   const bundles = bundleAgentItems(waiting);
+  // With the items sent back to whoever asked: listed, but not waiting on the person.
+  const listed = listedBundles(state.items);
   // The items whose card here said how they ended already, so they aren't read out again.
   const saidHere = useRef(new Set<string>());
-  const ended = useSettlingRows(bundles, state.items, {
+  const ended = useSettlingRows(listed, state.items, {
     ...settle,
     saidHere: saidHere.current,
   });
@@ -172,11 +179,13 @@ export function useAgentItems(
     waitingItems: waiting,
     rows: (now, filter) =>
       ended
-        .inPlace(bundles)
+        .inPlace(listed)
         .filter((bundle) => bundle.items.some((item) => agentItemShows(item, filter)))
         .map((bundle) => {
           const row = bundleRow(bundle, state, now, pictureOf);
-          return endedKeys.has(bundle.key) ? settledRow(row, bundle) : row;
+          if (endedKeys.has(bundle.key)) return settledRow(row, bundle);
+          const [only] = bundle.items;
+          return only !== undefined && isSentBack(only) ? sentBackRow(row, only) : row;
         }),
     lines: (now) => (
       <SourceLines
@@ -189,7 +198,7 @@ export function useAgentItems(
     openKey:
       openItems.length === 0 || opened === undefined
         ? undefined
-        : (rowKeyHolding(opened, bundles) ?? opened.key),
+        : (rowKeyHolding(opened, listed) ?? opened.key),
     openItemKeys: openItems.map(agentItemKey),
     heading: (now) => {
       const [first] = openItems;
@@ -216,7 +225,7 @@ export function useAgentItems(
       };
     },
     open: (key) => {
-      const found = bundles.find((bundle) => bundle.key === key);
+      const found = listed.find((bundle) => bundle.key === key);
       setOpened(found === undefined ? undefined : { key, ids: found.items.map((item) => item.id) });
       return found !== undefined;
     },

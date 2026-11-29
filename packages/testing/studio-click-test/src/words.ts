@@ -202,6 +202,11 @@ export const screenText = {
     text: "Why are you rejecting this?",
     file: "packages/adapters/paperclip-client/src/approval-words.ts",
   },
+  // The line of a sent-back approval's row, which stays in the Inbox's list (HAL-21336).
+  waitingOn: {
+    text: "Waiting on",
+    file: "packages/studio/features/inbox/src/ui/sent-back-row.tsx",
+  },
   whatShouldChange: {
     text: "What should change?",
     file: "packages/adapters/paperclip-client/src/approval-words.ts",
