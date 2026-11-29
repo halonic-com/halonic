@@ -2,6 +2,7 @@
 
 - Approval: HAL-19477, the follow-up Liam asked for in his review of #6405 (HAL-19170); the reviewer approves this note in review
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:yn6ZgoWSYNKa365UQN0B5+VMAh5hgJI347APF/hfHUpM4c4nj4B0gAw5EPVjnCKjvTeJUF2t4P2020JKcVJaDw==
 - Task: HAL-19477
 
 ## What changes
