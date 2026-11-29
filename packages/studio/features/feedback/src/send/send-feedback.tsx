@@ -82,6 +82,7 @@ export function SendFeedback(props: SendFeedbackProps) {
         <CropView
           canvas={canvas}
           still={still}
+          pressed={props.pressed ?? noPressedWindow}
           sending={handing.sending}
           onSelectAgain={again}
           onSendWithoutScreenshot={() => submit("none")}

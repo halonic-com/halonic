@@ -28,6 +28,14 @@ verifies("feedback.overlay", () => {
     expect(() => readStill([...listed.slice(0, -1), "1"])).toThrow("isn't bytes");
   });
 
+  it("reads only a view's own bytes, not the rest of its buffer", () => {
+    // A 3 × 2 answer is 32 bytes; the 8 after the view belong to something else (#6567).
+    const wide = new Uint8Array(40);
+    wide.set(answer(3, 2, 6));
+    const still = readStill(wide.subarray(0, 32));
+    expect([still.width, still.height, still.rgba.byteLength]).toEqual([3, 2, 24]);
+  });
+
   it("scales a box by the still's pixels per CSS pixel, and keeps none under 8 × 8", () => {
     const still = readStill(answer(300, 150, 300 * 150).buffer);
     const screen = overlayScreen(still, { width: 200, height: 100 });

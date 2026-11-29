@@ -46,6 +46,11 @@ export const feedbackWords = {
    * Sofia's changes on HAL-19391). In the crop box when the crop couldn't be loaded:
    */
   cropFailed: "Couldn't load the screenshot.",
+  /**
+   * The crop's name for screen readers, with "{App} · {Window title}" it was taken of, or none
+   * when the window can't say (Sofia's acceptance row B7 on HAL-20245).
+   */
+  cropLabel: (where: string) => (where === "" ? "Selected area" : `Selected area of ${where}`),
   /** In that box, and at the right of the line under the crop: a new selection, keeping the text. */
   selectAgain: "Select again",
   sendWithoutScreenshot: "Send without a screenshot",

@@ -21,6 +21,8 @@ const lineHeight = String.fromCharCode(0x200b);
 export interface CropViewProps {
   readonly canvas: RefObject<HTMLCanvasElement | null>;
   readonly still: StillState;
+  /** The app and window the crop was taken of, for the crop's name. */
+  readonly pressed: PressedWindow;
   /** While the feedback is being sent, Select again hides (Noah's design on HAL-19384). */
   readonly sending: boolean;
   /** Closes the dialog, keeping the text, for a new selection; without it there's no Select again. */
@@ -31,7 +33,9 @@ export interface CropViewProps {
 
 /**
  * The crop, fitted in its box. While the crop loads, the box shows the skeleton fill after 300 ms,
- * so nothing moves when the crop fades in; when it can't be loaded, the box says so.
+ * so nothing moves when the crop fades in; when it can't be loaded, the box says so. The drawn
+ * crop is an image named after the window it came from, so a screen reader reads it
+ * (`feedback.crop-text`).
  */
 export function CropView(props: CropViewProps) {
   const { canvas, still } = props;
@@ -53,6 +57,10 @@ export function CropView(props: CropViewProps) {
       ) : null}
       <canvas
         ref={canvas}
+        role={ready === undefined ? undefined : "img"}
+        aria-label={
+          ready === undefined ? undefined : feedbackWords.cropLabel(pressLine(props.pressed, ""))
+        }
         // Fades in over the kit's 120 ms once drawn; a fade is kept under reduced motion too.
         className={ready === undefined ? "hidden" : "transition-opacity starting:opacity-0"}
         style={ready === undefined ? undefined : fittedSize(ready)}

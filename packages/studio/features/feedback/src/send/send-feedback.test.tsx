@@ -263,6 +263,21 @@ verifies("feedback.send-window", () => {
   });
 });
 
+verifies("feedback.crop-text", () => {
+  it("names the drawn crop after the window it came from, keeping the focus on the text field", async () => {
+    await open({ pressed: { app: "Halonic", window: "Runs · Acme" } });
+    const crop = element.querySelector("canvas");
+    expect(crop?.getAttribute("role")).toBe("img");
+    expect(crop?.getAttribute("aria-label")).toBe("Selected area of Halonic · Runs · Acme");
+    expect(document.activeElement).toBe(textField());
+  });
+
+  it("names the crop without a window that can't say", async () => {
+    await open();
+    expect(element.querySelector("canvas")?.getAttribute("aria-label")).toBe("Selected area");
+  });
+});
+
 verifies("feedback.send-states", () => {
   it("marks the crop box busy and shows the skeleton only after 300 ms, keeping the size line", async () => {
     vi.useFakeTimers();
