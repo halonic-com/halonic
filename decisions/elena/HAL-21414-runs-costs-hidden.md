@@ -3,6 +3,7 @@
 - Task: HAL-21414
 - Approval: Nora reviews the pull request; Liam signs this note after her approval
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:hEjaQwlPRf4n/2S+XsNnaR0VadwC/pGbuZ5Uv6reyW/p7RNnyT0dSlDXgNn1iSbDsR8pTbkior2JDby57POnDg==
 
 ## What changes
 
