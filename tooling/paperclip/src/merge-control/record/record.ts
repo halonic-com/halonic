@@ -1,5 +1,6 @@
 import type { PluginStateClient } from "@paperclipai/plugin-sdk";
 import { gateRow } from "../gate.ts";
+import { type Reviewer, signedApproval } from "../signed.ts";
 import type { GatePull, MergeSnapshot } from "../snapshot.ts";
 import type { Decision, MergeAction, MergeSettings } from "../state.ts";
 
@@ -19,6 +20,15 @@ export interface PassRecord {
   /** Pull requests that passed the gate this pass, queued or not. */
   readonly ready: readonly number[];
   readonly actions: readonly MergeAction[];
+  /**
+   * The signed approvals the pass saw and the head each names, for the
+   * backtest's approval stages (HAL-17910); missing in a record from before.
+   */
+  readonly approvals?: readonly {
+    readonly number: number;
+    readonly at: string;
+    readonly head: string;
+  }[];
 }
 
 /** Days kept. */
@@ -42,6 +52,20 @@ function actionWithoutText(action: MergeAction): MergeAction {
   return action;
 }
 
+const reviewers: readonly Reviewer[] = ["Liam", "Julian", "Nora"];
+
+/** Each signed approval line in the pull requests' comments: who approved which head is kept, the text is not. */
+function approvalsOf(snapshot: MergeSnapshot): NonNullable<PassRecord["approvals"]> {
+  return snapshot.pulls.flatMap((pull) =>
+    pull.texts.flatMap((text) =>
+      reviewers.flatMap((reviewer) => {
+        const signed = text.kind === "comment" ? signedApproval(text.body, reviewer) : null;
+        return signed === null ? [] : [{ number: pull.number, at: text.at, head: signed.sha }];
+      }),
+    ),
+  );
+}
+
 /** The record of one pass, without comment, review or log text. */
 export function passRecord(
   snapshot: MergeSnapshot,
@@ -57,6 +81,7 @@ export function passRecord(
       .filter((pull) => gateRow(snapshot, pull, settings).pass)
       .map((pull) => pull.number),
     actions: decision.actions.map(actionWithoutText),
+    approvals: approvalsOf(snapshot),
   };
 }
 
