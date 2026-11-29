@@ -70,9 +70,14 @@ verifies("source-control.create-version-tests", () => {
       const { lastResult, runAgain } = fakeTests({ passed: 3, total: 3 });
       await openDialog({ lastResult, runAgain });
       expect(lastResult).toHaveBeenCalledWith([workflowPath]);
-      expect(dialogText()).toContain("3/3 tests pass");
+      expect(dialogText()).toContain("All 3 tests pass");
       expect(dialogButton("Run again")).toBeDefined();
       expect(runAgain).not.toHaveBeenCalled();
+    });
+
+    it("says the test passes when there is only one", async () => {
+      await openDialog(fakeTests({ passed: 1, total: 1 }).tests);
+      expect(dialogText()).toContain("The test passes");
     });
 
     it("says failing tests in danger text and still creates the version", async () => {
@@ -96,12 +101,12 @@ verifies("source-control.create-version-tests", () => {
         await settle();
       });
       expect(runAgain).toHaveBeenCalledWith([workflowPath]);
-      expect(dialogText()).toContain("3/3 tests pass");
+      expect(dialogText()).toContain("All 3 tests pass");
     });
 
     it("follows the ticked items", async () => {
       await openDialog(fakeTests({ passed: 3, total: 3 }).tests);
-      expect(dialogText()).toContain("3/3 tests pass");
+      expect(dialogText()).toContain("All 3 tests pass");
       await act(async () => {
         document.querySelector<HTMLInputElement>("dialog input[type=checkbox]")?.click();
         await settle();
@@ -111,7 +116,7 @@ verifies("source-control.create-version-tests", () => {
 
     it("has no Run again while the app can't run the tests", async () => {
       await openDialog(fakeTests({ passed: 3, total: 3 }, { canRun: false }).tests);
-      expect(dialogText()).toContain("3/3 tests pass");
+      expect(dialogText()).toContain("All 3 tests pass");
       expect(dialogButton("Run again")).toBeUndefined();
     });
 
