@@ -25,6 +25,7 @@ import {
   questionsAnswerBody,
   questionsAnswerOf,
 } from "./card-questions.ts";
+import { connectionCardKind, connectionQuestion } from "./connection-card.ts";
 import { asList, asRecord, asRecords, field, type JsonRecord, text } from "./json.ts";
 import { authorOf, fullLinksOf, type MapContext, timeOf } from "./map.ts";
 import type { PaperclipRequestName } from "./requests.ts";
@@ -68,6 +69,7 @@ function questionOf(kind: string, record: JsonRecord, payload: JsonRecord | unde
     );
     return prompts.join("\n\n");
   }
+  if (kind === connectionCardKind) return connectionQuestion(payload);
   return confirmationQuestion(payload);
 }
 

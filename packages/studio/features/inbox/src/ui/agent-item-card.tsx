@@ -236,7 +236,7 @@ export function AgentItemCard({
         />
         <AnswerControls
           item={item}
-          hidden={stepper || ended !== undefined}
+          hidden={stepper || ended !== undefined || item.answerElsewhere !== undefined}
           unavailable={unavailable}
           busy={busy}
           send={(chosen) => void send(chosen)}
@@ -249,7 +249,10 @@ export function AgentItemCard({
 
 interface AnswerControlsProps {
   readonly item: AgentItem;
-  /** An action request, answered through the stepper or its **Decline**, or it ended elsewhere. */
+  /**
+   * An action request, answered through the stepper or its **Decline**, an item that ended
+   * elsewhere, or one answered only in its source (`inbox.answer-elsewhere`).
+   */
   readonly hidden: boolean;
   readonly unavailable: { readonly reason: string } | undefined;
   readonly busy: (chosen: InboxAnswer) => boolean;
@@ -279,7 +282,10 @@ function AnswerControls({ item, hidden, unavailable, busy, send }: AnswerControl
   );
 }
 
-/** The item's page in its source, "Open in Paperclip", when the source gives one (`inbox.agent-card-web-link`). */
+/**
+ * The item's page in its source, when the source gives one (`inbox.agent-card-web-link`): "Open in
+ * Paperclip", or "Answer in Paperclip" for an item answered only there (`inbox.answer-elsewhere`).
+ */
 function PageLink({ item }: { readonly item: AgentItem }) {
   const link = agentItemPageLink(item);
   if (link === undefined) return null;

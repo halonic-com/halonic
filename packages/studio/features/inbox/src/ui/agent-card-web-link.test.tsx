@@ -32,10 +32,10 @@ async function cardWith(fields: Partial<InboxItem>) {
   );
 }
 
-/** The card's links whose text starts "Open in". */
+/** The card's page links: those whose text starts "Open in" or "Answer in". */
 function openLinks(root: HTMLElement): HTMLAnchorElement[] {
   return [...root.querySelectorAll("a")].filter((link) =>
-    (link.textContent ?? "").startsWith("Open in"),
+    /^(Open|Answer) in /.test(link.textContent ?? ""),
   );
 }
 
@@ -59,6 +59,7 @@ verifies("inbox.agent-card-web-link", () => {
 
     const links = openLinks(root);
     expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toContain("Answer in Paperclip");
     expect(links[0]?.getAttribute("href")).toBe(answerPage);
   });
 

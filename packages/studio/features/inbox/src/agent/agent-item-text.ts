@@ -79,6 +79,12 @@ export function workLine(work: WorkItem): string {
 export const openInSite = (site: string): string => `Open in ${site}`;
 
 /**
+ * The link of an item Halonic can't take an answer to (`inbox.answer-elsewhere`): "Answer in
+ * Paperclip". The words are the board's (HAL-19002, item 10).
+ */
+export const answerInSite = (site: string): string => `Answer in ${site}`;
+
+/**
  * The one page link an item's card shows (`inbox.agent-card-web-link`), when its source gives a
  * `webLink`: the place to answer it, when the source names one, else the item's own page.
  */
@@ -86,9 +92,12 @@ export function agentItemPageLink(
   item: AgentItem,
 ): { readonly href: string; readonly label: string } | undefined {
   if (item.webLink === undefined) return undefined;
+  if (item.answerElsewhere === undefined) {
+    return { href: item.webLink.link, label: openInSite(item.webLink.site) };
+  }
   return {
-    href: item.answerElsewhere?.link ?? item.webLink.link,
-    label: openInSite(item.webLink.site),
+    href: item.answerElsewhere.link,
+    label: answerInSite(item.webLink.site),
   };
 }
 
