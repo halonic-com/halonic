@@ -13,6 +13,7 @@ import { SandboxPassesService } from "@halonicjs/studio-feature-inbox/api";
 import {
   AgentSandboxService,
   SandboxChoiceHostService,
+  SandboxChoicePlatformService,
 } from "@halonicjs/studio-feature-settings/api";
 import {
   type TauriIpc,
@@ -34,6 +35,13 @@ import { wslBackupOf } from "./wsl-backup-shell.ts";
 export function agentSandboxOffered(platform: KeyboardPlatform): boolean {
   return platform === "windows";
 }
+
+/** The choice names an operating system as Node's `process.platform` does. */
+const nodePlatforms: Record<KeyboardPlatform, string> = {
+  windows: "win32",
+  macos: "darwin",
+  linux: "linux",
+};
 
 /**
  * Gives the section the agent host's sandbox through the shell, when Studio offers it on this
@@ -57,26 +65,28 @@ export async function provideAgentSandbox(
   );
   services.provide(sandboxStartCheckKey, check);
   services.provide(SandboxPassesService, passes);
-  // The host only reads the choice; the shell checks and saves it (HAL-14510). Nothing shows it
-  // until the real canary lands (HAL-10552, UX W3); until then every trust check fails closed.
+  // The host only reads the choice; the shell checks and saves it (HAL-14510). Its trust check is
+  // the real canary (HAL-10552), so Settings › Agent sandbox's Change shows it where the section
+  // is offered (HAL-21504).
   const saveChoice = transport.saveSandboxChoice.bind(transport);
   services.provide(SandboxChoiceHostService, new AgentHostSandboxChoice(transport, saveChoice));
-  if (agentSandboxOffered(platform))
-    services.provide(
-      AgentSandboxService,
-      new AgentHostSandboxFacts(
-        transport,
-        undefined,
-        undefined,
-        () => transport.securityUpdates(),
-        ipc === undefined ? undefined : await wslBackupOf(ipc),
-        ipc === undefined ? undefined : await elevateHelperOf(ipc),
-        // Not awaited: the host may still be starting, and the folder opens without it (HAL-19599).
-        studioStartsUnfencedOn(transport),
-        // Through the channel IPC: its progress comes on a channel (HAL-20593).
-        channelIpc === undefined ? undefined : await wslSetupOf(channelIpc),
-      ),
-    );
+  if (!agentSandboxOffered(platform)) return;
+  services.provide(SandboxChoicePlatformService, nodePlatforms[platform]);
+  services.provide(
+    AgentSandboxService,
+    new AgentHostSandboxFacts(
+      transport,
+      undefined,
+      undefined,
+      () => transport.securityUpdates(),
+      ipc === undefined ? undefined : await wslBackupOf(ipc),
+      ipc === undefined ? undefined : await elevateHelperOf(ipc),
+      // Not awaited: the host may still be starting, and the folder opens without it (HAL-19599).
+      studioStartsUnfencedOn(transport),
+      // Through the channel IPC: its progress comes on a channel (HAL-20593).
+      channelIpc === undefined ? undefined : await wslSetupOf(channelIpc),
+    ),
+  );
 }
 
 /**

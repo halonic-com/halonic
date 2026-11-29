@@ -241,6 +241,9 @@ export const notReadyLine = (reason: string) =>
     : `The sandbox isn't ready: ${afterColon(reason).replace(/\.$/, "")}.`;
 export const couldntCheckLine = (reason: string) =>
   `Couldn't check the sandbox: ${afterColon(reason).replace(/\.$/, "")}.`;
+/** Settings › Agent sandbox › Change, when the host refused or couldn't save the pick. */
+export const couldntChangeLine = (reason: string) =>
+  `Couldn't change the sandbox: ${afterColon(reason).replace(/\.$/, "")}.`;
 
 /** First words that are names or abbreviations, so they keep their capitals after a colon. */
 const names = new Set([

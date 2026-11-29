@@ -27,3 +27,12 @@ export interface SandboxChoiceHost {
 /** The window's sandbox choice host, when the app has one. */
 export const SandboxChoiceHostService: ServiceKey<SandboxChoiceHost> =
   serviceKey<SandboxChoiceHost>("settings.sandbox-choice-host");
+
+/**
+ * The operating system Settings › Agent sandbox's **Change** shows the choice for, as Node's
+ * `process.platform` names it. Only an app that offers the section's setup gives it, so without
+ * it there is no **Change** (`settings.sandbox-choice-in-settings`).
+ */
+export const SandboxChoicePlatformService: ServiceKey<string> = serviceKey<string>(
+  "settings.sandbox-choice-platform",
+);
