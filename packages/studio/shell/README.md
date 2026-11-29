@@ -973,6 +973,9 @@ checklist 1.10). The feature owns the item; the shell draws the header and keeps
   - The chat and the view stay mounted through every switch, hidden rather than moved, so a
     half-typed message or the canvas's zoom survives. A chat provided after the first render still
     starts open until the user opens or closes it.
+- **Full-size views** (`fullSizeViews`): a view drawn at full size, such as the workflow canvas,
+  gets the tab's height under the header when the chat doesn't show; any other view grows the
+  tab's page, which scrolls and keeps its scroll per tab.
 - **Maximise** (`shell.panel-maximise`): beside the chat, ⤢ "Maximise Flow" sits before the ✕,
   with its name as its tooltip. It makes the panel cover the tab's body inside a 112px margin over
   the dimmed, inert chat, and becomes the restore mark "Restore Flow", keeping the focus. The restore
