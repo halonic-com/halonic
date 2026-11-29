@@ -210,6 +210,17 @@ export function fakeStudio(text = ""): FakeStudio {
       studio.cards.set("inbox-cannot-run", { status: "pending", result: null });
       return { issueId: "task-cannot-run", id: "inbox-cannot-run" };
     },
+    seedConnectionRequests: async () => {
+      const cards = studio.cards;
+      if (cards === undefined) throw new Error("the agent never posted the connection requests");
+      for (const copy of ["inbox", "messenger"]) {
+        cards.set(`${copy}-connection`, { status: "pending", result: null });
+      }
+      return {
+        Inbox: { issueId: "chat-1", id: "inbox-connection" },
+        Messenger: { issueId: "chat-1", id: "messenger-connection" },
+      };
+    },
     card: async (ref) => studio.cards?.get(ref.id) ?? { status: "missing", result: null },
   };
   Object.assign(studio, {

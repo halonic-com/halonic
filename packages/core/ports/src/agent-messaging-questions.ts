@@ -3,7 +3,13 @@
 // A single single-select question with no written answer stays a plain item
 // with `options` and an `option` answer, so apps and sources that only know
 // those keep working.
-import type { InboxAnswer, InboxItem, InboxItemOption, InboxWebLink } from "./agent-messaging.ts";
+import type {
+  InboxAnswer,
+  InboxAnswerElsewhere,
+  InboxItem,
+  InboxItemOption,
+  InboxWebLink,
+} from "./agent-messaging.ts";
 import { inboxItemKindFits } from "./agent-messaging-kinds.ts";
 import { inboxReachFits } from "./agent-messaging-reach.ts";
 
@@ -139,8 +145,9 @@ export function optionAnswerFits(
 
 /**
  * Whether a source's item holds together (requirement
- * `ports.agent-messaging-answer-elsewhere`): an `answerElsewhere` link is an
- * `https:` address, so is a `webLink`'s link, whose `site` names its place in 1 to 80
+ * `ports.agent-messaging-answer-elsewhere`): an `answerElsewhere` says where, with a link that is an
+ * `https:` address, a `site` of 1 to 80 characters, or both, on an item with no `questions`,
+ * `action` or `stepper`, so is a `webLink`'s link, whose `site` names its place in 1 to 80
  * characters (requirement `ports.agent-messaging-web-link`), and each question's `preselected` options are ones it
  * offers, each once, at most one for a single-select question, and its `kind` agrees with
  * its fields (requirement `ports.agent-messaging-item-kind`), and its `reach` holds together
@@ -152,7 +159,8 @@ export function optionAnswerFits(
  */
 export function inboxItemFits(item: InboxItem): boolean {
   if (!inboxItemKindFits(item) || !inboxReachFits(item)) return false;
-  if (item.answerElsewhere !== undefined && !isHttps(item.answerElsewhere.link)) return false;
+  if (item.answerElsewhere !== undefined && !answerElsewhereFits(item, item.answerElsewhere))
+    return false;
   if (item.webLink !== undefined && !webLinkFits(item.webLink)) return false;
   return (item.questions ?? []).every((question) => {
     const picked = question.preselected ?? [];
@@ -167,8 +175,23 @@ const webLinkSiteMax = 80;
 const httpsLink = /^https:\/\/[^\s/?#@\\]+(?:[/?#]\S*)?$/i;
 
 function webLinkFits(webLink: InboxWebLink): boolean {
-  const site = webLink.site.trim();
-  return isHttps(webLink.link) && site !== "" && webLink.site.length <= webLinkSiteMax;
+  return isHttps(webLink.link) && siteFits(webLink.site);
+}
+
+/** A place's name, such as "Paperclip": not blank and at most 80 characters long. */
+function siteFits(site: string): boolean {
+  return site.trim() !== "" && site.length <= webLinkSiteMax;
+}
+
+/**
+ * A link when given is `https:`, a site when given is a name, and one of the two is given. The
+ * item asks nothing an app would answer here: no questions, no action and no stepper.
+ */
+function answerElsewhereFits(item: InboxItem, { link, site }: InboxAnswerElsewhere): boolean {
+  if (item.questions !== undefined || item.action !== undefined || item.stepper !== undefined)
+    return false;
+  if (link === undefined && site === undefined) return false;
+  return (link === undefined || isHttps(link)) && (site === undefined || siteFits(site));
 }
 
 function isHttps(link: string): boolean {

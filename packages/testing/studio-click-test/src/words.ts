@@ -38,6 +38,8 @@ export const words = {
   switcher: connections.accountSwitcherWords,
   messengerComposer: messengerWords.composerLabel,
   messengerNeedsNote: messengerWords.card.needsNoteInInbox,
+  // What a card Halonic can't answer says instead of answer controls (HAL-21370).
+  messengerAnswerInPaperclip: messengerWords.card.answerIn("Paperclip"),
   messengerMoreActions: messengerWords.moreActions,
   messengerPinChat: messengerWords.pinChat,
   messengerUnpinChat: messengerWords.unpinChat,
@@ -233,6 +235,16 @@ export const screenText = {
     file: "packages/studio/features/action-steppers/src/review/stepper-item.ts",
   },
   decline: { text: "Decline", file: "packages/studio/features/inbox/src/ui/cannot-run.tsx" },
+  // A request to connect an app: what its card asks, between the agent's and the app's names, and
+  // the Inbox's words for where it is answered, before the site's name (HAL-21370).
+  asksToConnect: {
+    text: " asks to connect ",
+    file: "packages/adapters/paperclip-client/src/connection-card.ts",
+  },
+  answerIn: {
+    text: "Answer in ",
+    file: "packages/studio/features/inbox/src/agent/agent-item-text.ts",
+  },
   search: { text: "Search", file: "packages/studio/shell/src/palette/command-palette.tsx" },
   overview: { text: "Overview", file: "packages/studio/features/overview/src/feature.ts" },
   recap: { text: "Recap", file: "packages/studio/features/overview/src/ui/recap-view.tsx" },

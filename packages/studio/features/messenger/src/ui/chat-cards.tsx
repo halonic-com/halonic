@@ -177,9 +177,11 @@ export function ChatCard({
           </Button>
         ))}
       </div>
-      <p className="text-small text-fg-muted" role="status">
-        {line ?? whereElse(row, card)}
-      </p>
+      {card.answerElsewhere === undefined ? (
+        <p className="text-small text-fg-muted" role="status">
+          {line ?? whereElse(row, card)}
+        </p>
+      ) : null}
       <CardPageLink card={card} />
     </article>
   );
@@ -192,15 +194,21 @@ export const chatCardClasses =
 /**
  * The card's page in its source, "Open in Paperclip", when the source gives one
  * (`messenger.card-web-link`). It is one link: the place to answer the card, when the source names
- * one, else the card's own page.
+ * one, saying "Answer in Paperclip" (`messenger.answer-elsewhere`), else the card's own page.
  */
 export function CardPageLink({ card }: { readonly card: InboxItem }) {
-  if (card.webLink === undefined) return null;
+  const { answerElsewhere, webLink } = card;
+  const site = answerElsewhere?.site ?? webLink?.site;
+  if (site === undefined) return null;
+  const href = answerElsewhere?.link ?? webLink?.link;
+  const words =
+    answerElsewhere === undefined
+      ? messengerWords.card.openIn(site)
+      : messengerWords.card.answerIn(site);
+  // A source without a page for the card, such as one on plain `http`, gets the words alone.
   return (
     <p className="text-small">
-      <ExternalLink href={card.answerElsewhere?.link ?? card.webLink.link}>
-        {messengerWords.card.openIn(card.webLink.site)}
-      </ExternalLink>
+      {href === undefined ? words : <ExternalLink href={href}>{words}</ExternalLink>}
     </p>
   );
 }
@@ -262,6 +270,8 @@ export function lineOf(
  * no note field yet; the Inbox answers them (`messenger.option-note`).
  */
 function answerableHere(card: InboxItem): readonly InboxItem["options"][number][] {
+  // A card answered only in its source offers none (`messenger.answer-elsewhere`).
+  if (card.answerElsewhere !== undefined) return [];
   return card.options.filter((option) => !needsNote(option));
 }
 

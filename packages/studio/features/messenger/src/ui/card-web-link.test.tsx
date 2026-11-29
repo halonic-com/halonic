@@ -30,11 +30,11 @@ async function chatWithCard(fields: Partial<InboxItem>) {
   return shown;
 }
 
-/** The chat's card and its links whose text starts "Open in". */
+/** The chat's card and its page links: those whose text starts "Open in" or "Answer in". */
 function cardOf(shown: HTMLElement) {
   const card = shown.querySelector("main ol [data-chat-card] article");
   const links = [...(card?.querySelectorAll("a") ?? [])].filter((link) =>
-    (link.textContent ?? "").startsWith("Open in"),
+    /^(Open|Answer) in /.test(link.textContent ?? ""),
   );
   return { card, links };
 }
@@ -61,6 +61,7 @@ verifies("messenger.card-web-link", () => {
     );
 
     expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toContain("Answer in Paperclip");
     expect(links[0]?.getAttribute("href")).toBe(answerPage);
   });
 

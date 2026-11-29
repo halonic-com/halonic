@@ -135,6 +135,7 @@ verifies("paperclip-client.item-kinds", () => {
       expect(item?.kind).toBe("elsewhere");
       expect(item?.answerElsewhere).toEqual({
         link: "https://paperclip.acme.test/ACME/issues/ACME-7",
+        site: "Paperclip",
       });
       expect(item?.options).toEqual([]);
       expect(item !== undefined && inboxItemFits(item)).toBe(true);
@@ -145,10 +146,10 @@ verifies("paperclip-client.item-kinds", () => {
       expect(confirmation).not.toHaveProperty("answerElsewhere");
     });
 
-    it("gets no link when its task has no https page", () => {
+    it("gets no link when its task has no https page, and still names Paperclip", () => {
       const item = cardToItem(context, plainTask, card("connection_intent"));
       expect(item).toBeDefined();
-      expect(item).not.toHaveProperty("answerElsewhere");
+      expect(item?.answerElsewhere).toEqual({ site: "Paperclip" });
     });
   });
 

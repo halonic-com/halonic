@@ -204,10 +204,18 @@ export interface InboxItemOption {
   declines?: true;
 }
 
-/** Where an item that can't be answered here is answered instead. */
+/**
+ * Where an item that can't be answered here is answered instead: a `link`, a `site`, or both
+ * (requirement `ports.agent-messaging-answer-elsewhere`).
+ */
 export interface InboxAnswerElsewhere {
-  /** The `https:` page in the source, such as the task's page in Paperclip. Apps open it, nothing more. */
-  link: string;
+  /** The source's `https:` page for it, such as the task's page in Paperclip. Apps open it, nothing more. */
+  link?: string;
+  /**
+   * The source's name for that place, such as "Paperclip", as a `webLink`'s `site` is. A source
+   * without an `https:` page gives it alone, so apps can still say "Answer in Paperclip".
+   */
+  site?: string;
 }
 
 /** The item's own page in its source, which an app may offer to open next to its answer controls. */
@@ -285,8 +293,8 @@ export interface InboxItem {
   questions?: readonly InboxQuestion[];
   /**
    * Set when the source can't take an answer to this item here: it takes no answer,
-   * and apps show the link instead of options or a reply field
-   * (requirement `ports.agent-messaging-answer-elsewhere`).
+   * and apps show the link instead of options or a reply field. Such an item has no `questions`,
+   * `action` or `stepper` (requirement `ports.agent-messaging-answer-elsewhere`).
    */
   answerElsewhere?: InboxAnswerElsewhere;
   /** The item's page in its source, when it has one (requirement `ports.agent-messaging-web-link`). */

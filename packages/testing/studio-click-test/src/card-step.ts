@@ -229,7 +229,7 @@ async function openedShowing(context: StepContext, row: string, prompt: string):
  * Inbox window step 13 left open names the agent too, once a card of its is waiting (run
  * 46000541525).
  */
-async function openInChat(context: StepContext): Promise<StepOutcome> {
+export async function openInChat(context: StepContext): Promise<StepOutcome> {
   const window = await openAppWindow(
     context,
     "Halonic Messenger",

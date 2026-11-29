@@ -136,6 +136,11 @@ export const messengerWords = {
     answeredByYou: "You already answered this.",
     /** The link to a card's page in its source (`messenger.card-web-link`): "Open in Paperclip". */
     openIn: (site: string) => `Open in ${site}`,
+    /**
+     * That link on a card Halonic can't take an answer to (`messenger.answer-elsewhere`): "Answer
+     * in Paperclip". The words are the board's (HAL-19002, item 10).
+     */
+    answerIn: (site: string) => `Answer in ${site}`,
     /** When sending an answer failed, as the Inbox says it, so a press is never silent (HAL-19350). */
     notRecorded: "Couldn't record your decision. Try again.",
     /** Read out once an option answered the card, which then leaves the chat. */
