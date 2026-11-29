@@ -87,14 +87,29 @@ export const deniedVariables = {
 } as const;
 
 /**
- * The environment variable an agent reads a bound secret as: a {@link secretName}, but never one on
- * {@link deniedVariables}. The lookaheads are fine here because the variable is never in a route,
- * so the shell's regex engine never reads this pattern.
+ * The endings a bound secret's variable must have, so it names a key and nothing else: a deny list
+ * alone keeps missing config, flag and wrapper variables (HAL-21261).
+ */
+export const allowedVariableEndings = [
+  "_KEY",
+  "_KEY_ID",
+  "_TOKEN",
+  "_SECRET",
+  "_PASSWORD",
+  "_PAT",
+] as const;
+
+/**
+ * The environment variable an agent reads a bound secret as: a {@link secretName} that ends with
+ * one of {@link allowedVariableEndings}, and never one on {@link deniedVariables}. The lookaheads
+ * are fine here because the variable is never in a route, so the shell's regex engine never reads
+ * this pattern.
  */
 export const bindableVariable: TextParameter = {
   kind: "text",
   pattern: new RegExp(
-    `^(?!(?:${deniedVariables.exact.join("|")})$)` +
+    `^(?=[A-Z0-9_]*(?:${allowedVariableEndings.join("|")})$)` +
+      `(?!(?:${deniedVariables.exact.join("|")})$)` +
       `(?!(?:${deniedVariables.prefixes.join("|")}))` +
       `(?![A-Z0-9_]*(?:${deniedVariables.suffixes.join("|")})$)` +
       "[A-Z][A-Z0-9_]{0,63}$",
