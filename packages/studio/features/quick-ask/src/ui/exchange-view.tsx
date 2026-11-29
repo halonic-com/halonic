@@ -99,7 +99,7 @@ function NotSent({ exchange, onRetry }: Pick<ExchangeViewProps, "exchange" | "on
 
 /**
  * While the answer is on its way: the working line once the agent works, or the lost-connection
- * line while its source is offline, and that the box can close.
+ * line alone while its source is offline, or else that the box can close.
  */
 function PendingLines({
   agent,
@@ -111,8 +111,12 @@ function PendingLines({
   return (
     <div data-pending="" className="mt-2 flex flex-col gap-1">
       {answer?.kind === "working" ? <WorkingLine agent={agent} /> : null}
-      {answer?.kind === "offline" ? <LostConnection source={answer.source} agent={agent} /> : null}
-      <CanClose agent={agent} />
+      {/* The lost line already says where the answer comes, so it stands alone (look check HAL-21545). */}
+      {answer?.kind === "offline" ? (
+        <LostConnection source={answer.source} agent={agent} />
+      ) : (
+        <CanClose agent={agent} />
+      )}
     </div>
   );
 }
@@ -238,8 +242,9 @@ function WorkingLine({ agent }: { readonly agent: string }) {
  */
 function LostConnection({ source, agent }: { readonly source: string; readonly agent: string }) {
   return (
-    <p data-lost-connection="" className="flex items-center gap-2 text-small text-fg">
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention-fill" />
+    <p data-lost-connection="" className="flex items-start gap-2 text-small text-fg">
+      {/* On the first line, as the words wrap with a longer source or agent name. */}
+      <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-attention-fill" />
       {quickAskWords.lostConnection(source, agent)}
     </p>
   );
