@@ -11,8 +11,8 @@ import {
   ConnectorStatusHostService,
 } from "../connector-status-host.ts";
 import { type LibraryItemsHost, LibraryItemsHostService } from "../library-items-host.ts";
+import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
-import { LibraryPlace } from "./library-place.tsx";
 
 afterEach(unmountAll);
 
@@ -77,7 +77,7 @@ async function connectorsRow(status: ConnectorStatusHost | undefined): Promise<s
   const context = { services, openPlaceList: vi.fn() } as unknown as WorkspaceContext;
   const page = render(
     <PresentationProvider presentation="phone">
-      <LibraryPlace context={context} />
+      <LibraryPlaceInTab context={context} />
     </PresentationProvider>,
   );
   await settled();

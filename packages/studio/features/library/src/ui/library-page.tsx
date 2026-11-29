@@ -49,6 +49,8 @@ export interface LibraryPageProps {
   /** The tab that shows. The app keeps it for each workspace. */
   readonly kind: LibraryItemKind;
   readonly onKindChange: (kind: LibraryItemKind) => void;
+  /** The title's level: an `h2` in the window's list column, as the page beside it has the `h1`. */
+  readonly titleLevel?: 1 | 2;
   readonly onOpen: (kind: LibraryItemKind, entry: LibraryEntryPlace) => void;
   readonly onOpenInNewTab: (kind: LibraryItemKind, entry: LibraryEntryPlace) => void;
   /** Opens the item's file in a tab. Without it, a row's menu has no Open as file. */
@@ -205,16 +207,19 @@ function showsListHead(load: Load, overview: ReturnType<typeof libraryOverview>)
 function LibraryTitle({
   phone,
   kind,
+  level,
   newButton,
 }: {
   readonly phone: boolean;
   readonly kind: LibraryItemKind;
+  readonly level: 1 | 2;
   readonly newButton: { readonly label: string; readonly onClick: () => void } | undefined;
 }) {
   if (phone) return <h1 className="sr-only">{tabLabel(kind)}</h1>;
+  const Heading = level === 2 ? "h2" : "h1";
   return (
     <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-2">
-      <h1 className="text-title">Library</h1>
+      <Heading className="text-title">Library</Heading>
       {newButton && (
         <Button variant="primary" icon={<PlusIcon />} onClick={newButton.onClick}>
           {newButton.label}
@@ -276,6 +281,7 @@ export function LibraryPage({
   host,
   kind,
   onKindChange,
+  titleLevel = 1,
   onOpen,
   onOpenInNewTab,
   onOpenAsFile,
@@ -396,7 +402,12 @@ export function LibraryPage({
 
   return (
     <div ref={page}>
-      <LibraryTitle phone={phone} kind={kind} newButton={newInTitle ? newButton : undefined} />
+      <LibraryTitle
+        phone={phone}
+        kind={kind}
+        level={titleLevel}
+        newButton={newInTitle ? newButton : undefined}
+      />
       {/* On the desktop the content pane beside the list column says what the kind is. */}
       {phone && <p className="px-4 pt-2 text-small text-fg-muted">{tabSentence(kind)}</p>}
       {/* A phone shows one kind's list on its own page, so it has no chips. */}
