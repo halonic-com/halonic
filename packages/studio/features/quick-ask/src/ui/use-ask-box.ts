@@ -128,11 +128,11 @@ export function useAskBox(session: AskSession): AskBoxModel {
 }
 
 /**
- * An exchange whose answer is no longer watched: a working line would stay on for good, so it
- * goes back to waiting, which says the answer comes to the chat. Any other answer stays.
+ * An exchange whose answer is no longer watched: a working or lost-connection line would stay on
+ * for good, so it goes back to waiting, which says the answer comes to the chat. Any other answer stays.
  */
 function stillWorkingToWaiting(exchange: Exchange): Exchange {
-  return exchange.answer?.kind === "working"
+  return exchange.answer?.kind === "working" || exchange.answer?.kind === "offline"
     ? { ...exchange, answer: { kind: "waiting" } }
     : exchange;
 }

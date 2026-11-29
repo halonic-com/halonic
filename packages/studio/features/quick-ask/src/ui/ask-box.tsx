@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 import type { AskWindow } from "../api.ts";
+import { offlineSource } from "../ask-answer.ts";
 import type { AskSession } from "../ask-session.ts";
 import { quickAskWords } from "../quick-ask-words.ts";
 import { AgentFace } from "./agent-face.tsx";
@@ -189,6 +190,7 @@ function Ready({
         answer={answer}
         hintId={hintId}
         lastAnswer={ready?.lastAnswer}
+        offlineSource={ready === undefined ? undefined : offlineSource(ready.agent.row.source)}
         onOpenChat={onOpenChat}
         onOpenLastAnswer={(opened) => {
           model.forgetLastAnswer();

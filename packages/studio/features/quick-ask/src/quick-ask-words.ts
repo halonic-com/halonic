@@ -42,8 +42,15 @@ export const quickAskWords = {
     paused: "Paused",
     other: "",
   } satisfies Record<AgentActivity, string>,
+  /** In place of what the agent is doing, on a picker row whose source isn't online (design HAL-19384). */
+  offline: "Offline",
+  /** On the right of the hint row while the picked agent's source isn't online (design HAL-19384). */
+  sourceOffline: (source: string) => `${source} is offline`,
   /** The working line while the agent works on the question. */
   working: (agent: string) => `${agent} is working`,
+  /** In place of the working line once the agent's source went offline (design HAL-19384). */
+  lostConnection: (source: string, agent: string) =>
+    `Lost the connection to ${source}. The answer will still show up in your chat with ${agent}.`,
   /** Under the question while it waits: the box can close, the answer isn't lost. */
   canClose: (agent: string) => `You can close this. The answer comes to your chat with ${agent}.`,
   /**

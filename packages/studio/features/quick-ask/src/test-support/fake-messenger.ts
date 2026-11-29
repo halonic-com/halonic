@@ -38,6 +38,15 @@ export function chat(of: MessagingAgent, members?: readonly MessagingAgent[]): C
   };
 }
 
+/** `row` with its source offline, as Messenger lists a chat whose source can't be reached. */
+export function offline(row: ConversationRow): ConversationRow {
+  if (row.source === undefined) return row;
+  return {
+    ...row,
+    source: { ...row.source, state: { kind: "offline", asOf: "2026-11-25T13:42:00.000Z" } },
+  };
+}
+
 /** A message in `conversation` from the person, or from `from` when given. */
 export function message(
   conversation: MessagingId,

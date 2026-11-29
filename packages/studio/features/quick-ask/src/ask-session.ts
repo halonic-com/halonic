@@ -172,7 +172,13 @@ export class AskSession {
       this.#messenger.quickActions.cards(row),
     ]);
     const now = row.agents[0] ?? agent.agent;
-    return answerState({ agent: now, messages, cards, sentAt: question.sentAt });
+    return answerState({
+      agent: now,
+      messages,
+      cards,
+      sentAt: question.sentAt,
+      source: row.source,
+    });
   }
 
   /**
