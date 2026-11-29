@@ -1,5 +1,3 @@
-import { useState } from "react";
-
 /**
  * Where the Changes page keeps what's open: the tab's open item the shell keeps (`PlaceSlotProps`),
  * which the window's list column and the page share, or the page's own while it's drawn without a
@@ -28,13 +26,13 @@ export interface PaneState {
 }
 
 /**
- * What's open in the Changes pane, in `slot` when the window keeps it, so the list column and the
- * page agree and what's open stays when the window crosses 900px (`shell.rail-frame`).
+ * What's open in the Changes pane, read from `open` and written with `setOpen`: the slot's or the
+ * page's own string, which `usePaneState` picks.
  */
-export function usePaneState(slot: PaneSlot | undefined): PaneState {
-  const [own, setOwn] = useState<string>();
-  const open = slot === undefined ? own : slot.open;
-  const setOpen = slot === undefined ? setOwn : slot.setOpen;
+export function paneStateOf(
+  open: string | undefined,
+  setOpen: (open: string | undefined) => void,
+): PaneState {
   const shown = readOpen(open);
   const show = (kind: OpenKind, id: string | undefined, pressed: boolean) => {
     if (id === undefined) return setOpen(undefined);

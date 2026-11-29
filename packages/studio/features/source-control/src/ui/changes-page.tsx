@@ -36,7 +36,7 @@ import { GetUpdates } from "./get-updates.tsx";
 import { History } from "./history.tsx";
 import { LeftToGitCallout } from "./left-to-git-callout.tsx";
 import { MergeStrip } from "./merge-choices.tsx";
-import { type PaneSlot, usePaneState } from "./pane-state.ts";
+import type { PaneSlot } from "./pane-state.ts";
 import {
   type ChangesPhonePages,
   type PhoneOpening,
@@ -49,6 +49,7 @@ import { SharingLine } from "./sharing-line.tsx";
 import { useFocusNewVersion } from "./use-focus-new-version.ts";
 import { type OpenItem, useOpenItem } from "./use-open-item.ts";
 import { historyOpening, type PaneSelection, usePaneSelection } from "./use-pane-selection.ts";
+import { usePaneState } from "./use-pane-state.tsx";
 import { VersionDialogs } from "./version-dialogs.tsx";
 
 /**

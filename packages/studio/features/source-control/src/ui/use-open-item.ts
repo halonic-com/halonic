@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeItem } from "../change-items.ts";
-import { type PaneState, usePaneState } from "./pane-state.ts";
+import type { PaneState } from "./pane-state.ts";
+import { usePaneState } from "./use-pane-state.tsx";
 
 /**
  * Where focus goes when the list comes back, or, on the desktop, when the item open beside it goes:
