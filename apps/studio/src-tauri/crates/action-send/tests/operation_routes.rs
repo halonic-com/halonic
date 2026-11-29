@@ -59,6 +59,33 @@ fn request(placeholders: &[(&str, &str)], body: Value) -> SendRequest {
 }
 
 #[test]
+fn a_step_listed_as_an_operation_and_as_another_kind_is_refused() {
+    // Liam's review of #6946: the shell would send only one of them.
+    let call = json!({
+        "kind": "call",
+        "definition": "paperclip.set-secret",
+        "version": 1,
+        "step": 1,
+        "service": "github",
+        "risk": "routine",
+        "placeholders": {},
+        "method": "GET",
+        "path": "/user",
+        "body": [],
+        "keep": []
+    });
+    for routes in [
+        json!([call.clone(), set_secret_route()]),
+        json!([set_secret_route(), call]),
+    ] {
+        let file =
+            json!({ "format": "halonic.action-routes/1", "webOrigins": [], "routes": routes });
+        let error = RouteList::parse(&file.to_string()).expect_err("refused");
+        assert!(error.contains("listed twice"), "{error}");
+    }
+}
+
+#[test]
 fn the_shells_operations_are_the_ports_list() {
     let golden: BTreeMap<String, String> = serde_json::from_str(GOLDEN).expect("JSON");
     let shell: BTreeMap<String, String> = OPERATIONS

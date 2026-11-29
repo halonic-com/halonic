@@ -302,6 +302,41 @@ fn the_approval_page_opens_only_on_the_connections_own_origin() {
     }
 }
 
+fn started(id: &str, secret: &str, key: &str) -> Answer {
+    let page = "/cli-auth/approve/ch-1";
+    let body = json!({ "id": id, "token": secret, "boardApiToken": key, "approvalPath": page });
+    answer(201, body)
+}
+
+#[test]
+fn a_challenge_the_shell_turns_down_is_cancelled_and_its_key_revoked() {
+    // Liam's review of #6946: turning a challenge down is an early end too.
+    // An id that can't go in a path can't be cancelled; its key still goes.
+    for (answer, cancels, revokes) in [
+        (challenge("/settings/secrets"), true, true),
+        (started("ch-1", CHALLENGE_SECRET, ""), true, false),
+        (started("ch-1", "", ADMIN_KEY), false, true),
+        (started("../ch-1", CHALLENGE_SECRET, ADMIN_KEY), false, true),
+    ] {
+        let outcome = sign_in(connected(ORIGIN), vec![answer, ok(), ok()], None);
+        assert!(matches!(outcome.result, SignInResult::Failed { .. }));
+        let mut expected = vec!["POST /api/cli-auth/challenges"];
+        if cancels {
+            expected.push("POST /api/cli-auth/challenges/ch-1/cancel");
+        }
+        if revokes {
+            expected.push("POST /api/cli-auth/revoke-current");
+            let last = expected.len() - 1;
+            let bearer = Some(format!("Bearer {ADMIN_KEY}"));
+            assert_eq!(outcome.network.authorization_of(last), bearer);
+        }
+        assert_eq!(outcome.network.routes(), expected);
+        assert!(outcome.browser.0.lock().expect("not poisoned").is_empty());
+        assert_eq!(stored_key(&outcome.keys), None);
+        assert_no_secret_in(&outcome.log);
+    }
+}
+
 #[test]
 fn a_key_that_cant_reach_the_company_is_revoked_and_never_kept() {
     let outcome = sign_in(

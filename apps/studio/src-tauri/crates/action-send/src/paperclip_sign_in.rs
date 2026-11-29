@@ -189,14 +189,23 @@ impl<T: Transport, K: Keychain, C: Clock, S: ApprovalScreen> PaperclipSignIn<'_,
         let started: ChallengeAnswer = json_of(&answer)?;
         let secret = Wiped::text(started.token);
         let key = Wiped::text(started.board_api_token);
-        let page = approval_page(connection, &started.approval_path)?;
+        let page = approval_page(connection, &started.approval_path);
         let usable = is_id(&started.id) && !secret.as_str().is_empty() && !key.as_str().is_empty();
-        usable.then_some(Challenge {
-            id: started.id,
-            secret,
-            key,
-            page,
-        })
+        match page.filter(|_| usable) {
+            Some(page) => Some(Challenge {
+                id: started.id,
+                secret,
+                key,
+                page,
+            }),
+            None => {
+                // Paperclip started it, so it is cancelled like any early end
+                // (Liam's review of #6946).
+                self.end_challenge(connection, &started.id, &secret, &key)
+                    .await;
+                None
+            }
+        }
     }
 
     /// Polls until a board member approves the challenge. `Err` holds what
@@ -314,15 +323,33 @@ impl<T: Transport, K: Keychain, C: Clock, S: ApprovalScreen> PaperclipSignIn<'_,
     /// so a sign-in that ends early leaves no key that works. Failures only
     /// go to the log: a challenge nobody approves expires by itself.
     async fn give_up(&self, connection: &PaperclipConnection, challenge: &Challenge) {
-        let body = json!({ "token": challenge.secret.as_str() }).to_string();
-        let cancelled = match address(connection, &challenge_path(&challenge.id, "/cancel")) {
-            Some(address) => self.call("POST", address, None, Some(body)).await,
-            None => Err("no address".to_owned()),
+        self.end_challenge(connection, &challenge.id, &challenge.secret, &challenge.key)
+            .await;
+    }
+
+    /// [`Self::give_up`] for any challenge Paperclip started, also one the
+    /// shell turned down: it cancels it when its id and secret allow it, and
+    /// revokes its key when there is one.
+    async fn end_challenge(
+        &self,
+        connection: &PaperclipConnection,
+        id: &str,
+        secret: &Wiped,
+        key: &Wiped,
+    ) {
+        let cancelled = match address(connection, &challenge_path(id, "/cancel")) {
+            Some(address) if is_id(id) && !secret.as_str().is_empty() => {
+                let body = json!({ "token": secret.as_str() }).to_string();
+                self.call("POST", address, None, Some(body)).await
+            }
+            _ => Err("no usable challenge".to_owned()),
         };
         if cancelled.is_err() {
             (self.log)("action_sign_in paperclip: the challenge couldn't be cancelled".to_owned());
         }
-        self.revoke(connection, &challenge.key).await;
+        if !key.as_str().is_empty() {
+            self.revoke(connection, key).await;
+        }
     }
 
     /// Revokes `key` in Paperclip (`POST /api/cli-auth/revoke-current`).
