@@ -11,7 +11,7 @@ import type { ItemKindContribution } from "../points/item-kinds.ts";
 import type { Registered } from "../points/point-store.ts";
 import type { RailContributions } from "../points/rail-points.ts";
 import { PlacesList } from "../sidebar/places-list.tsx";
-import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
+import { currentLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
 import type { ViewRef } from "../view.ts";
 import { LoadedView } from "../view-loading.tsx";
 import type { WorkspaceContext } from "../workspace-context.ts";
@@ -29,6 +29,12 @@ export interface FrameList {
   /** The feature that added the place, the rail entry or the kind. */
   readonly featureId: string;
   readonly listColumn: ViewRef;
+  /**
+   * The list's own page as a tab opens it, for a place's list and an entry page's: a row picked
+   * while the tab shows a place the list lists as a section opens it. None for an item kind's
+   * list, which only shows on its own items.
+   */
+  readonly page?: TabLocation | undefined;
 }
 
 /** Looks up an item kind, as `shell.contributions.itemKinds` does. */
@@ -41,9 +47,9 @@ export interface ItemKindLookup {
  * place's own page (`changes`) or one of its sub-pages (`changes/…`), or its item kind's, for an
  * item (`kind/hub/id`), or the one a rail entry's page brings for that key
  * (`shell.rail-entry-page`). The order is `StudioPage`'s: places, then entry pages, then items.
- * Else the list of the place whose list lists the page's place as a section (`pull-requests` in
- * `listOwners` lists in `changes`, `shell.list-column-sections`). `undefined` for any other page,
- * or a place, entry page or kind without one.
+ * Else the list of the place or entry page whose list lists the page's place as a section
+ * (`pull-requests` in `listOwners` lists in `changes`, `shell.list-column-sections`). `undefined`
+ * for any other page, or a place, entry page or kind without one.
  */
 export function frameListAt(
   places: readonly Registered<PlaceContribution>[],
@@ -55,13 +61,18 @@ export function frameListAt(
   for (const place of places) {
     const listColumn = place.listColumn;
     if (isAt(locationKey, place.id) && listColumn !== undefined) {
-      return { key: place.id, featureId: place.featureId, listColumn };
+      return { key: place.id, featureId: place.featureId, listColumn, page: pageOfPlace(place.id) };
     }
   }
   const page = entryPage?.(locationKey);
   if (page !== undefined) {
     if (page.listColumn === undefined) return undefined;
-    return { key: page.id, featureId: page.featureId, listColumn: page.listColumn };
+    return {
+      key: page.id,
+      featureId: page.featureId,
+      listColumn: page.listColumn,
+      page: { key: page.id, title: page.title },
+    };
   }
   const item = itemOfLocationKey(locationKey);
   const kind = item === undefined ? undefined : kinds?.get(item.kind);
@@ -70,11 +81,14 @@ export function frameListAt(
   }
   const placeKey = locationKey.split("/")[0] ?? locationKey;
   const owner = listOwners?.get(placeKey);
-  // Only a place's list lists sections for now: an entry's page has no name to open it by. And no
-  // owners the second time, so an owner that is itself listed elsewhere can't loop.
-  return owner === undefined || !isSidebarPlace(owner)
-    ? undefined
-    : frameListAt(places, undefined, undefined, owner);
+  // The owner is a place or the page an entry brings, never an item. And no owners the second
+  // time, so an owner that is itself listed elsewhere can't loop.
+  return owner === undefined ? undefined : frameListAt(places, undefined, entryPage, owner);
+}
+
+/** A sidebar place's page as a tab opens it, under the place's name. */
+function pageOfPlace(id: string): TabLocation | undefined {
+  return isSidebarPlace(id) ? { key: id, title: placeNames[id].label } : undefined;
 }
 
 /** Whether the page at `locationKey` is the page at `key` or one of its sub-pages. */
@@ -117,12 +131,10 @@ export function PlaceListColumn(props: PlaceListColumnProps) {
   const onPage = isAt(currentLocation(tabs.active).key, list.key);
   const pick = useCallback(
     (id: string | undefined) => {
-      if (!onPage && isSidebarPlace(list.key)) {
-        tabs.openHere({ key: list.key, title: placeNames[list.key].label });
-      }
+      if (!onPage && list.page !== undefined) tabs.openHere(list.page);
       setOpen(id);
     },
-    [onPage, tabs, list.key, setOpen],
+    [onPage, tabs, list.page, setOpen],
   );
   return (
     <div data-place-list={list.key} className="flex min-h-0 flex-1 flex-col">

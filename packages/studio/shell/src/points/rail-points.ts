@@ -23,10 +23,13 @@ const shellId = "shell";
 
 /**
  * A rail entry's page as the window reads it (`shell.rail-entry-page`): its view and list column,
- * the key it is drawn at (`id`, the entry's `opens`) and the feature that added the entry.
+ * the key it is drawn at (`id`, the entry's `opens`), the name its tab carries and the feature
+ * that added the entry.
  */
 export interface RailPage extends RailEntryPage {
   readonly id: string;
+  /** The entry's label, which names the page's tab however it is opened, such as "Messenger". */
+  readonly title: string;
   readonly featureId: string;
 }
 
@@ -94,9 +97,9 @@ export class RailStore {
     const settings = Object.freeze({ ...settingsRailEntry, featureId: shellId });
     // Made once, so the window gets the same page for the same key on every render.
     const pages = new Map<string, RailPage>();
-    for (const { page, opens, featureId } of this.entries.all()) {
+    for (const { page, opens, label, featureId } of this.entries.all()) {
       if (page !== undefined && opens !== undefined) {
-        pages.set(opens, Object.freeze({ ...page, id: opens, featureId }));
+        pages.set(opens, Object.freeze({ ...page, id: opens, title: label, featureId }));
       }
     }
     return {

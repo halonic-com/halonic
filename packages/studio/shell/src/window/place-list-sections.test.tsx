@@ -85,12 +85,23 @@ const changesFeature = defineFeature({
   },
 });
 
-function MessengerPage() {
-  return <h1 className="messenger-page">Messenger</h1>;
+function MessengerPage({ open }: PlaceListPageProps) {
+  return (
+    <section className="messenger-page">
+      <h1>Messenger</h1>
+      <p className="opened-chat">{open ?? "none"}</p>
+    </section>
+  );
 }
 
-function MessengerList() {
-  return <nav aria-label="Messenger list" />;
+function MessengerList({ open, setOpen }: PlaceSlotProps) {
+  return (
+    <nav aria-label="Messenger list" data-open={open ?? ""}>
+      <button type="button" className="ada" onClick={() => setOpen("ada")}>
+        Ada
+      </button>
+    </nav>
+  );
 }
 
 function SpendPage() {
@@ -173,6 +184,11 @@ async function settle() {
 
 function sectionRow(container: Element): HTMLElement | null {
   return container.querySelector<HTMLElement>('[data-place-sections] a[href*="pull-requests"]');
+}
+
+/** The Spend and seats row below Messenger's list. */
+function spendRow(container: Element): HTMLElement | null {
+  return container.querySelector<HTMLElement>('[data-place-sections] a[href*="team"]');
 }
 
 /** Every link to Pull requests anywhere in the window. */
@@ -290,14 +306,49 @@ verifies("shell.list-column-sections", () => {
     expect(drawer?.querySelector('a[href*="pull-requests"]')).not.toBeNull();
   });
 
-  it("lists no sections under a rail entry's own page, which keeps its places on their pages", async () => {
+  it("lists the places a rail entry holds below the list of the page the entry brings", async () => {
+    const { container } = await renderOn("messenger", "Messenger", 1280);
+    const column = container.querySelector('[data-place-list="messenger"]');
+    expect(column?.querySelector('nav[aria-label="Messenger list"]')).not.toBeNull();
+    expect(spendRow(container)?.textContent).toContain("Spend and seats");
+    expect(container.querySelectorAll('a[href*="team"]')).toHaveLength(1);
+  });
+
+  it("keeps an entry page's list while the tab shows a place the entry holds, marking that place", async () => {
     const { container, tabs } = await renderOn("messenger", "Messenger", 1280);
-    expect(container.querySelector('[data-place-list="messenger"]')).not.toBeNull();
-    expect(container.querySelector("[data-place-sections]")).toBeNull();
+    await act(async () => spendRow(container)?.click());
+    await settle();
+    expect(currentLocation(tabs.active).key).toBe("team");
+    expect(container.querySelector(".spend-page")).not.toBeNull();
+    expect(container.querySelector('[data-place-list="messenger"] nav')).not.toBeNull();
+    expect(spendRow(container)?.getAttribute("aria-current")).toBe("page");
+    expect(container.querySelectorAll('a[href*="team"]')).toHaveLength(1);
+  });
+
+  it("keeps an entry page's list on a held place while Files is picked on the switch", async () => {
+    const { container, tabs } = await renderOn("changes", "Changes", 1280, true);
+    await pickSidebarTab(container, "Files");
+    expect(container.querySelector(".file-tree")).not.toBeNull();
+
     act(() => tabs.openHere({ key: "team", title: "Spend and seats" }));
     await settle();
+    await settle();
     expect(container.querySelector(".spend-page")).not.toBeNull();
-    expect(container.querySelector("[data-place-list]")).toBeNull();
+    expect(container.querySelectorAll('nav[aria-label="Messenger list"]')).toHaveLength(1);
+    expect(container.querySelector('[data-place-list="messenger"] nav')).not.toBeNull();
+    expect(spendRow(container)?.getAttribute("aria-current")).toBe("page");
+    expect(container.querySelector(".file-tree")).toBeNull();
+  });
+
+  it("opens the entry's page, by the entry's name, with the item picked in its list on a held place", async () => {
+    const { container, tabs } = await renderOn("team", "Spend and seats", 1280);
+    const list = container.querySelector('[data-place-list="messenger"] nav');
+    expect(list?.getAttribute("data-open")).toBe("");
+    await act(async () => list?.querySelector<HTMLElement>(".ada")?.click());
+    await settle();
+    expect(currentLocation(tabs.active)).toEqual({ key: "messenger", title: "Messenger" });
+    expect(container.querySelector(".opened-chat")?.textContent).toBe("ada");
+    expect(spendRow(container)?.getAttribute("aria-current")).toBeNull();
   });
 
   it("maps each place an entry holds besides the page it opens to that page, and no item kinds", () => {
