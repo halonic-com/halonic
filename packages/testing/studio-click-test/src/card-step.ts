@@ -161,15 +161,22 @@ export async function openInInbox(
 
 /**
  * What the Inbox rows that may hold the copy say, when its row doesn't show its prompt. An
- * approval's row says its type, a tool call's the tool, and a secret proposal's "New secret". A
- * decision has no task, so the Inbox bundles an agent's open decisions into one row, "2 cards from
- * Acme Clicky" (run 46154356446), and a lone one's row names the agent as the one asking too.
+ * approval's row says its type. A decision, a tool call and a secret proposal have no task, so the
+ * Inbox bundles an agent's open ones into one row, "2 cards from Acme Clicky" (runs 46154356446 and
+ * 46207616901), and a lone one's row names the agent as the one asking too.
  */
 export function inboxRowOf(fixture: SeedFixture): string | undefined {
   if ("inboxRow" in fixture) return fixture.inboxRow;
-  if (fixture.record === "decision") return seedNames.agent;
+  if (tasklessRecords.has(fixture.record)) return seedNames.agent;
   return undefined;
 }
+
+/** The kinds Paperclip keeps on no task, which the Inbox bundles by the agent that asks. */
+export const tasklessRecords: ReadonlySet<SeedFixture["record"]> = new Set([
+  "decision",
+  "tool",
+  "secret-proposal",
+]);
 
 /**
  * Opens the rows holding `rowText`, last first, until one shows `prompt`, for at most the card

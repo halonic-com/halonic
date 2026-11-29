@@ -13,8 +13,6 @@ export interface ToolFixture {
   readonly tool: string;
   /** The call's `message` argument without its surface; the card shows it with the arguments. */
   readonly prompt: string;
-  /** What both copies' Inbox rows say: the confirmation's own prompt, which names the tool. */
-  readonly inboxRow: string;
   /** What each copy's card must show besides its arguments: the tool's name. */
   readonly details: readonly string[];
 }
@@ -28,8 +26,6 @@ export interface SecretFixture {
   readonly record: "secret-proposal";
   /** The proposal's reason without its surface; the card shows it under "Why". */
   readonly prompt: string;
-  /** What both copies' Inbox rows say: "New secret: " and the secret's name. */
-  readonly inboxRow: string;
 }
 
 /**
@@ -50,7 +46,6 @@ export const toolCard: ToolFixture = {
   record: "tool",
   tool: "mcp-remote-fixture:echo",
   prompt: "Say hello to Acme",
-  inboxRow: "Remote fixture echo",
   details: ["Remote fixture echo"],
 };
 
@@ -59,7 +54,6 @@ export const secretCard: SecretFixture = {
   key: "secret",
   record: "secret-proposal",
   prompt: "Click test: the Acme newsletter needs its key",
-  inboxRow: "New secret",
 };
 
 /** An agent that asks to join the company. */

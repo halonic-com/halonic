@@ -90,11 +90,12 @@ export function cardStudio(
       });
     }
   };
-  const row = rowOf(fixture);
+  const bundled = bundledByAgent.has(fixture.record);
+  const row = bundled ? seedNames.agent : rowOf(fixture);
   let othersLeft = otherRows;
   const showList = () => {
-    main().text = `Needs you ${fixture.record === "decision" ? `2 cards from ${row}` : row}`;
-    if (fixture.record === "decision") studio.elements.set(rowsContaining(row), 1);
+    main().text = `Needs you ${bundled ? `2 cards from ${row}` : row}`;
+    if (bundled) studio.elements.set(rowsContaining(row), 1);
     else if (inboxRowOf(fixture) !== undefined) studio.elements.set(rowsContaining(row), 2);
     button(studio, "main", row, () => {
       if (othersLeft > 0) {
@@ -131,10 +132,18 @@ export function cardStudio(
 }
 
 /**
- * What the Inbox copy's row holds, as the app shows it: what `inboxRowOf` looks for, such as an
- * approval's type or, for a decision, the agent's name, as the Inbox bundles both copies into "2
- * cards from Acme Clicky" (run 46154356446); else the prompt.
+ * The kinds the app's Inbox bundles into one row per asking agent, "2 cards from Acme Clicky",
+ * because Paperclip keeps them on no task (runs 46154356446 and 46207616901). Written out here
+ * rather than taken from the step, so the fake shows the rows the app does whatever the step
+ * looks for.
  */
+const bundledByAgent: ReadonlySet<SeedFixture["record"]> = new Set([
+  "decision",
+  "tool",
+  "secret-proposal",
+]);
+
+/** What a lone Inbox copy's row holds: what `inboxRowOf` looks for, such as an approval's type. */
 function rowOf(fixture: SeedFixture): string {
   return inboxRowOf(fixture) ?? promptOn(fixture, "Inbox");
 }

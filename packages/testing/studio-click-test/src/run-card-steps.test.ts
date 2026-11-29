@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cardStudio, shellApprove, statusOf } from "./card-studio.test-helper.ts";
 import { joinCard, secretCard, toolCard, toolOptionLabels } from "./run-fixtures.ts";
 import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
+import { seedNames } from "./test-paperclip.ts";
 import { buttonLabels } from "./words.ts";
 
 /** What the fake Paperclip leaves for an approved tool call: accepted, with the tool run. */
@@ -51,7 +52,7 @@ verifies("studio-click-test.run-card-steps", () => {
       });
     });
 
-    it("opens the next row with the tool's name when the first shows another call", async () => {
+    it("opens the agent's bundled row again when it first shows another card", async () => {
       const studio = cardStudio(
         toolCard,
         { [toolOptionLabels.approve]: toolRan },
@@ -73,6 +74,17 @@ verifies("studio-click-test.run-card-steps", () => {
       await expect(cardSecret.run(studio.context)).resolves.toEqual({ passed: true });
       expect(statusOf(studio, "inbox-secret")).toBe("approved");
       expect(statusOf(studio, "messenger-secret")).toBe("rejected");
+    });
+
+    it("finds the Inbox copy in the agent's bundled row, which has no task (run 46207616901)", async () => {
+      const studio = cardStudio(
+        secretCard,
+        { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
+        { [buttonLabels.reject.text]: { status: "rejected" } },
+      );
+      await cardSecret.run(studio.context);
+      expect(studio.clicks).toContain(seedNames.agent);
+      expect(studio.rowOpens).toBe(1);
     });
   });
 
