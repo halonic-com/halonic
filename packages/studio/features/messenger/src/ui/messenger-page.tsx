@@ -420,6 +420,9 @@ export function MessengerWindow({ context }: PlaceViewProps) {
  * desktop and on a phone. From a window 900px wide the window draws the chats in its one list
  * column (`MessengerListColumn`) and this page is the chat alone; under 900px and on a phone it
  * draws its own list, one pane at a time.
+ *
+ * It takes no `ChatOpensService`: a chat quick ask hands over belongs to Halonic Messenger's own
+ * window (`messenger.open-from-quick-ask`), and the shell refuses a take from any other.
  */
 export function MessengerTabPage({ context, open, setOpen, listInFrame }: PlaceListPageProps) {
   const onConnect = connectFrom(context);
@@ -427,7 +430,6 @@ export function MessengerTabPage({ context, open, setOpen, listInFrame }: PlaceL
     <MessengerPage
       messenger={context.services.get(MessengerService)}
       words={engineWordsOf(context)}
-      opens={context.services.find(ChatOpensService)}
       preferences={context.services.find(preferenceStoreKey)}
       slot={{ open, setOpen }}
       listInFrame={listInFrame}

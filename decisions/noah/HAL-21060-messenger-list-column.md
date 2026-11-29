@@ -26,8 +26,19 @@ opens a key nobody draws. One example and one test are added.
 The click test's `studio-click-test.affected-steps` test lists the steps a change to Messenger
 runs; the new step, `messenger-in-studio`, is added to that list.
 
+The list in the window's column also shows beside Overview and Spend and seats, the places
+Messenger's entry holds (`shell.list-column-sections`), where no Messenger page is drawn. One
+sentence and one example of `messenger.framed-list` say the list reads the chats itself then.
+
+Three shell examples took "Messenger has no page yet" as their premise: one each in `shell.rail`,
+`shell.rail-frame` and `shell.phone-bars`. The shell still behaves so for an entry without a page,
+and their tests, which use made-up entries, are unchanged; but the app no longer has that case, so
+the examples now speak of a feature's entry that opens no page, without calling it today's
+Messenger.
+
 Nothing is weakened: every earlier example and test stays as it was, and the Messenger's own
-window is unchanged.
+window is unchanged. The app's walk through every place (`studio.entry`) opens Overview and Spend
+and seats as before, through their rows below Messenger's list.
 
 ## Covers
 
@@ -35,3 +46,6 @@ window is unchanged.
 - messenger.framed-list
 - studio.desktop-rail-selection
 - studio-click-test.affected-steps
+- shell.rail
+- shell.rail-frame
+- shell.phone-bars

@@ -7,7 +7,7 @@ import { useChats } from "./chats-column.tsx";
 import { useWaiting } from "./needs-you.tsx";
 import { type SharedState, sharedOf } from "./shared-state.ts";
 import { useChatPinning } from "./use-chat-pins.tsx";
-import { useHandedOver } from "./use-shared-state.tsx";
+import { useHandedOver, useReads } from "./use-shared-state.tsx";
 
 /** Each Messenger's pictures as its page read them, for the list in the window's column too. */
 const picturesRead = new WeakMap<object, SharedState<AgentPictures | undefined>>();
@@ -18,19 +18,26 @@ const waitingRead = new WeakMap<object, SharedState<NeedsYouRead | undefined>>()
 /** No chats: the list in the window's column reads no pictures of its own. */
 const noRows: readonly ConversationRow[] = [];
 
+/** How many pages read each Messenger's chats now, so its list knows whether to read them. */
+const pagesReading = new WeakMap<object, SharedState<number>>();
+
 /**
  * Everything the Messenger's list and its content pane both show: the chats, their pictures, what
- * waits for the person and the pins. The page reads them (`reads`). In the Studio window, from
+ * waits for the person and the pins. The page reads them (`page`). In the Studio window, from
  * 900px, the list is drawn apart from the page, in the window's list column
  * (`messenger.framed-list`): it shows what the page read, so nothing is read twice and the two
- * never differ.
+ * never differ. With no page drawn, the list reads them itself.
  */
 export function useListedChats(
   messenger: Messenger,
   pins: ChatPins | undefined,
   preferences: PreferenceStore | undefined,
-  reads: boolean,
+  page: boolean,
 ) {
+  const reads = useReads(
+    sharedOf(pagesReading, messenger, () => 0),
+    page,
+  );
   const chats = useChats(messenger, reads);
   const { rows, sources, readAgain } = chats;
   const pictures = useHandedOver(

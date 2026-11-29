@@ -25,7 +25,9 @@ export interface OpenChat {
 /** What the slot holds while the "Needs you" panel shows. */
 const needsYouKey = "needs-you";
 
-/** A chat's id in the slot, set apart from {@link needsYouKey} whatever a source names its chats. */
+/**
+ * A chat's id in the slot, set apart from {@link needsYouKey} whatever a source names its chats.
+ */
 const chatPrefix = "chat:";
 
 /**

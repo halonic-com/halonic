@@ -37,7 +37,10 @@ one list column (`MessengerListColumn`) and the page is the chat alone (`Messeng
 900px and on a phone the page draws its own list, one pane at a time. The list and the page are
 two views with no parent of their own, so the chats as the page read them, the pins and the tab's
 open chat are shared (`ui/shared-state.ts`, and the shell's open item for the tab): nothing is read
-twice, and the page says what a pin or Leave did (`messenger.framed-list`).
+twice, and the page says what a pin or Leave did (`messenger.framed-list`). Beside Overview and
+Spend and seats, which the entry holds, the window keeps the chats in its list column with no
+Messenger page drawn; the list reads the chats itself then, and a row opens Messenger's page. The
+Studio tab takes no chat quick ask hands over: those belong to the Messenger's own window.
 
 - **Layer:** studio
 - **Owner:** elena

@@ -33,7 +33,7 @@ The bottom navigation, `BottomNavigation`, shall be a `nav` named "Places", at l
 - Given the places Home, Inbox and Runs, and a Messenger rail entry that opens Messenger's page,
   when the bottom navigation renders,
   then it shows the links Home, Messenger, Inbox, Runs and More, in that order, each with its name as text under its icon.
-- Given a Messenger rail entry that opens no page yet,
+- Given a Messenger rail entry from a feature that gives it no page to open,
   when the bottom navigation renders,
   then it shows no Messenger link.
 - Given the user in Inbox,
