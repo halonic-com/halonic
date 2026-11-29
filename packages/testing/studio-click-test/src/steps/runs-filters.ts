@@ -23,10 +23,13 @@ export const runsFilterText = {
 /** What the step types: no run's name, line, task or id holds it. */
 export const unmatchedText = "zz-no-such-run";
 
-/** The active tab's list column; the window keeps earlier tabs' pages mounted but hidden. */
-const listColumn = "//div[@data-tab-page and not(@hidden)]//*[@data-part='list-column']";
+/**
+ * The Runs list in the window's list column, where a wide window draws it (`runs.list-column`):
+ * the window has one, for the active tab.
+ */
+const listColumn = "//*[@data-place-list]//*[@data-part='runs-list']";
 
-/** The Runs app's filter parts in the active tab's list column. */
+/** The Runs app's filter parts in the window's list column. */
 export const runsFilterParts = {
   textFilter: `${listColumn}//input[@aria-label='${runsFilterText.textFilter.text}']`,
   rows: `${listColumn}//*[@data-row-id]`,

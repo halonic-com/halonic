@@ -18,6 +18,7 @@ export {
   teamAppRun,
   workflowAppRun,
 } from "./app/source-rows.ts";
+export { workspaceRunSource } from "./app/workspace-runs.ts";
 export { chatFailureLine } from "./chat-failure-line.ts";
 export {
   type RunModelPath,

@@ -48,6 +48,7 @@ import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
 import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
 import { runsFilters } from "./steps/runs-filters.ts";
+import { runsListColumn } from "./steps/runs-list-column.ts";
 import { overviewRecap, searchTask } from "./steps/search-overview.ts";
 import { settingsFormats, settingsTheme } from "./steps/settings-display.ts";
 import { settingsHostSections } from "./steps/settings-host.ts";
@@ -141,6 +142,7 @@ export const clickTestSteps: readonly Step[] = [
   focusRingAfterPointer,
   waitCardAnswers,
   inboxListColumn,
+  runsListColumn,
   railWaitingCount,
   runsFilters,
   messengerTeam,

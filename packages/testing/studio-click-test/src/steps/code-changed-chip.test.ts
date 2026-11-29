@@ -21,7 +21,7 @@ interface ChipScript {
 }
 
 /**
- * The demo as step 65 leaves it, with Code's page open. As in the app, a click on Code while its
+ * The demo as step 66 leaves it, with Code's page open. As in the app, a click on Code while its
  * page is open does nothing, and only a page opened after the seed reads the record: its chip
  * counts the file and its pane shows the review bar.
  */
@@ -79,7 +79,7 @@ verifies("studio-click-test.code-changed-chip-step", () => {
     ]);
   });
 
-  it("fails as NO_CHANGED_CHIP when Code's page from step 65 stays open over the seed", async () => {
+  it("fails as NO_CHANGED_CHIP when Code's page from step 66 stays open over the seed", async () => {
     const studio = studioWithChip({ libraryOnRail: false });
     const outcome = await codeChangedChip.run(studio.context);
     expect(outcome).toMatchObject({ passed: false, code: "NO_CHANGED_CHIP" });

@@ -4,12 +4,13 @@ import type { ItemRef, SidebarPlace, WorkspaceContext } from "@halonicjs/studio-
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { WorkspaceRunsService, workspaceRunsFeed } from "../app/workspace-runs.ts";
 import { RunsList } from "../runs-list.ts";
 import { fakeSource } from "../source.test-helper.ts";
-import { mondayMorning, summaryWith } from "../summary.test-helper.ts";
-import { render, unmountAll } from "../test-support/render.tsx";
+import { summaryWith } from "../summary.test-helper.ts";
+import { unmountAll } from "../test-support/render.tsx";
 import { followRunNotices } from "../ui/run-notice-host.tsx";
-import { RunsView } from "../ui/runs-page.tsx";
+import { runsWindowOf } from "../ui/runs-window.test-helper.tsx";
 import { openRunNotice } from "./run-notice-open.ts";
 
 afterEach(unmountAll);
@@ -192,16 +193,19 @@ verifies("runs.run-notification-open", () => {
   });
 
   describe("the Runs page", () => {
-    it("opens on the Failed group when a click asked for it", async () => {
-      const list = await loadedList();
-      list.showFailed();
-      const root = render(<RunsView list={list} now={() => mondayMorning} />);
-      await settled();
-      const chip = [...root.querySelectorAll("label")].find((label) =>
-        label.textContent?.trim().startsWith("Failed"),
-      );
-      expect(chip?.querySelector("input")?.checked).toBe(true);
-      expect(list.requestedFailed).toBe(false);
+    it("opens with the Failed group first, where a runs-failed click leads", async () => {
+      const { source } = fakeSource([done, failed]);
+      const feed = workspaceRunsFeed(source, "acme-ops");
+      const services = {
+        find: () => undefined,
+        get: (key: unknown) => (key === WorkspaceRunsService ? feed : undefined),
+      };
+      const context = { services } as unknown as WorkspaceContext;
+      const { listColumn } = runsWindowOf({ context });
+      await act(() => feed.refresh());
+      const headings = [...listColumn.querySelectorAll("h2")].map((each) => each.textContent);
+      expect(headings[0]).toBe("Failed");
+      expect(listColumn.querySelector(`[data-row-id="${failed.id}"]`)).not.toBeNull();
     });
   });
 });

@@ -1,0 +1,82 @@
+import type { Step, StepContext, StepOutcome } from "../runner.ts";
+import { foundWithin } from "../screen.ts";
+import { screenText } from "../words.ts";
+import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
+import { inWideWindow } from "./wide-window.ts";
+
+/**
+ * The Runs list in the window's list column, where a wide window draws it (`runs.list-column`),
+ * its first row's cell, a list column in the active tab's page, which Runs no longer draws there,
+ * and the page's content pane once it shows a run rather than the runs table. The window keeps
+ * earlier tabs' pages mounted but hidden, so the XPaths leave those out.
+ */
+export const runsColumnParts = {
+  list: "//*[@data-place-list]//*[@data-part='runs-list']",
+  firstRow:
+    "(//*[@data-place-list]//*[@data-part='runs-list']//*[@data-row-id]//*[@role='gridcell'])[1]",
+  inPage:
+    "//div[@data-tab-page and not(@hidden)]//*[@data-part='list-column' or @data-part='runs-list']",
+  runInPane:
+    "//div[@data-tab-page and not(@hidden)]//*[@data-part='run-pane' and not(.//*[@data-part='runs-table'])]",
+} as const;
+
+/** How long Runs, a lazy view, may take to draw its list, and a run's page to replace the table. */
+const waitMs = 30_000;
+
+/**
+ * The step for `runs.list-column` (HAL-21158): in a wide window it opens Runs and reads that the
+ * list is in the window's list column alone, then opens the first run listed there and reads that
+ * the page beside it shows that run. The click test's Studio has no agent host, so the list is
+ * the workspace's own runs. Studio's 800 × 600 window shows one pane at a time, so it runs in
+ * {@link inWideWindow}.
+ */
+export const runsListColumn: Step = {
+  id: "runs-list-column",
+  title: "In a wide window, the Runs list is in the window's list column and opens a run beside it",
+  requirements: ["runs.list-column"],
+  run: (context) => inWideWindow(context, () => opensRunsColumn(context)),
+};
+
+async function opensRunsColumn(context: StepContext): Promise<StepOutcome> {
+  const workspace = await onWorkspaceWithoutSettings(context);
+  if (!workspace.passed) return workspace;
+  if (!(await openPlace(context, screenText.runs.text))) {
+    return { passed: false, code: "NO_RUNS", note: "Runs didn't open from Places." };
+  }
+  return runsInListColumn(context);
+}
+
+/**
+ * Passes when the Runs list is in the window's list column, the active tab's page draws no list
+ * column, and the first run listed, if any, shows in the page's content pane once clicked. A list
+ * that doesn't show in the window's list column within 30 seconds fails as `NO_RUNS_LIST`; a list
+ * column in the page too as `TWO_LIST_COLUMNS`; a run whose page doesn't replace the runs table
+ * within 30 seconds as `RUN_NOT_IN_PANE`. With no run listed there is nothing to open, and the
+ * note says so.
+ */
+export async function runsInListColumn(context: StepContext): Promise<StepOutcome> {
+  if (!(await foundWithin(context, runsColumnParts.list, waitMs))) {
+    return {
+      passed: false,
+      code: "NO_RUNS_LIST",
+      note: "The window's list column shows no Runs list.",
+    };
+  }
+  if ((await context.driver.count(runsColumnParts.inPage)) > 0) {
+    return {
+      passed: false,
+      code: "TWO_LIST_COLUMNS",
+      note: "The Runs page draws a list column beside the window's list column.",
+    };
+  }
+  if ((await context.driver.count(runsColumnParts.firstRow)) === 0) {
+    return { passed: true, note: "The workspace lists no run, so no run was opened." };
+  }
+  await context.driver.click(runsColumnParts.firstRow);
+  if (await foundWithin(context, runsColumnParts.runInPane, waitMs)) return { passed: true };
+  return {
+    passed: false,
+    code: "RUN_NOT_IN_PANE",
+    note: "The first run in the window's list column didn't show in the page's content pane.",
+  };
+}

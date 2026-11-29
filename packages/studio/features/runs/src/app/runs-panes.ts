@@ -11,6 +11,22 @@ type PageContext = PlaceViewProps["context"];
 /** The page a run row opens: a workflow run's. An agent's run has none yet. */
 export type RunItem = NonNullable<AllRunsRow["item"]>;
 
+/**
+ * The key the window keeps the open run under for the tab (`PlaceSlotProps.open`): its hub and id,
+ * each escaped, so a hub's id with a slash in it still reads back.
+ */
+export function runOpenKey(item: RunItem): string {
+  return `${encodeURIComponent(item.hub)}/${encodeURIComponent(item.id)}`;
+}
+
+/** The run a {@link runOpenKey} names, or `undefined` for none or a key that names no run. */
+export function runOfOpenKey(key: string | undefined): RunItem | undefined {
+  const parts = key?.split("/");
+  if (parts?.length !== 2) return undefined;
+  const [hub = "", id = ""] = parts.map(decodeURIComponent);
+  return { kind: "run", hub, id };
+}
+
 /** Which of the Runs page's panes show. */
 export interface RunsPanes {
   readonly list: boolean;

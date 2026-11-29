@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { NarrowProvider, PresentationProvider } from "@halonicjs/studio-kit";
+import { NarrowProvider } from "@halonicjs/studio-kit";
 import { listColumnClass } from "@halonicjs/studio-kit/list-column";
 import { engineWordsOf, type PlaceViewProps } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
@@ -13,7 +13,7 @@ import { fakeSource } from "../source.test-helper.ts";
 import { summaryWith } from "../summary.test-helper.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { RunsAppView } from "./runs-app-view.tsx";
-import { RunsPage } from "./runs-page.tsx";
+import { runsWindowOf } from "./runs-window.test-helper.tsx";
 
 afterEach(unmountAll);
 
@@ -110,8 +110,8 @@ verifies("runs.app-sources", () => {
       const feed = feedOf({ rows: [teamRow] });
       const services = { find: (key: unknown) => (key === AllRunsService ? feed : undefined) };
       const context = { services, openItem: vi.fn() } as unknown as PlaceViewProps["context"];
-      const root = render(<RunsPage context={context} />);
-      expect(root.textContent).toContain("ACME-7 Fix the loginPaperclip · Acme");
+      const { listColumn } = runsWindowOf({ context });
+      expect(listColumn.textContent).toContain("ACME-7 Fix the loginPaperclip · Acme");
     });
 
     it("shows a workspace run in the pane, and nothing yet for an agent's run", () => {
@@ -192,13 +192,11 @@ verifies("runs.list-column", () => {
       };
       const announcer = { announce: vi.fn(), announceState: vi.fn() };
       const context = { services, openItem: vi.fn(), announcer };
-      const root = render(
-        <PresentationProvider presentation="phone">
-          <NarrowProvider narrow>
-            <RunsPage context={context as unknown as PlaceViewProps["context"]} />
-          </NarrowProvider>
-        </PresentationProvider>,
-      );
+      const { root } = runsWindowOf({
+        context: context as unknown as PlaceViewProps["context"],
+        wide: false,
+        phone: true,
+      });
       clickRow(root, run.id);
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -208,7 +206,7 @@ verifies("runs.list-column", () => {
       expect(heading?.className).not.toContain("sr-only");
     });
 
-    it("closes a run that left the workspace when its page leads to Runs, focusing its row", async () => {
+    it("closes a run that left the workspace when its page leads to Runs, focusing its row in the window's list column", async () => {
       const { source } = fakeSource([]);
       const list = new RunsList(source);
       await act(() => list.refresh());
@@ -220,8 +218,11 @@ verifies("runs.list-column", () => {
       };
       const announcer = { announce: vi.fn(), announceState: vi.fn() };
       const context = { services, openItem: vi.fn(), openPlace, announcer };
-      const root = render(<RunsPage context={context as unknown as PlaceViewProps["context"]} />);
-      clickRow(root, "w1");
+      // The list is in the window's list column, so the focus goes back to its row there.
+      const { root, listColumn } = runsWindowOf({
+        context: context as unknown as PlaceViewProps["context"],
+      });
+      clickRow(listColumn, "w1");
       const goToRuns = await vi.waitFor(() => {
         const button = [...root.querySelectorAll("button")].find((each) =>
           each.textContent?.includes("Go to Runs"),
@@ -242,61 +243,11 @@ verifies("runs.list-column", () => {
 });
 
 verifies("shell.page-item", () => {
-  describe("RunsAppView names the open run to the shell", () => {
-    function showNaming({ narrow = false, withPane = true } = {}) {
-      const setPageItem = vi.fn();
-      const root = render(
-        <NarrowProvider narrow={narrow}>
-          <RunsAppView
-            feed={feedOf({ rows: [workspaceRow, teamRow] })}
-            engine={engineWordsOf({})}
-            {...(withPane ? { runPane: (item) => <p>{`Run page ${item.id}`}</p> } : {})}
-            setPageItem={setPageItem}
-            now={() => now}
-            timeZone="Europe/Madrid"
-          />
-        </NarrowProvider>,
-      );
-      return { root, setPageItem };
-    }
-
-    it("names the run a row opens in the content pane, and none while the table shows", () => {
-      const { root, setPageItem } = showNaming();
-      expect(setPageItem.mock.calls).toEqual([[null]]);
-
-      clickRow(root, "w1");
-
-      expect(setPageItem).toHaveBeenLastCalledWith(workspaceRow.item);
-    });
-
-    it("names none when the pane keeps the table, as it does without a run page", () => {
-      const { root, setPageItem } = showNaming({ withPane: false });
-
-      clickRow(root, "w1");
-
-      expect(setPageItem).not.toHaveBeenCalledWith(workspaceRow.item);
-    });
-
-    it("clears it on Back in one pane, and a page drawn afresh names none", () => {
-      const { root, setPageItem } = showNaming({ narrow: true });
-      clickRow(root, "w1");
-      const back = [...root.querySelectorAll("button")].find(
-        (button) => button.textContent === "Back to Runs",
-      );
-      act(() => back?.click());
-      expect(setPageItem).toHaveBeenLastCalledWith(null);
-
-      clickRow(root, "w1");
-      unmountAll();
-      const again = showNaming({ narrow: true });
-
-      expect(again.setPageItem.mock.calls).toEqual([[null]]);
-    });
-
-    it("gets its setPageItem from the Runs page's context", async () => {
+  describe("RunsPage names the open run to the shell", () => {
+    async function showNaming({ wide = true, kept }: { wide?: boolean; kept?: string } = {}) {
       const list = new RunsList(fakeSource([]).source);
       await act(() => list.refresh());
-      const feed = feedOf({ rows: [workspaceRow] });
+      const feed = feedOf({ rows: [workspaceRow, teamRow] });
       const services = {
         find: (key: unknown) => (key === AllRunsService ? feed : undefined),
         get: (key: unknown) => (key === RunsListService ? list : undefined),
@@ -304,11 +255,47 @@ verifies("shell.page-item", () => {
       const announcer = { announce: vi.fn(), announceState: vi.fn() };
       const setPageItem = vi.fn();
       const context = { services, openItem: vi.fn(), announcer, setPageItem };
-      const root = render(<RunsPage context={context as unknown as PlaceViewProps["context"]} />);
+      const window = runsWindowOf({
+        context: context as unknown as PlaceViewProps["context"],
+        wide,
+        ...(kept === undefined ? {} : { kept }),
+      });
+      return { ...window, setPageItem };
+    }
 
-      clickRow(root, "w1");
+    it("names the run a row of the window's list column opens, and none while the table shows", async () => {
+      const { listColumn, setPageItem } = await showNaming();
+      expect(setPageItem.mock.calls).toEqual([[null]]);
+
+      clickRow(listColumn, "w1");
 
       expect(setPageItem).toHaveBeenLastCalledWith(workspaceRow.item);
+    });
+
+    it("names the run the window kept for the tab when the page is drawn again", async () => {
+      const { page, setPageItem } = await showNaming({ kept: "acme/w1" });
+
+      expect(setPageItem.mock.calls).toEqual([[workspaceRow.item]]);
+      expect(paneShowsTable(page)).toBe(false);
+    });
+
+    it("clears it on Back in one pane, and names it once per run", async () => {
+      const { root, setPageItem } = await showNaming({ wide: false });
+      clickRow(root, "w1");
+      const back = [...root.querySelectorAll("button")].find(
+        (button) => button.textContent === "Back to Runs",
+      );
+      act(() => back?.click());
+
+      expect(setPageItem.mock.calls).toEqual([[null], [workspaceRow.item], [null]]);
+    });
+
+    it("names none for an agent's run, which opens nothing", async () => {
+      const { listColumn, setPageItem } = await showNaming();
+
+      clickRow(listColumn, "a1");
+
+      expect(setPageItem.mock.calls).toEqual([[null]]);
     });
   });
 });
