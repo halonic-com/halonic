@@ -8,6 +8,7 @@ import {
   listColumn,
   openColumnsPage,
   pane,
+  press,
   pressEnter,
   pressEscape,
   readmeChange,
@@ -30,6 +31,29 @@ verifies("source-control.list-column", () => {
     expect(page?.querySelectorAll("h1")).toHaveLength(1);
     expect(page?.querySelector("h1")?.textContent).toBe("Changes");
     expect(pane(root)?.textContent).toContain("2 items");
+  });
+
+  it("shows a one-page state in the list column, and the pane shows Changes alone", async () => {
+    // `ChangesPane` has a sentence only for a ready read, so a failed first read draws this pane too.
+    const { root } = await openColumnsPage({ read: { kind: "not-a-repository" }, split: true });
+    expect(listColumn(root)?.closest("main")).toBeNull();
+    expect(listColumn(root)?.textContent).toContain("Keep a history of your work");
+    const page = root.querySelector("main");
+    expect(page?.querySelectorAll("h1")).toHaveLength(1);
+    expect(page?.querySelector("h1")?.textContent).toBe("Changes");
+    expect(pane(root)?.querySelector("h2")?.textContent).toBe("Changes");
+    expect(page?.textContent).not.toContain("items");
+    expect(page?.textContent).not.toContain("Nothing has changed since your last version.");
+  });
+
+  it("puts focus on the page's heading, not the list column's, when the last item is undone", async () => {
+    const { fake, root } = await openColumnsPage({ changes: [agentChange], split: true });
+    const page = openItem(root, "Triage");
+    fake.answer({ kind: "ready", changes: [] });
+    await press(page, "Undo these changes");
+    // The list column's part runs its effect before `main`'s, so its `h2` would take the focus.
+    expect(document.activeElement).toBe(root.querySelector("main h1"));
+    expect(document.activeElement?.textContent).toBe("Changes");
   });
 
   it("opens in the page's pane the row picked in the list column, with focus on its name", async () => {
