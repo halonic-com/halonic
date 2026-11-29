@@ -3,6 +3,8 @@
 - Task: HAL-21495 (from the package naming review on HAL-21493)
 - Approval: HAL-21495, reviewed by Julian; Mateo checks the note on its review task
 - Kind: user-visible
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:D/IDyCOFWo30KLqr2GPg6Y6CUCjCtSI2cuiI085EhQGALhFeNUnC/nUEhdDHYmfSvDnB4V5aNzvzjZg2GlF+DA==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:bAmm8/M3mQfWW5/Ffu+f+qUh0UVXYKv7pkgcsgcixildkgYGAPo0JCruTC66X6NLubQfifu4WH8Qck5z0L3yBQ==
 
 ## What changes
 
