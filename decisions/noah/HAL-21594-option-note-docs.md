@@ -3,6 +3,7 @@
 - Task: HAL-21594
 - Approval: follow-up agreed in the review of #7105 (HAL-20649, round 1); the reviewer of the pull request on HAL-21594 signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:zcZyqYVUQY4HpxeGjNzIh6H7JHSKiJJT8kunXQnX/akRd+CSwW3YVUJ97beT0SsbTXtN7y8sBFsB0NL/6jDrBA==
 
 ## What changes
 
