@@ -140,7 +140,12 @@ verifies("assistant.build.loaded-page", () => {
         { role: "assistant", content: "", toolCalls: [empty, write("w1"), read, write("w2")] },
         { role: "tool", toolCallId: "l2", name: "read_request_log", content: "The log is empty." },
         written("w1"),
-        { role: "tool", toolCallId: "l1", name: "read_request_log", content: fenceUntrusted("GET") },
+        {
+          role: "tool",
+          toolCallId: "l1",
+          name: "read_request_log",
+          content: fenceUntrusted("GET"),
+        },
         written("w2"),
       ],
       new Map(),

@@ -83,9 +83,23 @@ export function readBefore(
   messages: readonly ChatMessage[],
   callId: string | undefined,
 ): UntrustedRead {
-  const calls = new Map<string, ToolCall>();
   const sites = new Set<string>();
   let requestLog = false;
+  for (const { call, result } of resultsBefore(messages, callId)) {
+    const site = pageSiteOf(call, result);
+    if (site !== undefined) sites.add(site);
+    if (requestLogLinesIn(call, result)) requestLog = true;
+  }
+  return { sites: [...sites], requestLog };
+}
+
+/** Each tool result in `messages` before the result of `callId`, with the call it answers. */
+function resultsBefore(
+  messages: readonly ChatMessage[],
+  callId: string | undefined,
+): readonly { call: ToolCall; result: string }[] {
+  const calls = new Map<string, ToolCall>();
+  const results: { call: ToolCall; result: string }[] = [];
   for (const message of messages) {
     if (message.role === "assistant") {
       for (const call of message.toolCalls ?? []) calls.set(call.id, call);
@@ -93,12 +107,9 @@ export function readBefore(
     if (message.role !== "tool") continue;
     if (message.toolCallId === callId) break;
     const call = calls.get(message.toolCallId);
-    if (call === undefined) continue;
-    const site = pageSiteOf(call, message.content);
-    if (site !== undefined) sites.add(site);
-    if (requestLogLinesIn(call, message.content)) requestLog = true;
+    if (call !== undefined) results.push({ call, result: message.content });
   }
-  return { sites: [...sites], requestLog };
+  return results;
 }
 
 /**
