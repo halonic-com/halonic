@@ -44,7 +44,7 @@ export function provideFeedbackSettings(
 }
 
 /** The shell's refusals of `shortcut_set` (`feedback_shortcut.rs`). */
-const refusals: readonly ShortcutChange[] = ["taken", "invalid", "unavailable", "failed"];
+const refusals: readonly ShortcutChange[] = ["invalid", "unavailable", "failed"];
 
 /**
  * The shell's `plugin:feedback|shortcut_set` (HAL-18778). A refusal it names is the answer;
