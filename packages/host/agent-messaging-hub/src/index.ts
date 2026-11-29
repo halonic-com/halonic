@@ -14,4 +14,5 @@ export {
   type PaperclipKeyUse,
   paperclipOrigin,
   type SignedOut,
+  type WithdrawnKey,
 } from "./paperclip-keys.ts";

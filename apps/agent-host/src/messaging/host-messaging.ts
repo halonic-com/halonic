@@ -205,10 +205,10 @@ function hostSignIn(
   return new PaperclipSignIn({
     callsFor: (address) => new PaperclipSignInClient({ address }),
     keyStore: new HostKeyStore({
-      keep: (entry) =>
+      keep: (entry, signInId) =>
         keys.replace(
           { workspace: entry.workspace, connection: entry.name },
-          { key: entry.key, address: entry.address, company: entry.companyId },
+          { key: entry.key, address: entry.address, company: entry.companyId, signInId },
         ),
       connect: async (workspace, name) => {
         await (await messaging.of(workspace))?.connect(name);

@@ -250,6 +250,15 @@ export class WorkspaceMessaging {
   }
 
   /**
+   * Forgets the key held for `connection` and deletes the source's cache, without asking Paperclip
+   * to revoke the key: the caller holds it and revokes it (`agent-host.paperclip-sign-in-revoke`).
+   */
+  async drop(connection: string): Promise<void> {
+    this.#refuseOnServer();
+    await this.#drop(connection);
+  }
+
+  /**
    * Forgets the key held for `connection` here when it was made for the same
    * address and company as `madeFor`, the key another workspace just
    * disconnected. Studio keeps one keychain entry per connection name, so the
