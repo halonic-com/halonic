@@ -11,6 +11,7 @@ import {
   cardYesNo,
 } from "./steps/card-kinds.ts";
 import { closeWorkspace } from "./steps/close-workspace.ts";
+import { codePage } from "./steps/code-page.ts";
 import { connectPaperclip } from "./steps/connect-paperclip.ts";
 import { accountSwitcher, connectionRow, httpsOnly } from "./steps/connections.ts";
 import { demoWorkspace } from "./steps/demo-workspace.ts";
@@ -52,8 +53,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
- * that Files view and its tooltip in the window tabs (HAL-20752), then a routine's failed run
- * in Notices (HAL-20794), last because it closes the demo and leaves a notice in the Inbox. The
+ * that Files view and its tooltip in the window tabs (HAL-20752), then Code's page from the rail
+ * (HAL-21076), then a routine's failed run in Notices (HAL-20794), last because it closes the
+ * demo and leaves a notice in the Inbox. The
  * Paperclip steps come straight after Connect Paperclip because a restart after a failing step
  * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
  * between would fail them too; the restart step now checks that this no longer happens.
@@ -103,5 +105,6 @@ export const clickTestSteps: readonly Step[] = [
   fileMenuToast,
   newFileDialog,
   tabTooltip,
+  codePage,
   noticeBell,
 ];
