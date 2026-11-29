@@ -71,6 +71,28 @@ verifies("action-steppers.paperclip-host", () => {
       expect(container.textContent).toBe("paperclip.acme.example");
     });
 
+    it("reads at once from connections that don't say whether the keys settled", async () => {
+      const { connections } = connectionsOf([acme]);
+      expect(connections.keysSettled).toBeUndefined();
+      const container = render(<Hosts connections={connections} />);
+      await act(async () => {});
+      expect(container.textContent).toBe("paperclip.acme.example");
+    });
+
+    it("stays loading while kept keys may still come back, then reads once they settle", async () => {
+      const list = vi.fn(() => Promise.resolve([acme]));
+      const { connections, change } = connectionsOf([], list);
+      let settled = false;
+      const restoring: AgentConnections = { ...connections, keysSettled: () => settled };
+      const container = render(<Hosts connections={restoring} />);
+      await act(async () => {});
+      expect(container.textContent).toBe("loading");
+      expect(list).not.toHaveBeenCalled();
+      settled = true;
+      await change([acme]);
+      expect(container.textContent).toBe("paperclip.acme.example");
+    });
+
     it("says the read failed when the connections can't be read", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const { connections } = connectionsOf([], () => Promise.reject(new Error("no answer")));

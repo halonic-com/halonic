@@ -98,6 +98,13 @@ export interface AgentConnections {
   /** Calls `listener` when the list or a state changes. Returns the function that stops it. */
   subscribe(listener: () => void): () => void;
   /**
+   * Whether the keys this computer kept for the open workspace can no longer come back on their
+   * own: false while they may still, as before the workspace's trust check ends or while the
+   * shell restores them, when a `no-key` row may soon hold its key. The listeners hear when it
+   * turns true. Without it, the keys count as settled.
+   */
+  keysSettled?(): boolean;
+  /**
    * Starts a sign-in at `address`, for a new connection or, with `connection`, again for one
    * that was signed out. With `newConnection`, it is for a new connection even when one already
    * has that address: another account on the same Paperclip. It rejects only when the engine

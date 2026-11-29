@@ -65,6 +65,12 @@ export class HostAgentConnections implements AgentConnections {
   #restorePending = false;
   /** The restore attempt running now, if any. */
   #restoring: Promise<void> | undefined;
+  /**
+   * Whether the workspace's kept keys may still come back: `waiting` until a
+   * restore is asked for or held back, `restoring` while the first attempt of
+   * one runs, then `settled` ({@link keysSettled}).
+   */
+  #keys: "waiting" | "restoring" | "settled" = "waiting";
 
   constructor(options: HostAgentConnectionsOptions) {
     this.#options = options;
@@ -95,7 +101,23 @@ export class HostAgentConnections implements AgentConnections {
    */
   async restore(): Promise<void> {
     this.#restorePending = true;
+    this.#keys = "restoring";
     await this.#restoreOnce();
+  }
+
+  /**
+   * Says no restore runs for now, as while the workspace may not start
+   * anything, so {@link keysSettled} stops waiting. A later {@link restore}
+   * still runs.
+   */
+  restoreHeldBack(): void {
+    if (this.#keys !== "waiting") return;
+    this.#keys = "settled";
+    this.#changed();
+  }
+
+  keysSettled(): boolean {
+    return this.#keys === "settled";
   }
 
   /** One restore attempt; a second caller waits for the one already running. */
@@ -113,11 +135,20 @@ export class HostAgentConnections implements AgentConnections {
       restored = await restoreKeys(workspace);
     } catch (error) {
       report(error);
+      // The rows stay as they are until a later attempt succeeds, so nobody waits on one.
+      this.#settle(0);
       return;
     }
     // The shell listed the workspace: what happened to each row is final, and nothing is asked again.
     this.#restorePending = false;
-    if (restored > 0) this.#changed();
+    this.#settle(restored);
+  }
+
+  /** Ends the wait for the keys, telling the listeners when it ended or a key came back. */
+  #settle(restored: number): void {
+    const wasSettled = this.#keys === "settled";
+    this.#keys = "settled";
+    if (!wasSettled || restored > 0) this.#changed();
   }
 
   subscribe(listener: () => void): () => void {
