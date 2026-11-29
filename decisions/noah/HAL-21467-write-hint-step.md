@@ -2,6 +2,7 @@
 
 - Approval: HAL-21467 (a `[minor]` from the routine review of pull request 7071, left for after its merge as agreed on HAL-21462); the reviewer of this pull request signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:YHFYGIgjo7UIeN5YcHzZRimgVkCtQ6L+2in1PgtS30ROK3/9+A3wIEhotJax3RH0Ijvrm/06JMsE9ZIv2BXaCA==
 
 ## What changes
 
