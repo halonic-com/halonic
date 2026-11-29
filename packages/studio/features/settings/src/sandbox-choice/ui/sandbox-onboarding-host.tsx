@@ -6,7 +6,7 @@ import { SandboxFlowService } from "../../agent-sandbox/sandbox-flow.ts";
 import { OPEN_SETTINGS } from "../../agent-sandbox/sandbox-text.ts";
 import { AgentSandboxService } from "../../api.ts";
 import type { SandboxChoiceHost } from "../sandbox-choice-host.ts";
-import { SandboxChoiceHostService } from "../sandbox-choice-host.ts";
+import { SandboxChoiceHostService, SandboxChoicePlatformService } from "../sandbox-choice-host.ts";
 import {
   type SandboxChoiceAnswer,
   type SandboxChoiceSnapshot,
@@ -18,25 +18,19 @@ import { sandboxChoiceView } from "../sandbox-choice-view.ts";
 import { type SandboxStatusInput, sandboxStatusView } from "../sandbox-status-view.ts";
 import { SandboxChoiceFlow } from "./sandbox-choice-flow.tsx";
 
-/**
- * Studio offers the agent sandbox on Windows only (D44), and without `AgentSandboxService` this
- * host draws nothing, so where it draws the platform is always Windows.
- */
-export const onboardingPlatform = "win32";
-
 /** "Agents ask before running commands" stays off until the harness really asks (O4). */
 export const agentsAsk = false;
 
 /** Below the workspace trust badge (1000): an unprotected sandbox matters, an untrusted workspace more. */
 const badgePriority = 900;
 
-/** The status view's input from the store's answer. */
-export function statusInputOf(answer: SandboxChoiceAnswer): SandboxStatusInput {
+/** The status view's input from the store's answer, for `platform` as Node's `process.platform` names it. */
+export function statusInputOf(answer: SandboxChoiceAnswer, platform: string): SandboxStatusInput {
   if (answer.kind !== "answered") return answer;
   return {
     kind: "answered",
     choice: answer.choice,
-    platform: onboardingPlatform,
+    platform,
     lastCheck: null,
     agentsAsk,
   };
@@ -44,36 +38,55 @@ export function statusInputOf(answer: SandboxChoiceAnswer): SandboxStatusInput {
 
 /**
  * The first-start sandbox modal and the header badge (`settings.sandbox-onboarding`). It draws
- * only where the app gives the agent sandbox, the choice host and the store, so on macOS and Linux
- * nothing shows and Settings › Agent sandbox's Not available stays the only word (D44).
+ * only where the app gives the agent sandbox, the choice host, the platform to show it for and the
+ * store, so on macOS and Linux nothing shows and Settings › Agent sandbox's Not available stays
+ * the only word (D44).
  */
 export function SandboxOnboardingHost({ context }: DialogHostProps) {
-  const choiceHost = context.services.find(SandboxChoiceHostService);
-  const store = context.services.find(SandboxChoiceStoreService);
-  const offered = context.services.find(AgentSandboxService) !== undefined;
-  if (!offered || choiceHost === undefined || store === undefined) return null;
-  return <Onboarding context={context} choiceHost={choiceHost} store={store} />;
+  const choice = sandboxChoiceOf(context);
+  if (choice === undefined) return null;
+  return <Onboarding context={context} {...choice} />;
 }
 
-interface OnboardingProps {
-  readonly context: WorkspaceContext;
+/** What the badge, the modal and the row need, where the app offers the sandbox choice. */
+export interface SandboxChoiceParts {
   readonly choiceHost: SandboxChoiceHost;
   readonly store: SandboxChoiceStore;
+  /** As Node's `process.platform` names it. */
+  readonly platform: string;
 }
 
-function Onboarding({ context, choiceHost, store }: OnboardingProps) {
+/** The sandbox choice's parts, or none where the app doesn't offer the agent sandbox. */
+export function sandboxChoiceOf(context: WorkspaceContext): SandboxChoiceParts | undefined {
+  const { services } = context;
+  const choiceHost = services.find(SandboxChoiceHostService);
+  const store = services.find(SandboxChoiceStoreService);
+  const platform = services.find(SandboxChoicePlatformService);
+  const offered = services.find(AgentSandboxService) !== undefined;
+  if (!offered || choiceHost === undefined || store === undefined || platform === undefined) {
+    return undefined;
+  }
+  return { choiceHost, store, platform };
+}
+
+interface OnboardingProps extends SandboxChoiceParts {
+  readonly context: WorkspaceContext;
+}
+
+function Onboarding({ context, choiceHost, store, platform }: OnboardingProps) {
   const { answer, screen } = useSyncExternalStore(store.subscribe, store.snapshot);
   const preferences = context.services.find(preferenceStoreKey);
   useEffect(() => {
     void store.load(choiceHost, preferences);
   }, [store, choiceHost, preferences]);
-  useStatusBadge(context, answer);
+  useStatusBadge(context, statusInputOf(answer, platform));
   if (screen === null) return null;
   return (
     <OnboardingModal
       context={context}
       choiceHost={choiceHost}
       store={store}
+      platform={platform}
       answer={answer}
       screen={screen}
     />
@@ -81,11 +94,11 @@ function Onboarding({ context, choiceHost, store }: OnboardingProps) {
 }
 
 /** Adds the header badge the status view decides, and takes it away when there is none. */
-function useStatusBadge(context: WorkspaceContext, answer: SandboxChoiceAnswer) {
+function useStatusBadge(context: WorkspaceContext, input: SandboxStatusInput) {
   const { badges } = context;
   const openSettings = useRef(context.openSettings);
   openSettings.current = context.openSettings;
-  const badge = sandboxStatusView(statusInputOf(answer)).badge;
+  const badge = sandboxStatusView(input).badge;
   const label = badge?.label;
   const tone = badge?.tone;
   useEffect(() => {
@@ -112,6 +125,7 @@ function OnboardingModal({
   context,
   choiceHost,
   store,
+  platform,
   answer,
   screen,
 }: OnboardingProps & SandboxChoiceSnapshot) {
@@ -148,8 +162,8 @@ function OnboardingModal({
       }}
     >
       <SandboxChoiceFlow
-        view={choiceViewOf(answer)}
-        platform={onboardingPlatform}
+        view={choiceViewOf(answer, platform)}
+        platform={platform}
         onSetUp={(backend) => void setUp(backend)}
         onContinueWithout={() => void save("none")}
         promise={agentsAsk}
@@ -160,10 +174,10 @@ function OnboardingModal({
   );
 }
 
-function choiceViewOf(answer: SandboxChoiceAnswer) {
+function choiceViewOf(answer: SandboxChoiceAnswer, platform: string) {
   if (answer.kind === "checking") return "checking";
   if (answer.kind === "unreachable") return "failed";
-  return sandboxChoiceView(answer.choice, onboardingPlatform);
+  return sandboxChoiceView(answer.choice, platform);
 }
 
 function messageOf(error: unknown): string {

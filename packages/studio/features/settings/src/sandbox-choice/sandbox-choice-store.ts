@@ -33,15 +33,17 @@ export interface SandboxChoiceStore {
    * Without `preferences` it keeps the ones an earlier call gave. Never rejects.
    */
   load(host: SandboxChoiceHost, preferences?: PreferenceStore | null): Promise<void>;
-  /** Opens the modal on `screen`, as **Change** and **Turn off** do. */
+  /** Opens the modal on `screen`. */
   open(screen: SandboxChoiceScreen): void;
   /** Closes the modal; the choice stays as it was. */
   close(): void;
   /**
-   * Saves `backend` through the host, then closes the modal with the host's new answer. Rejects
-   * when the host refuses or can't save; the modal then stays open on the same screen.
+   * Saves `backend` through the host, or removes the choice for `null`, then closes the modal with
+   * the host's new answer and returns it. Settings › Agent sandbox's **Change** saves through here
+   * too, so the badge and the row follow it. Rejects when the host refuses or can't save; the modal
+   * then stays open on the same screen.
    */
-  save(host: SandboxChoiceHost, backend: SandboxBackendId | "none"): Promise<void>;
+  save(host: SandboxChoiceHost, backend: SandboxBackendId | "none" | null): Promise<SandboxChoice>;
 }
 
 /** Makes a store that hasn't asked the host yet. */
@@ -90,7 +92,23 @@ export function createSandboxChoiceStore(): SandboxChoiceStore {
       asks += 1;
       const choice = await host.save(backend);
       answered(choice, null);
+      return choice;
     },
+  };
+}
+
+/**
+ * `host` with its saves made through `store`, so the badge and the status row follow a pick made
+ * elsewhere, such as Settings › Agent sandbox's **Change** (`settings.sandbox-onboarding`).
+ */
+export function followedChoiceHost(
+  host: SandboxChoiceHost,
+  store: SandboxChoiceStore,
+): SandboxChoiceHost {
+  return {
+    choice: () => host.choice(),
+    settingsChanged: () => host.settingsChanged(),
+    save: (backend) => store.save(host, backend),
   };
 }
 

@@ -10,6 +10,7 @@ import {
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { SandboxChoiceChange } from "../../agent-sandbox/sandbox-choice-change.tsx";
 import { createSandboxFlow, SandboxFlowService } from "../../agent-sandbox/sandbox-flow.ts";
 import { AgentSandboxService } from "../../api.ts";
 import { settingsFeature } from "../../feature.ts";
@@ -18,8 +19,13 @@ import { fakeModal, restoreModal } from "../../test-support/modal.ts";
 import { render, unmountAll } from "../../test-support/render.tsx";
 import { choiceWith, wsl } from "../../test-support/sandbox-choice.ts";
 import type { SandboxChoiceHost } from "../sandbox-choice-host.ts";
-import { SandboxChoiceHostService } from "../sandbox-choice-host.ts";
-import { createSandboxChoiceStore, SandboxChoiceStoreService } from "../sandbox-choice-store.ts";
+import { SandboxChoiceHostService, SandboxChoicePlatformService } from "../sandbox-choice-host.ts";
+import {
+  createSandboxChoiceStore,
+  followedChoiceHost,
+  type SandboxChoiceStore,
+  SandboxChoiceStoreService,
+} from "../sandbox-choice-store.ts";
 import * as text from "../sandbox-choice-text.ts";
 import { rowInSection, SandboxChoiceRow } from "./sandbox-choice-row.tsx";
 import { SandboxOnboardingHost } from "./sandbox-onboarding-host.tsx";
@@ -35,6 +41,7 @@ interface Window {
   readonly badges: BadgeRegistry;
   readonly openSettings: ReturnType<typeof vi.fn>;
   readonly setUpRequests: ReturnType<typeof vi.fn>;
+  readonly store: SandboxChoiceStore;
 }
 
 /** A window's context through the feature's own `wants`; `offered: false` is macOS and Linux. */
@@ -42,20 +49,24 @@ function windowWith(choiceHost: SandboxChoiceHost, offered = true): Window {
   const flow = createSandboxFlow();
   const setUpRequests = vi.fn();
   flow.onRequest(setUpRequests);
+  const store = createSandboxChoiceStore();
   const given = new Map<unknown, unknown>([
     [SandboxChoiceHostService, choiceHost],
-    [SandboxChoiceStoreService, createSandboxChoiceStore()],
+    [SandboxChoiceStoreService, store],
     [SandboxFlowService, flow],
   ]);
-  // Only its presence counts here: Studio gives it on Windows alone (D44).
-  if (offered) given.set(AgentSandboxService, {});
+  // Studio gives these on Windows alone (D44); only the sandbox's presence counts here.
+  if (offered) {
+    given.set(AgentSandboxService, {});
+    given.set(SandboxChoicePlatformService, "win32");
+  }
   const find = (key: unknown) => given.get(key);
   const services = limitedLookup(settingsFeature, { get: find, find });
   const badges = createBadgeRegistry();
   const openSettings = vi.fn();
   const announcer = { announce: vi.fn() };
   const context = { services, badges, openSettings, announcer } as unknown as WorkspaceContext;
-  return { context, badges, openSettings, setUpRequests };
+  return { context, badges, openSettings, setUpRequests, store };
 }
 
 async function show(window: Window) {
@@ -74,6 +85,9 @@ function button(view: HTMLElement, label: string): HTMLButtonElement {
   if (found === undefined) throw new Error(`No button ${label} in: ${view.textContent}`);
   return found;
 }
+
+/** Sandbox for Windows, its trust check passed. */
+const srtAvailable = { ...wsl(), id: "srt" } as const;
 
 /** A host that answers `choice` and saves whatever it is asked to. */
 function fakeChoiceHost(choice: SandboxChoice): SandboxChoiceHost {
@@ -147,8 +161,8 @@ verifies("settings.sandbox-onboarding", () => {
     badge?.onSelect?.(null);
     expect(window.openSettings).toHaveBeenCalledWith("agent-sandbox");
     expect(view.textContent).toContain("Ready");
-    button(view, text.CHANGE);
-    button(view, text.TURN_OFF);
+    // The section's own Change does that job (`settings.sandbox-choice-in-settings`).
+    expect(view.querySelectorAll("button")).toHaveLength(0);
   });
 
   it("shows nothing where Studio doesn't offer the sandbox, as on macOS and Linux", async () => {
@@ -169,27 +183,45 @@ verifies("settings.sandbox-onboarding", () => {
     expect(view.textContent).toContain("Ready");
   });
 
-  it("leaves Set up and the restart to the section's own buttons, with Change in their place", () => {
+  it("leaves Set up, the restart and Change to the section's own buttons", () => {
     const answered = { kind: "answered", choice: choiceWith(null) } as const;
-    const setUpOnly = { state: "", tone: "neutral", line: null, checkBusy: false } as const;
-    expect(rowInSection({ ...setUpOnly, actions: ["set-up"] }, answered).actions).toEqual([
-      "change",
+    const row = { state: "", tone: "neutral", line: null, checkBusy: false } as const;
+    const all = ["set-up", "restart", "change", "turn-off", "check-again"] as const;
+    expect(rowInSection({ ...row, actions: [...all] }, answered).actions).toEqual([]);
+    expect(rowInSection({ ...row, actions: [...all] }, { kind: "checking" }).actions).toEqual([]);
+    const unreachable = { kind: "unreachable", reason: "down" } as const;
+    expect(rowInSection({ ...row, actions: [...all] }, unreachable).actions).toEqual([
+      "check-again",
     ]);
-    expect(
-      rowInSection({ ...setUpOnly, actions: ["restart", "change"] }, answered).actions,
-    ).toEqual(["change"]);
-    expect(rowInSection({ ...setUpOnly, actions: ["check-again"] }, answered).actions).toEqual([
-      "change",
-    ]);
-    expect(
-      rowInSection({ ...setUpOnly, actions: ["check-again"] }, { kind: "checking" }).actions,
-    ).toEqual([]);
   });
 
-  it("opens the cards for Change and the confirmation for Turn off", async () => {
-    const window = windowWith(fakeChoiceHost(choiceWith("srt-wsl", [wsl({ state: "in-use" })])));
-    const view = await show(window);
-    await click(button(view, text.TURN_OFF));
-    expect(view.querySelector("dialog[open]")?.textContent).toContain(text.CONFIRM_TITLE);
+  it("moves the badge when the section's Change saves another sandbox", async () => {
+    const choiceHost = fakeChoiceHost(
+      choiceWith("srt-wsl", [wsl({ state: "in-use" }), srtAvailable]),
+    );
+    vi.mocked(choiceHost.save).mockResolvedValueOnce(
+      choiceWith("srt", [
+        wsl(),
+        { ...srtAvailable, state: "setup-needed", reason: "setup-needed" },
+      ]),
+    );
+    const window = windowWith(choiceHost);
+    await show(window);
+    expect(window.badges.list()[0]?.label).toBe("Sandbox: on");
+    const change = render(
+      <SandboxChoiceChange
+        host={followedChoiceHost(choiceHost, window.store)}
+        platform="win32"
+        onChanged={() => {}}
+      />,
+    );
+    await click(button(change, "Change"));
+    await click(button(document.body, "Other options"));
+    const srt = document.querySelector<HTMLInputElement>('input[type="radio"][value="srt"]');
+    if (srt === null) throw new Error("no Sandbox for Windows card");
+    await click(srt);
+    await click(button(document.body, "Set up Sandbox for Windows"));
+    expect(choiceHost.save).toHaveBeenCalledWith("srt");
+    expect(window.badges.list()[0]?.label).toBe("Sandbox: setup unfinished");
   });
 });
