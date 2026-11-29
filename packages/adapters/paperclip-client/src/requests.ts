@@ -1,5 +1,8 @@
 import { type BodyRule, fitsBodyRule } from "./request-bodies.ts";
 
+/** The colour of the `channel` tag, the only one the label row may make. */
+export const channelTagColor = "#6366f1";
+
 /**
  * The whole list of requests the Paperclip provider may make
  * (`agent-host.paperclip-key`, ADR 2026-11-24 agent messaging). A board key can do
@@ -173,7 +176,7 @@ export const paperclipRequests = {
   createChannelLabel: {
     method: "POST",
     path: "/api/companies/:company/labels",
-    body: { fields: ["name", "color"], pinned: { name: "channel", color: "#6366f1" } },
+    body: { fields: ["name", "color"], pinned: { name: "channel", color: channelTagColor } },
   },
   createChannel: {
     method: "POST",

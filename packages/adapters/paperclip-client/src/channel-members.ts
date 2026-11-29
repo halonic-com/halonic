@@ -19,7 +19,7 @@ import {
 import { asRecord, asRecords, type JsonRecord, text } from "./json.ts";
 import { type MapContext, timeOf } from "./map.ts";
 import type { PaperclipReader } from "./reader.ts";
-import { isSafeSegment, type PaperclipRequestName } from "./requests.ts";
+import { channelTagColor, isSafeSegment, type PaperclipRequestName } from "./requests.ts";
 import { bodyOf, type PaperclipAnswer, PaperclipClientError } from "./transport.ts";
 import { refusalOf } from "./writer.ts";
 
@@ -238,7 +238,7 @@ export class PaperclipChannelMembers {
     }
     const created = await this.#reader.send("createChannelLabel", {
       path: { company: this.#company },
-      body: { name: channelTag, color: "#6366f1" },
+      body: { name: channelTag, color: channelTagColor },
     });
     const reason = refusalOf(created);
     if (reason !== undefined) {

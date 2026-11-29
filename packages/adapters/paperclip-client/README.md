@@ -93,7 +93,9 @@ task with the person's key, the `channel` tag (made once if the company has none
 assignee, so a comment on it wakes no agent. Paperclip keeps no followers on a task, so the members line also
 names the people who follow the channel: `setMembers`, `joinChannel` and `leaveChannel` rewrite only that line,
 and `browseChannels` lists the channels the person made and doesn't follow. Members are checked (2 to 8 of the
-company's agents, the lead among them) before any write. Titles are kept to one line of at most 80 characters.
+company's agents, the lead among them) before any write. Members, join and leave read the description and
+then write it back whole, and Paperclip has no check that it is unchanged in between, so two changes made at
+the same time can overwrite each other: the later one wins. Titles are kept to one line of at most 80 characters.
 
 **Workflow task writes.** `PaperclipTasks` gives workflows (phase 3, step 4) two writes on the same connection:
 `wake` assigns a task to an agent with status `todo` and a comment, and `finish` sets status `done` with a
