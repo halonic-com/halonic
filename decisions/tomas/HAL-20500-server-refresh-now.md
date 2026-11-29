@@ -27,3 +27,7 @@ tests also check `refresh-now`.
 Nothing a user sees changes. A desktop paired with a server that predates the
 route gets 502 on a confirmed risky send until the server is updated: it fails
 closed rather than approve from the old copy.
+
+## Covers
+
+- agent-host.risky-answer-confirm
