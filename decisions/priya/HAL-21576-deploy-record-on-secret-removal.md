@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21576 (a team decision with no board card, HAL-2282 rule)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:06Sq16nZIt0fF0WdSmbg2HmNo+RtkjV5IvAXRiaKl/pJM0fsCjd63a2fn/fWfj+barCx9++UPJ35ZrPDZ3cuBQ==
 - Task: HAL-21576
 
 When removing the self-test token still fails after 3 tries, the version already serves all
