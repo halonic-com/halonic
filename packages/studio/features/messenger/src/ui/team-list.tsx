@@ -13,6 +13,8 @@ export interface TeamListProps {
   readonly rows: readonly ConversationRow[] | undefined;
   /** A chat search is open: the list shows only what it found, so the Team waits until it closes. */
   readonly searching: boolean;
+  /** The list holds more than one source, so each row names its agent's, as a chat's row does. */
+  readonly named: boolean;
   readonly pictures: AgentPictures;
   /** Opens a member's chat, as a chat's row does. */
   readonly onSelect: (conversation: MessagingId) => void;
@@ -24,7 +26,7 @@ export interface TeamListProps {
  * no chat in the list yet still shows, with nothing to open. Nothing shows while no source lists
  * an agent, or while a chat search is open.
  */
-export function TeamList({ shown, rows, searching, pictures, onSelect }: TeamListProps) {
+export function TeamList({ shown, rows, searching, named, pictures, onSelect }: TeamListProps) {
   if (!shown || rows === undefined || searching) return null;
   const team = teamOf(rows);
   if (team.length === 0) return null;
@@ -36,6 +38,7 @@ export function TeamList({ shown, rows, searching, pictures, onSelect }: TeamLis
           <MemberRow
             key={`${member.agent.source} ${member.agent.id}`}
             member={member}
+            named={named}
             pictures={pictures}
             onSelect={onSelect}
           />
@@ -48,22 +51,26 @@ export function TeamList({ shown, rows, searching, pictures, onSelect }: TeamLis
 /** A member's row: its picture, its name and what it is doing; a button when it has a chat. */
 function MemberRow({
   member,
+  named,
   pictures,
   onSelect,
 }: {
   readonly member: TeamMember;
+  readonly named: boolean;
   readonly pictures: AgentPictures;
   readonly onSelect: (conversation: MessagingId) => void;
 }) {
   const { agent, chat } = member;
   const picture = <MemberPicture agent={agent} pictures={pictures} />;
   const status = messengerWords.activity[agent.activity];
+  const source = named ? member.sourceLabel : undefined;
   if (chat !== undefined) {
     return (
       <PlainRow
         id={`team ${chat}`}
         picture={picture}
         title={agent.name}
+        afterTitle={source}
         line={status}
         onSelect={() => onSelect(chat)}
       />
@@ -74,7 +81,12 @@ function MemberRow({
     <li data-team-member="" className="flex h-row items-center gap-3 px-3 py-1.5">
       {picture}
       <span className="flex min-w-0 flex-1 flex-col">
-        <bdi className="min-w-0 truncate text-reading">{agent.name}</bdi>
+        <span className="min-w-0 truncate text-reading">
+          <bdi>{agent.name}</bdi>
+          {source === undefined ? null : (
+            <span className="text-small text-fg-muted"> · {source}</span>
+          )}
+        </span>
         <span className="min-w-0 truncate text-body text-fg-muted">{status}</span>
       </span>
     </li>

@@ -8,6 +8,8 @@ import { messengerTeam, messengerTeamParts as parts } from "./messenger-team.ts"
 
 /** How the fake Messenger strays from the app's; it strays in nothing by default. */
 interface Strays {
+  /** The rail has no Messenger. */
+  readonly noRailEntry?: boolean;
   /** The list column has no Team. */
   readonly noTeam?: boolean;
   /** The Team row says nothing the agent does. */
@@ -23,9 +25,11 @@ function studioWithTeam(strays: Strays = {}): { studio: FakeStudio; context: Ste
   button(studio, "main", screenText.library.text, () => {
     onMessenger = false;
   });
-  button(studio, "main", screenText.messenger.text, () => {
-    onMessenger = true;
-  });
+  if (strays.noRailEntry !== true) {
+    button(studio, "main", screenText.messenger.text, () => {
+      onMessenger = true;
+    });
+  }
   const counts = (): Map<string, number> => {
     if (!onMessenger) return new Map();
     const team = strays.noTeam === true ? 0 : 1;
@@ -52,6 +56,15 @@ verifies("studio-click-test.messenger-team-step", () => {
       { width: 1280, height: 800 },
       { width: 800, height: 600 },
     ]);
+  });
+
+  it("fails as NO_MESSENGER_IN_RAIL when the rail has no Messenger", async () => {
+    const { context } = studioWithTeam({ noRailEntry: true });
+
+    await expect(messengerTeam.run(context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_MESSENGER_IN_RAIL",
+    });
   });
 
   it("fails as NO_TEAM_ROW without a Team, and still opens Library", async () => {

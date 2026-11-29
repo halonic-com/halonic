@@ -143,6 +143,7 @@ export function ChatsColumn({
   // A search lists what it found in its own order; otherwise the pinned chats come first.
   const split =
     found === undefined && rows !== undefined ? pinnedFirst(rows, pins?.pinned ?? []) : undefined;
+  const manySources = new Set(rows?.map((row) => row.conversation.source)).size > 1;
   return (
     <>
       {/* Also while the chats load, so the list doesn't move once they arrive (motion 7); not over
@@ -179,12 +180,13 @@ export function ChatsColumn({
             now={messenger.now()}
             unread={(row) => messenger.unreadCount(row)}
             marks={marks}
-            manySources={new Set(rows?.map((row) => row.conversation.source)).size > 1}
+            manySources={manySources}
           />
           <TeamList
             shown={team}
             rows={rows}
-            searching={found !== undefined}
+            searching={chatSearch.search !== undefined}
+            named={manySources}
             pictures={pictures}
             onSelect={onSelect}
           />

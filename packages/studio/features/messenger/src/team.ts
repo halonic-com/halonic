@@ -7,6 +7,8 @@ export interface TeamMember {
   readonly agent: MessagingAgent;
   /** The agent's own chat, which its row opens; none while the list holds no chat with it. */
   readonly chat: MessagingId | undefined;
+  /** The label of the agent's source, which its row names while the list holds two sources. */
+  readonly sourceLabel: string | undefined;
 }
 
 /**
@@ -22,7 +24,9 @@ export function teamOf(rows: readonly ConversationRow[]): readonly TeamMember[] 
     }
   }
   const chats = new Map<string, MessagingId>();
+  const sourceLabels = new Map<MessagingId, string>();
   for (const row of rows) {
+    if (row.source !== undefined) sourceLabels.set(row.conversation.source, row.source.label);
     if (isChannel(row)) continue;
     const { agent, source } = row.conversation;
     const key = memberKey({ id: agent, source });
@@ -30,7 +34,11 @@ export function teamOf(rows: readonly ConversationRow[]): readonly TeamMember[] 
   }
   return [...agents.values()]
     .sort((first, second) => first.name.localeCompare(second.name))
-    .map((agent) => ({ agent, chat: chats.get(memberKey(agent)) }));
+    .map((agent) => ({
+      agent,
+      chat: chats.get(memberKey(agent)),
+      sourceLabel: sourceLabels.get(agent.source),
+    }));
 }
 
 /** An agent's ID is its source's own, so two sources may hold the same one. */

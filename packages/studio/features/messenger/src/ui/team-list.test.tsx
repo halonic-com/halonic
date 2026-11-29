@@ -165,6 +165,26 @@ verifies("messenger.team-list", () => {
     expect(document.activeElement).toBe(byText(chats ?? column, "li > button", "Chief"));
   });
 
+  it("names each agent's source while the list holds two, so two agents of one name differ", async () => {
+    const messaging = new FakeAgentMessaging({ now: () => new Date(Date.UTC(2026, 10, 29, 9)) });
+    for (const label of ["Acme", "Globex"]) {
+      const source = messaging.addSource({ label });
+      const kim = messaging.addAgent(source.id, { name: "Kim" });
+      messaging.addMessage(messaging.addConversation(kim.id).id, { body: "Hi." });
+    }
+    const { column } = await openInWindow(messaging);
+    const rows = [...(teamOf(column)?.querySelectorAll("li") ?? [])];
+
+    const names = rows.map((row) => row.querySelector("bdi")?.parentElement?.textContent).sort();
+    expect(names).toEqual(["Kim · Acme", "Kim · Globex"]);
+  });
+
+  it("names no source while the list holds one", async () => {
+    const { column } = await openInWindow(acme());
+
+    expect(teamOf(column)?.textContent).not.toContain("Paperclip · Acme");
+  });
+
   it("leaves the Team out of the Messenger's own window, whose list holds the chats alone", async () => {
     const page = await openMessenger(acme());
 
