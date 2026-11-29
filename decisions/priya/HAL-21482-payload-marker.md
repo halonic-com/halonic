@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21482 (Liam's decision on the task: keep only the timing rows when the marker saves less than 300 ms)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:5TM8Y6pN/m2EviPmWj+3EvzU6VmZrA10gFtuwv34v+mc/nbcc2Z59JyIyEoEH5m1v2vRlfSo/z371omUK83KCA==
 - Task: HAL-21482 (option A of the HAL-21469 load-time breakdown)
 
 ## What changes
