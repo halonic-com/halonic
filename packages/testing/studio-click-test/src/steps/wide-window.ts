@@ -13,7 +13,8 @@ export const wideWindow: WindowSize = { width: 1280, height: 800 };
 const dockedFromWidth = 900;
 
 /**
- * Runs `step` in Studio's main window at {@link wideWindow}'s size, then gives the window its size back, so
+ * Runs `step` in Studio's main window (or the window `bringUp` puts the session on) at
+ * {@link wideWindow}'s size, then gives the window its size back, so
  * the steps after it, which expect the narrow window, find ☰ Places where they look for it.
  * Fails as `NO_WIDE_WINDOW` when the window can't be made wide, and as `WINDOW_NOT_RESTORED`
  * when a step that passed can't give the size back. A failed step's note names the size it ran
@@ -22,12 +23,13 @@ const dockedFromWidth = 900;
 export async function inWideWindow(
   context: StepContext,
   step: () => Promise<StepOutcome>,
+  // An earlier step can leave the session on another window, such as Messenger after the Start
+  // menu step, and the runner may skip the step that would have switched back. A step on a
+  // focused app's window, such as the Messenger's, is on it already and passes a no-op.
+  bringUp: () => Promise<void> = () => context.driver.switchToWindow(context.mainWindow),
 ): Promise<StepOutcome> {
   const { driver } = context;
-  // An earlier step can leave the session on another window, such as Messenger after the Start
-  // menu step, and the runner may skip the step that would have switched back.
-  const sized = await driver
-    .switchToWindow(context.mainWindow)
+  const sized = await bringUp()
     .then(() => driver.windowSize())
     .then(async (before) => ({ before, wide: await driver.setWindowSize(wideWindow) }))
     .catch(errorText);

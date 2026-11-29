@@ -67,11 +67,21 @@ async function listColumnWidth(context: StepContext): Promise<StepOutcome> {
   const holder = Number.parseFloat(
     await context.driver.cssValue(settingsColumnParts.holder, "width"),
   );
+  const said = listColumnWidthMismatch(list, holder);
+  if (said === undefined) return { passed: true };
+  return { passed: false, code: "LIST_COLUMN_WIDTH", note: said };
+}
+
+/**
+ * Why a list column `list` pixels wide isn't the kit's list column in a row `holder` pixels wide
+ * (`kit.list-column`: 34% of the row, at least 208px and at most 380px); undefined when it is.
+ * The Settings and the Messenger steps share it, so the rule changes in one place.
+ */
+export function listColumnWidthMismatch(list: number, holder: number): string | undefined {
   const expected = Math.min(Math.max(holder * 0.34, 208), 380);
   // A browser rounds a column's width to its pixel grid, so a pixel either way is still right.
-  if (Math.abs(list - expected) <= 1) return { passed: true };
-  const said = `The list column is ${list}px of ${holder}px, not ${expected.toFixed(1)}px.`;
-  return { passed: false, code: "LIST_COLUMN_WIDTH", note: said };
+  if (Math.abs(list - expected) <= 1) return undefined;
+  return `The list column is ${list}px of ${holder}px, not ${expected.toFixed(1)}px.`;
 }
 
 /**

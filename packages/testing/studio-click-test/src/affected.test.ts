@@ -41,6 +41,8 @@ verifies("studio-click-test.affected-steps", () => {
         "messenger-empty",
         "connect-paperclip",
         "messenger-send",
+        "messenger-framed-list",
+        "messenger-pins",
         ...cardSteps,
       ];
       expect(idsRun(changed)).toEqual(run);

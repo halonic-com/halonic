@@ -37,6 +37,11 @@ export const words = {
   switcher: connections.accountSwitcherWords,
   messengerComposer: messengerWords.composerLabel,
   messengerNeedsNote: messengerWords.card.needsNoteInInbox,
+  messengerMoreActions: messengerWords.moreActions,
+  messengerPinChat: messengerWords.pinChat,
+  messengerUnpinChat: messengerWords.unpinChat,
+  messengerPinned: messengerWords.pinned,
+  messengerChats: messengerWords.chatsLabel,
 };
 
 /**
