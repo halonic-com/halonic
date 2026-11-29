@@ -455,6 +455,14 @@ done
 [ -f "$imports/import-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/file" ] || fail "a file was deleted"
 code=0; chroot "$root" su halonic -s /bin/sh -c "$updater cleanup-import-mounts" 2>/dev/null || code=$?
 [ "$code" -eq 2 ] || fail "halonic could clean up import mounts (exit $code)"
+# prepare (HAL-21484): the clean-up's line, then the status on the last
+# line, and exit 0 even with a mount left; halonic can't run it.
+code=0; out="$(chroot "$root" "$updater" prepare 2>/dev/null)" || code=$?
+[ "$code" -eq 0 ] || fail "prepare with a mount left gave exit $code, not 0"
+[ "$(printf '%s\n' "$out" | head -n 1)" = "cleaned 0 import mounts, 1 left" ] || fail "prepare's clean-up said: $out"
+[ "$(printf '%s\n' "$out" | tail -n 1)" = "$(chroot "$root" "$updater" status)" ] || fail "prepare's status said: $out"
+code=0; chroot "$root" su halonic -s /bin/sh -c "$updater prepare" 2>/dev/null || code=$?
+[ "$code" -eq 2 ] || fail "halonic could run prepare (exit $code)"
 rm -rf "$imports"
 chroot "$root" "$updater" cleanup-import-mounts | grep -q '^nothing to clean up' || fail "a missing /mnt/halonic wasn't fine"
 echo "OK: image checks passed"

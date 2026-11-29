@@ -165,6 +165,7 @@ fn wsl_launch_runs_each_updater_step_as_root_with_fixed_arguments() {
             RuntimeStep::CleanupImportMounts,
             vec!["cleanup-import-mounts"],
         ),
+        (RuntimeStep::Prepare, vec!["prepare"]),
         (RuntimeStep::Status, vec!["status"]),
     ] {
         let expected: Vec<&str> = prefix.iter().copied().chain(tail).collect();

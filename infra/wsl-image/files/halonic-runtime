@@ -15,6 +15,11 @@
 #   import-unmount <name>       unmounts the import mount import-<32 hex digits> and removes it
 #   cleanup-import-mounts       unmounts and removes the import mounts a crash left
 #                               under /mnt/halonic (HAL-5402); no arguments, no input
+#   prepare                     what Studio runs before it starts the host, in one
+#                               call (HAL-21484): cleanup-import-mounts, then status;
+#                               no arguments, no input. The clean-up's line comes
+#                               first, the status's last, and it ends with 0 even
+#                               when mounts were left, so the status is never lost
 #   status                      prints {"current":...,"previous":...,"securityUpdated":...,"image":...}
 #                               (when security updates last ran, UTC; empty if never,
 #                               or when not run as root; the image's version, empty
@@ -415,6 +420,18 @@ do_cleanup_import_mounts() {
   [ "$stuck" -eq 0 ] || exit 7
 }
 
+# The clean-up and the status in one wsl.exe call, so Studio's start waits
+# for one distro call instead of two (HAL-21484). The clean-up runs in a
+# subshell, so its exit 7 (or any failure) is printed as a line and the
+# status still follows on the last line.
+do_prepare() {
+  [ $# -eq 0 ] || fail 2 "usage: prepare"
+  local code=0
+  ( do_cleanup_import_mounts ) || code=$?
+  [ "$code" -eq 0 ] || [ "$code" -eq 7 ] || echo "the clean-up ended with exit $code"
+  do_status
+}
+
 # The image's own version (HAL-15161), a whole number customize.sh writes.
 # Empty when the image is older than the file or it holds anything else.
 image_version() {
@@ -437,6 +454,7 @@ case "$command" in
   import-mount) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_import_mount "$@" ;;
   import-unmount) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_import_unmount "$@" ;;
   cleanup-import-mounts) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_cleanup_import_mounts "$@" ;;
+  prepare) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_prepare "$@" ;;
   status) do_status ;;
-  *) fail 2 "usage: halonic-runtime install <version> <sha256> | rollback | security-update | import-mount | import-unmount <name> | cleanup-import-mounts | status" ;;
+  *) fail 2 "usage: halonic-runtime install <version> <sha256> | rollback | security-update | import-mount | import-unmount <name> | cleanup-import-mounts | prepare | status" ;;
 esac

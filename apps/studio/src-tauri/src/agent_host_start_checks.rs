@@ -53,28 +53,39 @@ enum Checks {
     Read(DistroStartChecks),
 }
 
+/// The checks, and which start they belong to: each start counts one up.
+#[derive(Debug, Default)]
+struct Latest {
+    start: u64,
+    checks: Checks,
+}
+
 /// The start checks of the host that runs, shared with the thread that
 /// reads them.
 #[derive(Debug, Default, Clone)]
-pub(super) struct StartChecks(Arc<(Mutex<Checks>, Condvar)>);
+pub(super) struct StartChecks(Arc<(Mutex<Latest>, Condvar)>);
 
 impl StartChecks {
     /// Notes a host beside the shell, which has no distro to check.
     pub(super) fn no_distro(&self) {
-        self.set(Checks::NoDistro);
+        self.begin(Checks::NoDistro);
     }
 
     /// Notes that the host has started in the distro, then reads its checks,
     /// runs its security updates and reads the checks again on a worker
     /// thread. Returns at once, so neither holds up the start.
+    /// A thread left from an earlier start never overwrites a later start's
+    /// checks, such as after a move to the host beside the shell.
     pub(super) fn read_after_start(&self, distro: impl AfterStart) -> JoinHandle<()> {
-        self.set(Checks::Reading);
+        let start = self.begin(Checks::Reading);
         let checks = self.clone();
         std::thread::spawn(move || {
             let mut times = StepTimes::starting_at(Instant::now());
-            checks.set(Checks::Read(times.timed("checks", || distro.read_checks())));
+            let first = times.timed("checks", || distro.read_checks());
+            checks.read(start, first);
             times.timed("security update", || distro.security_update());
-            checks.set(Checks::Read(times.timed("checks", || distro.read_checks())));
+            let again = times.timed("checks", || distro.read_checks());
+            checks.read(start, again);
             open_timings::record(times.line("after the agent host started in the distro"));
         })
     }
@@ -83,23 +94,46 @@ impl StartChecks {
     /// for the first read; one that hasn't ended by then counts as overdue
     /// with no date, as a `status` that couldn't be read does.
     pub(super) fn wait(&self, limit: Duration) -> Option<DistroStartChecks> {
-        let (checks, changed) = &*self.0;
-        let read = checks.lock().unwrap_or_else(PoisonError::into_inner);
-        let (read, _) = changed
-            .wait_timeout_while(read, limit, |read| matches!(read, Checks::Reading))
+        let (latest, changed) = &*self.0;
+        let latest = latest.lock().unwrap_or_else(PoisonError::into_inner);
+        let (latest, _) = changed
+            .wait_timeout_while(latest, limit, |latest| {
+                matches!(latest.checks, Checks::Reading)
+            })
             .unwrap_or_else(PoisonError::into_inner);
-        match &*read {
+        match &latest.checks {
             Checks::NoDistro => None,
             Checks::Reading => Some(DistroStartChecks::unread()),
             Checks::Read(checks) => Some(checks.clone()),
         }
     }
 
-    // A poisoned lock still holds a whole `Checks`: each write replaces it.
-    fn set(&self, next: Checks) {
-        let (checks, changed) = &*self.0;
-        *checks.lock().unwrap_or_else(PoisonError::into_inner) = next;
+    /// Starts a new start's checks at `checks`, and answers which start it is.
+    fn begin(&self, checks: Checks) -> u64 {
+        self.update(|latest| {
+            latest.start += 1;
+            latest.checks = checks;
+            latest.start
+        })
+    }
+
+    /// Keeps `read` as the checks of `start`, unless a later start began.
+    fn read(&self, start: u64, read: DistroStartChecks) {
+        self.update(|latest| {
+            if latest.start == start {
+                latest.checks = Checks::Read(read);
+            }
+        });
+    }
+
+    // A poisoned lock still holds a whole `Latest`: each write sets both
+    // fields before it unlocks.
+    fn update<T>(&self, change: impl FnOnce(&mut Latest) -> T) -> T {
+        let (latest, changed) = &*self.0;
+        let mut latest = latest.lock().unwrap_or_else(PoisonError::into_inner);
+        let answer = change(&mut *latest);
         changed.notify_all();
+        answer
     }
 }
 

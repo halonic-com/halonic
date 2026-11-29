@@ -121,17 +121,8 @@ struct NotedSteps {
 impl super::DistroSteps for NotedSteps {
     type Host = ();
 
-    fn clean_mounts(&self) {
-        self.asked.borrow_mut().push("mounts");
-    }
-
-    fn install_runtime(&self) -> Result<(), super::HostRefusal> {
-        self.asked.borrow_mut().push("runtime");
-        Ok(())
-    }
-
-    fn copy_choice(&self) -> Result<(), super::HostRefusal> {
-        self.asked.borrow_mut().push("copy");
+    fn setup(&self) -> Result<(), super::HostRefusal> {
+        self.asked.borrow_mut().push("setup");
         Ok(())
     }
 
@@ -141,9 +132,9 @@ impl super::DistroSteps for NotedSteps {
     }
 }
 
-/// Requirement `open-timings` (HAL-21484): the start in the distro times
-/// `mounts`, `runtime`, `copy` and `start`, in that order, and neither the
-/// security updates nor the checks: they run once the host has started.
+/// Requirement `open-timings` (HAL-21484): the start in the distro times one
+/// `setup` step, then `start`, and neither the security updates nor the
+/// checks: they run once the host has started.
 #[test]
 fn open_timings_name_no_security_update_or_checks_in_the_distro_start() {
     use std::time::Instant;
@@ -154,14 +145,12 @@ fn open_timings_name_no_security_update_or_checks_in_the_distro_start() {
     let steps = NotedSteps::default();
     let mut times = StepTimes::starting_at(Instant::now());
     start_in_distro_timed(&steps, &mut times).expect("the host starts");
-    assert_eq!(
-        *steps.asked.borrow(),
-        ["mounts", "runtime", "copy", "start"]
-    );
+    assert_eq!(*steps.asked.borrow(), ["setup", "start"]);
     let line = times.line("the agent host started in the distro");
-    assert!(!line.contains("security update"), "{line}");
-    assert!(!line.contains("checks"), "{line}");
-    let at = [": mounts ", ", runtime ", ", copy ", ", start "].map(|step| {
+    for not_in_the_start in ["security update", "checks", "mounts", "runtime", "copy"] {
+        assert!(!line.contains(not_in_the_start), "{line}");
+    }
+    let at = [": setup ", ", start "].map(|step| {
         line.find(step)
             .unwrap_or_else(|| panic!("{step} in {line}"))
     });
