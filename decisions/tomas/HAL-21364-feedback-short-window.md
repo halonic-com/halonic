@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21364 (design decided there by the feature's designer, after the look check of #7007 on HAL-21355)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:zBlWtT/RsDl5OT9E9nERvuLm++jqsavUZpd8OCQAfHLWrOf1E1kG3C4SE/0vqbEXJyQ0oTqzUBnmbk5RS4VPBw==
 
 Since the Send feedback dialog shows the "Studio is offline" and "Studio isn't
 connected to Paperclip" notice, it needs 654 px. In a window under 718 px tall
