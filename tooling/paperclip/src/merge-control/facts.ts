@@ -4,6 +4,7 @@ import type { GitHubQuery } from "../snapshot/graphql.ts";
 import { type BoundedCache, boundedCache } from "./facts-cache.ts";
 import { type CapacitySources, type PlainGet, readCapacity } from "./facts-capacity.ts";
 import { withAllChecks } from "./facts-checks.ts";
+import { groupJobLabelsOf } from "./facts-group-jobs.ts";
 import {
   cancelsOf,
   groupRerunsOf,
@@ -65,6 +66,8 @@ export interface FactsSettings {
 /** What the reader keeps between passes. */
 export interface FactsCaches extends ObservedCaches {
   readonly failedJobs: BoundedCache<FailedJob[]>;
+  /** A finished merge-group run's started jobs' runner labels, by run and attempt. */
+  readonly groupJobLabels: BoundedCache<string[]>;
   /** The red jobs' names of `main`'s newest finished push run, by run and attempt. */
   readonly mainRedJobs: BoundedCache<string[]>;
   readonly ciOkRuns: BoundedCache<CiOkRun | null>;
@@ -81,6 +84,7 @@ export interface FactsCaches extends ObservedCaches {
 export function factsCaches(): FactsCaches {
   return {
     failedJobs: boundedCache(),
+    groupJobLabels: boundedCache(),
     mainRedJobs: boundedCache(),
     ciOkRuns: boundedCache(),
     manifests: boundedCache(),
@@ -301,9 +305,10 @@ async function readCountedFacts(deps: FactsDeps, now: Date, lean: boolean): Prom
   if (capacity.why !== undefined) {
     deps.log(`capacity unknown, counts as short: ${capacity.why}`);
   }
+  const queue = queueOf(read.queue);
   const snapshot: MergeSnapshot = {
     takenAt: now.toISOString(),
-    queue: queueOf(read.queue),
+    queue,
     pulls: gate,
     open: read.pulls.map((pull) => ({
       number: pull.number,
@@ -326,6 +331,17 @@ async function readCountedFacts(deps: FactsDeps, now: Date, lean: boolean): Prom
     ),
     groupRuns: await groupRunsOf(get, settings.repo, groups, now, deps.caches.failedJobs),
     mergeGroupRuns: groups.map(runFactOf),
+    ...(lean
+      ? {}
+      : {
+          groupJobLabels: await groupJobLabelsOf(
+            get,
+            settings.repo,
+            queue,
+            groups,
+            deps.caches.groupJobLabels,
+          ),
+        }),
     queuedPullRuns: queued.map(runFactOf),
     runnerWaitMinutes: runnerWaitOf(read.queue, now),
     capacity: capacity.capacity,

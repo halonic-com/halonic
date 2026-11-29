@@ -66,6 +66,12 @@ export interface NotQueued {
   readonly at: string;
 }
 
+/** The last batch a release enqueued, waiting for its merge groups to start (HAL-17914). */
+export interface ReleaseBatch {
+  readonly numbers: readonly number[];
+  readonly at: string;
+}
+
 /** Everything kept between passes, keyed by pull request number. */
 export interface MergeState {
   readonly version: 1;
@@ -102,6 +108,11 @@ export interface MergeState {
   readonly tuneManual: boolean;
   /** Not a culprit hold: no pull request is held for it. */
   readonly mainBroken: MainBroken | null;
+  /**
+   * A release's batch whose merge groups haven't all started on runners;
+   * null when none waits. A state saved before HAL-17914 has none.
+   */
+  readonly release: ReleaseBatch | null;
   readonly board: BoardSwitches;
 }
 
@@ -127,6 +138,7 @@ export const emptyMergeState: MergeState = {
   fillTarget: null,
   tuneManual: false,
   mainBroken: null,
+  release: null,
   board: { hold: {}, prio: {}, fillPause: null, mainRed: null },
 };
 
