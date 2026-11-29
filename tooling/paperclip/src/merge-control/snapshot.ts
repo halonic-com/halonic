@@ -225,6 +225,13 @@ export interface MergeSnapshot {
   readonly groupRuns: readonly GroupRun[];
   /** Merge-group runs of the last 24 hours, every workflow and status. */
   readonly mergeGroupRuns: readonly RunFact[];
+  /**
+   * The runner labels of each queued merge group's started jobs, by group
+   * commit; a group with none started is left out. Missing when not read
+   * (a lean pass, an older writer): a group then counts as started once any
+   * run of it is (`release.ts`).
+   */
+  readonly groupJobLabels?: Readonly<Record<string, readonly string[]>>;
   /** Queued `pull_request` runs. */
   readonly queuedPullRuns: readonly RunFact[];
   /** The longest wait of a queued merge-group job for a runner, in minutes; null when unreadable. */

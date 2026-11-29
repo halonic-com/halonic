@@ -72,6 +72,33 @@ verifies("paperclip.merge-control-release-batches", () => {
     expect(running.state.release?.numbers).toEqual(second);
   });
 
+  test("hosted jobs running don't start a batch: only a started large-runner job does", () => {
+    const first = pass(snapshot({ pulls: held }));
+    const batch = enqueued(first);
+    const withJobs = (labels: readonly string[]): MergeSnapshot => ({
+      ...afterRelease(batch, "in_progress"),
+      groupJobLabels: Object.fromEntries(batch.map((number) => [`group-${number}`, labels])),
+    });
+
+    const hosted = pass(withJobs(["ubuntu-latest"]), first.state);
+    expect(enqueued(hosted)).toEqual([]);
+    expect(logText(hosted)).toContain("RELEASE_WAIT");
+
+    const large = pass(withJobs(["ubuntu-latest", "large"]), hosted.state);
+    expect(enqueued(large)).toHaveLength(4);
+  });
+
+  test("a group GitHub formed again waits for its new commit's jobs", () => {
+    const first = pass(snapshot({ pulls: held }));
+    const batch = enqueued(first);
+    const facts = afterRelease(batch, "in_progress");
+    const reformed: MergeSnapshot = {
+      ...facts,
+      queue: facts.queue.map((each) => ({ ...each, groupHead: `${each.groupHead}-again` })),
+    };
+    expect(enqueued(pass(reformed, first.state))).toEqual([]);
+  });
+
   test("a fast-track pull request ready while a batch waits still goes in", () => {
     const normal = held.slice(0, 12);
     const first = pass(snapshot({ pulls: normal }));

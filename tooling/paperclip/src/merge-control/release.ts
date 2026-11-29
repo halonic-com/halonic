@@ -35,20 +35,28 @@ export function batchSize(context: PassContext): number {
 }
 
 /**
- * Whether a released pull request's merge group has started on a runner
- * since its release. One that left the queue (merged, taken out, or never
- * got in) holds nothing up.
+ * Whether a released pull request's merge group has started on a large
+ * runner. Its group commit names the group GitHub formed last, so an older
+ * group's runs don't count. A hosted job running (the `Built-on label` run,
+ * CI's first jobs) doesn't either: only a started job on the queue runner
+ * label does. When the jobs weren't read, any started run of the group
+ * counts. One that left the queue (merged, taken out, or never got in)
+ * holds nothing up.
  */
-function started(context: PassContext, number: number, since: string): boolean {
-  const { queue, mergeGroupRuns } = context.snapshot;
-  if (!queue.some((each) => each.number === number)) {
+function started(context: PassContext, number: number): boolean {
+  const { queue, mergeGroupRuns, groupJobLabels } = context.snapshot;
+  const entry = queue.find((each) => each.number === number);
+  if (entry === undefined) {
     return true;
   }
-  const prefix = `gh-readonly-queue/main/pr-${number}-`;
-  return mergeGroupRuns.some(
-    (run) =>
-      run.branch.startsWith(prefix) && run.createdAt >= since && startedStatuses.has(run.status),
-  );
+  const head = entry.groupHead;
+  if (head === null) {
+    return false;
+  }
+  if (groupJobLabels !== undefined) {
+    return (groupJobLabels[head] ?? []).includes(context.settings.queueRunnerLabel);
+  }
+  return mergeGroupRuns.some((run) => run.headSha === head && startedStatuses.has(run.status));
 }
 
 /** The last batch's pull requests whose merge groups haven't started; clears the batch once all have. */
@@ -58,7 +66,7 @@ function unstarted(context: PassContext): number[] {
   if (batch === null) {
     return [];
   }
-  const left = batch.numbers.filter((number) => !started(context, number, batch.at));
+  const left = batch.numbers.filter((number) => !started(context, number));
   if (left.length === 0) {
     state.release = null;
   }
