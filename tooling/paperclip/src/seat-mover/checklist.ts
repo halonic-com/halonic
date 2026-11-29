@@ -1,4 +1,4 @@
-import { projectedFull, type SessionTrend } from "./projection.ts";
+import { projectedFull, projectedSessionPercent, type SessionTrend } from "./projection.ts";
 import type { SeatMoverSettings } from "./settings.ts";
 
 /**
@@ -212,15 +212,25 @@ export function arrivedSinceReading(agent: AgentPlace, seat: Seat): boolean {
  * `targetHeadroomPercent` of the window. Readings don't change within a pass,
  * so without this headroom a seat just under the stop takes agents and the
  * next reading moves them off again.
+ *
+ * The seat's use counts where its trend takes it by the next reading, not
+ * only the reading: at 04:56 CET on 29 Nov a seat read 74% while two agents
+ * burned ~31%/h on it, took one more and was at 92% 40 minutes later.
  */
 export function sessionHasRoom(
-  reading: SeatReading,
+  seat: Seat & { readonly reading: SeatReading },
   agent: AgentPlace,
   settings: SeatMoverSettings,
   arriving: number,
+  now: Date,
 ): boolean {
-  const projected = reading.sessionPercent + settings.targetHeadroomPercent * (arriving + 1);
-  return projected < sessionStopFor(agent, settings);
+  const used = sessionUse(seat, now);
+  return used + settings.targetHeadroomPercent * (arriving + 1) < sessionStopFor(agent, settings);
+}
+
+/** The seat's 5-hour use now: its reading, or its projection when that is higher. */
+function sessionUse(seat: Seat & { readonly reading: SeatReading }, now: Date): number {
+  return Math.max(seat.reading.sessionPercent, projectedSessionPercent(seat, now) ?? 0);
 }
 
 /**
@@ -255,10 +265,11 @@ export function targetRefusal(
   if (seat.quotaHit || seat.waiting || projectedFull(seat, now)) {
     return "f-session-stop";
   }
+  const read = { ...seat, reading: seat.reading };
   const room = overflow
-    ? seat.reading.sessionPercent + settings.targetHeadroomPercent * arriving <
+    ? sessionUse(read, now) + settings.targetHeadroomPercent * arriving <
       settings.sessionMovePercent
-    : sessionHasRoom(seat.reading, agent, settings, arriving);
+    : sessionHasRoom(read, agent, settings, arriving, now);
   if (!room) {
     return "f-session-stop";
   }

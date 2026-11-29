@@ -117,20 +117,23 @@ export function withTrends(
 
 /**
  * The seat's 5-hour use projected to its next reading (or now, if that is
- * already past), or `undefined` without a trend or when the window resets
- * before then.
+ * already past), or to the window's reset when that comes first; `undefined`
+ * without a trend or when the window has already reset. A seat at 91% that
+ * resets in 12 minutes still fills before then (29 Nov, 05:18 CET).
  */
 export function projectedSessionPercent(seat: Seat, now: Date): number | undefined {
   const { reading, trend } = seat;
   if (reading === undefined || trend === undefined) {
     return undefined;
   }
-  const until = Math.max(Date.parse(trend.nextReadingAt), now.getTime());
   const resetsAt =
-    reading.sessionResetsAt === undefined ? Number.NaN : Date.parse(reading.sessionResetsAt);
-  if (resetsAt <= until) {
+    reading.sessionResetsAt === undefined
+      ? Number.POSITIVE_INFINITY
+      : Date.parse(reading.sessionResetsAt);
+  if (resetsAt <= now.getTime()) {
     return undefined;
   }
+  const until = Math.min(Math.max(Date.parse(trend.nextReadingAt), now.getTime()), resetsAt);
   return (
     reading.sessionPercent + (trend.percentPerMinute * (until - Date.parse(reading.at))) / minuteMs
   );
