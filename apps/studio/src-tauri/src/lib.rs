@@ -286,8 +286,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         )
         .plugin(navigation::guard())
         .setup(shell_setup::setup)
-        // What the shell ends for a page that reloads or a window that
-        // closes (`page_ends.rs`).
+        // What the shell ends for a page that reloads or a window that closes (`page_ends.rs`).
         .on_page_load(page_ends::page_load)
         .on_window_event(page_ends::window_event)
         .invoke_handler(tauri::generate_handler![
