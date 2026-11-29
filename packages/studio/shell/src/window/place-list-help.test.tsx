@@ -265,4 +265,31 @@ verifies("shell.help-menu", () => {
     act(() => settings?.click());
     expect(opened).toBe(1);
   });
+
+  it("keeps the Settings row below a list that lists no place when no group has items", async () => {
+    restoreMedia = new FakeMediaQueries(1280).install();
+    const shell = shellWith({ help: false });
+    const announcer = createAnnouncer({ timers: new FakeTimers() });
+    const context = {
+      services: { get: () => undefined },
+      announcer,
+    } as unknown as WorkspaceContext;
+    const tabs = new TabSet();
+    tabs.openHere({ key: "inbox", title: "Inbox" });
+    const container = render(
+      <StudioSidebar
+        places={shell.contributions.places.list()}
+        placeLists
+        tabs={tabs}
+        announcer={announcer}
+        platform="windows"
+        contextFor={() => context}
+        onSearch={() => {}}
+        onSettings={() => {}}
+      />,
+    );
+    await settle();
+
+    expect(rowsBelow(container, "inbox")).toEqual(["Settings"]);
+  });
 });

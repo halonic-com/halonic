@@ -147,7 +147,7 @@ export interface PlaceListColumnProps {
   readonly tabId: string;
   /** The context of the feature that added the place, the rail entry or the kind. */
   readonly context: WorkspaceContext;
-  /** The rows below the list: the places it lists, such as Pull requests below Changes, and Help. */
+  /** The rows below the list: the places it lists, such as Pull requests, then Help. */
   readonly sections?: ListSections | undefined;
 }
 
