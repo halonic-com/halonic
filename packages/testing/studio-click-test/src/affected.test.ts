@@ -94,6 +94,17 @@ verifies("studio-click-test.affected-steps", () => {
       );
     });
 
+    it("runs the Library's steps for a change only to the Library", () => {
+      expect(idsRun(["packages/studio/features/library/src/ui/library-columns.tsx"])).toEqual([
+        ...shortCheck,
+        "places-open",
+        // Agents, Workflows and Routines as sections of the Library's list (HAL-21415).
+        "library-sections",
+        // The Library's list in the window's list column, opened from the rail (HAL-21710).
+        "library-list-column",
+      ]);
+    });
+
     it("runs a step whose requirement file changed", () => {
       expect(idsRun(["packages/studio/services/requirements/paperclip-restore.md"])).toEqual([
         ...shortCheck,

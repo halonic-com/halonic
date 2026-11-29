@@ -23,6 +23,21 @@ verifies("studio-click-test.inbox-list-column", () => {
     await expect(oneListColumn(studio.context)).resolves.toEqual({ passed: true });
   });
 
+  it("passes a list a pixel over the widest, 381px, as the browser rounds to whole pixels", async () => {
+    const studio = fakeStudio("Inbox");
+    drawList(studio, 381);
+    await expect(oneListColumn(studio.context)).resolves.toEqual({ passed: true });
+  });
+
+  it("fails as LIST_COLUMN_WIDTH for a list two pixels over the widest, 382px", async () => {
+    const studio = fakeStudio("Inbox");
+    drawList(studio, 382);
+    await expect(oneListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "LIST_COLUMN_WIDTH",
+    });
+  });
+
   it("fails as LIST_COLUMN_WIDTH for a list wider than 380px, naming its width", async () => {
     const studio = fakeStudio("Inbox");
     drawList(studio, 1000);
