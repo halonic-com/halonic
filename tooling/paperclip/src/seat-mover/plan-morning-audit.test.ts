@@ -56,5 +56,34 @@ verifies("paperclip.seat-mover-checklist", () => {
       ];
       expect(movesOf(planMoves(seats, agents, morning, now))).toEqual(["owen → Soon"]);
     });
+
+    test("the weekly hard stop moves the timer agents too, together, never to a heavy agent (09:29 CET)", () => {
+      // Nora left the Owen seat at 95% of its week; the timer agents stayed 10+ minutes.
+      const timers = { ...morning, reviewers: ["nora"], pinned: ["merger", "checker", "monitor"] };
+      const seats = [
+        seat("Owen", 32, 95),
+        seat("Tomas", 0, 43),
+        seat("Heavy", 0, 20),
+        seat("Light", 5, 10),
+        seat("Noah", 24, 10),
+      ];
+      const agents = [
+        agent("nora", "Owen"),
+        agent("merger", "Owen"),
+        agent("checker", "Owen"),
+        agent("monitor", "Owen"),
+        agent("ravi", "Heavy"),
+        agent("sofia", "Light"),
+        agent("maya", "Noah"),
+      ];
+      const plan = planMoves(seats, agents, timers, now);
+      expect(movesOf(plan)).toEqual([
+        "nora → Tomas",
+        "checker → Light",
+        "merger → Light",
+        "monitor → Light",
+      ]);
+      expect(plan.refused).toEqual([]);
+    });
   });
 });

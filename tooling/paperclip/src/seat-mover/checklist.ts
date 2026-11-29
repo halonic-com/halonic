@@ -348,11 +348,21 @@ export function companyRefusal(
   if (countsAsHeavy(agent, settings) && heavy >= settings.maxHeavyPerSeat) {
     return "c-heavy-limit";
   }
-  if (breaksQuietSeat(agent, others, settings)) {
+  if (breaksQuietSeat(agent, others, settings) || pinnedJoinsHeavy(agent, others, settings)) {
     return "g-quiet-seat";
   }
   return undefined;
 }
+
+/** Item g the other way round: a pinned agent leaving a full seat takes its quiet seat along, so never to a running heavy agent. */
+const pinnedJoinsHeavy = (
+  agent: AgentPlace,
+  others: readonly AgentPlace[],
+  settings: SeatMoverSettings,
+) =>
+  isPinned(agent, settings) &&
+  !agent.paused &&
+  others.some((other) => countsAsHeavy(other, settings));
 
 /** A rule a placement breaks on one seat. */
 export interface Break {

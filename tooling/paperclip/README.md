@@ -1320,9 +1320,13 @@ adds its own); (e) never the paid API; (f) never a seat at its 5-hour stop, coun
 sends there, so the next reading doesn't move them off again, or
 one with runs parked waiting for it or a fresh `provider_quota` failure;
 (g) for a running heavy agent, never the quiet seat (a seat an agent on
-`seatMover.pinned`, the seat starter or a timer agent, sits on).
+`seatMover.pinned`, the seat starter or a timer agent, sits on), and for a
+never-move agent no running heavy agent on it. A never-move agent never moves
+for where it sits, only off a full seat (its 5-hour or weekly stop, a
+`provider_quota` failure, its projection or parked runs), and to the seat
+another one of them went to when that seat may take it.
 Reviewers pick first, then the fast burners, then heavy agents, then everyone
-else. Among the legal seats, the one the pass has sent the fewest agents to comes
+else, and never-move agents last. Among the legal seats, the one the pass has sent the fewest agents to comes
 first, so agents leaving one full seat spread out (HAL-19394). An agent no seat
 may take stays, and the board task hears of it once. A paused agent is never
 moved, and an agent the mover moved less than two hours ago
