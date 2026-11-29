@@ -18,7 +18,8 @@ runner, after the `installer` job:
 3. checks that the Start menu's `Halonic.lnk` starts the installed `Halonic.exe`;
 4. starts a throwaway Paperclip (`paperclipai`, pinned, on the runner's PostgreSQL), never ours,
    which the suite seeds with a company, an agent, a task, a board card on it and a chat, and a
-   chat with each of three more agents for the pins steps (`src/test-paperclip.ts`; Agent Chat is an experimental setting the seed turns on);
+   chat with each of three more agents for the pins steps (`src/test-paperclip.ts`; Agent Chat is
+   an experimental setting the seed turns on);
 5. sets WebView2's registry policy that opens Halonic's DevTools port, starts the `msedgedriver`
    of the installed WebView2, and runs `pnpm --filter @halonicjs/testing-studio-click-test click-test`,
    which starts Halonic through `Halonic.lnk` and attaches to it.

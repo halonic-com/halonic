@@ -131,7 +131,10 @@ verifies("studio-click-test.messenger-list", () => {
       expect(studio.resizes).toEqual([]);
     });
 
-    /** A Messenger whose window opens on Acme Scout's chat, in one pane, listing `listed` once wide. */
+    /**
+     * A Messenger whose window opens on Acme Scout's chat, in one pane, listing `listed` once
+     * wide.
+     */
     function studioOnScoutsChat(listed: readonly string[]): FakeStudio {
       const studio = studioWithMessenger(false);
       Object.assign(studio.context, {

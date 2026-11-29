@@ -38,7 +38,7 @@ interface Faults {
   readonly keepsPinnedGroup?: boolean;
   /** The seeded chat no longer opens once the second account is gone and the first unpinned. */
   readonly seededChatStuck?: boolean;
-  /** How many chat-row clicks open the chat after the clicked one instead. */
+  /** How many chat-row clicks open another chat instead. */
   readonly wrongOpens?: number;
   /** A chat whose first two row counts read 2 before the list settles on 1. */
   readonly doubleRowsFor?: string;
@@ -288,8 +288,17 @@ verifies("studio-click-test.messenger-account-pins", () => {
       expect([...pins.second]).toEqual([seedNames.agent]);
     });
 
+    it("fails as NO_SETTINGS, signing in no account, when Settings doesn't open", async () => {
+      const { studio, state } = studioWithAccounts({ without: words.connectionsSection });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NO_SETTINGS",
+      });
+      // The sign-in's NO_SETTINGS, not the disconnect's: no second account was added.
+      expect(state.secondConnected).toBe(false);
+    });
+
     it.each([
-      ["NO_SETTINGS", { without: words.connectionsSection }],
       ["NO_ACCOUNT", { without: accountPinsParts.secondAccount }],
       ["NO_DISCONNECT", { without: words.disconnect }],
       ["NO_PIN_CHAT", { without: words.messengerPinChat }],

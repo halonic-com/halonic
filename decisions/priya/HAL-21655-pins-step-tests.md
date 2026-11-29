@@ -1,13 +1,14 @@
-# Decision: step 13's "after each pin" leaves out the refused last pin
+# Decision: step 13's "before each pin" and "after each pin" leave out the refused last pin
 
 - Approval: Nora's review of halonic-com/halonic#7047 (HAL-21348) asked for it; HAL-21655
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:uEildSS5wQn1ozleJ1TnacL576ovLsymV3HLq4s+/OsYSzWm2yVguYUiZxrbuZPOhnGDhYGRohprQy66b84UAg==
 
-The requirement studio-click-test.messenger-account-pins said "After each pin" the step fails when
-"You can pin up to 3 chats." shows, which also read as covering the last pin, the one that must be
-refused. The sentence now says it covers every pin the step expects to take a place, which is every
-pin but the last. What the step does doesn't change.
+The requirement studio-click-test.messenger-account-pins said "Before each pin" the step waits for
+exactly one row for the chat, and "After each pin" it fails when "You can pin up to 3 chats."
+shows. Both read as covering the last pin, the one that must be refused, which the step opens
+without that wait and expects the note for. The first sentence now says "Before each pin but the
+last", and the second covers every pin the step expects to take a place, which is every pin but
+the last. What the step does doesn't change.
 
 ## Covers
 
