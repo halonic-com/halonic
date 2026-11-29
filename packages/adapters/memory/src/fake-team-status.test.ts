@@ -100,6 +100,23 @@ verifies("contracts.fake-team-status", () => {
     expect(await team.pullRequest("no-such-pull-request")).toBeUndefined();
   });
 
+  it("carries a pull request's approved head, and leaves it out when none was given", async () => {
+    const { team, acme } = makeFake();
+    const approved = team.addPullRequest(acme, {
+      label: "#1",
+      title: "Search",
+      state: "approved",
+      approvedHead: "abc1234",
+    });
+    const waiting = team.addPullRequest(acme, { label: "#2", title: "Filter" });
+
+    const detail = await team.pullRequest(approved.id);
+    const [list] = await team.pullRequests();
+
+    expect(detail?.pullRequest.approvedHead).toBe("abc1234");
+    expect(list?.open.find((each) => each.id === waiting.id)).not.toHaveProperty("approvedHead");
+  });
+
   it("offline, reads a source as of its last read, and live again once it is back", async () => {
     const { team, acme, setTime } = makeFake();
     team.addSeat(acme, { label: "Pool 1" });

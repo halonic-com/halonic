@@ -162,6 +162,12 @@ export interface PullRequest {
   /** The task its branch names, when it follows `<agent>/HAL-<n>-…`. */
   work?: MessagingId;
   reviewer?: MessagingAuthor;
+  /**
+   * The short commit sha of the head a reviewer approved, such as "abc1234",
+   * so a row can say which head the approval holds for. Left out when nobody
+   * approved it, and by a source older than this field.
+   */
+  approvedHead?: string;
   state: PullRequestState;
   /** Since when it has been in this state. Apps compute "stuck" from it. */
   since: string;

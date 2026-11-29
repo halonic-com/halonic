@@ -3,6 +3,7 @@ import { expect, expectTypeOf, it } from "vitest";
 import {
   type AgentDetail,
   type MessagingId,
+  type PullRequest,
   type PullRequestDetail,
   type Seat,
   type SpendRange,
@@ -96,6 +97,26 @@ verifies("ports.team-status", () => {
     };
     expect(rateLimited.windows).toEqual(seat.windows);
     expect(unknownCause).toBeDefined();
+  });
+
+  it("names the approved head when a source knows it, and is still whole without it", () => {
+    const waiting: PullRequest = {
+      id: "pull-1",
+      source: "source-1",
+      repo: "acme",
+      label: "#12",
+      title: "Search",
+      author: { kind: "person", name: "outside contributor" },
+      state: "approved",
+      since: "2026-11-24T13:00:00.000Z",
+      fastTrack: false,
+    };
+    const approved: PullRequest = { ...waiting, approvedHead: "abc1234" };
+    // @ts-expect-error: the approved head is a sha in text, not a flag
+    const flagged: PullRequest = { ...waiting, approvedHead: true };
+    expect(waiting.approvedHead).toBeUndefined();
+    expect(approved.approvedHead).toBe("abc1234");
+    expect(flagged).toBeDefined();
   });
 });
 
