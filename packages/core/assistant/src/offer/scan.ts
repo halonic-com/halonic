@@ -1,5 +1,6 @@
 import { findRuleMatches, isPlaceholder, secretRules } from "@halonicjs/std/secret-rules";
 import { findRealEmails } from "./emails.ts";
+import { findTextLeaks, type TextLeakKind } from "./recording/find-leaks.ts";
 import { PLACEHOLDER as RECORDER_STAND_IN } from "./recording/patterns.ts";
 import { findSecretFields } from "./recording/secret-fields.ts";
 
@@ -9,8 +10,8 @@ import { findSecretFields } from "./recording/secret-fields.ts";
  * sending. A finding names the file, the line and the kind, never the
  * value, so the screen can show it without repeating what it found.
  *
- * Three scans run here: the repo's secret rules, the recorder's check of
- * secret fields in a recording, and the user's own values
+ * Four scans run here: the repo's secret rules, the recorder's check of
+ * secret fields in a recording, the recorder's text scan, and the user's own values
  * (the integration's setting values, the profile name and e-mail, and any
  * e-mail address outside the example domains). A user value is also found
  * as it is written in a JSON or JS string and in a URL or form body; any
@@ -55,6 +56,12 @@ export type OfferFindingKind =
    * as `exchanges[0].request.headers.x-access-token`: names only.
    */
   | { readonly kind: "secret-field"; readonly field: string }
+  /**
+   * What the recorder's text scan finds in any file: a setting value (also
+   * encoded, or a long piece of it), the fake-key marker, a token shape, an
+   * e-mail address or a phone number, also inside base64 or URL-encoded text.
+   */
+  | { readonly kind: "leak"; readonly leak: TextLeakKind }
   | UserValueKind;
 
 /**
@@ -197,9 +204,75 @@ function findRecordingFields(file: OfferFile): OfferFinding[] {
   }));
 }
 
+/**
+ * The setting values the text scan looks for as known secrets: the ones
+ * long enough to check, trimmed and made well-formed, because a lone
+ * surrogate would make URL-encoding them throw (the setting check still
+ * finds the typed form).
+ */
+function settingSecrets(user: UserValues): string[] {
+  return user.settings
+    .map(({ value }) => value.trim())
+    .filter((value) => value.length >= shortestCheckedValue)
+    .map((value) => value.toWellFormed());
+}
+
+/**
+ * The finding kinds on a line that already name what a text leak found
+ * there, more precisely: a setting by its name, a key by its rule, an
+ * address as the profile e-mail or as any address.
+ */
+const alreadyNamedBy: Record<TextLeakKind, readonly OfferFindingKind["kind"][]> = {
+  "known-secret": ["setting"],
+  "fake-key": ["secret"],
+  "token-shape": ["secret"],
+  email: ["email", "profile-email"],
+  phone: [],
+};
+
+/** The 1-based line that holds a character offset. */
+function lineAt(text: string, offset: number): number {
+  return text.slice(0, offset).split("\n").length;
+}
+
+/**
+ * The recorder's text scan over a whole file, so a recording leaves only as
+ * the recorder would have saved it. A leak is placed on its line (inside
+ * base64 or URL-encoded text, the line where the encoded run starts) and
+ * dropped when an earlier scan already named it on that line. A kind is
+ * reported once per line.
+ */
+function findFileTextLeaks(
+  file: OfferFile,
+  knownSecrets: readonly string[],
+  earlier: readonly OfferFinding[],
+): OfferFinding[] {
+  const named = new Set(
+    earlier
+      .filter((finding) => finding.file === file.path)
+      .map((finding) => `${finding.line}:${finding.kind}`),
+  );
+  const findings: OfferFinding[] = [];
+  const reported = new Set<string>();
+  for (const leak of findTextLeaks(file.text, knownSecrets)) {
+    const line = lineAt(file.text, leak.offset);
+    const key = `${line}:${leak.kind}`;
+    if (
+      reported.has(key) ||
+      alreadyNamedBy[leak.kind].some((kind) => named.has(`${line}:${kind}`))
+    ) {
+      continue;
+    }
+    reported.add(key);
+    findings.push({ kind: "leak", leak: leak.kind, file: file.path, line });
+  }
+  return findings;
+}
+
 /** Runs every scan over every file of the offer, its path included. */
 export function scanOffer(files: readonly OfferFile[], user: UserValues): OfferScan {
   const { patterns, notChecked } = userValuePatterns(user);
+  const knownSecrets = settingSecrets(user);
   const findings: OfferFinding[] = [];
   for (const file of files) {
     for (const kind of scanLine(file.path, patterns, user.profileEmail)) {
@@ -210,6 +283,7 @@ export function scanOffer(files: readonly OfferFile[], user: UserValues): OfferS
         findings.push({ ...kind, file: file.path, line: index + 1 });
       }
     });
+    findings.push(...findFileTextLeaks(file, knownSecrets, findings));
     findings.push(...findRecordingFields(file));
   }
   return { findings, notChecked };
