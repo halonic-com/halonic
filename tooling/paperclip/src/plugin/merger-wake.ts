@@ -17,7 +17,10 @@ import { changesBetween, type Prints, readPrints } from "./merger-wake-prints.ts
  * task the Merger holds; the wake starts a run of that task's holder with no
  * task, as its heartbeat does, so the run has the same responsible user and
  * credential as a timer run, and its prompt asks for one pass. (A wake on the
- * task itself made a run about that task, which never ran a pass.)
+ * task itself made a run about that task, which never ran a pass.) It starts
+ * the run only when the holder is `mergerWake.agent`: `agents.invoke` can start
+ * any agent with any prompt, so a task handed to someone else must not hand
+ * them these runs (HAL-21753).
  *
  * Each pass reads the open pull requests' prints (merger-wake-prints.ts) on
  * the read token and compares them with the last pass's. The `merger-wake`
@@ -78,15 +81,21 @@ export interface MergerWakeSettings {
   readonly enabled: boolean;
   /** The id of a task the Merger holds; the wake goes to that task's holder. */
   readonly task: string;
+  /** The Merger's agent id; the wake starts a run only when the task's holder is this agent. */
+  readonly agent: string;
 }
 
-/** Reads `mergerWake`; it is on only with the switch on and a task set. */
+const trimmed = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** Reads `mergerWake`; it is on only with the switch on and both the task and the Merger set. */
 export function readMergerWakeSettings(config: Readonly<Record<string, unknown>>) {
   const section = (config["mergerWake"] ?? {}) as Record<string, unknown>;
-  const task = typeof section["task"] === "string" ? section["task"].trim() : "";
+  const task = trimmed(section["task"]);
+  const agent = trimmed(section["agent"]);
   const settings: MergerWakeSettings = {
-    enabled: section["enabled"] === true && task !== "",
+    enabled: section["enabled"] === true && task !== "" && agent !== "",
     task,
+    agent,
   };
   return settings;
 }
@@ -146,6 +155,8 @@ interface CompanyState {
   pausedUntil?: number | undefined;
   retryQueued: boolean;
   noTokenLogged: boolean;
+  /** The holder other than the Merger that was last logged, so each one is logged once. */
+  strangerLogged?: string | undefined;
 }
 
 /** A rate limit's reset time (ms) or null, or undefined for any other error. */
@@ -199,12 +210,18 @@ export function mergerWake(
     nudgeWaitMs,
   );
 
-  /** The Merger's agent id, or why it can't be woken now. */
+  /**
+   * The Merger's agent id, or why it can't be woken now, or the holder when
+   * the task is held by an agent other than the Merger.
+   */
   async function merger(
     companyId: string,
-    task: string,
+    settings: MergerWakeSettings,
     now: number,
-  ): Promise<{ readonly agentId: string } | { readonly busy: string }> {
+  ): Promise<
+    { readonly agentId: string } | { readonly busy: string } | { readonly stranger: string }
+  > {
+    const { task } = settings;
     const issue = await ctx.issues.get(task, companyId);
     if (issue === null) {
       return { busy: "its task isn't there" };
@@ -214,6 +231,9 @@ export function mergerWake(
     }
     if (issue.assigneeAgentId == null) {
       return { busy: "its task has no assignee" };
+    }
+    if (issue.assigneeAgentId !== settings.agent) {
+      return { stranger: issue.assigneeAgentId };
     }
     const agent = await ctx.agents.get(issue.assigneeAgentId, companyId);
     if (agent === null) {
@@ -295,19 +315,41 @@ export function mergerWake(
     }
   }
 
+  /** Logs once per holder that the task's holder isn't the Merger, so nobody is woken. */
+  function skipStranger(companyId: string, state: CompanyState, holder: string) {
+    if (state.strangerLogged === holder) {
+      return;
+    }
+    state.strangerLogged = holder;
+    ctx.logger.warn(
+      `Merger wake: its task is held by ${holder}, not the Merger, so nobody is woken.`,
+      { companyId },
+    );
+  }
+
   /**
    * The Merger's agent id when a wake could follow this pass, or undefined when
    * a recent wake, a rate limit or a Merger run holds it back.
    */
-  async function wakeable(companyId: string, task: string, state: CompanyState, at: number) {
+  async function wakeable(
+    companyId: string,
+    settings: MergerWakeSettings,
+    state: CompanyState,
+    at: number,
+  ) {
     if (state.pausedUntil !== undefined && at < state.pausedUntil) {
       return undefined;
     }
     if (tooSoon(companyId, state, at)) {
       return undefined;
     }
-    const target = await merger(companyId, task, at);
-    if (!("busy" in target)) {
+    const target = await merger(companyId, settings, at);
+    if ("stranger" in target) {
+      skipStranger(companyId, state, target.stranger);
+      return undefined;
+    }
+    state.strangerLogged = undefined;
+    if ("agentId" in target) {
       return target.agentId;
     }
     if (state.pending.length > 0 || state.approvals.length > 0) {
@@ -340,7 +382,7 @@ export function mergerWake(
     }
     const state = stateOf(companyId);
     const at = now.getTime();
-    const agentId = await wakeable(companyId, settings.task, state, at);
+    const agentId = await wakeable(companyId, settings, state, at);
     if (agentId === undefined) {
       return;
     }

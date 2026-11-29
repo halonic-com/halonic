@@ -54,6 +54,13 @@ verifies("paperclip.pr-watcher-plugin", () => {
     expect(creators).toEqual(["plugin/chief-line.ts", "plugin/host.ts"]);
   });
 
+  test("starts agent runs only in the Merger wake", () => {
+    const invokers = sourceFiles(srcDir)
+      .filter((file) => /\bagents\.invoke\s*\(/.test(readFileSync(file, "utf8")))
+      .map((file) => relative(srcDir, file));
+    expect(invokers).toEqual(["plugin/merger-wake.ts"]);
+  });
+
   test("marks a task done with exactly the done status, then comments", async () => {
     const { host, writes } = fakeHost([openTask]);
     expect(await paperclipHost(host, "acme").markDone("task-1", "PR watcher: done.")).toBe(

@@ -34,6 +34,12 @@ export const mergerWakeConfigProperties = {
         description:
           "The id of a task assigned to the Merger. The wake starts a run of that task's holder with no task, as its heartbeat does, so the woken run is the Merger's own. Empty: the wake is off.",
       },
+      agent: {
+        type: "string",
+        title: "The Merger's agent id",
+        description:
+          "The wake starts a run only when the task above is held by this agent; held by anyone else, it logs one line and wakes nobody. Empty: the wake is off.",
+      },
     },
   },
 };

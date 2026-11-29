@@ -32,6 +32,7 @@ afterEach(() => {
  * `request` runs the next pass at once, as the job's event would.
  */
 function setUp(options: { enabled?: boolean } = {}) {
+  const task = { holder: "agent-merger" };
   const github: { prints: Map<number, PullPrint>; error?: Error; reads: number } = {
     prints: new Map([[6085, print()]]),
     reads: 0,
@@ -52,7 +53,11 @@ function setUp(options: { enabled?: boolean } = {}) {
       get: async () => ({
         githubToken: { type: "secret_ref", secretId: "secret-1" },
         repos: ["acme/tools"],
-        mergerWake: { enabled: options.enabled ?? true, task: "task-merger" },
+        mergerWake: {
+          enabled: options.enabled ?? true,
+          task: "task-merger",
+          agent: "agent-merger",
+        },
       }),
     },
     secrets: { resolve: async () => "token" },
@@ -60,12 +65,12 @@ function setUp(options: { enabled?: boolean } = {}) {
     issues: {
       get: async (id: string) =>
         id === "task-merger"
-          ? { id, assigneeAgentId: "agent-merger", activeRun: merger.activeRun }
+          ? { id, assigneeAgentId: task.holder, activeRun: merger.activeRun }
           : null,
     },
     agents: {
-      get: async () => ({
-        id: "agent-merger",
+      get: async (id: string) => ({
+        id,
         status: merger.status,
         runtimeConfig: merger.heartbeat === undefined ? {} : { heartbeat: merger.heartbeat },
         lastHeartbeatAt: merger.lastHeartbeatAt,
@@ -99,7 +104,17 @@ function setUp(options: { enabled?: boolean } = {}) {
     },
   });
   const pass = () => waker.pass("acme", new Date());
-  return { github, merger, wakes, wokeAt, logs, waker, pass, settle: () => Promise.all(passes) };
+  return {
+    github,
+    merger,
+    task,
+    wakes,
+    wokeAt,
+    logs,
+    waker,
+    pass,
+    settle: () => Promise.all(passes),
+  };
 }
 
 verifies("paperclip.merger-wake", () => {
@@ -114,6 +129,21 @@ verifies("paperclip.merger-wake", () => {
       { agent: "agent-merger", reason: "merger_pr_change", prompt: passPrompt(["#6085 head"]) },
     ]);
     expect(logs).toContain("Merger wake: woke the Merger for #6085 head.");
+  });
+
+  test("a task held by an agent other than the Merger starts no run, and logs one line", async () => {
+    const { github, task, wakes, logs, pass } = setUp();
+    task.holder = "agent-ravi";
+    for (let minute = 0; minute < 3; minute += 1) {
+      github.prints.set(6085, print({ head: String(minute).repeat(40) }));
+      await pass();
+      await vi.advanceTimersByTimeAsync(60_000);
+    }
+    expect(wakes).toEqual([]);
+    expect(github.reads).toBe(0);
+    expect(logs).toEqual([
+      "Merger wake: its task is held by agent-ravi, not the Merger, so nobody is woken.",
+    ]);
   });
 
   test("the woken run's prompt names the changes and asks for one pass as on a timer heartbeat", () => {
