@@ -8,6 +8,7 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
@@ -20,7 +21,7 @@ use super::{
     FailureCause, StartFailure, StartPhase, StartProgress, StartReport, StartState, engine_ready,
     start_status,
 };
-use crate::agent_host::AgentHostState;
+use crate::agent_host::{AgentHostState, start_host_at_launch};
 
 /// Long enough for a script to start on a busy CI machine.
 const WAIT: Duration = Duration::from_secs(20);
@@ -290,4 +291,56 @@ fn start_status_keeps_the_exit_code_and_holds_nothing_of_the_hosts_error_output(
         panic!("an object");
     };
     assert_eq!(fields.len(), 5);
+}
+
+// Requirement `host-start-at-launch` (HAL-21485). Each name starts with
+// `host_start_at_launch_` until the trace check reads `cargo test`.
+
+/// A shell whose host is a stand-in that serves, started at launch, and
+/// how many hosts it has started so far, once the first has.
+fn started_at_launch() -> (tauri::App<tauri::test::MockRuntime>, Arc<AtomicU32>) {
+    let starts = Arc::new(AtomicU32::new(0));
+    let counted = Arc::clone(&starts);
+    let app = mock_app();
+    app.manage(AgentHostState::with_command(move || {
+        counted.fetch_add(1, Ordering::Relaxed);
+        stand_in(&StandIn::Serves)
+    }));
+    start_host_at_launch(app.handle());
+    let deadline = Instant::now() + WAIT;
+    while !app.state::<AgentHostState>().progress.host_has_started() {
+        assert!(Instant::now() < deadline, "the host started at launch");
+        std::thread::sleep(Duration::from_millis(25));
+    }
+    (app, starts)
+}
+
+#[test]
+fn host_start_at_launch_starts_the_host_before_the_page_asks() {
+    let (_app, starts) = started_at_launch();
+    assert_eq!(starts.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn host_start_at_launch_leaves_the_page_a_ready_start_with_the_same_host() {
+    let (app, starts) = started_at_launch();
+    let handle = app.handle().clone();
+    let state = handle.state::<AgentHostState>();
+    let progress = &state.progress;
+    progress.page_loaded(Instant::now());
+    assert!(!progress.host_has_started());
+
+    engine_ready(handle.clone());
+    let deadline = Instant::now() + WAIT;
+    let report = loop {
+        let report = start_status(handle.clone());
+        if report.state != StartState::Starting {
+            break report;
+        }
+        assert!(Instant::now() < deadline, "the start ended: {report:?}");
+        std::thread::sleep(Duration::from_millis(25));
+    };
+    assert_eq!(report.state, StartState::Ready);
+    assert_eq!(report.phase, StartPhase::HostStarted);
+    assert_eq!(starts.load(Ordering::Relaxed), 1);
 }

@@ -217,6 +217,14 @@ impl StartProgress {
         });
     }
 
+    /// Whether the host has started since the page last loaded.
+    pub fn host_has_started(&self) -> bool {
+        match self.seen.lock() {
+            Ok(seen) => seen.host_started,
+            Err(poisoned) => poisoned.into_inner().host_started,
+        }
+    }
+
     pub fn host_failed(&self, failure: StartFailure) {
         self.update(|seen| {
             seen.host_started = false;

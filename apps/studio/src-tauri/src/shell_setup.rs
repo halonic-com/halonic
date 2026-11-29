@@ -1,7 +1,7 @@
 //! What the shell starts once its app is built, before a page calls it: the
 //! shell's log, the first windows, the sweep of an earlier run's server
-//! sessions, updates, notification clicks and the tray; and what it ends
-//! when it quits.
+//! sessions, the agent host, updates, notification clicks and the tray; and
+//! what it ends when it quits.
 
 use tauri::{App, AppHandle, Manager, RunEvent, Runtime};
 
@@ -22,6 +22,13 @@ pub fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Err
     #[cfg(mobile)]
     crate::window::open(app.handle())?;
     crate::server_session::sweep_at_start(app.handle());
+    // An ordinary start begins the agent host now, not when the page asks
+    // (HAL-21485). A start at login starts it with its engines, and one that
+    // exits for want of a tray must leave no host behind.
+    #[cfg(desktop)]
+    if !background {
+        crate::agent_host::start_host_at_launch(app.handle());
+    }
     #[cfg(desktop)]
     crate::updates::start(app.handle());
     #[cfg(desktop)]

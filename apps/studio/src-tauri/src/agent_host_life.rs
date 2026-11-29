@@ -1,12 +1,34 @@
-//! The agent host's life outside a single call: whether it answers, ending
-//! a page's streams when the page reloads or closes, and stopping the host
-//! itself before the updater's installer replaces it.
+//! The agent host's life outside a single call: starting it at launch,
+//! whether it answers, ending a page's streams when the page reloads or
+//! closes, and stopping the host itself before the updater's installer
+//! replaces it.
 
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::choice::HostKind;
 use super::start::{chosen_host, local_host_starts};
 use super::{AgentHostState, running_host};
+
+/// Starts the host as the app launches, without waiting for the page's
+/// `engine_ready` (load time D, HAL-21485): on Windows the WSL boot and the
+/// host's start then run while the window and its page load. How it went is
+/// kept for `start_status`. A failure is forgotten when the page loads, and
+/// the page's `engine_ready` starts the host again, as it always has.
+pub fn start_host_at_launch<R: Runtime>(app: &AppHandle<R>) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(refusal) = running_host(&app).await {
+            halonic_shell_log::record(
+                "agent host",
+                format!(
+                    "the start at launch was refused ({}, {}); the page's start tries again",
+                    refusal.kind,
+                    refusal.reason.unwrap_or("no sandbox reason"),
+                ),
+            );
+        }
+    });
+}
 
 /// Ends every stream of the page `page`. The shell calls this when that
 /// page starts loading another document, or its window closes.
