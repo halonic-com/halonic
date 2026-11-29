@@ -1,8 +1,15 @@
-import type { PullRequestList, TeamRuns, TeamRunsQuery } from "@halonicjs/ports";
+import type {
+  PullRequestList,
+  TeamRunSteps,
+  TeamRunStepsQuery,
+  TeamRuns,
+  TeamRunsQuery,
+} from "@halonicjs/ports";
 import { s } from "@halonicjs/schema-kit";
 import { type AgentHostTransport, readAnswer } from "./transport.ts";
 
 const itemsAnswer = s.object({ items: s.array(s.unknown()) }).strict();
+const stepsAnswer = s.object({ steps: s.unknown() }).strict();
 
 /**
  * The desktop engine's reads for the Messenger's activity panel, for one
@@ -36,5 +43,13 @@ export class AgentHostActivity {
     const route = "POST /v1/messaging/pull-requests";
     const answer = await this.#transport.request(route, { workspace: this.#workspace });
     return readAnswer(route, answer, itemsAnswer).items as PullRequestList[];
+  }
+
+  /** One run's steps, or `undefined` when no source knows the run. */
+  async runSteps(query: TeamRunStepsQuery): Promise<TeamRunSteps | undefined> {
+    const route = "POST /v1/messaging/run-steps";
+    const answer = await this.#transport.request(route, { workspace: this.#workspace, ...query });
+    const steps = readAnswer(route, answer, stepsAnswer).steps;
+    return steps === null ? undefined : (steps as TeamRunSteps);
   }
 }

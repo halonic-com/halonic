@@ -16,7 +16,8 @@
     "@halonicjs/action-steppers": "workspace:*",
     "@halonicjs/adapter-websocket-frames": "workspace:*",
     "@halonicjs/auto-approvals": "workspace:*",
-    "@halonicjs/ports": "workspace:*"
+    "@halonicjs/ports": "workspace:*",
+    "@halonicjs/std": "workspace:*"
   },
   "devDependencies": {
     "@halonicjs/testing-contracts": "workspace:*",

@@ -7,6 +7,8 @@ import type {
   Seat,
   SpendRange,
   SpendSummary,
+  TeamRunSteps,
+  TeamRunStepsQuery,
   TeamRuns,
   TeamRunsQuery,
   TeamStatus,
@@ -19,6 +21,7 @@ import { eachLimited } from "./inbox.ts";
 import { asRecords, text } from "./json.ts";
 import { PaperclipReader } from "./reader.ts";
 import { fitsSegment, isSafeSegment, type PaperclipRequestName } from "./requests.ts";
+import { RunLogReads } from "./run-log-reads.ts";
 import {
   type KnownAgent,
   type PullContext,
@@ -81,6 +84,7 @@ export class PaperclipTeamStatus implements TeamStatus {
   /** Runs' task names and when each was read; read again once older than `taskNameMaxAgeMs`. */
   readonly #taskNames = new Map<string, { name: TaskName | undefined; readAt: number }>();
   #lastSeen: string | undefined;
+  readonly #runLogs: RunLogReads;
 
   constructor(options: PaperclipTeamStatusOptions) {
     this.#now = options.now ?? (() => new Date());
@@ -88,6 +92,7 @@ export class PaperclipTeamStatus implements TeamStatus {
     this.#company = options.company;
     this.#origin = checkedOrigin(options.address);
     this.#reader = new PaperclipReader(new PaperclipTransport(options), this.#now);
+    this.#runLogs = new RunLogReads(this.#reader, this.#ids, this.#company, this.#now);
   }
 
   async parts(): Promise<readonly TeamStatusParts[]> {
@@ -186,6 +191,11 @@ export class PaperclipTeamStatus implements TeamStatus {
         complete: picked.complete,
       },
     ];
+  }
+
+  /** One run's steps from its log (`paperclip-client.run-steps`); another connection's run is unknown. */
+  async runSteps(query: TeamRunStepsQuery): Promise<TeamRunSteps | undefined> {
+    return this.#runLogs.steps(query);
   }
 
   changes(): AsyncIterable<MessagingId> {

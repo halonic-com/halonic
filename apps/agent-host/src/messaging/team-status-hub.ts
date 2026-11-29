@@ -14,6 +14,8 @@ import type {
   Seat,
   SpendRange,
   SpendSummary,
+  TeamRunSteps,
+  TeamRunStepsQuery,
   TeamRuns,
   TeamRunsQuery,
   TeamStatus,
@@ -167,6 +169,22 @@ export class TeamStatusHub implements TeamStatus {
       ),
     );
     return this.#joined("runs", answers);
+  }
+
+  /**
+   * The steps of one run, from the provider that knows it; fetched on request only and never
+   * kept here or on disk (`agent-host.team-run-steps-route`). A provider without steps knows none.
+   */
+  async runSteps(query: TeamRunStepsQuery): Promise<TeamRunSteps | undefined> {
+    const answers = await Promise.all(
+      this.#providers.map((_, index) =>
+        this.#fetchOnce(index, "runSteps", async (status) => {
+          const steps = await status.runSteps?.(query);
+          return steps === undefined ? [] : [steps];
+        }),
+      ),
+    );
+    return this.#joined("runSteps", answers)[0];
   }
 
   /** Deletes the answers kept for the provider named `name`, which Disconnect dropped. */

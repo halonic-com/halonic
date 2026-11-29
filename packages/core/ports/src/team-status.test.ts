@@ -38,6 +38,7 @@ verifies("ports.team-status", () => {
       | "mergeQueue"
       | "agent"
       | "runs"
+      | "runSteps"
       | "changes"
     >();
     expectTypeOf<TeamStatus["spend"]>().parameters.toEqualTypeOf<[range: SpendRange]>();

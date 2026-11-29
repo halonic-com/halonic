@@ -38,6 +38,8 @@ const notPorts = new Set([
   "run-target-not-found.ts",
   // The answer of the agent host's `GET /v1/sync/diagnostics`: counts and timings, no methods.
   "sync-diagnostics.ts",
+  // The step types `TeamStatus.runSteps` answers with; versioned with `TeamStatus`.
+  "team-run-steps.ts",
   // The types of `TeamStatus.runs`, versioned with `TeamStatus`.
   "team-runs.ts",
   "vcs-status.ts",

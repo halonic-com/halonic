@@ -213,6 +213,11 @@ export const paperclipRequests = {
   // write for its company, agent, task and `canStop` only (its logs and errors are never kept), and
   // its cancel, which takes no body. Run again wakes the agent through `wakeTask` above.
   getRun: { method: "GET", path: "/api/heartbeat-runs/:run" },
+  // Run steps (`paperclip-client.run-steps`, HAL-18567, Julian's conditions on HAL-18569): one
+  // run's log, read by byte offset (`offset=` and `limitBytes=` only). Read only after `getRun`
+  // says the run is the company's. Output and arguments are dropped as it is read, and nothing
+  // from it is kept beyond the checked steps in memory.
+  readRunLog: { method: "GET", path: "/api/heartbeat-runs/:run/log" },
   cancelRun: { method: "POST", path: "/api/heartbeat-runs/:run/cancel" },
   // Screenshot feedback (`paperclip-client.feedback-tasks`, HAL-18737): one task in a project,
   // assigned to one agent, with an idempotency key, so a retry after a lost reply gets the same

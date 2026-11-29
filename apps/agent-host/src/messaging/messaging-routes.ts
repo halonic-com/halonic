@@ -4,6 +4,7 @@ import {
   type AgentMessaging,
   type AttachmentRead,
   reactionEmoji,
+  type TeamRunStepsQuery,
   type TeamRunsQuery,
 } from "@halonicjs/ports";
 import { type Infer, type Schema, s } from "@halonicjs/schema-kit";
@@ -45,6 +46,9 @@ const connectionsListBody = s.object({ workspace, mayStart: s.literal(true).opti
 const isoTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
 const runsBody = s
   .object({ workspace, agent: id.optional(), since: s.string().regex(isoTime).optional() })
+  .strict();
+const runStepsBody = s
+  .object({ workspace, source: id, run: id, limit: s.number().int().min(1).max(200).optional() })
   .strict();
 const reactionsBody = s.object({ workspace, conversation: id }).strict();
 const reactBody = s
@@ -107,6 +111,10 @@ type ReadBody = Infer<typeof readBody>;
  *   `since`, kept in memory only (`agent-host.team-activity-routes`).
  * - `POST /v1/messaging/pull-requests` answers `{ items }`: each source's
  *   `PullRequestList`, under the team hub's freshness rules.
+ * - `POST /v1/messaging/run-steps` with `{ source, run, limit? }` answers
+ *   `{ steps }`: the run's `TeamRunSteps`, or `null` when no source knows the
+ *   run. Commands with secrets hidden, other tools as fixed labels, never
+ *   output; kept in memory only (`agent-host.team-run-steps-route`).
  * - `POST /v1/messaging/reactions` with `{ conversation }` and
  *   `POST /v1/messaging/react` with `{ message, emoji, on }` answer
  *   `{ result }`: a conversation's message reactions, or the person's own
@@ -175,6 +183,9 @@ export function messagingRoutes(deps: MessagingRouteDeps): HostRoute[] {
     })),
     inWorkspace("/v1/messaging/pull-requests", connectionsBody, async (messaging) => ({
       items: await messaging.activity.pullRequests(),
+    })),
+    inWorkspace("/v1/messaging/run-steps", runStepsBody, async (messaging, body) => ({
+      steps: (await messaging.activity.runSteps(runStepsQueryOf(body))) ?? null,
     })),
     inWorkspace("/v1/messaging/reactions", reactionsBody, async (messaging, body) => ({
       result: await messaging.reactions.list(body.conversation),
@@ -264,6 +275,12 @@ function runsQueryOf(body: Infer<typeof runsBody>): TeamRunsQuery {
     ...(body.agent === undefined ? {} : { agent: body.agent }),
     ...(body.since === undefined ? {} : { since: body.since }),
   };
+}
+
+/** The port's steps query, without a limit the body left out. */
+function runStepsQueryOf(body: Infer<typeof runStepsBody>): TeamRunStepsQuery {
+  const query = { source: body.source, run: body.run };
+  return body.limit === undefined ? query : { ...query, limit: body.limit };
 }
 
 /** One of the port's lists; `messages` without a conversation and `search` without text are empty. */

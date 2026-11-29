@@ -83,7 +83,9 @@ verifies("paperclip-client.team-run-control", () => {
         cancelRun: { method: "POST", path: "/api/heartbeat-runs/:run/cancel" },
       });
       expect(findRequest("POST", `${runPath}/cancel`)).toBe("cancelRun");
-      expect(findRequest("GET", `${runPath}/log`)).toBeUndefined();
+      // The run's log has its own read-only row since commands and thinking (HAL-18568,
+      // `paperclip-client.run-steps`); run control still never reads it.
+      expect(findRequest("GET", `${runPath}/log`)).toBe("readRunLog");
       expect(() => buildPath("cancelRun", { run: "r1" })).toThrow(UnsafeIdError);
     });
   });
