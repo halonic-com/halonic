@@ -1,3 +1,4 @@
+import { projectedFull, type SessionTrend } from "./projection.ts";
 import type { SeatMoverSettings } from "./settings.ts";
 
 /**
@@ -44,6 +45,10 @@ export interface Seat {
    * new but moves nobody off, like a seat without a reading.
    */
   readonly connection: ConnectionState;
+  /** The rate of its 5-hour use from its last two readings (HAL-21372), when known. */
+  readonly trend?: SessionTrend | undefined;
+  /** An agent already left it for its projected use since its reading: the projection moves nobody else. */
+  readonly projectionHandled?: boolean | undefined;
 }
 
 /** One agent and where it sits. */
@@ -215,7 +220,13 @@ export function sessionHasRoom(
  * Why `seat` may not take `agent` in `placement`, or `undefined` when every
  * checklist item holds. The 5-hour stop is the agent's own, so a reviewer is
  * never placed where it would have to move again at once. `arriving` is how
- * many agents the seat's reading doesn't show yet (see `sessionHasRoom`).
+ * many agents the seat's reading doesn't show yet (see `sessionHasRoom`). A
+ * seat projected full before its next reading takes nobody (HAL-21372).
+ *
+ * `overflow` is for a reviewer on a full seat that no seat takes by the
+ * checklist (HAL-21372): it may then sit below the general 5-hour stop and
+ * with light or heavy company, but never on an excluded seat or with another
+ * reviewer, since staying would put its runs on the paid API.
  */
 export function targetRefusal(
   seat: Seat,
@@ -225,10 +236,36 @@ export function targetRefusal(
   settings: SeatMoverSettings,
   now: Date,
   arriving = 0,
+  overflow = false,
 ): TargetRefusal | undefined {
   if (placement.get(agent.id) === seat.connectionId) {
     return "same-seat";
   }
+  const unusable = unusableRefusal(seat, settings);
+  if (unusable !== undefined || seat.reading === undefined) {
+    return unusable ?? "unread";
+  }
+  if (seat.quotaHit || seat.waiting || projectedFull(seat, now)) {
+    return "f-session-stop";
+  }
+  const room = overflow
+    ? seat.reading.sessionPercent + settings.targetHeadroomPercent * arriving <
+      settings.sessionMovePercent
+    : sessionHasRoom(seat.reading, agent, settings, arriving);
+  if (!room) {
+    return "f-session-stop";
+  }
+  if (!weekAllows(seat, agent, settings, now)) {
+    return "a-week-stop";
+  }
+  const others = seatedOn(seat.connectionId, placement, agents).filter(
+    (other) => other.id !== agent.id,
+  );
+  return companyRefusal(agent, others, settings, overflow);
+}
+
+/** Items d and e and the seat's connection: whether anyone may sit on it at all. */
+function unusableRefusal(seat: Seat, settings: SeatMoverSettings): TargetRefusal | undefined {
   if (isExcluded(seat, settings)) {
     return "d-admin";
   }
@@ -241,34 +278,25 @@ export function targetRefusal(
   if (seat.connection === "unknown") {
     return "connection-unknown";
   }
-  if (seat.reading === undefined || seat.grantId === undefined) {
-    return "unread";
-  }
-  if (seat.quotaHit || seat.waiting || !sessionHasRoom(seat.reading, agent, settings, arriving)) {
-    return "f-session-stop";
-  }
-  if (!weekAllows(seat, agent, settings, now)) {
-    return "a-week-stop";
-  }
-  const others = seatedOn(seat.connectionId, placement, agents).filter(
-    (other) => other.id !== agent.id,
-  );
-  return companyRefusal(agent, others, settings);
+  return seat.grantId === undefined ? "unread" : undefined;
 }
 
 /**
  * Items b, c and g: whether `agent` may join the agents already on a seat.
- * Nobody joins a reviewer's seat; a reviewer joins only light agents.
+ * Nobody joins a reviewer's seat; a reviewer joins only light agents, or
+ * anyone but a reviewer in `overflow`.
  */
 function companyRefusal(
   agent: AgentPlace,
   others: readonly AgentPlace[],
   settings: SeatMoverSettings,
+  overflow: boolean,
 ): TargetRefusal | undefined {
   if (others.some((other) => isReviewer(other, settings))) {
     return "b-reviewer-seat";
   }
-  if (isReviewer(agent, settings) && others.some((other) => crowdsReviewer(other, settings))) {
+  const alone = isReviewer(agent, settings) && !overflow;
+  if (alone && others.some((other) => crowdsReviewer(other, settings))) {
     return "b-reviewer-company";
   }
   const heavy = others.filter((other) => countsAsHeavy(other, settings)).length;

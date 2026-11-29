@@ -14,6 +14,8 @@ const reasonWords: Record<MoveReason, string> = {
   "quota-hit": "a run on its seat just failed on the seat's quota",
   parked: "it has runs parked waiting for its seat",
   "session-stop": "its seat passed its 5-hour stop",
+  "session-projected":
+    "its seat's 5-hour use is rising fast enough to fill it before the next reading",
   "week-stop": "its seat passed the weekly stop",
   "b-reviewer-seat": "it shared a reviewer's seat",
   "b-reviewers-share": "two reviewers shared a seat",
@@ -40,7 +42,11 @@ export function seatName(seats: ReadonlyMap<string, Seat>, connectionId: string 
 export function moveLine(move: Move, seats: ReadonlyMap<string, Seat>): string {
   const from = seatName(seats, move.from);
   const to = `${move.to.name} seat (${usage(move.to)})`;
-  return `${move.agent.name}: ${from} (${usage(seats.get(move.from ?? ""))}) → ${to}, because ${reasonWords[move.reason]}.`;
+  const overflow =
+    move.overflow === true
+      ? " No seat passed the checklist, so it took the emptiest one allowed."
+      : "";
+  return `${move.agent.name}: ${from} (${usage(seats.get(move.from ?? ""))}) → ${to}, because ${reasonWords[move.reason]}.${overflow}`;
 }
 
 export function stuckLine(stuck: Stuck, seats: ReadonlyMap<string, Seat>): string {
