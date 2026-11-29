@@ -204,8 +204,9 @@ export function planMoves(
     batch.moveIfNeeded(agent, batch.reasonFor(agent));
   }
   // A reviewer whose company couldn't move off moves itself, if a seat may take it.
+  // One joined by a reviewer's fallback move this pass stays: that is the break allowed (HAL-21737).
   for (const reviewer of reviewers) {
-    if (batch.isCrowded(reviewer) && !batch.hasMoved(reviewer)) {
+    if (batch.isCrowded(reviewer) && !batch.hasMoved(reviewer) && !batch.fallbackJoined(reviewer)) {
       batch.moveIfNeeded(reviewer, "b-reviewer-not-alone");
     }
   }
@@ -387,6 +388,17 @@ class Batch {
 
   hasMoved(agent: AgentPlace): boolean {
     return this.moves.some((move) => move.agent.id === agent.id);
+  }
+
+  /** Whether a reviewer came to the agent's seat by a fallback move this pass. */
+  fallbackJoined(agent: AgentPlace): boolean {
+    const connectionId = this.placement.get(agent.id);
+    return this.moves.some(
+      (move) =>
+        move.fallback === true &&
+        move.to.connectionId === connectionId &&
+        isReviewer(move.agent, this.settings),
+    );
   }
 }
 

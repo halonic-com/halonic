@@ -73,6 +73,40 @@ verifies("paperclip.seat-mover-fallback", () => {
       expect(movesOf(plan)).toEqual(["owen → Kim"]);
     });
   });
+
+  describe("a reviewer when every seat breaks the rules (HAL-21737)", () => {
+    const withNora = {
+      ...settings,
+      reviewers: ["liam", "julian", "nora"],
+      excludedSeats: ["Admin", "Board", "Mara"],
+    };
+
+    test("moves beside another reviewer, to the seat with the most projected room", () => {
+      // 29 Nov, 08:20 CET: Nora on a seat heading for 100%, every seat with room has a reviewer.
+      const seats = [
+        rising("Hot", 81, 99),
+        seat("Rev", 40, 30),
+        seat("Busy", 60, 30),
+        seat("Admin", 0, 0),
+        seat("Board", 0, 0),
+        seat("Mara", 0, 0),
+      ];
+      const agents = [agent("nora", "Hot"), agent("liam", "Rev"), agent("julian", "Busy")];
+      const plan = planMoves(seats, agents, withNora, now);
+      expect(movesOf(plan)).toEqual(["nora → Rev"]);
+      expect(plan.moves[0]?.fallback).toBe(true);
+      expect(plan.stuck).toEqual([]);
+      expect(plan.refused).toEqual([]);
+    });
+
+    test("a light agent still never joins a reviewer's seat", () => {
+      const seats = [rising("Hot", 81, 99), seat("Rev", 40, 30), seat("Admin", 0, 0)];
+      const agents = [agent("kim", "Hot"), agent("liam", "Rev")];
+      const plan = planMoves(seats, agents, withNora, now);
+      expect(plan.moves).toEqual([]);
+      expect(plan.stuck.map((stuck) => stuck.agent.key)).toEqual(["kim"]);
+    });
+  });
 });
 
 /** HAL-21372: a paused or pinned agent doesn't make a seat taken, and a paused one is no company. */
