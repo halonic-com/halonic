@@ -51,6 +51,12 @@ verifies("studio-click-test.changes-plain-lists", () => {
     ]);
   });
 
+  it("reads the list in the window's list column, which a wide window draws outside the tab's page", () => {
+    expect(changesListParts.firstRow).toMatch(/^\(\/\/\*\[@data-place-list\]\/\/section/);
+    expect(changesListParts.heading).toMatch(/^\/\/\*\[@data-place-list\]\/\/section/);
+    expect(changesListParts.firstRow).not.toContain("data-tab-page");
+  });
+
   it("fails as PLAIN_ROW_SIZE when the first row is under 56px, naming its height", async () => {
     const studio = fakeStudio();
     drawList(studio, { rowHeight: "44px" });

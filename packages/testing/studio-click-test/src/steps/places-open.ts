@@ -109,11 +109,11 @@ async function checkPaneHeading(
 }
 
 /**
- * The content pane's heading: an `h2`, so the page's own `h1` with the same words, or the place
- * of that name in the sidebar, doesn't count.
+ * The content pane's heading: an `h2` in the active tab's page, so the page's own `h1` with the
+ * same words, or the list column's `h2` of that name beside the page, doesn't count.
  */
 export function paneHeadingNamed(text: string): string {
-  return `//h2[normalize-space()=${xpathString(text)}]`;
+  return `//div[@data-tab-page and not(@hidden)]//h2[normalize-space()=${xpathString(text)}]`;
 }
 
 /**
