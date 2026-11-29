@@ -97,7 +97,10 @@ export class FolderFactsFromServices implements FolderFactsSource {
     listing.ask();
   }
 
-  /** Lists the paths again; until the answer comes, and when the listing fails, the last answer stays. */
+  /**
+   * Lists the paths again; until the answer comes, and when the listing fails, the last answer
+   * stays.
+   */
   #listPaths(): void {
     const paths = this.#services.paths;
     if (paths === undefined) return;

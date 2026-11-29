@@ -246,6 +246,15 @@ verifies("studio.folder-facts", () => {
       }
     });
 
+    it("starts no listing that waits out the gap once the rail stopped listening", () => {
+      const folder = setUp();
+      const stop = folder.listen();
+      folder.paths.change();
+      stop();
+      vi.advanceTimersByTime(1000);
+      expect(folder.paths.listings).toHaveLength(1);
+    });
+
     it("drops a listing's answer that comes after the rail stopped listening", async () => {
       const folder = setUp();
       const stop = folder.listen();

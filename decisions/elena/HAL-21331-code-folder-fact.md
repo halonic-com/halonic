@@ -12,7 +12,7 @@ Tests changed to follow:
 - `folder-facts.test.ts` gives `FolderFactsFromServices` a fake paths source. Its "counts nothing without an Inbox" test passes `paths: undefined` and still expects no code folder inside.
 - Its "stops listening" test now also checks that the paths are no longer listened to.
 
-New: nine tests in `folder-facts.test.ts` under "code folder inside", and `code-folder-inside.test.ts`. No test was skipped or weakened.
+New: ten tests in `folder-facts.test.ts` under "code folder inside", and `code-folder-inside.test.ts`. No test was skipped or weakened.
 
 ## Why
 

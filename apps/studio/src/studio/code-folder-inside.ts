@@ -47,9 +47,14 @@ export function inCodeFolder(path: string): boolean {
 
 /** The paths of an open folder's files, and when they may have changed. */
 export interface FolderPaths {
-  /** Every file's path from the folder, such as `src/index.ts`; the kinds' folders may be left out. */
+  /**
+   * Every file's path from the folder, such as `src/index.ts`; the kinds' folders may be left out.
+   */
   list(): Promise<readonly string[]>;
-  /** Calls `listener` whenever a file may have been made, moved or deleted; returns a function that stops it. */
+  /**
+   * Calls `listener` whenever a file may have been made, moved or deleted; returns a function that
+   * stops it.
+   */
   subscribe(listener: () => void): () => void;
 }
 
