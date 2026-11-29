@@ -24,8 +24,8 @@ tokens:
 
 - `created` is the day the token was made. `next_review` and `expires` are
   optional days, written `YYYY-MM-DD`.
-- Without `next_review`, the review falls a set number of days after `created`
-  (longer for a token marked `broad`).
+- Without `next_review`, the review falls 90 days after `created`, or 30 days for a token
+  marked `broad`.
 - A token that expires before its review is due on its `expires` day.
 
 Never write a token's value in this file. See [Fix a failing check](#fix-a-failing-check).
@@ -50,8 +50,8 @@ This prints only the tokens due within 30 days:
 
 | Mark | Means |
 | --- | --- |
-| ✓ | Due in more than 7 days. The line ends without a note. |
-| needs you | Due within 30 days: "review soon". |
+| ✓ | Due in more than 30 days. Only `list` shows these. |
+| needs you | Due in 8 to 30 days: "review soon". |
 | ✕ | Due within 7 days, or past: "needs review". |
 
 If nothing is due, it says "No token is due in the next 30 days."
