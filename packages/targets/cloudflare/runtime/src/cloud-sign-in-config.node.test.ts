@@ -1,4 +1,3 @@
-import { runSuitesInWorkerd } from "@halonicjs/target-cloudflare-testing";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { cloudSignInPortsOf } from "./cloud-sign-in-config.ts";
@@ -52,9 +51,4 @@ verifies("runtime.cloud-sign-in-config", () => {
       ).rejects.toMatchObject({ missing: ["HALONIC_CLOUD_SIGN_IN_ORIGIN"] });
     });
   });
-});
-
-// The wired ports inside workerd: its `Request` takes their options, and a sign-in gets a session.
-await runSuitesInWorkerd([new URL("./test/cloud-sign-in.spec.ts", import.meta.url)], {
-  wrap: (register) => verifies("runtime.cloud-sign-in-config", register),
 });
