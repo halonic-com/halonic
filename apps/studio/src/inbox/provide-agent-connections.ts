@@ -71,5 +71,9 @@ export function provideAgentConnections(
     hostServerEngine(new AgentHostServerEngine(transport, location)),
   );
   // Not awaited: the workspace opens at once, and a row shows Sign in again until its key is back.
-  restoreWhenMayStart(trust, () => connections.restore());
+  restoreWhenMayStart(
+    trust,
+    () => connections.restore(),
+    () => connections.restoreHeldBack(),
+  );
 }

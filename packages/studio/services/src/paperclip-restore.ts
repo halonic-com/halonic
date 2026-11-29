@@ -11,6 +11,11 @@ export interface RestoreTrust {
    * check runs and after one that failed.
    */
   mayStartNow(): boolean;
+  /**
+   * Whether the latest trust check has ended, with an answer or a failure:
+   * no before the first one ends and while one runs.
+   */
+  checkEnded(): boolean;
   /** Calls `listener` whenever a trust check starts or ends; returns the way to stop. */
   subscribe(listener: () => void): () => void;
 }
@@ -29,13 +34,25 @@ export interface RestoreTrust {
  * It runs once: a later change of files, or of trust, doesn't take back a key
  * the host already holds, as after the person removes trust today.
  *
+ * Each time a check ends and the workspace may not start, as when the person
+ * hasn't trusted it or the check failed, it calls `heldBack`, so whoever waits
+ * for the keys stops waiting; it still restores if a later check says yes.
+ *
  * @param restore - never rejects, as `HostAgentConnections.restore` reports its own failures
+ * @param heldBack - told that no restore runs for now, such as `HostAgentConnections.restoreHeldBack`
  * @returns the way to stop waiting
  */
-export function restoreWhenMayStart(trust: RestoreTrust, restore: () => Promise<void>): () => void {
+export function restoreWhenMayStart(
+  trust: RestoreTrust,
+  restore: () => Promise<void>,
+  heldBack: () => void = () => {},
+): () => void {
   let started = false;
   const startOnceAllowed = () => {
-    if (started || !trust.mayStartNow()) return;
+    if (started || !trust.mayStartNow()) {
+      if (!started && trust.checkEnded()) heldBack();
+      return;
+    }
     started = true;
     stop();
     void restore();

@@ -10,12 +10,16 @@ verifies("services.paperclip-restore", () => {
      * A trust that a test sets, telling its listeners as a finished check does.
      * `mayStart` is the page's `mayStartNow`: trusted, or reaching only the test model.
      */
-    function trustOf(mayStart: boolean) {
+    function trustOf(mayStart: boolean, ended = true) {
       const listeners = new Set<() => void>();
       return {
         mayStart,
+        ended,
         mayStartNow() {
           return this.mayStart;
+        },
+        checkEnded() {
+          return this.ended;
         },
         subscribe(listener: () => void) {
           listeners.add(listener);
@@ -56,6 +60,21 @@ verifies("services.paperclip-restore", () => {
       trust.set(true);
       expect(restore).toHaveBeenCalledTimes(1);
       expect(trust.listening()).toBe(0);
+    });
+
+    it("says the restore is held back each time a check ends with no, a failed one included", () => {
+      const trust = trustOf(false, false);
+      const restore = vi.fn(async () => {});
+      const heldBack = vi.fn();
+      restoreWhenMayStart(trust, restore, heldBack);
+      expect(heldBack).not.toHaveBeenCalled();
+      // A failed check ends with no answer, so the workspace may not start.
+      trust.ended = true;
+      trust.set(false);
+      expect(heldBack).toHaveBeenCalledTimes(1);
+      trust.set(true);
+      expect(restore).toHaveBeenCalledTimes(1);
+      expect(heldBack).toHaveBeenCalledTimes(1);
     });
 
     it("stops waiting when told to", () => {

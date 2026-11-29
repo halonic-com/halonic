@@ -54,6 +54,8 @@ export class WorkspaceTrust {
   #failure: string | undefined;
   /** Whether the settled check may answer `isTrusted`: false while a new check runs. */
   #settled = false;
+  /** Whether the latest check ended, with an answer or a failure: false while one runs. */
+  #ended = false;
   #subject: TrustSubject | undefined;
   #needsNoTrust = false;
   readonly #listeners = new Set<() => void>();
@@ -194,6 +196,14 @@ export class WorkspaceTrust {
     return this.#settled && (this.#check?.status === "trusted" || this.needsNoTrust);
   }
 
+  /**
+   * Whether the latest check has ended, with an answer or a failure, so {@link mayStartNow}
+   * won't change until the next one: no before the first check ends and while one runs.
+   */
+  checkEnded(): boolean {
+    return this.#ended;
+  }
+
   /** Whether the last check found the workspace trusted. */
   isTrusted(): boolean {
     return this.#settled && this.#check?.status === "trusted";
@@ -207,6 +217,7 @@ export class WorkspaceTrust {
   async refresh(): Promise<void> {
     const mine = ++this.#latest;
     this.#settled = false;
+    this.#ended = false;
     this.#failure = undefined;
     this.#changed();
     try {
@@ -231,7 +242,9 @@ export class WorkspaceTrust {
           error instanceof Error && error.message !== "" ? error.message : "unknown error";
       }
     }
-    if (mine === this.#latest) this.#changed();
+    if (mine !== this.#latest) return;
+    this.#ended = true;
+    this.#changed();
   }
 
   /**

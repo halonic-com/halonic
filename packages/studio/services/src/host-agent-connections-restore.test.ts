@@ -86,14 +86,15 @@ verifies("services.paperclip-restore", () => {
       expect(shell.asked).toHaveLength(1);
     });
 
-    it("tells no one when no key came back", async () => {
+    it("tells the listeners once that the keys settled when no key came back", async () => {
       const shell = new FakeShell();
       shell.keysBack = 0;
       const { connections, heard } = open(shell);
 
       await connections.restore();
 
-      expect(heard()).toBe(0);
+      expect(connections.keysSettled()).toBe(true);
+      expect(heard()).toBe(1);
     });
 
     it("asks again at the next list when the shell's restore failed at the start", async () => {
@@ -119,6 +120,49 @@ verifies("services.paperclip-restore", () => {
       await connections.list();
 
       expect(shell.asked).toHaveLength(1);
+    });
+
+    it("says the keys may still come back until a restore ends", async () => {
+      const shell = new FakeShell();
+      const { connections } = open(shell);
+      expect(connections.keysSettled()).toBe(false);
+
+      const restoring = connections.restore();
+      expect(connections.keysSettled()).toBe(false);
+      await restoring;
+
+      expect(connections.keysSettled()).toBe(true);
+    });
+
+    it("settles the keys when the shell's restore failed, so nobody waits on it", async () => {
+      const shell = new FakeShell();
+      shell.restoresRefused = 1;
+      shell.keysBack = 0;
+      const { connections, heard } = open(shell);
+
+      await connections.restore();
+      expect(connections.keysSettled()).toBe(true);
+      expect(heard()).toBe(1);
+
+      // The retry at the next list gives no key back, so there's nothing new to hear.
+      await connections.list();
+      expect(shell.asked).toHaveLength(2);
+      expect(heard()).toBe(1);
+    });
+
+    it("settles the keys when the restore is held back, and still restores later", async () => {
+      const shell = new FakeShell();
+      const { connections, heard } = open(shell);
+
+      connections.restoreHeldBack();
+      expect(connections.keysSettled()).toBe(true);
+      expect(heard()).toBe(1);
+      connections.restoreHeldBack();
+      expect(heard()).toBe(1);
+
+      await connections.restore();
+      expect(shell.asked).toEqual(["/links/acme"]);
+      expect((await connections.list())[0]?.state).toEqual(online);
     });
 
     it("asks nothing in a workspace that never asked for a restore, such as an untrusted one", async () => {

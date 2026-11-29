@@ -7,7 +7,7 @@ import { webCryptoDigest } from "@halonicjs/adapter-fs-tauri";
 import { MemoryTrustStore } from "@halonicjs/adapter-memory";
 import { ServiceRegistry, TrustService } from "@halonicjs/app";
 import { fixedClock } from "@halonicjs/std";
-import { serviceSignInKey } from "@halonicjs/studio-services";
+import { AgentConnectionsService, serviceSignInKey } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { WorkspaceTrust } from "../studio/workspace-trust.ts";
@@ -98,16 +98,21 @@ verifies("services.paperclip-restore", () => {
   it("asks the host nothing while the check runs, or after it failed", async () => {
     const trust = trustOfFolder(new FileSystemFolderReader(join(folder, "gone"), "gone"));
     const host = recordingHost();
-    provideAgentConnections(new ServiceRegistry(), host.transport, folder, trust);
+    const services = new ServiceRegistry();
+    provideAgentConnections(services, host.transport, folder, trust);
+    const connections = services.get(AgentConnectionsService);
 
     const check = trust.refresh();
     await settle();
     expect(host.asked).toEqual([]);
+    expect(connections.keysSettled?.()).toBe(false);
     await check;
     await settle();
 
     expect(trust.failure).toBeDefined();
     expect(host.asked).toEqual([]);
+    // Nothing waits forever for keys that won't come back: a failed check holds the restore back.
+    expect(connections.keysSettled?.()).toBe(true);
   });
 });
 

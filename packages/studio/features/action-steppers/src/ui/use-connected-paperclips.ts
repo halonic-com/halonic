@@ -23,6 +23,9 @@ export function useConnectedPaperclips(connections: AgentConnections | undefined
     }
     let live = true;
     const readAgain = () => {
+      // While kept keys may still come back, a `no-key` row isn't final: the first read stays
+      // `loading` until the listeners hear the keys settled.
+      if (connections.keysSettled?.() === false) return;
       connections.list().then(
         (listed) => {
           if (live) setRead({ kind: "read", paperclips: connectedPaperclips(listed) });
