@@ -46,6 +46,34 @@ describe("findSecretFields", () => {
     ]);
   });
 
+  it("reads a URL header written with capitals, as the scrubber does", () => {
+    const text = recording({}, { headers: { Location: "/cb?token=hunter2hunter2" } });
+    expect(findSecretFields(text)).toEqual(["exchanges[0].response.headers.Location.query.token"]);
+  });
+
+  it("reads every URL in a link header, as the scrubber does", () => {
+    const link = [
+      '<https://api.example.com/items?page=2>; rel="next"',
+      '<https://api.example.com/items?access_token=hunter2hunter2>; rel="last"',
+    ].join(", ");
+    const text = recording({}, { headers: { Link: link } });
+    expect(findSecretFields(text)).toEqual([
+      "exchanges[0].response.headers.Link.query.access_token",
+    ]);
+  });
+
+  it("reports a header or form value that isn't a string, without reading it", () => {
+    const text = recording(
+      { body: { kind: "form", value: [["password", ["hunter2hunter2"]]] } },
+      { headers: { "set-cookie": ["session=hunter2hunter2"], location: ["/cb?token=x"] } },
+    );
+    expect(findSecretFields(text)).toEqual([
+      "exchanges[0].request.body.password",
+      "exchanges[0].response.headers.set-cookie",
+      "exchanges[0].response.headers.location",
+    ]);
+  });
+
   it("finds form fields and every string under a secret JSON name", () => {
     const text = recording(
       { body: { kind: "form", value: [["password", "fake"]] } },
@@ -79,7 +107,11 @@ describe("findSecretFields", () => {
         headers: { authorization: "Bearer <scrubbed:secret>", "x-csrf-token": "scrubbed-secret-1" },
       },
       {
-        headers: { "set-cookie": "<scrubbed:secret>", "content-type": "application/json" },
+        headers: {
+          "set-cookie": "<scrubbed:secret>",
+          "content-type": "application/json",
+          link: `<https://api.example.com/?page_token=${standIn(3)}>; rel="next"`,
+        },
         body: { kind: "json", value: { access_token: standIn(2), max_tokens: 1024 } },
       },
     );

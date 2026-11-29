@@ -1,9 +1,9 @@
 /*
- * Ported from halonic-com/integrations at d04a951713eedbccef3b6ce1a3a0fa7b4722eebe,
- * `tooling/record/src/safety-net/secret-fields.ts`. Two changes: the imports,
- * and `checkUrl` reads the query with `queryParameters`, because the core has
- * no `URL` class. The recorder runs it before it saves a recording, the offer
- * scan before a recording leaves this computer: change both.
+ * Ported from halonic-com/integrations at 8aff462f, `tooling/record/src/safety-net/secret-fields.ts`.
+ * Three changes: the imports, `LINK_TARGET` lives here because this folder has
+ * no header scrubber, and `checkUrl` reads the query with `queryParameters`,
+ * because the core has no `URL` class. The recorder runs it before it saves a
+ * recording, the offer scan before a recording leaves this computer: change both.
  */
 import { AUTH_SCHEME, PLACEHOLDER } from "./patterns.ts";
 import { queryParameters } from "./query.ts";
@@ -12,6 +12,9 @@ import { type FieldKind, isSecretName, jsonFieldKind } from "./secret-names.ts";
 
 /** Headers whose value is a URL, as the scrubber reads them. */
 const URL_HEADERS = ["location", "content-location", "referer"];
+
+/** A URL in angle brackets, as a `Link` header lists them (RFC 8288). */
+const LINK_TARGET = /<([^>]*)>/g;
 
 /**
  * The second half of the safety net: reads the finished file and checks that
@@ -46,11 +49,30 @@ export function findSecretFields(text: string): string[] {
 
 function checkHeaders(headers: unknown, where: string, found: string[]): void {
   for (const [name, value] of entries(headers)) {
+    const location = `${where}.${name}`;
+    const lower = name.toLowerCase();
     if (isSecretHeader(name)) {
-      check(value, `${where}.${name}`, found);
-    } else if (URL_HEADERS.includes(name)) {
-      checkUrl(value, `${where}.${name}`, found);
+      check(value, location, found);
+    } else if (URL_HEADERS.includes(lower) || lower === "link") {
+      checkUrlHeader(lower, value, location, found);
     }
+  }
+}
+
+/**
+ * A URL header holds one URL; a `Link` header lists several in angle
+ * brackets, and the scrubber sends each through the URL rules. The recorder
+ * writes header values as strings only, so any other value is reported.
+ */
+function checkUrlHeader(lowerName: string, value: unknown, where: string, found: string[]): void {
+  if (typeof value !== "string") {
+    found.push(where);
+  } else if (lowerName === "link") {
+    for (const [, url] of value.matchAll(LINK_TARGET)) {
+      checkUrl(url, where, found);
+    }
+  } else {
+    checkUrl(value, where, found);
   }
 }
 
@@ -115,9 +137,14 @@ function isSecretField(name: string, kind: FieldKind): boolean {
   return !PLACEHOLDER.test(name) && isSecretName(name, kind, []);
 }
 
-/** Empty, or a stand-in after an optional auth scheme (`Bearer <scrubbed:secret>`). */
+/**
+ * Empty, or a stand-in after an optional auth scheme (`Bearer <scrubbed:secret>`).
+ * The recorder writes header, query and form values as strings only, so any
+ * other value (an array, as Node reports `set-cookie`) is reported unread.
+ */
 function check(value: unknown, where: string, found: string[]): void {
   if (typeof value !== "string") {
+    found.push(where);
     return;
   }
   const credential = value.replace(AUTH_SCHEME, "");
