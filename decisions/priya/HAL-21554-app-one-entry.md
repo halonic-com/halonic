@@ -3,6 +3,7 @@
 - Task: HAL-21554 (plan row 1a on HAL-21548, PR 1 of 2; Liam chose this route on HAL-21554 and approved the interface change there)
 - Approval: it changes `extraExports` in `tooling/check/policy.json`, so Liam signs, after Mateo's check on the review task. The `coreOrder` entry landed first in #7132, signed by both guardians
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:WGT9gPXG7tcU3+g9ouZi0PDzPmEUxNJO0fD16Dai+Q+jcjSF/1AIshdCMDV3uQq1/3Y7zH3m2k06lkhpKN7dAQ==
 
 ## What changes
 
