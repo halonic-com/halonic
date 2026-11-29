@@ -26,9 +26,9 @@ import { workflowsFeature } from "../../src/feature.ts";
  * `WorkspaceWorkflows.read` reads it, with agents named Reviewer, Tester and Writer.
  *
  * The Workflows feature is the real one, with the Runs feature's real list of runs. The rail's
- * other entries, the Library's other places and the Studio | Files switch are stand-ins with the real ids, names, icons and orders
- * (each feature's `rail-entry.ts`), so the rail and the list look as in the app; their pages are
- * never opened here. There is no account row and no status bar item: they show the person's
+ * other entries, the Library's other places and the Studio | Files switch are stand-ins with
+ * the real ids, names, icons and orders (each feature's `rail-entry.ts`), so the rail and the
+ * list look as in the app; their pages are never opened here. There is no account row and no status bar item: they show the person's
  * account and computer, which a picture for the site doesn't need.
  */
 const hub = { id: "default", name: "Default" };
