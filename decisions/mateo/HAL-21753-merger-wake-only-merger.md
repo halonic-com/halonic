@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21753 (security follow-up to #6598, from the security sign-off on HAL-21747)
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:zLcmgKiSZYkHUQf6cCbZBaQccaFdSBtb0rPPHXSe/tCccXjP2Hx8d6v/AUvX5z5YEqbCDEfhXBOVj/V3DTrxDA==
 
 ## What changes
 
