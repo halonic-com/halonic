@@ -5,7 +5,8 @@
 //! takes are written, and only those are read back. A link, a hard link
 //! or anything but a plain file or folder in a record's place is refused,
 //! never followed (`private_file`). A finished request's record is deleted
-//! 90 days after its `action.finished`.
+//! 90 days after its `action.finished`, and an unfinished one 90 days after
+//! its newest event.
 
 use std::fs;
 use std::io::Write;
@@ -136,7 +137,8 @@ impl RecordFiles {
 
     /// A request's events, oldest first; empty for a request with no
     /// record, or whose record was deleted because it finished more than
-    /// 90 days before `now` (seconds since 1970).
+    /// 90 days before `now` (seconds since 1970), or never finished and
+    /// has no event in those 90 days.
     ///
     /// # Errors
     ///
@@ -154,7 +156,8 @@ impl RecordFiles {
         Ok(record)
     }
 
-    /// Deletes every record that finished more than 90 days before `now`.
+    /// Deletes every record that finished more than 90 days before `now`,
+    /// and every unfinished one whose newest event is that old.
     ///
     /// # Returns
     ///
@@ -224,17 +227,22 @@ fn belongs(event: &Value, request: Option<&str>) -> bool {
 }
 
 /// Whether the record finished, with its first `action.finished`, more
-/// than [`KEEP_FINISHED_SECONDS`] before `now`.
+/// than [`KEEP_FINISHED_SECONDS`] before `now`, or, never finished, has
+/// its newest event that long before `now`. A request expires at most a
+/// day after it arrives, so an unfinished record that old can never run
+/// again, and deleting it keeps "at most once".
 fn is_expired(events: &[Value], now: u64) -> bool {
-    let finished = events
-        .iter()
-        .filter_map(Value::as_object)
-        .find_map(|fields| {
-            (text_field(fields, "type") == "action.finished")
-                .then(|| seconds_of(text_field(fields, "at")))
-                .flatten()
-        });
-    finished.is_some_and(|at| now.saturating_sub(at) >= KEEP_FINISHED_SECONDS)
+    let times = |kind: Option<&'static str>| {
+        events
+            .iter()
+            .filter_map(Value::as_object)
+            .filter(move |fields| kind.is_none_or(|kind| text_field(fields, "type") == kind))
+            .filter_map(|fields| seconds_of(text_field(fields, "at")))
+    };
+    let kept_from = times(Some("action.finished"))
+        .next()
+        .or_else(|| times(None).max());
+    kept_from.is_some_and(|at| now.saturating_sub(at) >= KEEP_FINISHED_SECONDS)
 }
 
 fn remove_file(file: &Path) -> Result<(), RecordError> {

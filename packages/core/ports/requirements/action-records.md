@@ -6,7 +6,7 @@
 
 The ports package shall have an `ActionRecords` port through which Studio appends an action event to its request's record and reads a request's events, oldest first. It shall have no call that changes or deletes an event, and its events shall be every action event kind except `action.requested`, which is a run event.
 
-The port's documentation shall state that the record lives outside every workspace in files only the user can read, that an adapter refuses with a `RangeError` and doesn't write an event the action events' allow-list refuses, that an adapter deletes a finished request's record 90 days after its `action.finished`, and that "a request runs at most once" is page logic read from the record, not a guarantee of the shell.
+The port's documentation shall state that the record lives outside every workspace in files only the user can read, that an adapter refuses with a `RangeError` and doesn't write an event the action events' allow-list refuses, that an adapter deletes a finished request's record 90 days after its `action.finished` and an unfinished one 90 days after its newest event, and that "a request runs at most once" is page logic read from the record, not a guarantee of the shell.
 
 ## Examples
 

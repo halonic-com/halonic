@@ -343,6 +343,34 @@ fn a_finished_record_is_deleted_ninety_days_after_its_end() {
 }
 
 #[test]
+fn an_unfinished_record_is_deleted_ninety_days_after_its_newest_event() {
+    let scratch = Scratch::new("unfinished");
+    let files = scratch.files();
+    files.append(&started("req-1", 1)).expect("written");
+    let earlier = json!({
+        "type": "action.step.started", "request": "req-2",
+        "at": "2026-11-24T09:00:00.000Z", "step": 1
+    });
+    files.append(&earlier).expect("written");
+    files.append(&started("req-2", 2)).expect("written");
+    let second_before = now() + KEEP_FINISHED_SECONDS - 1;
+    assert_eq!(
+        files.read("req-1", second_before).expect("read").events,
+        [started("req-1", 1)]
+    );
+    assert_eq!(files.sweep(second_before), (0, Vec::new()));
+    assert_eq!(scratch.names().len(), 2, "both records are kept");
+    let ninety_days = now() + KEEP_FINISHED_SECONDS;
+    assert_eq!(
+        files.read("req-1", ninety_days).expect("read").events,
+        Vec::<Value>::new()
+    );
+    assert_eq!(scratch.names().len(), 1, "reading deleted req-1's file");
+    assert_eq!(files.sweep(ninety_days), (1, Vec::new()));
+    assert_eq!(scratch.names(), Vec::<String>::new());
+}
+
+#[test]
 fn a_full_record_takes_no_more() {
     let scratch = Scratch::new("full");
     let files = scratch.files();

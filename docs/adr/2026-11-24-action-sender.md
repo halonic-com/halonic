@@ -106,7 +106,8 @@ request's record and reads a request's events. It is append-only: no call
 changes or deletes an event. Records live in Studio's app data folder,
 outside every workspace, in files only the user can read, since they name
 private repositories and accounts. The shell deletes a finished request's
-record 90 days after its `action.finished`. "A request runs at most once" is
+record 90 days after its `action.finished`, and an unfinished one 90 days
+after its newest event. "A request runs at most once" is
 page logic read from the record, not a shell guarantee; `admin` and
 `irreversible` steps still need the native dialog.
 

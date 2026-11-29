@@ -13,8 +13,9 @@ const refusedEvent = "refused-event";
  * `action-send-tauri.records`). The shell keeps each request's record in
  * a file only the user can read, checks every event against the same
  * allow-list, and deletes a finished record 90 days after its
- * `action.finished`. This adapter checks each event before it sends it and
- * each event it reads back, so an event the allow-list refuses never
+ * `action.finished` and an unfinished one 90 days after its newest event.
+ * This adapter checks each event before it sends it and each event it
+ * reads back, so an event the allow-list refuses never
  * reaches the shell, and one the shell hands back never reaches the page.
  *
  * An event the allow-list refuses, or a request id the shell refuses,
