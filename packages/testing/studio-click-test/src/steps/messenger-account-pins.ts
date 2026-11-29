@@ -21,12 +21,18 @@ import {
 } from "./messenger-list.ts";
 import { onWorkspace, onWorkspaceWithoutSettings } from "./open-demo.ts";
 
+/**
+ * The account switcher's open menu, the one with its Settings › Connections row: an unscoped
+ * `[last()]` found a row the switcher's menu doesn't show (run 46220264107).
+ */
+const switcherMenu = `//*[@role='menu'][.//*[@role='menuitem'][contains(., ${xpathString(words.switcher.settings)})]]`;
+
 /** The parts of the switcher and the Messenger this step reads. */
 export const accountPinsParts = {
   /** Step 3's account, the switcher's first row: Connections lists it first. */
-  firstAccount: "(//*[@role='menuitemradio'])[1]",
+  firstAccount: `(${switcherMenu}//*[@role='menuitemradio'])[1]`,
   /** The account this step adds, the switcher's last row. */
-  secondAccount: "(//*[@role='menuitemradio'])[last()]",
+  secondAccount: `(${switcherMenu}//*[@role='menuitemradio'])[last()]`,
   /** The last Disconnect in Settings › Connections: the account this step added. */
   lastDisconnect: `(${buttonNamed(words.disconnect)})[last()]`,
   /** The innermost open dialog's Disconnect: the confirmation, inside Settings' own dialog. */
@@ -198,8 +204,9 @@ async function inAccount(
     ((await clickWhenShown(context, screenText.places.text, 10_000)) &&
       (await clickXPath(context, switcherTrigger, 5)));
   if (!opened) return failure("NO_SWITCHER", "No account switcher in the sidebar.", "");
-  if (!(await clickXPath(context, account, 5))) {
-    return failure("NO_ACCOUNT", `Couldn't pick ${account} in the account switcher.`, "");
+  const picked = await clickXPathOrWhyNot(context, account, 10_000);
+  if (picked !== undefined) {
+    return failure("NO_ACCOUNT", `Couldn't pick ${account} in the account switcher: ${picked}`, "");
   }
   return inWideMessenger(context, step);
 }

@@ -150,8 +150,11 @@ verifies("studio-click-test.messenger-account-pins", () => {
 
     it("picks the switcher's first and last accounts, and the last Disconnect", () => {
       const { firstAccount, secondAccount, lastDisconnect } = accountPinsParts;
-      expect(firstAccount).toBe("(//*[@role='menuitemradio'])[1]");
-      expect(secondAccount).toBe("(//*[@role='menuitemradio'])[last()]");
+      // Only rows of the switcher's own menu, the one with Settings › Connections, count.
+      const inSwitcher = `contains(., '${words.switcher.settings}')]]//*[@role='menuitemradio'])`;
+      expect(firstAccount).toMatch(/^\(\/\/\*\[@role='menu'\]/);
+      expect(firstAccount.endsWith(`${inSwitcher}[1]`)).toBe(true);
+      expect(secondAccount.endsWith(`${inSwitcher}[last()]`)).toBe(true);
       expect(lastDisconnect).toMatch(/\)\[last\(\)\]$/);
     });
   });
