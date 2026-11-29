@@ -6,11 +6,11 @@ import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, expect, it } from "vitest";
 import { hostSandboxChoice } from "./choice-host.ts";
 
-/** A sandbox whose own check passes; opening a session is never reached by the unbuilt canary. */
+/** A sandbox whose own check passes and whose sessions never open. */
 const workingSandbox: Pick<Sandbox, "check" | "open"> = {
   check: async () => ({ ok: true, reason: null, missing: [] }),
   open: async () => {
-    throw new Error("not used here");
+    throw new Error("the session can't open here");
   },
 };
 
@@ -27,7 +27,7 @@ afterEach(async () => {
 });
 
 verifies("agent-host.sandbox-choice-routes", () => {
-  it("fails closed until the real canary exists: the backend is never in use", async () => {
+  it("runs srt's canary, so a session that can't open fails the check and is never in use", async () => {
     const choice = hostSandboxChoice(
       { id: "srt", sandbox: workingSandbox },
       await profile(),
@@ -37,7 +37,7 @@ verifies("agent-host.sandbox-choice-routes", () => {
     expect(answer.active).toBeNull();
     expect(answer.setting).toBeNull();
     expect(answer.backends).toMatchObject([
-      { id: "srt", offered: true, state: "check-failed", reason: "other" },
+      { id: "srt", offered: true, state: "check-failed", reason: "did-not-start" },
     ]);
   });
 
