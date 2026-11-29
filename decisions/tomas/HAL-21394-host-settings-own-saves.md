@@ -3,6 +3,7 @@
 - Task: HAL-21394
 - Approval: Liam approved the plan on HAL-21394 as the CTO, reviews the pull request and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:NdiLKGFoxbayy5DxkqfBqS/o78hddStY0WGMPMa6QEzs1tYLN06vFBieZitXyUMz3GM77rMLOf8rzRi4YBFKDg==
 
 ## What changes
 
