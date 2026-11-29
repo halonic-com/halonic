@@ -49,7 +49,6 @@ pub mod updates;
 
 #[path = "agent_host_runtime.rs"]
 mod runtime;
-pub use updates::DistroStartChecks;
 
 #[path = "agent_host_choice_save.rs"]
 pub mod choice_save;
