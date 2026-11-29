@@ -12,10 +12,12 @@ import {
 } from "../../src/phone/bottom-navigation.tsx";
 import { PhoneTopBar } from "../../src/phone/phone-top-bar.tsx";
 import { showPlace } from "../../src/points/frame.ts";
+import type { RailEntry } from "../../src/points/rail.ts";
 
 /**
  * The phone's frame with its real top bar and bottom navigation, the user in the place the
- * `place` query parameter names: `home` (the default), `inbox`, `runs` or `more`. Inbox carries
+ * `place` query parameter names: `home` (the default), `messenger`, `inbox`, `runs` or `more`.
+ * Messenger's tab is there too, from a rail entry that opens its page, so the bar has all five. Inbox carries
  * its count and Runs the running dot, so every item has its widest look. The page has a line far
  * wider than a phone, as a real page's text does, so a frame that takes its width from its content
  * runs off the window (C606).
@@ -25,15 +27,29 @@ const places = [
   showPlace("inbox", { mark: "count", value: 12, spoken: "12 waiting" }),
   showPlace("runs", { mark: "running", value: 1, spoken: "1 running" }),
 ];
+const rail: readonly RailEntry[] = [
+  {
+    id: "messenger",
+    label: "Messenger",
+    icon: "messenger",
+    order: 30,
+    holds: ["messenger"],
+    opens: "messenger",
+    shows: () => true,
+  },
+];
 const titles: Record<BottomNavigationPlace, string> = {
   home: "Home",
+  messenger: "Messenger",
   inbox: "Inbox",
   runs: "Runs",
   more: "More",
 };
 const asked = new URLSearchParams(location.search).get("place");
 const current: BottomNavigationPlace =
-  asked === "inbox" || asked === "runs" || asked === "more" ? asked : "home";
+  asked === "messenger" || asked === "inbox" || asked === "runs" || asked === "more"
+    ? asked
+    : "home";
 
 const announcer = createAnnouncer({ timers: systemTimers });
 
@@ -51,7 +67,12 @@ createRoot(root).render(
       language="en"
       phoneTopBar={<PhoneTopBar title={titles[current]} />}
       phoneNavigation={
-        <BottomNavigation places={places} current={current} onSelect={() => undefined} />
+        <BottomNavigation
+          places={places}
+          rail={rail}
+          current={current}
+          onSelect={() => undefined}
+        />
       }
     >
       <h1 className="p-4">{titles[current]}</h1>

@@ -62,6 +62,19 @@ verifies("shell.place-stacks", () => {
       expect(showsBottomNavigation(stacks)).toBe(true);
     });
 
+    it("keeps a stack for Messenger, and opens its page at its top from any place", () => {
+      const stacks = startPlaceStacks();
+      expect(Object.keys(stacks.stacks)).toEqual(["home", "messenger", "inbox", "runs", "more"]);
+      const opened = openPhonePage(on("inbox", card), { key: "messenger", title: "Messenger" });
+      expect(opened.place).toBe("messenger");
+      expect(shown(opened)).toBe("messenger");
+      expect(isAtPlaceTop(opened)).toBe(true);
+      expect(showsBottomNavigation(opened)).toBe(true);
+      expect((goBackOnPhone(opened) as PlaceStacks).place).toBe("home");
+      // Inbox is still where the user left it.
+      expect(shown(switchPhonePlace(opened, "inbox"))).toBe(card.key);
+    });
+
     it("shows another place where the user left it", () => {
       const stacks = switchPhonePlace(switchPhonePlace(on("inbox", card), "runs"), "inbox");
       expect(shown(stacks)).toBe(card.key);

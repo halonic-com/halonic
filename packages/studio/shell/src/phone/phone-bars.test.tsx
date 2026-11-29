@@ -9,6 +9,7 @@ import { createCloseStack } from "../close-stack/close-stack.ts";
 import { createShellEngine } from "../engine/engine-connection.ts";
 import { ShellFrame } from "../frame/shell-frame.tsx";
 import { showPlace } from "../points/frame.ts";
+import type { RailEntry } from "../points/rail.ts";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { FakeTimers } from "../test-support/fake-timers.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
@@ -35,10 +36,32 @@ const places = [
   showPlace("runs", { mark: "running", value: 1, spoken: "1 running" }),
 ];
 
-function renderNavigation(current: BottomNavigationPlace, shown = places) {
+/** Messenger's rail entry as its feature adds it, here opening `opens`. */
+function messengerEntry(opens: string | undefined): RailEntry {
+  return {
+    id: "messenger",
+    label: "Messenger",
+    icon: "messenger",
+    order: 30,
+    holds: ["messenger"],
+    opens,
+    shows: () => true,
+  };
+}
+
+function renderNavigation(
+  current: BottomNavigationPlace,
+  shown = places,
+  rail?: readonly RailEntry[],
+) {
   const picked: BottomNavigationPlace[] = [];
   const container = render(
-    <BottomNavigation places={shown} current={current} onSelect={(place) => picked.push(place)} />,
+    <BottomNavigation
+      places={shown}
+      rail={rail}
+      current={current}
+      onSelect={(place) => picked.push(place)}
+    />,
   );
   const links = [...container.querySelectorAll<HTMLAnchorElement>('nav[aria-label="Places"] a')];
   const link = (place: string) =>
@@ -161,6 +184,51 @@ verifies("shell.phone-bars", () => {
   it("shows only the places the features added, and More always", () => {
     const { links } = renderNavigation("home", [showPlace("home", undefined)]);
     expect(links.map((a) => a.getAttribute("aria-label"))).toEqual(["Home", "More"]);
+  });
+
+  it("shows Home, Messenger, Inbox, Runs and More in that order, each with its name as text", () => {
+    const { links, link } = renderNavigation("messenger", places, [messengerEntry("messenger")]);
+    // The name is text under the icon, not only the link's accessible name.
+    expect(links.map((a) => a.lastElementChild?.textContent)).toEqual([
+      "Home",
+      "Messenger",
+      "Inbox",
+      "Runs",
+      "More",
+    ]);
+    expect(links.map((a) => a.lastElementChild?.getAttribute("aria-hidden"))).toEqual(
+      links.map(() => null),
+    );
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual([
+      "Home",
+      "Messenger",
+      "Inbox, 3 waiting",
+      "Runs, 1 running",
+      "More",
+    ]);
+    expect(link("Messenger").getAttribute("aria-current")).toBe("page");
+    expect(link("Messenger").getAttribute("href")).toBe("#messenger");
+    // The kit has no Messenger drawing yet, so the tab shows the rail's dashed ring until then.
+    expect(link("Messenger").querySelector("svg")).not.toBeNull();
+    expect(link("Messenger").querySelector("[data-place-icon]")).toBeNull();
+  });
+
+  it("shows Messenger as soon as its entry opens its page, and not before", () => {
+    const names = (rail?: readonly RailEntry[]) =>
+      renderNavigation("home", places, rail).links.map((a) => a.lastElementChild?.textContent);
+    // The entry alone decides: once it opens Messenger's page, the tab is there.
+    expect(names([messengerEntry("messenger")])).toContain("Messenger");
+    // No page to open, another page, no entry shown for the folder, or no rail at all: no tab.
+    expect(names([messengerEntry(undefined)])).toEqual(["Home", "Inbox", "Runs", "More"]);
+    expect(names([messengerEntry("team")])).toEqual(["Home", "Inbox", "Runs", "More"]);
+    expect(names([])).toEqual(["Home", "Inbox", "Runs", "More"]);
+    expect(names()).toEqual(["Home", "Inbox", "Runs", "More"]);
+  });
+
+  it("passes a tap on Messenger on", () => {
+    const { link, picked } = renderNavigation("inbox", places, [messengerEntry("messenger")]);
+    act(() => link("Messenger").click());
+    expect(picked).toEqual(["messenger"]);
   });
 
   it("passes a tap on its place on", () => {

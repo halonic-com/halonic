@@ -4,6 +4,7 @@ import type { Announcer } from "../announcer/announcer.ts";
 import type { PlaceContribution, SidebarViewContribution } from "../points/frame.ts";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
+import type { RailEntry } from "../points/rail.ts";
 import type { PlaceOfKind } from "../rail/rail-selection.ts";
 import { useWindowRailParts } from "../rail/window-rail.tsx";
 import type { Shell } from "../shell.ts";
@@ -41,6 +42,8 @@ export interface WindowColumnOptions {
 export interface WindowColumn {
   readonly rail: ReactNode;
   readonly sidebar: ReactNode;
+  /** The rail's entries the open folder shows, for the phone's bottom navigation. */
+  readonly entries: readonly RailEntry[];
 }
 
 /**
@@ -67,6 +70,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
   );
   return {
     rail: rail.element,
+    entries: rail.entries,
     sidebar: (
       <StudioSidebar
         places={options.places}
