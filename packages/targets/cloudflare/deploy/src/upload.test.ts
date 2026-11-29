@@ -44,7 +44,10 @@ verifies("deploy.upload", () => {
     const done = await uploadAndSwitch(api, options);
     expect(done.versionId).toBe("v1");
     expect(api.calls).toContain("deployVersions old:100,v1:0");
-    expect(api.calls.at(-1)).toBe("deployVersions v1:100");
+    expect(api.calls.slice(-2)).toEqual([
+      "deployVersions v1:100",
+      "deleteWorkerSecret w HALONIC_SELFTEST_TOKEN",
+    ]);
     expect(requests[0]?.url).toBe("https://w.test.workers.dev/self-test");
     expect(requests[0]?.headers["Cloudflare-Workers-Version-Overrides"]).toBe('w="v1"');
     expect(events.map((e) => e.step)).toEqual([
@@ -427,5 +430,43 @@ verifies("deploy.upload", () => {
     }).catch((e: unknown) => e);
     expect((error as DeployError).code).toBe("reserved-binding-name");
     expect(api.calls).toEqual([]);
+  });
+});
+
+verifies("deploy.selftest-token-removed", () => {
+  const removal = "deleteWorkerSecret w HALONIC_SELFTEST_TOKEN";
+
+  it("removes the self-test token after a live upload passes, once its id is read", async () => {
+    const { api, options } = setup({ accounts: [] }, passing);
+    const done = await uploadAndSwitch(api, options);
+    expect(done.versionId).toBe("v1");
+    expect(api.calls.at(-1)).toBe(removal);
+  });
+
+  it("keeps the self-test token on a version whose self-test failed", async () => {
+    const { api, options } = setup({ accounts: [], deployment: live }, failing);
+    await uploadAndSwitch(api, options).catch(() => {});
+    expect(api.calls).not.toContain(removal);
+  });
+
+  it("tries the removal again, then says the route stays open", async () => {
+    const { api, options } = setup(
+      { accounts: [], deployment: live, secretDeleteFails: true },
+      passing,
+    );
+    const error = (await uploadAndSwitch(api, options).catch((e: unknown) => e)) as DeployError;
+    expect(error.code).toBe("cloudflare-request-failed");
+    expect(error.message).toContain("HALONIC_SELFTEST_TOKEN");
+    expect(error.message).not.toContain(token);
+    expect(api.calls.filter((call) => call === removal)).toHaveLength(3);
+  });
+
+  it("removes the token on the second try after one failure", async () => {
+    const { api, options } = setup(
+      { accounts: [], deployment: live, secretDeleteFails: 1 },
+      passing,
+    );
+    await expect(uploadAndSwitch(api, options)).resolves.toEqual({ versionId: "v1" });
+    expect(api.calls.filter((call) => call === removal)).toHaveLength(2);
   });
 });

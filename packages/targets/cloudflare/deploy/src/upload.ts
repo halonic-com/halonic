@@ -25,6 +25,9 @@ const attemptsWhenNew = 16;
 const deploymentLookups = 9;
 /** The longest wait between two tries. */
 const longestWaitMs = 10_000;
+/** Tries to remove the self-test token after a pass, half a second apart, as for the admin key. */
+const tokenRemovalAttempts = 3;
+const tokenRemovalRetryMs = 500;
 
 /** What one upload step reports. The CLI formats these later. */
 export type UploadProgress =
@@ -160,11 +163,47 @@ export async function uploadAndSwitch(
       report,
     );
   }
-  if (darkId === undefined) return { versionId: await liveVersionId(api, options, previous) };
+  if (darkId === undefined) {
+    // Read the id first: removing the token makes Cloudflare deploy a secret-change version.
+    const versionId = await liveVersionId(api, options, previous);
+    await removeSelfTestToken(api, options, true);
+    return { versionId };
+  }
   await options.beforeTraffic?.();
   await api.deployVersions(accountId, worker, [{ id: darkId, percentage: 100 }]);
   report({ step: "switched", versionId: darkId });
+  await removeSelfTestToken(api, options, false);
   return { versionId: darkId };
+}
+
+/**
+ * Removes the self-test token from the Worker once its version serves all traffic, so `/self-test`
+ * stays closed for the rest of the version's life. Cloudflare refuses a secret change until then.
+ *
+ * @throws DeployError `cloudflare-request-failed` when the token is still set after a few tries
+ */
+async function removeSelfTestToken(
+  api: CloudflareApi,
+  options: UploadAndSwitchOptions,
+  goesLive: boolean,
+): Promise<void> {
+  const sleep = options.sleep ?? realSleep;
+  let failure: unknown;
+  for (let attempt = 1; attempt <= tokenRemovalAttempts; attempt += 1) {
+    try {
+      await api.deleteWorkerSecret(options.accountId, options.worker, selfTestTokenVariable);
+      return;
+    } catch (error) {
+      failure = error;
+      if (attempt < tokenRemovalAttempts) await sleep(tokenRemovalRetryMs);
+    }
+  }
+  const error = new DeployError(
+    "cloudflare-request-failed",
+    `The new version ${goesLive ? "is deployed" : "serves all traffic"} and passed its self-test, but removing its self-test token failed, so its /self-test route stays open. Remove the secret ${selfTestTokenVariable} in the Cloudflare dashboard (the Worker's Settings, Variables and Secrets).`,
+  );
+  error.cause = failure;
+  throw error;
 }
 
 /**

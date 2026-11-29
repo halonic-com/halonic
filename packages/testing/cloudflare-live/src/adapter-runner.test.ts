@@ -27,6 +27,7 @@ function fakes(failUpload = false) {
       Object.assign(upload, { body, migrations });
     },
     async deployVersions() {},
+    async deleteWorkerSecret() {},
     async workersDevEnabled() {
       return false;
     },
