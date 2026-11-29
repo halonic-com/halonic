@@ -162,7 +162,7 @@ export class DesktopMessaging {
       messaging.drop(connection),
       ...others.map((other) => other.forgetSameKey(connection, withdrawn.madeFor)),
     ]);
-    const revoked = await withdrawn
+    const revoking = withdrawn
       .send((use) => this.#revokeKey(use))
       .then(
         () => true,
@@ -175,7 +175,9 @@ export class DesktopMessaging {
           return false;
         },
       );
-    await dropped;
+    // Awaited together, so a drop that fails while Paperclip is asked is handled at once and
+    // fails the revoke, instead of being a rejection nobody handles, which ends the host.
+    const [revoked] = await Promise.all([revoking, dropped]);
     return { outcome: revoked ? "revoked" : "not-revoked" };
   }
 

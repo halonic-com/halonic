@@ -1,4 +1,7 @@
+import { rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ManualClock, MemoryScheduler } from "@halonicjs/adapter-memory";
+import { serverPairingSecretName } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, describe, expect, it } from "vitest";
 import { HostKeyStore } from "../paperclip/host-key-store.ts";
@@ -171,5 +174,65 @@ verifies("agent-host.paperclip-sign-in-revoke", () => {
       expect(answer).toMatchObject({ status: 200, body: { outcome: "not-revoked" } });
       expect(on.keys.has({ workspace: on.workspace, connection: "halonic" })).toBe(false);
     });
+
+    it("forgets the same key in every other workspace and deletes the cache, as Disconnect does", async () => {
+      desktop = await startDesktop();
+      const on = desktop;
+      const first = await signedIn(on, testKey);
+      await signedIn(on, testKey, on.otherWorkspace);
+      await on.studio.listAgents();
+      await on.otherStudio.listAgents();
+      expect((await on.filesIn(cacheRootOf(on))).size).toBeGreaterThan(0);
+
+      const answer = await revoke(on, first);
+
+      expect(answer).toMatchObject({ status: 200, body: { outcome: "revoked" } });
+      for (const workspace of [on.workspace, on.otherWorkspace]) {
+        expect(on.keys.has({ workspace, connection: "halonic" })).toBe(false);
+      }
+      expect([...(await on.filesIn(cacheRootOf(on))).keys()]).toEqual([]);
+    });
+
+    it("answers 502 while Paperclip is still asked when the cache can't be deleted", async () => {
+      desktop = await startDesktop();
+      const on = desktop;
+      const first = await signedIn(on, testKey);
+      // A file where the cache folder should be: deleting the source's cache fails with ENOTDIR.
+      await rm(cacheRootOf(on), { recursive: true, force: true });
+      await writeFile(cacheRootOf(on), "");
+      let release = () => {};
+      on.paperclip.hold = {
+        path: "/api/cli-auth/revoke-current",
+        arrived: () => undefined,
+        until: new Promise<void>((done) => {
+          release = done;
+        }),
+      };
+
+      // Paperclip hasn't answered: the failed delete is handled now, not after the wait.
+      const answer = await revoke(on, first);
+      release();
+
+      expect(answer).toMatchObject({ status: 502, body: { error: { kind: "messaging_failed" } } });
+      expect(on.keys.has({ workspace: on.workspace, connection: "halonic" })).toBe(false);
+    });
+
+    it("answers 409 server_engine while the workspace's engine is a server, and sends nothing", async () => {
+      desktop = await startDesktop();
+      const on = desktop;
+      const { key } = await on.setting.read(on.workspace);
+      await on.keychain.set(serverPairingSecretName(key), on.server.token);
+      await on.setting.useServer(on.workspace, on.server.address);
+
+      const answer = await revoke(on, "sign-in-acme");
+
+      expect(answer).toMatchObject({ status: 409, body: { error: { kind: "server_engine" } } });
+      expect(on.paperclip.seen).toEqual([]);
+    });
   });
 });
+
+/** The profile's messaging cache folder, every workspace's cache under it. */
+function cacheRootOf(on: Desktop): string {
+  return join(on.profile, "agent-messaging-cache");
+}
