@@ -1,6 +1,7 @@
 //! What the shell ends for a page. A page that reloads or closes can't end
 //! its agent host streams and file watches itself, so the shell ends them.
-//! A page that loads starts the timer of Studio's start; a window that
+//! A page that loads starts the timer of Studio's start, and the first
+//! page's load is timed from the shell's start (HAL-21487); a window that
 //! closes also lets go of its engine lock, and Studio's hides to the tray
 //! instead of closing.
 
@@ -8,11 +9,13 @@ use tauri::webview::{PageLoadEvent, PageLoadPayload};
 use tauri::{Manager, Runtime, Webview, Window, WindowEvent};
 
 use crate::{
-    agent_host, engine, engine_lock, files, http_fetch, pair_scan, phone_nearby, phone_tunnel,
+    agent_host, engine, engine_lock, files, http_fetch, open_timings, pair_scan, phone_nearby,
+    phone_tunnel,
 };
 
 /// A page in `webview` started loading: what its last page started ends.
 pub fn page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>) {
+    open_timings::page_load(webview, payload.event());
     if payload.event() != PageLoadEvent::Started {
         return;
     }

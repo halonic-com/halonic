@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::{StepTimes, engine_open_line, ready_line};
+use super::{ShellStart, StepTimes, engine_open_line, ready_line};
 
 #[test]
 fn names_each_step_with_its_milliseconds_and_the_whole() {
@@ -60,4 +60,34 @@ fn says_how_long_a_refused_or_timed_out_engine_open_took() {
         ),
         "a window's engine was refused (engine_failed) after 60000 ms, asked 1500 ms after the page loaded"
     );
+}
+
+#[test]
+fn times_the_first_page_from_the_shells_start_once() {
+    let began = Instant::now();
+    let start = ShellStart::at(began);
+    start.page_started("main", began + Duration::from_millis(900));
+    assert_eq!(
+        start.page_finished("other", began + Duration::from_millis(1_000)),
+        None
+    );
+    assert_eq!(
+        start
+            .page_finished("main", began + Duration::from_millis(1_200))
+            .as_deref(),
+        Some(
+            "the first page loaded after the shell started: webview 900 ms, page 300 ms (1200 ms in all)"
+        )
+    );
+    start.page_started("main", began + Duration::from_millis(5_000));
+    assert_eq!(
+        start.page_finished("main", began + Duration::from_millis(5_100)),
+        None
+    );
+}
+
+#[test]
+fn a_page_that_finished_without_starting_writes_no_line() {
+    let start = ShellStart::at(Instant::now());
+    assert_eq!(start.page_finished("main", Instant::now()), None);
 }

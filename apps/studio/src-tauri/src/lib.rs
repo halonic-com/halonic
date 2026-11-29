@@ -176,7 +176,7 @@ mod window_place;
 mod workspace_data;
 mod workspace_key;
 
-use tauri::{Builder, Manager, RunEvent, Runtime};
+use tauri::{Builder, Runtime};
 
 /// Starts the shell. Android calls this through the generated entry point;
 /// on desktop, `main` calls it. When Halonic quits with an update ready,
@@ -184,6 +184,8 @@ use tauri::{Builder, Manager, RunEvent, Runtime};
 /// administrator rights (HAL-16541).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // As early as the shell can, for the first page's timing line (HAL-21487).
+    let started = open_timings::ShellStart::at(std::time::Instant::now());
     #[cfg(windows)]
     if raised_start::refused() {
         return;
@@ -194,22 +196,10 @@ pub fn run() {
     #[cfg(mobile)]
     let builder = Builder::default();
     shell(builder)
+        .manage(started)
         .build(tauri::generate_context!())
         .expect("the Studio shell could not start")
-        .run(|app, event| {
-            #[cfg(desktop)]
-            tray::run_event(app, &event);
-            if matches!(event, RunEvent::Exit) {
-                // Each engine releases its own `engine.lock` as it stops.
-                #[cfg(desktop)]
-                engines::stop_all(app);
-                app.state::<engine_lock::EngineLockState>().release_all();
-                #[cfg(desktop)]
-                updates::install_at_quit(app);
-                #[cfg(mobile)]
-                let _ = app;
-            }
-        });
+        .run(shell_setup::run_event);
 }
 
 /// The shell's state, plugins and commands, on any runtime, so the tests
