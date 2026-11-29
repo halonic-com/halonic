@@ -110,16 +110,18 @@ export class RunObject extends AdapterRunObject {
 
   /** The harness steps of this object's run: in its container, named as this object is. */
   async #harnessesOf(runtime: Runtime): Promise<HarnessRunsOptions | undefined> {
+    const containerName = this.ctx.id.name;
     const container = runContainerOfObject<RunContainerStub>(
       this.env as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
       runtime.runContainers,
-      this.ctx.id.name,
+      containerName,
     );
-    if (container === undefined) {
+    if (container === undefined || containerName === undefined) {
       return undefined;
     }
     return workerHarnesses({
       runId: await this.#runIdOfName(),
+      containerName,
       container,
       bridgeServer: this.#bridges(),
       bridge: await this.#bridgeServicesOfRun(),

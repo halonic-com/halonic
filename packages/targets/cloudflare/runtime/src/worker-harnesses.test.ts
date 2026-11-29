@@ -195,6 +195,7 @@ verifies("runtime.worker-executor", () => {
         ids: fixedIds(),
         harnesses: workerHarnesses({
           runId: "run_1",
+          containerName: "run_1",
           container,
           bridgeServer: unusedBridgeServer,
           bridge: workerBridgeServices({
@@ -218,6 +219,42 @@ verifies("runtime.worker-executor", () => {
       expect(started.status).toBe("running");
       expect(container.calls).toEqual([]);
       await engine.close();
+    });
+
+    it("starts a scoped run's container under the run object's full name (HAL-21409)", async () => {
+      const begun: string[] = [];
+      // Refuses any run id but its own name, as `RunContainerState` does.
+      const container: RunContainerStub = {
+        ...containerObject(true),
+        begin: async (setup) => {
+          if (setup.runId !== "u/acme/run_1") {
+            throw new Error(`This container belongs to another run than ${setup.runId}.`);
+          }
+          begun.push(setup.runId);
+        },
+      };
+      const harnesses = workerHarnesses({
+        runId: "run_1",
+        containerName: "u/acme/run_1",
+        container,
+        bridgeServer: unusedBridgeServer,
+        bridge: workerBridgeServices({
+          workspace: { files: [] },
+          secrets: new MemorySecrets(),
+          deployment: "acme-cloud",
+        }),
+        readIndex: async () => ({}),
+        reportError: () => undefined,
+      });
+      const profile = {
+        env: {},
+        timeLimitMs: 60_000,
+        network: { bridge: null, allowedSites: [] },
+      } as unknown as SandboxProfile;
+
+      await harnesses.sandboxes.sandbox.open(profile);
+
+      expect(begun).toEqual(["u/acme/run_1"]);
     });
 
     it("checks the run's container object before a step starts", async () => {
