@@ -22,6 +22,7 @@ import {
   runsPanes,
 } from "../app/runs-panes.ts";
 import { RefreshFailedLine } from "../load-failure.tsx";
+import { RunCloseButton } from "../run-view/run-layout.tsx";
 import { RunsTable, type TableFilter } from "./runs-table.tsx";
 import { type AnnounceState, useAppFilters } from "./use-app-filters.tsx";
 
@@ -144,7 +145,10 @@ export function RunsAppView(props: RunsAppViewProps) {
               listInFrame={listInFrame}
             />
           ) : (
-            runPane(open, { show, close })
+            // Beside the list the run's header has ✕ to close it; in one pane, Back to Runs does.
+            <RunCloseButton close={onePane ? undefined : close}>
+              {runPane(open, { show, close })}
+            </RunCloseButton>
           )}
         </div>
       ) : null}
@@ -210,7 +214,8 @@ export function RunsListColumnView(props: RunsListColumnViewProps) {
   const { now = () => new Date(), timeZone = systemTimeZone() } = props;
   const state = useFeedState(feed);
   const { opened, markOpened } = useOpenedRuns(open);
-  const filtering = useAppFilters(feed, state, undefined);
+  // The window's list column is on the frame's colour, so the filters' head is too.
+  const filtering = useAppFilters(feed, state, undefined, "frame");
   const actions = rowActions(state.rows, {
     markOpened,
     show: setOpen,

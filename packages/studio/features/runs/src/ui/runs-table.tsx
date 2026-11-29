@@ -2,7 +2,6 @@ import { shortRunId } from "@halonicjs/app";
 import {
   Button,
   ContentHeader,
-  IconTile,
   List,
   type ListColumnsRow,
   PlaceIcon,
@@ -78,14 +77,9 @@ export function RunsTable(props: RunsTableProps) {
       data-part="runs-table"
       className="flex min-w-0 flex-col"
     >
-      {/* The kit's header draws a shadow where the design has a hairline; that variant is the
-          kit's to add, for Code and Changes too. */}
       <ContentHeader
-        picture={
-          <IconTile>
-            <PlaceIcon name="runs" />
-          </IconTile>
-        }
+        edge="hairline"
+        picture={<RoundTile />}
         title={runsTableWords.title}
         line={
           filtered === undefined
@@ -104,6 +98,24 @@ export function RunsTable(props: RunsTableProps) {
         <TableBody {...props} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The header's picture: the Runs icon on the kit's 40px halo tile, round as the pictures of the
+ * other content-pane headers are (design HAL-20742). The kit's `IconTile` has 8px corners.
+ */
+function RoundTile() {
+  return (
+    <span
+      aria-hidden="true"
+      data-part="runs-table-tile"
+      className="inline-grid size-10 shrink-0 place-items-center rounded-full bg-halo-tint text-accent-text"
+    >
+      <span className="inline-grid size-icon-md place-items-center *:size-full">
+        <PlaceIcon name="runs" />
+      </span>
+    </span>
   );
 }
 

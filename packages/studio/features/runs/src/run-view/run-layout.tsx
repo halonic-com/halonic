@@ -1,5 +1,5 @@
 import { shortRunId } from "@halonicjs/app";
-import { Button, EmptyState, List, StatusChip } from "@halonicjs/studio-kit";
+import { Button, CloseIcon, EmptyState, List, StatusChip } from "@halonicjs/studio-kit";
 import { type EngineWords, PageBackLinkSlot } from "@halonicjs/studio-shell";
 import { createContext, type ReactNode, useContext, useRef } from "react";
 import type { SourcedRun } from "../api.ts";
@@ -22,6 +22,28 @@ const TitleOnPhone = createContext(false);
  */
 export function RunTitleOnPhone({ children }: { readonly children: ReactNode }) {
   return <TitleOnPhone value={true}>{children}</TitleOnPhone>;
+}
+
+/** The words of the run header's close button in the Runs page's content pane (`runs.list-column`). */
+export const runCloseWords = {
+  close: "Close the run",
+} as const;
+
+/**
+ * How the Runs page's content pane closes its run, beside the list: the header's ✕ calls it. A
+ * run's own tab, and the pane in one pane, which has **Back to Runs**, have none.
+ */
+const CloseRun = createContext<(() => void) | undefined>(undefined);
+
+/** Gives the run pages inside it the header's ✕, which closes the run with `close`. */
+export function RunCloseButton({
+  close,
+  children,
+}: {
+  readonly close: (() => void) | undefined;
+  readonly children: ReactNode;
+}) {
+  return <CloseRun value={close}>{children}</CloseRun>;
 }
 
 /** What stands where the receipt and Every step go while the log isn't read: a skeleton, or why not. */
@@ -80,6 +102,7 @@ export function RunLayout({
   const header = runHeader(run, context);
   const titleOnPhone = useContext(TitleOnPhone);
   const titleHidden = phone && !titleOnPhone;
+  const close = useContext(CloseRun);
   // Run again, in the header or in the failed banner, takes focus once Review has trusted the workspace.
   const page = useRef<HTMLDivElement>(null);
   const focusRunAgain = () =>
@@ -92,22 +115,32 @@ export function RunLayout({
       className={`flex w-full min-w-0 flex-col gap-4 ${phone ? "px-4 py-4" : "px-6 py-5"}`}
     >
       <PageBackLinkSlot />
-      <header className="flex flex-col gap-1">
-        <p className="text-small text-fg-muted">{header.kindLabel}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className={titleHidden ? "sr-only" : "text-title"}>{header.title}</h1>
-          <StatusChip tone={header.chip.tone} dot={header.chip.dot}>
-            {header.chip.word}
-          </StatusChip>
-          {runAgain === undefined || runAgainInBanner ? null : (
-            <Button variant="secondary" size="sm" busy={runAgain.busy} onClick={runAgain.start}>
-              {runPageWords.runAgain}
-            </Button>
+      <header className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-small text-fg-muted">{header.kindLabel}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className={titleHidden ? "sr-only" : "text-title"}>{header.title}</h1>
+            <StatusChip tone={header.chip.tone} dot={header.chip.dot}>
+              {header.chip.word}
+            </StatusChip>
+            {runAgain === undefined || runAgainInBanner ? null : (
+              <Button variant="secondary" size="sm" busy={runAgain.busy} onClick={runAgain.start}>
+                {runPageWords.runAgain}
+              </Button>
+            )}
+          </div>
+          <p className="text-small text-fg-muted">{header.line}</p>
+          {header.catchUpLine === undefined ? null : (
+            <p className="text-small text-fg-muted">{header.catchUpLine}</p>
           )}
         </div>
-        <p className="text-small text-fg-muted">{header.line}</p>
-        {header.catchUpLine === undefined ? null : (
-          <p className="text-small text-fg-muted">{header.catchUpLine}</p>
+        {close === undefined ? null : (
+          <Button
+            variant="ghost"
+            icon={<CloseIcon />}
+            label={runCloseWords.close}
+            onClick={close}
+          />
         )}
       </header>
       <RunAgainFailed runAgain={runAgain} engine={engine} onTrusted={focusRunAgain} />

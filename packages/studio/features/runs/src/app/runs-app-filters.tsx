@@ -22,14 +22,29 @@ export interface RunsAppFiltersProps {
   readonly onChange: (filters: AppFilters) => void;
   /** The text filter, which **Clear filters** focuses. */
   readonly textRef: Ref<HTMLInputElement>;
+  /** The ground of the column the head sits in; `surface` by default. */
+  readonly ground?: FiltersGround;
 }
+
+/**
+ * The ground of the column the filters' head sits in: the page's own list column is on `surface`,
+ * the window's on the frame's colour (`app-frame`). The head takes it, so rows scroll under an
+ * opaque head and no block of another colour shows (design check HAL-21867).
+ */
+export type FiltersGround = "surface" | "frame";
+
+/** Each ground's background class. */
+const groundClass: Record<FiltersGround, string> = {
+  surface: "bg-surface",
+  frame: "bg-app-frame",
+};
 
 /**
  * The text filter's block, which sticks at every width: 8px above and below the field, 24px at
  * the sides so the field starts under the "R" of Runs, and 16px under the summary line (Noah's
- * values on HAL-21424). Its ground is the column's own `surface`.
+ * values on HAL-21424). Its ground is the column's own (`FiltersGround`).
  */
-const textBlockClass = "sticky top-0 z-(--layer-sticky) -mx-2 -mt-1 bg-surface px-6 py-2";
+const textBlockClass = "sticky top-0 z-(--layer-sticky) -mx-2 -mt-1 px-6 py-2";
 
 /**
  * The chips' block: 8px under the text filter's block and 12px under its last line. It sticks
@@ -38,7 +53,7 @@ const textBlockClass = "sticky top-0 z-(--layer-sticky) -mx-2 -mt-1 bg-surface p
  * block that kept it would paint over the text filter's (HAL-21441).
  */
 const chipsBlockClass =
-  "-mx-2 -mt-3 -mb-3 bg-surface px-6 pt-2 pb-3 @min-[19rem]:sticky @min-[19rem]:top-14 @min-[19rem]:z-(--layer-sticky)";
+  "-mx-2 -mt-3 -mb-3 px-6 pt-2 pb-3 @min-[19rem]:sticky @min-[19rem]:top-14 @min-[19rem]:z-(--layer-sticky)";
 
 /**
  * The head of the Runs app's list column (`runs.app-filters`, design D2 option A, as Noah drew
@@ -47,7 +62,8 @@ const chipsBlockClass =
  * hairline goes under the lowest block that sticks once rows pass under it. Esc in the text
  * filter clears it. The two blocks are the list's own children, so they stick in the column.
  */
-export function RunsAppFilters({ rows, filters, onChange, textRef }: RunsAppFiltersProps) {
+export function RunsAppFilters(props: RunsAppFiltersProps) {
+  const { rows, filters, onChange, textRef, ground = "surface" } = props;
   const counts = appStatusCounts(rows, filters);
   const places = runPlaces(rows);
   const textBlock = useRef<HTMLDivElement>(null);
@@ -64,7 +80,7 @@ export function RunsAppFilters({ rows, filters, onChange, textRef }: RunsAppFilt
       <div
         ref={textBlock}
         data-part="runs-filter-text"
-        className={`${textBlockClass} ${line === "text" ? "border-b border-border" : ""}`}
+        className={`${textBlockClass} ${groundClass[ground]} ${line === "text" ? "border-b border-border" : ""}`}
       >
         <SearchField
           ref={textRef}
@@ -77,7 +93,7 @@ export function RunsAppFilters({ rows, filters, onChange, textRef }: RunsAppFilt
       <div
         ref={chipsBlock}
         data-part="runs-filter-chips"
-        className={`${chipsBlockClass} ${line === "chips" ? "border-b border-border" : ""}`}
+        className={`${chipsBlockClass} ${groundClass[ground]} ${line === "chips" ? "border-b border-border" : ""}`}
       >
         {/* `*:contents` lets the two rows' chips flow in this one wrapping row (frames D2-1). */}
         <div className="flex flex-wrap items-center gap-x-2 gap-y-4 *:contents">

@@ -9,7 +9,7 @@ import {
   noAppFilters,
   noMatch,
 } from "../app/app-filters.ts";
-import { NoMatchLine, RunsAppFilters } from "../app/runs-app-filters.tsx";
+import { type FiltersGround, NoMatchLine, RunsAppFilters } from "../app/runs-app-filters.tsx";
 import type { ListFilter } from "../app/runs-app-list.tsx";
 import { sharedFiltersOf } from "../app/shared-filters.ts";
 import { useAnnounceWhenFiltersChange } from "../list/use-filter-announcement.ts";
@@ -24,12 +24,14 @@ export type AnnounceState = (key: string, text: string) => void;
  * and what the table says. No head shows once every source has answered with no run at all.
  * **Clear filters** turns every filter off and puts the focus in the text filter, which is in the
  * window's list column while the window draws the list. Only the view that passes `announceState`
- * reads a change, once it settles, so a change is heard once.
+ * reads a change, once it settles, so a change is heard once. The head takes the ground of the
+ * column it sits in.
  */
 export function useAppFilters(
   feed: AllRunsFeed,
   state: AllRunsFeedState,
   announceState: AnnounceState | undefined,
+  ground: FiltersGround = "surface",
 ) {
   const [filters, setFilters] = useSharedFilters(feed);
   const textRef = useRef<HTMLInputElement>(null);
@@ -51,7 +53,13 @@ export function useAppFilters(
   };
   const nothing = noMatch(state.rows, filters);
   const head = (
-    <RunsAppFilters rows={state.rows} filters={filters} onChange={setFilters} textRef={textRef} />
+    <RunsAppFilters
+      rows={state.rows}
+      filters={filters}
+      onChange={setFilters}
+      textRef={textRef}
+      ground={ground}
+    />
   );
   const listFilter: ListFilter = {
     head,

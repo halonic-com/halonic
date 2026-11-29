@@ -120,6 +120,23 @@ verifies("runs.list-column", () => {
       expect(current?.getAttribute("data-row-id")).toBe(done.id);
     });
 
+    it("closes the open run with the header's close button, and the table is back (HAL-21875)", async () => {
+      const { context, workspace } = await contextWith(undefined);
+      const { listColumn, page } = runsWindowOf({ context });
+      await act(() => workspace.refresh());
+      await act(async () => rowCell(listColumn, done.id)?.click());
+
+      await act(async () =>
+        page.querySelector<HTMLButtonElement>('header button[aria-label="Close the run"]')?.click(),
+      );
+
+      expect(page.querySelector('[data-part="run-pane"] [data-part="runs-table"]')).not.toBeNull();
+      expect(rowCell(page, done.id)).not.toBeNull();
+      expect(document.activeElement?.closest("[data-row-id]")?.getAttribute("data-row-id")).toBe(
+        done.id,
+      );
+    });
+
     it("lists the app's runs where it provides them", async () => {
       const appFeed: AllRunsFeed = {
         state: { rows: [], failures: [], loaded: true, error: undefined },
@@ -143,6 +160,16 @@ verifies("runs.list-column", () => {
       expect(rowCell(page, done.id)).not.toBeNull();
       expect(page.querySelector('[data-part="run-pane"]')).toBeNull();
     });
+
+    it("gives an open run Back to Runs and no close button", async () => {
+      const { context, workspace } = await contextWith(undefined);
+      const { page } = runsWindowOf({ context, wide: false });
+      await act(() => workspace.refresh());
+      await act(async () => rowCell(page, done.id)?.click());
+
+      expect(page.textContent).toContain("Back to Runs");
+      expect(page.querySelector('[aria-label="Close the run"]')).toBeNull();
+    });
   });
 });
 
@@ -155,6 +182,12 @@ verifies("runs.app-filters", () => {
     const list = listColumn.querySelector('[data-part="runs-list"]');
     expect(list?.hasAttribute("data-list-scroll")).toBe(true);
     expect(list?.classList.contains("@container")).toBe(true);
+    // The head is on the column's frame colour, not a block of `surface` (HAL-21875).
+    for (const part of ["runs-filter-text", "runs-filter-chips"]) {
+      const classes = listColumn.querySelector(`[data-part="${part}"]`)?.classList;
+      expect(classes?.contains("bg-app-frame")).toBe(true);
+      expect(classes?.contains("bg-surface")).toBe(false);
+    }
 
     type(listColumn, "nothing runs like this");
 
