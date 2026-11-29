@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21069 (Liam's decision on HAL-21068, option 2; plan approved on HAL-21069)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Y5S4Q7962tSYZB0C1pBLn/XABILujEGSriBpOMndLsjbLSZ/2dRI3SqGsrqdao2oAIxAIYrk2n9gWLIOUUT3DQ==
 
 `shell.rail-frame` gets new lines and examples: an item kind can bring its own list column
 (`ItemKindContribution.listColumn`), with the same contract as a place's. While the active tab shows an
