@@ -2,6 +2,7 @@
 
 - Approval: HAL-21462 (the two findings of the words and accessibility check HAL-21456 on pull request 7035, assigned to Noah to fix); the reviewer of this pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:RlJNfYJ+zbTQNr2Ck/q0JgNqIyTR54sXCS0R01zrSJm5vRZLLPI+aQMgfYjq8Zw28z77MV4dSp8goHjBFeDXCw==
 
 ## What changes
 
