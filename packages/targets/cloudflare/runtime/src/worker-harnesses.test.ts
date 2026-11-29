@@ -98,6 +98,10 @@ function containerObject(available: boolean): RunContainerStub & { calls: string
     begin: async () => {
       calls.push("begin");
     },
+    beginWithinPlan: async () => {
+      calls.push("beginWithinPlan");
+      return null;
+    },
     exec: async () => {
       calls.push("exec");
       throw new Error("The test's container runs nothing.");
@@ -107,6 +111,8 @@ function containerObject(available: boolean): RunContainerStub & { calls: string
     },
   };
 }
+
+const unlimited = { kind: "unlimited" } as const;
 
 /** A bridge server no step may reach in these tests. */
 const unusedBridgeServer: HarnessBridgeServer = {
@@ -196,6 +202,7 @@ verifies("runtime.worker-executor", () => {
         harnesses: workerHarnesses({
           containerName: "run_1",
           container,
+          spend: { kind: "unlimited" },
           bridgeServer: unusedBridgeServer,
           bridge: workerBridgeServices({
             workspace: { files: [] },
@@ -221,8 +228,8 @@ verifies("runtime.worker-executor", () => {
     });
 
     it("checks the run's container object before a step starts", async () => {
-      const without = runContainerSandbox("run_1", containerObject(false));
-      const withContainer = runContainerSandbox("run_1", containerObject(true));
+      const without = runContainerSandbox("run_1", containerObject(false), unlimited);
+      const withContainer = runContainerSandbox("run_1", containerObject(true), unlimited);
 
       expect(await without.check()).toMatchObject({ ok: false, reason: "not-offered" });
       expect(await withContainer.check()).toMatchObject({ ok: true });
