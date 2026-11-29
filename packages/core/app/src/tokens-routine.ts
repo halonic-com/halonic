@@ -4,6 +4,7 @@
 // beside the routine scheduler, on the same ticks, since no workflow step
 // reads workspace files; the host turns its reports into inbox items.
 
+import type { Clock, Coordination } from "@halonicjs/ports";
 import {
   readTokens,
   type TokenDue,
@@ -11,6 +12,7 @@ import {
   tokenDue,
   tokensFileName,
 } from "@halonicjs/workspace";
+import { tokensCheckedKey } from "./routine-ids.ts";
 
 /** What one day's check found. */
 export type TokensReport =
@@ -19,38 +21,47 @@ export type TokensReport =
 
 /** What {@link TokensRoutine} needs from its host. */
 export interface TokensRoutineOptions {
+  /** Names the workspace for as long as it exists, the same on every host (never a path). */
+  workspaceId: string;
   /** The text of a file at the workspace root, or `null` when there is none. */
   readFile: (name: string) => Promise<string | null>;
-  /** The day (`YYYY-MM-DD`) of a tick's time, in the zone the routines use. */
-  dayOf: (at: string) => string;
+  /** Gives "the day": its UTC date, so hosts in different zones agree on it. */
+  clock: Clock;
+  /** Keeps the last day checked, shared by every host of the workspace and kept across restarts. */
+  coordination: Coordination;
   /** Where a day's findings go; called only when there is something to say. */
   report: (report: TokensReport) => void | Promise<void>;
 }
 
 /**
- * The tokens check, run at most once a day: the first tick of a day reads
- * `tokens.yaml`, later ticks that day do nothing. A workspace without the
- * file, or whose tokens are all fine, gets no report.
+ * The tokens check, run at most once a UTC day per workspace: the first tick
+ * of a day reads `tokens.yaml`, later ticks that day do nothing, on this host
+ * or another. A workspace without the file, or whose tokens are all fine,
+ * gets no report. The day is kept in `Coordination` only once the read and
+ * the report are done, so if either throws the next tick tries again. Two
+ * hosts ticking at the same moment may both report; only one marks the day.
  *
  * @example
- * const tokens = new TokensRoutine({ readFile, dayOf, report: toInbox });
- * await tokens.onTick("2026-11-29T08:00:00Z");
+ * const tokens = new TokensRoutine({ workspaceId, readFile, clock, coordination, report: toInbox });
+ * await tokens.onTick();
  */
 export class TokensRoutine {
   readonly #options: TokensRoutineOptions;
-  #lastDay: string | undefined;
 
   constructor(options: TokensRoutineOptions) {
     this.#options = options;
   }
 
-  /** Runs the check if it hasn't run on `at`'s day yet. */
-  async onTick(at: string): Promise<void> {
-    const day = this.#options.dayOf(at);
-    if (day === this.#lastDay) return;
-    this.#lastDay = day;
+  /** Runs the check if it hasn't run on the clock's UTC day yet. */
+  async onTick(): Promise<void> {
+    const { clock, coordination, workspaceId } = this.#options;
+    const day = clock.now().toISOString().slice(0, 10);
+    const key = tokensCheckedKey(workspaceId);
+    const checked = await coordination.read(key);
+    if (checked === day) return;
     const report = await this.#check(day);
     if (report !== undefined) await this.#options.report(report);
+    await coordination.compareAndSet(key, checked, day);
   }
 
   async #check(day: string): Promise<TokensReport | undefined> {

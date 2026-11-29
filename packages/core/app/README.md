@@ -24,6 +24,7 @@ Device-wide settings such as the theme live outside any scope.
 | `openWorkspace` | a scope with the files service and `workspace.save`, `undo`, `redo` | `app.workspace-save` |
 | `SecretService` | sets, removes and lists secrets for `halonic secret`: refuses `token-key` and `halonic_token_*`, keeps `serve-password` only as a hash and only when typed twice (at most 1024 characters), reasons never repeat a value | `app.secret-service` |
 | `RoutineScheduler` | starts due routine runs on each `Scheduler` tick, idempotently, with catch-up | `app.routine-scheduler` |
+| `TokensRoutine` | once a UTC day, on the routine ticks, reports the tokens in `tokens.yaml` due for a notice (30 days) or a review (7 days); the day is kept in `Coordination` | `app.tokens-routine` |
 | `RoutineOverlap` | what a routine does with a due time while its run is going: skip, queue or allow | `app.routine-overlap` |
 | `QueuedTimes` | a routine's queued due times (count, first, last), read with `RoutineScheduler.queuedTimes()` without a tick | `app.scheduler-reads-queue` |
 | `SkipRecord` | a routine's skipped due times with the reason, read with `RoutineScheduler.skippedTimes(key)`; late runs get `trigger.catchUp`; a target that can't start is `target-unavailable` with `why`, checked before the overlap rule (`app.scheduler-skip-target-unavailable`); a refused start is `start-refused` with the refusal's `sentence` (`app.scheduler-keeps-refused-starts`); `SkipRecords` reads them from a host's `Coordination` | `app.scheduler-keeps-skips` |
