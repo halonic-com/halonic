@@ -31,11 +31,19 @@ export interface StoredAgentMessagingOptions extends KeptCollectionOptions {
   mayRead?: () => Promise<boolean>;
 }
 
+/** A source's state kind read from `listSources`, `undefined` when it isn't listed, or why the read failed. */
+type StateRead = { kind: MessagingSource["state"]["kind"] | undefined } | { error: unknown };
+
+/** Whether both reads succeeded and the source's state kind differs between them. */
+function flipped(before: StateRead, after: StateRead): boolean {
+  return "kind" in before && "kind" in after && before.kind !== after.kind;
+}
+
 /**
  * One provider's {@link AgentMessaging} answered from its local copy (requirement
  * `agent-host.paperclip-sync`): agents, conversations, inbox items and work come from the
  * {@link SyncStore}, so once a sync has filled it a read asks the source nothing. {@link refresh}
- * keeps the store current and names the source on `changes` only when the store changed.
+ * keeps the store current and names the source on `changes` only when the store or its state changed.
  *
  * Writes still go to the provider, which sends or refuses them, and an accepted answer or message
  * is applied to the store at once. Messages stay a live read, and so does search: the store holds
@@ -156,25 +164,23 @@ export class StoredAgentMessaging implements AgentMessaging {
 
   /**
    * Reads the provider's collections and keeps them, unless `mayRead` says no. Names the source
-   * on `changes` when the store changed; a failed read throws, and the store keeps what it had.
+   * on `changes` once when the store or the source's state changed, a failed read included; a
+   * failed read then throws, and the store keeps what it had.
    */
   async refresh(): Promise<void> {
     if (!(await this.#mayRead())) return;
-    const changed = await this.#store.sync();
-    this.#stale = false;
-    if (changed) this.#feed.push(this.#source);
+    await this.#syncNamingChanges(() => this.#store.sync());
   }
 
   /**
    * Reads the provider's collections again with a read that starts after this call, for an answer
    * that must not go out on an old copy (`agent-host.risky-answer-confirm`). Unlike
-   * {@link refresh}, it throws when the source may not be read or the read fails.
+   * {@link refresh}, it throws when the source may not be read or the read fails. Like it, it
+   * names the source on `changes` once when the store or the source's state changed.
    */
   async refreshNow(): Promise<void> {
     if (!(await this.#mayRead())) throw new Error("The source can't be read now.");
-    const changed = await this.#store.syncAfter();
-    this.#stale = false;
-    if (changed) this.#feed.push(this.#source);
+    await this.#syncNamingChanges(() => this.#store.syncAfter());
   }
 
   /**
@@ -195,6 +201,36 @@ export class StoredAgentMessaging implements AgentMessaging {
   ): Promise<readonly Item[]> {
     const items = this.#stale ? undefined : await kept.items();
     return items ?? live();
+  }
+
+  /**
+   * Runs `sync` and names the source once if the store changed or the source's state kind flipped,
+   * such as a failed read that took it offline: the state is part of what `listSources` gives, so
+   * apps must hear of it as of any change (HAL-21511). A failed sync still throws after that.
+   */
+  async #syncNamingChanges(sync: () => Promise<boolean>): Promise<void> {
+    const before = await this.#readStateKind();
+    let after = before;
+    let changed = false;
+    try {
+      changed = await sync();
+      this.#stale = false;
+    } finally {
+      after = await this.#readStateKind();
+      if (changed || flipped(before, after)) this.#feed.push(this.#source);
+    }
+    // Reached only when the sync succeeded, so a failed state read can't hide the sync's own error.
+    for (const read of [before, after]) if ("error" in read) throw read.error;
+  }
+
+  /** This source's state kind as the provider lists it, or the error that listing it threw. */
+  async #readStateKind(): Promise<StateRead> {
+    try {
+      const sources = await this.#live.listSources();
+      return { kind: sources.find((each) => each.id === this.#source)?.state.kind };
+    } catch (error) {
+      return { error };
+    }
   }
 
   async #changeChannel(write: Promise<ChannelResult>): Promise<ChannelResult> {

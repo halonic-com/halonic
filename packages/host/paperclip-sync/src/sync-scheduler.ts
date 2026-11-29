@@ -10,7 +10,7 @@ export interface SyncSchedulerOptions {
   clock: Clock;
   /**
    * Brings every source's local copy up to date, such as `MessagingHub.refresh`. A source names
-   * itself on `changes` only when its copy changed. It reports its own failures and never rejects.
+   * itself on `changes` only when its copy or its state changed. It reports its own failures and never rejects.
    */
   poll: () => Promise<void>;
   /** The scheduler key and timer ID; {@link syncPollTimer} unless told otherwise. */
