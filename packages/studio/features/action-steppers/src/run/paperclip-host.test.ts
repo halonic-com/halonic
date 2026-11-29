@@ -13,6 +13,7 @@ import { reviewActionItem } from "../review/action-item-review.ts";
 import {
   type ConnectionsRead,
   connectedPaperclips,
+  desktopOnly,
   noConnections,
 } from "../review/paperclip-host.ts";
 import { acmeSource, actionItem } from "../test-support/acme-catalog.test-helper.ts";
@@ -134,6 +135,14 @@ verifies("action-steppers.paperclip-host", () => {
       expect(review.kind).toBe("unreadable");
     });
 
+    it("is refused, with its own reason, where Studio has no connections, as in a browser", async () => {
+      const { review } = await runOf(setSecretRequest("paperclip.acme.example"), () => desktopOnly);
+      expect(review).toEqual({
+        kind: "unreadable",
+        reasons: ["Paperclip requests run only in the Halonic desktop app"],
+      });
+    });
+
     it("is refused, with its reason, on a connection with no key on this computer", async () => {
       const request = setSecretRequest("paperclip.acme.example");
       const { review } = await runOf(request, () => acmeIn("no-key"));
@@ -231,6 +240,17 @@ verifies("action-steppers.paperclip-host", () => {
       const addresses = addressesIn(entry.definition.steps);
       expect(addresses.length).toBeGreaterThan(0);
       for (const address of addresses) expect(address).toMatch(/^https:\/\/\{host\}\//);
+    });
+
+    // A definition with `sign-in` steps runs on a connection with no key, so it may hold no step
+    // that opens a page or guides the user there.
+    const signingIn = paperclipDefinitions.filter((entry) =>
+      entry.definition.steps.some((step) => step.kind === "sign-in"),
+    );
+
+    it.each(signingIn)("$key has only sign-in steps", (entry) => {
+      const kinds = new Set(entry.definition.steps.map((step) => step.kind));
+      expect([...kinds]).toEqual(["sign-in"]);
     });
   });
 });

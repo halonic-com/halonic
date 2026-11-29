@@ -3,22 +3,22 @@ import { useEffect, useState } from "react";
 import {
   type ConnectionsRead,
   connectedPaperclips,
-  noConnections,
+  desktopOnly,
 } from "../review/paperclip-host.ts";
 
 /**
  * The Paperclips the user connected, read again whenever this window's connections change, for
  * the review's `paperclips` (`action-steppers.paperclip-host`). It is `loading` until the first
  * read finishes, and `failed` when a read fails, so neither looks like "none connected". Without
- * `connections`, as in a browser, there are none, so no Paperclip request runs.
+ * `connections`, as in a browser, it is `desktop-only`, so no Paperclip request runs.
  */
 export function useConnectedPaperclips(connections: AgentConnections | undefined): ConnectionsRead {
   const [read, setRead] = useState<ConnectionsRead>(
-    connections === undefined ? noConnections : { kind: "loading" },
+    connections === undefined ? desktopOnly : { kind: "loading" },
   );
   useEffect(() => {
     if (connections === undefined) {
-      setRead(noConnections);
+      setRead(desktopOnly);
       return;
     }
     let live = true;

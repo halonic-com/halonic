@@ -7,7 +7,7 @@ const keysPage = "https://console.anthropic.com/settings/keys";
  * Creates an Anthropic API key (task HAL-17553, inventory cards row 1). The
  * key is made on Anthropic's own console and shown once there, so the one
  * step is `guided` with no paste-back: the key never enters Studio. Storing
- * it is the next step's job (`paperclip.set-secret@1`). Source: Anthropic's
+ * it is a separate request's job (`paperclip.set-secret@1`). Source: Anthropic's
  * API documentation (getting started, API keys) and the page's own labels.
  */
 export const definition: StepperDefinition<Record<string, string | number>> = {
@@ -15,7 +15,8 @@ export const definition: StepperDefinition<Record<string, string | number>> = {
   version: 1,
   service: "anthropic",
   title: "Create an Anthropic API key",
-  summary: "You create an API key on the Anthropic Console and copy it for the next step.",
+  summary:
+    "You create an API key on the Anthropic Console and copy it to store in Paperclip Secrets.",
   // A new key can spend the account's credit.
   risk: "admin",
   parameters: strictParameters({ keyName }),

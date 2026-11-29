@@ -41,11 +41,11 @@ import { definition as registrarSetNameservers } from "./registrar/set-nameserve
 export const catalogEntries = {
   "anthropic/create-key": {
     definition: anthropicCreateKey,
-    sourceHash: "303fde40c0f588bae211a3e644161fb7fe50d11d838e2589117fc00a27d105c9",
+    sourceHash: "5d4593dfdf2496a17a14da0ebf26a4e47ec1243e80511cfa60b8334a44b30f6e",
   },
   "cloudflare/create-token": {
     definition: cloudflareCreateToken,
-    sourceHash: "91a2cead16c54c9f0c66a221285a50d655d5e18db294053a9dfcc0f8cb01a629",
+    sourceHash: "dde53b7cc58f5052f1585de518fd8b8e32679fc0af1a898ec623cdfd981abd7c",
   },
   "cloudflare/enable-email-routing": {
     definition: cloudflareEnableEmailRouting,
@@ -125,7 +125,7 @@ export const catalogEntries = {
   },
   "google/create-credential": {
     definition: googleCreateCredential,
-    sourceHash: "8cca0a80521835ff8b5bddf90b29260557abc5cbd085eeb3616d7ea2907cc9d1",
+    sourceHash: "0fe288f5bc23f447586acd5de344a5c26d13d57f82bfc9cafc742a8a35643cbe",
   },
   "google/create-test-account": {
     definition: googleCreateTestAccount,
@@ -153,7 +153,7 @@ export const catalogEntries = {
   },
   "openrouter/create-key": {
     definition: openrouterCreateKey,
-    sourceHash: "b4b216fc772c96dacdf52ff3ef6e6f9cf75df8f1ec7d0639706b3ac793322d09",
+    sourceHash: "c3364351dc8bb07880a5ebcd48d3f1115bdecc3fb080b27bc43db15adc8e1820",
   },
   "paperclip/add-project-repository": {
     definition: paperclipAddProjectRepository,
