@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import type { StepContext } from "../runner.ts";
 import { clickTestSteps } from "../steps.ts";
+import { screenText } from "../words.ts";
 import { codePage } from "./code-page.ts";
 import { codePageFile, codeWords, codePageParts as parts } from "./code-page-parts.ts";
 import { wideWindow } from "./wide-window.ts";
@@ -30,6 +31,12 @@ interface Strays {
 
 /** What the fake page shows now. */
 interface View {
+  /**
+   * Whether the rail has Code selected. The fake starts with it, as when a step before leaves a
+   * file's tab open, which Code's entry holds; a click on the selected entry leaves the tab as it
+   * is (HAL-21448).
+   */
+  codeSelected: boolean;
   onCode: boolean;
   typed: string;
   fileOpen: boolean;
@@ -53,9 +60,15 @@ function countsOf(view: View, strays: Strays): Map<string, number> {
 /** A demo whose rail opens a Code page that shows what the app's does, but for `strays`. */
 function studioWithCode(strays: Strays = {}): { studio: FakeStudio; context: StepContext } {
   const studio = fakeStudio("Acme");
-  const view: View = { onCode: false, typed: "", fileOpen: false };
+  const view: View = { codeSelected: true, onCode: false, typed: "", fileOpen: false };
+  button(studio, "main", screenText.library.text, () => {
+    view.codeSelected = false;
+    view.onCode = false;
+  });
   if (strays.noRailEntry !== true) {
     button(studio, "main", codeWords.railEntry.text, () => {
+      if (view.codeSelected) return;
+      view.codeSelected = true;
       view.onCode = true;
     });
   }
@@ -96,10 +109,14 @@ verifies("studio-click-test.code-page-step", () => {
       ]);
     });
 
-    it("clicks Code on the rail in a wide window, searches, opens Writer's file and reads its head", async () => {
+    it("opens Library, then Code on the rail in a wide window, searches, opens Writer's file and reads its head", async () => {
       const { studio, context } = studioWithCode();
       await expect(codePage.run(context)).resolves.toEqual({ passed: true });
-      expect(studio.clicks).toEqual([codeWords.railEntry.text, codePageFile.path]);
+      expect(studio.clicks).toEqual([
+        screenText.library.text,
+        codeWords.railEntry.text,
+        codePageFile.path,
+      ]);
       expect(studio.typed).toEqual([codePageFile.search]);
       expect(studio.resizes).toEqual([wideWindow, narrow]);
     });

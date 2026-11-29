@@ -16,15 +16,21 @@ interface ReviewScript {
   readonly seeded?: string;
   readonly barShows?: boolean;
   readonly barGoes?: boolean;
+  /** Whether the Files view's tree loads, and with it the "Search files" field. */
+  readonly treeLoads?: boolean;
 }
 
 /** The demo with the sidebar's Files switch, Writer's row and its review bar. */
 function studioWithReview(script: ReviewScript = {}): FakeStudio {
-  const { barShows = true, barGoes = true } = script;
+  const { barShows = true, barGoes = true, treeLoads = true } = script;
   const studio = fakeStudio("Acme");
   if (script.seeded !== undefined) studio.scriptAnswers.push(script.seeded);
   const bar = (shown: boolean) => studio.elements.set(acceptFileButton, shown ? 1 : 0);
-  button(studio, "main", sidebarSwitch.files.text);
+  // The Files view mounts on the switch's click and shows its field only once its tree has
+  // loaded: till then a skeleton stands in its place (HAL-21448).
+  button(studio, "main", sidebarSwitch.files.text, () => {
+    if (treeLoads) studio.elements.set(filesTreeParts.search, 1);
+  });
   button(studio, "main", sidebarSwitch.studio.text);
   button(studio, "main", fileRow, () => {
     if (!barShows) return;
@@ -68,6 +74,36 @@ verifies("studio-click-test.file-review-steps", () => {
       expect(outcome).toMatchObject({ passed: false, code: "NOT_SEEDED" });
       expect(outcome.note).toContain("NO_DEMO_FOLDER folder_not_open");
       expect(studio.clicks).not.toContain(fileRow);
+    });
+
+    it("waits for the search field while the Files view still shows its skeleton", async () => {
+      const studio = studioWithReview({ treeLoads: false });
+      let looks = 0;
+      const count = studio.context.driver.count;
+      const driver = {
+        ...studio.context.driver,
+        count: async (xpath: string) => {
+          if (xpath === filesTreeParts.search) looks += 1;
+          return count(xpath);
+        },
+      };
+      // The field shows only once the step has looked and found none.
+      const sleep = async () => {
+        if (looks > 0) studio.elements.set(filesTreeParts.search, 1);
+      };
+      const context = { ...studio.context, driver, sleep };
+      await expect(fileReviewBar.run(context)).resolves.toEqual({ passed: true });
+      expect(looks).toBe(2);
+      expect(studio.typed).toEqual([reviewedFile.search]);
+    });
+
+    it("fails as NO_FILE_ROW while the tree never loads, having typed nothing, and removes the review", async () => {
+      const studio = studioWithReview({ treeLoads: false });
+      const outcome = await fileReviewBar.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "NO_FILE_ROW" });
+      expect(outcome.note).toContain("The Files view shows no search field.");
+      expect(studio.typed).toEqual([]);
+      expectSeededThenRemoved(studio);
     });
 
     it("fails as NO_REVIEW_BAR without Accept file, and removes the review again", async () => {
