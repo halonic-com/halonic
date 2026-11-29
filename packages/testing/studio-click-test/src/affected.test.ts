@@ -32,6 +32,7 @@ const cardSteps = [
   "card-tool",
   "card-secret",
   "card-join",
+  "card-connection",
 ];
 const everyStep = clickTestSteps.map((step) => step.id);
 

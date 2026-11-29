@@ -11,6 +11,7 @@ import {
   type SeededCard,
   seedCard,
 } from "./card-seed.ts";
+import { seedConnectionRequests } from "./connection-seed.ts";
 import { api, type Call, idOf, stringField } from "./paperclip-api.ts";
 import { readRecord, seedApproval, seedDecision } from "./record-seed.ts";
 import { readRequest, seedJoinRequest, seedSecretProposal, seedToolCall } from "./run-seed.ts";
@@ -48,6 +49,8 @@ export interface TestPaperclip {
   seedCard(fixture: SeedFixture): Promise<SeededCard>;
   /** Seeds an Inbox card pinning a stepper request Halonic can't run (HAL-21313). */
   seedCannotRunCard(): Promise<CardRef>;
+  /** Has the seeded agent ask to connect an app per surface (HAL-21370); both cards sit on its chat. */
+  seedConnectionRequests(): Promise<SeededCard>;
   /** One seeded copy as Paperclip has it now. */
   card(ref: CardRef): Promise<CardRecord>;
 }
@@ -119,6 +122,8 @@ export function testPaperclip(
     },
     seedCard: (fixture) => seedAny(call, seeded, fixture),
     seedCannotRunCard: () => seedCannotRunCard(call, seeded.companyId),
+    seedConnectionRequests: () =>
+      seedConnectionRequests(call, seeded, (milliseconds) => wait(milliseconds)),
     card: (ref) => readAny(call, seeded.companyId, ref),
   };
 }

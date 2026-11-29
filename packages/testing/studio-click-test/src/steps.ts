@@ -16,6 +16,7 @@ import { closeWorkspace } from "./steps/close-workspace.ts";
 import { codeChangedChip } from "./steps/code-changed-chip.ts";
 import { codePage } from "./steps/code-page.ts";
 import { connectPaperclip } from "./steps/connect-paperclip.ts";
+import { cardConnection } from "./steps/connection-card.ts";
 import { accountSwitcher, connectionRow, httpsOnly } from "./steps/connections.ts";
 import { demoWorkspace } from "./steps/demo-workspace.ts";
 import { engineAnswers } from "./steps/engine-answers.ts";
@@ -104,6 +105,7 @@ export const clickTestSteps: readonly Step[] = [
   cardTool,
   cardSecret,
   cardJoin,
+  cardConnection,
   cardCannotRun,
   feedbackOffline,
   disconnect,

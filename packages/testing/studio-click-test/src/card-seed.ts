@@ -32,12 +32,14 @@ export interface CardSetup {
 }
 
 /**
- * One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`, or a call of
- * `tool` with `parameters` through Paperclip's tool gateway.
+ * One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`, a call of
+ * `tool` with `parameters` through Paperclip's tool gateway, or a request to `connect` an app, by
+ * Paperclip's id for it, such as `github`.
  */
 export type AgentPost =
   | { readonly path: string; readonly body: unknown }
-  | { readonly tool: string; readonly parameters: Readonly<Record<string, unknown>> };
+  | { readonly tool: string; readonly parameters: Readonly<Record<string, unknown>> }
+  | { readonly connect: string };
 
 /** How long the agent gets to post a Messenger copy, and when it is woken a second time. */
 const agentPolls = 45;
