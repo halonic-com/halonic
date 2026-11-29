@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-18240, plan v2 approved on the task
 
-Before it creates anything, the deploy shall check the working folder of each agent on a harness the Worker runs (today only `claude-code`) in the snapshot by the rule cloud runs copy `/work` with (`cloudflare-storage.work-files`). It shall not check the folder of an agent on another harness, such as `codex` or `opencode`, because no cloud run copies it. When a folder is over the copy's caps, the deploy shall fail with `work-files-over-cap`, naming the folder and its three largest files with their sizes. When the copy leaves files of a folder out, the deploy shall go on and give the deployer one warning for the folder, naming those files by path.
+The deploy shall check, before it creates anything, the working folder of each agent on a harness the Worker runs (today only `claude-code`) in the snapshot by the rule cloud runs copy `/work` with (`cloudflare-storage.work-files`). It shall not check the folder of an agent on another harness, such as `codex` or `opencode`, because no cloud run copies it. When a folder is over the copy's caps, the deploy shall fail with `work-files-over-cap`, naming the folder and its three largest files with their sizes. When the copy leaves files of a folder out, the deploy shall go on and give the deployer one warning for the folder, naming those files by path.
 
 Rationale: the deployer learns of a folder too big for a cloud run before the deploy, not from a failed run, and learns which files a cloud run won't have. The deployer may see the files' names; a run's user doesn't.
 
