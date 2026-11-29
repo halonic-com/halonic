@@ -3,7 +3,6 @@
 - Task: HAL-21554 (plan row 1a on HAL-21548, PR 1 of 2; Liam chose this route on HAL-21554 and approved the interface change there)
 - Approval: it changes `extraExports` in `tooling/check/policy.json`, so Liam signs, after Mateo's check on the review task. The `coreOrder` entry landed first in #7132, signed by both guardians
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:/JjakHJkENOU2MVpfqlNTz+7U4A+PXhYyk01UChq/qDczxgWsn5hpsKEnQ5wRugGhP0j+ScSLGn88VQW7+NZAA==
 
 ## What changes
 
@@ -27,7 +26,7 @@ unchanged.
 ## Tests
 
 No test is weakened or deleted. The moved files' tests move with them, unchanged except for
-paths: 16 unit tests, `listed-tool-approval-attacks.test.ts` and its two helpers. The four entry
+paths: 16 test files, `listed-tool-approval-attacks.test.ts` among them, and the attacks test's two helpers. The four entry
 tests stay in `@halonicjs/app` and now check `@halonicjs/kernel-base`'s entry point: that it
 reaches no `yaml`, no package root and no `workspace` past `./trust-url`, and that each value is
 the app root's own. The engine's `value-imports.spec.ts` check passes unchanged.
@@ -37,4 +36,23 @@ packages on that list.
 
 ## Covers
 
+The guard doesn't follow renames, so it counts each moved test file as deleted; they are listed
+here by their old paths. Each one moved unchanged to `packages/core/kernel-base/src/`.
+
 - tooling/check/policy.json
+- packages/core/app/src/approve-listed-tools.test.ts
+- packages/core/app/src/connector-factories.test.ts
+- packages/core/app/src/connector-tool-check.test.ts
+- packages/core/app/src/knowledge-for-model.test.ts
+- packages/core/app/src/listed-tool-approval-attacks.test.ts
+- packages/core/app/src/listed-tool-change-label.test.ts
+- packages/core/app/src/listed-tool-fingerprint.test.ts
+- packages/core/app/src/listed-tool-review.test.ts
+- packages/core/app/src/listed-tool.test.ts
+- packages/core/app/src/month-spend.test.ts
+- packages/core/app/src/routine-ids.test.ts
+- packages/core/app/src/tool-call-check.test.ts
+- packages/core/app/src/tool-for-model.test.ts
+- packages/core/app/src/tool-listing.test.ts
+- packages/core/app/src/tree-cost.test.ts
+- packages/core/app/src/untrusted-fence.test.ts
