@@ -78,5 +78,17 @@ verifies("ports.agent-messaging-answer-elsewhere", () => {
       expect(result).toEqual({ outcome: "refused", reason: "bad-answer" });
       expect(paperclip.seen.filter((request) => request.method !== "GET")).toEqual([]);
     });
+
+    it("refuses an answer to a connection card on a plain http connection with bad-answer, writing nothing", async () => {
+      paperclip.address = "http://localhost:3100";
+      const messaging = connect(paperclip, { offline: false });
+      await messaging.listInboxItems();
+      const result = await messaging.answer(cardId(plainTask, connectionCard), {
+        kind: "reply",
+        text: "Done",
+      });
+      expect(result).toEqual({ outcome: "refused", reason: "bad-answer" });
+      expect(paperclip.seen.filter((request) => request.method !== "GET")).toEqual([]);
+    });
   });
 });

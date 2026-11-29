@@ -20,21 +20,16 @@ export function itemKindOf(kind: string): Pick<InboxItem, "kind"> {
   return itemKind === undefined ? {} : { kind: itemKind };
 }
 
-/** Whether a card of `kind` is answered only in Paperclip's own flow, as a `connection_intent` card is. */
-export function answeredOnlyInPaperclip(kind: string): boolean {
-  return kind === "connection_intent";
-}
-
 /**
- * `{ answerElsewhere }` for a card answered only in Paperclip's own flow: it links to its task's
- * page there. Such a card without an `https` page, such as on a plain `http` connection, is left
- * out of the Inbox (`cardToItem`), since there is nowhere to answer it.
+ * `{ answerElsewhere }` for a card answered only in Paperclip's own flow: a `connection_intent`
+ * card links to its task's page there. Without an `https` page, such as on a plain `http`
+ * connection, it gets none.
  */
 export function answerElsewhereOf(
   kind: string,
   webLink: InboxWebLink | undefined,
 ): Pick<InboxItem, "answerElsewhere"> {
-  return answeredOnlyInPaperclip(kind) && webLink !== undefined
+  return kind === "connection_intent" && webLink !== undefined
     ? { answerElsewhere: { link: webLink.link } }
     : {};
 }

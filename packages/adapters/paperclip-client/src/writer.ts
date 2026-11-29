@@ -8,7 +8,6 @@ import type {
 import { type BoardRequestKind, boardRequestOf, PaperclipBoardRequests } from "./board-requests.ts";
 import { budgetOverrideType } from "./budget-amount.ts";
 import { answerBudgetOverride } from "./budget-incidents.ts";
-import { answeredOnlyInPaperclip } from "./card-item-kind.ts";
 import { approvalAnswerRequest, approvalToItem, cardAnswerRequest, cardToItem } from "./cards.ts";
 import { decisionAnswerRequest, decisionPage, decisionToItem } from "./decisions.ts";
 import type { PaperclipIds } from "./ids.ts";
@@ -257,8 +256,8 @@ export class PaperclipWriter {
     }
     const records = asRecords(listed.body);
     const record = records.find((candidate) => text(candidate, "id") === card);
-    // A connection card not in the last list is still answered only in Paperclip.
-    if (record !== undefined && answeredOnlyInPaperclip(text(record, "kind") ?? "")) {
+    // A connection card is answered only in Paperclip, listed or not, with or without a link.
+    if (record !== undefined && text(record, "kind") === "connection_intent") {
       return { kind: "refused", result: refused("bad-answer") };
     }
     const item = record === undefined ? undefined : cardToItem(context, task, record);
