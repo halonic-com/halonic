@@ -190,6 +190,11 @@ export interface InboxItemOption {
    */
   noteLabel?: string;
   /**
+   * On a question's option only: picking it takes a written answer, which goes in the question
+   * answer's `text` (requirement `ports.agent-messaging-questions`). Only `true` counts.
+   */
+  freeText?: boolean;
+  /**
    * Set by the provider only, on its own options that turn an item down, such as an approval's
    * Reject and Request changes: picking one grants nothing, so a `risky` item's confirmation may
    * skip it. Never set on an option an agent wrote, such as a decision's, whatever its ID
@@ -260,9 +265,9 @@ export interface InboxItem {
   options: readonly InboxItemOption[];
   /**
    * Set only when the item asks several questions, or one answered with several
-   * options; then `options` holds only whole-item choices, such as Reject, next to
-   * the questions. A single single-select question stays in `options`
-   * (requirement `ports.agent-messaging-questions`).
+   * options or in writing; then `options` holds only whole-item choices, such as
+   * Reject, next to the questions. A single single-select question with no written
+   * answer stays in `options` (requirement `ports.agent-messaging-questions`).
    */
   questions?: readonly InboxQuestion[];
   /**
