@@ -31,12 +31,14 @@ export function useChatPins(): ChatPinning | undefined {
 /**
  * The Messenger page's pins (`messenger.pinned-chats`), kept on this device; `given` stands in for
  * the device's storage in tests. A gone pin ({@link isGoneFrom}) or a hidden one
- * ({@link isHiddenFrom}) doesn't count toward the limit.
+ * ({@link isHiddenFrom}) doesn't count toward the limit. A row whose source the read doesn't list
+ * is never pinned or unpinned: `readAgain` reads the chats again instead.
  */
 export function useChatPinning(
   given: ChatPins | undefined,
   rows: readonly ConversationRow[] | undefined,
   sources: readonly MessagingId[] | undefined,
+  readAgain: () => void,
 ): ChatPinning {
   const pins = useMemo(() => given ?? new StoredChatPins(globalThis.localStorage ?? null), [given]);
   const [pinned, setPinned] = useState(() => pins.list());
@@ -51,6 +53,12 @@ export function useChatPinning(
     const isHidden = (pin: PinnedChat) => isHiddenFrom(sources, pin);
     const toggle = (row: ConversationRow) => {
       const chat = { source: row.conversation.source, conversation: row.conversation.id };
+      // A read that lands while the shown account changes, or a connection goes, can list a chat
+      // of a source it doesn't list, which the list shows as if it were the shown account's. A
+      // pin would be filed under that other source and never count, and an unpin would drop that
+      // account's own pin (HAL-21537), so it's never pinned or unpinned: the chats are read again
+      // for the shown account instead.
+      if (isHiddenFrom(sources, chat)) return readAgain();
       const wasPinned = isPinned(row);
       const wasFull = !wasPinned && pins.pin(chat, isGone, isHidden) === "full";
       if (wasPinned) pins.unpin(chat);
@@ -71,7 +79,7 @@ export function useChatPinning(
       done: done.what,
       doneCount: done.count,
     };
-  }, [pins, pinned, full, done, rows, sources]);
+  }, [pins, pinned, full, done, rows, sources, readAgain]);
 }
 
 /** Gives the page's list and open chat the pins {@link useChatPinning} keeps. */

@@ -115,7 +115,7 @@ export function MessengerPage({
     readAgain();
     select(channel);
   };
-  const pinning = useChatPinning(pins, rows, sources);
+  const pinning = useChatPinning(pins, rows, sources, readAgain);
   const toasted = usePinsFullToast(pinning.fullCount, onePane && panelFirst);
   // Leaving finds the row that takes the channel's place in the order the list shows it.
   const { said, leave } = useLeft(list, shownOrder(rows, pinning.pinned));

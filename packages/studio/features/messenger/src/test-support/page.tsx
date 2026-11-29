@@ -18,6 +18,7 @@ import type { AgentActivity } from "@halonicjs/studio-services";
 import { act, StrictMode } from "react";
 import { Messenger } from "../messenger.ts";
 import { MessengerPage } from "../ui/messenger-page.tsx";
+import { button } from "./modal.ts";
 import { render } from "./render.tsx";
 
 /** The 4 seconds a card shows its final state before it settles out (`messenger.final-state`). */
@@ -97,6 +98,19 @@ export async function openChat(page: HTMLElement, text: string): Promise<HTMLTex
   const box = page.querySelector("textarea");
   if (box === null) throw new Error("no message box");
   return box;
+}
+
+/** The names on the list's rows, top to bottom. */
+export function rowNames(page: HTMLElement): string[] {
+  return [...page.querySelectorAll("nav li")].map(
+    (row) => row.querySelector("bdi")?.textContent ?? "",
+  );
+}
+
+/** Picks an entry in the open chat's ··· menu. */
+export async function chatMenu(page: HTMLElement, name: string, entry: string): Promise<void> {
+  await press(button(`More actions for ${name}`, page.querySelector("main header") ?? page));
+  await press(byText(page, "[role=menuitem]", entry));
 }
 
 /** Types `text` in the box and sends it with Enter. */

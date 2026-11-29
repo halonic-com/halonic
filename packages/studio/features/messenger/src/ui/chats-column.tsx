@@ -1,6 +1,6 @@
 import type { MessagingId } from "@halonicjs/ports";
 import type { EngineWords } from "@halonicjs/studio-shell";
-import { type ReactNode, useEffect, useReducer, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useReducer, useState } from "react";
 import { pinnedFirst } from "../chat-pins.ts";
 import type { FoundChat } from "../chat-search.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
@@ -51,7 +51,8 @@ export function useChats(messenger: Messenger) {
     };
   }, [messenger, changed]);
 
-  const readAgain = () => setChanged((count) => count + 1);
+  // The same function on every render, so the page's pins (`useChatPinning`) keep theirs.
+  const readAgain = useCallback(() => setChanged((count) => count + 1), []);
   return { rows, sources, connected, failure, changed, readAgain };
 }
 
