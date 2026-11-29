@@ -3,6 +3,7 @@
 - Task: HAL-21265
 - Approval: plan approved by the maintainer on HAL-21385, and the tab's gate on HAL-21388; the flow is line 43 of the rail flows on HAL-20673, on its recommended option
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:u4cykQi0sGfmeyKoC5NBuEc6fqRv0ovTMITcmR9wKdYTy451Qy2NpaHJjHP85hUdPNqPC3Src8cujb4v2dgPAA==
 
 ## What changes
 
