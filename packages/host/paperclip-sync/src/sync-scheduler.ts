@@ -18,8 +18,8 @@ export interface SyncSchedulerOptions {
   /** The waits; {@link pollRates} unless told otherwise. */
   rates?: PollRates;
   /**
-   * Whether a chat waits for its agent, such as `ReplyWatch.waiting`. Asked only while a window
-   * is open and within `waitingForMs` of the last {@link SyncScheduler.expectReply}; never rejects.
+   * Whether a chat waits for its agent, such as `ReplyWatch.waiting`. Asked only within
+   * `waitingForMs` of the last {@link SyncScheduler.expectReply}; never rejects.
    */
   waiting?: () => Promise<boolean>;
 }
@@ -94,12 +94,14 @@ export class SyncScheduler {
   }
 
   /**
-   * The person just sent: for the next `waitingForMs`, while a window is open, the sync polls
-   * every `whileWaitingMs` while a chat waits for its agent. Does nothing once stopped.
+   * The person just sent: for the next `waitingForMs` the sync polls every `whileWaitingMs` while
+   * a chat waits for its agent, whether or not a window is open. Quick ask's box tells the host
+   * nothing about its focus, so the person may wait for the answer there with every other window
+   * in the back (HAL-19833). Does nothing once stopped.
    */
   async expectReply(): Promise<void> {
     this.#fastUntil = this.#clock.now().getTime() + this.#rates.waitingForMs;
-    if (this.#windowOpen) await this.#notLaterThan(this.#rates.whileWaitingMs);
+    await this.#notLaterThan(this.#rates.whileWaitingMs);
   }
 
   /** Handles a scheduler timer. Returns `false` for a timer that isn't the poll's, so the listener passes it on. */
@@ -122,12 +124,10 @@ export class SyncScheduler {
 
   async #interval(): Promise<number> {
     const rates = this.#rates[this.#events];
-    if (!this.#windowOpen) return rates.windowClosedMs;
+    const usual = this.#windowOpen ? rates.windowOpenMs : rates.windowClosedMs;
     const fast = this.#clock.now().getTime() < this.#fastUntil;
-    if (fast && (await this.#waiting())) {
-      return Math.min(this.#rates.whileWaitingMs, rates.windowOpenMs);
-    }
-    return rates.windowOpenMs;
+    if (fast && (await this.#waiting())) return Math.min(this.#rates.whileWaitingMs, usual);
+    return usual;
   }
 
   /** Moves a poll due later than `ms` from now to then. Does nothing once stopped. */

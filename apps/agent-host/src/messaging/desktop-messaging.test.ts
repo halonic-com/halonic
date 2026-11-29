@@ -259,6 +259,28 @@ verifies("agent-host.paperclip-polling", () => {
     expect(chatReads()).toBeGreaterThan(before);
   });
 
+  it("reads Paperclip 5 seconds after a send with no window in front, as from quick ask's box", async () => {
+    const on = await started();
+    await connect(on);
+    const [chat] = await on.studio.listConversations();
+    // The box tells the host nothing about its focus, and Studio's window went to the back.
+    await on.studio.setInFront(false);
+    await on.wait(2 * 60_000);
+    const chatReads = () =>
+      on.paperclip.seen.filter((request) =>
+        request.url.endsWith(`/companies/${acme.company}/chats`),
+      ).length;
+
+    await on.studio.send(chat?.id ?? "", "Ship it");
+    const before = chatReads();
+    await on.wait(4_999);
+    const early = chatReads();
+    await on.wait(1);
+
+    expect(early).toBe(before);
+    expect(chatReads()).toBeGreaterThan(before);
+  });
+
   it("reads only the lists again for the watch in a fast tick, never a chat's messages", async () => {
     const on = await started();
     await connect(on);

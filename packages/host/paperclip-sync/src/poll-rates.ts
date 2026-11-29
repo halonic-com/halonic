@@ -10,7 +10,7 @@ export interface PollRates {
   connected: { windowOpenMs: number; windowClosedMs: number };
   /** Without events the poll is how changes arrive, so it comes often while a window is open. */
   down: { windowOpenMs: number; windowClosedMs: number };
-  /** While a window is open and a chat the person sent to waits for its agent, at most this long. */
+  /** While a chat the person sent to waits for its agent, at most this long, with or without a window. */
   whileWaitingMs: number;
   /** How long after the person's last send a waiting chat may make the sync poll that often. */
   waitingForMs: number;
