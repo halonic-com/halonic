@@ -1,6 +1,6 @@
 import type { PluginStateClient } from "@paperclipai/plugin-sdk";
 import { gateRow } from "../gate.ts";
-import { type Reviewer, signedApproval } from "../signed.ts";
+import { anySignedApproval } from "../signed.ts";
 import type { GatePull, MergeSnapshot } from "../snapshot.ts";
 import type { Decision, MergeAction, MergeSettings } from "../state.ts";
 
@@ -52,17 +52,13 @@ function actionWithoutText(action: MergeAction): MergeAction {
   return action;
 }
 
-const reviewers: readonly Reviewer[] = ["Liam", "Julian", "Nora"];
-
 /** Each signed approval line in the pull requests' comments: who approved which head is kept, the text is not. */
 function approvalsOf(snapshot: MergeSnapshot): NonNullable<PassRecord["approvals"]> {
   return snapshot.pulls.flatMap((pull) =>
-    pull.texts.flatMap((text) =>
-      reviewers.flatMap((reviewer) => {
-        const signed = text.kind === "comment" ? signedApproval(text.body, reviewer) : null;
-        return signed === null ? [] : [{ number: pull.number, at: text.at, head: signed.sha }];
-      }),
-    ),
+    pull.texts.flatMap((text) => {
+      const signed = text.kind === "comment" ? anySignedApproval(text.body) : null;
+      return signed === null ? [] : [{ number: pull.number, at: text.at, head: signed.sha }];
+    }),
   );
 }
 

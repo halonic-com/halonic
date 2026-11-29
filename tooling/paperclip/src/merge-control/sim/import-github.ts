@@ -1,7 +1,7 @@
 import { fastTrackLabel } from "../../pr-tools/queue-state.ts";
 import type { GitHubGet } from "../../pr-watcher/github.ts";
 import type { GitHubQuery } from "../../snapshot/graphql.ts";
-import { type Reviewer, signedApproval } from "../signed.ts";
+import { anySignedApproval } from "../signed.ts";
 import { type FailedJobText, redKinds } from "./causes.ts";
 import type { HeadFact, HistoryFile, PullHistory, PullRun, QueueEvent } from "./history.ts";
 
@@ -13,7 +13,6 @@ import type { HeadFact, HistoryFile, PullHistory, PullRun, QueueEvent } from "./
  * and never kept.
  */
 
-const reviewers: readonly Reviewer[] = ["Liam", "Julian", "Nora"];
 const changeLine = /^(?:Liam|Julian|Nora): changes requested/im;
 
 export const historyPullsQuery = `query HistoryPulls($q: String!, $after: String) {
@@ -160,12 +159,10 @@ export function pullHistory(node: HistoryNode, branchRuns: readonly RestRun[]): 
     mergedAt,
     heads: headsOf(node, runs),
     runs,
-    approvals: texts.flatMap(({ at, body }) =>
-      reviewers.flatMap((reviewer) => {
-        const signed = signedApproval(body, reviewer);
-        return signed === null ? [] : [{ at, head: signed.sha }];
-      }),
-    ),
+    approvals: texts.flatMap(({ at, body }) => {
+      const signed = anySignedApproval(body);
+      return signed === null ? [] : [{ at, head: signed.sha }];
+    }),
     changeRequests: texts
       .filter(({ item, body }) => item.state === "CHANGES_REQUESTED" || changeLine.test(body))
       .map(({ at }) => at),
