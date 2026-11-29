@@ -15,13 +15,12 @@ const setupCodeWords: Readonly<Record<string, string>> = {
 };
 
 /**
- * The setup's codes for a Windows command that ended with an error: the line names the step, and
- * what Windows said goes into **Copy details**, since the step alone doesn't say how to fix it
- * (HAL-21478).
+ * The setup's codes that name the step that failed, used only with the reason `other`: with any
+ * other reason the catalogue's line already says what is missing. `distro-wont-start` also comes
+ * with `distro-missing`, when the distro isn't registered at all, and then this line would be
+ * wrong (HAL-21478). Try again can fix these, so they keep it.
  */
-const stepCodeWords: Readonly<Record<string, string>> = {
-  "wsl-install-failed": "Windows couldn't install WSL.",
-  "import-failed": "Windows couldn't add Halonic's WSL distribution.",
+const otherStepWords: Readonly<Record<string, string>> = {
   "distro-wont-start": "Halonic's WSL distribution is on this computer but doesn't start.",
 };
 
@@ -51,7 +50,9 @@ const NO_ANSWER = "the host stopped before it said how it ended.";
  * outcomes: null when it is done or Windows must restart, as the check that follows says those.
  * A failure is worded from its reason code, the sandbox-start catalogue's sentence (`sandboxStartWords`),
  * so the section, the run page and the CLI agree. What the setup itself said goes only to the log,
- * or into **Copy details** for an internal error (microcopy 22 F13).
+ * or into **Copy details** for an internal error and for a failure that would otherwise read only
+ * the catalogue's `other` line, so that line never stands without its cause (microcopy 22 F13,
+ * HAL-21478).
  */
 export function wslSetupOutcome(answer: ShellWslSetup): SandboxOutcome | null {
   switch (answer.outcome) {
@@ -87,24 +88,21 @@ function failedOutcome(answer: Extract<ShellWslSetup, { outcome: "failed" }>): S
     return { kind: "setup", how: "failed", reason, details: `${answer.code}: ${answer.details}` };
   }
   console.error("The WSL setup failed", answer.code ?? answer.reason, answer.details);
-  if (!detailsHelp(answer.reason, answer.code)) return { kind: "setup", how: "failed", reason };
+  // "Halonic can't tell what the sandbox is missing" alone leaves no cause: what the setup said is
+  // the only clue, so it goes into Copy details rather than only the log (HAL-21478).
+  if (reason !== sandboxStartWords("other").reason) return { kind: "setup", how: "failed", reason };
   const details = `${answer.code ?? answer.reason}: ${answer.details}`;
   return { kind: "setup", how: "failed", reason, details };
 }
 
 /** The setup's own words for its code where it has them, else the catalogue's for the reason. */
 function failedReason(reason: string, code: string | undefined): string {
-  const own = code === undefined ? undefined : (setupCodeWords[code] ?? stepCodeWords[code]);
-  return own ?? sandboxStartWords(reason).reason;
+  return ownWords(reason, code) ?? sandboxStartWords(reason).reason;
 }
 
-/**
- * Whether the line alone leaves the person without a cause: a failed Windows step, or a reason
- * Halonic has no words for ("can't tell what the sandbox is missing"). Then what the setup said
- * is the only clue, so it goes into **Copy details** rather than only the log (HAL-21478).
- */
-function detailsHelp(reason: string, code: string | undefined): boolean {
-  if (code !== undefined && code in stepCodeWords) return true;
-  if (code !== undefined && code in setupCodeWords) return false;
-  return sandboxStartWords(reason).key === sandboxStartWords("other").key;
+function ownWords(reason: string, code: string | undefined): string | undefined {
+  if (code === undefined) return undefined;
+  if (Object.hasOwn(setupCodeWords, code)) return setupCodeWords[code];
+  if (reason === "other" && Object.hasOwn(otherStepWords, code)) return otherStepWords[code];
+  return undefined;
 }

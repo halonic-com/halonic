@@ -141,28 +141,57 @@ verifies("studio.sandbox-wsl-setup-through-shell", () => {
     },
   );
 
+  it("says the distro doesn't start for distro-wont-start with other, and keeps Try again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { facts } = withWslSetup(refusing("distro-missing").transport, {
+      outcome: "failed",
+      reason: "other",
+      code: "distro-wont-start",
+      details: "exit 1: The operation timed out",
+    });
+    // No details: the section offers Try again, which can fix a distro that didn't start once.
+    expect(await facts.setUp()).toEqual({
+      kind: "setup",
+      how: "failed",
+      reason: "Halonic's WSL distribution is on this computer but doesn't start.",
+    });
+  });
+
+  // The reasons the setup really sends with these codes (sandbox-srt's wsl-setup/setup.ts).
   it.each([
-    ["wsl-install-failed", "Windows couldn't install WSL."],
-    ["import-failed", "Windows couldn't add Halonic's WSL distribution."],
-    ["distro-wont-start", "Halonic's WSL distribution is on this computer but doesn't start."],
-  ])(
-    "names the Windows step %s and keeps what Windows said for Copy details",
-    async (code, line) => {
-      vi.spyOn(console, "error").mockImplementation(() => {});
-      const { facts } = withWslSetup(refusing("distro-missing").transport, {
-        outcome: "failed",
-        reason: "other",
-        code,
-        details: "exit 1: The operation timed out",
-      });
-      expect(await facts.setUp()).toEqual({
-        kind: "setup",
-        how: "failed",
-        reason: line,
-        details: `${code}: exit 1: The operation timed out`,
-      });
-    },
-  );
+    ["wsl-install-failed", "wsl-missing"],
+    ["import-failed", "distro-missing"],
+    ["distro-wont-start", "distro-missing"],
+  ])("words %s with %s from the catalogue, not the step line", async (code, reason) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { facts } = withWslSetup(refusing("distro-missing").transport, {
+      outcome: "failed",
+      reason,
+      code,
+      details: `the distro "halonic" isn't registered`,
+    });
+    expect(await facts.setUp()).toEqual({
+      kind: "setup",
+      how: "failed",
+      reason: sandboxStartWords(reason).reason,
+    });
+  });
+
+  it("matches only the codes Halonic has words for, never inherited names", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { facts } = withWslSetup(refusing("distro-missing").transport, {
+      outcome: "failed",
+      reason: "other",
+      code: "constructor",
+      details: "d",
+    });
+    expect(await facts.setUp()).toEqual({
+      kind: "setup",
+      how: "failed",
+      reason: sandboxStartWords("other").reason,
+      details: "constructor: d",
+    });
+  });
 
   it("never leaves can't-tell without its cause: a host that didn't start in the new distro", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
