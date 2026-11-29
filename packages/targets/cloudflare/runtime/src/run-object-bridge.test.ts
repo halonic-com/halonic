@@ -1,5 +1,10 @@
 import { runDefinitionsIndexFormat } from "@halonicjs/adapter-cloudflare-storage";
-import { type DefinitionSource, harnessBridgeTokenHeader } from "@halonicjs/ports";
+import { MemorySecrets } from "@halonicjs/adapter-memory";
+import {
+  type DefinitionSource,
+  harnessBridgeTokenHeader,
+  type SandboxProfile,
+} from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import type { LoadedFile } from "@halonicjs/workspace";
 import { expect, it } from "vitest";
@@ -11,7 +16,10 @@ import {
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
+  runObjectHarnesses,
 } from "./run-object-bridge.ts";
+import { workerBridgeServices } from "./worker-bridge-services.ts";
+import type { RunContainerStub } from "./worker-harnesses.ts";
 
 /** A run object's storage in memory. */
 function memoryStorage() {
@@ -61,6 +69,51 @@ verifies("runtime.run-container-object", () => {
 
     expect(await secrets.get("anthropic-key")).toBe("acme-key");
     expect(await secrets.get("token-key")).toBeNull();
+  });
+
+  it("starts a scoped run object's container under the object's full name (HAL-21409)", async () => {
+    const begun: string[] = [];
+    // Each container object refuses any run id but its own name, as `RunContainerState` does.
+    const containerNamed = (name: string): RunContainerStub => ({
+      available: async () => true,
+      begin: async (setup) => {
+        if (setup.runId !== name) {
+          throw new Error(`This container belongs to another run than ${setup.runId}.`);
+        }
+        begun.push(setup.runId);
+      },
+      exec: async () => {
+        throw new Error("The test's container runs nothing.");
+      },
+      end: async () => undefined,
+    });
+    const runContainers = {
+      idFromName: (name: string) => ({ name }),
+      get: (id: { name: string }) => containerNamed(id.name),
+    };
+    const harnesses = await runObjectHarnesses({
+      env: { RUN_CONTAINER: runContainers } as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
+      runContainers: true,
+      objectName: "u/acme/run_1",
+      bridgeServer: runObjectBridgeServer(memoryStorage(), { get: async () => null }),
+      bridge: async () =>
+        workerBridgeServices({
+          workspace: { files: [] },
+          secrets: new MemorySecrets(),
+          deployment: "acme-cloud",
+        }),
+      readIndex: async () => ({}),
+      reportError: () => undefined,
+    });
+    const profile = {
+      env: {},
+      timeLimitMs: 60_000,
+      network: { bridge: null, allowedSites: [] },
+    } as unknown as SandboxProfile;
+
+    await harnesses?.sandboxes.sandbox.open(profile);
+
+    expect(begun).toEqual(["u/acme/run_1"]);
   });
 
   it("answers 401 while no harness step has the run's bridge open", async () => {

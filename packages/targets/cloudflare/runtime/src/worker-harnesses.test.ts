@@ -21,7 +21,6 @@ import type {
 import { fixedIds } from "@halonicjs/std";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import type { RuntimeEnv } from "./env.ts";
 import { workerBridgeServices } from "./worker-bridge-services.ts";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
 import { workerExecutor } from "./worker-executor.ts";
@@ -29,7 +28,6 @@ import {
   harnessesInRunObjectOnly,
   type RunContainerStub,
   runContainerSandbox,
-  runObjectHarnesses,
   workerHarnesses,
 } from "./worker-harnesses.ts";
 import { workerInstructionsFolder } from "./worker-instructions.ts";
@@ -220,46 +218,6 @@ verifies("runtime.worker-executor", () => {
       expect(started.status).toBe("running");
       expect(container.calls).toEqual([]);
       await engine.close();
-    });
-
-    it("starts a scoped run object's container under the object's full name (HAL-21409)", async () => {
-      const begun: string[] = [];
-      // Each container object refuses any run id but its own name, as `RunContainerState` does.
-      const runContainers = {
-        idFromName: (name: string) => ({ name }),
-        get: (id: { name: string }): RunContainerStub => ({
-          ...containerObject(true),
-          begin: async (setup) => {
-            if (setup.runId !== id.name) {
-              throw new Error(`This container belongs to another run than ${setup.runId}.`);
-            }
-            begun.push(setup.runId);
-          },
-        }),
-      };
-      const harnesses = await runObjectHarnesses({
-        env: { RUN_CONTAINER: runContainers } as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
-        runContainers: true,
-        objectName: "u/acme/run_1",
-        bridgeServer: unusedBridgeServer,
-        bridge: async () =>
-          workerBridgeServices({
-            workspace: { files: [] },
-            secrets: new MemorySecrets(),
-            deployment: "acme-cloud",
-          }),
-        readIndex: async () => ({}),
-        reportError: () => undefined,
-      });
-      const profile = {
-        env: {},
-        timeLimitMs: 60_000,
-        network: { bridge: null, allowedSites: [] },
-      } as unknown as SandboxProfile;
-
-      await harnesses?.sandboxes.sandbox.open(profile);
-
-      expect(begun).toEqual(["u/acme/run_1"]);
     });
 
     it("checks the run's container object before a step starts", async () => {

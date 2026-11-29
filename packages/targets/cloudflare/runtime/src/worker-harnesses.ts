@@ -10,9 +10,7 @@ import type { HarnessRunsOptions } from "@halonicjs/engine";
 import { LocalBridgeHost } from "@halonicjs/host-harness-host";
 import type { HarnessBridgeServer, Sandbox, SandboxCheck } from "@halonicjs/ports";
 import { containerFolders, containerProfiles } from "./container-profiles.ts";
-import type { RuntimeEnv } from "./env.ts";
 import type { RunDefinitionsIndexReader } from "./indexed-run-definitions.ts";
-import { runContainerOfObject } from "./run-object-bridge.ts";
 import type { WorkerBridgeServices } from "./worker-bridge-services.ts";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
 import { WorkerInstructions } from "./worker-instructions.ts";
@@ -95,39 +93,6 @@ export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions
     home: containerFolders.home,
     models: bridge.models,
   };
-}
-
-/** What {@link runObjectHarnesses} builds a run object's harness steps from. */
-export interface RunObjectHarnessesInput
-  extends Omit<WorkerHarnessesInput, "containerName" | "container" | "bridge"> {
-  readonly env: Pick<RuntimeEnv, "RUN_CONTAINER">;
-  /** Whether the deployment gives run containers. */
-  readonly runContainers: boolean;
-  /** The run object's full name, the scope's prefix and the run id, such as `u/acme/run_1`. */
-  readonly objectName: string | undefined;
-  /** The run's bridge services, built only when the run has a container. */
-  bridge(): Promise<WorkerBridgeServices>;
-}
-
-/**
- * The harness steps of a run object: in the container named exactly as the object is, which
- * refuses any other name, so a scoped run's container starts under its full name (HAL-21409).
- * None when the run has no container; its harness steps then fail.
- */
-export async function runObjectHarnesses(
-  input: RunObjectHarnessesInput,
-): Promise<HarnessRunsOptions | undefined> {
-  const { env, runContainers, objectName, bridge, ...parts } = input;
-  const container = runContainerOfObject<RunContainerStub>(env, runContainers, objectName);
-  if (container === undefined || objectName === undefined) {
-    return undefined;
-  }
-  return workerHarnesses({
-    ...parts,
-    containerName: objectName,
-    container,
-    bridge: await bridge(),
-  });
 }
 
 /** A sandbox that refuses: a harness step runs only in its run object, never where a run starts. */

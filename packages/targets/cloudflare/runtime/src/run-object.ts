@@ -12,6 +12,7 @@ import {
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
+  runObjectHarnesses,
 } from "./run-object-bridge.ts";
 import {
   createRuntime,
@@ -21,7 +22,6 @@ import {
 } from "./runtime.ts";
 import type { WorkerBridgeServer } from "./worker-bridge-server.ts";
 import type { WorkerBridgeServices } from "./worker-bridge-services.ts";
-import { runObjectHarnesses } from "./worker-harnesses.ts";
 import { workerEngine } from "./worker-runs.ts";
 
 /**
