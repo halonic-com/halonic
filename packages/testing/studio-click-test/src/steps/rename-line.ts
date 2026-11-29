@@ -1,5 +1,12 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
-import { clickXPathWhenShown, lastWords, waitForText } from "../screen.ts";
+import {
+  clickXPathWhenShown,
+  foundWithin,
+  lastWords,
+  pollEveryMs,
+  waitForText,
+  xpathString,
+} from "../screen.ts";
 import { keys } from "../webdriver.ts";
 import { renameLineText } from "../words.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
@@ -7,7 +14,10 @@ import { onWriterPage } from "./try-it.ts";
 
 const { agentKind, alsoUpdates, supportReply, readStep, draftStep } = renameLineText;
 
-/** Writer's name field in its page header, which the shell names "<kind> name" (`item-header.tsx`). */
+/**
+ * Writer's name field in its page header, which the shell names "<kind> name"
+ * (`item-header.tsx`).
+ */
 export const writerNameField = `//input[@aria-label='${agentKind.text} name']`;
 
 /** What the step types after Writer's name: a new name nothing else uses. */
@@ -18,6 +28,16 @@ export const typedAfterName = " draft";
  * Writer in two steps, named as their cards on its canvas are.
  */
 export const writerRenameLine = `${alsoUpdates.text} 2 places: ${supportReply.text} (${readStep.text}), ${supportReply.text} (${draftStep.text})`;
+
+/**
+ * The line as the field's description: the element the field's `aria-describedby` names, holding
+ * the line's words. The page text won't do, since the frame's live region keeps the words the
+ * field read out until the next announcement.
+ */
+export const lineUnderField = `//*[@id=${writerNameField}/@aria-describedby][normalize-space()=${xpathString(writerRenameLine)}]`;
+
+/** Writer's name field while it has a line: `NameField` describes it only then. */
+export const fieldWithLine = `${writerNameField}[@aria-describedby]`;
 
 /**
  * The rename line step (HAL-20298): on Writer's page, typing a new name shows under the field what
@@ -34,22 +54,25 @@ export const renameLine: Step = {
     if (!(await clickXPathWhenShown(context, writerNameField, 10_000))) {
       return await failure(context, "NO_NAME_FIELD");
     }
-    // Typing into a field puts the text after what it holds, so the name becomes "Writer draft".
+    // The click puts the caret where it lands, so End first: the name becomes "Writer draft".
+    await context.driver.pressKeys([keys.end]);
     await context.driver.type(writerNameField, typedAfterName);
-    const shown = await waitForText(context, 10_000, (text) =>
-      text.includes(writerRenameLine) ? true : undefined,
-    );
+    const shown = await foundWithin(context, lineUnderField, 10_000);
     await context.driver.pressKeys([keys.escape]);
-    if (shown.value !== true) {
-      return { passed: false, code: "NO_LINE", note: `Screen: ${lastWords(shown.text)}` };
-    }
-    const gone = await waitForText(context, 4_000, (text) =>
-      text.includes(alsoUpdates.text) ? undefined : true,
-    );
-    if (gone.value === true) return { passed: true };
-    return { passed: false, code: "LINE_STAYS", note: `Screen: ${lastWords(gone.text)}` };
+    if (!shown) return await failure(context, "NO_LINE");
+    if (await goneWithin(context, fieldWithLine, 4_000)) return { passed: true };
+    return await failure(context, "LINE_STAYS");
   },
 };
+
+/** Whether `xpath` finds nothing within `waitMs`. */
+async function goneWithin(context: StepContext, xpath: string, waitMs: number): Promise<boolean> {
+  for (let waited = 0; waited <= waitMs; waited += pollEveryMs) {
+    if ((await context.driver.count(xpath)) === 0) return true;
+    await context.sleep(pollEveryMs);
+  }
+  return false;
+}
 
 async function failure(context: StepContext, code: string): Promise<StepOutcome> {
   const { text } = await waitForText(context, 0, () => undefined);

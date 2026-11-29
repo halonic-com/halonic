@@ -71,6 +71,12 @@ verifies("studio-click-test.steps", () => {
       const source = await readFile(new URL(file, repo), "utf8");
       expect(source).toContain(text);
     });
+
+    it("takes the agent kind from the page's kindWord, which names the name field", async () => {
+      const { agentKind } = renameLineText;
+      const source = await readFile(new URL(agentKind.file, repo), "utf8");
+      expect(source).toContain(`kindWord: "${agentKind.text}"`);
+    });
   });
 
   describe("errorCodeIn", () => {

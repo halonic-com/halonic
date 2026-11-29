@@ -59,7 +59,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * Studio basics (HAL-18866), with Close workspace last of them because it leaves the window on
  * Welcome, then Settings (HAL-18867), whose steps open the demo again first, then the Try it steps (HAL-18869),
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
- * on Writer's page as Try it leaves it, then the other places (HAL-18870), then the focus ring
+ * on Writer's page as Try it leaves it, then the rename line on that page (HAL-20298), which
+ * puts Writer's name back, then the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
  * window (HAL-20772), then the file tree (HAL-20764), which
