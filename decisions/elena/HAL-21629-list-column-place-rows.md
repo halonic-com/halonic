@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21653 (option 1, which replaces option A on HAL-21628); the Files case on https://paperclip.halonic.com/HAL/issues/HAL-21641 (option b)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:CjcCGOy3clR5jBU4fjKGEbADmnZF4xygY1cmkF2qCCcEJDuUqhllEYRNW3vmWVjGe2kStZ0W9BTJTznICy6gDw==
 
 `shell.rail-frame` changes one line and gets two examples. From 900px, while the active tab shows a
 place with its own list column, the window's list column showed that list in place of everything,
