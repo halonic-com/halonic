@@ -104,9 +104,10 @@ export async function openChat(page: HTMLElement, text: string): Promise<HTMLTex
 
 /** The names on the list's rows, top to bottom. */
 export function rowNames(page: HTMLElement): string[] {
-  return [...page.querySelectorAll("nav li")].map(
-    (row) => row.querySelector("bdi")?.textContent ?? "",
-  );
+  // The chats only, not the Team below them in the window's list column (`messenger.team-list`).
+  return [...page.querySelectorAll("nav li")]
+    .filter((row) => row.closest("[data-messenger-team]") === null)
+    .map((row) => row.querySelector("bdi")?.textContent ?? "");
 }
 
 /** Picks an entry in the open chat's ··· menu. */

@@ -30,9 +30,10 @@ export function useLeft(
     // Each kit plain row's first button is the row itself.
     // The page's own list, or the one in the window's list column.
     const shown = chatsListOf(list);
+    // The Team's rows below the chats (`messenger.team-list`) are no chats to land on.
     const chats = [
       ...(shown?.querySelectorAll<HTMLElement>("[data-row-id] > button:first-child") ?? []),
-    ];
+    ].filter((chat) => chat.closest("[data-messenger-team]") === null);
     const first = shown?.querySelector<HTMLElement>("button");
     (chats[gone.index] ?? chats.at(-1) ?? first)?.focus();
     setGone(undefined);

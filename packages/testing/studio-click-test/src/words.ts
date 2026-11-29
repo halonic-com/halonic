@@ -46,6 +46,8 @@ export const words = {
   messengerPinned: messengerWords.pinned,
   messengerPinsFull: messengerWords.pinsFull,
   messengerChats: messengerWords.chatsLabel,
+  messengerTeam: messengerWords.team,
+  messengerActivity: messengerWords.activity,
 };
 
 /**

@@ -42,6 +42,11 @@ Spend and seats, which the entry holds, the window keeps the chats in its list c
 Messenger page drawn; the list reads the chats itself then, and a row opens Messenger's page. The
 Studio tab takes no chat quick ask hands over: those belong to the Messenger's own window.
 
+In the Studio window's list column, the Team shows below the chats in place of the sidebar's Team
+group: one row per agent the chats' sources know, with what it is doing, which opens its chat
+(`messenger.team-list`, `ui/team-list.tsx`). The Messenger's own window and a page that draws its
+own list show the chats alone.
+
 - **Layer:** studio
 - **Owner:** elena
 - **Public API:** `@halonicjs/studio-feature-messenger` (the feature) and `@halonicjs/studio-feature-messenger/api` (`MessengerService`)

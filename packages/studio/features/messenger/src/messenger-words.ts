@@ -95,6 +95,11 @@ export const messengerWords = {
     `Written automatically from what ${name} is doing. ${name}'s own answer follows.`,
   /** Read out when the agent writes after the chat opened: its name and the message's start. */
   newMessage: (name: string, body: string) => `${name}: ${[...body].slice(0, 100).join("")}`,
+  /**
+   * The Team below the chats (`messenger.team-list`): the sidebar's own heading for its Team group
+   * (HAL-17510 flows, Choice P1), which Messenger's list takes over (HAL-20673 rail flows, 2a).
+   */
+  team: "Team",
   activity: {
     idle: "Idle",
     working: "Working",
