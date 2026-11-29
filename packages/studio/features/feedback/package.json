@@ -23,6 +23,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@halonicjs/studio-services": "workspace:*",
     "@halonicjs/testing-spec": "workspace:*",
     "@halonicjs/tooling-config": "workspace:*",
     "@playwright/test": "catalog:",

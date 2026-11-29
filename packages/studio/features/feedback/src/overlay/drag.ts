@@ -1,3 +1,4 @@
+import type { FeedbackArea, FeedbackStillSize } from "@halonicjs/app";
 import {
   deviceCrop,
   isSelection,
@@ -8,10 +9,7 @@ import {
 } from "../crop.ts";
 
 /** The size of the still the shell took of the window, in device pixels. */
-export interface StillSize {
-  readonly width: number;
-  readonly height: number;
-}
+export type StillSize = FeedbackStillSize;
 
 /**
  * A box being drawn on an overlay: its first corner and where the pointer is now, in CSS pixels.
@@ -25,13 +23,8 @@ export interface Drag {
   readonly phase: "pressed" | "anchored";
 }
 
-/** The box `plugin:feedback|select` takes, in the still's device pixels. */
-export interface SelectedArea {
-  readonly left: number;
-  readonly top: number;
-  readonly width: number;
-  readonly height: number;
-}
+/** The box the capture's `select` takes, in the still's device pixels. */
+export type SelectedArea = FeedbackArea;
 
 /**
  * The window an overlay covers, as the crop maths sees it: the window's own CSS pixels from its

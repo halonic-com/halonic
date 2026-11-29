@@ -1,7 +1,7 @@
+import { readStill } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { overlayScreen, releasedArea } from "./drag.ts";
-import { readStill } from "./still.ts";
 
 function answer(width: number, height: number, pixels: number): Uint8Array {
   const bytes = new Uint8Array(8 + pixels * 4);

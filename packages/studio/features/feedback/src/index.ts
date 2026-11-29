@@ -12,7 +12,6 @@ export {
   stillSize,
 } from "./crop.ts";
 export { feedbackFeature } from "./feature.ts";
-export { type FeedbackIpc, feedbackCommands } from "./feedback-ipc.ts";
 export {
   type FeedbackWindow,
   type FeedbackWindowKind,

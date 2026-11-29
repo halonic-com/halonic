@@ -1,6 +1,6 @@
 import { type FeedbackWindowKind, mountFeedbackWindow } from "@halonicjs/studio-feature-feedback";
 import { type DisplaySettings, watchAppearance } from "@halonicjs/studio-feature-settings";
-import type { TauriIpc } from "@halonicjs/studio-services";
+import { type TauriIpc, tauriFeedbackCapture } from "@halonicjs/studio-services";
 import type { StartedStudio, StudioPage } from "./start-studio.ts";
 import { windowLabelOf } from "./window-label.ts";
 
@@ -29,7 +29,11 @@ export function startFeedbackWindow(
   },
 ): StartedStudio {
   const stopAppearance = watchAppearance(parts.display, page.element.ownerDocument.documentElement);
-  const mounted = mountFeedbackWindow(page.element, { kind: parts.kind }, parts.ipc);
+  const mounted = mountFeedbackWindow(
+    page.element,
+    { kind: parts.kind },
+    tauriFeedbackCapture(parts.ipc),
+  );
   return {
     host: "desktop-app",
     stop: async () => {

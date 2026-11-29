@@ -19,14 +19,18 @@ This package holds the feedback windows' pages and the parts with no screen or n
   its own file, never in the waiting list (`feedback.outbox-retry`). A new feedback doesn't wait
   for older waiting ones, so the words never promise an order.
 
+The screen capture is the `FeedbackCapture` service from `@halonicjs/app`; the feature never calls
+the shell itself. In the desktop app it is `tauriFeedbackCapture` from `@halonicjs/studio-services`,
+which calls the shell's `plugin:feedback|…` commands.
+
 The sender is `PaperclipFeedback` from `@halonicjs/adapter-paperclip-client`; Studio's services
 hand it in, with the key behind its guard.
 
 - `in-app/`: the shortcut, heard only by the focused Studio, Inbox or Messenger window; a press
-  asks the shell for a still of that window (`plugin:feedback|start`) and shows the overlay in it
+  asks the capture for a still of that window (`start`) and shows the overlay in it
   (`feedback.in-app`). `overlay/` is that see-through selection overlay over the live app: a
-  light dim, the hint, the box and its size; letting go of a box calls `plugin:feedback|select`
-  and Esc `plugin:feedback|end` (`feedback.overlay`). Once the shell kept the crop, `send/` is the
+  light dim, the hint, the box and its size; letting go of a box calls the capture's `select`
+  and Esc its `end` (`feedback.overlay`). Once the shell kept the crop, `send/` is the
   Send feedback dialog in that same window (`feedback.send-window`): under the crop, the app and
   window from the window's title at the press, and "Select again", which closes the dialog,
   keeps the text and starts a new selection (`feedback.select-again`). The dialog says whether

@@ -1,21 +1,21 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Rect } from "../crop.ts";
-import { type FeedbackIpc, feedbackCommands } from "../feedback-ipc.ts";
-import { readStill, type StillImage } from "./still.ts";
+import type { StillImage } from "./still.ts";
 import { drawStill } from "./use-still.ts";
 
 /**
- * The whole still the shell took at the press (`plugin:feedback|still`), once it came. Without
+ * The whole still the shell took at the press (the capture's `still`), once it came. Without
  * one the box shows the live app, as it did before, so nothing is lost but the frozen look.
  */
-export function useWholeStill(ipc: FeedbackIpc): StillImage | undefined {
+export function useWholeStill(capture: FeedbackCapture): StillImage | undefined {
   const [still, setStill] = useState<StillImage>();
   useEffect(() => {
     let current = true;
-    ipc
-      .invoke(feedbackCommands.still)
-      .then((answer) => {
-        if (current) setStill(readStill(answer));
+    capture
+      .still()
+      .then((whole) => {
+        if (current) setStill(whole);
       })
       .catch((error: unknown) => {
         console.error("The overlay has no still to show in the box:", error);
@@ -23,7 +23,7 @@ export function useWholeStill(ipc: FeedbackIpc): StillImage | undefined {
     return () => {
       current = false;
     };
-  }, [ipc]);
+  }, [capture]);
   return still;
 }
 

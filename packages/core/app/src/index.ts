@@ -196,6 +196,13 @@ export {
   type ListenerErrorHandler,
 } from "./event-bus.ts";
 export {
+  type FeedbackArea,
+  type FeedbackCapture,
+  type FeedbackStill,
+  type FeedbackStillSize,
+  feedbackCaptureKey,
+} from "./feedback-capture.ts";
+export {
   halonicCommand,
   isWindowsFolder,
   reviewToolsCommand,

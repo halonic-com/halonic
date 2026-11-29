@@ -1,6 +1,6 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import type { FeedbackIpc } from "./feedback-ipc.ts";
 import { CaptureUnavailable } from "./unavailable/capture-unavailable.tsx";
 
 /** A feedback window's page, drawn into its element until it is unmounted. */
@@ -24,17 +24,17 @@ export interface FeedbackWindow {
  * here. It opens no workspace.
  *
  * @example
- * mountFeedbackWindow(root, { kind: "unavailable" }, ipc);
+ * mountFeedbackWindow(root, { kind: "unavailable" }, capture);
  */
 export function mountFeedbackWindow(
   element: Element,
   _window: FeedbackWindow,
-  ipc: FeedbackIpc,
+  capture: FeedbackCapture,
 ): MountedFeedbackWindow {
   const root = createRoot(element);
   root.render(
     <StrictMode>
-      <CaptureUnavailable ipc={ipc} />
+      <CaptureUnavailable capture={capture} />
     </StrictMode>,
   );
   return { unmount: () => root.unmount() };

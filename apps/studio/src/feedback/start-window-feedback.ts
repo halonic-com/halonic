@@ -1,5 +1,5 @@
 import { AgentHostPaperclipSignIn } from "@halonicjs/adapter-agent-host-client";
-import { type HostSettings, ServiceRegistry } from "@halonicjs/app";
+import { feedbackCaptureKey, type HostSettings, ServiceRegistry } from "@halonicjs/app";
 import {
   type FeedbackDetails,
   type FeedbackSender,
@@ -18,6 +18,7 @@ import {
   provideShellHostSettings,
   type TauriIpc,
   tauriAgentHostTransport,
+  tauriFeedbackCapture,
 } from "@halonicjs/studio-services";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
 import { halonicVersion } from "../studio/open-trusts.ts";
@@ -135,6 +136,7 @@ export function startWindowFeedback(
   }
   const services = new ServiceRegistry();
   provideShellHostSettings(services, page.window);
+  services.provide(feedbackCaptureKey, tauriFeedbackCapture(ipc));
   let settings: HostSettings | undefined;
   void hostSettingsOf(services, page.window).then((loaded) => {
     settings = loaded;
@@ -143,7 +145,7 @@ export function startWindowFeedback(
     settings?.loaded === true ? settings.get(setting) : setting.fallback;
   const stopSending = feedback.start(window);
   const inApp = startInAppFeedback({
-    ipc,
+    capture: services.get(feedbackCaptureKey),
     platform,
     window,
     shortcut: () => read(feedbackPrefs.shortcut),

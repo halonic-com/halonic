@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tauriFeedbackCapture } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -26,7 +27,7 @@ afterEach(() => {
 
 async function mount(kind: "unavailable", shell = fakeShell()) {
   await act(async () => {
-    mounted = mountFeedbackWindow(element, { kind }, shell);
+    mounted = mountFeedbackWindow(element, { kind }, tauriFeedbackCapture(shell));
   });
   return shell;
 }

@@ -1,9 +1,10 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import type { ToastMessage } from "@halonicjs/studio-kit";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
 import { type ReactNode, StrictMode, useCallback, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { FeedbackConnected } from "../api.ts";
-import { endFeedback, type FeedbackIpc, feedbackCommands } from "../feedback-ipc.ts";
+import { endFeedback } from "../end-feedback.ts";
 import type { StillSize } from "../overlay/drag.ts";
 import { FeedbackOverlay } from "../overlay/feedback-overlay.tsx";
 import type { StillImage } from "../overlay/still.ts";
@@ -27,10 +28,10 @@ export const stillLifetime = 120_000;
 /** What {@link startInAppFeedback} needs of the window it runs in. */
 export interface InAppFeedbackParts {
   /**
-   * The shell; `plugin:feedback|start`, `select` and `end` are granted to Studio's own windows only
-   * (Studio, Halonic Inbox and Halonic Messenger).
+   * The screen capture; the desktop shell grants its `start`, `select` and `end` to Studio's own
+   * windows only (Studio, Halonic Inbox and Halonic Messenger).
    */
-  readonly ipc: FeedbackIpc;
+  readonly capture: FeedbackCapture;
   /** The platform the shortcut is read for: `CommandOrControl` is ⌘ on macOS. */
   readonly platform: KeyboardPlatform;
   /**
@@ -62,7 +63,7 @@ export interface InAppFeedbackParts {
 /**
  * Starts the feedback shortcut in Studio's own window (`feedback.in-app`). Only this window hears
  * it, and only while it is focused: nothing is registered system-wide. A press asks the shell to
- * take a still of this window (`plugin:feedback|start`) and then shows the see-through selection
+ * take a still of this window (the capture's `start`) and then shows the see-through selection
  * overlay over the live app; a press while the overlay shows ends the feedback. Once the shell
  * kept the crop of the selected box, the Send feedback dialog shows in this same window; no other
  * window opens (HAL-19528). A press while the dialog shows leaves it as it is, with its text. The
@@ -76,7 +77,7 @@ export interface InAppFeedbackParts {
  * does, for Help and Ctrl K (`feedback.help-send-feedback`).
  */
 export function startInAppFeedback(parts: InAppFeedbackParts): InAppFeedback {
-  const { ipc, platform, shortcut, window } = parts;
+  const { capture, platform, shortcut, window } = parts;
   const flow = feedbackFlow(parts);
 
   const onKey = (event: KeyboardEvent) => {
@@ -87,7 +88,7 @@ export function startInAppFeedback(parts: InAppFeedbackParts): InAppFeedback {
     if (flow.layer.showing() === "dialog") return;
     if (flow.layer.showing() === "overlay") {
       flow.layer.close();
-      endFeedback(ipc);
+      endFeedback(capture);
       return;
     }
     if (flow.starting()) return;
@@ -131,7 +132,7 @@ export interface InAppFeedback {
  * still comes. The dialog's Select again begins anew with its text.
  */
 function feedbackFlow(parts: InAppFeedbackParts) {
-  const { ipc, window } = parts;
+  const { capture, window } = parts;
   const layer = feedbackLayer(window);
   let starting = false;
   // The window as it was at the press, before the overlay or the dialog showed.
@@ -141,7 +142,7 @@ function feedbackFlow(parts: InAppFeedbackParts) {
     layer.show(
       <WindowSendFeedback
         parts={parts}
-        ipc={ipc}
+        capture={capture}
         send={parts.send}
         details={parts.details()}
         pressed={pressed}
@@ -162,12 +163,14 @@ function feedbackFlow(parts: InAppFeedbackParts) {
 
   const begin = (text: string, refused: () => void) => {
     starting = true;
-    askStill(ipc)
+    askStill(capture)
       .then((still) => {
         if (still === undefined) return refused();
         pressed = pressedWindowOf(window.document.title);
         const onSelected = () => showDialog(text);
-        const overlay = <FeedbackOverlay {...{ ipc, still, onSelected }} onClose={layer.close} />;
+        const overlay = (
+          <FeedbackOverlay {...{ capture, still, onSelected }} onClose={layer.close} />
+        );
         layer.show(overlay, "overlay");
       })
       .finally(() => {
@@ -210,9 +213,9 @@ function WindowSendFeedback({
  * as `unavailable` once it showed the window that says capture isn't available, and as `busy`
  * while a still is being taken; anything else is logged.
  */
-async function askStill(ipc: FeedbackIpc): Promise<StillSize | undefined> {
+async function askStill(capture: FeedbackCapture): Promise<StillSize | undefined> {
   try {
-    return stillSizeOf(await ipc.invoke(feedbackCommands.start));
+    return await capture.start();
   } catch (refusal) {
     if (refusal !== "unavailable" && refusal !== "busy") {
       console.error("The feedback didn't start:", refusal);
@@ -264,13 +267,4 @@ function feedbackLayer(window: Window) {
   };
 
   return { show, close, showing: (): Showing | undefined => shown?.showing };
-}
-
-/** The `{ width, height }` the shell answers `start` with, or `undefined` for anything else. */
-function stillSizeOf(answer: unknown): StillSize | undefined {
-  if (typeof answer !== "object" || answer === null) return undefined;
-  const { width, height } = answer as Record<string, unknown>;
-  if (typeof width !== "number" || typeof height !== "number") return undefined;
-  if (!(width > 0 && height > 0)) return undefined;
-  return { width, height };
 }

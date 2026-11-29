@@ -1,6 +1,7 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { type Point, type Rect, type Screen, selectionBox } from "../crop.ts";
-import { endFeedback, type FeedbackIpc, feedbackCommands } from "../feedback-ipc.ts";
+import { endFeedback } from "../end-feedback.ts";
 import { feedbackWords } from "../feedback-words.ts";
 import {
   type Drag,
@@ -18,9 +19,9 @@ import { keepOpenOnCancel, useTopLayer } from "./top-layer.ts";
 
 /** Props for {@link FeedbackOverlay}. */
 export interface FeedbackOverlayProps {
-  /** The shell, for the box the person drew and to end the feedback. */
-  readonly ipc: FeedbackIpc;
-  /** The size of the still `plugin:feedback|start` took of this window, in device pixels. */
+  /** The capture, for the box the person drew and to end the feedback. */
+  readonly capture: FeedbackCapture;
+  /** The size of the still the capture's `start` took of this window, in device pixels. */
   readonly still: StillSize;
   /** Takes the overlay away: after a selection, on Esc, or when the selection fails. */
   readonly onClose: () => void;
@@ -38,18 +39,18 @@ export interface FeedbackOverlayProps {
  * nothing. Enter selects the whole window, so a keyboard alone can send feedback (WCAG 2.1.1),
  * and Esc ends the feedback. It is a modal `<dialog>`, so it shows over a modal the app has open.
  */
-export function FeedbackOverlay({ ipc, still, onClose, onSelected }: FeedbackOverlayProps) {
+export function FeedbackOverlay({ capture, still, onClose, onSelected }: FeedbackOverlayProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   useTopLayer(dialog);
   const [drag, setDrag] = useState<Drag>();
   const [pointerHere, setPointerHere] = useState(true);
   const viewport = useViewport();
-  const wholeStill = useWholeStill(ipc);
+  const wholeStill = useWholeStill(capture);
   const select = (area: SelectedArea) => {
     onClose();
-    selectArea(ipc, area, onSelected);
+    selectArea(capture, area, onSelected);
   };
-  useEscapeCloses(ipc, onClose);
+  useEscapeCloses(capture, onClose);
   useEnterSelectsAll(drag === undefined ? still : undefined, select);
 
   const screen = overlayScreen(still, viewport);
@@ -201,18 +202,18 @@ function useEnterSelectsAll(
 }
 
 /** Ends the feedback and takes the overlay away on Esc, before the app under it hears the key. */
-function useEscapeCloses(ipc: FeedbackIpc, onClose: () => void): void {
+function useEscapeCloses(capture: FeedbackCapture, onClose: () => void): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
       onClose();
-      endFeedback(ipc);
+      endFeedback(capture);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [ipc, onClose]);
+  }, [capture, onClose]);
 }
 
 /**
@@ -220,10 +221,10 @@ function useEscapeCloses(ipc: FeedbackIpc, onClose: () => void): void {
  * feedback ends. When another window's press took the still since (`other_window`), that feedback
  * is left alone.
  */
-function selectArea(ipc: FeedbackIpc, area: SelectedArea, selected: () => void): void {
-  ipc.invoke(feedbackCommands.select, { area }).then(selected, (error: unknown) => {
+function selectArea(capture: FeedbackCapture, area: SelectedArea, selected: () => void): void {
+  capture.select(area).then(selected, (error: unknown) => {
     console.error("The box wasn't selected:", error);
-    if (error !== "other_window") endFeedback(ipc);
+    if (error !== "other_window") endFeedback(capture);
   });
 }
 

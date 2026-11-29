@@ -1,6 +1,7 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { Dialog, Field, Kbd, TextArea } from "@halonicjs/studio-kit";
 import { type Ref, type RefObject, useId, useRef, useState } from "react";
-import { endFeedback, type FeedbackIpc, feedbackCommands } from "../feedback-ipc.ts";
+import { endFeedback } from "../end-feedback.ts";
 import { feedbackWords } from "../feedback-words.ts";
 import type { StillImage } from "../overlay/still.ts";
 import { type StillState, useStill } from "../overlay/use-still.ts";
@@ -20,8 +21,8 @@ export interface FeedbackDraft {
 
 /** Props for {@link SendFeedback}. */
 export interface SendFeedbackProps {
-  /** The shell, for the crop and to end the feedback. */
-  readonly ipc: FeedbackIpc;
+  /** The capture, for the crop and to end the feedback. */
+  readonly capture: FeedbackCapture;
   readonly send: SendOutgoing;
   readonly details: FeedbackDetails;
   /** The app and window the shortcut was pressed in, for the line under the crop and the task. */
@@ -53,7 +54,7 @@ export interface SendFeedbackProps {
  * "Write a line about what you saw." and sends nothing. A refused Send keeps the dialog open and
  * says why (`feedback.send-states`). Cancel, the ✕ and Esc end the feedback and keep nothing; with
  * text written, they first hand what was written to `onDiscarded` (`feedback.undo-discard`). Each
- * way out takes the dialog away and calls `plugin:feedback|end`.
+ * way out takes the dialog away and ends the capture.
  */
 export function SendFeedback(props: SendFeedbackProps) {
   const { canvas, textField, cancel, still, text, error, type, submit, handing, again } =
@@ -121,14 +122,14 @@ export function SendFeedback(props: SendFeedbackProps) {
  * which takes the text along so the next dialog opens with it.
  */
 function useSendDialog(props: SendFeedbackProps) {
-  const { ipc, selectAgain } = props;
+  const { capture, selectAgain } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const textField = useRef<HTMLTextAreaElement>(null);
   const end = () => {
     props.onClose();
-    endFeedback(ipc);
+    endFeedback(capture);
   };
-  const still = useStill(ipc, canvas, feedbackCommands.crop, props.initialCrop);
+  const still = useStill(capture, canvas, props.initialCrop);
   const sending = useSend(props, end, still, textField);
   const again = selectAgain === undefined ? undefined : () => selectAgain(sending.text);
   const cancel = () => {
