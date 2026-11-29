@@ -218,6 +218,39 @@ verifies("runtime.run-container-spend", () => {
       });
     });
 
+    it("lets one of two concurrent starts reserve; the other never settles the held record", async () => {
+      const usage = usageObject();
+      let reserving = false;
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const calls: UsageObjectCalls = {
+        ...usage.calls,
+        reserve: async (principal, step) => {
+          reserving = true;
+          await held;
+          return usage.calls.reserve(principal, step);
+        },
+      };
+      const { guard, clock } = guardOf(guardedEnv, calls);
+
+      const first = guard.beginWithinPlan("u/acme", setup, async () => undefined);
+      // The object's input gate lets the second start in only once the first awaits `reserve`.
+      await expect.poll(() => reserving).toBe(true);
+      const second = guard.beginWithinPlan("u/acme", setup, async () => {
+        throw new Error("The container of run run_1 was started before.");
+      });
+
+      await expect(second).rejects.toThrow(/reserved before/);
+      release();
+      expect(await first).toBeNull();
+      clock.advance(90_000);
+      await guard.settle();
+      expect(usage.reserved).toHaveLength(1);
+      expect(usage.records.get("container:run_1")).toEqual({ harnessMs: 90_000, cost: 90 * 200 });
+    });
+
     it("refuses a deadline past the container's time cap, reserving nothing", async () => {
       const usage = usageObject();
       const { guard } = guardOf(guardedEnv, usage.calls);

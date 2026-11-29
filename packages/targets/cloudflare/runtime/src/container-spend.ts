@@ -81,6 +81,9 @@ export interface ContainerReservation {
 /** The key the container object keeps its reservation under. */
 const reservationKey = "containerSpend";
 
+/** What the key holds from a start's check until its reservation is allowed. */
+const pendingClaim = { pending: true } as const;
+
 /** The storage of the container object, as far as the guard uses it. */
 export interface ContainerSpendStorage {
   get(key: string): Promise<unknown>;
@@ -123,17 +126,20 @@ export class ContainerSpendGuard {
   ): Promise<UsageRefusal | null> {
     const rate = containerRateOf(this.#parts.env);
     if (rate === null) throw new Error(`${containerRateName} gives no price for container time.`);
+    // The reservation covers the cap, so a container may not be set to run longer.
+    if (setup.deadlineMs > this.#parts.clock.now().getTime() + runContainerTimeCapMs) {
+      throw new Error(`Run ${setup.runId}'s deadline is past its container's time cap.`);
+    }
     // A second start, such as a retried alarm's, must never overwrite the first one's
-    // reservation: its own failure would then settle the running container at about 0 s.
+    // reservation: its own failure would then settle the running container at about 0 s. The
+    // claim is written before `reserve`, whose call lets another start in, so only one passes.
+    // It is never taken back, so a run whose reserve failed or was refused never starts.
     if ((await this.#parts.storage.get(reservationKey)) !== undefined) {
       throw new Error(
         `The container of run ${setup.runId} was reserved before; it never starts again.`,
       );
     }
-    // The reservation covers the cap, so a container may not be set to run longer.
-    if (setup.deadlineMs > this.#parts.clock.now().getTime() + runContainerTimeCapMs) {
-      throw new Error(`Run ${setup.runId}'s deadline is past its container's time cap.`);
-    }
+    await this.#parts.storage.put(reservationKey, pendingClaim);
     const id = `container:${setup.runId}`;
     const principal: UsagePrincipal = { actor: scope, scope };
     const answer = await this.#parts.usageOf(scope).reserve(principal, {
@@ -164,8 +170,10 @@ export class ContainerSpendGuard {
   async settle(): Promise<void> {
     const reservation = (await this.#parts.storage.get(reservationKey)) as
       | ContainerReservation
+      | typeof pendingClaim
       | undefined;
-    if (reservation === undefined || reservation.settled) return;
+    // A claim whose reserve hasn't answered, or never was allowed, holds nothing to settle.
+    if (reservation === undefined || "pending" in reservation || reservation.settled) return;
     const elapsedMs = Math.max(0, this.#parts.clock.now().getTime() - reservation.startedAtMs);
     const { scope, id, rate } = reservation;
     await this.#parts.usageOf(scope).settle(scope, id, {
