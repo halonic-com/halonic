@@ -3,6 +3,7 @@
 - Task: HAL-21544
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21544 (a wording fix found in review of #7053; a team decision with no board card)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7hY6aCGZpxZwNaL4OFuZ5HXBGRo0KtKCFWuJQFk6lN56GDdt3SY2+M0WmVz3nPc791LJzAuBJ1lgCKqBD5bRCQ==
 
 ## What changes
 
