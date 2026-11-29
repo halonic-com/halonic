@@ -114,9 +114,27 @@ verifies("paperclip-client.approval-fields", () => {
         option: "request-changes",
         note: "Lower the budget",
       });
-      expect(result).toEqual({ outcome: "answered", answeredAt: "2026-11-24T09:45:00.000Z" });
+      expect(result).toEqual({
+        outcome: "answered",
+        answeredAt: "2026-11-24T09:45:00.000Z",
+        sentBack: true,
+      });
       const sent = paperclip.seen.find((request) => request.path.endsWith("/request-revision"));
       expect(sent?.body).toEqual({ decisionNote: "Lower the budget" });
+    });
+
+    it("answers Approve without `sentBack`", async () => {
+      const pending = approval("p-1", "hire_agent", { name: "Iris" });
+      const paperclip = acmeWith([pending])
+        .on("GET", "/api/approvals/p-1", { body: pending })
+        .on("POST", "/api/approvals/p-1/approve", {
+          body: { decidedAt: "2026-11-24T09:45:00.000Z" },
+        });
+      const result = await connect(paperclip, { offline: false }).answer(approvalItem("p-1"), {
+        kind: "option",
+        option: "approve",
+      });
+      expect(result).toEqual({ outcome: "answered", answeredAt: "2026-11-24T09:45:00.000Z" });
     });
 
     it("lists a revision_requested approval as answered with Request changes, sent back", async () => {

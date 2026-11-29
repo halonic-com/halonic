@@ -241,7 +241,8 @@ export class PaperclipWriter {
         "refused",
       );
     }
-    if (answer.kind === "option" && answer.option !== "request-changes") {
+    const sendsBack = answer.kind === "option" && answer.option === "request-changes";
+    if (answer.kind === "option" && !sendsBack) {
       const budget = await this.#answerIfBudgetOverride(context, approval, answer);
       if (budget !== undefined) {
         return budget;
@@ -252,6 +253,8 @@ export class PaperclipWriter {
       return {
         outcome: "answered",
         answeredAt: text(asRecord(sent.body), "decidedAt") ?? this.#now().toISOString(),
+        // Request changes sends it back to the agent that asked, as the next list will say.
+        ...(sendsBack && { sentBack: true as const }),
       };
     }
     const reason = refusalOf(sent);

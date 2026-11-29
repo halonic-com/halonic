@@ -419,6 +419,10 @@ Inbox let its row go like any answered one, though the board asked that it stay
 - **`sentBack` on the `answered` state**, set by the provider only, and only
   `true`: the answer sent the item back to whoever asked. Apps keep listing
   it, answered, with no answer controls. No other state has it.
+- **`sentBack` on the `answered` result of `answer`**, when that answer sent
+  the item back. A copy kept from the result, such as the server's stored
+  copy, lists the item as sent back at once, not as settled until the next
+  read, so its row never leaves and comes back.
 - **Put again**, the item comes back as `open` under the same id, with no
   `sentBack`. **Ended**, it has its final state, `answered` or `closed`, with
   no `sentBack`.

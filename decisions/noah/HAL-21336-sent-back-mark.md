@@ -6,7 +6,7 @@
 
 ## What changes
 
-The `AgentMessaging` port's `answered` state gains an optional `sentBack`, version 7. The Paperclip provider sets it on an approval that is `revision_requested`, on every list, until the approval is pending again or ends. `paperclip-client.approval-fields` gains that clause and one example, and its test for a `revision_requested` approval now also expects `sentBack`. Nothing was retired, and no test was weakened or skipped.
+The `AgentMessaging` port's `answered` state gains an optional `sentBack`, version 7. The Paperclip provider sets it on an approval that is `revision_requested`, on every list, until the approval is pending again or ends. `paperclip-client.approval-fields` gains that clause and one example, and its test for a `revision_requested` approval now also expects `sentBack`. The `answered` result of `answer` carries `sentBack` too when the answer sent the item back, so the server's stored copy keeps the mark before its next sync; the test for sending Request changes now expects it on the result. Nothing was retired, and no test was weakened or skipped.
 
 ## Why
 

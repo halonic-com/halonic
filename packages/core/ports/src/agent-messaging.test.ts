@@ -247,4 +247,15 @@ verifies("ports.agent-messaging-sent-back", () => {
     expect(settled.sentBack).toBeUndefined();
     expect(sentBack.sentBack).toBe(true);
   });
+
+  typeTest("lets only an answered result say its answer sent the item back", () => {
+    type Result<Outcome extends AnswerResult["outcome"]> = Extract<
+      AnswerResult,
+      { outcome: Outcome }
+    >;
+    expectTypeOf<Result<"answered">["sentBack"]>().toEqualTypeOf<true | undefined>();
+    expectTypeOf<Result<"already-answered">>().not.toHaveProperty("sentBack");
+    expectTypeOf<Result<"closed">>().not.toHaveProperty("sentBack");
+    expectTypeOf<Result<"refused">>().not.toHaveProperty("sentBack");
+  });
 });

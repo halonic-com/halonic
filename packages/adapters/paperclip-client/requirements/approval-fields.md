@@ -18,7 +18,7 @@ When a confirmation is bound to a document, the provider shall name it in the qu
   then its question lists "For: Website", "Limit: $100.00" and "Spent: $125.50", and says approving raises the limit to the amount entered and resumes the paused work.
 - Given a pending approval,
   when the person picks Request changes with the note "Lower the budget",
-  then the provider sends `request-revision` with `{ "decisionNote": "Lower the budget" }`.
+  then the provider sends `request-revision` with `{ "decisionNote": "Lower the budget" }`, and the answer's result is `answered` with `sentBack`.
 - Given an approval in `revision_requested`,
   when the inbox is read,
   then it is listed as answered with Request changes and `sentBack`, on that read and on each one after it.

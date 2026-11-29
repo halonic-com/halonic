@@ -370,9 +370,12 @@ export type MessagingRefusal =
 /**
  * What answering an inbox item did. An item is answered once; the source decides who was first.
  * An item that closed unanswered takes no answer: `closed` says why and when.
+ * `sentBack` on `answered` says this answer sent the item back to whoever asked, as the item's
+ * state will on the next list, so a copy kept from the result keeps listing it meanwhile
+ * (requirement `ports.agent-messaging-sent-back`).
  */
 export type AnswerResult =
-  | { outcome: "answered"; answeredAt: string }
+  | { outcome: "answered"; answeredAt: string; sentBack?: true }
   | { outcome: "already-answered"; by: MessagingAuthor; answeredAt: string }
   | { outcome: "closed"; reason: InboxClosedReason; closedAt: string }
   | { outcome: "refused"; reason: MessagingRefusal };
