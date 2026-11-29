@@ -9,7 +9,7 @@ import { copyIn } from "./copy-in.ts";
 import { type CopyOutRules, copyOut } from "./copy-out.ts";
 import { handleIdPrefix } from "./handles.ts";
 import { shortMessage } from "./script-errors.ts";
-import type { RunState } from "./session.ts";
+import { isWasmTrap, type RunState } from "./session.ts";
 
 /** `ctx`'s own members, which no host function may take. */
 const ownMembers = new Set(["input", "log", "fail"]);
@@ -144,13 +144,33 @@ type Outcome =
   | { readonly ok: false; readonly error: unknown };
 
 /**
- * Settles a host call's promise in the isolate. After the run has ended
- * nothing reaches the isolate. A host function's own error message is never
- * passed on, because it may echo upstream text (S13); only a
- * `ToolScriptStop` names a reason.
+ * Settles a host call's promise in the isolate. It runs at the end of a host
+ * promise chain nobody awaits, so it never throws: a throw would be an
+ * unhandled rejection that leaves the run waiting forever (HAL-17782). A WASM
+ * trap ends the run with `limit.memory`, any other error with
+ * `toolscript.failed`, never with the raw message.
  */
 function settle(state: RunState, deferred: QuickJSDeferredPromise, outcome: Outcome): undefined {
   state.pending -= 1;
+  try {
+    return settleInIsolate(state, deferred, outcome);
+  } catch (error) {
+    state.fail(isWasmTrap(error) ? "limit.memory" : "toolscript.failed");
+    state.wake();
+    return undefined;
+  }
+}
+
+/**
+ * After the run has ended nothing reaches the isolate. A host function's own
+ * error message is never passed on, because it may echo upstream text (S13);
+ * only a `ToolScriptStop` names a reason.
+ */
+function settleInIsolate(
+  state: RunState,
+  deferred: QuickJSDeferredPromise,
+  outcome: Outcome,
+): undefined {
   if (state.closed()) return;
   if (!outcome.ok) {
     const { error } = outcome;
