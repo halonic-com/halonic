@@ -5,10 +5,13 @@ import { xpathString } from "../screen.ts";
 const filesWordsFile = "packages/studio/features/files/src/files-words.ts";
 
 /**
- * The words the review step reads. No words entry point exports these, so `file-review.test.ts`
+ * The words the review steps read. No words entry point exports these, so `file-review.test.ts`
  * checks each is still in its file.
  */
 export const reviewWords = {
+  changedChip: { text: "Changed", file: filesWordsFile },
+  /** The Changed chip's count, as `filesWords.changedCount` names one file. */
+  oneFileToReview: { text: "1 file to review", file: filesWordsFile },
   acceptFile: { text: "Accept file", file: filesWordsFile },
 } as const satisfies Record<string, TextInFile>;
 

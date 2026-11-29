@@ -29,7 +29,7 @@ export const fileReviewBar: Step = {
  * Seeds the review record, then runs `check`. A check that ends before Accept file decided the
  * change, or throws, removes the record again, so the steps after it find nothing to review.
  */
-async function withSeededReview(
+export async function withSeededReview(
   context: StepContext,
   check: (context: StepContext) => Promise<StepOutcome>,
 ): Promise<StepOutcome> {
@@ -45,17 +45,20 @@ async function withSeededReview(
   }
 }
 
+/** Clicks the review bar's Accept file, and passes once the bar has gone. */
+export async function acceptsFile(context: StepContext, button: string): Promise<StepOutcome> {
+  if (!(await clickXPathWhenShown(context, button, showWaitMs))) {
+    return failure(context, "NO_REVIEW_BAR", `No "${reviewWords.acceptFile.text}" for the file.`);
+  }
+  if (await waitForCount(context, button, (count) => count === 0)) return { passed: true };
+  return failure(context, "NOT_ACCEPTED", `"${reviewWords.acceptFile.text}" is still there.`);
+}
+
 async function showsReviewBar(context: StepContext): Promise<StepOutcome> {
   await context.driver.type(filesTreeParts.search, reviewedFile.search);
   const row = filesTreeParts.fileRowsHolding(reviewedFile.name);
   if (!(await clickXPathWhenShown(context, row, showWaitMs))) {
     return failure(context, "NO_FILE_ROW", `No row for ${reviewedFile.path}.`);
   }
-  if (!(await clickXPathWhenShown(context, acceptFileButton, showWaitMs))) {
-    return failure(context, "NO_REVIEW_BAR", `No "${reviewWords.acceptFile.text}" for the file.`);
-  }
-  if (await waitForCount(context, acceptFileButton, (count) => count === 0)) {
-    return { passed: true };
-  }
-  return failure(context, "NOT_ACCEPTED", `"${reviewWords.acceptFile.text}" is still there.`);
+  return acceptsFile(context, acceptFileButton);
 }
