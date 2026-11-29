@@ -146,14 +146,14 @@ const serverKeys: readonly string[] = Object.values(serverSessionPrefs).map(
 );
 
 /**
- * {@link serverOf} the host settings. It is read on every draw, since `onChange` hears only
- * changes made elsewhere; a change to Settings › Your server from elsewhere draws again.
+ * {@link serverOf} the host settings, drawn again when Settings › Your server changes, whether
+ * saved in this window or elsewhere.
  */
 function useServerChoice(settings: HostSettings | undefined): ServerChoice {
   const [, drawAgain] = useReducer((draws: number) => draws + 1, 0);
   useEffect(
     () =>
-      settings?.onChange((keys) => {
+      settings?.onUpdate((keys) => {
         if (keys.some((key) => serverKeys.includes(key))) drawAgain();
       }),
     [settings],

@@ -13,6 +13,7 @@ import type {
   ServerSessionRequest,
   ServerSessionShell,
 } from "@halonicjs/studio-feature-action-steppers/api";
+import { serverSessionPrefs } from "@halonicjs/studio-feature-settings/api";
 import { type AgentConnection, FakeAgentConnections } from "@halonicjs/studio-services";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
@@ -147,7 +148,7 @@ async function openItem({ messaging, policy, connections, shell, server }: Openi
   if (cell === null) throw new Error("no row");
   await act(async () => cell.click());
   await settled();
-  return { root, opened };
+  return { root, opened, settings };
 }
 
 function buttonNames(root: HTMLElement): string[] {
@@ -262,6 +263,23 @@ verifies("inbox.run-with-claude", () => {
       });
       await press(root, "Set up your server in Settings first");
       expect(opened).toEqual(["server-session"]);
+    });
+
+    it("offers Run with Claude once Settings › Your server is saved in the same window", async () => {
+      const { messaging, policy, connection } = acme();
+      const { root, settings } = await openItem({
+        messaging,
+        policy,
+        connections: [connection],
+        server: {},
+      });
+      expect(buttonNames(root)).toContain("Set up your server in Settings first");
+      await act(async () => {
+        await settings.set(serverSessionPrefs.host, "build.acme.example");
+        await settings.set(serverSessionPrefs.user, "ops");
+      });
+      expect(buttonNames(root)).toContain("Run with Claude");
+      expect(buttonNames(root)).not.toContain("Set up your server in Settings first");
     });
   });
 });
