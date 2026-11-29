@@ -6,9 +6,10 @@ for changes. This page says what each looks like and what to do.
 
 ## A card that says "Answer in Paperclip"
 
-Some cards can only be answered in Paperclip itself. The usual one is a request
-to connect an app, such as "Acme Clicky asks to connect GitHub". The Inbox and
-Messenger show what is asked and one link, **Answer in Paperclip**. They show no
+Some cards can only be answered in Paperclip itself: a request to connect an
+app, such as "Acme Clicky asks to connect GitHub", a Paperclip task assigned to
+you, and a comment that mentions you. The Inbox and Messenger show what is asked
+and one link, **Answer in Paperclip**. They show no
 reply field and no buttons, because Halonic can't send an answer to that card.
 
 - **Choose Answer in Paperclip** to open the card in Paperclip and answer it
@@ -18,18 +19,21 @@ reply field and no buttons, because Halonic can't send an answer to that card.
 - If Paperclip is offline or you are signed out, the card doesn't say so, as
   nothing is sent from it. The source line in the list still shows the state;
   see [sign in to Paperclip again](sign-in-to-paperclip-again.md).
-- If the card names no agent or no app, it reads "An agent asks to connect an
-  app".
+- A connection request fills in each missing name on its own: "An agent asks to
+  connect GitHub" when it names no agent, "Acme Clicky asks to connect an app"
+  when it names no app. Only a card that names neither reads "An agent asks to
+  connect an app".
 
 ## An approval sent back with Request changes
 
 When you choose **Request changes** on an approval, it stays in the Inbox's list
-where it was. Its title is muted and its line says **Waiting on** the agent's
+where it was. Its title is muted and its line says "Waiting on" the agent's
 name, or "Waiting on the agent" when no one is named.
 
-- The row doesn't count in Needs you, in the new count or as the open item.
-- Click it to open its card. The card is answered: no Approve, Reject or Request
-  changes, and no reply field.
+- The row doesn't count in **Needs you**, waiting or new. Its open card shows no
+  place in the list, such as "2 of 6".
+- Click it to open its card. The card is answered: no **Approve**, **Reject** or
+  **Request changes**, and no reply field.
 - When the agent resubmits the approval, the row is open again and counts as
   waiting.
 - When the approval ends, for example it is approved in Paperclip, the row shows
