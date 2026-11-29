@@ -123,8 +123,9 @@ board's acceptance for HAL-18910 on every preview build. Not covered, because th
 failing (`connections.list-retry`), a signed-out or expiring key, and a keychain that refuses the key.
 
 Steps 9 to 35 are the rest of the phase 1 list on the connected Paperclip (HAL-18354), which the
-suite seeds itself, with the Messenger's list column and pins (steps 11 and 12, HAL-20955) and another account's
-pins (step 13, HAL-21348) after Messenger, and quick ask's box (step 17, HAL-20826) and the card kinds (steps 18 to 30, HAL-19002),
+suite seeds itself, with the Messenger's list column and pins (steps 11 and 12, HAL-20955) and
+another account's pins (step 13, HAL-21348) after Messenger, and quick ask's box (step 17,
+HAL-20826) and the card kinds (steps 18 to 30, HAL-19002),
 a request to connect an app (step 31, HAL-21370)
 and a card Halonic can't run (step 32, HAL-21313) after the Start menu shortcuts, then Send feedback
 while Studio is offline (step 33, HAL-21363), the feedback overlay's box over the Help menu (step 34,
