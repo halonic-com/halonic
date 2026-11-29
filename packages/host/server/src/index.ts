@@ -58,6 +58,7 @@ export type {
   CloudAppSession,
   CloudSignInPorts,
   CodeExchangeOutcome,
+  RefreshOutcome,
 } from "./cloud-sign-in-api.ts";
 export { CoordinationRequestCountStore } from "./coordination-request-count-store.ts";
 export { createServer } from "./create-server.ts";
