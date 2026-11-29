@@ -61,6 +61,11 @@ export interface StudioPageProps {
   readonly memory?: PhonePageMemory | undefined;
   /** The tab that shows the page, whose open item a place's page gets; the phone's pages have none. */
   readonly tabId?: string | undefined;
+  /**
+   * Whether the sidebar shows a view other than Studio, such as Files. The list column then shows
+   * that view, so a place's page draws its own list (`shell.rail-frame`).
+   */
+  readonly sidebarViewShown?: boolean | undefined;
 }
 
 /**
@@ -87,6 +92,7 @@ export function StudioPage({
   backLink = false,
   memory,
   tabId = phonePagesTab,
+  sidebarViewShown = false,
 }: StudioPageProps) {
   const { contributions } = shell;
   if (location.key === homeLocation.key) {
@@ -135,6 +141,7 @@ export function StudioPage({
         memory={memory}
         tabs={tabs}
         tabId={tabId}
+        sidebarViewShown={sidebarViewShown}
       />
     );
   }
@@ -148,6 +155,8 @@ export function StudioPage({
         memory={memory}
         tabs={tabs}
         tabId={tabId}
+        // An entry page's list takes the whole column, whatever the switch shows.
+        sidebarViewShown={false}
       />
     );
   }
@@ -187,7 +196,8 @@ type ListedPage = ViewRef & { readonly id: string; readonly listColumn?: ViewRef
 /**
  * A place's page, or a rail entry's. Every such view gets the open item the shell keeps for its
  * tab and `listInFrame`, which only a page with a list column reads (`PlaceListPageProps`). The
- * window draws that list from 900px on the desktop, where the frame draws the list column.
+ * window draws that list from 900px on the desktop, where the frame draws the list column; for a
+ * place, only while the sidebar shows Studio rather than another view.
  */
 function PlaceView({
   place,
@@ -197,6 +207,7 @@ function PlaceView({
   memory,
   tabs,
   tabId,
+  sidebarViewShown,
 }: {
   readonly place: ListedPage;
   readonly name: string;
@@ -205,6 +216,7 @@ function PlaceView({
   readonly memory: PhonePageMemory | undefined;
   readonly tabs: TabSet;
   readonly tabId: string;
+  readonly sidebarViewShown: boolean;
 }) {
   const { open, setOpen } = usePlaceOpenItem(tabs, tabId, place.id);
   const wide = usePresentation() === "desktop" && !useNarrow();
@@ -216,7 +228,7 @@ function PlaceView({
         context,
         open,
         setOpen,
-        listInFrame: wide && place.listColumn !== undefined,
+        listInFrame: wide && !sidebarViewShown && place.listColumn !== undefined,
         ...(sub === undefined ? {} : { sub }),
         ...(memory === undefined ? {} : { memory }),
       }}

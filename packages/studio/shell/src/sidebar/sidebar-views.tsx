@@ -18,6 +18,11 @@ export interface SidebarViewsProps {
   readonly places: React.ReactNode;
   /** The Settings row, kept under a view too. */
   readonly settings: React.ReactNode;
+  /**
+   * The active place's own list, which the Studio side shows in place of the places
+   * (`shell.rail-frame`). It scrolls itself.
+   */
+  readonly list?: React.ReactNode;
   /** The picked tab, when the window keeps it (so a feature can ask for a view); else the switch keeps its own. */
   readonly selected?: string | undefined;
   /** Called with the tab the user picks, when the window keeps the picked tab. */
@@ -33,7 +38,14 @@ export interface SidebarViewsProps {
  * <SidebarViews views={contributions.sidebarViews.list()} contextFor={contextFor}
  *   places={<PlacesList … />} settings={<SettingsRow … />} />
  */
-export function SidebarViews({ views, contextFor, places, settings, ...props }: SidebarViewsProps) {
+export function SidebarViews({
+  views,
+  contextFor,
+  places,
+  settings,
+  list,
+  ...props
+}: SidebarViewsProps) {
   const ids = useTabIds();
   const [own, setOwn] = useState<string>(studioTab);
   const selected = props.selected ?? own;
@@ -45,7 +57,8 @@ export function SidebarViews({ views, contextFor, places, settings, ...props }: 
     ],
     [views],
   );
-  if (views.length === 0) return <SidebarScroll>{places}</SidebarScroll>;
+  const studioSide = list ?? <SidebarScroll>{places}</SidebarScroll>;
+  if (views.length === 0) return studioSide;
   const shown = views.find((view) => view.id === selected);
   return (
     <>
@@ -64,16 +77,14 @@ export function SidebarViews({ views, contextFor, places, settings, ...props }: 
         selected={shown?.id ?? studioTab}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <SidebarScroll>
-          {shown === undefined ? (
-            places
-          ) : (
-            <>
-              <SidebarView view={shown} context={contextFor(shown.featureId)} />
-              {settings}
-            </>
-          )}
-        </SidebarScroll>
+        {shown === undefined ? (
+          studioSide
+        ) : (
+          <SidebarScroll>
+            <SidebarView view={shown} context={contextFor(shown.featureId)} />
+            {settings}
+          </SidebarScroll>
+        )}
       </TabPanel>
     </>
   );

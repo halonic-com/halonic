@@ -1,0 +1,22 @@
+# Decision: the Studio | Files switch stays above a place's own list in the window's list column
+
+- Approval: https://paperclip.halonic.com/HAL/issues/HAL-21653 (option 1, which replaces option A on HAL-21628); the Files case on https://paperclip.halonic.com/HAL/issues/HAL-21641 (option b)
+- Kind: user-visible
+
+`shell.rail-frame` changes one line and gets two examples. From 900px, while the active tab shows a
+place with its own list column, the window's list column showed that list in place of everything,
+so the Studio | Files switch was gone and `showSidebarView("files")` showed nothing (HAL-21062).
+The column now keeps the switch, with the place's list under it on the Studio side, still in place
+of the places; the rail entry's other places stay as section rows below the list
+(`shell.list-column-sections`). While Files or another view is picked, the column shows that view
+and the place's page draws its own list beside its content, so the list is never missing. Under
+900px nothing changes. An item kind's list (HAL-21069) and a rail entry page's list (HAL-21389,
+`shell.rail-entry-page`) keep the whole column, switch included, as before.
+
+Tests: two new tests in `place-list-column.test.tsx` check the switch above the list, the Files
+view when picked, and the page's own list while Files shows. No test was changed, removed or
+skipped.
+
+## Covers
+
+- shell.rail-frame

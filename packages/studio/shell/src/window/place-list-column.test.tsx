@@ -106,12 +106,32 @@ const codeFeature = defineFeature({
 
 const codeKey = "code/workspace/files";
 
-/** Draws the window at `width` on Changes, or on the page at `key`, and lets the views load. */
-async function renderOnChanges(width: number, key = "changes") {
+/** The Files view on the sidebar's switch, as the desktop app always has it. */
+const filesFeature = defineFeature({
+  id: "files",
+  title: "Files",
+  register(studio) {
+    studio.sidebarViews.add({
+      id: "files",
+      order: 10,
+      label: "Files",
+      view: "FilesView",
+      load: async () => ({ FilesView: () => <p className="file-tree">The file tree</p> }),
+    });
+  },
+});
+
+/**
+ * Draws the window at `width` on Changes, or on the page at `key`, and lets the views load. With
+ * `withFiles`, the sidebar has the Files view and so its Studio | Files switch.
+ */
+async function renderOnChanges(width: number, key = "changes", withFiles = false) {
   media = new FakeMediaQueries(width);
   restoreMedia = media.install();
   const shell: Shell = createShell({
-    features: [changesFeature, codeFeature],
+    features: withFiles
+      ? [changesFeature, codeFeature, filesFeature]
+      : [changesFeature, codeFeature],
     timers: new FakeTimers(),
   });
   const services = new MapTarget();
@@ -139,6 +159,15 @@ async function settle() {
   });
 }
 
+/** Picks the sidebar switch's tab named `name`, and lets its view load. */
+async function pickSidebarTab(container: HTMLElement, name: string) {
+  const tab = Array.from(container.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+    (candidate) => candidate.textContent?.startsWith(name) === true,
+  );
+  await act(async () => tab?.click());
+  await settle();
+}
+
 function listsIn(element: Element | null | undefined): number {
   return element?.querySelectorAll('nav[aria-label="Changes list"]').length ?? 0;
 }
@@ -152,6 +181,33 @@ verifies("shell.rail-frame", () => {
     expect(listsIn(container)).toBe(1);
     expect(container.querySelector('nav[aria-label="Places"]')).toBeNull();
     expect(container.querySelector(".changes-page")?.getAttribute("data-in-frame")).toBe("true");
+  });
+
+  it("keeps the Studio | Files switch above the place's own list, and shows Files when picked", async () => {
+    const { container } = await renderOnChanges(1280, "changes", true);
+    const tablist = container.querySelector('[role="tablist"][aria-label="Sidebar view"]');
+    const column = container.querySelector('[data-place-list="changes"]');
+    expect(tablist).not.toBeNull();
+    expect(column?.closest('[role="tabpanel"]')).not.toBeNull();
+    expect(listsIn(column)).toBe(1);
+    expect(container.querySelector('nav[aria-label="Places"]')).toBeNull();
+
+    await pickSidebarTab(container, "Files");
+    expect(container.querySelector(".file-tree")?.textContent).toBe("The file tree");
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+  });
+
+  it("draws the place's list in its page while the switch shows Files, and in the column again on Studio", async () => {
+    const { container } = await renderOnChanges(1280, "changes", true);
+    await pickSidebarTab(container, "Files");
+    expect(container.querySelector(".changes-page")?.getAttribute("data-in-frame")).toBe("false");
+    expect(listsIn(container.querySelector("main"))).toBe(1);
+    expect(listsIn(container)).toBe(1);
+
+    await pickSidebarTab(container, "Studio");
+    expect(container.querySelector(".changes-page")?.getAttribute("data-in-frame")).toBe("true");
+    expect(listsIn(container.querySelector('[data-place-list="changes"]'))).toBe(1);
+    expect(listsIn(container)).toBe(1);
   });
 
   it("opens in the page the row picked in the window's list column", async () => {

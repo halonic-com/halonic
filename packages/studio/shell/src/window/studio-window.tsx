@@ -407,6 +407,7 @@ function StudioWindowBody(props: StudioWindowProps) {
               announcer={announcer}
               contextFor={contextFor}
               backLink
+              sidebarViewShown={sidebarView !== studioTab}
             />
           )}
         />
