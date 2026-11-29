@@ -12,8 +12,9 @@ you, and a comment that mentions you. The Inbox and Messenger show what is asked
 and one link, **Answer in Paperclip**. They show no
 reply field and no buttons, because Halonic can't send an answer to that card.
 
-- **Choose Answer in Paperclip** to open the card in Paperclip and answer it
-  there. Until you do, it stays open in the Inbox.
+- Choose **Answer in Paperclip** to open the card in Paperclip and answer it
+  there. Until you do, it stays open in the Inbox. A mention goes by itself 14
+  days after it was made, or once its task is closed.
 - If the card has no page to open, it says "Answer in Paperclip" as plain
   words, without a link. Open Paperclip yourself and find it there.
 - If Paperclip is offline or you are signed out, the card doesn't say so, as
