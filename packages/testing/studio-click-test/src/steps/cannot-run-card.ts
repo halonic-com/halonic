@@ -3,7 +3,7 @@ import { cardWaitMs, openInInbox } from "../card-step.ts";
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
 import { buttonNamed, lastWords, waitForText, xpathString } from "../screen.ts";
 import type { Rect, WindowSize } from "../webdriver.ts";
-import { buttonLabels, screenText } from "../words.ts";
+import { screenText } from "../words.ts";
 
 /**
  * The open card, its body and its foot (`inbox.cannot-run-reach`): the innermost `section` that
@@ -19,20 +19,30 @@ export const cannotRunParts = {
   /** The reasons' title anywhere in the foot, where it must not be. */
   reasonsInFoot: `${card}/div[2]//*[contains(text(), ${xpathString(screenText.cannotRunTitle.text)})]`,
   decline: `${card}/div[2]${buttonNamed(screenText.decline.text)}`,
-  accept: `${card}${buttonNamed(buttonLabels.accept.text)}`,
-  reject: `${card}${buttonNamed(buttonLabels.reject.text)}`,
+  /**
+   * Any control in the card besides **Decline**: an answer the card must hide, such as Accept,
+   * Reject or the written reply's box and **Send answer** (`inbox.agent-action-items`).
+   */
+  otherControls: `${card}//*[(self::button or self::textarea or self::input or self::select) and not(normalize-space()=${xpathString(screenText.decline.text)})]`,
 } as const;
 
 /**
  * Step 26 (HAL-21313): a card pinning a request of two steppers, which the Inbox opens only one
  * of, shows as the agent's card with the reasons Halonic can't run it, in the body, and only
- * **Decline**, in the foot, wholly inside the card and the 800 × 600 window. It leaves the card
+ * **Decline**, in the foot, wholly inside the card and the 800 × 600 window. The card's text is
+ * long enough that its body must scroll in that window, so Decline stays in view only while the
+ * body, not the card, is the scroll area. It leaves the card
  * open: Disconnect, next, takes it out of the Inbox.
  */
 export const cardCannotRun: Step = {
   id: "card-cannot-run",
   title: "Cards: a card Halonic can't run offers only Decline, in view, its reasons in the body",
-  requirements: ["inbox.agent-action-items", "inbox.cannot-run-reach"],
+  requirements: [
+    "inbox.agent-action-items",
+    "inbox.cannot-run-reach",
+    "action-steppers.stepper-items",
+    "paperclip-client.stepper-requests",
+  ],
   needs: ["connect-paperclip"],
   run: async (context) => {
     const seeded = await context.paperclip.seedCannotRunCard().then(
@@ -62,8 +72,9 @@ async function checkParts(context: StepContext): Promise<StepOutcome> {
   if ((await counted(cannotRunParts.reasonsInBody)) === 0) misplaced.push("no reasons in the body");
   if ((await counted(cannotRunParts.reasonsInFoot)) > 0) misplaced.push("the reasons in the foot");
   if ((await counted(cannotRunParts.decline)) === 0) misplaced.push("no Decline in the foot");
-  if ((await counted(cannotRunParts.accept)) > 0) misplaced.push("an Accept");
-  if ((await counted(cannotRunParts.reject)) > 0) misplaced.push("a Reject");
+  if ((await counted(cannotRunParts.otherControls)) > 0) {
+    misplaced.push("another control besides Decline");
+  }
   if (misplaced.length > 0) {
     const note = `The card has ${misplaced.join(", ")}. ${lastWords(await driver.pageText())}`;
     return { passed: false, code: "CANNOT_RUN_PARTS", note };

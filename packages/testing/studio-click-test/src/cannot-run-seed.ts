@@ -21,6 +21,15 @@ export const twoStepperRequest = JSON.stringify({
   })),
 });
 
+/**
+ * The card's text under its prompt: 20 plain paragraphs, no links or code, so the card's body has
+ * to scroll in the 800 × 600 window while it draws no control besides **Decline**.
+ */
+export const cannotRunDetails = Array.from(
+  { length: 20 },
+  (_, index) => `Acme launch note ${index + 1}: the social preview shows on every shared link.`,
+).join("\n\n");
+
 /** The document key a card pins its stepper request in (`paperclip-client.stepper-requests`). */
 const stepperRequestKey = "stepper-request";
 
@@ -44,6 +53,7 @@ export async function seedCannotRunCard(call: Call, companyId: string): Promise<
     payload: {
       version: 1,
       prompt: cannotRunPrompt,
+      detailsMarkdown: cannotRunDetails,
       target: { type: "issue_document", key: stepperRequestKey, revisionId },
     },
   });

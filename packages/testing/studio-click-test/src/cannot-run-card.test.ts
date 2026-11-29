@@ -1,6 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { cannotRunPrompt } from "./cannot-run-seed.ts";
+import { cannotRunDetails, cannotRunPrompt } from "./cannot-run-seed.ts";
 import { button, type FakeStudio, fakeStudio } from "./fake-studio.test-helper.ts";
 import { cannotRunParts, cardCannotRun, declineFault } from "./steps/cannot-run-card.ts";
 import { screenText } from "./words.ts";
@@ -28,7 +28,7 @@ function cannotRunStudio({ text = cardText, parts = {} }: DrawnCard = {}): FakeS
       });
     });
   });
-  const drawn = { card: 1, reasonsInBody: 1, reasonsInFoot: 0, decline: 1, accept: 0, reject: 0 };
+  const drawn = { card: 1, reasonsInBody: 1, reasonsInFoot: 0, decline: 1, otherControls: 0 };
   for (const [part, count] of Object.entries({ ...drawn, ...parts })) {
     studio.elements.set(Reflect.get(cannotRunParts, part), count);
   }
@@ -43,6 +43,8 @@ verifies("studio-click-test.cannot-run-card-step", () => {
       expect(cardCannotRun.requirements).toEqual([
         "inbox.agent-action-items",
         "inbox.cannot-run-reach",
+        "action-steppers.stepper-items",
+        "paperclip-client.stepper-requests",
       ]);
       const studio = cannotRunStudio();
       await expect(cardCannotRun.run(studio.context)).resolves.toEqual({ passed: true });
@@ -58,12 +60,29 @@ verifies("studio-click-test.cannot-run-card-step", () => {
       });
     });
 
-    it("fails as CANNOT_RUN_PARTS when the card offers Accept", async () => {
-      const studio = cannotRunStudio({ parts: { accept: 1 } });
+    it("fails as CANNOT_RUN_PARTS when the card also offers the written reply's Send answer", async () => {
+      const studio = cannotRunStudio({
+        text: `${cardText} Your answer Send answer`,
+        parts: { otherControls: 2 },
+      });
       await expect(cardCannotRun.run(studio.context)).resolves.toMatchObject({
         code: "CANNOT_RUN_PARTS",
-        note: expect.stringContaining("an Accept"),
+        note: expect.stringContaining("another control besides Decline"),
       });
+    });
+
+    it("fails as CANNOT_RUN_PARTS when the foot has no Decline", async () => {
+      const studio = cannotRunStudio({ parts: { decline: 0 } });
+      await expect(cardCannotRun.run(studio.context)).resolves.toMatchObject({
+        code: "CANNOT_RUN_PARTS",
+        note: expect.stringContaining("no Decline in the foot"),
+      });
+    });
+
+    it("seeds a card whose text is 20 plain paragraphs, so its body has to scroll", () => {
+      const paragraphs = cannotRunDetails.split("\n\n");
+      expect(paragraphs).toHaveLength(20);
+      expect(paragraphs.every((line) => !/[[\]`(<]/.test(line))).toBe(true);
     });
 
     it("fails as DECLINE_OUT_OF_VIEW when Decline ends under the card's bottom edge", async () => {
