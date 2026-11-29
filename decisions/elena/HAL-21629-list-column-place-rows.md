@@ -13,9 +13,10 @@ and the place's page draws its own list beside its content, so the list is never
 900px nothing changes. An item kind's list (HAL-21069) and a rail entry page's list (HAL-21389,
 `shell.rail-entry-page`) keep the whole column, switch included, as before.
 
-Tests: two new tests in `place-list-column.test.tsx` check the switch above the list, the Files
-view when picked, and the page's own list while Files shows. No test was changed, removed or
-skipped.
+Tests: three new tests in `place-list-column.test.tsx` check the switch above the list, the Files
+view when picked, the page's own list while Files shows, and an item kind's list staying in the
+column, once, while Files is picked. A new test in `rail-entry-page.test.tsx` checks the same for
+a rail entry page's list. No test was changed, removed or skipped.
 
 ## Covers
 

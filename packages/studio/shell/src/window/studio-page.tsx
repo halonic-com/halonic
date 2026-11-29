@@ -39,8 +39,9 @@ export interface PlaceViewProps {
 /**
  * What the page of a place with its own list column gets (`shell.rail-frame`), and a rail entry's
  * page too (`shell.rail-entry-page`): the place's props, the open item the shell keeps for the
- * tab, and whether the window draws the list. While it doesn't, under 900px or on a phone, the
- * page draws the feature's own list view, with the same props, one pane at a time.
+ * tab, and whether the window draws the list. While it doesn't, the page draws the feature's own
+ * list view, with the same props: one pane at a time under 900px and on a phone, and beside its
+ * content while the sidebar's switch shows Files or another view (a place's page only).
  */
 export interface PlaceListPageProps extends PlaceViewProps, PlaceSlotProps {
   /** Whether the window's list column shows the place's list, so the page leaves it out. */

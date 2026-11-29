@@ -288,8 +288,9 @@ export interface PlaceContribution extends ViewRef {
    */
   subscribeSignal?(context: WorkspaceContext, listener: () => void): () => void;
   /**
-   * The place's own list, which the window draws in its list column in place of the places
-   * (`shell.rail-frame`), from a window 900px wide. Its view gets {@link PlaceSlotProps}; a row
+   * The place's own list, which the window draws in its list column under the Studio | Files
+   * switch, in place of the places (`shell.rail-frame`), from a window 900px wide while Studio is
+   * picked; while another view is picked, the place's page draws it. Its view gets {@link PlaceSlotProps}; a row
    * carries its item's id in `data-row-id` and takes the focus on its `role="gridcell"`, as the
    * kit's `List` rows do. Leave it out for a place that lists nothing of its own.
    */
