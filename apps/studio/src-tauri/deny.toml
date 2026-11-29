@@ -60,6 +60,7 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained: it moved into zbus 6. tauri-plugin-opener pulls it in through zbus 5, which is only used on Linux desktop; we don't release Linux installers and Windows and Android builds don't contain it. Waiting for a tauri-plugin-opener release on zbus 6. Expires 2027-02-05." },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained: it moved into zbus 6. tauri-plugin-opener pulls it in through zbus 5, which is only used on Linux desktop; we don't release Linux installers and Windows and Android builds don't contain it. Waiting for a tauri-plugin-opener release on zbus 6. Expires 2027-02-05." },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained: it moved into zbus 6. tauri-plugin-opener pulls it in through zbus 5, which is only used on Linux desktop; we don't release Linux installers and Windows and Android builds don't contain it. Waiting for a tauri-plugin-opener release on zbus 6. Expires 2027-02-05." },
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 (through snow, the Noise library of e2e-noise-wasm): the bug is only in the AVX-512 backend, which 4.x selects only when built with a nightly compiler on a CPU with avx512ifma and avx512vl. We build with stable 1.99.1 (rust-toolchain.toml) and e2e-noise-wasm targets WebAssembly, so the affected backend is never compiled. The fix is curve25519-dalek 5.1.0, a major version snow has to adopt first. Expires 2027-02-27." },
 ]
 
 [bans]
