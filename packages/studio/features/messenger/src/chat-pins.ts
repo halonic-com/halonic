@@ -6,6 +6,13 @@ export type ChatPinStorage = Pick<Storage, "getItem" | "setItem">;
 /** How many chats the person can pin (Sofia's flows on HAL-20673, line 22, her option A). */
 export const pinLimit = 3;
 
+/**
+ * How many pins this device keeps across every source, the shown and the hidden ones (another
+ * account's, a removed connection's), so the key can't grow without end. Past it, the oldest
+ * hidden pin goes first; the shown ones never do.
+ */
+const keptLimit = 30;
+
 /** The key the pins are kept under on this device. */
 const pinsKey = "halonic.messenger.pins";
 
@@ -26,11 +33,17 @@ export interface ChatPins {
   /** The pinned chats, the most recently pinned first. */
   list(): readonly PinnedChat[];
   /**
-   * Pins a chat first. Only pins whose chats aren't `isGone` count: with {@link pinLimit} of
+   * Pins a chat first. Only shown pins whose chats aren't `isGone` count: with {@link pinLimit} of
    * those, the pins stay as they are and it says `full`; otherwise the new pin takes the place of
-   * the oldest gone pin (a channel the person left, say), if there's no room for it.
+   * the oldest gone pin (a channel the person left, say), if there's no room for it. A pin that
+   * `isHidden` (its source isn't listed: another account's, or a removed connection's) neither
+   * counts nor makes room, and stays until the device holds 30 pins; then the oldest hidden goes.
    */
-  pin(chat: PinnedChat, isGone?: (pin: PinnedChat) => boolean): PinResult;
+  pin(
+    chat: PinnedChat,
+    isGone?: (pin: PinnedChat) => boolean,
+    isHidden?: (pin: PinnedChat) => boolean,
+  ): PinResult;
   /** Unpins a chat; nothing happens when it isn't pinned. */
   unpin(chat: PinnedChat): void;
 }
@@ -57,13 +70,22 @@ export class StoredChatPins implements ChatPins {
     return this.#fresh();
   }
 
-  pin(chat: PinnedChat, isGone: (pin: PinnedChat) => boolean = () => false): PinResult {
+  pin(
+    chat: PinnedChat,
+    isGone: (pin: PinnedChat) => boolean = () => false,
+    isHidden: (pin: PinnedChat) => boolean = () => false,
+  ): PinResult {
     const pins = this.#fresh();
     if (pins.some((each) => same(each, chat))) return "pinned";
-    if (pins.filter((each) => !isGone(each)).length >= pinLimit) return "full";
-    // Fewer than the limit count, so a gone pin makes the room.
+    const shown = pins.filter((each) => !isHidden(each));
+    if (shown.filter((each) => !isGone(each)).length >= pinLimit) return "full";
+    // Fewer than the limit count, so a shown gone pin makes the room; hidden pins stay.
     const next = [chat, ...pins];
-    while (next.length > pinLimit) next.splice(next.findLastIndex(isGone), 1);
+    const shownGone = (each: PinnedChat) => !isHidden(each) && isGone(each);
+    while (next.filter((each) => !isHidden(each)).length > pinLimit) {
+      next.splice(next.findLastIndex(shownGone), 1);
+    }
+    while (next.length > keptLimit) next.splice(next.findLastIndex(isHidden), 1);
     this.#write(next);
     return "pinned";
   }
@@ -79,7 +101,7 @@ export class StoredChatPins implements ChatPins {
     if (this.#storage === null) return this.#pins;
     try {
       const kept: unknown = JSON.parse(this.#storage.getItem(pinsKey) ?? "[]");
-      this.#pins = Array.isArray(kept) ? kept.filter(isPinnedChat).slice(0, pinLimit) : [];
+      this.#pins = Array.isArray(kept) ? kept.filter(isPinnedChat).slice(0, keptLimit) : [];
     } catch (error) {
       console.error("Couldn't read the Messenger's pinned chats; this page keeps its own.", error);
     }

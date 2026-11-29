@@ -1,3 +1,4 @@
+import type { MessagingId } from "@halonicjs/ports";
 import { createContext, type ReactNode, use, useMemo, useState } from "react";
 import { type ChatPins, isRowOf, type PinnedChat, StoredChatPins } from "../chat-pins.ts";
 import type { ConversationRow } from "../messenger.ts";
@@ -29,11 +30,13 @@ export function useChatPins(): ChatPinning | undefined {
 
 /**
  * The Messenger page's pins (`messenger.pinned-chats`), kept on this device; `given` stands in for
- * the device's storage in tests. A gone pin ({@link isGoneFrom}) doesn't count toward the limit.
+ * the device's storage in tests. A gone pin ({@link isGoneFrom}) or a hidden one
+ * ({@link isHiddenFrom}) doesn't count toward the limit.
  */
 export function useChatPinning(
   given: ChatPins | undefined,
   rows: readonly ConversationRow[] | undefined,
+  sources: readonly MessagingId[] | undefined,
 ): ChatPinning {
   const pins = useMemo(() => given ?? new StoredChatPins(globalThis.localStorage ?? null), [given]);
   const [pinned, setPinned] = useState(() => pins.list());
@@ -45,10 +48,11 @@ export function useChatPinning(
   return useMemo<ChatPinning>(() => {
     const isPinned = (row: ConversationRow) => pinned.some((pin) => isRowOf(row, pin));
     const isGone = (pin: PinnedChat) => isGoneFrom(rows ?? [], pin);
+    const isHidden = (pin: PinnedChat) => isHiddenFrom(sources, pin);
     const toggle = (row: ConversationRow) => {
       const chat = { source: row.conversation.source, conversation: row.conversation.id };
       const wasPinned = isPinned(row);
-      const wasFull = !wasPinned && pins.pin(chat, isGone) === "full";
+      const wasFull = !wasPinned && pins.pin(chat, isGone, isHidden) === "full";
       if (wasPinned) pins.unpin(chat);
       setFull((last) => ({ shown: wasFull, count: last.count + (wasFull ? 1 : 0) }));
       const what = wasPinned ? "unpinned" : "pinned";
@@ -67,7 +71,7 @@ export function useChatPinning(
       done: done.what,
       doneCount: done.count,
     };
-  }, [pins, pinned, full, done, rows]);
+  }, [pins, pinned, full, done, rows, sources]);
 }
 
 /** Gives the page's list and open chat the pins {@link useChatPinning} keeps. */
@@ -90,4 +94,15 @@ export function isGoneFrom(rows: readonly ConversationRow[], pin: PinnedChat): b
   const fromSource = rows.filter((row) => row.conversation.source === pin.source);
   const online = fromSource.some((row) => row.source?.state.kind === "online");
   return online && !fromSource.some((row) => isRowOf(row, pin));
+}
+
+/**
+ * Whether a pinned chat's source isn't listed (once the sources are read): another account's, or a
+ * connection removed from Connections. Its pin is kept but doesn't count toward the limit.
+ */
+export function isHiddenFrom(
+  sources: readonly MessagingId[] | undefined,
+  pin: PinnedChat,
+): boolean {
+  return sources !== undefined && !sources.includes(pin.source);
 }

@@ -15,7 +15,7 @@ import { useChatPins } from "./use-chat-pins.tsx";
 
 /**
  * The chats the Messenger lists, read when it opens and whenever a source says it changed, whether
- * anything is connected, and the last read's failure.
+ * anything is connected and which sources, and the last read's failure.
  */
 export function useChats(messenger: Messenger) {
   // Undefined until the first read lands, so the page shows its skeleton, not "No chats yet".
@@ -24,6 +24,8 @@ export function useChats(messenger: Messenger) {
   const [connected, setConnected] = useState<boolean | undefined>(undefined);
   // The last read's failure; a read that lands clears it.
   const [failure, setFailure] = useState<unknown>(undefined);
+  // The listed sources' ids, so pins of another account or a removed connection stay hidden.
+  const [sources, setSources] = useState<readonly MessagingId[] | undefined>(undefined);
   // Grows on each change a source reports, so the list and the open conversation read again.
   const [changed, setChanged] = useState(0);
 
@@ -31,11 +33,12 @@ export function useChats(messenger: Messenger) {
 
   useEffect(() => {
     let current = true;
-    Promise.all([messenger.rows(), messenger.hasSources()]).then(
-      ([read, hasSources]) => {
+    Promise.all([messenger.rows(), messenger.sourceIds()]).then(
+      ([read, sourceIds]) => {
         if (!current) return;
         setRows(read);
-        setConnected(hasSources);
+        setSources(sourceIds);
+        setConnected(sourceIds.length > 0);
         setFailure(undefined);
       },
       (error: unknown) => {
@@ -49,7 +52,7 @@ export function useChats(messenger: Messenger) {
   }, [messenger, changed]);
 
   const readAgain = () => setChanged((count) => count + 1);
-  return { rows, connected, failure, changed, readAgain };
+  return { rows, sources, connected, failure, changed, readAgain };
 }
 
 /**

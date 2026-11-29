@@ -68,7 +68,7 @@ export function MessengerPage({
   opens,
   pins,
 }: MessengerPageProps) {
-  const { rows, connected, failure, changed, readAgain } = useChats(messenger);
+  const { rows, sources, connected, failure, changed, readAgain } = useChats(messenger);
   const [selected, setSelected] = useState<MessagingId | undefined>(undefined);
   // The "Needs you" panel shows in the chat's place (`messenger.needs-you`).
   const [needsYou, setNeedsYou] = useState(false);
@@ -115,7 +115,7 @@ export function MessengerPage({
     readAgain();
     select(channel);
   };
-  const pinning = useChatPinning(pins, rows);
+  const pinning = useChatPinning(pins, rows, sources);
   const toasted = usePinsFullToast(pinning.fullCount, onePane && panelFirst);
   // Leaving finds the row that takes the channel's place in the order the list shows it.
   const { said, leave } = useLeft(list, shownOrder(rows, pinning.pinned));

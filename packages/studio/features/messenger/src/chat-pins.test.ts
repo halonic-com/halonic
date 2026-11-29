@@ -54,6 +54,41 @@ verifies("messenger.pinned-chats", () => {
       expect(pins.pin(chat("d"), isGone)).toBe("full");
     });
 
+    it("keeps 3 per shown account, and the hidden account's pins survive", () => {
+      const pins = new StoredChatPins(memory());
+      const bo = (conversation: string) => ({ source: "bo", conversation });
+      for (const id of ["x", "y", "z"]) pins.pin(bo(id));
+      const boHidden = (pin: { source: string }) => pin.source === "bo";
+      for (const id of ["a", "b", "c"]) {
+        expect(pins.pin(chat(id), undefined, boHidden)).toBe("pinned");
+      }
+      expect(pins.pin(chat("d"), undefined, boHidden)).toBe("full");
+      const acmeHidden = (pin: { source: string }) => pin.source === "acme";
+      expect(pins.pin(bo("w"), undefined, acmeHidden)).toBe("full");
+      expect(pins.list()).toHaveLength(6);
+    });
+
+    it("past 30 pins on the device, drops the oldest hidden pin, never a shown one", () => {
+      const pins = new StoredChatPins(memory());
+      for (const id of ["a", "b"]) pins.pin(chat(id));
+      const acmeShown = (pin: { source: string }) => pin.source !== "acme";
+      // 28 other accounts, each pinning one chat while it is the shown one.
+      for (let index = 0; index < 28; index++) {
+        const source = `old-${index}`;
+        pins.pin({ source, conversation: "x" }, undefined, (pin) => pin.source !== source);
+      }
+      expect(pins.pin(chat("c"), undefined, acmeShown)).toBe("pinned");
+
+      const kept = pins.list();
+      expect(kept).toHaveLength(30);
+      expect(kept.filter((pin) => pin.source === "acme").map((pin) => pin.conversation)).toEqual([
+        "c",
+        "b",
+        "a",
+      ]);
+      expect(kept.some((pin) => pin.source === "old-0")).toBe(false);
+    });
+
     it("keeps the pins for this page when storage refuses them, and says so", () => {
       const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
       const pins = new StoredChatPins({

@@ -6,7 +6,7 @@ import { Messenger } from "../messenger.ts";
 import { button, openDialog, polyfillModals } from "../test-support/modal.ts";
 import { byText, openChat, openMessenger, press, pressKey, typeIn } from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
-import { isGoneFrom } from "./use-chat-pins.tsx";
+import { isGoneFrom, isHiddenFrom } from "./use-chat-pins.tsx";
 
 beforeEach(polyfillModals);
 afterEach(() => {
@@ -162,6 +162,29 @@ verifies("messenger.pinned-chats", () => {
     expect(rowNames(page).slice(0, 3)).toEqual(["Mara", "Kim", "Chief"]);
   });
 
+  it("keeps a hidden source's pin out of the count, and shows it again with its source", async () => {
+    const before = acme([]);
+    const old = before.addSource({ label: "Paperclip · Old" });
+    before.addConversation(before.addAgent(old.id, { name: "Chief" }).id);
+    const first = await openMessenger(before);
+    await openChat(first, "Chief");
+    await chatMenu(first, "Chief", "Pin chat");
+    unmountAll();
+
+    const page = await openMessenger(acme(["Kim", "Mara", "Sofia"]));
+    for (const name of ["Kim", "Mara", "Sofia"]) {
+      await openChat(page, name);
+      await chatMenu(page, name, "Pin chat");
+    }
+
+    expect(page.textContent).not.toContain("You can pin up to 3 chats.");
+    expect(rowNames(page)).toEqual(["Sofia", "Mara", "Kim"]);
+    unmountAll();
+
+    const again = await openMessenger(before);
+    expect(again.querySelector("[data-pinned-chats]")?.textContent).toContain("Chief");
+  });
+
   it("reads only the new line after Leave then Pin chat, not the Leave result again", async () => {
     const page = await openMessenger(acmeWithChannel());
     await leaveChannel(page, "Design");
@@ -275,5 +298,13 @@ verifies("messenger.pinned-chats", () => {
     expect(isGoneFrom(rows, { source: acme.id, conversation: "left-channel" })).toBe(true);
     expect(isGoneFrom(rows, { source: beta.id, conversation: "left-channel" })).toBe(false);
     expect(isGoneFrom(rows, { source: empty.id, conversation: "left-channel" })).toBe(false);
+  });
+
+  it("counts a pin as hidden when its source isn't listed, once the sources are read", () => {
+    const pin = { source: "removed", conversation: "chief" };
+
+    expect(isHiddenFrom(["acme"], pin)).toBe(true);
+    expect(isHiddenFrom(["acme", "removed"], pin)).toBe(false);
+    expect(isHiddenFrom(undefined, pin)).toBe(false);
   });
 });

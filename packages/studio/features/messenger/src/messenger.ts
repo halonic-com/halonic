@@ -257,10 +257,13 @@ export class Messenger {
     return this.messaging.send(row.conversation.id, message.body, [], { to: [agent] });
   }
 
-  /** Whether anything is connected, so the Messenger can tell "nothing connected" from "no chats". */
-  async hasSources(): Promise<boolean> {
+  /**
+   * The connected sources' ids: none tells "nothing connected" from "no chats", and a pin from a
+   * source not among them is hidden: kept, but out of the count (`messenger.pinned-chats`).
+   */
+  async sourceIds(): Promise<readonly MessagingId[]> {
     const sources = await this.messaging.listSources();
-    return sources.length > 0;
+    return sources.map((source) => source.id);
   }
 
   /** A conversation's messages, oldest first, or only those whose text holds `search`. */
