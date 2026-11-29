@@ -2,6 +2,7 @@
 
 - Approval: HAL-21593 (Paperclip task, carried over from the review of pull request 7105, HAL-20649)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Jyt78nmTR0o/OJsxWGs375ottT/K3xLNJJ54ufhvZh3wOngeF0DFccGzmVwtiyKOfF4PZnbe3x6ZeQ2vfpr9Bg==
 
 Since pull request 7105, a Paperclip item verdict card asks for a reason when an item is
 rejected, so the click test's `card-verdicts` step no longer has to leave Reject out. On each
