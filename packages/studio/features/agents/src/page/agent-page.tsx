@@ -435,6 +435,8 @@ export function AgentScreen({
       end={ready && fullAccess}
       views={views}
       firstView={view}
+      // The agent map fills the tab under the header, as the workflow canvas does.
+      fullSizeViews={["flow"]}
       handle={itemPage}
       onPickView={pickView}
       notice={notice}

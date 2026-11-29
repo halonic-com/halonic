@@ -68,6 +68,11 @@ export interface ItemPageProps<Id extends string> {
   readonly views: readonly [Tab<Id>, ...Tab<Id>[]];
   /** The view a tab shows when it first opens the item; the first of `views` when unset. */
   readonly firstView?: Id | undefined;
+  /**
+   * The views drawn at full size, such as the workflow canvas: without the chat they get the tab's
+   * height under the header, where any other view grows the tab's page, which scrolls.
+   */
+  readonly fullSizeViews?: readonly Id[] | undefined;
   /** Lets the page show a view itself, such as from a link in its chat. */
   readonly handle?: Ref<ItemPageHandle<Id>> | undefined;
   /** Hears the view the user picks in the header. */
@@ -142,6 +147,7 @@ export function ItemPage<Id extends string>({
   end,
   notice,
   firstView,
+  fullSizeViews,
   handle,
   onPickView,
   ...header
@@ -220,11 +226,14 @@ export function ItemPage<Id extends string>({
   );
   const viewLabel = views.find((candidate) => candidate.id === view)?.label ?? views[0].label;
   const shown = shownParts(layout);
+  // A min-height isn't a definite height, so only a page held at the tab's height gives a view
+  // drawn at full size something to fill (HAL-21611).
+  const tabHeight = shown.chat || (fullSizeViews?.includes(view) ?? false);
 
   return (
     // The tab's page is the scroller (TabPages), so the header stays at its top while a full-width
     // view scrolls under it. Where the chat shows, the chat and the panel each scroll on their own.
-    <div ref={page} className={shown.chat ? "flex h-full flex-col" : "flex min-h-full flex-col"}>
+    <div ref={page} className={tabHeight ? "flex h-full flex-col" : "flex min-h-full flex-col"}>
       {backLink}
       <ItemHeader
         {...header}
@@ -354,7 +363,7 @@ function bodyClasses(layout: ItemLayout): string {
     case "chat":
       return "flex min-h-0 flex-1 flex-col";
     default:
-      return "flex flex-1 flex-col";
+      return "flex min-h-0 flex-1 flex-col";
   }
 }
 
@@ -372,7 +381,7 @@ function chatClasses(layout: ItemLayout): string {
 /**
  * Beside the chat, the panel keeps its width with a line on its left. Maximised, it covers the tab's
  * body inside a 112px margin (`inset-28`), as its own surface over the dimmed chat. Alone, it fills
- * the rest of the tab, so a view drawn at full size (the workflow canvas) gets the tab's height;
+ * the rest of the tab, so a view in `fullSizeViews` (the workflow canvas) gets the tab's height;
  * while hidden it sets no display, so the `hidden` attribute hides it.
  */
 function panelClasses(

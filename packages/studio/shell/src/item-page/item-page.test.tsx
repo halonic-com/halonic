@@ -289,4 +289,14 @@ verifies("shell.item-page-header", () => {
     expect(panel.textContent).toBe("flow view");
     expect(viewTab(container, "Flow").getAttribute("aria-selected")).toBe("true");
   });
+
+  // jsdom has no layout, so the real window's e2e measures it (HAL-21611); this pins the classes.
+  it("holds a full-size view at the tab's height, and lets any other view grow the tab's page", () => {
+    const container = render(<Workflow fullSizeViews={["flow"]} />);
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.className).toContain("h-full");
+    expect(page.className).not.toContain("min-h-full");
+    act(() => viewTab(container, "Runs").click());
+    expect(page.className).toContain("min-h-full");
+  });
 });
