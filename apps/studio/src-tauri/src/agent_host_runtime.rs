@@ -35,19 +35,12 @@ const STATUS_LIMIT: Duration = Duration::from_secs(10);
 const RUNTIME_INSTALL_LIMIT: Duration = Duration::from_secs(300);
 
 /// The distro behind `wsl.exe`, through the updater's fixed steps.
-/// `prepared` is the current runtime the `prepare` step's `status` already
-/// named (HAL-21484): the first read answers with it, and any later one,
-/// such as after a failed install, asks the distro again.
 struct WslRuntime<'a> {
     wsl: &'a Path,
-    prepared: Cell<Option<Option<String>>>,
 }
 
 impl DistroRuntime for WslRuntime<'_> {
     fn current(&self) -> Result<Option<String>, WslError> {
-        if let Some(current) = self.prepared.take() {
-            return Ok(current);
-        }
         runtime_command(self.wsl, RuntimeStep::Status)
             .and_then(|command| run_runtime_step_within(command, STATUS_LIMIT))
             .map(|printed| current_runtime(&printed))
@@ -55,6 +48,28 @@ impl DistroRuntime for WslRuntime<'_> {
 
     fn install(&self, runtime: &BundledRuntime) -> Result<(), WslError> {
         update_runtime(self.wsl, runtime, None, RUNTIME_INSTALL_LIMIT).map(|_| ())
+    }
+}
+
+/// A distro whose current runtime the `prepare` step's `status` already
+/// named (HAL-21484): the first read answers with it, so the start makes no
+/// second `wsl.exe` call for it, and any later one, such as after a failed
+/// install, asks the distro again.
+pub(super) struct PreparedDistro<'a> {
+    pub(super) distro: &'a dyn DistroRuntime,
+    pub(super) prepared: Cell<Option<Option<String>>>,
+}
+
+impl DistroRuntime for PreparedDistro<'_> {
+    fn current(&self) -> Result<Option<String>, WslError> {
+        match self.prepared.take() {
+            Some(current) => Ok(current),
+            None => self.distro.current(),
+        }
+    }
+
+    fn install(&self, runtime: &BundledRuntime) -> Result<(), WslError> {
+        self.distro.install(runtime)
     }
 }
 
@@ -80,8 +95,8 @@ pub(super) fn update_runtime_in_distro<R: Runtime>(
         fetch: fetch.as_ref(),
         wait: &std::thread::sleep,
     };
-    let distro = WslRuntime {
-        wsl,
+    let distro = PreparedDistro {
+        distro: &WslRuntime { wsl },
         prepared: Cell::new(prepared),
     };
     let ending = runtime_update_for(kind, &source, &distro);
