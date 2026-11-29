@@ -3,6 +3,7 @@
 - Task: HAL-21372
 - Approval: the board's server session asked for this on HAL-21372 after moving two agents by hand on 29 Nov at 02:55 CET; Liam reviews it and signs this note as the CTO
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:tpbdKTSZbYrTnZqNrHbHxCC+t+ic4f7wuCq+GDI0dQ1EErsSM0qBreBck5KM49HdHB60hXVkdDKx4jPIc8YuDg==
 
 ## What changes
 
