@@ -40,7 +40,7 @@ export interface TokenEntry {
 export type TokensProblem =
   | { readonly kind: "yaml"; readonly message: string; readonly line?: number }
   | { readonly kind: "shape"; readonly path: string; readonly message: string }
-  | { readonly kind: "secret"; readonly path: string; readonly shape: SecretShape };
+  | { readonly kind: "secret"; readonly line: number; readonly shape: SecretShape };
 
 const knownKeys = new Set<string>([
   "name",
@@ -59,19 +59,20 @@ const isoDate = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Reads `tokens.yaml`: a `tokens:` list of entries. Any text anywhere in the
- * file that looks like a token value refuses the whole file, before its
- * shape is checked, so a pasted key is reported as such.
+ * file (keys and comments too) that looks like a token value refuses the
+ * whole file by its line, before it is parsed, so a pasted key is reported as
+ * such even in a file that doesn't parse.
  *
  * @example
  * readTokens("tokens:\n  - name: deploy\n    ...");
  */
 export function readTokens(text: string): Result<readonly TokenEntry[], TokensProblem> {
+  const secret = findSecretLine(text);
+  if (secret !== undefined) return err(secret);
   const read = readYaml(text);
   if (!read.ok) {
     return err({ kind: "yaml", message: read.error.message, line: read.error.line });
   }
-  const secret = findSecretIn(read.value.data, "");
-  if (secret !== undefined) return err(secret);
   const data = read.value.data;
   if (data === null) return ok([]);
   if (!isRecord(data) || !Array.isArray(data["tokens"])) {
@@ -86,27 +87,16 @@ export function readTokens(text: string): Result<readonly TokenEntry[], TokensPr
   return ok(entries);
 }
 
-function findSecretIn(value: unknown, path: string): TokensProblem | undefined {
-  if (typeof value === "string") {
-    const shape = findSecretShape(value);
-    return shape === undefined ? undefined : { kind: "secret", path, shape };
+// The raw text, line by line, rather than the parsed data: that covers keys,
+// comments and a file that doesn't parse, and a line number never carries the
+// secret's text the way a key path could.
+function findSecretLine(text: string): TokensProblem | undefined {
+  const lines = text.split(/\r?\n/);
+  for (const [index, line] of lines.entries()) {
+    const shape = findSecretShape(line);
+    if (shape !== undefined) return { kind: "secret", line: index + 1, shape };
   }
-  return childrenOf(value, path).reduce<TokensProblem | undefined>(
-    (found, [childPath, child]) => found ?? findSecretIn(child, childPath),
-    undefined,
-  );
-}
-
-/** A list's items and a map's keys and values, each with its path, for {@link findSecretIn}. */
-function childrenOf(value: unknown, path: string): (readonly [string, unknown])[] {
-  if (Array.isArray(value)) {
-    return value.map((item, index) => [`${path}[${index}]`, item] as const);
-  }
-  if (!isRecord(value)) return [];
-  return Object.entries(value).flatMap(([key, item]) => {
-    const childPath = path ? `${path}.${key}` : key;
-    return [[childPath, key] as const, [childPath, item] as const];
-  });
+  return undefined;
 }
 
 type FieldResult<T> = Result<T, string>;
@@ -137,7 +127,7 @@ function readBroad(value: unknown): FieldResult<boolean> {
   return typeof broad === "boolean" ? ok(broad) : err("needs true or false");
 }
 
-/** Reads one entry's fields, in the file's order, stopping at the first that's wrong. */
+/** Reads one entry's fields in a fixed order, keeping the first problem it meets. */
 class EntryReader {
   problem: TokensProblem | undefined;
 

@@ -20,12 +20,15 @@ export const tokensMessages = defineMessages("tokens", {
   token: (name: string, provider: string, dueOn: string, reason: string, level: TokenDueLevel) =>
     phrase`${levelMark(level)} ${name} (${provider}): ${reason} ${dueOn}${levelWords(level)}`,
 
-  secretShaped: (path: string, shape: string) =>
-    phrase`tokens.yaml holds what looks like a secret (${shape}) at ${path}.`,
+  secretShaped: (line: number, shape: string) =>
+    phrase`tokens.yaml holds what looks like a secret (${shape}) on line ${String(line)}.`,
   secretShapedFix: () =>
     phrase`tokens.yaml lists metadata only. Remove the value and keep it in the keychain or a secret store.`,
   badShape: (path: string, message: string) => phrase`tokens.yaml: ${path} ${message}.`,
-  badYaml: (message: string) => phrase`tokens.yaml can't be read: ${message}.`,
+  badYaml: (message: string, line?: number) =>
+    line === undefined
+      ? phrase`tokens.yaml can't be read: ${message}.`
+      : phrase`tokens.yaml can't be read on line ${String(line)}: ${message}.`,
   fixFile: () => phrase`Fix tokens.yaml, then run the command again.`,
 });
 

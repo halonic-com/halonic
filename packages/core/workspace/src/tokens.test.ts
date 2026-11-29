@@ -45,9 +45,33 @@ verifies("workspace.tokens", () => {
       const read = readTokens(entry.replace("Publishes the release", key));
       expect(read).toEqual({
         ok: false,
-        error: { kind: "secret", path: "tokens[0].purpose", shape: "github-token" },
+        error: { kind: "secret", line: 4, shape: "github-token" },
       });
       expect(JSON.stringify(read)).not.toContain(key);
+    });
+
+    it("refuses a secret-shaped key without naming it", () => {
+      const key = `ghp_${"A1b2C3d4".repeat(4)}`;
+      const read = readTokens(`${entry}    ${key}: x\n`);
+      expect(read).toEqual({
+        ok: false,
+        error: { kind: "secret", line: 10, shape: "github-token" },
+      });
+      expect(JSON.stringify(read)).not.toContain(key);
+    });
+
+    it("refuses a secret-shaped value in a comment", () => {
+      const key = `ghp_${"A1b2C3d4".repeat(4)}`;
+      const read = readTokens(`# old value: ${key}\n${entry}`);
+      expect(read).toEqual({
+        ok: false,
+        error: { kind: "secret", line: 1, shape: "github-token" },
+      });
+    });
+
+    it("refuses a secret-shaped value in a file that doesn't parse", () => {
+      const read = readTokens(`tokens: [\n  sk-ant-${"Zx9".repeat(8)}\n`);
+      expect(read.ok || read.error).toMatchObject({ kind: "secret", line: 2 });
     });
 
     it("refuses a secret-shaped value even under an unknown key", () => {

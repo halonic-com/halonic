@@ -3,7 +3,13 @@
 // secret-shaped value, never its text.
 
 import { KindedError } from "@halonicjs/std";
-import { readTokens, type TokenDue, tokenDue, tokensFileName } from "@halonicjs/workspace";
+import {
+  readTokens,
+  type TokenDue,
+  type TokensProblem,
+  tokenDue,
+  tokensFileName,
+} from "@halonicjs/workspace";
 import type { CommandContext, CommandInput } from "../../command.ts";
 import { plainText } from "../../messages/phrase.ts";
 import { tokensMessages } from "../../messages/tokens.ts";
@@ -37,17 +43,17 @@ export async function workspaceTokenDues(
     .sort((first, second) => first.daysLeft - second.daysLeft);
 }
 
-function refusal(problem: Extract<ReturnType<typeof readTokens>, { ok: false }>["error"]) {
+function refusal(problem: TokensProblem) {
   if (problem.kind === "secret") {
     return new KindedError(
       "invalid_input",
-      plainText(tokensMessages.secretShaped(problem.path, problem.shape).phrase),
+      plainText(tokensMessages.secretShaped(problem.line, problem.shape).phrase),
       { fix: plainText(tokensMessages.secretShapedFix().phrase) },
     );
   }
   const message =
     problem.kind === "yaml"
-      ? tokensMessages.badYaml(problem.message)
+      ? tokensMessages.badYaml(problem.message, problem.line)
       : tokensMessages.badShape(problem.path, problem.message);
   return new KindedError("invalid_input", plainText(message.phrase), {
     fix: plainText(tokensMessages.fixFile().phrase),

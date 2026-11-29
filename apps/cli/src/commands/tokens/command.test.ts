@@ -30,6 +30,19 @@ verifies("cli.commands.tokens.check", () => {
     expect(result.out).not.toContain("reports-publisher");
   });
 
+  it("gives each due token's metadata, due date, reason, days left and level in --json", async () => {
+    const result = await tokens(["check", "--dir", acme, "--json"]);
+    const json = JSON.parse(result.out) as { tokens: Record<string, unknown>[] };
+    expect(json.tokens[0]).toMatchObject({
+      name: "support-mailbox",
+      provider: "Acme Mail",
+      dueOn: "2026-12-01",
+      reason: "review",
+      daysLeft: 2,
+      level: "review",
+    });
+  });
+
   it("lists every token, soonest first", async () => {
     const result = await tokens(["list", "--dir", acme]);
     expect(result.code).toBe(exitCode.ok);
