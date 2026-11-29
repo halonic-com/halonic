@@ -47,6 +47,15 @@ export interface FakeStudio {
   readonly shellDialogs: Map<string, () => void>;
   /** Every shell dialog button a step pressed, keyed as `shellDialogs` is. */
   readonly shellPresses: string[];
+  /**
+   * How the shell refuses each command a page calls, such as `not_focused`; one it doesn't name
+   * answers.
+   */
+  readonly shellRefusals: Map<string, string>;
+  /** Every shell command a step called from a page, in order. */
+  readonly shellCalls: string[];
+  /** Each time a step made the test Paperclip reachable (true) or not (false), in order. */
+  readonly reachability: boolean[];
   /** What the fake test Paperclip answers: the card's status, the chat's comments, the key. */
   readonly paperclip: { status: string; comments: string[]; keyWorks: boolean | undefined };
   /** The seeded cards' copies by id, `inbox-<key>` and `messenger-<key>`; undefined fails the seed. */
@@ -91,6 +100,9 @@ export function fakeStudio(text = ""): FakeStudio {
     approval: undefined,
     shellDialogs: new Map(),
     shellPresses: [],
+    shellRefusals: new Map(),
+    shellCalls: [],
+    reachability: [],
     paperclip: { status: "pending", comments: [], keyWorks: true },
     cards: new Map(),
     scripts: [],
@@ -143,6 +155,10 @@ export function fakeStudio(text = ""): FakeStudio {
     title: async () => studio.title,
     // The fake names each window by its label, as Tauri does.
     windowLabel: async () => studio.current,
+    shellRefusal: async (command) => {
+      studio.shellCalls.push(command);
+      return studio.shellRefusals.get(command) ?? "";
+    },
     count: async (xpath) => studio.elements.get(xpath) ?? 0,
     runAsync: async (script, args) => {
       studio.scripts.push(args);
@@ -218,6 +234,9 @@ export function fakeStudio(text = ""): FakeStudio {
         return undefined;
       },
       paperclip,
+      setPaperclipReachable: (reachable: boolean) => {
+        studio.reachability.push(reachable);
+      },
       demoFiles: {
         read: async (path: string) => {
           const text = studio.demoFiles.get(path);

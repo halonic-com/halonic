@@ -39,6 +39,11 @@ export interface StepContext {
   ) => Promise<string | undefined>;
   /** The throwaway Paperclip's seeded records, read through its API to check a click landed. */
   readonly paperclip: TestPaperclip;
+  /**
+   * Lets Studio reach the throwaway Paperclip, or makes it unreachable, as a network that went
+   * away would; a step that takes it away gives it back before it ends.
+   */
+  readonly setPaperclipReachable: (reachable: boolean) => void;
   /** The files of the demo Open demo made, so a step can seed what no click brings about. */
   readonly demoFiles: DemoFiles;
 }

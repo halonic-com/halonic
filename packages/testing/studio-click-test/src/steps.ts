@@ -18,6 +18,7 @@ import { connectPaperclip } from "./steps/connect-paperclip.ts";
 import { accountSwitcher, connectionRow, httpsOnly } from "./steps/connections.ts";
 import { demoWorkspace } from "./steps/demo-workspace.ts";
 import { engineAnswers } from "./steps/engine-answers.ts";
+import { feedbackOffline } from "./steps/feedback-offline.ts";
 import { fileReviewBar } from "./steps/file-review.ts";
 import { fileMenuToast, newFileDialog } from "./steps/files-kit.ts";
 import { filesTreeSearch } from "./steps/files-tree.ts";
@@ -50,7 +51,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * connected Paperclip (HAL-18354), with quick ask's box after the Start menu shortcuts, as it needs
  * the connected agents for its chip (HAL-20826), and the card kinds after them, which want
  * the Inbox empty, each seeding its own cards (HAL-19002), then a card Halonic can't run, which
- * it leaves open (HAL-21313), and Disconnect last of them, then the
+ * it leaves open (HAL-21313), then Send feedback while Studio can't reach Paperclip, which
+ * needs the connection (HAL-21363), and Disconnect last of them, then the
  * Studio basics (HAL-18866), with Close workspace last of them because it leaves the window on
  * Welcome, then Settings (HAL-18867), whose steps open the demo again first, then the Try it steps (HAL-18869),
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
@@ -96,6 +98,7 @@ export const clickTestSteps: readonly Step[] = [
   cardStrategy,
   cardDecision,
   cardCannotRun,
+  feedbackOffline,
   disconnect,
   demoWorkspace,
   windowTabs,

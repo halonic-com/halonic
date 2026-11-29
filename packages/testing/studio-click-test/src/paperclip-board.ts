@@ -13,6 +13,12 @@ export interface PaperclipBoard {
   ): Promise<string | undefined>;
   /** The key Studio last sent, so step 13 can check Paperclip revoked it. */
   studioKey(): string | undefined;
+  /**
+   * Lets Studio's calls through, or drops each one's connection unanswered, as a Paperclip that
+   * can't be reached would, so the feedback step sees Studio offline. Dropping also ends the
+   * connections already open.
+   */
+  setReachable(reachable: boolean): void;
   /** Stops the proxy. */
   close(): Promise<void>;
 }
@@ -22,10 +28,11 @@ interface Challenge {
   readonly token: string;
 }
 
-/** What the proxy kept from Studio's traffic. */
+/** What the proxy kept from Studio's traffic, and whether it lets that traffic through. */
 interface Recorded {
   readonly challenges: Challenge[];
   key: string | undefined;
+  reachable: boolean;
 }
 
 /**
@@ -38,9 +45,13 @@ interface Recorded {
  */
 export async function startPaperclipBoard(paperclipUrl: string): Promise<PaperclipBoard> {
   const target = paperclipUrl.replace(/\/$/, "");
-  const recorded: Recorded = { challenges: [], key: undefined };
+  const recorded: Recorded = { challenges: [], key: undefined, reachable: true };
   const { challenges } = recorded;
   const server = createServer((request, response) => {
+    if (!recorded.reachable) {
+      request.socket.destroy();
+      return;
+    }
     forward(target, request, response, recorded).catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
       response.writeHead(502, { "content-type": "text/plain" }).end(`proxy: ${message}`);
@@ -66,6 +77,11 @@ export async function startPaperclipBoard(paperclipUrl: string): Promise<Papercl
       return `Paperclip refused the approval: HTTP ${answer.status} ${await answer.text()}`;
     },
     studioKey: () => recorded.key,
+    setReachable: (reachable) => {
+      recorded.reachable = reachable;
+      // A dropped network ends the calls already open too, such as the host's live events stream.
+      if (!reachable) server.closeAllConnections();
+    },
     close: () =>
       new Promise<void>((resolve, reject) =>
         server.close((error) => (error ? reject(error) : resolve())),

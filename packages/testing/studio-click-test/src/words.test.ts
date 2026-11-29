@@ -7,6 +7,7 @@ import {
   buttonLabels,
   configurationText,
   errorCodeIn,
+  feedbackText,
   kitText,
   screenText,
   words,
@@ -45,6 +46,13 @@ verifies("studio-click-test.steps", () => {
 
   describe("kitText", () => {
     it.each(Object.values(kitText))("$text is still in $file", async ({ text, file }) => {
+      const source = await readFile(new URL(file, repo), "utf8");
+      expect(source).toContain(text);
+    });
+  });
+
+  describe("feedbackText", () => {
+    it.each(Object.values(feedbackText))("$text is still in $file", async ({ text, file }) => {
       const source = await readFile(new URL(file, repo), "utf8");
       expect(source).toContain(text);
     });

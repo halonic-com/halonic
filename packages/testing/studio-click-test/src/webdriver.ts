@@ -62,6 +62,12 @@ export interface Driver {
   title(): Promise<string>;
   /** The current window's Tauri label, such as `main` or `inbox`, or "" when the page has none. */
   windowLabel(): Promise<string>;
+  /**
+   * Calls a shell command, such as `plugin:feedback|start`, from the current window's page and
+   * resolves to its refusal, or "" when it answered: a failing step's note can then say why the
+   * shell turned the page down, which the page itself only logs.
+   */
+  shellRefusal(command: string): Promise<string>;
   /** How many elements the XPath finds, shown or not. */
   count(xpath: string): Promise<number>;
   /**
@@ -169,6 +175,13 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
       });
       return typeof label === "string" ? label : "";
     },
+    shellRefusal: async (shellCommand) => {
+      const refusal = await call("POST", "/execute/async", {
+        script: shellRefusalScript,
+        args: [shellCommand],
+      });
+      return typeof refusal === "string" ? refusal : "";
+    },
     count: async (xpath) => {
       const found = await call("POST", "/elements", { using: "xpath", value: xpath });
       return Array.isArray(found) ? found.length : 0;
@@ -202,6 +215,14 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
     },
   };
 }
+
+// The last argument of an async script is WebDriver's callback; a page without Tauri says so.
+const shellRefusalScript = `
+const [command, done] = arguments;
+const internals = window.__TAURI_INTERNALS__;
+if (internals === undefined) { done("no Tauri on this page"); return; }
+internals.invoke(command).then(() => done(""), (refusal) => done(String(refusal)));
+`;
 
 // Runs in the page. Names every shown button the way a person would read it,
 // so a step that can't find one says what was there instead.
