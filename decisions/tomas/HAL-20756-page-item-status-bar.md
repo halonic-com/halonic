@@ -3,6 +3,7 @@
 - Task: HAL-20756
 - Approval: Liam OKed the plan on HAL-20756 (https://paperclip.halonic.com/HAL/issues/HAL-20756#comment-589990a7-8a59-42a4-80e3-25fb80d1a3e7). A team decision with no board card.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:353JHx8x6qpl8xYiIEn8E8RXuMpxX3Vz34Vy6kMc0zQVk0pef8fjssSJRW6whurHLoxdYn9vpM77gCL2FlzSAw==
 
 ## What changes
 
