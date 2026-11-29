@@ -30,7 +30,7 @@ export interface SandboxChoiceStore {
    * on this device: `preferences` keeps that it showed, so another folder or the next start doesn't
    * open it again, and the person goes on from Settings. A saved choice opens nothing (O11). A
    * failure becomes `unreachable` with its reason, which the row shows with **Check again** (W4).
-   * Never rejects.
+   * Without `preferences` it keeps the ones an earlier call gave. Never rejects.
    */
   load(host: SandboxChoiceHost, preferences?: PreferenceStore | null): Promise<void>;
   /** Opens the modal on `screen`, as **Change** and **Turn off** do. */
@@ -71,8 +71,9 @@ export function createSandboxChoiceStore(): SandboxChoiceStore {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async load(host, preferences = null) {
-      kept = preferences;
+    async load(host, preferences) {
+      // **Check again** asks without them; the ones the window gave first still count.
+      if (preferences !== undefined) kept = preferences;
       asks += 1;
       const ask = asks;
       set({ answer: { kind: "checking" } });

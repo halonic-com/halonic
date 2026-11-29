@@ -9,11 +9,12 @@ import {
 } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSandboxFlow, SandboxFlowService } from "../../agent-sandbox/sandbox-flow.ts";
 import { AgentSandboxService } from "../../api.ts";
 import { settingsFeature } from "../../feature.ts";
 import { click } from "../../test-support/controls.ts";
+import { fakeModal, restoreModal } from "../../test-support/modal.ts";
 import { render, unmountAll } from "../../test-support/render.tsx";
 import { choiceWith, wsl } from "../../test-support/sandbox-choice.ts";
 import type { SandboxChoiceHost } from "../sandbox-choice-host.ts";
@@ -23,7 +24,11 @@ import * as text from "../sandbox-choice-text.ts";
 import { rowInSection, SandboxChoiceRow } from "./sandbox-choice-row.tsx";
 import { SandboxOnboardingHost } from "./sandbox-onboarding-host.tsx";
 
-afterEach(unmountAll);
+beforeEach(fakeModal);
+afterEach(() => {
+  unmountAll();
+  restoreModal();
+});
 
 interface Window {
   readonly context: WorkspaceContext;
@@ -85,15 +90,27 @@ verifies("settings.sandbox-onboarding", () => {
     document.body.append(before);
     before.focus();
     const view = await show(windowWith(fakeChoiceHost(choiceWith(null))));
-    const dialog = view.querySelector<HTMLElement>('[role="dialog"]');
+    const dialog = view.querySelector<HTMLDialogElement>("dialog[open]");
     expect(dialog?.textContent).toContain(text.TITLE);
-    expect(document.activeElement).toBe(dialog);
+    expect(document.activeElement).toBe(dialog?.querySelector("h2"));
     act(() => {
-      dialog?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      // What a browser does on Escape in a modal dialog.
+      dialog?.dispatchEvent(new Event("cancel", { cancelable: true }));
     });
-    expect(view.querySelector('[role="dialog"]')).toBeNull();
+    expect(view.querySelector("dialog[open]")).toBeNull();
     expect(document.activeElement).toBe(before);
     before.remove();
+  });
+
+  it("opens as a modal dialog, so the window behind is inert and Tab stays inside", async () => {
+    const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
+    const view = await show(windowWith(fakeChoiceHost(choiceWith(null))));
+    const dialog = view.querySelector("dialog[open]");
+    // jsdom has no tab order or top layer: showModal() is what makes the browser keep Tab and
+    // clicks inside, so the test checks the modal opened through it, not as a plain element.
+    expect(showModal).toHaveBeenCalledOnce();
+    expect(showModal.mock.contexts[0]).toBe(dialog);
+    expect(dialog?.contains(document.activeElement)).toBe(true);
   });
 
   it("saves Sandbox in WSL, starts its setup and opens Settings", async () => {
@@ -104,7 +121,7 @@ verifies("settings.sandbox-onboarding", () => {
     expect(choiceHost.save).toHaveBeenCalledWith("srt-wsl");
     expect(window.setUpRequests).toHaveBeenCalledOnce();
     expect(window.openSettings).toHaveBeenCalledWith("agent-sandbox");
-    expect(view.querySelector('[role="dialog"]')).toBeNull();
+    expect(view.querySelector("dialog[open]")).toBeNull();
   });
 
   it("keeps the modal open when the host refuses to save", async () => {
@@ -114,7 +131,7 @@ verifies("settings.sandbox-onboarding", () => {
     const window = windowWith(choiceHost);
     const view = await show(window);
     await click(button(view, text.SET_UP));
-    expect(view.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(view.querySelector("dialog[open]")).not.toBeNull();
     expect(window.setUpRequests).not.toHaveBeenCalled();
     expect(errors).toHaveBeenCalledWith(new Error("refused"));
     errors.mockRestore();
@@ -123,7 +140,7 @@ verifies("settings.sandbox-onboarding", () => {
   it("shows the badge with no tooltip and no modal when a choice is saved (O11, SB5)", async () => {
     const window = windowWith(fakeChoiceHost(choiceWith("srt-wsl", [wsl({ state: "in-use" })])));
     const view = await show(window);
-    expect(view.querySelector('[role="dialog"]')).toBeNull();
+    expect(view.querySelector("dialog[open]")).toBeNull();
     const [badge] = window.badges.list();
     expect(badge).toMatchObject({ label: "Sandbox: on", tone: "success" });
     expect(badge?.tooltip).toBeUndefined();
@@ -173,6 +190,6 @@ verifies("settings.sandbox-onboarding", () => {
     const window = windowWith(fakeChoiceHost(choiceWith("srt-wsl", [wsl({ state: "in-use" })])));
     const view = await show(window);
     await click(button(view, text.TURN_OFF));
-    expect(view.querySelector('[role="dialog"]')?.textContent).toContain(text.CONFIRM_TITLE);
+    expect(view.querySelector("dialog[open]")?.textContent).toContain(text.CONFIRM_TITLE);
   });
 });

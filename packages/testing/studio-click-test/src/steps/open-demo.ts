@@ -38,15 +38,21 @@ const onboardingWaitMs = 20_000;
 // The modal shows once per profile, so only the run's first demo waits for it.
 let onboardingLooked = false;
 
+/** The page's mark that the modal showed once on this profile (`sandbox-choice-store.ts`). */
+const onboardingShownScript = `const done = arguments[arguments.length - 1];
+  done(window.localStorage.getItem("halonic.sandbox-onboarding.shown") !== null);`;
+
 /**
  * Closes the first-start sandbox modal with Escape when it shows (`settings.sandbox-onboarding`).
  * On a fresh profile it covers the window once; Escape chooses nothing, so the steps after it find
- * the sandbox as before. Not showing is fine: this profile has seen it already, or the app doesn't
- * offer the sandbox.
+ * the sandbox as before. A profile with the page's mark has seen it already, so there is no wait;
+ * without the mark, not showing within the wait is fine too: the app doesn't offer the sandbox.
  */
 async function closeSandboxOnboarding(context: StepContext): Promise<StepOutcome> {
   if (onboardingLooked) return { passed: true };
   onboardingLooked = true;
+  const seen = await context.driver.runAsync(onboardingShownScript, []).catch(() => false);
+  if (seen === true) return { passed: true };
   const title = screenText.sandboxOnboarding.text;
   const shown = await waitForText(context, onboardingWaitMs, (read) =>
     read.includes(title) ? true : undefined,

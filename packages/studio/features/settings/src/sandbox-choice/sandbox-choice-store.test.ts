@@ -42,6 +42,22 @@ verifies("settings.sandbox-onboarding", () => {
     expect(next.snapshot().screen).toBeNull();
   });
 
+  it("keeps the device's mark when Check again asks after a failed first ask", async () => {
+    const kept = new Map<string, string>([["halonic.sandbox-onboarding.shown", "yes"]]);
+    const preferences = {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+      subscribe: () => () => undefined,
+    };
+    const host = fakeChoiceHost(choiceWith(null));
+    vi.mocked(host.choice).mockRejectedValueOnce(new Error("The engine isn't answering."));
+    const store = createSandboxChoiceStore();
+    await store.load(host, preferences);
+    await store.load(host);
+    expect(store.snapshot()).toMatchObject({ answer: { kind: "answered" }, screen: null });
+  });
+
   it("opens nothing when a choice is saved (O11)", async () => {
     const store = createSandboxChoiceStore();
     await store.load(fakeChoiceHost(choiceWith("srt-wsl", [wsl({ state: "in-use" })])));

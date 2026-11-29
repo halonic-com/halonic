@@ -1,7 +1,7 @@
 import { preferenceStoreKey, type SandboxBackendId } from "@halonicjs/app";
-import { useToastStore } from "@halonicjs/studio-kit";
+import { useModal, useToastStore } from "@halonicjs/studio-kit";
 import type { DialogHostProps, WorkspaceContext } from "@halonicjs/studio-shell";
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { SandboxFlowService } from "../../agent-sandbox/sandbox-flow.ts";
 import { OPEN_SETTINGS } from "../../agent-sandbox/sandbox-text.ts";
 import { AgentSandboxService } from "../../api.ts";
@@ -104,8 +104,9 @@ function useStatusBadge(context: WorkspaceContext, answer: SandboxChoiceAnswer) 
 }
 
 /**
- * S1, More info, Other options and S6 in a modal over the window. Escape closes it, and focus goes
- * back to what had it before it opened (O12).
+ * S1, More info, Other options and S6 in a modal `<dialog>` over the window: the kit's `useModal`
+ * opens it with `showModal()`, so the window behind is inert and Tab stays inside. Escape closes
+ * it, and focus goes back to what had it before it opened (O12).
  */
 function OnboardingModal({
   context,
@@ -115,14 +116,8 @@ function OnboardingModal({
   screen,
 }: OnboardingProps & SandboxChoiceSnapshot) {
   const toasts = useToastStore();
-  const dialog = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const opener = document.activeElement;
-    dialog.current?.focus();
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
-  }, []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useModal(dialog, { initial: () => dialog.current?.querySelector<HTMLElement>("h2") ?? null });
   const save = async (backend: SandboxBackendId | "none") => {
     try {
       await store.save(choiceHost, backend);
@@ -141,16 +136,14 @@ function OnboardingModal({
     context.openSettings?.("agent-sandbox");
   };
   return (
-    <div
+    <dialog
       ref={dialog}
-      role="dialog"
       aria-modal="true"
       aria-label={text.TITLE}
-      tabIndex={-1}
-      className="fixed inset-0 z-50 flex outline-none"
-      onKeyDown={(event) => {
-        if (event.key !== "Escape") return;
-        event.stopPropagation();
+      className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 outline-none backdrop:bg-transparent open:flex"
+      // Escape asks the dialog to cancel: the store closes it, so React and the dialog agree.
+      onCancel={(event) => {
+        event.preventDefault();
         store.close();
       }}
     >
@@ -163,7 +156,7 @@ function OnboardingModal({
         initialScreen={screen ?? "choose"}
         key={screen ?? "choose"}
       />
-    </div>
+    </dialog>
   );
 }
 
