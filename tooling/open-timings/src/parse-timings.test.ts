@@ -23,6 +23,35 @@ verifies("open-timings.summary", () => {
       expect(openProblem(timings, 10_000)).toBeUndefined();
     });
 
+    it("names a payload check without how the payload was trusted when the line doesn't say", () => {
+      const timings = parseTimings(
+        "2026-11-26T11:00:04Z agent host: timings: payload check 700 ms, module load 2000 ms",
+      );
+      expect(timings.rows).toEqual([
+        { step: "agent host: payload check", ms: 700 },
+        { step: "agent host: module load", ms: 2000 },
+      ]);
+    });
+
+    it("lists the first host's and engine's payload check and module load after the start", () => {
+      const timings = parseTimings(
+        [
+          "2026-11-26T11:00:04Z agent host: timings: payload check 1900 ms (digests), module load 300 ms",
+          "2026-11-26T11:00:05Z timings: the agent host started beside the shell: start 4000 ms (4000 ms in all)",
+          "2026-11-26T11:00:06Z engine: timings: payload check 1800 ms (digests), module load 250 ms",
+          "2026-11-26T11:00:07Z engine: timings: payload check 5 ms (digests), module load 9 ms",
+          "2026-11-26T11:00:08Z acme: timings: payload check 7 ms, module load 7 ms",
+        ].join("\n"),
+      );
+      expect(timings.rows).toEqual([
+        { step: "start", ms: 4000 },
+        { step: "agent host: payload check (digests)", ms: 1900 },
+        { step: "agent host: module load", ms: 300 },
+        { step: "engine: payload check (digests)", ms: 1800 },
+        { step: "engine: module load", ms: 250 },
+      ]);
+    });
+
     it("lists each step of a start in the distro under the whole", () => {
       const timings = parseTimings(
         "2026-11-26T11:00:05Z timings: the agent host started in the distro: wsl 812 ms, security update 90 ms, start 4000 ms (4902 ms in all)",
