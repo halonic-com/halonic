@@ -1,4 +1,5 @@
-import { defineFeature } from "@halonicjs/studio-shell";
+// The React-free entry point, so the feature boots without screens.
+import { defineFeature } from "@halonicjs/studio-shell/feature";
 import { OverviewMessagingService, OverviewService, RecapService } from "./api.ts";
 import { OverviewStore } from "./overview-store.ts";
 import { memoryRecapMark, RecapStore, storageRecapMark } from "./recap-store.ts";

@@ -1,3 +1,7 @@
+// This file is also the `@halonicjs/studio-shell/feature` entry point, which a feature's
+// `feature.ts` imports so the feature boots without screens (in Node, a test, or a second
+// renderer). It must stay React-free: no React, no DOM, and no value import of a file that has
+// them. `@halonicjs/testing-headless-app`'s test fails when `react` or `react-dom` loads.
 import type { ServiceKey } from "@halonicjs/app";
 import { ShellError } from "./shell-error.ts";
 import type { Studio } from "./studio.ts";

@@ -5,7 +5,8 @@
   "description": "The Overview feature of the Studio.",
   "exports": {
     ".": "./src/index.ts",
-    "./api": "./src/api.ts"
+    "./api": "./src/api.ts",
+    "./feature": "./src/feature.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
@@ -13,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@halonicjs/app": "workspace:*",
     "@halonicjs/ports": "workspace:*",
     "@halonicjs/studio-shell": "workspace:*",
     "react": "catalog:"

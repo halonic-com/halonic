@@ -125,6 +125,9 @@
     "@halonicjs/studio-feature-messenger": [
       "./words"
     ],
+    "@halonicjs/studio-feature-overview": [
+      "./feature"
+    ],
     "@halonicjs/studio-feature-remote": [
       "./phone",
       "./phone-client"
@@ -140,6 +143,7 @@
       "./tauri-channel"
     ],
     "@halonicjs/studio-shell": [
+      "./feature",
       "./welcome-words"
     ],
     "@halonicjs/target-paperclip-runtime": [

@@ -8,6 +8,7 @@
       "style": "./src/studio.css",
       "default": "./src/index.ts"
     },
+    "./feature": "./src/feature.ts",
     "./welcome-words": "./src/welcome/welcome-start-words.ts"
   },
   "scripts": {
