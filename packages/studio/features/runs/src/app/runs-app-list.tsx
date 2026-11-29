@@ -24,18 +24,21 @@ export interface RunsAppListProps {
   readonly onOpen: (id: string) => void;
   /** Opens a run in a new tab, for a row's Ctrl-click, Cmd-click or middle click. */
   readonly onOpenInNewTab?: (id: string) => void;
-  /** Opens the Costs view, from the summary line. */
-  readonly onCosts: () => void;
+  /**
+   * Opens the Costs view, from the summary line. Without it the summary line
+   * shows no **Costs ›** button, so it never offers a view that isn't there.
+   */
+  readonly onCosts?: () => void;
 }
 
 /**
  * The Runs app's list column (`runs.app-list`): "Runs" with how many are
- * running, the summary line with **Costs ›**, then the runs grouped Needs
- * you, Failed, Running, then by day, in the Messenger and Inbox list look.
- * Each row leads with what ran as a tile with its state's corner dot, then
- * three lines (HAL-18594 rev 3): what ran and the time, the run's line, and
- * where it runs with its cost under the time. ↑ ↓ pass over the rows; a
- * click or Enter opens one.
+ * running, the summary line, with **Costs ›** when `onCosts` is given, then
+ * the runs grouped Needs you, Failed, Running, then by day, in the Messenger
+ * and Inbox list look. Each row leads with what ran as a tile with its
+ * state's corner dot, then three lines (HAL-18594 rev 3): what ran and the
+ * time, the run's line, and where it runs with its cost under the time. ↑ ↓
+ * pass over the rows; a click or Enter opens one.
  */
 export function RunsAppList({
   runs,
@@ -61,9 +64,11 @@ export function RunsAppList({
         </h1>
         <p className="flex flex-wrap items-center gap-2 text-body text-fg-muted">
           {summaryWords(summary)}
-          <Button variant="ghost" size="sm" onClick={onCosts}>
-            {`${appListWords.costs} ›`}
-          </Button>
+          {onCosts === undefined ? null : (
+            <Button variant="ghost" size="sm" onClick={onCosts}>
+              {`${appListWords.costs} ›`}
+            </Button>
+          )}
         </p>
       </header>
       <List

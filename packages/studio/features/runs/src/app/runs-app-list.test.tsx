@@ -158,6 +158,24 @@ verifies("runs.app-list", () => {
       act(() => row?.click());
       expect(props.onOpen).toHaveBeenCalledWith("failed");
     });
+
+    it("shows no Costs button when there is no Costs view to open", () => {
+      const root = render(
+        <FormatLocaleProvider locale="en-GB">
+          <RunsAppList
+            runs={runs}
+            opened={new Set<string>()}
+            now={now}
+            timeZone={timeZone}
+            selected={undefined}
+            onOpen={vi.fn()}
+          />
+        </FormatLocaleProvider>,
+      );
+      const buttons = [...root.querySelectorAll("button")];
+      expect(buttons.some((button) => text(button) === "Costs ›")).toBe(false);
+      expect(text(root.querySelector("header p"))).toBe("Today: 3 runs · 1 failed · €0.11");
+    });
   });
 });
 
