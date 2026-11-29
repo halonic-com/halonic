@@ -56,11 +56,18 @@ function submit(root: HTMLElement): HTMLButtonElement {
 }
 
 function answerField(root: HTMLElement): HTMLTextAreaElement | null {
-  const label = [...root.querySelectorAll("label")].find(
-    (each) => each.textContent === "Your answer",
+  // While the form can still be answered, the label also shows the kit's "Required".
+  const label = [...root.querySelectorAll("label")].find((each) =>
+    ["Your answer", "Your answer Required"].includes(each.textContent),
   );
   const id = label?.getAttribute("for");
   return id == null ? null : root.querySelector<HTMLTextAreaElement>(`textarea[id="${id}"]`);
+}
+
+/** The text of the line that says why Submit is off. */
+function submitHint(root: HTMLElement): string | undefined {
+  const ids = submit(root).getAttribute("aria-describedby")?.split(" ") ?? [];
+  return ids.map((id) => root.querySelector(`[id="${id}"]`)?.textContent).join(" ");
 }
 
 async function type(field: HTMLTextAreaElement | null, text: string) {
@@ -184,5 +191,42 @@ verifies("kit.question-form-written", () => {
     expect(answerField(container)?.value).toBe("A fork of the app");
     expect(answerField(container)?.disabled).toBe(true);
     expect(answerLabels([repo], answered.answers)).toEqual(["A fork of the app"]);
+    expect(answerField(container)?.getAttribute("aria-required")).toBeNull();
+  });
+
+  it("names each Your answer field by its question, and marks it required", async () => {
+    const reviewer: FormQuestion = { ...repo, id: "reviewer", prompt: "Who **reviews** it?" };
+    const { container } = render(<QuestionForm questions={[repo, reviewer]} onSubmit={vi.fn()} />);
+    for (const fieldset of container.querySelectorAll("fieldset")) {
+      await click(labelled(fieldset, "Other"));
+    }
+
+    const fields = [...container.querySelectorAll("textarea")];
+    expect(fields.map((each) => each.getAttribute("aria-label"))).toEqual([
+      "Your answer to Where does the code live?",
+      "Your answer to Who reviews it?",
+    ]);
+    expect(fields.map((each) => each.getAttribute("aria-required"))).toEqual(["true", "true"]);
+    // What is seen stays "Your answer", which the spoken name starts with (WCAG 2.5.3).
+    const seen = fields.map(
+      (each) => container.querySelector(`label[for="${each.id}"]`)?.firstChild?.textContent,
+    );
+    expect(seen).toEqual(["Your answer", "Your answer"]);
+  });
+
+  it("says to write the answer when a blank Your answer field is all that keeps Submit off", async () => {
+    // The blank field's question is asked first, so only the rule puts the missing pick first.
+    const { container } = render(<QuestionForm questions={[phase, repo]} onSubmit={vi.fn()} />);
+    await click(labelled(container, "Tests, namely…"));
+    expect(submitHint(container)).toBe("Answer each question to submit.");
+
+    await click(labelled(container, "In the monorepo"));
+    expect(submit(container).getAttribute("aria-disabled")).toBe("true");
+    expect(submitHint(container)).toBe("Write your answer to submit.");
+    expect(container.textContent).not.toContain("Answer each question to submit.");
+
+    await type(answerField(container), "Load tests");
+    expect(submit(container).getAttribute("aria-disabled")).toBeNull();
+    expect(container.textContent).not.toContain("Write your answer to submit.");
   });
 });
