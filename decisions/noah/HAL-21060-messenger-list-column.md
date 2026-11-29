@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21060 (the plan is approved on HAL-21051 and HAL-21389; it waits on the board's pick 5)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:2k3rAQm0HBViVVYCfjU/+6x3GsTtAVG0jXQbMWuicHdF27TlqVmw3mRyH+RyHkS6k+VPSpxiOFId4TkOxe94DQ==
 
 Messenger's rail entry opened no page: Messenger had only its own window. The shell can now draw
 a rail entry's page with its list column (`shell.rail-entry-page`, HAL-21389), so the entry opens
