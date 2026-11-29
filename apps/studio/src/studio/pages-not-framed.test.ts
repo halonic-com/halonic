@@ -42,6 +42,15 @@ verifies("studio.pages-not-framed", () => {
   });
 });
 
+verifies("studio.page-ipc", () => {
+  it("lets the desktop pages reach Tauri's IPC protocol and nothing else", () => {
+    // Without ipc: the pages fall back to Tauri's postMessage IPC, where raw bytes arrive as a
+    // list of numbers (HAL-19757). Windows serves the IPC at http://ipc.localhost.
+    const csp = tauriConfig("tauri.conf.json").app?.security?.csp ?? "";
+    expect(directives(csp).get("connect-src")).toBe("'self' ipc: http://ipc.localhost");
+  });
+});
+
 verifies("studio.page-policy-closed", () => {
   it.each(["object-src", "base-uri", "form-action", "frame-src"])(
     "gives the desktop pages a policy that says %s 'none', as Android's does",
