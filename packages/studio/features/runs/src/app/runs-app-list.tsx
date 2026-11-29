@@ -5,9 +5,29 @@ import {
   type ListRow,
   useFormatLocale,
 } from "@halonicjs/studio-kit";
-import { type GroupedRun, type RunGroup, runGroups, todaySummary } from "../list/run-groups.ts";
+import type { ReactNode } from "react";
+import {
+  type GroupedRun,
+  type RunGroup,
+  type RunGroupsContext,
+  runGroups,
+  runsByDay,
+  todaySummary,
+} from "../list/run-groups.ts";
 import { type AppRun, appListWords, rowCostParts, rowTimeWords, summaryWords } from "./app-run.ts";
 import { RunTile } from "./run-tile.tsx";
+
+/** The list under its filters (`runs.app-filters`). */
+export interface ListFilter {
+  /** The filters' head, which sits under the summary line. */
+  readonly head: ReactNode;
+  /** The runs the filters let through. */
+  readonly shown: readonly AppRun[];
+  /** Whether a status chip is on, so the shown runs sit under day headings, not the groups. */
+  readonly byDay: boolean;
+  /** What stands in for the rows when the filters leave none. */
+  readonly noMatch: ReactNode | undefined;
+}
 
 /** Props for {@link RunsAppList}. */
 export interface RunsAppListProps {
@@ -29,6 +49,8 @@ export interface RunsAppListProps {
    * shows no **Costs ›** button, so it never offers a view that isn't there.
    */
   readonly onCosts?: () => void;
+  /** The filters' head and what they let through; without it every run shows in its group. */
+  readonly filter?: ListFilter;
 }
 
 /**
@@ -39,6 +61,10 @@ export interface RunsAppListProps {
  * state's corner dot, then three lines (HAL-18594 rev 3): what ran and the
  * time, the run's line, and where it runs with its cost under the time. ↑ ↓
  * pass over the rows; a click or Enter opens one.
+ *
+ * Under a filter (`runs.app-filters`) the summary still counts every run; the filters' head sits
+ * under it, and every run's group stays as it is with only the runs the filter lets through, or,
+ * with a status chip on, those runs sit under their days.
  */
 export function RunsAppList({
   runs,
@@ -49,9 +75,10 @@ export function RunsAppList({
   onOpen,
   onOpenInNewTab,
   onCosts,
+  filter,
 }: RunsAppListProps) {
   const summary = todaySummary(runs, { now, timeZone });
-  const groups = runGroups(runs, { opened, now, timeZone });
+  const groups = listGroups(runs, filter, { opened, now, timeZone });
   const locale = useFormatLocale();
   return (
     <section aria-labelledby="runs-app-title" className="flex min-w-0 flex-col gap-3">
@@ -71,22 +98,43 @@ export function RunsAppList({
           )}
         </p>
       </header>
-      <List
-        label={appListWords.title}
-        groups={groups.map((group) => ({
-          id: group.kind === "day" ? `day-${group.heading}` : group.kind,
-          heading: { name: group.heading, ...headingTone(group.kind) },
-          rows: group.runs.map((run) =>
-            appRow(run, group.kind === "day", { now, timeZone, locale }),
-          ),
-        }))}
-        groupHeadingLevel={2}
-        onOpen={onOpen}
-        {...(onOpenInNewTab === undefined ? {} : { onOpenInNewTab })}
-        {...(selected === undefined ? {} : { current: selected })}
-      />
+      {filter?.head}
+      {filter?.noMatch ?? (
+        <List
+          label={appListWords.title}
+          groups={groups.map((group) => ({
+            id: group.kind === "day" ? `day-${group.heading}` : group.kind,
+            heading: { name: group.heading, ...headingTone(group.kind) },
+            rows: group.runs.map((run) =>
+              appRow(run, group.kind === "day", { now, timeZone, locale }),
+            ),
+          }))}
+          groupHeadingLevel={2}
+          onOpen={onOpen}
+          {...(onOpenInNewTab === undefined ? {} : { onOpenInNewTab })}
+          {...(selected === undefined ? {} : { current: selected })}
+        />
+      )}
     </section>
   );
+}
+
+/**
+ * The list's groups. Every run is grouped before the filter keeps the shown ones, since a run's
+ * group can hang on runs the filter hides: a failure a later success made good stays under its
+ * day. A group the filter empties goes. With a status chip on, the shown runs go under their days.
+ */
+function listGroups(
+  runs: readonly AppRun[],
+  filter: ListFilter | undefined,
+  context: RunGroupsContext,
+): RunGroup<AppRun>[] {
+  if (filter === undefined) return runGroups(runs, context);
+  if (filter.byDay) return runsByDay(filter.shown, context);
+  const shown = new Set(filter.shown.map((run) => run.id));
+  return runGroups(runs, context)
+    .map((group) => ({ ...group, runs: group.runs.filter((run) => shown.has(run.id)) }))
+    .filter((group) => group.runs.length > 0);
 }
 
 /** Needs you in the needs-you violet and Failed in `danger`; the other headings as the List draws them. */

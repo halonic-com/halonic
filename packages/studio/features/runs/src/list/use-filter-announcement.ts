@@ -12,7 +12,19 @@ export function useAnnounceFilterChange(
   text: string | undefined,
   announceState: ((key: string, text: string) => void) | undefined,
 ): void {
-  const key = filtersKey(filters);
+  useAnnounceWhenFiltersChange(filtersKey(filters), text, announceState);
+}
+
+/**
+ * Reads `text` under the key `runs-filter` each time `key`, the filters as one string, changes,
+ * and never for a change of `text` alone, as a refresh makes. The announcer waits for the calls to
+ * pause, so typing in a text filter is read once.
+ */
+export function useAnnounceWhenFiltersChange(
+  key: string,
+  text: string | undefined,
+  announceState: ((key: string, text: string) => void) | undefined,
+): void {
   const before = useRef(key);
   useEffect(() => {
     if (before.current === key || text === undefined) {
