@@ -109,8 +109,8 @@ export const inboxAnswer: Step = {
     if (listed.value !== true) {
       return { passed: false, code: "NO_CARD", note: lastWords(listed.text) };
     }
+    // A wrong size is returned after the answer: an unanswered card would fail step 13 too.
     const size = await sidebarRowSize(context, "The Inbox's card row", cardRowParts);
-    if (!size.passed) return size;
     const fit = await inboxRowFit(context, "The Inbox's card row", cardRowParts);
     if (!fit.passed) return fit;
     const shown = await clickRow(context, screenText.strategyApproval.text, cardWaitMs);
@@ -139,6 +139,6 @@ export const inboxAnswer: Step = {
     // In a narrow window the open card hides the list and its line, so the list is checked again
     // once the answer closed the card (run 45807805141).
     if (isStale(answered.text)) return stale(context, answered.text);
-    return { passed: true };
+    return size;
   },
 };

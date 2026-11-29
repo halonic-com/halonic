@@ -73,6 +73,15 @@ verifies("kit.plain-row-fit", () => {
   });
 });
 
+verifies("kit.plain-row-size", () => {
+  it("gives a plain row its exact height, and lets one with a part under it grow from there", () => {
+    expect(classesOf(rowParts(refund, true).inside)).toContain("h-row");
+    const grown = classesOf(rowParts({ ...refund, under: <span>Two files</span> }, true).inside);
+    expect(grown).toEqual(expect.arrayContaining(["min-h-row", "py-1.5"]));
+    expect(grown).not.toContain("h-row");
+  });
+});
+
 verifies("kit.list-meta-end", () => {
   it("cuts only the text before the end on a one-line meta line", () => {
     const { meta } = rowParts(refund, true);
