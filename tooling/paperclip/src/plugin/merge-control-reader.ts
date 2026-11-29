@@ -163,6 +163,6 @@ export function mergeFactsReader(ctx: MergeReaderApi, plainFetch: PlainFetch): M
       }
       throw error;
     });
-    return { ...facts, reads: reader.calls() };
+    return { ...facts, reads: reader.calls(), get: reader.get };
   };
 }

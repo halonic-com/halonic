@@ -167,7 +167,7 @@ verifies("paperclip.branch-update-write-scope", () => {
     }
   });
 
-  test("only the stack rebase job imports the branch write client", () => {
+  test("only the stack rebase job and merge control's rebase import the branch write client", () => {
     const src = resolve(dirname(fileURLToPath(import.meta.url)), "..");
     const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
       (file) => file.endsWith(".ts") && !file.includes(".test"),
@@ -176,6 +176,7 @@ verifies("paperclip.branch-update-write-scope", () => {
       /from\s+"[^"]*branch-update\/write-client\.ts"/.test(readFileSync(join(src, file), "utf8")),
     );
     expect(importers.map((file) => relative(src, join(src, file))).sort()).toEqual([
+      "plugin/merge-control-rebase.ts",
       "plugin/stack-rebase-job.ts",
     ]);
   });

@@ -6,8 +6,21 @@ import type { QueueWrite, QueueWriteClient } from "./write-client.ts";
  * them, and records each result. Only `act` mode writes: in `shadow` the
  * caller passes no client at all, so not even the token is asked for. A
  * failed write is recorded and the next action still runs; a dequeue whose
- * write failed doesn't post its comment.
+ * write failed doesn't post its comment. An `update-branch` goes only
+ * through the branch client, never the queue one.
  */
+
+/**
+ * The branch write client as `act` sees it (`branch-update/write-client.ts`,
+ * built only in the job): one rebase of a pull request at the head it read.
+ */
+export interface BranchRebaser {
+  rebase(request: {
+    readonly repo: string;
+    readonly number: number;
+    readonly head: string;
+  }): Promise<{ readonly kind: "rebased" } | { readonly kind: "refused"; readonly reason: string }>;
+}
 
 /** Off: no pass. Shadow: decide, write nothing. Act: decide and write. */
 export type MergeControlMode = "off" | "shadow" | "act";
@@ -50,7 +63,7 @@ export function writesOf(action: MergeAction, repo: string): QueueWrite[] {
         { kind: "close", pullId: action.pullId },
         { kind: "reopen", pullId: action.pullId },
       ];
-    // The branch credential and the wake path come in later pull requests (ADR).
+    // `update-branch` goes through the branch client (`rebaseOf`); the wake path comes later (ADR).
     case "update-branch":
     case "wake":
       return [];
@@ -89,17 +102,42 @@ async function sendOf(client: QueueWriteClient, write: QueueWrite): Promise<void
   }
 }
 
+/** One `update-branch`: `shadow` without a branch client, `failed` with GitHub's or the client's reason. */
+async function rebaseOf(
+  action: Extract<MergeAction, { kind: "update-branch" }>,
+  repo: string,
+  branch: BranchRebaser | undefined,
+): Promise<ActResult> {
+  const name = actionName(action);
+  if (branch === undefined) {
+    return { action: name, outcome: "shadow" };
+  }
+  const outcome = await branch.rebase({ repo, number: action.number, head: action.head });
+  return outcome.kind === "rebased"
+    ? { action: name, outcome: "sent" }
+    : { action: name, outcome: "failed", error: outcome.reason };
+}
+
 /**
  * Runs `actions` on `repo`. Without a client (shadow mode) every action is
- * recorded as `shadow` and nothing is sent.
+ * recorded as `shadow` and nothing is sent; without a branch client, so is
+ * every `update-branch`.
  */
 export async function act(
   actions: readonly MergeAction[],
-  options: { readonly repo: string; readonly client: QueueWriteClient | undefined },
+  options: {
+    readonly repo: string;
+    readonly client: QueueWriteClient | undefined;
+    readonly branch?: BranchRebaser | undefined;
+  },
 ): Promise<ActResult[]> {
   const results: ActResult[] = [];
   for (const action of actions) {
     const name = actionName(action);
+    if (action.kind === "update-branch") {
+      results.push(await rebaseOf(action, options.repo, options.branch));
+      continue;
+    }
     const writes = writesOf(action, options.repo);
     if (writes.length === 0) {
       results.push({ action: name, outcome: "not-yet" });

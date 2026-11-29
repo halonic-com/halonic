@@ -8,7 +8,7 @@ the merge queue's fill order (`queue.prio`).
 - **Layer:** tooling
 - **Owner:** mateo
 - **Public API:** `@halonicjs/tooling-paperclip` (the PR watcher's `tick`, `decide`, `discoverPulls` and its readers; the plugin's `manifest`, `runWatcher` and host adapter; the GitHub snapshot's reader and shape; `reviewerFor`, `isLiamPath` and the path lists; `queuePrio` and its weights)
-- **Requirements:** `paperclip.pr-watcher-done`, `paperclip.pr-watcher-wake`, `paperclip.pr-watcher-conflict-files`, `paperclip.pr-watcher-wake-status`, `paperclip.pr-watcher-retargeted`, `paperclip.pr-watcher-monitor-postpone`, `paperclip.monitor-dedupe`, `paperclip.pr-watcher-read-only`, `paperclip.pr-watcher-stack-rebase`, `paperclip.branch-update-write-scope`, `paperclip.pr-watcher-plugin`, `paperclip.pr-watcher-review-priority`, `paperclip.pr-watcher-parent-block`, `paperclip.pr-tools`, `paperclip.ci-failures-tool`, `paperclip.task-tools`, `paperclip.agent-tools-metrics`, `paperclip.board-check-writes`, `paperclip.board-check-asks`, `paperclip.board-check-failed-runs`, `paperclip.board-check-piles`, `paperclip.board-check-waiting`, `paperclip.board-check-load`, `paperclip.board-check-approvals`, `paperclip.board-check-merge-speed`, `paperclip.board-tools`, `paperclip.merge-speed-tool`, `paperclip.github-snapshot`, `paperclip.github-snapshot-store`, `paperclip.github-routes`, `paperclip.agent-merge-counts`, `paperclip.reviewer-paths`, `paperclip.queue-prio`, `paperclip.queue-state`, `paperclip.gh-guard`, `paperclip.gh-guard-route`, `paperclip.ready-for-review`, `paperclip.ready-for-review-wake`, `paperclip.task-effort-rules`, `paperclip.task-effort-guard`, `paperclip.task-effort-writes`, `paperclip.handoff-limit`
+- **Requirements:** `paperclip.pr-watcher-done`, `paperclip.pr-watcher-wake`, `paperclip.pr-watcher-conflict-files`, `paperclip.pr-watcher-wake-status`, `paperclip.pr-watcher-retargeted`, `paperclip.pr-watcher-monitor-postpone`, `paperclip.monitor-dedupe`, `paperclip.pr-watcher-read-only`, `paperclip.pr-watcher-stack-rebase`, `paperclip.branch-update-write-scope`, `paperclip.merge-control-rebase`, `paperclip.pr-watcher-plugin`, `paperclip.pr-watcher-review-priority`, `paperclip.pr-watcher-parent-block`, `paperclip.pr-tools`, `paperclip.ci-failures-tool`, `paperclip.task-tools`, `paperclip.agent-tools-metrics`, `paperclip.board-check-writes`, `paperclip.board-check-asks`, `paperclip.board-check-failed-runs`, `paperclip.board-check-piles`, `paperclip.board-check-waiting`, `paperclip.board-check-load`, `paperclip.board-check-approvals`, `paperclip.board-check-merge-speed`, `paperclip.board-tools`, `paperclip.merge-speed-tool`, `paperclip.github-snapshot`, `paperclip.github-snapshot-store`, `paperclip.github-routes`, `paperclip.agent-merge-counts`, `paperclip.reviewer-paths`, `paperclip.queue-prio`, `paperclip.queue-state`, `paperclip.gh-guard`, `paperclip.gh-guard-route`, `paperclip.ready-for-review`, `paperclip.ready-for-review-wake`, `paperclip.task-effort-rules`, `paperclip.task-effort-guard`, `paperclip.task-effort-writes`, `paperclip.handoff-limit`
 
 ## PR watcher
 
@@ -91,6 +91,18 @@ mutation, and only for an open pull request whose head branch is in the
 same repository, still at the head the watcher read, and neither `main`,
 protected nor under a ruleset, all read with the read token. The token is
 resolved at each rebase and kept out of state, logs and errors.
+
+**Merge control's proactive rebase** (HAL-17708, off until the board turns
+`mergeControl.rebase` on and sets `branchUpdateToken`). Each pass picks open
+pull requests on `main` that are out of draft, not queued, approved or green,
+and conflict with `main`: verified fast-track first, then approved and green,
+then the rest, at most `rebasesPerPass` (4). It asks GitHub once per head to
+rebase each one, in act mode only, through the same branch client
+(`src/plugin/merge-control-rebase.ts` builds it). A rebased head keeps its
+approval only with an identical patch-id (carry-over). When GitHub refuses,
+the task the branch names goes to `todo` with one comment naming the files
+both sides changed, and is woken; while `mergeWatchersDryRun` is on, that
+only logs. A pull request only behind `main` is left to the queue.
 
 **Handing a ready task to its reviewer** (HAL-17675). When the watcher has
 nothing else to tell the author, every open pull request of the task is out
@@ -1391,6 +1403,8 @@ Settings under `mergeControl`, all empty by default:
   capacity is unknown and nothing jumps.
 - `mergerLogin`: the account the Merger acts as, so shadow mode can read what
   it did. It lives only in the settings, never in the repo.
+- `rebase`: off unless set to `true`. With `branchUpdateToken` set, the
+  proactive rebase above runs in act mode and shows in the shadow diff.
 - `noraShadow`: on unless set to `false`. While on, a pull request whose only
   counted approval is Nora's still needs Liam's, so it gets a review task.
 

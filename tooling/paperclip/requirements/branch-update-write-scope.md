@@ -2,9 +2,9 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-18031; the branch credential of the merge-control ADR (HAL-17700); Julian's OK with changes on HAL-18035
+- Source: HAL-18031; the branch credential of the merge-control ADR (HAL-17700); Julian's OK with changes on HAL-18035; merge control's proactive rebase (HAL-17708)
 
-When the PR watcher rebases a branch, the plugin shall send only GitHub's `updatePullRequestBranch` mutation with `updateMethod: REBASE` written into the document and only the variables `pullRequestId` and `expectedHeadOid`, as a POST to `https://api.github.com/graphql`, only for an open pull request of the repository it may write to whose head branch is in that repository, still at the head the watcher read, and neither `main` nor protected nor under a ruleset, all read with the read token; it shall refuse anything else before it is sent, resolve the branch token at each rebase and keep it out of its state, logs and what it returns, and build the client only in the stack rebase job. Widening it to `MERGE` or adding any other mutation needs Julian's OK again.
+When the PR watcher or merge control rebases a branch, the plugin shall send only GitHub's `updatePullRequestBranch` mutation with `updateMethod: REBASE` written into the document and only the variables `pullRequestId` and `expectedHeadOid`, as a POST to `https://api.github.com/graphql`, only for an open pull request of the repository it may write to whose head branch is in that repository, still at the head it read, and neither `main` nor protected nor under a ruleset, all read with the read token; it shall refuse anything else before it is sent, resolve the branch token at each rebase and keep it out of its state, logs and what it returns, and build the client only in the stack rebase job and in merge control's rebase (`merge-control-rebase.ts`), there only in act mode with `mergeControl.rebase` on. Widening it to `MERGE` or adding any other mutation needs Julian's OK again.
 
 ## Examples
 
@@ -22,4 +22,7 @@ When the PR watcher rebases a branch, the plugin shall send only GitHub's `updat
   then the token is replaced by `[token]`.
 - Given the package's source files,
   when they are read,
-  then only the stack rebase job imports the branch write client.
+  then only the stack rebase job and merge control's rebase import the branch write client.
+- Given merge control in shadow mode, with `mergeControl.rebase` off, or without the branch credential,
+  when a pass runs,
+  then no branch client is built and nothing is sent for an `update-branch`.

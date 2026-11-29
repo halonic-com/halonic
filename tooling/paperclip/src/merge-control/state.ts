@@ -168,6 +168,13 @@ export interface MergeSettings {
    * (`MergeSnapshot.recorded`), never PR comments. Off by default.
    */
   readonly verdictGate: boolean;
+  /**
+   * The proactive rebase (HAL-17708): on only in act mode with the branch
+   * credential set and the board's `mergeControl.rebase` on. Off by default.
+   */
+  readonly rebase: boolean;
+  /** At most this many branch updates per pass, each one costs a CI run. */
+  readonly rebasesPerPass: number;
 }
 
 /** Today's settings (board, 22–24 Nov). */
@@ -185,6 +192,8 @@ export const defaultSettings: MergeSettings = {
   // Goes once HAL-18065 fixes the emulator flake.
   knownFlakyPushJobs: ["Android device keys (emulator)"],
   verdictGate: false,
+  rebase: false,
+  rebasesPerPass: 4,
 };
 
 /** The one label merge control adds, and the write client allows (HAL-18506). */
@@ -207,9 +216,10 @@ export interface ActionCost {
 }
 
 /**
- * One write for the action layer, the only kinds there are. `wake` and
- * `update-branch` aren't decided yet: the PR watcher's task rules and the
- * proactive rebase move into this core in later pull requests (ADR).
+ * One write for the action layer, the only kinds there are. `wake` isn't
+ * sent yet: the PR watcher's task rules move into this core in a later pull
+ * request (ADR). `update-branch` goes through the branch credential, and a
+ * failed one wakes the author from the job (`merge-control-rebase.ts`).
  */
 export type MergeAction =
   | {
@@ -239,6 +249,8 @@ export type MergeAction =
       readonly kind: "update-branch";
       readonly number: number;
       readonly pullId: string;
+      /** The head branch, which names the author's task for the wake when the rebase fails. */
+      readonly branch: string;
       /** The head it rebases, so a stale action fails instead of moving a newer head. */
       readonly head: string;
       readonly why: string;

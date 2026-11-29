@@ -8,6 +8,7 @@ import { notQueuedNotes } from "./not-queued.ts";
 import { notes } from "./notes.ts";
 import { queueFirst } from "./order.ts";
 import { pruneState } from "./prune.ts";
+import { proactiveRebases } from "./rebase.ts";
 import { removals } from "./removal.ts";
 import { cancelledReruns, flakeReruns, rerunPause, staleRuns, stalledGroups } from "./reruns.ts";
 import type { MergeSnapshot } from "./snapshot.ts";
@@ -72,6 +73,7 @@ export function decide(
   staleRuns(context);
   notes(context, rows, added);
   notQueuedNotes(context, rows, added);
+  proactiveRebases(context, rows);
   runnerBrake(context);
   const pause = rerunPause(context);
   if (pause === undefined) {

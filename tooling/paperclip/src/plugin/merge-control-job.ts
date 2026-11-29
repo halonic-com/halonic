@@ -43,10 +43,12 @@ import {
   type MergeState,
 } from "../merge-control/state.ts";
 import { type QueueWriteClient, queueWriteClient } from "../merge-control/write-client.ts";
+import type { GitHubGet } from "../pr-watcher/github.ts";
 import { paperclipCopies } from "../verdicts/approval-copies.ts";
 import { withRecordedVerdicts } from "../verdicts/verdict-gate.ts";
 import { companyConfig, readSettings, requestTimeoutMs } from "./job.ts";
 import { type MergeStateClient, type PassLock, passStateKey } from "./merge-control-lock.ts";
+import { branchRebaser, failedRebaseWakes } from "./merge-control-rebase.ts";
 import {
   type ReviewerTaskSettings,
   type ReviewerTasksApi,
@@ -54,6 +56,7 @@ import {
   reviewerTasksPass,
 } from "./merge-control-reviewer-tasks.ts";
 import { verdictGateOn, verdictReviewerIds } from "./review-verdict-declaration.ts";
+import { readStackRebaseSettings, type SecretRef } from "./stack-rebase-job.ts";
 import { withVerdictChecks } from "./verdict-shadow.ts";
 
 /**
@@ -86,6 +89,8 @@ export interface MergeFacts {
   readonly observed: readonly ObservedAction[];
   /** What the reads cost on the read token; none when the reader doesn't say. */
   readonly reads?: PassCalls;
+  /** The pass's read-token reader, for the branch client's checks; none: nothing is rebased. */
+  readonly get?: GitHubGet;
 }
 
 /** Reads a company's facts (`merge-control-reader.ts`), lean when the read budget is low. */
@@ -106,6 +111,8 @@ export interface MergeControlSettings {
   readonly mode: MergeControlMode;
   /** The secret with the queue credential, or undefined when none is set. */
   readonly queueToken: { readonly type: "secret_ref"; readonly secretId: string } | undefined;
+  /** The branch credential (`branchUpdateToken`), apart from the queue one; only the rebase uses it. */
+  readonly branchToken: SecretRef | undefined;
   /** The task the daily shadow diff goes to (HAL-17700); empty: it is only logged. */
   readonly diffTask: string;
   /** The repository it acts on: the PR watcher's first. */
@@ -129,6 +136,12 @@ export function queueLoginOf(config: Readonly<Record<string, unknown>>): string 
   return typeof value === "string" && /^[A-Za-z0-9-]{1,39}$/.test(value.trim()) ? value.trim() : "";
 }
 
+/** The board's `mergeControl.rebase` switch, off unless set to `true`. */
+function rebaseOn(config: Readonly<Record<string, unknown>>): boolean {
+  const section = (config["mergeControl"] ?? {}) as Readonly<Record<string, unknown>>;
+  return section["rebase"] === true;
+}
+
 /**
  * `defaultSettings` with the queue login added to the auto-label authors and to the
  * `fast-track` labellers, never written in code.
@@ -143,6 +156,8 @@ export function rulesOf(config: Readonly<Record<string, unknown>>): MergeSetting
       ...(login === "" || defaultSettings.autoLabelAuthors.includes(login) ? [] : [login]),
     ],
     verdictGate: verdictGateOn(config),
+    // The proactive rebase (HAL-17708): the board's switch, and only with the branch credential set.
+    rebase: rebaseOn(config) && readStackRebaseSettings(config).token !== undefined,
   };
 }
 
@@ -161,6 +176,7 @@ export function readMergeControlSettings(
       token?.type === "secret_ref" && typeof token.secretId === "string"
         ? { type: "secret_ref", secretId: token.secretId }
         : undefined,
+    branchToken: readStackRebaseSettings(config).token,
     diffTask: typeof section.diffTask === "string" ? section.diffTask.trim() : "",
     repo: readSettings(config).repos[0] ?? "halonic-com/halonic",
     budget: readBudgetSettings(section),
@@ -401,7 +417,17 @@ async function lockedPass(
     ctx.http.fetch(url, { ...init, signal: AbortSignal.timeout(requestTimeoutMs) }),
   );
   const client = writeClient(ctx, companyId, settings, writes.fetch);
-  const results = await act(decision.actions, { repo: settings.repo, client });
+  const rebase = { ...settings, on: settings.rules.rebase, token: settings.branchToken };
+  const branch = branchRebaser(ctx.secrets, companyId, rebase, writes.fetch, facts.get);
+  const results = await act(decision.actions, { repo: settings.repo, client, branch });
+  await failedRebaseWakes(ctx, {
+    companyId,
+    repo: settings.repo,
+    actions: decision.actions,
+    results,
+    get: facts.get,
+    dryRun: settings.reviewerTasks.dryRun,
+  });
   const calls = { read: facts.reads ?? noCalls, write: writes.calls() };
   const budget = passBudget(stored.budget, calls, settings.budget, now);
   for (const line of [...passLines(decision, results), budget.summary]) {

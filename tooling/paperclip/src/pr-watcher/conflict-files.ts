@@ -8,7 +8,9 @@ import type { GitHubGet } from "./github.ts";
  * wake comment (HAL-17922), so the woken author knows where to look before
  * fetching anything.
  */
-export type ConflictFiles = (pull: PullFacts) => Promise<readonly string[]>;
+export type ConflictFiles = (
+  pull: Pick<PullFacts, "repo" | "number" | "head">,
+) => Promise<readonly string[]>;
 
 /** One changed file of a compare, as the REST API lists it. */
 interface CompareFile {

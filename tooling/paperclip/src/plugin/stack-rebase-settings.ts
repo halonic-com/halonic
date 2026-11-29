@@ -4,13 +4,14 @@
  */
 export const stackRebaseConfigProperties = {
   // The merge-control ADR's branch credential, kept apart from the read token. Read only by
-  // src/plugin/stack-rebase-job.ts, at each rebase, inside the branch write client. Declared a
-  // string: the host checks the field with the secret binding swapped for its id.
+  // src/plugin/stack-rebase-job.ts and src/plugin/merge-control-rebase.ts, at each rebase, inside
+  // the branch write client. Declared a string: the host checks the field with the secret
+  // binding swapped for its id.
   branchUpdateToken: {
     type: "string",
     title: "Branch update token",
     description:
-      "The secret with the branch credential (a GitHub App the board creates, Contents write on halonic-com/halonic only, no bypass of the main ruleset). Used only for GitHub's rebase of a stacked pull request's branch on main, after the pull request below it merged.",
+      "The secret with the branch credential (a GitHub App the board creates, Contents write on halonic-com/halonic only, no bypass of the main ruleset). Used only for GitHub's rebase of a pull request's branch on main: a stacked one after the pull request below it merged, and, with merge control's rebase on, one that conflicts with main.",
     format: "secret-ref",
   },
   stackRebase: {

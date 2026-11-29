@@ -91,6 +91,13 @@ export const mergeControlConfigProperties = {
         description:
           "Prometheus' address, scheme, host and port only, as Paperclip's server reaches it. Jobs waiting for a runner come from its halonic_ci_live metrics. Empty: capacity is unknown and merge control never jumps.",
       },
+      rebase: {
+        type: "boolean",
+        title: "Rebase conflicting pull requests",
+        description:
+          "In act mode, ask GitHub once per head to rebase an approved or green pull request that conflicts with main, fast-track first, and wake its author with the files when GitHub refuses (HAL-17708). Needs the branch update token. Off until the board turns it on.",
+        default: false,
+      },
       ...budgetConfigProperties,
     },
   },
