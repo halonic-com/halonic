@@ -68,8 +68,10 @@ beside its content while Files or another view is picked on the switch, one pane
 
 An item kind whose page lists its own items, such as Code's page, gives a `listColumn` view on its
 `ItemKindContribution` with the same contract. While the active tab shows an item of that kind, the
-window draws it in its list column from 900px, and the kind's `open` view gets `open`, `setOpen` and
-`listInFrame` in its `ItemViewProps`, kept for the tab under the item's location key.
+window draws it in its list column from 900px, under the Studio | Files switch as a place's list,
+and the kind's `open` view gets `open`, `setOpen` and `listInFrame` in its `ItemViewProps`, kept for
+the tab under the item's location key. While Files or another view is picked on the switch, the
+column shows that view and the item's page draws its own list.
 
 Home's view (`home.setView`, `shell.home-view`) goes the same way as a place's list. From 900px the
 window draws its `listColumn` in the list column, under the Studio | Files switch, and Home's page is
@@ -77,7 +79,9 @@ its `contentPane` alone; the shell keeps the open item for each tab. While Files
 picked on the switch, or the person has picked another rail entry that opened no page, the column
 shows that instead and Home's page draws the list beside the pane. Under 900px Home's page shows one
 pane at a time: the list, or the open item under "Back to Home". A list in the window's list column
-scrolls in its own area, so the rows below it stay put.
+scrolls in its own area, so the rows below it stay put. Those rows end with Help, and with Settings
+where the column has that row, as the Places list does (`shell.help-menu`), so Help stays one click
+away beside every list.
 
 A sub-app that is no sidebar place, such as Messenger, brings its page with its rail entry instead:
 `page` on the entry it adds with `rail.add`, drawn at the entry's `opens` on the desktop and on a

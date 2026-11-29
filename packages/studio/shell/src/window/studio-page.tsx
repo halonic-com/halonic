@@ -66,7 +66,7 @@ export interface StudioPageProps {
   readonly tabId?: string | undefined;
   /**
    * Whether the sidebar shows a view other than Studio, such as Files. The list column then shows
-   * that view, so a place's page draws its own list (`shell.rail-frame`).
+   * that view, so a place's page, or an item's, draws its own list (`shell.rail-frame`).
    */
   readonly sidebarViewShown?: boolean | undefined;
   /**
@@ -186,6 +186,7 @@ export function StudioPage({
         contextFor={contextFor}
         tabs={tabs}
         tabId={tabId}
+        sidebarViewShown={sidebarViewShown}
       />
     );
     if (!backLink || kind.place === undefined) {
@@ -256,13 +257,15 @@ function PlaceView({
 /**
  * An item's page, given the open item the shell keeps for its tab under the item's location key
  * and `listInFrame`, which only a kind with a list column reads. The window draws that list from
- * 900px on the desktop, as it does a place's.
+ * 900px on the desktop, as it does a place's: only while the sidebar shows Studio rather than
+ * another view, such as Files, which then has the column.
  */
 function ItemPageView({
   kind,
   location,
   tabs,
   tabId,
+  sidebarViewShown,
   ...shown
 }: {
   readonly kind: Registered<ItemKindContribution>;
@@ -273,9 +276,11 @@ function ItemPageView({
   readonly contextFor: (featureId: string) => WorkspaceContext;
   readonly tabs: TabSet;
   readonly tabId: string;
+  readonly sidebarViewShown: boolean;
 }) {
   const { open, setOpen } = usePlaceOpenItem(tabs, tabId, location.key);
   const wide = usePresentation() === "desktop" && !useNarrow();
+  const listInFrame = wide && !sidebarViewShown && kind.listColumn !== undefined;
   return (
     <ItemView
       {...shown}
@@ -283,7 +288,7 @@ function ItemPageView({
       name={location.title}
       step={location.step}
       asked={location.asked}
-      list={{ open, setOpen, listInFrame: wide && kind.listColumn !== undefined }}
+      list={{ open, setOpen, listInFrame }}
     />
   );
 }

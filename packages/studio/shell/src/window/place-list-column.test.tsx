@@ -210,16 +210,31 @@ verifies("shell.rail-frame", () => {
     expect(listsIn(container)).toBe(1);
   });
 
-  it("keeps an item kind's list in the window's list column, once, while Files is picked", async () => {
-    const { container, tabs } = await renderOnChanges(1280, "changes", true);
+  it("keeps the Studio | Files switch above an item kind's own list, and shows Files when picked", async () => {
+    const { container } = await renderOnChanges(1280, codeKey, true);
+    const column = container.querySelector(`[data-place-list="${codeKey}"]`);
+    expect(container.querySelector('[role="tablist"][aria-label="Sidebar view"]')).not.toBeNull();
+    expect(column?.closest('[role="tabpanel"]')).not.toBeNull();
+    expect(column?.querySelectorAll('nav[aria-label="Code tree"]')).toHaveLength(1);
+    expect(container.querySelector('nav[aria-label="Places"]')).toBeNull();
+
     await pickSidebarTab(container, "Files");
-    act(() => tabs.openHere({ key: codeKey, title: "Code" }));
-    await settle();
-    await settle();
+    expect(container.querySelector(".file-tree")?.textContent).toBe("The file tree");
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+  });
+
+  it("draws an item kind's list in its page while the switch shows Files, and in the column again on Studio", async () => {
+    const { container } = await renderOnChanges(1280, codeKey, true);
+    await pickSidebarTab(container, "Files");
+    expect(container.querySelector(".code-page")?.getAttribute("data-in-frame")).toBe("false");
+    expect(container.querySelectorAll('main nav[aria-label="Code tree"]')).toHaveLength(1);
+    expect(container.querySelectorAll('nav[aria-label="Code tree"]')).toHaveLength(1);
+
+    await pickSidebarTab(container, "Studio");
+    expect(container.querySelector(".code-page")?.getAttribute("data-in-frame")).toBe("true");
     const trees = container.querySelectorAll('nav[aria-label="Code tree"]');
     expect(trees).toHaveLength(1);
     expect(trees[0]?.closest(`[data-place-list="${codeKey}"]`)).not.toBeNull();
-    expect(container.querySelector(".code-page")?.getAttribute("data-in-frame")).toBe("true");
   });
 
   it("opens in the page the row picked in the window's list column", async () => {

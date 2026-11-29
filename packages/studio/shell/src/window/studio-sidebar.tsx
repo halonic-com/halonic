@@ -68,10 +68,10 @@ export interface StudioSidebarProps {
    */
   readonly listOwners?: ReadonlyMap<string, string> | undefined;
   /**
-   * Whether the sidebar shows the active page's own list (`shell.rail-frame`): a place's list, or
-   * Home's view's (`shell.home-view`), in
-   * place of the places, under the Studio | Files switch, or an item kind's list in place of the
-   * places and the switch. The window sets it from 900px; the Places drawer keeps the places.
+   * Whether the sidebar shows the active page's own list (`shell.rail-frame`): a place's list,
+   * Home's view's (`shell.home-view`) or an item kind's, in place of the places, under the
+   * Studio | Files switch, with Help below it (`shell.help-menu`). The window sets it from 900px;
+   * the Places drawer keeps the places.
    */
   readonly placeLists?: boolean | undefined;
   /** The item kinds features added, whose `listColumn` `placeLists` shows: `shell.contributions.itemKinds`. */
@@ -155,9 +155,8 @@ export function StudioSidebar(props: StudioSidebarProps) {
   const places = leftOut === undefined ? shown : shown.filter(({ id }) => !leftOut.has(id));
   const listOwners = props.listOwners ?? noOwners;
   const listed = props.placeLists === true ? listedAt(props, listOwners) : undefined;
-  // A place's list keeps the Studio | Files switch above it; an entry page's or an item kind's
-  // list takes the whole column (`shell.rail-entry-page`).
-  const placeList = listed !== undefined && props.places.some(({ id }) => id === listed.key);
+  // A place's, Home's or an item kind's list keeps the Studio | Files switch above it; an entry
+  // page's list takes the whole column (`shell.rail-entry-page`).
   const listColumn =
     listed === undefined ? undefined : (
       <PlaceListColumn
@@ -168,6 +167,9 @@ export function StudioSidebar(props: StudioSidebarProps) {
         sections={{
           places: sectionsOf(shown, listed.key, listOwners),
           announcer: props.announcer,
+          // Help and Settings give way with the places, so the list's rows end with them.
+          help: props.help,
+          onSettings: props.onSettings,
         }}
       />
     );
@@ -181,9 +183,9 @@ export function StudioSidebar(props: StudioSidebarProps) {
         </div>
         {/* Only the places or the picked view scroll, inside the sidebar; the switcher, Search,
             the Studio | Files switch and the footer stay put (`shell.sidebar-scroll`). A place's
-            own list sits under the switch; an entry page's or item kind's takes the whole column.
-            Either list scrolls itself. */}
-        {listed !== undefined && !placeList ? (
+            or an item kind's own list sits under the switch; an entry page's takes the whole
+            column. Either list scrolls itself. */}
+        {listed !== undefined && !listed.underSwitch ? (
           listColumn
         ) : (
           <SidebarViews
