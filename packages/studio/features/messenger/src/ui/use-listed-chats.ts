@@ -1,21 +1,14 @@
 import type { PreferenceStore } from "@halonicjs/app";
 import type { ChatPins } from "../chat-pins.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
-import type { NeedsYouRead } from "../needs-you.ts";
-import { type AgentPictures, useAgentPictures } from "./agent-pictures.ts";
+import { useAgentPictures } from "./agent-pictures.ts";
 import { useChats } from "./chats-column.tsx";
 import { useWaiting } from "./needs-you.tsx";
 import { type SharedState, sharedOf } from "./shared-state.ts";
 import { useChatPinning } from "./use-chat-pins.tsx";
-import { useHandedOver, useReads } from "./use-shared-state.tsx";
+import { useReads } from "./use-shared-state.tsx";
 
-/** Each Messenger's pictures as its page read them, for the list in the window's column too. */
-const picturesRead = new WeakMap<object, SharedState<AgentPictures | undefined>>();
-
-/** What waits for the person as each Messenger's page read it, for the list too. */
-const waitingRead = new WeakMap<object, SharedState<NeedsYouRead | undefined>>();
-
-/** No chats: the list in the window's column reads no pictures of its own. */
+/** No chats yet: no pictures to read. */
 const noRows: readonly ConversationRow[] = [];
 
 /** How many pages read each Messenger's chats now, so its list knows whether to read them. */
@@ -26,7 +19,10 @@ const pagesReading = new WeakMap<object, SharedState<number>>();
  * waits for the person and the pins. The page reads them (`page`). In the Studio window, from
  * 900px, the list is drawn apart from the page, in the window's list column
  * (`messenger.framed-list`): it shows what the page read, so nothing is read twice and the two
- * never differ. With no page drawn, the list reads them itself.
+ * never differ. With no page drawn, the list reads them itself. What was read is kept for the
+ * Messenger, not for the view that read it: when the page goes or comes back, the list keeps its
+ * rows, its pictures and its Needs you count, and no picture is read again
+ * (`messenger.agent-pictures`).
  */
 export function useListedChats(
   messenger: Messenger,
@@ -40,16 +36,8 @@ export function useListedChats(
   );
   const chats = useChats(messenger, reads);
   const { rows, sources, readAgain } = chats;
-  const pictures = useHandedOver(
-    sharedOf(picturesRead, messenger, () => undefined),
-    useAgentPictures(messenger, reads ? (rows ?? noRows) : noRows),
-    reads,
-  );
-  const waiting = useHandedOver(
-    sharedOf(waitingRead, messenger, () => undefined),
-    useWaiting(messenger, reads ? rows : undefined),
-    reads,
-  );
+  const pictures = useAgentPictures(messenger, rows ?? noRows);
+  const waiting = useWaiting(messenger, rows, reads);
   const pinning = useChatPinning(messenger, pins, preferences, rows, sources, readAgain);
   return { ...chats, pictures, waiting, pinning };
 }

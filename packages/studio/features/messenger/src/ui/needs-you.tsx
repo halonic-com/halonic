@@ -9,32 +9,41 @@ import { messengerWords } from "../messenger-words.ts";
 import { endedCard, type NeedsYouRead, type WaitingCard } from "../needs-you.ts";
 import { ChatCard } from "./chat-cards.tsx";
 import { FinalCard, useSaySettled } from "./final-card.tsx";
+import { type SharedState, sharedOf } from "./shared-state.ts";
+import { useShared } from "./use-shared-state.tsx";
 
 const words = listWords.needsYou;
 
+/** What waits for the person as each Messenger last read it, for all its views. */
+const waitingRead = new WeakMap<object, SharedState<NeedsYouRead | undefined>>();
+
 /**
  * What waits for the person across `rows`, with the Inbox's items as read, read again whenever the
- * rows are; undefined at first.
+ * rows are; undefined at first. The view that reads the chats (`reads`) reads it, and every view of
+ * the Messenger shows that: when the reading passes from the page to the list in the window's list
+ * column or back (`messenger.framed-list`), the last read stays until the next one lands, so the
+ * Needs you count never drops out.
  */
 export function useWaiting(
   messenger: Messenger,
   rows: readonly ConversationRow[] | undefined,
+  reads = true,
 ): NeedsYouRead | undefined {
-  const [waiting, setWaiting] = useState<NeedsYouRead | undefined>(undefined);
+  const [waiting, setWaiting] = useShared(sharedOf(waitingRead, messenger, () => undefined));
   useEffect(() => {
-    if (rows === undefined) return;
+    if (!reads || rows === undefined) return;
     let current = true;
     // One Inbox read serves both: the Messenger shares a read already on its way.
     Promise.all([messenger.needsYou(rows), messenger.inboxItems()]).then(
       ([read, items]) => {
-        if (current) setWaiting({ waiting: read, items });
+        if (current) setWaiting(() => ({ waiting: read, items }));
       },
       (error: unknown) => console.error("The Messenger couldn't read what waits for you:", error),
     );
     return () => {
       current = false;
     };
-  }, [messenger, rows]);
+  }, [messenger, rows, reads, setWaiting]);
   return waiting;
 }
 

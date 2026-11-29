@@ -153,7 +153,7 @@ verifies("messenger.framed-list", () => {
     const messenger = new Messenger(acme().messaging);
     const container = wideWindow(messenger);
     await settle();
-    // The second tab opens Messenger: its page reads its own pictures and hands over last.
+    // The second tab opens Messenger: a second page, on the same pictures.
     act(() => show({ first: true, second: true, list: true }));
     await settle();
     expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
@@ -201,15 +201,16 @@ verifies("messenger.framed-list", () => {
     expect(rows).toHaveBeenCalledTimes(1);
     const before = drawn.length;
 
-    // Overview's row, below the chats: the page goes with its pictures, and the list stays.
+    // Overview's row, below the chats: the page goes; the list stays, and so do its pictures.
     act(() => show({ first: false, second: false, list: true }));
     await settle();
 
     expect(rows).toHaveBeenCalledTimes(2);
     expect(rowNames(container)).toEqual(["Mara", "Chief"]);
     expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
-    expect(drawn.length).toBeGreaterThan(before);
-    expect(drawn.slice(before).every((picture) => !picture.closed)).toBe(true);
+    // The picture drawn before is still the one on screen: none closed, none drawn a second time.
+    expect(drawn.length).toBe(before);
+    expect(drawn.every((picture) => !picture.closed)).toBe(true);
   });
 
   it("reads the chats in a list drawn after the one page that read them has gone", async () => {
