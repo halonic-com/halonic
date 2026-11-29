@@ -2,6 +2,7 @@
 
 - Approval: HAL-21552 (board item 5 of HAL-21548, as the board changed it on 29 Nov 2026; Julian reviews and signs)
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:s+xXFZllVTFkCA798cTLb68L6rDZ7+Zk/AkEp8jtqil6v8OQYr4cPalJx8Xqnijz2VPg/JUEqA1C3YjXf6ebCw==
 
 The board wants a second way of using the app (web or phone) to stay possible. So the app's rules can't stay
 only in the desktop shell. The board decided not to rewrite them in TypeScript: they go into a plain Rust crate,
