@@ -39,6 +39,7 @@ export default defineConfig({
         "phone-reactions": `${import.meta.dirname}/e2e/pages/phone-reactions.html`,
         "messenger-reactions": `${import.meta.dirname}/e2e/pages/messenger-reactions.html`,
         "runs-page": `${import.meta.dirname}/e2e/pages/runs-page.html`,
+        "site-workflow": `${import.meta.dirname}/e2e/pages/site-workflow.html`,
       },
     },
   },

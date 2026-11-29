@@ -157,5 +157,11 @@ but cropped to the screen's content, at 2x, with names that don't change. The da
 uses the site's names. The run page lists only the steps a run reached, so the step after the
 approval isn't in the picture.
 
+The workflow page of the site's own `review-pull-request.workflow.yaml` is there too (HAL-21581):
+`workflow-window-<light|dark>.png` is the real Studio window at 1280 × 800 on the workspace
+`my-notes`, with Workflows current in Library's list, and `workflow-canvas-<light|dark>.png` the
+canvas alone at 600 × 420. Its page, `e2e/pages/site-workflow.tsx`, loads the window's own CSS, so
+the text is in the Inter the app bundles rather than the runner's fallback font.
+
 Don't run Playwright on the shared runner (HAL-2418). Push and let CI run it. See
 [the shell's README](../../packages/studio/shell/README.md) for the shell's own end-to-end tests.

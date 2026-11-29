@@ -5,7 +5,8 @@ import { expect, test } from "@playwright/test";
  * run, and the Inbox card that asks "Publish the review?". Unlike the reviewer's screenshots in
  * `screenshots.spec.ts` they are cropped to the screen's content, at 2x, with names that don't
  * change: `run-steps-{light,dark}.png`, `run-steps-narrow-{light,dark}.png` (520 px wide, for the
- * site's narrow step 2, HAL-11346), `approval-{light,dark}.png`.
+ * site's narrow step 2, HAL-11346), `approval-{light,dark}.png`, and the workflow page's
+ * `workflow-window-{light,dark}.png` and `workflow-canvas-{light,dark}.png` (HAL-21581).
  * CI's `e2e` job uploads them in the `studio-screenshots` artifact. All data is invented.
  */
 
@@ -43,4 +44,73 @@ for (const screen of screens) {
       await shot.screenshot({ path: `test-results/screenshots/${screen.name}-${scheme}.png` });
     });
   }
+}
+
+/**
+ * The workflow page of the site's Review pull request workflow (HAL-21581), in the real window and
+ * with the app's own Inter: `workflow-window-{light,dark}.png` is the 1280 × 800 window, and
+ * `workflow-canvas-{light,dark}.png` the canvas alone at 600 × 420, the width the site gives it.
+ */
+for (const scheme of schemes) {
+  test(`workflow page for the site, ${scheme}`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error" || message.type() === "warning") {
+        console.log(`console ${message.type()}: ${message.text()}`);
+      }
+    });
+    await page.emulateMedia({ colorScheme: scheme });
+    const canvas = page.getByRole("group", { name: "Workflow canvas" });
+    const open = async () => {
+      await page.goto("/site-workflow.html");
+      await expect(canvas.getByText("Publish the review?").first()).toBeVisible();
+      const cards = canvas.locator("[data-step]");
+      await expect(cards).toHaveCount(5);
+      await expect(canvas.locator('[data-step][aria-pressed="true"]')).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready);
+      const inter = await page.evaluate(() =>
+        [...document.fonts].some(
+          (face) =>
+            face.family.replaceAll('"', "") === "Inter Variable" && face.status === "loaded",
+        ),
+      );
+      expect(inter, "the app's Inter is loaded").toBe(true);
+      // The page focuses its heading when it opens: that ring is for a keyboard, not a picture.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      const room = await canvas.boundingBox();
+      for (const card of await cards.all()) {
+        const box = await card.boundingBox();
+        const inside =
+          room !== null &&
+          box !== null &&
+          box.x >= room.x &&
+          box.y >= room.y &&
+          box.x + box.width <= room.x + room.width &&
+          box.y + box.height <= room.y + room.height;
+        expect(inside, `${await card.getAttribute("data-step")} is on the canvas`).toBe(true);
+      }
+    };
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open();
+    await page.screenshot({ path: `test-results/screenshots/workflow-window-${scheme}.png` });
+
+    // The canvas fits the steps to its size when it opens, so the window is sized to give it
+    // 600 × 420 and the page opened again.
+    const size = { width: 960, height: 620 };
+    for (let tries = 0; tries < 3; tries++) {
+      await page.setViewportSize(size);
+      await open();
+      const box = await canvas.boundingBox();
+      if (box === null) throw new Error("The canvas has no box.");
+      if (Math.round(box.width) === 600 && Math.round(box.height) === 420) break;
+      size.width += 600 - Math.round(box.width);
+      size.height += 420 - Math.round(box.height);
+    }
+    const box = await canvas.boundingBox();
+    expect([Math.round(box?.width ?? 0), Math.round(box?.height ?? 0)]).toEqual([600, 420]);
+    await canvas.screenshot({ path: `test-results/screenshots/workflow-canvas-${scheme}.png` });
+    expect(errors, "the page threw nothing").toEqual([]);
+  });
 }

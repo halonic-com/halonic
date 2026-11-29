@@ -1,0 +1,7 @@
+/*
+ * The Studio window's own CSS entry (the shell's studio.css): Tailwind, the kit's tokens and the
+ * Inter the app bundles, so the site's pictures of the workflow page have the app's real font,
+ * not the runner's fallback (HAL-21581).
+ */
+
+@import "@halonicjs/studio-shell";
