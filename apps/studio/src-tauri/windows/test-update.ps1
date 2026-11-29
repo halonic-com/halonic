@@ -276,6 +276,15 @@ try {
   if ("$kept".Trim() -ne "$setupVersion") { throw "0.1.1's kept setup version is '$kept', not $setupVersion" }
   if (Test-Path (Join-Path $updates 'installers\Halonic-0.1.0.srt-setup')) { throw "0.1.0's kept setup version wasn't removed" }
   Assert-UserData $before
+  # The bytes this update downloaded (HAL-20594): the installer, and the
+  # sandbox parts 0.1.1 fetched into the profile's parts\ folder after its
+  # restart. A part is deleted once installed, so the folder only shows one
+  # still waiting; none while the installer bundles the parts.
+  $installerBytes = (Get-Item (Join-Path $updates 'installers\Halonic-0.1.1-windows-x64-setup.exe')).Length
+  $partBytes = [long](Get-ChildItem (Join-Path $profileFolder 'parts') -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+  $downloaded = "Update 0.1.0 to 0.1.1 downloaded $installerBytes bytes of installer and $partBytes bytes of sandbox parts still in parts\."
+  Write-Output $downloaded
+  if ($env:GITHUB_STEP_SUMMARY) { Add-Content $env:GITHUB_STEP_SUMMARY "### Windows update`n`n$downloaded" -Encoding utf8NoBOM }
   Stop-Halonic
 
   # 2. A signature from another key: refused, deleted, nothing installed.

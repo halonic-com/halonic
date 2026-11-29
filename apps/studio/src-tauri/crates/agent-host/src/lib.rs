@@ -29,6 +29,7 @@ mod relay;
 mod route_kinds;
 mod routes;
 mod runtime_status;
+pub mod runtime_update;
 mod security_updates;
 mod stderr_log;
 mod stream_lines;
