@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21052 (follow-up from the review of #6929); per-account pins chosen on /HAL/issues/HAL-21346
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:awsqs7lmF4qUb1HnFjND3dTtVg1YKQEHs/PLLdBmxZa58qGnUVzLatk7baNDEqkZljzVpMfopVtaxU+UrTXHAA==
 
 Until now the Messenger kept one list of 3 pins on the device. A pin whose
 source isn't listed any more, because its connection was removed from
