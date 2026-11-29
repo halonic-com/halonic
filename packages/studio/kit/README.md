@@ -1336,7 +1336,10 @@ then renders with `display: contents`, so both parts sit in the card's layout.
 A question with `allowOther` gets an extra **Other** choice after its options, unless one of its
 options is marked `freeText`: that option is then its one written choice, as on Paperclip's cards. While Other, or an
 option marked `freeText`, is picked, a **Your answer** field shows under the choices; Submit stays
-off while it is blank, and sends what is written as the answer's `text`. A question takes one
+off while it is blank, and sends what is written as the answer's `text`. The field is marked
+required, and screen readers hear it as "Your answer to ‹prompt›", so two such fields on one card
+can be told apart. While a blank field is all that keeps Submit off, the line beside Submit reads
+"Write your answer to submit." instead of "Answer each question to submit.". A question takes one
 written answer, so ticking a second such choice unticks the first (requirement
 `kit.question-form-written`).
 

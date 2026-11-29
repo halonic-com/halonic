@@ -7,11 +7,11 @@ import { RadioGroup, type RadioOption } from "../radio/radio-group.tsx";
 import { type MarkdownInline, readMarkdown } from "../text/markdown.ts";
 import { calendarDay } from "../text/waiting-time.ts";
 import {
-  everyRequiredPicked,
   type FormAnswer,
   type FormPicks,
   type FormQuestion,
   formAnswers,
+  missingAnswer,
   offersOther,
   otherChoice,
   picksFrom,
@@ -25,6 +25,8 @@ export const questionFormWords = {
   optional: "(optional)",
   /** Why Submit is off while a required question has no pick. */
   answerEach: "Answer each question to submit.",
+  /** Why Submit is off while every question has its pick but a Your answer field is blank. */
+  writeAnswer: "Write your answer to submit.",
   answered: (day: string) => `Answered ${day}`,
   /** Takes back the pick on an optional one-pick question. */
   clear: "Clear answer",
@@ -34,6 +36,8 @@ export const questionFormWords = {
   other: "Other",
   /** The label of the text field under a picked "Other" or free-text choice. */
   yourAnswer: "Your answer",
+  /** What screen readers hear for it: which question it answers. */
+  yourAnswerName: (prompt: string) => `Your answer to ${prompt}`,
 } as const;
 
 /** The props of `QuestionForm`. */
@@ -81,7 +85,8 @@ type ReadOnly = { readonly reason: string } | undefined;
  * `single` question and checkboxes for a `multiple` one, then **Submit**, off until every required
  * question has a pick. A question with `allowOther` and no `freeText` option adds an **Other** choice; picking it, or an
  * option with `freeText`, shows a **Your answer** field under the choices, which Submit sends as
- * the answer's `text` and which must not be blank. An optional `single` question's pick can be
+ * the answer's `text` and which must not be blank: it is marked required, and while it alone keeps
+ * Submit off, the line beside Submit says to write the answer. An optional `single` question's pick can be
  * taken back with **Clear answer**. Once `answered`, the picks stay ticked, every control is off
  * and greyed, and "Answered 24 Nov" takes Submit's place.
  *
@@ -98,10 +103,10 @@ export function QuestionForm({
 }: QuestionFormProps) {
   const [picking, setPicking] = useState<FormPicks>({ picked: new Map(), written: new Map() });
   const answeredId = useId();
-  const hintId = useId();
   const picks = answered === undefined ? picking : picksFrom(questions, answered.answers);
   const readOnly = answered === undefined ? undefined : { reason: answered.reason ?? answeredId };
-  const ready = everyRequiredPicked(questions, picks);
+  const missing = missingAnswer(questions, picks);
+  const ready = missing === undefined;
 
   const pick = (question: string, options: ReadonlySet<string>) => {
     setPicking((before) => ({ ...before, picked: new Map(before.picked).set(question, options) }));
@@ -128,21 +133,7 @@ export function QuestionForm({
   );
   const submit =
     answered === undefined ? (
-      <div className="flex flex-wrap items-center gap-3">
-        <Button
-          type="submit"
-          variant="primary"
-          busy={busy}
-          unavailable={unavailable ?? (ready ? undefined : { reason: hintId })}
-        >
-          {questionFormWords.submit}
-        </Button>
-        {unavailable === undefined && !ready ? (
-          <p id={hintId} className="text-small text-fg-muted">
-            {questionFormWords.answerEach}
-          </p>
-        ) : null}
-      </div>
+      <SubmitRow busy={busy} unavailable={unavailable} missing={missing} />
     ) : null;
 
   return (
@@ -165,6 +156,40 @@ export function QuestionForm({
         arrange({ questions: <div className="flex flex-col gap-4">{fieldsets}</div>, submit })
       )}
     </form>
+  );
+}
+
+/**
+ * **Submit**, and beside it the line that says what is still missing while it's off for that: a
+ * pick, or only the text of a Your answer field. The card's own reason takes that line's place.
+ */
+function SubmitRow({
+  busy,
+  unavailable,
+  missing,
+}: {
+  readonly busy: boolean;
+  readonly unavailable: { readonly reason: string } | undefined;
+  readonly missing: "pick" | "written" | undefined;
+}) {
+  const hintId = useId();
+  const hint = missing === "written" ? questionFormWords.writeAnswer : questionFormWords.answerEach;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button
+        type="submit"
+        variant="primary"
+        busy={busy}
+        unavailable={unavailable ?? (missing === undefined ? undefined : { reason: hintId })}
+      >
+        {questionFormWords.submit}
+      </Button>
+      {unavailable === undefined && missing !== undefined ? (
+        <p id={hintId} className="text-small text-fg-muted">
+          {hint}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -203,10 +228,13 @@ function QuestionFieldset({
   readonly onPick: (options: ReadonlySet<string>) => void;
   readonly onWrite: (text: string) => void;
 }) {
+  // Submit needs the field's text while its choice is picked, so it is required until answered.
   const field = writesIn(question, chosen) ? (
-    <Field label={questionFormWords.yourAnswer}>
+    <Field label={questionFormWords.yourAnswer} required={readOnly === undefined}>
       <TextArea
         value={written}
+        // A card can show several of these fields, so each one's name says which question it answers.
+        aria-label={questionFormWords.yourAnswerName(promptText(question.prompt))}
         disabled={readOnly !== undefined}
         {...(readOnly === undefined ? {} : { describedBy: readOnly.reason })}
         onChange={(event) => onWrite(event.target.value)}

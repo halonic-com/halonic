@@ -80,15 +80,25 @@ export function formAnswers(questions: readonly FormQuestion[], picks: FormPicks
 }
 
 /**
- * Whether the form can be sent: every required question has a pick, and every picked
- * written-text choice has text that isn't blank.
+ * What still keeps the form from being sent: `"pick"` while a required question has no pick,
+ * else `"written"` while a picked written-text choice has only blank text, else `undefined`,
+ * and the form can be sent. A missing pick comes first, since the person may not have seen that
+ * question yet.
  */
-export function everyRequiredPicked(questions: readonly FormQuestion[], picks: FormPicks): boolean {
-  return questions.every((question) => {
+export function missingAnswer(
+  questions: readonly FormQuestion[],
+  picks: FormPicks,
+): "pick" | "written" | undefined {
+  let missing: "written" | undefined;
+  for (const question of questions) {
     const chosen = picks.picked.get(question.id) ?? new Set<string>();
-    if (writesIn(question, chosen)) return writtenText(picks, question.id) !== "";
-    return !question.required || question.options.some((option) => chosen.has(option.id));
-  });
+    if (writesIn(question, chosen)) {
+      if (writtenText(picks, question.id) === "") missing = "written";
+    } else if (question.required && !question.options.some((option) => chosen.has(option.id))) {
+      return "pick";
+    }
+  }
+  return missing;
 }
 
 /**
