@@ -2,11 +2,7 @@
 
 import type { RequesterPolicy, StepperCatalog } from "@halonicjs/action-steppers";
 import type { ServiceSignIn } from "@halonicjs/ports";
-import {
-  type OpenExternal,
-  OpenExternalProvider,
-  type OpenExternalProviderProps,
-} from "@halonicjs/studio-kit";
+import { type OpenExternal, OpenExternalProvider, type OpenSignIn } from "@halonicjs/studio-kit";
 import { createActionSteps, FakeAgentConnections } from "@halonicjs/studio-services";
 import {
   FakeActionRecords,
@@ -34,9 +30,6 @@ async function settled(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
-
-/** The kit's sign-in opener, read off the provider's props. */
-type OpenSignIn = NonNullable<OpenExternalProviderProps["openSignIn"]>;
 
 /** How the app opens pages: `openExternal` for every page, `openSignIn` for a sign-in page. */
 interface PageOpeners {
