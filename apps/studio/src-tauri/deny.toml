@@ -7,7 +7,8 @@
 
 [graph]
 # The shell's own targets: desktop and Android. WebAssembly is the agent
-# host's Noise session (crates/e2e-noise-wasm), which the host ships.
+# host's Noise session (crates/e2e-noise-wasm) and the app's rules
+# (crates/app-rules), which ship in @halonicjs adapters.
 targets = [
   "x86_64-pc-windows-msvc",
   "x86_64-unknown-linux-gnu",

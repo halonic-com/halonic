@@ -252,7 +252,7 @@ jobs:
             echo "full=true" | tee -a "$GITHUB_OUTPUT"
           fi
           areas=(
-            "tauri=^(\.github/workflows/ci\.yml$|\.github/actions/|apps/studio/src-tauri/|tooling/check/licence-texts/crates/|packages/adapters/e2e-noise/src/noise\.wasm$|packages/adapters/remote-gateway/src/|packages/core/ports/src/remote-gateway-)"
+            "tauri=^(\.github/workflows/ci\.yml$|\.github/actions/|apps/studio/src-tauri/|tooling/check/licence-texts/crates/|packages/adapters/e2e-noise/src/noise\.wasm$|packages/adapters/app-rules/src/app-rules\.wasm$|packages/adapters/remote-gateway/src/|packages/core/ports/src/remote-gateway-)"
             "sandbox-fence=^(\.github/workflows/ci\.yml$|\.github/actions/|packages/adapters/(sandbox-srt|harness-bridge|harness-opencode|system-node|integration-runner|integration-kit|connector-stdio-sandbox|git)/|apps/cli/(fence/|src/(local-harness-host|open-local-integration|local-integration-machine|integration-connector-factory|workspace-engine))|apps/agent-host/(fence/|scripts/|src/(main|coding-tools-mode)\.ts$)|packages/adapters/coding-tools/|packages/core/ports/|pnpm-lock\.yaml$)"
             "sandbox=^(\.github/workflows/ci\.yml$|\.github/actions/|packages/adapters/(sandbox-[^/]+|system-node|git)/|packages/core/ports/)"
             "windows=^(\.github/workflows/ci\.yml$|\.github/actions/|pnpm-lock\.yaml$|apps/(cli|agent-host)/|packages/adapters/(fs-node|harness-kit|harness-claude-code|harness-codex|mcp|memory|system-node|http-kit|integration-kit)/|packages/core/(workspace|app|events|format|ports|profile|routines|schema-kit|std|workflow|yaml)/|packages/testing/(contracts|spec|parity|integration)/|tooling/(config|publish)/)"
@@ -2355,6 +2355,32 @@ jobs:
             exit 1
           fi
           echo "noise.wasm matches the build: $(sha256sum < "$built" | cut -c1-64)"
+      # The app's rules in WebAssembly (HAL-21575), built and checked exactly
+      # as noise.wasm above: clippy for the target, where src/exports.rs
+      # compiles, then the build @halonicjs/adapter-app-rules ships.
+      - name: App rules in WebAssembly
+        run: |
+          cargo clippy --locked -p halonic-app-rules --target wasm32-unknown-unknown -- -D warnings
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=. --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo"
+          cargo rustc --locked -p halonic-app-rules --profile app-rules-wasm \
+            --target wasm32-unknown-unknown --crate-type cdylib
+          sha256sum target/wasm32-unknown-unknown/app-rules-wasm/halonic_app_rules.wasm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-rules-wasm
+          path: apps/studio/src-tauri/target/wasm32-unknown-unknown/app-rules-wasm/halonic_app_rules.wasm
+          if-no-files-found: error
+          retention-days: 7
+      - name: The committed app-rules.wasm is this build
+        env:
+          COMMITTED: ${{ github.workspace }}/packages/adapters/app-rules/src/app-rules.wasm
+        run: |
+          built=target/wasm32-unknown-unknown/app-rules-wasm/halonic_app_rules.wasm
+          if ! cmp --silent "$built" "$COMMITTED"; then
+            echo "::error file=packages/adapters/app-rules/src/app-rules.wasm::The committed app-rules.wasm ($(sha256sum < "$COMMITTED" | cut -c1-64)) is not what the crate builds ($(sha256sum < "$built" | cut -c1-64)). Download the app-rules-wasm artifact of this run and commit it as packages/adapters/app-rules/src/app-rules.wasm."
+            exit 1
+          fi
+          echo "app-rules.wasm matches the build: $(sha256sum < "$built" | cut -c1-64)"
       # The keychain's contract test is ignored in plain `cargo test`: it
       # needs an unlocked keychain (HAL-4499). Here a GNOME Keyring on a
       # private D-Bus, unlocked with a password made for this run, is the
@@ -2409,21 +2435,22 @@ jobs:
       # Not `--cargo-target wasm32-unknown-unknown` above: that would also
       # list the shell's browser crates (wasm-bindgen, web-sys), which no file
       # we ship contains.
-      - name: The notices list noise.wasm's crates
+      # The same holds for the crates in app-rules.wasm (HAL-21575).
+      - name: The notices list the crates of noise.wasm and app-rules.wasm
         run: |
           set -o pipefail
           rust=$(sed -n '/^Rust crates$/,/^Vendored files$/p' "$RUNNER_TEMP/notices/THIRD-PARTY-NOTICES.txt")
-          # Our own crate prints with its path and a repeat with "(*)"; both
+          # Our own crates print with their path and a repeat with "(*)"; both
           # are left out. `--color never`: the job sets CARGO_TERM_COLOR, and
           # a coloured "(*)" wouldn't match ' ('.
-          crates=$(cargo tree --locked --color never -p halonic-e2e-noise-wasm --target wasm32-unknown-unknown \
-            -e normal --prefix none --format '{p}' | grep -v ' (' | sort -u)
+          crates=$(cargo tree --locked --color never -p halonic-e2e-noise-wasm -p halonic-app-rules \
+            --target wasm32-unknown-unknown -e normal --prefix none --format '{p}' | grep -v ' (' | sort -u)
           missing=""
           while read -r name version; do
             grep -qE "^${name} (.*, )?${version#v}(,|$)" <<< "$rust" || missing+=" $name@${version#v}"
           done <<< "$crates"
           if [ -n "$missing" ]; then
-            echo "::error::THIRD-PARTY-NOTICES.txt doesn't list these crates compiled into noise.wasm:$missing"
+            echo "::error::THIRD-PARTY-NOTICES.txt doesn't list these crates compiled into noise.wasm or app-rules.wasm:$missing"
             exit 1
           fi
       - name: Save the Rust cache

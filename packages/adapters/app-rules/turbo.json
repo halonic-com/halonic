@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "extends": [
+    "//"
+  ],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "../../../apps/studio/src-tauri/crates/app-rules/tests/vectors.json",
+        "../../../apps/studio/src-tauri/crates/app-rules/tests/fixtures/file-names.tsv"
+      ]
+    }
+  }
+}

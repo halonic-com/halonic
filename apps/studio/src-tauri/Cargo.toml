@@ -241,3 +241,10 @@ lto = true
 panic = "abort"
 debug = false
 strip = true
+
+# The app's rules, built to WebAssembly for @halonicjs/adapter-app-rules
+# (HAL-21575), the same way and for the same reasons:
+#   cargo rustc -p halonic-app-rules --profile app-rules-wasm --locked \
+#     --target wasm32-unknown-unknown --crate-type cdylib
+[profile.app-rules-wasm]
+inherits = "noise-wasm"

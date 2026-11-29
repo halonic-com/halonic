@@ -1,0 +1,3429 @@
+{
+  "about": "The crate's test cases as JSON requests and the answers json_call gives them (HAL-21575). tests/json_call.rs runs them natively, and @halonicjs/adapter-app-rules runs them against app-rules.wasm, so both builds answer the same. Each source names the test the case comes from.",
+  "vectors": [
+    {
+      "source": "tests/workspace_name.rs accept a plain name trimmed",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "  Acme books "
+        }
+      },
+      "answer": {
+        "ok": "Acme books"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "acme"
+        }
+      },
+      "answer": {
+        "ok": "acme"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "Acme 2026"
+        }
+      },
+      "answer": {
+        "ok": "Acme 2026"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a.b"
+        }
+      },
+      "answer": {
+        "ok": "a.b"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "\u00fcber-caf\u00e9"
+        }
+      },
+      "answer": {
+        "ok": "\u00fcber-caf\u00e9"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": ".hidden"
+        }
+      },
+      "answer": {
+        "ok": ".hidden"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "con-sulting"
+        }
+      },
+      "answer": {
+        "ok": "con-sulting"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "CONSOLE"
+        }
+      },
+      "answer": {
+        "ok": "CONSOLE"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "com10"
+        }
+      },
+      "answer": {
+        "ok": "com10"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs accept a plain name",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "answer": {
+        "ok": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": ""
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"\" is empty",
+          "reason": "empty"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": " "
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"\" is empty",
+          "reason": "empty"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "."
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\".\" isn't a folder name",
+          "reason": "dots"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": ".."
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"..\" isn't a folder name",
+          "reason": "dots"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": " .. "
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"..\" isn't a folder name",
+          "reason": "dots"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a/b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a/b\" holds a path separator or a NUL",
+          "reason": "separator"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a\\b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a\\\\b\" holds a path separator or a NUL",
+          "reason": "separator"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "../x"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"../x\" holds a path separator or a NUL",
+          "reason": "separator"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "..\\x"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"..\\\\x\" holds a path separator or a NUL",
+          "reason": "separator"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "/abs"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"/abs\" holds a path separator or a NUL",
+          "reason": "separator"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a\u0000b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a\\0b\" holds a path separator or a NUL",
+          "reason": "separator"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" is longer than 255 bytes",
+          "reason": "too_long"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\" is longer than 255 bytes",
+          "reason": "too_long"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a<b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a<b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a>b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a>b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a:b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a:b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a\"b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a\\\"b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a|b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a|b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a?b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a?b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a*b"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a*b\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a\nb"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a\\nb\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a\tb"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a\\tb\" holds a character Windows refuses",
+          "reason": "forbidden_character"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "abc."
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"abc.\" ends in a dot or a space",
+          "reason": "trailing_dot_or_space"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "abc.."
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"abc..\" ends in a dot or a space",
+          "reason": "trailing_dot_or_space"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "a.b."
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"a.b.\" ends in a dot or a space",
+          "reason": "trailing_dot_or_space"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "CON"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"CON\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "con"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"con\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "Nul"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"Nul\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "AUX"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"AUX\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "PRN"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"PRN\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "COM1"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"COM1\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "lpt9"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"lpt9\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "CON.txt"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"CON.txt\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "nul.tar.gz"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"nul.tar.gz\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "CON .txt"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"CON .txt\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "COM0"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"COM0\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "LPT0"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"LPT0\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "COM\u00b9"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"COM\u00b9\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "lpt\u00b3.txt"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"lpt\u00b3.txt\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "CONIN$"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"CONIN$\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/workspace_name.rs refuse",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": "conout$"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "name_invalid",
+          "message": "\"conout$\" is a name Windows keeps for a device",
+          "reason": "reserved_name"
+        }
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/work/acme\u202edm.exe\n/x\u200b"
+        }
+      },
+      "answer": {
+        "ok": "/work/acme\\u{202e}dm.exe\\u{000a}/x\\u{200b}"
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/a\u2028b\u2029c\u00add\u180ee\ufff9f\ufffb"
+        }
+      },
+      "answer": {
+        "ok": "/a\\u{2028}b\\u{2029}c\\u{00ad}d\\u{180e}e\\u{fff9}f\\u{fffb}"
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/a\udb40\udc41b\ufe0fc\udb40\udd00d\u3164e\u115ff\uffa0g\u034fh\ud834\udd73"
+        }
+      },
+      "answer": {
+        "ok": "/a\\u{e0041}b\\u{fe0f}c\\u{e0100}d\\u{3164}e\\u{115f}f\\u{ffa0}g\\u{034f}h\\u{1d173}"
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/a\u17b4b\u180bc\u206ad\ud82f\udca0e"
+        }
+      },
+      "answer": {
+        "ok": "/a\\u{17b4}b\\u{180b}c\\u{206a}d\\u{1bca0}e"
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/work/Caf\u00e9"
+        }
+      },
+      "answer": {
+        "ok": "/work/Caf\u00e9"
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/work/\uc548\ub155/\u65e5\u672c"
+        }
+      },
+      "answer": {
+        "ok": "/work/\uc548\ub155/\u65e5\u672c"
+      }
+    },
+    {
+      "source": "tests/question.rs show hidden characters and shorten long paths",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/acme-final"
+        }
+      },
+      "answer": {
+        "ok": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/acme-final"
+      }
+    },
+    {
+      "source": "tests/question.rs question text",
+      "request": {
+        "rule": "question_text",
+        "args": {
+          "location": "/work/acme"
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants access to a folder you didn't pick yourself. If you trust it, Halonic can read and change its files, run git in it and start the programs listed in its workspace:\n\n/work/acme"
+      }
+    },
+    {
+      "source": "src/question.rs the question's words",
+      "request": {
+        "rule": "texts",
+        "args": {}
+      },
+      "answer": {
+        "ok": {
+          "answerPath": "/v1/messaging/answer",
+          "cancelButton": "Cancel",
+          "instructionsQuestionTitle": "Trust these instructions?",
+          "questionTitle": "Trust this folder?",
+          "trustButton": "Trust"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs save a picked folder",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": "apart",
+              "picked": true
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "save"
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs ask for any other",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": "apart",
+              "picked": false
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "ask": "Halonic wants access to a folder you didn't pick yourself. If you trust it, Halonic can read and change its files, run git in it and start the programs listed in its workspace:\n\n/work/acme"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs declined",
+      "request": {
+        "rule": "grant_declined",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": "apart",
+              "picked": false
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "declined",
+          "message": "the person didn't trust \"/work/acme\""
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a folder by the profile even when picked",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": {
+                "holdsProfile": "HALONIC_HOME"
+              },
+              "picked": true
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "profile_inside",
+          "message": "\"/work/acme\" holds the profile folder HALONIC_HOME put there",
+          "reason": "HALONIC_HOME"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a folder in the profile even when picked",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": "inProfile",
+              "picked": true
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "workspace_inside_profile",
+          "message": "\"/work/acme\" is inside the profile folder"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a folder by the profile even when picked",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": {
+                "holdsProfile": "HALONIC_HOME"
+              },
+              "picked": false
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "profile_inside",
+          "message": "\"/work/acme\" holds the profile folder HALONIC_HOME put there",
+          "reason": "HALONIC_HOME"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a folder in the profile even when picked",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "folder": {
+              "location": "/work/acme",
+              "folder": "/work/acme",
+              "place": "inProfile",
+              "picked": false
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "workspace_inside_profile",
+          "message": "\"/work/acme\" is inside the profile folder"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs a record's location",
+      "request": {
+        "rule": "record_location",
+        "args": {
+          "record": {
+            "location": "/w"
+          }
+        }
+      },
+      "answer": {
+        "ok": "/w"
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a record without a location",
+      "request": {
+        "rule": "record_location",
+        "args": {
+          "record": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "invalid_record",
+          "message": "a trust record must be an object with a location"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a record without a location",
+      "request": {
+        "rule": "record_location",
+        "args": {
+          "record": {
+            "location": 1
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "invalid_record",
+          "message": "a trust record must be an object with a location"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs refuse a record without a location",
+      "request": {
+        "rule": "record_location",
+        "args": {
+          "record": "not an object"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "invalid_record",
+          "message": "a trust record must be an object with a location"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs instructions always ask, even with the same pin",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "instructions": {
+              "record": {
+                "location": "/work/acme",
+                "agent": "coder",
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                },
+                "grantedAt": "2026-11-29T10:00:00.000Z"
+              },
+              "before": "never"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "ask": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /work/acme\n\nFirst time: you haven't trusted instructions for this agent before.\nFiles: none"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs instructions declined",
+      "request": {
+        "rule": "grant_declined",
+        "args": {
+          "grant": {
+            "instructions": {
+              "record": {
+                "location": "/work/acme",
+                "agent": "coder",
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                },
+                "grantedAt": "2026-11-29T10:00:00.000Z"
+              },
+              "before": "never"
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "declined",
+          "message": "the person didn't trust the instructions of the agent \"coder\" in \"/work/acme\""
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs instructions always ask, even with the same pin",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "instructions": {
+              "record": {
+                "location": "/work/acme",
+                "agent": "coder",
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                },
+                "grantedAt": "2026-11-29T10:00:00.000Z"
+              },
+              "before": "unreadable"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "ask": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /work/acme\n\nWhat you trusted before can't be read, so what changed can't be listed.\nFiles: none"
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs instructions declined",
+      "request": {
+        "rule": "grant_declined",
+        "args": {
+          "grant": {
+            "instructions": {
+              "record": {
+                "location": "/work/acme",
+                "agent": "coder",
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                },
+                "grantedAt": "2026-11-29T10:00:00.000Z"
+              },
+              "before": "unreadable"
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "declined",
+          "message": "the person didn't trust the instructions of the agent \"coder\" in \"/work/acme\""
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs instructions always ask, even with the same pin",
+      "request": {
+        "rule": "grant_decision",
+        "args": {
+          "grant": {
+            "instructions": {
+              "record": {
+                "location": "/work/acme",
+                "agent": "coder",
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                },
+                "grantedAt": "2026-11-29T10:00:00.000Z"
+              },
+              "before": {
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "ask": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /work/acme\n\nNo file changed since you trusted these instructions before."
+        }
+      }
+    },
+    {
+      "source": "tests/grant_decision.rs instructions declined",
+      "request": {
+        "rule": "grant_declined",
+        "args": {
+          "grant": {
+            "instructions": {
+              "record": {
+                "location": "/work/acme",
+                "agent": "coder",
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                },
+                "grantedAt": "2026-11-29T10:00:00.000Z"
+              },
+              "before": {
+                "pin": {
+                  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "files": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "declined",
+          "message": "the person didn't trust the instructions of the agent \"coder\" in \"/work/acme\""
+        }
+      }
+    },
+    {
+      "source": "src/instruction_record.rs a record's digests",
+      "request": {
+        "rule": "instruction_record",
+        "args": {
+          "record": {
+            "location": "/work/acme",
+            "agent": "coder",
+            "pin": {
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "files": {}
+            },
+            "grantedAt": "2026-11-29T10:00:00.000Z"
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "agent": "coder",
+          "grantedAt": "2026-11-29T10:00:00.000Z",
+          "location": "/work/acme",
+          "pin": {
+            "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "files": {}
+          }
+        }
+      }
+    },
+    {
+      "source": "src/instruction_record.rs a digest not in sha256 form",
+      "request": {
+        "rule": "instruction_record",
+        "args": {
+          "record": {
+            "location": "/work/acme",
+            "agent": "coder",
+            "pin": {
+              "digest": "sha256:ABC",
+              "files": {}
+            },
+            "grantedAt": "2026-11-29T10:00:00.000Z"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "invalid_record",
+          "message": "an instruction trust record must have exactly its fields and sha256 digests"
+        }
+      }
+    },
+    {
+      "source": "src/instruction_record.rs no other field",
+      "request": {
+        "rule": "instruction_record",
+        "args": {
+          "record": {
+            "location": "/work/acme",
+            "agent": "coder",
+            "pin": {
+              "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "files": {}
+            },
+            "grantedAt": "2026-11-29T10:00:00.000Z",
+            "extra": 1
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "invalid_record",
+          "message": "an instruction trust record must have exactly its fields and sha256 digests"
+        }
+      }
+    },
+    {
+      "source": "src/place.rs where a folder is",
+      "request": {
+        "rule": "check_folder_place",
+        "args": {
+          "folder": "/work/acme",
+          "place": "apart",
+          "for": "new"
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/place.rs where a folder is",
+      "request": {
+        "rule": "check_folder_place",
+        "args": {
+          "folder": "/work/acme",
+          "place": "inProfile",
+          "for": "open"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "workspace_inside_profile",
+          "message": "\"/work/acme\" is inside the profile folder"
+        }
+      }
+    },
+    {
+      "source": "src/place.rs where a folder is",
+      "request": {
+        "rule": "check_folder_place",
+        "args": {
+          "folder": "/work/acme",
+          "place": "inProfile",
+          "for": "new"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "parent_private",
+          "message": "\"/work/acme\" is the shell's own folder or inside it"
+        }
+      }
+    },
+    {
+      "source": "src/place.rs where a folder is",
+      "request": {
+        "rule": "check_folder_place",
+        "args": {
+          "folder": "/work/acme",
+          "place": {
+            "holdsProfile": "LOCALAPPDATA"
+          },
+          "for": "new"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "profile_inside",
+          "message": "\"/work/acme\" holds the profile folder LOCALAPPDATA put there",
+          "reason": "LOCALAPPDATA"
+        }
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs list the files added, removed and changed",
+      "request": {
+        "rule": "instruction_changes",
+        "args": {
+          "trusted": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/old.md": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "skills/same.md": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "skills/new.md": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+              "skills/same.md": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "added": [
+            "skills/new.md"
+          ],
+          "changed": [
+            "AGENTS.md"
+          ],
+          "removed": [
+            "skills/old.md"
+          ]
+        }
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs no change",
+      "request": {
+        "rule": "instruction_changes",
+        "args": {
+          "trusted": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/old.md": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "skills/same.md": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/old.md": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "skills/same.md": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "added": [],
+          "changed": [],
+          "removed": []
+        }
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs name the agent, its workspace and what changed",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "coder",
+          "location": "/workspaces/acme",
+          "before": {
+            "pin": {
+              "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "files": {
+                "AGENTS.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "skills/old.md": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          },
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "skills/new.md": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /workspaces/acme\n\nAdded: skills/new.md\nRemoved: skills/old.md\nChanged: AGENTS.md"
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs name the agent, its workspace and what changed",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "coder",
+          "location": "/workspaces/acme",
+          "before": {
+            "pin": {
+              "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "files": {
+                "AGENTS.md": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "skills/new.md": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+              }
+            }
+          },
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "skills/new.md": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /workspaces/acme\n\nNo file changed since you trusted these instructions before."
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs name the agent, its workspace and what changed",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "coder",
+          "location": "/workspaces/acme",
+          "before": "never",
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "skills/new.md": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /workspaces/acme\n\nFirst time: you haven't trusted instructions for this agent before.\nFiles: AGENTS.md, skills/new.md"
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs name the agent, its workspace and what changed",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "coder",
+          "location": "/workspaces/acme",
+          "before": "unreadable",
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS.md": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+              "skills/new.md": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /workspaces/acme\n\nWhat you trusted before can't be read, so what changed can't be listed.\nFiles: AGENTS.md, skills/new.md"
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs count files past ten",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "coder",
+          "location": "/workspaces/acme",
+          "before": "never",
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "skills/00.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/01.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/02.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/03.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/04.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/05.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/06.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/07.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/08.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/09.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/10.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "skills/11.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: coder\nWorkspace: /workspaces/acme\n\nFirst time: you haven't trusted instructions for this agent before.\nFiles: skills/00.md, skills/01.md, skills/02.md, skills/03.md, skills/04.md, skills/05.md, skills/06.md, skills/07.md, skills/08.md, skills/09.md, and 2 more"
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs show hidden characters",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "co\u200bder",
+          "location": "/work\nspaces",
+          "before": "never",
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "AGENTS\u202e.md": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: co\\u{200b}der\nWorkspace: /work\\u{000a}spaces\n\nFirst time: you haven't trusted instructions for this agent before.\nFiles: AGENTS\\u{202e}.md"
+      }
+    },
+    {
+      "source": "tests/instruction_question.rs shorten a 500 character name",
+      "request": {
+        "rule": "instruction_question_text",
+        "args": {
+          "agent": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "location": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "before": "never",
+          "now": {
+            "digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "files": {
+              "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "Halonic wants to run an agent with instructions you haven't trusted yet. The agent follows them whenever it works, so trust them only if you know what they say.\n\nAgent: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nWorkspace: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nFirst time: you haven't trusted instructions for this agent before.\nFiles: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\u2026aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "source": "tests/record_file.rs a record file's name",
+      "request": {
+        "rule": "record_file_name",
+        "args": {
+          "location": "/workspaces/acme"
+        }
+      },
+      "answer": {
+        "ok": "4c938081cf4d5d7859513353bd85c945bf61d4696ef270c592c659f873753989.json"
+      }
+    },
+    {
+      "source": "tests/record_file.rs is a record file",
+      "request": {
+        "rule": "is_record_file",
+        "args": {
+          "name": "4c938081cf4d5d7859513353bd85c945bf61d4696ef270c592c659f873753989.json"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "source": "tests/record_file.rs isn't a record file",
+      "request": {
+        "rule": "is_record_file",
+        "args": {
+          "name": "notes.txt"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "tests/record_file.rs isn't a record file",
+      "request": {
+        "rule": "is_record_file",
+        "args": {
+          "name": "4C938081CF4D5D7859513353BD85C945BF61D4696EF270C592C659F873753989.json"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/record_file.rs the file's text",
+      "request": {
+        "rule": "record_text",
+        "args": {
+          "location": "/workspaces/acme",
+          "record": {
+            "location": "/ignored",
+            "grantedAt": "2026-11-29T10:00:00.000Z",
+            "nested": {
+              "a": [
+                1,
+                2
+              ]
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": "{\n  \"location\": \"/workspaces/acme\",\n  \"grantedAt\": \"2026-11-29T10:00:00.000Z\",\n  \"nested\": {\n    \"a\": [\n      1,\n      2\n    ]\n  }\n}\n"
+      }
+    },
+    {
+      "source": "src/record_file.rs the location a file names",
+      "request": {
+        "rule": "record_location_in",
+        "args": {
+          "name": "4c938081cf4d5d7859513353bd85c945bf61d4696ef270c592c659f873753989.json",
+          "text": "{\n  \"location\": \"/workspaces/acme\",\n  \"grantedAt\": \"2026-11-29T10:00:00.000Z\"\n}\n"
+        }
+      },
+      "answer": {
+        "ok": [
+          47,
+          119,
+          111,
+          114,
+          107,
+          115,
+          112,
+          97,
+          99,
+          101,
+          115,
+          47,
+          97,
+          99,
+          109,
+          101
+        ]
+      }
+    },
+    {
+      "source": "src/record_file.rs a file can't name another location",
+      "request": {
+        "rule": "record_location_in",
+        "args": {
+          "name": "67474d4ca60131fa2e89bf3300ba744f3759168dd36547f43e2ea8a1d50e7473.json",
+          "text": "{\n  \"location\": \"/workspaces/acme\",\n  \"grantedAt\": \"2026-11-29T10:00:00.000Z\"\n}\n"
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/record_file.rs a lone surrogate",
+      "request": {
+        "rule": "record_location_in",
+        "args": {
+          "name": "434cdf606d46bcf61569a7dc8e836071f40c3af786978c09b12547c5b9e99cab.json",
+          "text": "{\"location\": \"/a\\ud800\", "
+        }
+      },
+      "answer": {
+        "ok": [
+          47,
+          97,
+          55296
+        ]
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs build each path",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/hello",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "ok": {
+          "method": "GET",
+          "path": "/api/hello"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs build each path",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/events",
+          "answer": "json",
+          "params": {
+            "run": "run-1"
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "method": "POST",
+          "path": "/api/runs/run-1/events"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs build each path",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}/events",
+          "answer": "stream",
+          "params": {
+            "run": "r",
+            "after": 12
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "method": "GET",
+          "path": "/api/runs/r/events?after=12"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs build each path",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "@workspace",
+            "routine": "nightly-report"
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "method": "POST",
+          "path": "/api/routines/@workspace/nightly-report/run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs build each path",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/chat-turn",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "ok": {
+          "method": "POST",
+          "path": "/api/chat-turn"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs the chat turn takes no params",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/chat-turn",
+          "answer": "json",
+          "params": {
+            "run": "r"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "POST /api/chat-turn takes no other params",
+          "param": null
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/chat-turn",
+          "answer": "stream",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/chat-turn",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/run-updates",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/hello",
+          "answer": "stream",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET http://example.com/",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/hello?x=1",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/connector-calls",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs name a route only with its own answer",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/abc",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "unknown_route",
+          "message": "a page may call only the engine routes the shell lists"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs encode a run id as one segment",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}",
+          "answer": "json",
+          "params": {
+            "run": "a b?c#d%2F\\e"
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "method": "GET",
+          "path": "/api/runs/a%20b%3Fc%23d%252F%5Ce"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a run id that would reach another route",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/cancel",
+          "answer": "json",
+          "params": {
+            "run": ""
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` is empty",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a run id that would reach another route",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/cancel",
+          "answer": "json",
+          "params": {
+            "run": "a/b"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` holds a '/'",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a run id that would reach another route",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/cancel",
+          "answer": "json",
+          "params": {
+            "run": "."
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` is a dot segment",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a run id that would reach another route",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/cancel",
+          "answer": "json",
+          "params": {
+            "run": ".."
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` is a dot segment",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a run id that would reach another route",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/cancel",
+          "answer": "json",
+          "params": {
+            "run": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` is longer than 256 bytes",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a run id that would reach another route",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/runs/{run}/cancel",
+          "answer": "json",
+          "params": {
+            "run": 7
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` isn't text",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a missing param",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}",
+          "answer": "json",
+          "params": {}
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` is missing",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a wrongly typed param",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}/events",
+          "answer": "stream",
+          "params": {
+            "run": "r",
+            "after": -1
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`after` isn't a whole number from 0 up",
+          "param": "after"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a wrongly typed param",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}/events",
+          "answer": "stream",
+          "params": {
+            "run": "r",
+            "after": 1.5
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`after` isn't a whole number from 0 up",
+          "param": "after"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a wrongly typed param",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}/events",
+          "answer": "stream",
+          "params": {
+            "run": "r",
+            "after": "3"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`after` isn't a whole number from 0 up",
+          "param": "after"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a wrongly typed param",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}/events",
+          "answer": "stream",
+          "params": {
+            "run": "r",
+            "after": null
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`after` isn't a whole number from 0 up",
+          "param": "after"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse an extra param",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/hello",
+          "answer": "json",
+          "params": {
+            "run": "r"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "GET /api/hello takes no other params",
+          "param": null
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a hub or routine that isn't an id",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "..",
+            "routine": "daily"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`hub` isn't an id: lowercase letters, digits, '-' or '_', starting with a letter or digit",
+          "param": "hub"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a hub or routine that isn't an id",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "@other",
+            "routine": "daily"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`hub` isn't an id: lowercase letters, digits, '-' or '_', starting with a letter or digit",
+          "param": "hub"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a hub or routine that isn't an id",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "Sales",
+            "routine": "daily"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`hub` isn't an id: lowercase letters, digits, '-' or '_', starting with a letter or digit",
+          "param": "hub"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a hub or routine that isn't an id",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "sales",
+            "routine": "a/b"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`routine` isn't an id: lowercase letters, digits, '-' or '_', starting with a letter or digit",
+          "param": "routine"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a hub or routine that isn't an id",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "sales",
+            "routine": "@workspace"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`routine` isn't an id: lowercase letters, digits, '-' or '_', starting with a letter or digit",
+          "param": "routine"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs refuse a hub or routine that isn't an id",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "POST /api/routines/{hub}/{routine}/run",
+          "answer": "json",
+          "params": {
+            "hub": "sales",
+            "routine": "-daily"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`routine` isn't an id: lowercase letters, digits, '-' or '_', starting with a letter or digit",
+          "param": "routine"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs never repeat a param's value",
+      "request": {
+        "rule": "engine_path",
+        "args": {
+          "route": "GET /api/runs/{run}",
+          "answer": "json",
+          "params": {
+            "run": "secret-looking/value"
+          }
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_param",
+          "message": "`run` holds a '/'",
+          "param": "run"
+        }
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "a"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "0"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "nightly-report"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "sales_2"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "a-_-b"
+        }
+      },
+      "answer": {
+        "ok": true
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": ""
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "-a"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "_a"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "A"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "a.b"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "a b"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "a/b"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "\u00e9"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/engine_routes_tests.rs check ids by the workspace format's rule",
+      "request": {
+        "rule": "is_item_id",
+        "args": {
+          "text": "@workspace"
+        }
+      },
+      "answer": {
+        "ok": false
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs names who asks, what it reaches and the answer",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "Ada asks: Hire an agent\n\nAgent: Iris\nAdapter: process\nEnvironment variables:\n- ACME_DEPLOY_TOKEN (gets a secret)\n- ACME_REGION\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs names a secret and counts variables left out",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Bo",
+                "secret": {
+                  "name": "Acme deploy token",
+                  "settingPath": "env.ACME_DEPLOY_TOKEN"
+                },
+                "env": [
+                  {
+                    "name": "ACME_A",
+                    "bindsSecret": false
+                  },
+                  {
+                    "bindsSecret": true
+                  }
+                ],
+                "envLeftOut": 3
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "Ada asks: Hire an agent\n\nAgent: Bo\nSecret: Acme deploy token, used as env.ACME_DEPLOY_TOKEN\nEnvironment variables:\n- ACME_A\n- and 4 more\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs puts each name on one line and cuts a long one",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire\n\nAgent: Root\u0007",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII"
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "Ada asks: Hire Agent: Root\n\nAgent: IIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII\u2026\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs any other answer is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 200,
+          "reply": {
+            "result": {
+              "outcome": "answered"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs any other answer is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 200,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs any other answer is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "item_changed"
+            },
+            "confirmation": {
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs a digest that isn't one is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "abc"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs a digest that isn't one is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs a digest that isn't one is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": null
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs a digest that isn't one is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": 7
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs no copy is no ask",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": null
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs the confirmed body needs an object",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": "not an object"
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": null,
+          "question": "Ada asks: Hire an agent\n\nAgent: Iris\nAdapter: process\nEnvironment variables:\n- ACME_DEPLOY_TOKEN (gets a secret)\n- ACME_REGION\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs shows the note under its label",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Raise a budget",
+              "from": "Ada",
+              "option": "Approve",
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "note": {
+                "label": "New limit, in dollars",
+                "text": "21474836.47"
+              }
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "Ada asks: Raise a budget\n\nNew limit, in dollars: 21474836.47\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs drops format characters",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "Ada\u202e\u2066\u200b",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris\ufeff\udb40\udc41"
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "Ada asks: Hire an agent\n\nAgent: Iris\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs says you asked for the person's own item",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "you",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+              "fromYou": true
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "You asked: Hire an agent\n\nAgent: Iris\nAdapter: process\nEnvironment variables:\n- ACME_DEPLOY_TOKEN (gets a secret)\n- ACME_REGION\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/risky_answer_tests.rs only the host's flag makes it your item",
+      "request": {
+        "rule": "risky_answer",
+        "args": {
+          "status": 409,
+          "reply": {
+            "error": {
+              "kind": "needs_confirmation",
+              "message": "Approving this needs your yes."
+            },
+            "confirmation": {
+              "title": "Hire an agent",
+              "from": "You",
+              "option": "Approve",
+              "reach": {
+                "agent": "Iris",
+                "adapter": "process",
+                "env": [
+                  {
+                    "name": "ACME_DEPLOY_TOKEN",
+                    "bindsSecret": true
+                  },
+                  {
+                    "name": "ACME_REGION",
+                    "bindsSecret": false
+                  }
+                ]
+              },
+              "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+            }
+          },
+          "body": {
+            "workspace": "/work/acme",
+            "item": "hire",
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            }
+          }
+        }
+      },
+      "answer": {
+        "ok": {
+          "confirmedBody": {
+            "answer": {
+              "kind": "option",
+              "option": "approve"
+            },
+            "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "item": "hire",
+            "workspace": "/work/acme"
+          },
+          "question": "You asks: Hire an agent\n\nAgent: Iris\nAdapter: process\nEnvironment variables:\n- ACME_DEPLOY_TOKEN (gets a secret)\n- ACME_REGION\n\nHalonic sends \"Approve\" only if you approve it here."
+        }
+      }
+    },
+    {
+      "source": "src/json_call.rs a request that isn't JSON",
+      "request": "not json",
+      "answer": {
+        "refused": {
+          "kind": "bad_request",
+          "message": "the request isn't a rule call: invalid type: string \"not json\", expected struct Request"
+        }
+      }
+    },
+    {
+      "source": "src/json_call.rs an unknown rule",
+      "request": {
+        "rule": "no_such_rule",
+        "args": {}
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_request",
+          "message": "there is no rule \"no_such_rule\""
+        }
+      }
+    },
+    {
+      "source": "src/json_call.rs args of the wrong shape",
+      "request": {
+        "rule": "check_workspace_name",
+        "args": {
+          "name": 7
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_request",
+          "message": "check_workspace_name: invalid type: integer `7`, expected a string"
+        }
+      }
+    },
+    {
+      "source": "src/json_call.rs an unknown arg",
+      "request": {
+        "rule": "shown_path",
+        "args": {
+          "path": "/a",
+          "extra": 1
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_request",
+          "message": "shown_path: unknown field `extra`, expected `path`"
+        }
+      }
+    },
+    {
+      "source": "src/json_call.rs a variable that doesn't move the profile",
+      "request": {
+        "rule": "check_folder_place",
+        "args": {
+          "folder": "/w",
+          "place": {
+            "holdsProfile": "PATH"
+          },
+          "for": "open"
+        }
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_request",
+          "message": "\"PATH\" doesn't move the profile"
+        }
+      }
+    },
+    {
+      "source": "src/json_call.rs a request with another field",
+      "request": {
+        "rule": "texts",
+        "args": {},
+        "extra": 1
+      },
+      "answer": {
+        "refused": {
+          "kind": "bad_request",
+          "message": "the request isn't a rule call: unknown field `extra`, expected `rule` or `args`"
+        }
+      }
+    }
+  ]
+}
