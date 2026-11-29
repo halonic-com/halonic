@@ -7,6 +7,7 @@ import {
   RunsListService,
   type SourcedRun,
 } from "@halonicjs/studio-feature-runs/api";
+import { NarrowProvider } from "@halonicjs/studio-kit";
 import {
   createShell,
   defineFeature,
@@ -113,6 +114,14 @@ const runRow: AllRunsRow = {
   label: "Run r1, Support reply, finished.",
   notice: { startedByMe: false },
   item: { kind: "run", hub: "acme", id: "r1" },
+};
+/** A second run of the list, which opens the run `acme/r9`. */
+const otherRunRow: AllRunsRow = {
+  ...runRow,
+  id: "r9",
+  lineage: "r9",
+  label: "Run r9, Support reply, finished.",
+  item: { kind: "run", hub: "acme", id: "r9" },
 };
 /** The parts of the Runs page's feed that the test leaves alone. */
 const quietFeed = { subscribe: () => () => undefined, refresh: async () => undefined };
@@ -257,7 +266,8 @@ verifies("models.spend.month-line", () => {
         }
       });
 
-      it("follows the run the Runs page opens in its content pane, through setPageItem", async () => {
+      /** The Runs page with rows r1 (€0.15) and r9 (€0.40), and the bar under it. */
+      async function showRunsPage(narrow = false) {
         // The shell's part, the page item as `activeItem`, has its own tests (`shell.page-item`).
         let inView: ItemRef | null = null;
         const listeners = new Set<() => void>();
@@ -272,7 +282,11 @@ verifies("models.spend.month-line", () => {
           inView = item;
           for (const listener of listeners) listener();
         };
-        const runs = runsOf([["2026-11-02T08:00:00.000Z", 3.2], month({})]);
+        const runs = runsOf([
+          ["2026-11-02T08:00:00.000Z", 3.2],
+          month({}),
+          ["2026-11-06T08:00:00.000Z", 0.4, { id: "r9" }],
+        ]);
         const files = filesOf(budget, cloud);
         const services = limitedLookup(modelsFeature, {
           get: () => files,
@@ -284,10 +298,15 @@ verifies("models.spend.month-line", () => {
         root = createRoot(element);
         await act(async () =>
           root?.render(
-            <>
+            <NarrowProvider narrow={narrow}>
               <RunsAppView
                 feed={{
-                  state: { rows: [runRow], failures: [], loaded: true, error: undefined },
+                  state: {
+                    rows: [runRow, otherRunRow],
+                    failures: [],
+                    loaded: true,
+                    error: undefined,
+                  },
                   ...quietFeed,
                 }}
                 engine={engineWordsOf({})}
@@ -297,17 +316,44 @@ verifies("models.spend.month-line", () => {
               <footer>
                 <SpendItem context={context} />
               </footer>
-            </>,
+            </NarrowProvider>,
           ),
         );
-        const bar = element.querySelector("footer") as HTMLElement;
-        expect(lineOf(bar)).toBe("Est. €3.35 of €50.00 this month");
+        const page = element;
+        const bar = page.querySelector("footer") as HTMLElement;
+        const open = (id: string) =>
+          act(async () => page.querySelector<HTMLElement>(`[data-row-id="${id}"] td`)?.click());
+        return { page, bar, open };
+      }
 
-        await act(async () =>
-          element?.querySelector<HTMLElement>('[data-row-id="r1"] td')?.click(),
+      it("follows the run the Runs page opens in its content pane, through setPageItem", async () => {
+        const { bar, open } = await showRunsPage();
+        expect(lineOf(bar)).toBe("Est. €3.75 of €50.00 this month");
+
+        await open("r1");
+
+        expect(lineOf(bar)).toBe("Est. this run €0.15 of €5.00 · €3.75 of €50.00 this month");
+      });
+
+      it("names the newly opened run's cost, not the one opened before it", async () => {
+        const { bar, open } = await showRunsPage();
+        await open("r1");
+
+        await open("r9");
+
+        expect(lineOf(bar)).toBe("Est. this run €0.40 of €5.00 · €3.75 of €50.00 this month");
+      });
+
+      it("drops the run part after Back in one pane, as the pane shows the table again", async () => {
+        const { page, bar, open } = await showRunsPage(true);
+        await open("r1");
+        const back = [...page.querySelectorAll("button")].find(
+          (button) => button.textContent === "Back to Runs",
         );
 
-        expect(lineOf(bar)).toBe("Est. this run €0.15 of €5.00 · €3.35 of €50.00 this month");
+        await act(async () => back?.click());
+
+        expect(lineOf(bar)).toBe("Est. €3.75 of €50.00 this month");
       });
     });
 
