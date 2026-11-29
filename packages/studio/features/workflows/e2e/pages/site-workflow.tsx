@@ -1,6 +1,9 @@
-import { runsFeature } from "@halonicjs/studio-feature-runs";
-import type { RunsSource } from "@halonicjs/studio-feature-runs/api";
-import { RunsSourceService } from "@halonicjs/studio-feature-runs/api";
+import {
+  RunsList,
+  RunsListService,
+  type RunsSource,
+  RunsSourceService,
+} from "@halonicjs/studio-feature-runs/api";
 import {
   createShell,
   defineFeature,
@@ -22,8 +25,8 @@ import { workflowsFeature } from "../../src/feature.ts";
  * (`src/examples/review-pull-request.workflow.yaml` on the website's `develop`), as the app's
  * `WorkspaceWorkflows.read` reads it, with agents named Reviewer, Tester and Writer.
  *
- * The Workflows and Runs features are the real ones. The rail's other entries, the Library's other
- * places and the Studio | Files switch are stand-ins with the real ids, names, icons and orders
+ * The Workflows feature is the real one, with the Runs feature's real list of runs. The rail's
+ * other entries, the Library's other places and the Studio | Files switch are stand-ins with the real ids, names, icons and orders
  * (each feature's `rail-entry.ts`), so the rail and the list look as in the app; their pages are
  * never opened here. There is no account row and no status bar item: they show the person's
  * account and computer, which a picture for the site doesn't need.
@@ -165,6 +168,15 @@ const standIns = defineFeature({
       shows: (facts) => facts.hasItems || facts.waitingCount > 0,
     });
     studio.rail.add({
+      id: "runs",
+      label: "Runs",
+      icon: "runs",
+      order: 50,
+      holds: ["runs"],
+      opens: "runs",
+      shows: (facts) => facts.hasItems || facts.runsRecorded,
+    });
+    studio.rail.add({
       id: "changes",
       label: "Changes",
       icon: "changes",
@@ -173,7 +185,7 @@ const standIns = defineFeature({
       opens: "changes",
       shows: () => true,
     });
-    for (const id of ["library", "agents", "routines", "inbox", "changes"] as const) {
+    for (const id of ["library", "agents", "routines", "inbox", "runs", "changes"] as const) {
       studio.places.add({ id, ...blank });
     }
     studio.sidebarViews.add({ id: "files", order: 1, label: "Files", ...blank });
@@ -196,9 +208,10 @@ const facts: FolderFactsSource = {
 const given = new Map<string, unknown>([
   [WorkflowsHostService.name, host],
   [RunsSourceService.name, runs],
+  [RunsListService.name, new RunsList(runs)],
 ]);
 
-/** The workspace's services: the two above, and what the features build from them. */
+/** The workspace's services: the three above, and what the features build from them. */
 class Services implements ServiceTarget {
   readonly #services = new Map(given);
   provide<Service>(key: ServiceKey<Service>, service: Service): Service {
@@ -215,8 +228,8 @@ class Services implements ServiceTarget {
 }
 
 const shell = createShell({
-  features: [standIns, runsFeature, workflowsFeature],
-  hostServices: [WorkflowsHostService, RunsSourceService],
+  features: [standIns, workflowsFeature],
+  hostServices: [WorkflowsHostService, RunsSourceService, RunsListService],
 });
 const services = new Services();
 shell.services.instantiate(services);
