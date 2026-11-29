@@ -7,7 +7,8 @@
     "test": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "../../../apps/studio/src-tauri/crates/run-lock/tests/fixtures/run-lock-cases.json"
+        "../../../apps/studio/src-tauri/crates/run-lock/tests/fixtures/run-lock-cases.json",
+        "../../../apps/studio/src-tauri/crates/app-rules/tests/fixtures/file-names.tsv"
       ]
     }
   }

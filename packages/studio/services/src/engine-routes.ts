@@ -1,6 +1,6 @@
 /**
  * The engine's routes a page may call through the shell, by the names of the
- * shell's table (`ROUTES` in `apps/studio/src-tauri/src/engine_routes.rs`).
+ * shell's table (`ENGINE_ROUTES` in `apps/studio/src-tauri/crates/app-rules/src/engine_routes.rs`).
  * A `{param}` stands for one path segment the shell checks and builds itself;
  * a query param is listed apart.
  */

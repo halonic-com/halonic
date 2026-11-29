@@ -4,18 +4,18 @@ import { expect, it } from "vitest";
 import { engineJsonRoutes, engineRouteOf, engineStreamRoutes } from "./engine-routes.ts";
 
 /**
- * The shell's table of the engine routes a page may call (`ROUTES`). Its path is also a test
+ * The shell's table of the engine routes a page may call (`ENGINE_ROUTES` in `halonic-app-rules`). Its path is also a test
  * input in this package's `turbo.json`, so a change to it re-runs this test.
  */
 const shellRoutes = new URL(
-  "../../../../apps/studio/src-tauri/src/engine_routes.rs",
+  "../../../../apps/studio/src-tauri/crates/app-rules/src/engine_routes.rs",
   import.meta.url,
 );
 
-/** Each `route("<name>", Method::…, "<path>", &[…], Answer::<answer>)` entry of `ROUTES`, by answer kind. */
+/** Each `route("<name>", Method::…, "<path>", &[…], Answer::<answer>)` entry of `ENGINE_ROUTES`, by answer kind. */
 function readShellRoutes(): { name: string; answer: string }[] {
   const text = readFileSync(shellRoutes, "utf8");
-  const table = /const ROUTES: &\[EngineRoute\] = &\[([\s\S]*?)\n\];/.exec(text)?.[1] ?? "";
+  const table = /const ENGINE_ROUTES: &\[EngineRoute\] = &\[([\s\S]*?)\n\];/.exec(text)?.[1] ?? "";
   const entry = /route\(\s*"([^"]+)",[\s\S]*?Answer::(\w+),?\s*\)/g;
   return [...table.matchAll(entry)].map(([, name = "", answer = ""]) => ({ name, answer }));
 }

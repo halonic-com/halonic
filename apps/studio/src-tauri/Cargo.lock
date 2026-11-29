@@ -1665,6 +1665,7 @@ version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1940,6 +1941,7 @@ dependencies = [
  "halonic-action-send",
  "halonic-agent-host",
  "halonic-app-frame",
+ "halonic-app-rules",
  "halonic-blob-store",
  "halonic-command-paths",
  "halonic-connect",
@@ -2018,7 +2020,6 @@ dependencies = [
  "libc",
  "serde",
  "serde_json",
- "sha2",
 ]
 
 [[package]]

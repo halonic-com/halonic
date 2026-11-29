@@ -7,7 +7,7 @@
     "test": {
       "inputs": [
         "$TURBO_DEFAULT$",
-        "../../../apps/studio/src-tauri/src/engine_routes.rs"
+        "../../../apps/studio/src-tauri/crates/app-rules/src/engine_routes.rs"
       ]
     }
   }

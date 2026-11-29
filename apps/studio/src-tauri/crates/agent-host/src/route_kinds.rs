@@ -2,19 +2,7 @@
 //! answers. The table itself, which `shell-routes.test.ts` in
 //! `packages/adapters/agent-host-client` reads, is in `routes.rs`.
 
-/// How a route is called.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Method {
-    Get,
-    Post,
-}
-
-/// Whether a route answers once with JSON or with an NDJSON stream.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Answer {
-    Json,
-    Stream,
-}
+pub use halonic_app_rules::{Answer, Method};
 
 /// One route of the host's table (`apps/agent-host/README.md`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

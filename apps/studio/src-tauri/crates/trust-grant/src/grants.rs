@@ -10,16 +10,12 @@ use serde_json::Value;
 use crate::picked::{FolderIdentity, PickedFolder, PickedFolders, folder_identity};
 use halonic_app_rules::FolderPlace;
 use halonic_app_rules::TrustRefusal;
-use halonic_app_rules::question_text;
+use halonic_app_rules::{Grant, GrantDecision, record_location};
 
 mod new_workspace;
 mod reopen;
 
 pub use new_workspace::FolderProbe;
-
-/// The largest record a grant saves, as JSON text. A real record is a few
-/// hundred bytes; the limit keeps a broken page from filling the profile.
-const MAX_RECORD_BYTES: usize = 1024 * 1024;
 
 /// What the shell remembers between trust commands.
 #[derive(Debug, Default)]
@@ -148,16 +144,13 @@ impl TrustState {
     ) -> Result<(), TrustRefusal> {
         let location = record_location(record)?;
         let canonical = checked_location(location)?;
-        place(&canonical).check_open(&canonical)?;
-        if !self.is_picked(&canonical) {
-            let _asking = self.start_asking()?;
-            if !ask(&question_text(location)) {
-                return Err(TrustRefusal::new(
-                    "declined",
-                    format!("the person didn't trust {location:?}"),
-                ));
-            }
-        }
+        let grant = Grant::Folder {
+            location,
+            folder: &canonical,
+            place: place(&canonical),
+            picked: self.is_picked(&canonical),
+        };
+        self.ask_if_needed(&grant, ask)?;
         store.grant(record)?;
         self.open(folders, location, &canonical);
         Ok(())
@@ -270,6 +263,25 @@ impl TrustState {
         picked.iter().any(|folder| canonical.starts_with(folder))
     }
 
+    /// Does what the rules decide for `grant`: nothing when it may save at
+    /// once, or shows their question through `ask`, one dialog at a time,
+    /// and refuses as `declined` when the person says no.
+    pub(crate) fn ask_if_needed(
+        &self,
+        grant: &Grant<'_>,
+        ask: impl FnOnce(&str) -> bool,
+    ) -> Result<(), TrustRefusal> {
+        let GrantDecision::Ask(question) = grant.decide()? else {
+            return Ok(());
+        };
+        let _asking = self.start_asking()?;
+        if ask(&question) {
+            Ok(())
+        } else {
+            Err(grant.declined())
+        }
+    }
+
     /// Marks a dialog as showing until the guard drops, or refuses as
     /// `busy` when one already is.
     pub(crate) fn start_asking(&self) -> Result<Asking<'_>, TrustRefusal> {
@@ -311,27 +323,6 @@ fn remember_picked(list: &PickedFolders, canonical: &Path, location: &str) {
             format!("{location:?} can't be remembered: {refusal:?}"),
         );
     }
-}
-
-/// The record's location, or `invalid_record` when the record has none or
-/// is too large to save.
-fn record_location(record: &Value) -> Result<&str, TrustRefusal> {
-    let size = serde_json::to_vec(record).map_or(usize::MAX, |text| text.len());
-    if size > MAX_RECORD_BYTES {
-        return Err(TrustRefusal::new(
-            "invalid_record",
-            format!("a trust record may hold at most {MAX_RECORD_BYTES} bytes"),
-        ));
-    }
-    record
-        .get("location")
-        .and_then(Value::as_str)
-        .ok_or_else(|| {
-            TrustRefusal::new(
-                "invalid_record",
-                "a trust record must be an object with a location",
-            )
-        })
 }
 
 /// The canonical folder for a location that must already be canonical, in

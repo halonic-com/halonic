@@ -88,6 +88,29 @@ verifies("fs-node.trust-store-files", () => {
       expect(await readdir(join(root, "trust"))).toEqual([file.slice(-69)]);
     });
 
+    it("names each record's file as the shared fixture does, which the Rust trust records check too", async () => {
+      const fixture = await readFile(
+        new URL(
+          "../../../../apps/studio/src-tauri/crates/app-rules/tests/fixtures/file-names.tsv",
+          import.meta.url,
+        ),
+        "utf8",
+      );
+      const names = fixture
+        .split("\n")
+        .filter((line) => line !== "" && !line.startsWith("#"))
+        .map((line) => {
+          const [location, name] = line.split("\t");
+          return { location: JSON.parse(location ?? "") as string, name };
+        });
+      expect(names.length).toBeGreaterThan(20);
+      const root = await tempFolder();
+      const store = new FileTrustStore(root);
+      for (const { location } of names) await store.grant(trustRecord(location));
+
+      expect((await readdir(root)).sort()).toEqual(names.map(({ name }) => name).sort());
+    });
+
     it("keeps locations with different lone surrogates in different files", async () => {
       const root = await tempFolder();
       const store = new FileTrustStore(root);

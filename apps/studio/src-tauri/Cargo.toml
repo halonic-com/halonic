@@ -36,6 +36,8 @@ halonic-owner-check = { path = "crates/owner-check" }
 # User-only action steppers' calls, sign-in and pages (HAL-17525, HAL-18084).
 halonic-action-send = { path = "crates/action-send" }
 halonic-agent-host = { path = "crates/agent-host" }
+# The engine route table and its param checks (HAL-21602).
+halonic-app-rules = { path = "crates/app-rules" }
 halonic-blob-store = { path = "crates/blob-store" }
 halonic-command-paths = { path = "crates/command-paths" }
 halonic-connect = { path = "crates/connect" }
