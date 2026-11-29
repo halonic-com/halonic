@@ -199,16 +199,19 @@ export function FilesSidebarView({
   // and doesn't wait to jump out of the search field later (`files.ui.tree-search`).
   const hidesNow = useRef(search.hides);
   hidesNow.current = search.hides;
+  const searchingNow = useRef(search.searching);
+  searchingNow.current = search.searching;
   const filterNow = useRef(filter);
   filterNow.current = filter;
   const showFile = useCallback(
     (path: string) => {
-      // The file may have no problem at its new place, so the chips show every file again. A chip
-      // opened the file's folders only while it was on, so they open now in the tree's own state.
-      const chipWasOn = filterNow.current !== "all";
+      // The file may have no problem at its new place, so the chips show every file again. With
+      // the field empty, a chip opened the file's folders only while it was on, so they open now
+      // in the tree's own state; while a search shows the row, its folders are the search's.
+      const chipOpenedFolders = filterNow.current !== "all" && !searchingNow.current;
       showAllNow.current?.();
       if (hidesNow.current(path)) typeSearch("");
-      else if (!chipWasOn) return;
+      else if (!chipOpenedFolders) return;
       setState((was) => ({ ...was, expanded: revealFile(was.expanded, path) }));
     },
     [typeSearch],

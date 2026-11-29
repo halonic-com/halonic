@@ -51,14 +51,19 @@ export function useTreeSearch(
   opensFor?: string,
 ): TreeSearch {
   const [typed, setTyped] = useState("");
-  const [closed, setClosed] = useState(noFolders);
+  // The search and the chip each keep the folders closed under them, so neither undoes the
+  // other's: emptying the field leaves the chip's closed folders, and a chip the search's.
+  const [searchClosed, setSearchClosed] = useState(noFolders);
+  const [chipClosed, setChipClosed] = useState(noFolders);
   // Another chip lists other files, so a folder closed under the last one opens again.
-  const [closedFor, setClosedFor] = useState(opensFor);
-  if (closedFor !== opensFor) {
-    setClosedFor(opensFor);
-    setClosed(noFolders);
+  const [chipClosedFor, setChipClosedFor] = useState(opensFor);
+  if (chipClosedFor !== opensFor) {
+    setChipClosedFor(opensFor);
+    setChipClosed(noFolders);
   }
   const text = searchTextOf(typed);
+  const closed = text === "" ? chipClosed : searchClosed;
+  const setClosed = text === "" ? setChipClosed : setSearchClosed;
   const allRoots = useMemo(
     () => (listing === undefined ? noRows : buildTree(listing.paths, listing.marks)),
     [listing],
@@ -70,7 +75,7 @@ export function useTreeSearch(
   }, [listing, text, opensFor]);
   const type = useCallback((next: string) => {
     setTyped(next);
-    setClosed(noFolders);
+    setSearchClosed(noFolders);
   }, []);
 
   const hides = useCallback(
@@ -100,7 +105,7 @@ export function useTreeSearch(
         setClosed(foldersWithout(found.folders, next.expanded));
       setState({ ...next, expanded: kept });
     },
-    [found, kept, searchedExpanded, setState],
+    [found, kept, searchedExpanded, setClosed, setState],
   );
 
   return {

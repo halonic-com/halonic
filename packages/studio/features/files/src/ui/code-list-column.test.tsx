@@ -107,6 +107,41 @@ async function pressF2InPane(page: HTMLElement): Promise<void> {
   await settled();
 }
 
+/**
+ * A workspace with an error in `refunds.ts`, and the rename of that file in the tree to
+ * `refund.ts`, after which it has no problem.
+ */
+function renamingWithProblem() {
+  let paths = acmeFiles;
+  let marks = new Map([["src/checkout/refunds.ts", { errors: 1 }]]);
+  const subscribers: (() => void)[] = [];
+  const host: Partial<FilesHost> = {
+    list: async () => listing(paths, marks),
+    subscribe: (listener) => {
+      subscribers.push(listener);
+      return () => {};
+    },
+    rename: async () => {
+      paths = ["src/checkout/orders.ts", "src/checkout/refund.ts", "README.md"];
+      marks = new Map();
+      return { places: 0, owners: [], undo: async () => {} };
+    },
+  };
+  const renameRefunds = async (page: HTMLElement) => {
+    // The click gives the row the tree's focus, and F2 renames the focused row.
+    await openInPane(page, "src/checkout/refunds.ts");
+    await key(rowNamed(page, "src/checkout/refunds.ts"), "F2");
+    const field = rowNamed(page, "src/checkout/refunds.ts").querySelector("input");
+    await typeInto(field, "refund.ts");
+    await key(field, "Enter");
+    await act(async () => {
+      for (const listener of subscribers) listener();
+    });
+    await settled();
+  };
+  return { host, renameRefunds };
+}
+
 /** Types into a field as a person does, so React hears the change. */
 async function typeInto(input: HTMLInputElement | null, value: string): Promise<void> {
   const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
@@ -168,6 +203,40 @@ verifies("files.code-list-chips", () => {
     expect(shownPaths(page)).toEqual(before);
   });
 
+  it("keeps a folder closed under Problems closed once the search field is emptied", async () => {
+    const { page } = await showCodePage(withProblems(true));
+    await pick(page, "Problems");
+    await openFolders(page, "src");
+    const search = page.querySelector<HTMLInputElement>('input[type="search"]');
+
+    await typeInto(search, "r");
+    await typeInto(search, "");
+
+    expect(shownPaths(page)).toEqual(["src"]);
+  });
+
+  it("keeps a folder closed during a search closed when Problems is picked", async () => {
+    const { page } = await showCodePage(withProblems(true));
+    const search = page.querySelector<HTMLInputElement>('input[type="search"]');
+    await typeInto(search, "checkout");
+    await openFolders(page, "src");
+
+    await pick(page, "Problems");
+
+    expect(shownPaths(page)).toEqual(["src"]);
+  });
+
+  it("opens a folder closed under Problems again once another chip is picked", async () => {
+    const { page } = await showCodePage(withProblems(true));
+    await pick(page, "Problems");
+    await openFolders(page, "src");
+
+    await pick(page, "All");
+    await pick(page, "Problems");
+
+    expect(shownPaths(page)).toEqual(["src", "src/checkout", "src/checkout/refunds.ts"]);
+  });
+
   it("says there are no problems in place of the tree, in a status region", async () => {
     const { page } = await showCodePage(withProblems(false));
     // The line must land in a region already in the page, or a screen reader may not read it.
@@ -207,37 +276,28 @@ verifies("files.code-list-chips", () => {
   });
 
   it("turns All on after a rename in the tree, so the row takes the focus without a problem", async () => {
-    let paths = acmeFiles;
-    let marks = new Map([["src/checkout/refunds.ts", { errors: 1 }]]);
-    const subscribers: (() => void)[] = [];
-    const host: Partial<FilesHost> = {
-      list: async () => listing(paths, marks),
-      subscribe: (listener) => {
-        subscribers.push(listener);
-        return () => {};
-      },
-      rename: async () => {
-        paths = ["src/checkout/orders.ts", "src/checkout/refund.ts", "README.md"];
-        marks = new Map();
-        return { places: 0, owners: [], undo: async () => {} };
-      },
-    };
+    const { host, renameRefunds } = renamingWithProblem();
     const { page } = await showCodePage({ host });
     await pick(page, "Problems");
-    // The click gives the row the tree's focus, and F2 renames the focused row.
-    await openInPane(page, "src/checkout/refunds.ts");
-    await key(rowNamed(page, "src/checkout/refunds.ts"), "F2");
 
-    const field = rowNamed(page, "src/checkout/refunds.ts").querySelector("input");
-    await typeInto(field, "refund.ts");
-    await key(field, "Enter");
-    await act(async () => {
-      for (const listener of subscribers) listener();
-    });
-    await settled();
+    await renameRefunds(page);
 
     expect(chip(page, "All").checked).toBe(true);
     expect(document.activeElement).toBe(rowNamed(page, "src/checkout/refund.ts"));
+  });
+
+  it("leaves the folders to the search when a rename turns All on while it shows the row", async () => {
+    const { host, renameRefunds } = renamingWithProblem();
+    const { page } = await showCodePage({ host });
+    await pick(page, "Problems");
+    const search = page.querySelector<HTMLInputElement>('input[type="search"]');
+    await typeInto(search, "refund");
+
+    await renameRefunds(page);
+    await key(search, "Escape");
+
+    expect(chip(page, "All").checked).toBe(true);
+    expect(shownPaths(page)).toEqual(["src", "README.md"]);
   });
 
   it("turns All on after a rename's Undo, so the row takes the focus without a problem", async () => {
