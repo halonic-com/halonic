@@ -60,7 +60,7 @@ verifies("studio.app-icons", () => {
     "%s holds every size the board's set is drawn at, from 16 to 256 px",
     (path) => {
       expect(icoImages(read(path))).toEqual(
-        [16, 20, 24, 32, 40, 48, 64, 256].map((pixels) => ({ pixels, png: true })),
+        [16, 20, 24, 30, 32, 36, 40, 48, 64, 256].map((pixels) => ({ pixels, png: true })),
       );
     },
   );

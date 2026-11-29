@@ -17,9 +17,9 @@ const even = (value) => Math.round(value / 2) * 2;
 const snap = (pixels, value) => (pixels <= 64 ? Math.round(value) : value);
 
 // The line of light: its width, and its inset from the surface's edge (the bezel).
-const lineWidth = { 16: 2, 20: 2, 24: 2, 32: 3, 40: 3, 48: 4, 64: 5 };
-const lineInset = { 16: 0, 20: 0, 24: 0, 32: 0, 40: 1, 48: 2, 64: 3 };
-const dotRadius = { 16: 2, 20: 2.5, 24: 3, 32: 4, 40: 5, 48: 5, 64: 6 };
+const lineWidth = { 16: 2, 20: 2, 24: 2, 30: 3, 32: 3, 36: 3, 40: 3, 48: 4, 64: 5 };
+const lineInset = { 16: 0, 20: 0, 24: 0, 30: 0, 32: 0, 36: 0, 40: 1, 48: 2, 64: 3 };
+const dotRadius = { 16: 2, 20: 2.5, 24: 3, 30: 4, 32: 4, 36: 5, 40: 5, 48: 5, 64: 6 };
 
 /** The point's radius, snapped at 16 to 64 px so its edges land on whole pixels around its centre. */
 function pointRadius(pixels, centre) {

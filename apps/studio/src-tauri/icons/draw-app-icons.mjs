@@ -29,10 +29,11 @@ import { darkBlueIconSvg } from "./dark-blue-icons.mjs";
 
 const here = import.meta.dirname;
 const focusedApps = ["inbox", "messenger"];
-// The sizes the board's set is drawn at (HAL-20465): the small icon at 100 to 150% scaling (16 to
-// 24), the taskbar's at 100 to 200% (24 to 48), 64, and the shell's 256. Windows shrinks the next
+// The sizes the board's set is drawn at (HAL-20465, HAL-21281): the small icon at 100 to 150% scaling
+// (16 to 24), the taskbar's at 100 to 200% (24, 30, 36, 48 and 32 and 40 between), 64, and the
+// shell's 256. Windows shrinks the next
 // bigger one for any other size.
-const icoSizes = [16, 20, 24, 32, 40, 48, 64, 256];
+const icoSizes = [16, 20, 24, 30, 32, 36, 40, 48, 64, 256];
 const windowIconSize = 64;
 
 const blue = "#3175f2";
