@@ -21,7 +21,8 @@ use tauri::{AppHandle, Manager, Runtime};
 use super::choice::{HostKind, host_for, saved_setting};
 use super::progress::{FailureCause, StartFailure};
 use super::runtime::update_runtime_in_distro;
-use super::updates::{DistroStartChecks, clean_import_mounts, read_in_distro, run_security_update};
+use super::start_checks::RealDistro;
+use super::updates::clean_import_mounts;
 use super::{
     AgentHostState, DistroCommand, HostRefusal, Launch, START_WAIT, poisoned, unavailable,
 };
@@ -45,7 +46,7 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
             running.name_workspaces(&opened_folders(&app));
             return Ok(running.handshake().clone());
         }
-        let (mut started, updates) = match start_host(&app, &state) {
+        let (mut started, distro) = match start_host(&app, &state) {
             Ok(started) => {
                 state.progress.host_started();
                 let since = state.progress.since_page_loaded(Instant::now());
@@ -59,7 +60,13 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
                 return Err(refusal);
             }
         };
-        *state.start_checks.lock().map_err(|_| poisoned())? = updates;
+        // Read after the start, so apt and `status` never hold it up.
+        match distro {
+            Some(wsl) => {
+                state.start_checks.read_after_start(RealDistro(wsl));
+            }
+            None => state.start_checks.no_distro(),
+        }
         // A folder opened while the host started, after its command was made.
         started.name_workspaces(&opened_folders(&app));
         let handshake = started.handshake().clone();
@@ -73,12 +80,13 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
     .map_err(|error| HostRefusal::new("io", error))?
 }
 
-/// Starts the host the launch asks for, and for the host in the distro reads
-/// its start checks. Notes when WSL is ready, before the host starts in it.
+/// Starts the host the launch asks for, with the `wsl.exe` of the distro it
+/// started in, whose start checks are read next. Notes when WSL is ready,
+/// before the host starts in it.
 fn start_host<R: Runtime>(
     app: &AppHandle<R>,
     state: &AgentHostState,
-) -> Result<(AgentHost, Option<DistroStartChecks>), HostRefusal> {
+) -> Result<(AgentHost, Option<PathBuf>), HostRefusal> {
     match &state.launch {
         #[cfg(test)]
         Launch::Local(command) => Ok((start_local(command(), None)?, None)),
@@ -100,18 +108,73 @@ fn start_host<R: Runtime>(
                 let mut times = StepTimes::starting_at(Instant::now());
                 let (wsl, command) = times.timed("wsl", distro_host_command_for_real_wsl)?;
                 state.progress.wsl_ready();
-                times.timed("mounts", || clean_import_mounts(&wsl));
-                times.timed("runtime", || install_pinned_runtime(app, &wsl))?;
-                times.timed("copy", || copy_into_distro(&wsl, setting.as_ref()))?;
-                times.timed("security update", || run_security_update(&wsl));
-                let started = times.timed("start", || {
-                    start_in_distro(&command, Some(host_keychain(app)))
-                })?;
-                let checks = times.timed("checks", || read_in_distro(&wsl));
+                let steps = RealSteps {
+                    app,
+                    wsl: &wsl,
+                    command: &command,
+                    setting: setting.as_ref(),
+                };
+                let started = start_in_distro_timed(&steps, &mut times)?;
                 open_timings::record(times.line("the agent host started in the distro"));
-                Ok((started, Some(checks)))
+                Ok((started, Some(wsl)))
             }
         },
+    }
+}
+
+/// The steps that start the host in the distro once `wsl.exe` lists it. A
+/// trait, so a test can stand in for the distro.
+trait DistroSteps {
+    /// The host the last step starts.
+    type Host;
+    /// Removes the import mounts a crash left behind; never fails.
+    fn clean_mounts(&self);
+    /// Installs the runtime beside the shell, when the distro's is another.
+    fn install_runtime(&self) -> Result<(), HostRefusal>;
+    /// Copies the sandbox choice into the distro.
+    fn copy_choice(&self) -> Result<(), HostRefusal>;
+    /// Starts the host.
+    fn start(&self) -> Result<Self::Host, HostRefusal>;
+}
+
+/// Runs `steps` in order, each timed into `times`. The security updates and
+/// the start checks aren't among them: they run once the host has started
+/// (HAL-21484), so apt never holds up the start.
+fn start_in_distro_timed<S: DistroSteps>(
+    steps: &S,
+    times: &mut StepTimes,
+) -> Result<S::Host, HostRefusal> {
+    times.timed("mounts", || steps.clean_mounts());
+    times.timed("runtime", || steps.install_runtime())?;
+    times.timed("copy", || steps.copy_choice())?;
+    times.timed("start", || steps.start())
+}
+
+/// The real distro behind `wsl`, and the command that starts its host.
+struct RealSteps<'a, R: Runtime> {
+    app: &'a AppHandle<R>,
+    wsl: &'a Path,
+    command: &'a DistroCommand,
+    setting: Option<&'a SandboxSetting>,
+}
+
+impl<R: Runtime> DistroSteps for RealSteps<'_, R> {
+    type Host = AgentHost;
+
+    fn clean_mounts(&self) {
+        clean_import_mounts(self.wsl);
+    }
+
+    fn install_runtime(&self) -> Result<(), HostRefusal> {
+        install_pinned_runtime(self.app, self.wsl)
+    }
+
+    fn copy_choice(&self) -> Result<(), HostRefusal> {
+        copy_into_distro(self.wsl, self.setting)
+    }
+
+    fn start(&self) -> Result<AgentHost, HostRefusal> {
+        start_in_distro(self.command, Some(host_keychain(self.app)))
     }
 }
 

@@ -61,9 +61,9 @@ pub async fn start_host_after_setup<R: Runtime>(
 ///
 /// Where the choice asks for the host in the distro, the host beside the
 /// shell is the proof straight away: starting the distro's host first
-/// cleans mounts and installs the runtime and security updates, which can
-/// take longer than the installer waits before it goes back, and a
-/// `wsl.exe` that fails names no sandbox reason.
+/// cleans mounts and installs the runtime, which can take longer than the
+/// installer waits before it goes back, and a `wsl.exe` that fails names no
+/// sandbox reason.
 pub async fn host_answers<R: Runtime>(app: &AppHandle<R>) -> bool {
     let chosen = chosen_host(app).ok().map(|(kind, _)| kind);
     if proves_beside_shell(chosen) {
