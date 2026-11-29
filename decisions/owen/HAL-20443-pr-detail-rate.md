@@ -3,6 +3,7 @@
 - Task: HAL-20443
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-20443 (Julian's finding on #6772; the task leaves the fix to the owner, Julian signs)
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:T5+lxRIqEGCy9mlgT9k2/jGyvNBal402nA6/40RbCrF+Jtaooltg0Pjcz/F1s2z8NDX5MKXj92B9cZsU3rTWDw==
 
 ## What changes
 
