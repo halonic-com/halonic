@@ -141,9 +141,19 @@ deadline; the container's alarm revokes it at that deadline as well.
 class with its hooks filled: its container's intercepts go to the `ContainerOutbound` entrypoint,
 which checks each request against the rules the object gave it in its props and sends a bridge
 request to the run object of the same name, and it revokes the credential in that run object.
-Harness steps don't run in it yet: the engine isn't wired to it (HAL-18020), and the class has
-no container until the configuration gives it one (HAL-18021). The rule is
+The class has no container until the configuration gives it one (HAL-18021). The rule is
 `runtime.run-container-object`.
+
+Where `RUN_CONTAINER` is bound, the run object's engine runs a run's Claude Code steps in that
+container (`src/worker-harnesses.ts`): every step is placed in the sandbox, the bridge serves only
+the keys the deployed workspace's provider files name (`src/worker-bridge-services.ts`, never the
+Worker's own secrets), and the agent's `AGENTS.md` and skills from the deployed snapshot are
+written into the container before Claude Code starts (`src/worker-claude-code.ts`). The
+container's working folder starts empty apart from those instruction files. Before a step starts,
+its sandbox asks the container object whether the deployment gives it a container, so a step
+without one fails before anything starts. The API's engine only takes a harness step and leaves
+it to its run object's timer. Without `RUN_CONTAINER`, a harness step fails the run with
+`harness-unavailable`. The rule is `runtime.worker-executor`.
 
 ## Configuration and wiring
 

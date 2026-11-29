@@ -2,14 +2,16 @@
 // `assembleEngine` as `halonic serve` and the desktop Studio do, on the Worker's own ports. No run
 // logic lives here, so a run on Cloudflare takes the same steps as one on a laptop.
 //
-// The Worker has no harness host, no proposal folders and no stdio connectors, so it leaves
-// `harnesses`, `proposalFolders` and `connectorCalls` out. The executor then refuses those effects
-// itself: a run whose agent names a harness fails with `harness-unavailable` and an error naming
-// the `run-harness` effect, and a `call-tool` effect fails the run, before anything starts.
+// The Worker has no proposal folders and no stdio connectors, so it leaves `proposalFolders` and
+// `connectorCalls` out, and a `call-tool` effect fails the run. It gets `harnesses` only where the
+// deployment binds `RUN_CONTAINER`, so a harness step runs in the run's container; without them, a
+// run whose agent names a harness fails with `harness-unavailable` and an error naming the
+// `run-harness` effect, before anything starts.
 
 import {
   type AssembledEngine,
   assembleEngine,
+  type HarnessRunsOptions,
   type LocalExecutorOptions,
   noListedToolApproval,
 } from "@halonicjs/engine";
@@ -51,6 +53,8 @@ export interface WorkerExecutorInput {
   readonly resolveModel: LocalExecutorOptions["resolveModel"];
   /** Gives a run its id when the start request names none; random ids by default. */
   readonly ids?: IdGenerator;
+  /** The harness steps, where the deployment binds `RUN_CONTAINER`; none by default. */
+  readonly harnesses?: HarnessRunsOptions;
 }
 
 /** Random bytes from the Web Crypto API, which workerd has. */
@@ -75,7 +79,8 @@ function runObjectScheduler(scheduler: Scheduler): Scheduler & { close(): Promis
 /**
  * Builds the Worker's engine: the kernel's `LocalExecutor` on the Worker's run store, run-object
  * scheduler, blobs and secrets, with no Halonic tools, no connectors and every listed tool off.
- * Harness, proposal-folder and connector effects are refused, as the file's head says.
+ * Proposal-folder and connector effects are refused, and harness effects without `harnesses`,
+ * as the file's head says.
  *
  * @param ports - the Worker's ports, such as a {@link Runtime}
  * @param input - the run definitions and the model resolver
@@ -100,6 +105,7 @@ export function workerExecutor(
       secrets,
       clock,
       runs: {
+        ...(input.harnesses === undefined ? {} : { harnesses: input.harnesses }),
         store: ports.runStore,
         blobs: ports.blobs,
         ids: input.ids ?? randomIds(webRandomBytes, clock),

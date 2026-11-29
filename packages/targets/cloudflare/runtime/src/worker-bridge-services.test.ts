@@ -92,6 +92,14 @@ verifies("runtime.worker-bridge-services", () => {
     expect(await bridge.bridgeSecrets.get("anthropic-key")).toBe(anthropicKey);
   });
 
+  it("never gives the bridge the Worker's own secrets, even when a provider file names one", async () => {
+    const bridge = servicesOf(indexedFiles({ ...claudeProvider, secret: "token-key" }));
+
+    expect(await bridge.bridgeSecrets.get("token-key")).toBeNull();
+    expect(await bridge.bridgeSecrets.get("serve-password")).toBeNull();
+    expect(asked).toEqual([]);
+  });
+
   it("removes a value it gave out from a bridge failure", async () => {
     const bridge = servicesOf(indexedFiles());
     await bridge.services.servicesFor(coder);

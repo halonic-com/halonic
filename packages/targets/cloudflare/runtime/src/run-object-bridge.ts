@@ -1,16 +1,18 @@
 // The run object's part in a harness step's bridge, apart from `cloudflare:workers` so Node tests
 // it (requirement `runtime.run-container-object`).
 
+import { readRunDefinitionsIndex } from "@halonicjs/adapter-cloudflare-storage";
 import { RunCredentials } from "@halonicjs/adapter-harness-bridge/web";
+import type { DefinitionSource, Secrets } from "@halonicjs/ports";
 import { systemClock } from "@halonicjs/std";
-import type { RuntimeEnv } from "./env.ts";
 import { runContainerTimeCapMs } from "./run-container-limits.ts";
 import {
   DurableRunCredentialStore,
   type TransactionalCredentialStorage,
 } from "./run-credential-storage.ts";
+import { deploymentIdVariable } from "./serve-config.ts";
 import { WorkerBridgeServer } from "./worker-bridge-server.ts";
-import { workerSecrets } from "./worker-secrets.ts";
+import { type WorkerBridgeServices, workerBridgeServices } from "./worker-bridge-services.ts";
 
 /**
  * The run id a run object is named after: its name without its scope's prefix. A bridge request
@@ -26,15 +28,41 @@ export function runIdOfObjectName(name: string | undefined, namePrefix: string |
   return name.slice(prefix.length);
 }
 
+/** What {@link runObjectBridgeServices} reads. */
+export interface RunObjectBridgeParts {
+  /** The deployer's snapshot, `runtime.definitions` of the run object's runtime. */
+  readonly definitions: DefinitionSource;
+  /** The Workers secrets, `runtime.secrets`. */
+  readonly secrets: Secrets;
+}
+
+/**
+ * The bridge services of a run object's harness steps, on the parsed files of the deployer's
+ * snapshot's run-definitions index alone, so the Worker parses no YAML: the deployed workspace counts as trusted, so nothing else may
+ * name the providers whose keys the bridge reads.
+ *
+ * @param env - the Worker's variables, for the deployment's name in a refusal
+ */
+export async function runObjectBridgeServices(
+  parts: RunObjectBridgeParts,
+  env: object,
+): Promise<WorkerBridgeServices> {
+  const { files } = await readRunDefinitionsIndex(parts.definitions);
+  const named = (env as Record<string, unknown>)[deploymentIdVariable];
+  const deployment = typeof named === "string" && named !== "" ? named : "this deployment";
+  return workerBridgeServices({ workspace: { files }, secrets: parts.secrets, deployment });
+}
+
 /**
  * The bridge server of the harness steps a run object runs: credentials in the object's own
- * storage, lasting the container's time cap at most, and provider keys from the Workers secrets.
+ * storage, lasting the container's time cap at most, and provider keys from `secrets`, the
+ * bridge's own of {@link runObjectBridgeServices}, never all the Workers secrets.
  * Its open bridges are kept only in memory: an object evicted while a step runs loses them, and
  * the run's credential then works until it expires at the time cap rather than until it is revoked.
  */
 export function runObjectBridgeServer(
   storage: TransactionalCredentialStorage,
-  env: Partial<RuntimeEnv>,
+  secrets: Secrets,
 ): WorkerBridgeServer {
   return new WorkerBridgeServer({
     credentials: new RunCredentials({
@@ -43,7 +71,7 @@ export function runObjectBridgeServer(
     }),
     clock: systemClock,
     lifetimeMs: runContainerTimeCapMs,
-    secrets: workerSecrets(env),
+    secrets,
     fetch: (input, init) => fetch(input, init),
   });
 }
