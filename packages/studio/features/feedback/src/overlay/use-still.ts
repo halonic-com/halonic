@@ -51,8 +51,8 @@ export function useStill(
   return state;
 }
 
-/** Draws the still at its own size; the canvas's CSS stretches it over the window. */
-function drawStill(canvas: HTMLCanvasElement, still: StillImage): void {
+/** Draws the still at its own size; the canvas's CSS stretches it over its box or the window. */
+export function drawStill(canvas: HTMLCanvasElement, still: StillImage): void {
   canvas.width = still.width;
   canvas.height = still.height;
   const context = canvas.getContext("2d");

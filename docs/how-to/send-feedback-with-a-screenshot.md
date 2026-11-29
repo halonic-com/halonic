@@ -7,7 +7,7 @@ Send feedback is there while Studio is connected to Paperclip. It works in the d
 ## Send feedback
 
 1. Press **Ctrl+Shift+F** (**⌘⇧F** on macOS) in the Studio, Inbox or Messenger window. The shortcut works only in the window you are in, never from other apps. In Studio's main window you can also pick **Send feedback (Ctrl+Shift+F)** in **Help**, or find it with **Ctrl K**.
-2. The window dims. Drag a box around the area. Its size shows below it. Or press **Enter** to take the whole window, or click one corner and then the opposite corner. Press **Esc** to cancel, or press the shortcut again. The window also goes back to normal by itself after two minutes.
+2. The window dims. Drag a box around the area. Its size shows below it, and inside it you see the window as it was when you pressed the shortcut, which is what gets sent. A menu that was open closes when the window dims, but it still shows inside the box. Or press **Enter** to take the whole window, or click one corner and then the opposite corner. Press **Esc** to cancel, or press the shortcut again. The window also goes back to normal by itself after two minutes.
 3. In the Send feedback dialog, write what you noticed. The first line becomes the task's title. Under the screenshot you see the app, the window and the size. Choose **Select again** to pick a new area; what you wrote stays.
 4. Press **Send**, or **Ctrl+Enter** (**⌘ ↩**).
 

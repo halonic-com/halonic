@@ -11,6 +11,7 @@ import {
   wasClick,
   wholeStill,
 } from "./drag.ts";
+import { FrozenBox, useWholeStill } from "./frozen-box.tsx";
 import { boxEdge, dim, keyEdge, pill } from "./overlay-colours.ts";
 import { SizeLabel } from "./size-label.tsx";
 import { keepOpenOnCancel, useTopLayer } from "./top-layer.ts";
@@ -31,7 +32,7 @@ export interface FeedbackOverlayProps {
  * The selection overlay inside Studio's own window (`feedback.overlay`, sketch on HAL-18562 §1):
  * a light, see-through dim over the live app under a crosshair, with the hint at the top.
  * Dragging, or a click, a move and a second click, draws a box at full brightness with its size
- * in device pixels; finishing a box of 8 × 8 or more takes the overlay away and hands the box to
+ * in device pixels, showing the still taken at the press, so what's in the box is what's sent; finishing a box of 8 × 8 or more takes the overlay away and hands the box to
  * the shell, which crops the still it took when the shortcut was pressed, and then says so
  * through `onSelected`. A smaller box does
  * nothing. Enter selects the whole window, so a keyboard alone can send feedback (WCAG 2.1.1),
@@ -43,6 +44,7 @@ export function FeedbackOverlay({ ipc, still, onClose, onSelected }: FeedbackOve
   const [drag, setDrag] = useState<Drag>();
   const [pointerHere, setPointerHere] = useState(true);
   const viewport = useViewport();
+  const wholeStill = useWholeStill(ipc);
   const select = (area: SelectedArea) => {
     onClose();
     selectArea(ipc, area, onSelected);
@@ -93,6 +95,9 @@ export function FeedbackOverlay({ ipc, still, onClose, onSelected }: FeedbackOve
       onPointerEnter={() => setPointerHere(true)}
       onPointerLeave={() => setPointerHere(false)}
     >
+      {selection === undefined || wholeStill === undefined ? null : (
+        <FrozenBox still={wholeStill} box={selection.box} />
+      )}
       <Dim box={selection?.box} />
       {selection === undefined ? null : (
         <SelectionBox screen={selection.screen} box={selection.box} />

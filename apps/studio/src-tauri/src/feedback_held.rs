@@ -129,6 +129,17 @@ impl Held {
         self.still.as_ref()
     }
 
+    /// The whole still, for the overlay of the window whose press took it:
+    /// the box shows what its crop will hold. Refused as `other_window` for
+    /// any other window, and as `gone` once the still is dropped. It gives
+    /// that window nothing more than a selection of the whole still would.
+    pub fn whole_still(&mut self, window: &str, now: Instant) -> Result<&Still, &'static str> {
+        if self.window.as_deref().is_some_and(|held| held != window) {
+            return Err("other_window");
+        }
+        self.still(now).ok_or("gone")
+    }
+
     /// Keeps the crop of the still and drops the still, when `window` is the
     /// one whose press took it. Refused as `other_window`, leaving what is
     /// held alone, when another window's press took it, and as `gone`,

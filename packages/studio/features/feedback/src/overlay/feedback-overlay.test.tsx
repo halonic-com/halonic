@@ -11,14 +11,29 @@ import { FeedbackOverlay } from "./feedback-overlay.tsx";
 const viewport = { width: 100, height: 50 };
 const still = { width: 200, height: 100 };
 
-function fakeShell(selecting: () => Promise<unknown> = async () => null) {
+/** The whole still the shell answers `plugin:feedback|still` with: its size, then its rows. */
+function stillAnswer(): ArrayBuffer {
+  const bytes = new Uint8Array(8 + still.width * still.height * 4);
+  const header = new DataView(bytes.buffer);
+  header.setUint32(0, still.width, true);
+  header.setUint32(4, still.height, true);
+  return bytes.buffer;
+}
+
+function fakeShell(
+  selecting: () => Promise<unknown> = async () => null,
+  wholeStill: () => Promise<unknown> = async () => stillAnswer(),
+) {
   return {
-    invoke: vi.fn(
-      async (command: string, _args?: Record<string, unknown>): Promise<unknown> =>
-        command === "plugin:feedback|select" ? selecting() : null,
-    ),
+    invoke: vi.fn(async (command: string, _args?: Record<string, unknown>): Promise<unknown> => {
+      if (command === "plugin:feedback|select") return selecting();
+      if (command === "plugin:feedback|still") return wholeStill();
+      return null;
+    }),
   };
 }
+
+const canvasPrototype = HTMLCanvasElement.prototype as unknown as Record<string, unknown>;
 
 let root: Root | undefined;
 let element: HTMLDivElement;
@@ -39,6 +54,13 @@ beforeEach(() => {
     this.removeAttribute("open");
     topLayer = topLayer.filter((each) => each !== this);
   };
+  // jsdom draws nothing: a 2D context that takes the still's pixels.
+  canvasPrototype["getContext"] = () => ({
+    createImageData: (width: number, height: number) => ({
+      data: new Uint8ClampedArray(width * height * 4),
+    }),
+    putImageData: () => undefined,
+  });
   element = document.createElement("div");
   document.body.append(element);
 });
@@ -47,6 +69,8 @@ afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   element.remove();
+  delete canvasPrototype["getContext"];
+  vi.restoreAllMocks();
   closed.mockReset();
   kept.mockReset();
 });
@@ -206,6 +230,28 @@ verifies("feedback.overlay", () => {
     expect(shell.invoke).not.toHaveBeenCalledWith("plugin:feedback|end");
     expect(element.querySelector("[data-feedback-box]")).toBeNull();
     expect(element.textContent).toContain("Drag to select an area");
+  });
+
+  it("shows the still taken at the press inside the box, so a menu the overlay closed shows there", async () => {
+    const shell = await mount();
+    expect(shell.invoke).toHaveBeenCalledWith("plugin:feedback|still");
+    expect(element.querySelector("[data-feedback-frozen]")).toBeNull();
+    dragFrom([10, 10], [18, 18]);
+    const frozen = element.querySelector<HTMLCanvasElement>("[data-feedback-frozen]");
+    expect([frozen?.width, frozen?.height]).toEqual([200, 100]);
+    expect(frozen?.style.clipPath).toBe("polygon(10px 10px, 18px 10px, 18px 18px, 10px 18px)");
+    act(() => pointer("pointerup", 18, 18));
+    expect(element.querySelector("[data-feedback-frozen]")).toBeNull();
+  });
+
+  it("shows the live window in the box when the shell gives no still", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const shell = await mount(fakeShell(undefined, () => Promise.reject("gone")));
+    dragFrom([10, 10], [18, 18]);
+    expect(element.querySelector("[data-feedback-box]")).not.toBeNull();
+    expect(element.querySelector("[data-feedback-frozen]")).toBeNull();
+    expect(quiet).toHaveBeenCalledWith("The overlay has no still to show in the box:", "gone");
+    expect(selected(shell)).toEqual([]);
   });
 
   it("keeps one dim for the overlay's life, so it doesn't flash on a click or while drawing", async () => {

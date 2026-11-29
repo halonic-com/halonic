@@ -4,7 +4,8 @@
 //! still of that window's own area, in memory, never in a file, and only
 //! while that window is focused, visible and not minimised, so a page script in a window behind
 //! another app can't capture what covers it. The page
-//! then draws its see-through selection overlay over the live app and
+//! then draws its see-through selection overlay over the live app, showing
+//! the still (`plugin:feedback|still`) inside the box being drawn, and
 //! hands the box to `plugin:feedback|select`; the Send feedback dialog,
 //! in that same window, gets only that crop (`plugin:feedback|crop`). No
 //! window opens for it (HAL-19528). Where no still can be
@@ -52,6 +53,7 @@ pub fn commands<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::new("feedback")
         .invoke_handler(tauri::generate_handler![
             start,
+            still,
             select,
             crop,
             end,
@@ -222,6 +224,20 @@ pub fn select<R: Runtime>(webview: Webview<R>, area: SelectedBox) -> Result<(), 
         finish(&app);
     }
     selected
+}
+
+/// The whole still, for the overlay of the window whose press took it, so
+/// the box it draws shows what the crop will hold; `other_window` for any
+/// other window, or `gone`.
+#[tauri::command]
+pub fn still<R: Runtime>(webview: Webview<R>) -> Result<Response, &'static str> {
+    if !studio_window(webview.label()) {
+        return Err("not_a_studio_window");
+    }
+    let app = webview.app_handle().clone();
+    let mut held = held(&app);
+    held.whole_still(webview.label(), Instant::now())
+        .map(|still| Response::new(still_bytes(still)))
 }
 
 /// The crop, for the Send feedback dialog in the window whose press took

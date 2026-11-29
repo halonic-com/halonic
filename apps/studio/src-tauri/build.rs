@@ -161,6 +161,7 @@ fn main() {
     // plugin: `plugin:feedback|start` needs `feedback:allow-start`.
     let feedback = tauri_build::InlinedPlugin::new().commands(&[
         "start",
+        "still",
         "select",
         "crop",
         "end",
