@@ -122,11 +122,11 @@ function WhereLine({ run }: { readonly run: AppRun }) {
   return (
     <span
       data-part="where-line"
-      className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)] items-baseline gap-3 text-small text-fg-muted"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)] items-baseline text-small text-fg-muted"
     >
       <span className="truncate">{run.where}</span>
       {cost === undefined ? null : (
-        <span data-part="cost" className="min-w-0 text-end tabular-nums wrap-anywhere">
+        <span data-part="cost" className="min-w-0 ps-3 text-end tabular-nums wrap-anywhere">
           {cost.amount === undefined ? null : <span className="text-fg">{cost.amount}</span>}
           {cost.rest}
         </span>

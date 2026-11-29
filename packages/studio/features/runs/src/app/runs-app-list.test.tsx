@@ -133,7 +133,9 @@ verifies("runs.app-list", () => {
         expect.arrayContaining(["grid", "grid-cols-[minmax(0,1fr)_minmax(0,max-content)]"]),
       );
       expect(classes("cost")).not.toContain("shrink-0");
-      expect(classes("cost")).toEqual(expect.arrayContaining(["min-w-0", "wrap-anywhere"]));
+      expect(classes("cost")).toEqual(
+        expect.arrayContaining(["min-w-0", "ps-3", "text-end", "wrap-anywhere"]),
+      );
     });
 
     it("colours the Needs you and Failed headings, and leaves the others", () => {

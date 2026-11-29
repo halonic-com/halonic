@@ -140,6 +140,7 @@ verifies("runs.runs-table", () => {
     it("joins a team run's short id and time with one separator in the narrow form (HAL-21443)", () => {
       const { root } = showTable([teamRow]);
       // An empty Started by cell drew "9c · · 17:00" in the stacked row.
+      expect(rowText(root, "team_run_9c")).toContain("run_9c · ");
       expect(rowText(root, "team_run_9c")).not.toMatch(/·\s*·/);
     });
 
