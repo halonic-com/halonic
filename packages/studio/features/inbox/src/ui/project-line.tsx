@@ -150,12 +150,17 @@ function MoreButton({ count, ...props }: MenuTriggerProps & { readonly count: nu
     <button
       type="button"
       {...props}
-      aria-label={`+${count} more projects`}
+      aria-label={moreProjectsName(count)}
       className={`${chip} shrink-0 ${off}`}
     >
       +{count}
     </button>
   );
+}
+
+/** "+N"'s spoken name: no "+", which a screen reader reads as "plus", and "project" for one. */
+function moreProjectsName(count: number): string {
+  return count === 1 ? "1 more project" : `${count} more projects`;
 }
 
 /**

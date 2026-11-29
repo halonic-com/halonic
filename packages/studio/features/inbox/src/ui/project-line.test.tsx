@@ -115,13 +115,38 @@ function rowCount(root: HTMLElement): number {
 verifies("inbox.project-line", () => {
   it("shows All, the projects that fit, then +N for the rest, most items first", async () => {
     const root = await inboxWithProjects();
-    expect(names(root)).toEqual(["All projects, 5", "Studio app", "+3 more projects"]);
+    expect(names(root)).toEqual(["All projects, 5", "Studio app", "3 more projects"]);
     expect(line(root).map((chip) => chip.getAttribute("aria-pressed"))).toEqual([
       "true",
       "false",
       null,
     ]);
     expect(line(root)[1]?.querySelector(`.${projectColour("p-studio")}`)).not.toBeNull();
+  });
+
+  it("names +N for one hidden project in the singular, without the spoken plus", async () => {
+    // A narrow "+N" on a 450px line: All and three projects fit, so only one hides.
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.textContent?.startsWith("+") ? 30 : 100;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.tagName === "FIELDSET" ? 450 : 0;
+      },
+    });
+    const root = await inboxWithProjects();
+    expect(names(root)).toEqual([
+      "All projects, 5",
+      "Studio app",
+      "Engine",
+      "Halonic marketing website",
+      "1 more project",
+    ]);
+    expect(line(root)[4]?.textContent).toBe("+1");
   });
 
   it("lists every choice in +N's menu with its count, the picked one ticked", async () => {
@@ -168,7 +193,7 @@ verifies("inbox.project-line", () => {
     const picked = line(root)[1];
     picked?.focus();
     await press(picked);
-    expect(names(root)).toEqual(["All projects, 5", "Studio app", "+3 more projects"]);
+    expect(names(root)).toEqual(["All projects, 5", "Studio app", "3 more projects"]);
     expect(document.activeElement).toBe(line(root)[0]);
   });
 
@@ -180,7 +205,7 @@ verifies("inbox.project-line", () => {
     const root = await inboxWithProjects();
     expect(names(root)).toHaveLength(5);
     await press(line(root)[2]);
-    expect(names(root)).toEqual(["All projects", "Engine", "+3 more projects"]);
+    expect(names(root)).toEqual(["All projects", "Engine", "3 more projects"]);
     line(root)[2]?.focus();
     const all = [...root.querySelectorAll<HTMLElement>("[role=menuitemradio]")].find((each) =>
       each.textContent?.startsWith("All projects"),
@@ -196,7 +221,7 @@ verifies("inbox.project-line", () => {
       each.textContent?.startsWith("Halonic marketing website"),
     );
     await press(entry);
-    expect(names(root)).toEqual(["All projects", "Halonic marketing website", "+3 more projects"]);
+    expect(names(root)).toEqual(["All projects", "Halonic marketing website", "3 more projects"]);
     const picked = line(root)[1];
     expect(picked?.getAttribute("aria-pressed")).toBe("true");
     expect(picked?.querySelector('[aria-hidden="true"] svg')).not.toBeNull();
@@ -208,10 +233,10 @@ verifies("inbox.project-line", () => {
   it("goes back to all when the picked chip is pressed again", async () => {
     const root = await inboxWithProjects();
     await press(line(root)[1]);
-    expect(names(root)).toEqual(["All projects", "Studio app", "+3 more projects"]);
+    expect(names(root)).toEqual(["All projects", "Studio app", "3 more projects"]);
     expect(rowCount(root)).toBe(2);
     await press(line(root)[1]);
-    expect(names(root)).toEqual(["All projects, 5", "Studio app", "+3 more projects"]);
+    expect(names(root)).toEqual(["All projects, 5", "Studio app", "3 more projects"]);
     expect(rowCount(root)).toBe(5);
   });
 
@@ -230,7 +255,7 @@ verifies("inbox.project-line", () => {
     };
     try {
       const root = await inboxWithProjects();
-      expect(names(root)).toEqual(["All projects, 5", "Studio app", "+3 more projects"]);
+      expect(names(root)).toEqual(["All projects, 5", "Studio app", "3 more projects"]);
       Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
         configurable: true,
         get: () => 60,
