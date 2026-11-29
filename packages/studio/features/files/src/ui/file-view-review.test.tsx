@@ -56,6 +56,8 @@ function reviewHostOf(review: FileReview | null, decision: FileReviewDecision) {
     accept: vi.fn(async () => decision),
     reject: vi.fn(async () => decision),
     subscribe: () => () => undefined,
+    filesToReview: async () => (review === null ? [] : [review.path]),
+    subscribeAll: () => () => undefined,
   } satisfies FileReviewHost;
 }
 

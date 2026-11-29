@@ -23,3 +23,19 @@ verifies("files.code-list-chips", () => {
     expect(problems.marks).toBe(acme.marks);
   });
 });
+
+verifies("files.code-list-changed-chip", () => {
+  it("lists only the files to review for Changed, with their marks", () => {
+    const changed = filteredListing(
+      acme,
+      "changed",
+      new Set(["README.md", "src/checkout/orders.ts"]),
+    );
+    expect(changed.paths).toEqual(["src/checkout/orders.ts", "README.md"]);
+    expect(changed.marks).toBe(acme.marks);
+  });
+
+  it("lists no file for Changed when none is to review", () => {
+    expect(filteredListing(acme, "changed").paths).toEqual([]);
+  });
+});

@@ -61,6 +61,16 @@ export interface FileReviewHost {
    * assistant, a save, an Accept, a Reject or an Undo. Returns the way to stop.
    */
   subscribe(path: string, listener: () => void): () => void;
+  /**
+   * The paths of the saved files with changes to review, in the form `changesIn` takes, sorted
+   * (`files.code-list-changed-chip`). Rejects like `FilesHost.read`.
+   */
+  filesToReview(): Promise<readonly string[]>;
+  /**
+   * Calls `listener` each time any file's changes to review may have changed, as `subscribe` does
+   * for one file. Returns the way to stop.
+   */
+  subscribeAll(listener: () => void): () => void;
 }
 
 /** The changes to review in the open workspace's files, provided by the app (`files.review`). */

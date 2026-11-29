@@ -33,7 +33,7 @@ import { deepestRow, revealFile, revealRow, visibleRows } from "../tree/visible-
 import { FilesTree } from "./files-tree.tsx";
 import { NewFileDialog } from "./new-file-dialog.tsx";
 import { TitleLine } from "./title-line.tsx";
-import { TreeBody } from "./tree-body.tsx";
+import { TreeBody, type TreeNote } from "./tree-body.tsx";
 import { TreeSearchStatus } from "./tree-search-status.tsx";
 import { useTreeSearch } from "./use-tree-search.ts";
 
@@ -53,6 +53,13 @@ export interface FilesSidebarViewProps {
   readonly chips?: ReactNode;
   /** Which files the tree lists, as the chips say (`files.code-list-chips`); all by default. */
   readonly filter?: TreeFilter;
+  /** The files with changes to review, which "changed" lists (`files.code-list-changed-chip`). */
+  readonly changed?: ReadonlySet<string>;
+  /**
+   * The line in place of the tree when the filter leaves no row, or `null` for none yet;
+   * "No problems in your files." by default.
+   */
+  readonly filterNote?: TreeNote | null;
   /**
    * Called when a row the filter may hide must show, such as a renamed file: the chips show all.
    */
@@ -63,6 +70,8 @@ type Loaded =
   | { readonly kind: "loading" }
   | { readonly kind: "error"; readonly reason: string }
   | { readonly kind: "ready"; readonly listing: FilesListing };
+
+const noProblemsNote: TreeNote = { text: filesWords.noProblemFiles };
 
 const skeletonWidths = ["1/2", "2/3", "2/5", "3/5"] as const;
 
@@ -83,6 +92,8 @@ export function FilesSidebarView({
   pageAsks,
   chips,
   filter = "all",
+  changed,
+  filterNote = noProblemsNote,
   showAll,
 }: FilesSidebarViewProps) {
   const host = context.services.get(FilesHostService);
@@ -152,8 +163,8 @@ export function FilesSidebarView({
   // The rows to draw: the files the chips leave, then only what the search field asks for.
   const listing = loaded.kind === "ready" ? loaded.listing : undefined;
   const shown = useMemo(
-    () => (listing === undefined ? undefined : filteredListing(listing, filter)),
-    [listing, filter],
+    () => (listing === undefined ? undefined : filteredListing(listing, filter, changed)),
+    [listing, filter, changed],
   );
   const search = useTreeSearch(shown, state, setState);
   const { roots, allRoots, type: typeSearch } = search;
@@ -387,7 +398,7 @@ export function FilesSidebarView({
     <TreeBody
       tree={tree}
       files={files}
-      noProblems={filter === "problems" && roots.length === 0}
+      note={filter !== "all" && roots.length === 0 ? filterNote : undefined}
       noMatch={search.searching && search.matches === 0}
     />
   );

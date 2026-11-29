@@ -2,6 +2,7 @@ import { PresentationProvider, type ToastStore, ToastStoreProvider } from "@halo
 import type { ItemRef, ItemViewProps, WorkspaceContext } from "@halonicjs/studio-shell";
 import { act } from "react";
 import { codePageItem } from "../code-page.ts";
+import type { FileReviewHost } from "../file-review.ts";
 import type { FilesHost } from "../files-host.ts";
 import { CodePage } from "../ui/code-page.tsx";
 import { FilesSidebarView } from "../ui/files-sidebar-view.tsx";
@@ -18,6 +19,8 @@ export interface CodePageOptions {
   readonly withSidebar?: boolean;
   /** Draws the page while it is still loading or failing, without waiting for the listing. */
   readonly unsettled?: boolean;
+  /** The app's changes to review; none by default, as where the app gives no review service. */
+  readonly review?: FileReviewHost;
   /** The window's toasts, such as a fake that keeps a rename's or a delete's Undo. */
   readonly toasts?: ToastStore;
 }
@@ -48,7 +51,7 @@ export async function showCodePage(options: CodePageOptions = {}): Promise<Shown
     ...options.host,
   };
   const context = {
-    services: filesLookup(host),
+    services: filesLookup(host, options.review),
     announcer: { announce: () => {} },
     openItem: (item: ItemRef) => opened.push(item),
     openItemInNewTab: (item: ItemRef) => openedInNewTab.push(item),
