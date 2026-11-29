@@ -24,6 +24,8 @@ interface Faults {
   readonly noSwitcher?: boolean;
   /** The Messenger lists both accounts' chats, whichever is shown. */
   readonly listsBothAccounts?: boolean;
+  /** The list keeps the first account's chats after the switcher picks the second. */
+  readonly listStaysOnFirst?: boolean;
 }
 
 /**
@@ -56,6 +58,13 @@ function studioWithAccounts(faults: Faults = {}) {
     state.shown = account === "second" && !state.secondConnected ? "first" : account;
     studio.elements.delete(accountPinsParts.pinsFullNote);
     draw();
+  };
+  // The list's rows name the shown account's source, as `data-row-id` does.
+  const answer = studio.context.driver.runAsync;
+  studio.context.driver.runAsync = async (script, args) => {
+    if (!script.includes("new Set(sources)")) return answer(script, args);
+    const listed = faults.listStaysOnFirst ? "first" : state.shown;
+    return JSON.stringify([`paperclip:acme-${listed}`]);
   };
   button(studio, "main", words.connectionsSection);
   button(studio, "main", words.addAccount, () => {
@@ -144,6 +153,17 @@ verifies("studio-click-test.messenger-account-pins", () => {
         code: "NOT_ONE_ACCOUNT",
         note: expect.stringContaining("2 rows for Acme Clicky"),
       });
+    });
+
+    it("fails as NOT_SWITCHED when the list never shows the picked account's chats", async () => {
+      const { studio, pins } = studioWithAccounts({ listStaysOnFirst: true });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NOT_SWITCHED",
+        note: expect.stringContaining("paperclip:acme-first"),
+      });
+      // Nothing was pinned while the list still showed the first account's chats.
+      expect([...pins.second]).toEqual([]);
     });
 
     it("fails as NOT_DISCONNECTED when the added account stays connected", async () => {

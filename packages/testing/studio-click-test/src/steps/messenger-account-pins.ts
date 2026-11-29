@@ -63,16 +63,88 @@ export const messengerAccountPins: Step = {
   requirements: ["messenger.pinned-chats", "connections.account-switcher"],
   needs: ["add-account", "messenger-pins"],
   run: async (context) => {
+    const first = await firstSource(context);
+    if (typeof first !== "string") return first;
+    const accounts = accountsAfter(first);
     const added = await addSecondAccount(context);
     if (!added.passed) return added;
-    const outcome = await pinThenDisconnect(context);
+    const outcome = await pinThenDisconnect(context, accounts);
     // Unpin whatever was read, so the pins don't outlive the step.
-    const unpinned = await inAccount(context, accountPinsParts.firstAccount, () =>
-      unpinAll(context),
-    );
+    const unpinned = await inAccount(context, accounts.first, () => unpinAll(context));
     return outcome.passed ? unpinned : outcome;
   },
 };
+
+/** An account in the switcher: the row that picks it, and whether the list shows only its chats. */
+interface Account {
+  readonly name: string;
+  readonly pick: string;
+  readonly isShown: (sources: readonly string[]) => boolean;
+}
+
+/** The two accounts, told apart by the source of step 3's account, the only one at the start. */
+function accountsAfter(first: string): { first: Account; second: Account } {
+  const one = (sources: readonly string[]) => sources.length === 1;
+  return {
+    first: {
+      name: "the first account",
+      pick: accountPinsParts.firstAccount,
+      isShown: (sources) => one(sources) && sources[0] === first,
+    },
+    second: {
+      name: "the second account",
+      pick: accountPinsParts.secondAccount,
+      isShown: (sources) => one(sources) && sources[0] !== first,
+    },
+  };
+}
+
+/** The source of the Messenger's chats while step 3's account is the only one connected. */
+async function firstSource(context: StepContext): Promise<string | StepOutcome> {
+  let found: string | undefined;
+  const read = await inWideMessenger(context, async () => {
+    const sources = await sourcesWithin(context, (listed) => listed.length === 1);
+    found = sources.length === 1 ? sources[0] : undefined;
+    if (found !== undefined) return { passed: true };
+    const note = `Before the second account was added, the list's sources were: ${sources.join(", ") || "none"}.`;
+    return { passed: false, code: "NOT_ONE_ACCOUNT", note };
+  });
+  return found ?? read;
+}
+
+/**
+ * The sources of the Messenger's listed rows, each once, once `wanted` holds them or after
+ * `listWaitMs`. Run 46254030366 pinned "the second account's" chat before the switch had landed,
+ * so it was filed under the first account's source.
+ */
+async function sourcesWithin(
+  context: StepContext,
+  wanted: (sources: readonly string[]) => boolean,
+): Promise<readonly string[]> {
+  let sources = await listedSources(context);
+  for (let waited = 0; !wanted(sources) && waited < listWaitMs; waited += 1_000) {
+    await context.sleep(1_000);
+    sources = await listedSources(context);
+  }
+  return sources;
+}
+
+/** Reads the listed rows' sources from their `data-row-id`, `<source>:chat:<id>`. */
+async function listedSources(context: StepContext): Promise<readonly string[]> {
+  const script = `const done = arguments[arguments.length - 1];
+    const sources = [...document.querySelectorAll("li[data-row-id]")].map(
+      (row) => row.getAttribute("data-row-id").split(":chat:")[0]);
+    done(JSON.stringify([...new Set(sources)]));`;
+  const found = await context.driver.runAsync(script, []).catch((error: unknown) => String(error));
+  const text = typeof found === "string" ? found : String(found);
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (Array.isArray(parsed)) return parsed.map(String);
+  } catch {
+    // Not JSON: the driver's error, which the note then shows as the one "source".
+  }
+  return [text];
+}
 
 /** Signs in a second account from Settings › Connections, as step 8 does. */
 async function addSecondAccount(context: StepContext): Promise<StepOutcome> {
@@ -88,27 +160,32 @@ async function addSecondAccount(context: StepContext): Promise<StepOutcome> {
  * Pins across the two accounts, disconnects the second whatever that read, then tries a 4th pin
  * in the first.
  */
-async function pinThenDisconnect(context: StepContext): Promise<StepOutcome> {
-  const pinned = await pinInBothAccounts(context);
+async function pinThenDisconnect(
+  context: StepContext,
+  accounts: { first: Account; second: Account },
+): Promise<StepOutcome> {
+  const pinned = await pinInBothAccounts(context, accounts);
   const removed = await disconnectSecondAccount(context);
   if (!pinned.passed) return pinned;
   if (!removed.passed) return removed;
-  return inAccount(context, accountPinsParts.firstAccount, () => fourthPinRefused(context));
+  return inAccount(context, accounts.first, () => fourthPinRefused(context));
 }
 
 /**
  * Pins the seeded chat in the second account, 3 chats in the first with no "You can pin up to 3
  * chats.", then reads the second account's pin still there.
  */
-async function pinInBothAccounts(context: StepContext): Promise<StepOutcome> {
-  const { firstAccount, secondAccount } = accountPinsParts;
-  const second = await inAccount(context, secondAccount, () =>
+async function pinInBothAccounts(
+  context: StepContext,
+  accounts: { first: Account; second: Account },
+): Promise<StepOutcome> {
+  const second = await inAccount(context, accounts.second, () =>
     pinChats(context, [seedNames.agent]),
   );
   if (!second.passed) return second;
-  const first = await inAccount(context, firstAccount, () => pinChats(context, firstAccountPins));
+  const first = await inAccount(context, accounts.first, () => pinChats(context, firstAccountPins));
   if (!first.passed) return first;
-  return inAccount(context, secondAccount, async () => {
+  return inAccount(context, accounts.second, async () => {
     if (await foundWithin(context, pinnedRow(seedNames.agent), listWaitMs)) return { passed: true };
     const note = `The second account's ${seedNames.agent} wasn't under "${words.messengerPinned}".`;
     return { passed: false, code: "OTHER_PIN_GONE", note };
@@ -264,11 +341,12 @@ async function foundUnusable(context: StepContext, count: number): Promise<boole
 
 /**
  * Picks `account` in the main window's account switcher, which makes the Messenger show it in
- * every window, then runs `step` in the Messenger's window at the wide size.
+ * every window, then runs `step` in the Messenger's window at the wide size once the list shows
+ * only that account's chats.
  */
 async function inAccount(
   context: StepContext,
-  account: string,
+  account: Account,
   step: () => Promise<StepOutcome>,
 ): Promise<StepOutcome> {
   const workspace = await onWorkspaceWithoutSettings(context);
@@ -279,9 +357,18 @@ async function inAccount(
     ((await clickWhenShown(context, screenText.places.text, 10_000)) &&
       (await clickXPath(context, switcherTrigger, 5)));
   if (!opened) return failure("NO_SWITCHER", "No account switcher in the sidebar.", "");
-  const picked = await clickXPathOrWhyNot(context, account, 10_000);
+  const picked = await clickXPathOrWhyNot(context, account.pick, 10_000);
   if (picked !== undefined) {
-    return failure("NO_ACCOUNT", `Couldn't pick ${account} in the account switcher: ${picked}`, "");
+    return failure(
+      "NO_ACCOUNT",
+      `Couldn't pick ${account.name} in the account switcher: ${picked}`,
+      "",
+    );
   }
-  return inWideMessenger(context, step);
+  return inWideMessenger(context, async () => {
+    const sources = await sourcesWithin(context, account.isShown);
+    if (account.isShown(sources)) return step();
+    const note = `The list never showed only ${account.name}'s chats: sources ${sources.join(", ") || "none"}.`;
+    return { passed: false, code: "NOT_SWITCHED", note };
+  });
 }
