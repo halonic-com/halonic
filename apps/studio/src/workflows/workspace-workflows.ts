@@ -48,6 +48,7 @@ import { arrowRemovalEdits, stepRemovalEdits } from "./workflow-removal-edits.ts
 import { stepEdits } from "./workflow-step-edits.ts";
 import { trashWorkflowFiles, workflowFilesOf, workflowUsersOf } from "./workflow-trash.ts";
 import { arrowsOf, stepsOf } from "./workflow-view.ts";
+import { WorkspaceWorkflowTests } from "./workspace-workflow-tests.ts";
 import type { WorkspaceWorkflowsParts } from "./workspace-workflows-parts.ts";
 
 /**
@@ -66,6 +67,7 @@ export class WorkspaceWorkflows implements WorkflowsHost {
   readonly #names = new Map<string, string>();
   /** Who hears that a name was learned or changed, so a tab opened before the read follows it. */
   readonly #nameListeners = new Set<() => void>();
+  readonly #tests = new WorkspaceWorkflowTests();
 
   readonly folder: string | undefined;
 
@@ -191,27 +193,18 @@ export class WorkspaceWorkflows implements WorkflowsHost {
     };
   }
 
-  /**
-   * The cases of the workflow's test files, with no results: the app doesn't run tests yet, so
-   * there is no `runTests` and the page shows the command that runs them in a terminal instead.
-   */
-  async tests({ hubId, id }: WorkflowRef): Promise<WorkflowTests> {
-    const workspace = await this.#load();
-    const exists = filesOf(workspace, "workflow").some(
-      (one) => one.hub === hubId && one.value.id === id,
-    );
-    if (!exists) throw workflowGone();
-    return {
-      cases: filesOf(workspace, "workflowTest")
-        .filter((file) => file.hub === hubId && file.value.workflow === id)
-        .flatMap((file) =>
-          file.value.cases.map((one) => ({
-            name: one.name,
-            input: JSON.stringify(one.input, null, 2),
-            endsIn: one.expect.final,
-          })),
-        ),
-    };
+  /** The cases of the workflow's test files, with the results of their last run in this window. */
+  async tests(ref: WorkflowRef): Promise<WorkflowTests> {
+    return this.#tests.of(await this.#load(), ref);
+  }
+
+  /** Runs the workflow's tests on what's saved, with the test model of `halonic test`. */
+  async runTests(
+    ref: WorkflowRef,
+    onResult: (index: number, passed: boolean) => void,
+  ): Promise<WorkflowTests> {
+    await this.#saved();
+    return this.#tests.run(await this.#load(), ref, onResult);
   }
 
   /**

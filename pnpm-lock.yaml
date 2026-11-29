@@ -733,6 +733,9 @@ importers:
       '@halonicjs/adapter-memory':
         specifier: workspace:*
         version: link:../../packages/adapters/memory
+      '@halonicjs/adapter-model-mock':
+        specifier: workspace:*
+        version: link:../../packages/adapters/model-mock
       '@halonicjs/adapter-scheduler-node':
         specifier: workspace:*
         version: link:../../packages/adapters/scheduler-node
@@ -862,6 +865,9 @@ importers:
       '@halonicjs/studio-shell':
         specifier: workspace:*
         version: link:../../packages/studio/shell
+      '@halonicjs/test-runner':
+        specifier: workspace:*
+        version: link:../../packages/core/test-runner
       '@halonicjs/workspace':
         specifier: workspace:*
         version: link:../../packages/core/workspace
