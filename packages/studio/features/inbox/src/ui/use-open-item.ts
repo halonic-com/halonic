@@ -18,14 +18,49 @@ export interface OpenItem {
   readonly openAt: { readonly current: number };
 }
 
+/** The Inbox's lists an open item may be in: what waits, what's decided and what's done. */
+export interface OpenLists {
+  readonly items: readonly InboxItem[];
+  readonly decided: readonly InboxItem[];
+  readonly done: readonly InboxItem[];
+}
+
+/** Where the open item's key is kept, which the list and the open item's pane may share. */
+export interface SharedOpen {
+  /** The key of the Inbox's own item that is open, or `undefined` for none. */
+  readonly key: string | undefined;
+  /** Opens the item of that key, or closes the Inbox's own item with `undefined`. */
+  readonly setKey: (key: string | undefined) => void;
+  /**
+   * Whether this view shows the open item. It then takes what other pages ask to open, says which
+   * item shows and releases a setup item that closes. The list in the window's list column leaves
+   * those to the page beside it, so each happens once.
+   */
+  readonly leads: boolean;
+}
+
+/** The item of that key: the one kept since it opened, else the one the lists hold now. */
+function itemOf(key: string, kept: InboxItem | null, lists: OpenLists): InboxItem | null {
+  if (kept?.key === key) return kept;
+  const all = [...lists.items, ...lists.decided, ...lists.done];
+  return all.find((item) => item.key === key) ?? null;
+}
+
 /**
  * The open item: it follows its setup source's latest step, keeps the last one once the setup is
  * done, and opens what Home's Needs you or another page asked for (`Inbox.requestOpen`), now and
- * on each change.
+ * on each change. Which item is open is kept by its key in `shared`; a view that didn't open it
+ * itself, as the page beside the window's list column, finds it in `lists` and keeps it from then.
  */
-export function useOpenItem(inbox: Inbox, items: readonly InboxItem[]): OpenItem {
-  const [open, setOpen] = useState<InboxItem | null>(null);
+export function useOpenItem(inbox: Inbox, lists: OpenLists, shared: SharedOpen): OpenItem {
+  const { key, setKey, leads } = shared;
+  const { items } = lists;
+  const [kept, setKept] = useState<InboxItem | null>(null);
   const [focus, setFocus] = useState<SetupFocus | undefined>(undefined);
+  const open = key === undefined ? null : itemOf(key, kept, lists);
+  useEffect(() => {
+    if (open !== kept) setKept(open);
+  }, [open, kept]);
   const openIndex = open === null ? -1 : items.findIndex((item) => item.key === open.key);
   const openAt = useRef(-1);
   useEffect(() => {
@@ -34,7 +69,7 @@ export function useOpenItem(inbox: Inbox, items: readonly InboxItem[]): OpenItem
   useEffect(() => {
     if (open?.kind !== "setup") return;
     const latest = items.find((item) => item.key === open.key);
-    if (latest !== undefined && latest !== open) setOpen(latest);
+    if (latest !== undefined && latest !== open) setKept(latest);
   }, [items, open]);
   // A fixed item only stays while it is open: the source drops it once it isn't (or the page closes).
   // It runs when the open key changes or the page closes, not when a refresh swaps in a new object.
@@ -44,7 +79,7 @@ export function useOpenItem(inbox: Inbox, items: readonly InboxItem[]): OpenItem
   useEffect(() => {
     if (open?.kind === "setup") lastSetup.current = open;
   });
-  const openKey = open?.kind === "setup" ? open.key : undefined;
+  const openKey = leads && open?.kind === "setup" ? open.key : undefined;
   useEffect(
     () => () => {
       if (openKey !== undefined && lastSetup.current !== null) {
@@ -55,21 +90,26 @@ export function useOpenItem(inbox: Inbox, items: readonly InboxItem[]): OpenItem
   );
   const shownKey = open?.key;
   useEffect(() => {
-    inbox.shownItem.note(shownKey);
-  }, [inbox, shownKey]);
+    if (leads) inbox.shownItem.note(shownKey);
+  }, [inbox, shownKey, leads]);
+  const latestSetKey = useRef(setKey);
+  latestSetKey.current = setKey;
   useEffect(() => {
+    if (!leads) return;
     const take = () => {
       const asked = inbox.takeOpenRequest();
       if (asked === undefined) return;
       setFocus(inbox.takeOpenFocus());
-      setOpen(asked);
+      setKept(asked);
+      latestSetKey.current(asked.key);
     };
     take();
     return inbox.subscribe(take);
-  }, [inbox]);
+  }, [inbox, leads]);
   const openItem = (item: InboxItem | null) => {
     setFocus(undefined);
-    setOpen(item);
+    setKept(item);
+    setKey(item?.key);
   };
   return { open, focus, openItem, openAt };
 }

@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import type { InboxItem } from "../inbox-items.ts";
 import type { NextItem } from "./decided-bar.tsx";
 import { itemTitle } from "./inbox-row.tsx";
+import type { InboxPart } from "./open-slot.ts";
 import type { AgentItems } from "./use-agent-items.tsx";
 
 /** The props of {@link ListHeader}. */
@@ -16,6 +17,8 @@ interface ListHeaderProps {
   /** One pane at a time (a phone or a narrow window): **New request** is a row under the title. */
   readonly onePane: boolean;
   readonly newRequest: ReactNode;
+  /** In the window's list column the title is an `h2`: the page beside it has the `h1`. */
+  readonly apart?: boolean;
 }
 
 /**
@@ -23,16 +26,28 @@ interface ListHeaderProps {
  * HAL-19192 sketches): "Inbox" in the sidebar's 15px heading with **New request** at its end on a
  * desktop, a full-width row under it with one pane at a time.
  */
-export function ListHeader({ phone, onePane, newRequest }: ListHeaderProps) {
+export function ListHeader({ phone, onePane, newRequest, apart = false }: ListHeaderProps) {
+  const Title = apart ? "h2" : "h1";
   return (
     <>
       <header className={phone ? "sr-only" : "flex items-center gap-2 px-3 pt-2"}>
-        <h1 className="min-w-0 flex-1 text-body-strong">Inbox</h1>
+        <Title className="min-w-0 flex-1 text-body-strong">Inbox</Title>
         {onePane ? null : newRequest}
       </header>
       {onePane ? newRequest : null}
     </>
   );
+}
+
+/** The props of {@link InboxPanes}. */
+interface InboxPanesProps {
+  readonly framed: boolean;
+  /** The one part to draw, while the window draws the list in its list column; else both panes. */
+  readonly part: InboxPart | undefined;
+  readonly list: ReactNode;
+  /** A phone's request sheet, between the panes. */
+  readonly sheet: ReactNode;
+  readonly item: ReactNode;
 }
 
 /**
@@ -41,18 +56,29 @@ export function ListHeader({ phone, onePane, newRequest }: ListHeaderProps) {
  * 8px beside it, and the page is the window's `main`, since the window draws no panel. In Studio's
  * window, whose framed panel the page already sits on, the two panes sit side by side with the
  * list's line between them.
+ *
+ * While the window draws the list in its list column (`inbox.list-column`), the `list` part is the
+ * list alone, and the `pane` part is the item with the page's one `h1`, which only screen readers
+ * read, in the list's place: the item keeps its place among the panes, so it stays drawn when the
+ * window crosses 900px.
  */
-export function InboxPanes({
-  framed,
-  children,
-}: {
-  readonly framed: boolean;
-  readonly children: ReactNode;
-}) {
-  if (!framed) return <div className="flex h-full min-h-0 w-full">{children}</div>;
+export function InboxPanes({ framed, part, list, sheet, item }: InboxPanesProps) {
+  if (part === "list") return list;
+  const first = part === "pane" ? <h1 className="sr-only">Inbox</h1> : list;
+  if (!framed) {
+    return (
+      <div className="flex h-full min-h-0 w-full">
+        {first}
+        {sheet}
+        {item}
+      </div>
+    );
+  }
   return (
     <main data-sidebar-frame="" className="flex h-full min-h-0 w-full gap-2">
-      {children}
+      {first}
+      {sheet}
+      {item}
     </main>
   );
 }
@@ -71,6 +97,20 @@ export function listPaneClass(onePane: boolean, itemOpen: boolean, framed = fals
       ? `${listColumnClass} flex-col`
       : `${listColumnClass} flex-col border-e border-border`;
   return `${itemOpen ? "hidden" : "flex"} w-full flex-col`;
+}
+
+/**
+ * The list's classes: in the window's list column (`shell.rail-frame`) the width the window's
+ * column sets, its rows scrolling on their own; else the page's own column ({@link listPaneClass}).
+ */
+export function listClassOf(
+  part: InboxPart | undefined,
+  onePane: boolean,
+  itemOpen: boolean,
+  framed: boolean,
+): string {
+  if (part === "list") return "flex min-h-0 flex-1 flex-col";
+  return listPaneClass(onePane, itemOpen, framed);
 }
 
 /** The list's scrolling rows. On the window's frame they end 8px from the framed panel. */
@@ -141,8 +181,9 @@ export function openRow(
   listed: readonly InboxItem[],
   openItem: (item: InboxItem | null) => void,
 ): void {
-  if (agent.open(key)) openItem(null);
-  else openItem(listed.find((item) => item.key === key) ?? null);
+  // One thing is open at a time, so an agent's row that opens takes the place of the Inbox's own.
+  if (agent.open(key)) return;
+  openItem(listed.find((item) => item.key === key) ?? null);
 }
 
 /** The List's current row, when one is open. */

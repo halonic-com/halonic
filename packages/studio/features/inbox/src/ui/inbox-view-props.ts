@@ -11,6 +11,7 @@ import type { InboxNotices } from "../notices/inbox-notices.ts";
 import type { ProposalDecisions } from "../proposal-decisions.ts";
 import type { InboxRequests } from "../request/inbox-requests.ts";
 import type { InboxMotion } from "./list-motion.ts";
+import type { InboxPart, OpenSlot } from "./open-slot.ts";
 import type { RunFactsOf } from "./run-facts.ts";
 import type { ServerSessionHost } from "./use-action-checks.ts";
 import type { TrustReview } from "./workspace-trust.ts";
@@ -79,4 +80,11 @@ export interface InboxViewProps {
   readonly motion?: InboxMotion;
   /** Opens the customer's usage, for **See usage** on a run at a plan limit; without it there's none. */
   readonly seeUsage?: (() => void) | undefined;
+  /** Where what's open is kept, when the window keeps it for the tab; without it, the view's own. */
+  readonly slot?: OpenSlot | undefined;
+  /**
+   * One part of the Inbox, while the window draws the list in its list column: the list there, or
+   * the open item in the page. Without it, the whole Inbox.
+   */
+  readonly part?: InboxPart | undefined;
 }

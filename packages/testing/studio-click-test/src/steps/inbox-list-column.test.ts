@@ -2,48 +2,63 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { screenText } from "../words.ts";
-import { inboxListColumn, listColumnParts, listColumnWidth } from "./inbox-list-column.ts";
+import { inboxListColumn, listColumnParts, oneListColumn } from "./inbox-list-column.ts";
 
-/** Draws the Inbox's page `pageWidth` wide with its list pane `listWidth` wide. */
-function drawPanes(studio: FakeStudio, pageWidth: number, listWidth: number): void {
+/** Draws the Inbox's list pane `listWidth` wide in the window's list column. */
+function drawList(studio: FakeStudio, listWidth: number): void {
   studio.elements.set(listColumnParts.list, 1);
-  studio.rects.set(listColumnParts.page, { x: 0, y: 0, width: pageWidth, height: 700 });
   studio.rects.set(listColumnParts.list, { x: 0, y: 0, width: listWidth, height: 700 });
 }
 
 verifies("studio-click-test.inbox-list-column", () => {
-  it("passes a list 34 % of a 1000px page", async () => {
+  it("passes a 340px list in the window's list column", async () => {
     const studio = fakeStudio("Inbox");
-    drawPanes(studio, 1000, 340);
-    await expect(listColumnWidth(studio.context)).resolves.toEqual({ passed: true });
+    drawList(studio, 340);
+    await expect(oneListColumn(studio.context)).resolves.toEqual({ passed: true });
   });
 
-  it("passes a list capped at 380px on a 1200px page", async () => {
+  it("passes a list at the column's widest, 380px", async () => {
     const studio = fakeStudio("Inbox");
-    drawPanes(studio, 1200, 380);
-    await expect(listColumnWidth(studio.context)).resolves.toEqual({ passed: true });
+    drawList(studio, 380);
+    await expect(oneListColumn(studio.context)).resolves.toEqual({ passed: true });
   });
 
-  it("fails as LIST_COLUMN_WIDTH when the list fills the page, naming both widths", async () => {
+  it("fails as LIST_COLUMN_WIDTH for a list wider than 380px, naming its width", async () => {
     const studio = fakeStudio("Inbox");
-    drawPanes(studio, 1000, 1000);
-    await expect(listColumnWidth(studio.context)).resolves.toEqual({
+    drawList(studio, 1000);
+    await expect(oneListColumn(studio.context)).resolves.toEqual({
       passed: false,
       code: "LIST_COLUMN_WIDTH",
-      note: "The list column is 1000px on a 1000px page, not 340px (34 % of the page, at most 380px).",
+      note: "The list column is 1000px wide, not more than 0 and at most 380px.",
     });
+  });
+
+  it("fails as TWO_LIST_COLUMNS when the page draws a list pane too", async () => {
+    const studio = fakeStudio("Inbox");
+    drawList(studio, 340);
+    studio.elements.set(listColumnParts.inPage, 1);
+    await expect(oneListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "TWO_LIST_COLUMNS",
+    });
+  });
+
+  it("reads the list in the window's list column, outside the tab's page", () => {
+    expect(listColumnParts.list).toMatch(/^\/\/\*\[@data-place-list\]/);
+    expect(listColumnParts.list).not.toContain("data-tab-page");
+    expect(listColumnParts.inPage).toContain("@data-tab-page and not(@hidden)");
   });
 
   it("waits for the Inbox, a lazy view, to draw its list pane", async () => {
     const studio = fakeStudio("Inbox");
-    const context = { ...studio.context, sleep: async () => drawPanes(studio, 1000, 340) };
-    await expect(listColumnWidth(context)).resolves.toEqual({ passed: true });
+    const context = { ...studio.context, sleep: async () => drawList(studio, 340) };
+    await expect(oneListColumn(context)).resolves.toEqual({ passed: true });
   });
 
-  it("fails as LIST_COLUMN_WIDTH when the page reads 0 wide, as a hidden page does", async () => {
+  it("fails as LIST_COLUMN_WIDTH when the list reads 0 wide, as a hidden one does", async () => {
     const studio = fakeStudio("Inbox");
-    drawPanes(studio, 0, 0);
-    await expect(listColumnWidth(studio.context)).resolves.toMatchObject({
+    drawList(studio, 0);
+    await expect(oneListColumn(studio.context)).resolves.toMatchObject({
       passed: false,
       code: "LIST_COLUMN_WIDTH",
     });
@@ -51,7 +66,7 @@ verifies("studio-click-test.inbox-list-column", () => {
 
   it("opens the Inbox in a wide window, then gives the size back", async () => {
     const studio = fakeStudio("Acme");
-    button(studio, "main", screenText.inbox.text, () => drawPanes(studio, 1000, 340));
+    button(studio, "main", screenText.inbox.text, () => drawList(studio, 340));
     await expect(inboxListColumn.run(studio.context)).resolves.toEqual({ passed: true });
     expect(studio.resizes).toEqual([
       { width: 1280, height: 800 },
@@ -68,9 +83,9 @@ verifies("studio-click-test.inbox-list-column", () => {
     expect(studio.windowSize).toEqual({ width: 800, height: 600 });
   });
 
-  it("fails as NO_LIST_PANE when the Inbox shows no list pane", async () => {
+  it("fails as NO_LIST_PANE when the window's list column shows no Inbox list", async () => {
     const studio = fakeStudio("Inbox");
-    await expect(listColumnWidth(studio.context)).resolves.toMatchObject({
+    await expect(oneListColumn(studio.context)).resolves.toMatchObject({
       passed: false,
       code: "NO_LIST_PANE",
     });

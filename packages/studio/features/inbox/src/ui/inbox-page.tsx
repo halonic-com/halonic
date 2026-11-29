@@ -4,10 +4,16 @@ import {
   emptyActionCatalog,
 } from "@halonicjs/studio-feature-action-steppers/api";
 import { RunsListService } from "@halonicjs/studio-feature-runs/api";
-import { EmptyState, List, useNarrow, usePresentation } from "@halonicjs/studio-kit";
+import { EmptyState, List, usePresentation } from "@halonicjs/studio-kit";
 import { desktopOnlyActionSteps } from "@halonicjs/studio-services";
-import { engineWords, engineWordsOf, type PlaceViewProps } from "@halonicjs/studio-shell";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  engineWords,
+  engineWordsOf,
+  type PlaceListPageProps,
+  type PlaceSlotProps,
+  type PlaceViewProps,
+} from "@halonicjs/studio-shell";
+import { useCallback, useMemo, useRef } from "react";
 import { flushSync } from "react-dom";
 import {
   InboxNoticesService,
@@ -25,7 +31,7 @@ import {
   InboxPanes,
   itemPaneClass,
   ListHeader,
-  listPaneClass,
+  listClassOf,
   listScrollClass,
   needsYouCount,
   nextItem,
@@ -41,12 +47,21 @@ import { needsYouListed } from "./needs-you-listed.ts";
 import { NothingOpen, nothingWaiting } from "./nothing-open.tsx";
 import { NoticesSection } from "./notices-section.tsx";
 import { OpenCard } from "./open-card.tsx";
+import {
+  type InboxPart,
+  inList,
+  inPane,
+  listRows,
+  type OpenSlot,
+  rowsInList,
+  rowsInPane,
+} from "./open-slot.ts";
 import { ProposalsElsewhere } from "./proposals-elsewhere.tsx";
 import { itemMark } from "./row-marks.tsx";
 import { useActionChecks } from "./use-action-checks.ts";
 import { useAgentItems } from "./use-agent-items.tsx";
 import { useItemSteps } from "./use-item-steps.ts";
-import { useOpenItem } from "./use-open-item.ts";
+import { useCheckAgain, useInboxOpen, useOnePane } from "./use-opened.tsx";
 import { useProjectFilter } from "./use-project-filter.tsx";
 import { readRow, useReadMarks } from "./use-read-marks.ts";
 import { useRequestPane } from "./use-request-pane.tsx";
@@ -57,11 +72,16 @@ import { useSentRequestCard } from "./use-sent-request-card.ts";
 import { useSettleLeftOver } from "./use-settle-left-over.ts";
 import { useTrustReview } from "./workspace-trust.ts";
 
-/**
- * The Inbox place's page: the open workspace's Inbox, from `InboxService`. In the Inbox's own
- * window it is `framed`: its list on the window's frame (`inbox.framed-sidebar`).
- */
-export function InboxPage({ context, framed }: PlaceViewProps & { readonly framed?: boolean }) {
+/** Props for {@link InboxOf}. */
+interface InboxOfProps extends PlaceViewProps {
+  /** In the Inbox's own window: its list on the window's frame (`inbox.framed-sidebar`). */
+  readonly framed?: boolean;
+  readonly slot?: OpenSlot;
+  readonly part?: InboxPart;
+}
+
+/** The open workspace's Inbox, from `InboxService`: the whole of it, or one `part`. */
+function InboxOf({ context, framed, slot, part }: InboxOfProps) {
   const { openItem } = context;
   const inbox = context.services.get(InboxService);
   const appNotices = context.services.find(InboxNoticesService);
@@ -74,12 +94,15 @@ export function InboxPage({ context, framed }: PlaceViewProps & { readonly frame
   const runFacts = useRunFacts(runs, inbox);
   const trust = useTrustReview(context);
   const seeUsage = useSeeUsage(context.services.find(AccountMenuHostService));
-  // Effects run children first, so the view below already listens for the item this opens.
-  useRunReview(inbox, runs);
+  // Effects run children first, so the view below already listens for the item this opens. The
+  // list in the window's list column leaves a run's request to the page beside it.
+  useRunReview(inbox, inPane(part, runs));
   return (
     <InboxView
       inbox={inbox}
       framed={framed}
+      slot={slot}
+      part={part}
       runs={runs}
       runFacts={runFacts}
       words={engineWordsOf(context)}
@@ -99,9 +122,31 @@ export function InboxPage({ context, framed }: PlaceViewProps & { readonly frame
   );
 }
 
-/** The Inbox's own window, Halonic Inbox: the Inbox page, framed (`inbox.framed-sidebar`). */
+/**
+ * The Inbox place's page. While the window draws the list in its list column (`listInFrame`), the
+ * page is the open item alone (`inbox.list-column`); else it draws the list itself.
+ */
+export function InboxPage(props: PlaceListPageProps) {
+  return (
+    <InboxOf
+      context={props.context}
+      slot={props}
+      {...(props.listInFrame && { part: "pane" as const })}
+    />
+  );
+}
+
+/**
+ * The Inbox's list in the window's list column (`inbox.list-column`): "Inbox", Needs you, Notices
+ * and Done. What a row opens shows in the page beside it.
+ */
+export function InboxListColumn(props: PlaceSlotProps) {
+  return <InboxOf context={props.context} slot={props} part="list" />;
+}
+
+/** The Inbox's own window, Halonic Inbox: the Inbox, framed (`inbox.framed-sidebar`). */
 export function InboxWindow({ context }: PlaceViewProps) {
-  return <InboxPage context={context} framed />;
+  return <InboxOf context={context} framed />;
 }
 
 /**
@@ -126,6 +171,10 @@ export function InboxWindow({ context }: PlaceViewProps) {
  *
  * Notices (`InboxNotices`) follow Needs you as flat rows with **Open run** and **×**, then the
  * collapsed **Done** heading of settled run proposals (HAL-11945 Q10).
+ *
+ * While the window draws the list in its list column (`part`, `inbox.list-column`), the view is
+ * drawn twice: the list there and the open item in the page. They share what's open through `slot`,
+ * and what happens once, such as a line read out, is left to one of them.
  *
  * Not here yet: the notices' new dot (HAL-1305).
  */
@@ -154,12 +203,15 @@ export function InboxView({
   serverSession,
   motion = kitMotion,
   seeUsage,
+  slot,
+  part,
 }: InboxViewProps) {
   const subscribe = useCallback((listener: () => void) => inbox.subscribe(listener), [inbox]);
   const read = useCallback(() => inbox.state, [inbox]);
   const list = useRef<HTMLDivElement>(null);
   const state = useGlidingState(subscribe, read, list, motion);
-  const { open, focus, openItem, openAt } = useOpenItem(inbox, state.items);
+  const opened = useInboxOpen(inbox, state, slot, part);
+  const { open, focus, openItem, openAt } = opened.own;
   const checks = useActionChecks({
     catalog: actionCatalog,
     policy: requesterPolicy,
@@ -168,26 +220,20 @@ export function InboxView({
     serverSession,
     serviceSignIn,
   });
-  const agent = useAgentItems(agentMessaging, checks, { list, motion, announce });
-  // An item of the Inbox's own that opens, by hand or on request, takes the pane from an agent's.
+  // The list says how a row ended, so the page beside the window's list column doesn't too.
+  const settle = { list, motion, announce: inList(part, announce) };
+  const agent = useAgentItems(agentMessaging, checks, settle, opened.agent);
   const closeAgent = agent.close;
-  useEffect(() => {
-    if (open !== null) closeAgent();
-  }, [open, closeAgent]);
   const listed = needsYouListed(state.items, state.decided, open, openAt.current);
   const project = useProjectFilter(agent.waitingItems, listed.filter(waits).length);
   const retry = () => void inbox.refresh();
-  useSettleLeftOver(state.leftOver, proposals, retry);
-  // A list that opens over a failed load checks again at once, so it doesn't say the last poll's
-  // failure until the next one (HAL-13801 SO4).
-  useEffect(() => {
-    if (inbox.state.error !== undefined) void inbox.refresh();
-  }, [inbox]);
+  useSettleLeftOver(rowsInList(part, state.leftOver), proposals, retry);
+  useCheckAgain(inbox, part);
   const needsYouHeading = useRef<HTMLHeadingElement>(null);
   // Not now and Back to Inbox: the pane empties and focus goes back to the row the item, or the
   // agent's card, was open from.
   const close = () => {
-    const row = list.current?.querySelector<HTMLElement>(
+    const row = listRows(list.current)?.querySelector<HTMLElement>(
       'tr[aria-current="true"] [role="gridcell"]',
     );
     // With one pane the list is hidden until the item closes, and a hidden row can't take focus.
@@ -202,7 +248,7 @@ export function InboxView({
   const failedFirst = !state.loaded && state.error !== undefined;
   const phone = usePresentation() === "phone";
   // A phone or a narrow window: one pane at a time, the list or the open item (HAL-17822).
-  const onePane = useNarrow() || phone;
+  const onePane = useOnePane(part, phone);
   // An agent's card takes the pane as the Inbox's own items do (a11y IN1, HAL-18073).
   const anyOpen = open !== null || agent.openKey !== undefined;
   const itemPage = onePane && anyOpen;
@@ -229,7 +275,10 @@ export function InboxView({
     announce,
   });
   const place = placeOf(openKey, waitingOrder);
-  const steps = useItemSteps(waitingOrder, openKey, (key) => openRow(key, agent, listed, openItem));
+  // The page's J and K step; the list in the window's list column would step a second time.
+  const steps = useItemSteps(rowsInPane(part, waitingOrder), openKey, (key) =>
+    openRow(key, agent, listed, openItem),
+  );
   const heading = openHeading(open, place !== null, agent.heading, now(), runFacts);
   const request = useRequestPane({
     inbox,
@@ -245,149 +294,167 @@ export function InboxView({
     cardOpen: open !== null,
     focusCard: () => itemPane.current?.querySelector<HTMLElement>("section h2[tabindex]")?.focus(),
     runs,
+    hasForm: part !== "list",
   });
 
   return (
-    <InboxPanes framed={framed}>
-      <div ref={listPane} data-pane="list" className={listPaneClass(onePane, itemPage, framed)}>
-        <ListHeader phone={phone} onePane={onePane} newRequest={request.newRequest} />
-        <StaleLine
-          error={state.loaded ? state.error : undefined}
-          source={state.failedSource}
-          words={words}
-          age={{ updatedAt: state.updatedAt, now }}
-          phone={phone}
-          onRetry={() => inbox.refresh()}
-        />
-        {agent.lines(now())}
-        {project.chips}
-        <div ref={list} className={listScrollClass(framed)}>
-          {failedFirst ? (
-            <EmptyState
-              tone="error"
-              align="start"
-              title={loadFailed}
-              description={failureReason(state.error, words)}
-              action={{ label: "Try again", onClick: retry }}
-            />
-          ) : (
-            <List
-              heading={{
-                name: "Needs you",
-                headingRef: needsYouHeading,
-                ...countDetail(
-                  needsYouCount(waitingOrder),
-                  lateCount(state.items, agent.waitingItems, now()),
-                  reading.newCount(waitingOrder),
-                ),
-              }}
-              rows={reading
-                .mark(
-                  [
-                    ...project
-                      .own(listed)
-                      .map((item) => ({ ...inboxRow(item, now(), runFacts), ...itemMark(item) })),
-                    ...agent.rows(now(), project.filter),
-                  ],
-                  [...waitingOrder, ...listed.map(readRow)],
-                  openKey,
-                )
-                .map(withActionRoom)}
-              onOpen={(key) =>
-                paneMotion(
-                  itemPane.current,
-                  () => flushSync(() => openRow(key, agent, listed, openItem)),
-                  "in",
-                )
-              }
-              {...currentRow(openKey)}
-              // The Messenger's plain rows (`inbox.plain-rows`); still a grid, so the arrows work.
-              plain
-              empty={
-                phone
-                  ? { title: nothingWaiting.title, description: nothingWaiting.description }
-                  : { title: "Nothing is waiting for you.", plain: true }
-              }
-              // The loading skeleton's heading takes no headingRef, so a last-notice dismiss during a
-              // refresh can't move focus to it. Known and accepted.
-              loading={!state.loaded}
-              // Loading rows with the sidebar's 48px picture, so nothing moves (`kit.plain-row-size`).
-              skeleton={{ leading: "avatar" }}
-              loadingLabel="Loading the Inbox"
-              onRetry={retry}
-            />
-          )}
-          {agent.settlers}
-          {state.loaded && !failedFirst && proposals === undefined ? <ProposalsElsewhere /> : null}
-          {failedFirst ? null : (
-            <>
-              <NoticesSection
-                source={notices}
-                openRun={openRun}
-                openBudget={openBudget}
-                onEmptied={() => needsYouHeading.current?.focus()}
-                announce={announce}
-                words={words}
+    <InboxPanes
+      framed={framed}
+      part={part}
+      sheet={request.sheet}
+      list={
+        <div
+          ref={listPane}
+          data-pane="list"
+          className={listClassOf(part, onePane, itemPage, framed)}
+        >
+          <ListHeader
+            phone={phone}
+            onePane={onePane}
+            newRequest={request.newRequest}
+            apart={part === "list"}
+          />
+          <StaleLine
+            error={state.loaded ? state.error : undefined}
+            source={state.failedSource}
+            words={words}
+            age={{ updatedAt: state.updatedAt, now }}
+            phone={phone}
+            onRetry={() => inbox.refresh()}
+          />
+          {agent.lines(now())}
+          {project.chips}
+          <div ref={list} data-inbox-rows="" className={listScrollClass(framed)}>
+            {failedFirst ? (
+              <EmptyState
+                tone="error"
+                align="start"
+                title={loadFailed}
+                description={failureReason(state.error, words)}
+                action={{ label: "Try again", onClick: retry }}
               />
-              <DoneSection
-                done={state.done}
-                current={open?.key}
-                onOpen={openItem}
-                error={state.doneError}
-                words={words}
+            ) : (
+              <List
+                heading={{
+                  name: "Needs you",
+                  headingRef: needsYouHeading,
+                  ...countDetail(
+                    needsYouCount(waitingOrder),
+                    lateCount(state.items, agent.waitingItems, now()),
+                    reading.newCount(waitingOrder),
+                  ),
+                }}
+                rows={reading
+                  .mark(
+                    [
+                      ...project
+                        .own(listed)
+                        .map((item) => ({ ...inboxRow(item, now(), runFacts), ...itemMark(item) })),
+                      ...agent.rows(now(), project.filter),
+                    ],
+                    [...waitingOrder, ...listed.map(readRow)],
+                    openKey,
+                  )
+                  .map(withActionRoom)}
+                onOpen={(key) =>
+                  paneMotion(
+                    itemPane.current,
+                    () => flushSync(() => openRow(key, agent, listed, openItem)),
+                    "in",
+                  )
+                }
+                {...currentRow(openKey)}
+                // The Messenger's plain rows (`inbox.plain-rows`); still a grid, so the arrows work.
+                plain
+                empty={
+                  phone
+                    ? { title: nothingWaiting.title, description: nothingWaiting.description }
+                    : { title: "Nothing is waiting for you.", plain: true }
+                }
+                // The loading skeleton's heading takes no headingRef, so a last-notice dismiss during a
+                // refresh can't move focus to it. Known and accepted.
+                loading={!state.loaded}
+                // Loading rows with the sidebar's 48px picture, so nothing moves (`kit.plain-row-size`).
+                skeleton={{ leading: "avatar" }}
+                loadingLabel="Loading the Inbox"
                 onRetry={retry}
               />
-            </>
-          )}
+            )}
+            {agent.settlers}
+            {state.loaded && !failedFirst && proposals === undefined ? (
+              <ProposalsElsewhere />
+            ) : null}
+            {failedFirst ? null : (
+              <>
+                <NoticesSection
+                  source={notices}
+                  openRun={openRun}
+                  openBudget={openBudget}
+                  onEmptied={() => needsYouHeading.current?.focus()}
+                  announce={announce}
+                  words={words}
+                />
+                <DoneSection
+                  done={state.done}
+                  current={open?.key}
+                  onOpen={openItem}
+                  error={state.doneError}
+                  words={words}
+                  onRetry={retry}
+                />
+              </>
+            )}
+          </div>
         </div>
-      </div>
-      {request.sheet}
-      <div ref={itemPane} data-pane="item" className={itemPaneClass(onePane, anyOpen, framed)}>
-        {heading === undefined ? null : (
-          <ItemHeader
-            heading={heading}
-            back={onePane}
-            place={place}
-            steps={steps}
-            close={close}
-            markUnread={() => reading.markUnread(close, openWaiting)}
-          />
-        )}
-        {/* Fills the pane under the header, so a card's body scrolls with its answers in sight. */}
-        <div className="mx-auto flex min-h-0 w-full max-w-190 flex-1 flex-col short:min-h-auto">
-          {open === null ? (
-            agent.card(
-              now,
-              <NothingOpen loaded={state.loaded} waiting={state.items.length}>
-                {request.form}
-              </NothingOpen>,
-            )
-          ) : (
-            <OpenCard
-              key={open.key}
-              item={open}
-              inbox={inbox}
-              next={nextItem(state.items, open, openAt.current, openItem)}
-              items={state.items}
-              focus={focus}
-              openNewConnector={openNewConnector}
-              proposals={proposals}
-              openRun={openRun}
-              trust={trust}
-              openPage={openPage}
-              runFacts={runFacts}
-              runsSource={runs?.source}
-              seeUsage={seeUsage}
-              announce={announce}
-              now={now}
-              answering={state.error === undefined}
-              signedOut={isSignedOut(state.error)}
-              words={openItemWords(state.error, words)}
+      }
+      item={
+        <div ref={itemPane} data-pane="item" className={itemPaneClass(onePane, anyOpen, framed)}>
+          {heading === undefined ? null : (
+            <ItemHeader
+              heading={heading}
+              back={onePane}
+              place={place}
+              steps={steps}
               close={close}
+              markUnread={() => reading.markUnread(close, openWaiting)}
             />
           )}
+          {/* Fills the pane under the header, so a card's body scrolls with its answers in sight. */}
+          <div className="mx-auto flex min-h-0 w-full max-w-190 flex-1 flex-col short:min-h-auto">
+            {open === null ? (
+              agent.card(
+                now,
+                <NothingOpen loaded={state.loaded} waiting={state.items.length}>
+                  {request.form}
+                </NothingOpen>,
+              )
+            ) : (
+              <OpenCard
+                key={open.key}
+                item={open}
+                inbox={inbox}
+                next={nextItem(state.items, open, openAt.current, openItem)}
+                items={state.items}
+                focus={focus}
+                openNewConnector={openNewConnector}
+                proposals={proposals}
+                openRun={openRun}
+                trust={trust}
+                openPage={openPage}
+                runFacts={runFacts}
+                runsSource={runs?.source}
+                seeUsage={seeUsage}
+                announce={announce}
+                now={now}
+                answering={state.error === undefined}
+                signedOut={isSignedOut(state.error)}
+                words={openItemWords(state.error, words)}
+                close={close}
+              />
+            )}
+          </div>
         </div>
-      </div>
-    </InboxPanes>
+      }
+    />
   );
 }

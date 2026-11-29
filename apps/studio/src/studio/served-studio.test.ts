@@ -169,23 +169,16 @@ verifies("studio.served-inbox", () => {
           : Response.json({ runs: [waiting], agents: { writer: "Writer" } }),
     });
 
-    // The Inbox's row shows in the list column once the rail's Inbox is picked; with a run
-    // waiting, it carries its count as well as its name.
+    // The rail's Inbox opens the place, and the window's list column shows the Inbox's own list
+    // in place of the places (`inbox.list-column`).
     (await inboxLink()).click();
-    const inbox = await vi.waitFor(
-      () => {
-        const link = [...element.querySelectorAll('nav[aria-label="Places"] a')].find((a) =>
-          a.textContent?.startsWith("Inbox"),
-        );
-        expect(link).toBeDefined();
-        return link as HTMLElement;
-      },
+    await vi.waitFor(
+      () =>
+        expect(element.querySelector('[data-place-list="inbox"]')?.textContent).toContain(
+          "Writer wants to use read_note",
+        ),
       { timeout: 4_000 },
     );
-    inbox.click();
-    await vi.waitFor(() => expect(element.textContent).toContain("Writer wants to use read_note"), {
-      timeout: 4_000,
-    });
     expect(element.textContent).not.toContain("writer wants to use");
   });
 
