@@ -12,7 +12,7 @@ import { approvalRisk } from "./approval-risk.ts";
 import { approvalQuestion, asksToRunTool, confirmationQuestion } from "./approval-text.ts";
 import { approvalWords } from "./approval-words.ts";
 import { budgetOverrideType } from "./budget-amount.ts";
-import { answerElsewhereOf, itemKindOf } from "./card-item-kind.ts";
+import { answerElsewhereOf, answeredOnlyInPaperclip, itemKindOf } from "./card-item-kind.ts";
 import {
   listCardAnswerOf,
   listCardAnswerRequest,
@@ -192,8 +192,8 @@ function cardState(
 
 /**
  * A card on task `task` as an inbox item, or `undefined` when it isn't the person's to answer:
- * addressed to an agent, or in a status Halonic doesn't know. `webLink` is the task's page in
- * Paperclip, where a card Halonic can't answer is answered.
+ * addressed to an agent, in a status Halonic doesn't know, or answered only in Paperclip with no
+ * `webLink`: the task's page in Paperclip, where a card Halonic can't answer is answered.
  */
 export function cardToItem(
   context: MapContext,
@@ -207,6 +207,7 @@ export function cardToItem(
   if (id === undefined || text(record, "addresseeAgentId") !== undefined) {
     return undefined;
   }
+  if (answeredOnlyInPaperclip(kind) && webLink === undefined) return undefined;
   const payload = asRecord(field(record, "payload"));
   const result = asRecord(field(record, "result"));
   const questions = questionsOf(kind, record, payload, result);

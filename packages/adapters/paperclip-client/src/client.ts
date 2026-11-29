@@ -20,7 +20,6 @@ import type {
 } from "@halonicjs/ports";
 import { checkedOrigin } from "./address.ts";
 import { readAvatar } from "./avatars.ts";
-import { boardRequestOf } from "./board-requests.ts";
 import { PaperclipBotNotes } from "./bot-notes.ts";
 import { ChangeFeed } from "./changes.ts";
 import { PaperclipChannelMembers } from "./channel-members.ts";
@@ -45,7 +44,7 @@ import { PaperclipSteppers } from "./steppers.ts";
 import { type PaperclipLists, paperclipSync } from "./sync-collections.ts";
 import { PaperclipClientError, PaperclipTransport, type TransportOptions } from "./transport.ts";
 import { PaperclipWebLinks } from "./web-links.ts";
-import { PaperclipWriter } from "./writer.ts";
+import { answerTargetOf, PaperclipWriter } from "./writer.ts";
 
 /** One Paperclip connection, as the engine hands it in. The key stays in memory only. */
 export interface PaperclipMessagingOptions extends TransportOptions {
@@ -220,12 +219,7 @@ export class PaperclipMessaging implements AgentMessaging {
 
   async answer(item: MessagingId, answer: InboxAnswer): Promise<AnswerResult> {
     this.#refreshReads.forget();
-    const target = {
-      card: this.#ids.read(item, "card"),
-      approval: this.#ids.read(item, "approval"),
-      decision: this.#ids.read(item, "decision"),
-      boardRequest: boardRequestOf(this.#ids, item),
-    };
+    const target = answerTargetOf(this.#ids, item, this.#lastInbox);
     const result = await this.#writer.answer(this.#context(), target, answer);
     this.#changedAfter(result.outcome !== "refused");
     return result;

@@ -29,6 +29,7 @@ const context: MapContext = {
   origin: "https://paperclip.acme.test",
 };
 const createdAt = "2026-11-26T09:00:00.000Z";
+const taskPage = { link: "https://paperclip.acme.test/ACME/issues/ACME-7", site: "Paperclip" };
 
 /** An invented pending Acme card of `kind`, asked by Bo. */
 function card(kind: string, payload: object = {}) {
@@ -98,7 +99,7 @@ verifies("paperclip-client.item-kinds", () => {
     it.each(cardKinds)(
       "gives a %s card its kind, and the item holds together",
       (kind, payload, expected) => {
-        const item = cardToItem(context, plainTask, card(kind, payload));
+        const item = cardToItem(context, plainTask, card(kind, payload), taskPage);
         expect(item?.kind).toBe(expected);
         expect(item !== undefined && inboxItemFits(item)).toBe(true);
       },
@@ -145,10 +146,18 @@ verifies("paperclip-client.item-kinds", () => {
       expect(confirmation).not.toHaveProperty("answerElsewhere");
     });
 
-    it("gets no link when its task has no https page", () => {
-      const item = cardToItem(context, plainTask, card("connection_intent"));
-      expect(item).toBeDefined();
-      expect(item).not.toHaveProperty("answerElsewhere");
+    it("is left out of the Inbox on a plain http connection, with nowhere to answer it", async () => {
+      const cards = [...acmeData().cards, card("connection_intent")];
+      const paperclip = new FakePaperclip()
+        .serveAcme()
+        .on("GET", `/api/issues/${plainTask}/interactions`, { body: cards });
+      paperclip.address = "http://localhost:3100";
+      const ids = (await connect(paperclip, { offline: false }).listInboxItems()).map(
+        (item) => item.id,
+      );
+
+      expect(ids).not.toContain(cardId(plainTask, "f-connection_intent"));
+      expect(ids).toContain(cardId(plainTask, confirmCard));
     });
   });
 

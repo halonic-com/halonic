@@ -1,9 +1,17 @@
-import type { AnswerResult, InboxAnswer, InboxItem, MessagingRefusal } from "@halonicjs/ports";
-import { type BoardRequestKind, PaperclipBoardRequests } from "./board-requests.ts";
+import type {
+  AnswerResult,
+  InboxAnswer,
+  InboxItem,
+  MessagingId,
+  MessagingRefusal,
+} from "@halonicjs/ports";
+import { type BoardRequestKind, boardRequestOf, PaperclipBoardRequests } from "./board-requests.ts";
 import { budgetOverrideType } from "./budget-amount.ts";
 import { answerBudgetOverride } from "./budget-incidents.ts";
+import { answeredOnlyInPaperclip } from "./card-item-kind.ts";
 import { approvalAnswerRequest, approvalToItem, cardAnswerRequest, cardToItem } from "./cards.ts";
 import { decisionAnswerRequest, decisionPage, decisionToItem } from "./decisions.ts";
+import type { PaperclipIds } from "./ids.ts";
 import { asRecord, asRecords, type JsonRecord, text } from "./json.ts";
 import type { MapContext } from "./map.ts";
 import type { PaperclipReader } from "./reader.ts";
@@ -19,6 +27,30 @@ export interface AnswerTarget {
   decision?: readonly string[] | undefined;
   /** A secret proposal or a join request (`paperclip-client.board-requests`). */
   boardRequest?: { kind: BoardRequestKind; id: string } | undefined;
+  /** The item is answered only in Paperclip (`ports.agent-messaging-answer-elsewhere`). */
+  elsewhere?: boolean;
+}
+
+/**
+ * The target of an answer to `item`. A task or a mention is always answered in Paperclip, and so
+ * is any item the last Inbox list, `listed`, marked `answerElsewhere`: a connection card.
+ */
+export function answerTargetOf(
+  ids: PaperclipIds,
+  item: MessagingId,
+  listed: readonly InboxItem[],
+): AnswerTarget {
+  const elsewhere =
+    ids.read(item, "task") !== undefined ||
+    ids.read(item, "comment") !== undefined ||
+    listed.some((candidate) => candidate.id === item && candidate.answerElsewhere !== undefined);
+  return {
+    card: ids.read(item, "card"),
+    approval: ids.read(item, "approval"),
+    decision: ids.read(item, "decision"),
+    boardRequest: boardRequestOf(ids, item),
+    elsewhere,
+  };
 }
 
 /** What sending a chat message did, before it is mapped to the port. */
@@ -87,6 +119,10 @@ export class PaperclipWriter {
     target: AnswerTarget,
     answer: InboxAnswer,
   ): Promise<AnswerResult> {
+    // An item answered in Paperclip takes no answer here, so nothing is sent.
+    if (target.elsewhere === true) {
+      return refused("bad-answer");
+    }
     // Only a stepper card takes an `action-result`, and only with a catalog to read its request.
     if (answer.kind === "action-result" && (this.#steppers === undefined || !target.card)) {
       return refused("bad-answer");
@@ -221,6 +257,10 @@ export class PaperclipWriter {
     }
     const records = asRecords(listed.body);
     const record = records.find((candidate) => text(candidate, "id") === card);
+    // A connection card not in the last list is still answered only in Paperclip.
+    if (record !== undefined && answeredOnlyInPaperclip(text(record, "kind") ?? "")) {
+      return { kind: "refused", result: refused("bad-answer") };
+    }
     const item = record === undefined ? undefined : cardToItem(context, task, record);
     if (record === undefined || item === undefined) {
       return { kind: "refused", result: refused("not-found") };
