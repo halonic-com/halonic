@@ -163,6 +163,33 @@ export class AskSession {
     };
   }
 
+  /**
+   * Tells `listener` the agents to offer each time a source changes, until the returned function
+   * is called, so the hint row and the picker follow a source going offline and coming back. One
+   * read at a time, in order; a failed read is logged and the next change reads again.
+   */
+  watchAgents(listener: (agents: readonly AskAgent[]) => void): () => void {
+    let stopped = false;
+    let reading: Promise<void> = Promise.resolve();
+    const readOnce = async (): Promise<void> => {
+      if (stopped) return;
+      const agents = askableAgents(await this.#messenger.rows());
+      if (!stopped) listener(agents);
+    };
+    const stopWatching = this.#messenger.watch(() => {
+      reading = reading.then(readOnce).catch((error: unknown) => {
+        console.error(
+          "Quick ask couldn't read the agents again; it reads on the next change:",
+          error,
+        );
+      });
+    });
+    return () => {
+      stopped = true;
+      stopWatching();
+    };
+  }
+
   async #answerTo(agent: AskAgent, question: Message): Promise<AnswerState> {
     const conversation = agent.row.conversation.id;
     const rows = await this.#messenger.rows();
@@ -172,7 +199,13 @@ export class AskSession {
       this.#messenger.quickActions.cards(row),
     ]);
     const now = row.agents[0] ?? agent.agent;
-    return answerState({ agent: now, messages, cards, sentAt: question.sentAt });
+    return answerState({
+      agent: now,
+      messages,
+      cards,
+      sentAt: question.sentAt,
+      source: row.source,
+    });
   }
 
   /**

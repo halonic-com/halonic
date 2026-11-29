@@ -279,11 +279,15 @@ verifies("quick-ask.box-states", () => {
       const { page } = await openBox(messenger, memoryStorage(), clipboard);
       await answered(page, messenger);
       vi.useFakeTimers();
-      const copy = page.querySelector('footer button[aria-label="Copy"]');
+      const copy = byText(page, "footer button", "Copy");
       await press(copy);
 
       expect(clipboard.copied).toEqual(["With the board."]);
       expect(copy?.textContent).toBe("Copied");
+      // Named by its text, so a screen reader hears "Copied" too (HAL-19522).
+      expect(copy?.hasAttribute("aria-label")).toBe(false);
+      // The tick sits in the text's flow, so "Copied" keeps the link's underline and baseline.
+      expect(copy?.querySelector(".inline-flex, .flex")).toBeNull();
       // Only the tick takes the success colour; the word keeps the link's (mockup QA8).
       expect(copy?.querySelector(".text-success svg")).not.toBeNull();
       expect(copy?.querySelector(".text-success")?.textContent).toBe("");
@@ -299,10 +303,11 @@ verifies("quick-ask.box-states", () => {
       const { page } = await openBox(messenger, memoryStorage(), new FakeClipboard(true));
       await answered(page, messenger);
       vi.useFakeTimers();
-      const copy = page.querySelector('footer button[aria-label="Copy"]');
+      const copy = byText(page, "footer button", "Copy");
       await press(copy);
 
       expect(copy?.textContent).toBe("Couldn't copy");
+      expect(copy?.hasAttribute("aria-label")).toBe(false);
       expect(copy?.querySelector(".text-danger")).not.toBeNull();
       expect(page.querySelector('footer [role="status"]')?.textContent).toBe("Couldn't copy");
       await wait(2000);

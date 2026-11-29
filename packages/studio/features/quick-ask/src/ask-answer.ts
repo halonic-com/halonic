@@ -1,4 +1,4 @@
-import type { InboxItem, Message, MessagingAgent } from "@halonicjs/ports";
+import type { InboxItem, Message, MessagingAgent, MessagingSource } from "@halonicjs/ports";
 
 /**
  * Where the answer to a question asked from the box stands (requirement `quick-ask.answer`):
@@ -6,10 +6,13 @@ import type { InboxItem, Message, MessagingAgent } from "@halonicjs/ports";
  * - `working`: the agent is working; the box shows the breathing working line.
  * - `answer`: the agent's messages since the question, oldest first.
  * - `card`: the agent asks the person to choose; the box sends them to Messenger to answer.
+ * - `offline`: no answer yet and the agent's source, labelled `source`, isn't online, so the box
+ *   says the connection was lost; once the source is back, the state is `waiting` or `working`.
  */
 export type AnswerState =
   | { readonly kind: "waiting" }
   | { readonly kind: "working" }
+  | { readonly kind: "offline"; readonly source: string }
   | { readonly kind: "answer"; readonly messages: readonly Message[] }
   | { readonly kind: "card"; readonly card: InboxItem; readonly messages: readonly Message[] };
 
@@ -23,12 +26,15 @@ export interface AnswerFacts {
   readonly cards: readonly InboxItem[];
   /** When the question was sent, as ISO text. */
   readonly sentAt: string;
+  /** The chat's source as it is now; none once it is gone. */
+  readonly source?: MessagingSource | undefined;
 }
 
 /**
  * The answer's state from the chat as it is now. Only what came after the question counts, so an
  * older card or message in the same chat is never taken for its answer. A new card wins over a
- * message, because cards are answered in Messenger, not in the box.
+ * message, because cards are answered in Messenger, not in the box. An answer already read still
+ * shows while the source is offline; only the wait for one says the connection was lost.
  *
  * @example
  * answerState({ agent, messages, cards: [], sentAt: question.sentAt });
@@ -41,7 +47,18 @@ export function answerState(facts: AnswerFacts): AnswerState {
   const card = facts.cards.find((each) => !isLater(facts.sentAt, each.createdAt));
   if (card !== undefined) return { kind: "card", card, messages: replies };
   if (replies.length > 0) return { kind: "answer", messages: replies };
+  const offline = offlineSource(facts.source);
+  if (offline !== undefined) return { kind: "offline", source: offline };
   return facts.agent.activity === "working" ? { kind: "working" } : { kind: "waiting" };
+}
+
+/**
+ * The label of `source` when it isn't online (offline or signed out), for "{source} is offline";
+ * none while it is online, or once it is gone, since then there's no name to say.
+ */
+export function offlineSource(source: MessagingSource | undefined): string | undefined {
+  if (source === undefined || source.state.kind === "online") return undefined;
+  return source.label;
 }
 
 /**

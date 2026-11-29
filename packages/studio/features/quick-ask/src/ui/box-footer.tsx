@@ -24,6 +24,10 @@ export interface BoxFooterProps {
   readonly hintId?: string;
   /** An answer that came after the box closed, linked at the end of the hint row. */
   readonly lastAnswer: LastAnswer | undefined;
+  /** The picked agent's source label while it isn't online, said on the right of the hint row. */
+  readonly offlineSource?: string | undefined;
+  /** The id of "{source} is offline", so the text box can say it with the keys. */
+  readonly offlineId?: string;
   /** Opens `conversation` in Messenger. */
   readonly onOpenChat: (conversation: MessagingId) => void;
   /** Opens the last answer's chat, and forgets it. */
@@ -31,14 +35,17 @@ export interface BoxFooterProps {
 }
 
 /**
- * The one footer of every state, on the hint row's tint (design HAL-18594, sections 4–5): the keys
- * and **Last answer ›** when an answer came while the box was closed, or **Copy** and **Open in
- * Messenger** once there's an answer, both as links, **Open in Messenger** at the right end.
+ * The one footer of every state, on the hint row's tint (design HAL-18594, sections 4–5): the keys,
+ * "{source} is offline" while the picked agent's source isn't (design HAL-19384) and **Last answer
+ * ›** when an answer came while the box was closed, or **Copy** and **Open in Messenger** once
+ * there's an answer, both as links, **Open in Messenger** at the right end.
  */
 export function BoxFooter({
   answer,
   hintId,
   lastAnswer,
+  offlineSource,
+  offlineId,
   onOpenChat,
   onOpenLastAnswer,
 }: BoxFooterProps) {
@@ -47,8 +54,15 @@ export function BoxFooter({
       {answer === undefined ? (
         <>
           <Hints id={hintId} />
+          {offlineSource === undefined ? null : (
+            <SourceOffline id={offlineId} source={offlineSource} />
+          )}
           {lastAnswer === undefined ? null : (
-            <LastAnswerLink lastAnswer={lastAnswer} onOpen={onOpenLastAnswer} />
+            <LastAnswerLink
+              lastAnswer={lastAnswer}
+              onOpen={onOpenLastAnswer}
+              atEnd={offlineSource === undefined}
+            />
           )}
         </>
       ) : (
@@ -78,18 +92,40 @@ function Hints({ id }: { readonly id: string | undefined }) {
   );
 }
 
+/**
+ * "{source} is offline" with a still amber dot, pushed to the right end. Typing and **Ask** still
+ * work; asking anyway shows the question as not sent.
+ */
+function SourceOffline({
+  id,
+  source,
+}: {
+  readonly id: string | undefined;
+  readonly source: string;
+}) {
+  return (
+    <p id={id} data-source-offline="" className="ms-auto flex items-center gap-1.5 text-fg">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention-fill" />
+      {quickAskWords.sourceOffline(source)}
+    </p>
+  );
+}
+
+/** **Last answer ›**, at the right end, or after "{source} is offline" when that takes it. */
 function LastAnswerLink({
   lastAnswer,
   onOpen,
+  atEnd,
 }: {
   readonly lastAnswer: LastAnswer;
   readonly onOpen: (lastAnswer: LastAnswer) => void;
+  readonly atEnd: boolean;
 }) {
   const time = clockTime(new Date(lastAnswer.sentAt), new Date());
   return (
     <button
       type="button"
-      className={`ms-auto ${standaloneLinkClasses}`}
+      className={atEnd ? `ms-auto ${standaloneLinkClasses}` : standaloneLinkClasses}
       onClick={() => onOpen(lastAnswer)}
     >
       {quickAskWords.lastAnswer(lastAnswer.agentName, time)}
@@ -125,8 +161,8 @@ type CopyState = "ready" | "copied" | "failed";
 /**
  * **Copy**, which says what it did in its own place for 2 s (design HAL-19384): "Copied" with a
  * tick in the success colour, as the kit's Callout `doneLabel` does, or "Couldn't copy" in the
- * danger colour when the clipboard refuses. A polite status line says it to screen readers once;
- * the button keeps its name, as the kit's CopyButton does.
+ * danger colour when the clipboard refuses. A polite status line says it to screen readers once.
+ * The button is named by its visible text, so its name reads "Copied" while the link does.
  */
 function CopyAnswer({ text }: { readonly text: string }) {
   const writeClipboard = useWriteClipboard();
@@ -149,12 +185,7 @@ function CopyAnswer({ text }: { readonly text: string }) {
 
   return (
     <>
-      <button
-        type="button"
-        aria-label={quickAskWords.copy}
-        className={standaloneLinkClasses}
-        onClick={() => void copy()}
-      >
+      <button type="button" className={standaloneLinkClasses} onClick={() => void copy()}>
         <CopyLabel state={state} />
       </button>
       <span role="status" className="sr-only">
@@ -164,15 +195,22 @@ function CopyAnswer({ text }: { readonly text: string }) {
   );
 }
 
+/**
+ * What Copy reads now. The tick stays in the text's flow, not in a flex box, so "Copied" keeps the
+ * link's underline and its baseline next to **Open in Messenger**.
+ */
 function CopyLabel({ state }: { readonly state: CopyState }) {
   if (state === "copied") {
     return (
-      <span className="inline-flex items-center gap-1">
-        <span className="inline-grid size-3.5 place-items-center text-success *:size-full">
+      <>
+        <span
+          aria-hidden="true"
+          className="me-1 inline-block size-3.5 align-[-0.125em] text-success *:size-full"
+        >
           <TickIcon />
         </span>
         {quickAskWords.copied}
-      </span>
+      </>
     );
   }
   if (state === "failed") return <span className="text-danger">{quickAskWords.notCopied}</span>;

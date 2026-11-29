@@ -7,7 +7,7 @@ it is open, and as the normal Messenger notification when it is closed.
 - **Layer:** studio
 - **Owner:** tomas
 - **Public API:** `@halonicjs/studio-feature-quick-ask` (the feature) and `@halonicjs/studio-feature-quick-ask/api`
-- **Requirements:** `quick-ask.session`, `quick-ask.answer`, `quick-ask.box`, `quick-ask.messenger`
+- **Requirements:** `quick-ask.session`, `quick-ask.answer`, `quick-ask.box`, `quick-ask.messenger`, `quick-ask.offline`
 
 This package holds the box's work, `AskSession` (which agents, which is picked, the unsent text,
 sending, watching for the answer) and `AskMemory` (what the box remembers in the page's storage),
@@ -28,13 +28,19 @@ is in `quick-ask-words.ts`.
 `quick-ask.box` holds the exact words; in short, the box shows one of these:
 
 - **Ready:** the text box "Ask {agent} anything" has the focus, with the hints
-  "Enter ask · Tab another agent · Esc close".
+  "Enter ask · Tab another agent · Esc close". While the agent's source isn't online, a still
+  amber dot and "{source} is offline" sit on the right of the hints; asking still works and shows
+  **Not sent**.
 - **Picking an agent:** Tab or a click on the agent opens "Find an agent", Recent first, then
-  each workspace and team ("No longer connected" for an agent whose source is gone). Esc closes
-  only the picker.
+  each workspace and team ("No longer connected" for an agent whose source is gone). An agent
+  whose source isn't online says "Offline" in amber and can still be picked. Esc closes only the
+  picker.
 - **Working:** after sending, the question shows at once with "{agent} is working".
+- **Lost the connection:** if the source goes offline before the answer, a still amber dot and
+  "Lost the connection to {source}. The answer will still show up in your chat with {agent}." in
+  place of the working line, until the source is back.
 - **Waiting:** "You can close this. The answer comes to your chat with {agent}." An earlier
-  question's working line turns into this when a newer question goes out.
+  question's working or lost-connection line turns into this when a newer question goes out.
 - **Answered:** the answer in a polite live region, **Copy** in place of the hints, and "Reply to
   {agent}" in the text box. When the answer holds a card: "{agent} asks you to choose" and the
   card's question.

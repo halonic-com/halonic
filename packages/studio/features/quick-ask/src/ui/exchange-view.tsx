@@ -23,7 +23,8 @@ export interface ExchangeViewProps {
 
 /**
  * One question asked from the box and where its answer stands (design HAL-18594, sections 4–5):
- * the question at once (motion 4), then the working line while the agent works, the answer as it
+ * the question at once (motion 4), then the working line while the agent works, or that the
+ * connection to its source was lost while the source is offline, the answer as it
  * arrives (motion 3), what a card asks with **Answer in Messenger**, or **Not sent · Try again**
  * with the reason, and "Sending…" once Try again sends it again (design HAL-19384).
  */
@@ -96,7 +97,10 @@ function NotSent({ exchange, onRetry }: Pick<ExchangeViewProps, "exchange" | "on
   );
 }
 
-/** While the answer is on its way: the working line once the agent works, and that the box can close. */
+/**
+ * While the answer is on its way: the working line once the agent works, or the lost-connection
+ * line while its source is offline, and that the box can close.
+ */
 function PendingLines({
   agent,
   answer,
@@ -107,6 +111,7 @@ function PendingLines({
   return (
     <div data-pending="" className="mt-2 flex flex-col gap-1">
       {answer?.kind === "working" ? <WorkingLine agent={agent} /> : null}
+      {answer?.kind === "offline" ? <LostConnection source={answer.source} agent={agent} /> : null}
       <CanClose agent={agent} />
     </div>
   );
@@ -122,7 +127,9 @@ function AnswerView({
   readonly answer: AnswerState;
   readonly onAnswerCard: () => void;
 }) {
-  if (answer.kind === "waiting" || answer.kind === "working") return null;
+  if (answer.kind === "waiting" || answer.kind === "working" || answer.kind === "offline") {
+    return null;
+  }
   return (
     <Arriving data-answer="" className="flex flex-col gap-2">
       <Replies agent={agent} messages={answer.messages} />
@@ -225,6 +232,19 @@ function WorkingLine({ agent }: { readonly agent: string }) {
   );
 }
 
+/**
+ * In place of the working line once the agent's source went offline: a still amber dot, since
+ * nothing is known to be happening, and that the answer still comes to the chat (design HAL-19384).
+ */
+function LostConnection({ source, agent }: { readonly source: string; readonly agent: string }) {
+  return (
+    <p data-lost-connection="" className="flex items-center gap-2 text-small text-fg">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention-fill" />
+      {quickAskWords.lostConnection(source, agent)}
+    </p>
+  );
+}
+
 /** Fades its content in, rising 8 px, when it first shows (the kit's `enter`). */
 function Arriving({
   className,
@@ -248,7 +268,9 @@ function Arriving({
 
 /** The text of an answer, for **Copy**: its messages, a blank line apart. */
 export function answerText(answer: AnswerState | undefined): string | undefined {
-  if (answer === undefined || answer.kind === "waiting" || answer.kind === "working")
+  if (answer === undefined || answer.kind === "waiting" || answer.kind === "working") {
     return undefined;
+  }
+  if (answer.kind === "offline") return undefined;
   return answer.messages.map((message) => message.body).join("\n\n");
 }

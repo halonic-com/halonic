@@ -111,7 +111,10 @@ export function useAskBox(session: AskSession): AskBoxModel {
       deliver(exchange);
     },
     retry(exchange) {
-      const sending: Exchange = { ...exchange, status: "sending", retried: true };
+      // The agent as last read, so a source that came back since the first send sends this time.
+      const agent =
+        state.kind === "ready" ? lastRead(state.agents, exchange.agent) : exchange.agent;
+      const sending: Exchange = { ...exchange, agent, status: "sending", retried: true };
       update(sending);
       deliver(sending);
     },
@@ -128,11 +131,12 @@ export function useAskBox(session: AskSession): AskBoxModel {
 }
 
 /**
- * An exchange whose answer is no longer watched: a working line would stay on for good, so it
- * goes back to waiting, which says the answer comes to the chat. Any other answer stays.
+ * An exchange whose answer is no longer watched: a working or lost-connection line would stay on
+ * for good, so it goes back to waiting, which says the answer comes to the chat. Any other answer
+ * stays.
  */
 function stillWorkingToWaiting(exchange: Exchange): Exchange {
-  return exchange.answer?.kind === "working"
+  return exchange.answer?.kind === "working" || exchange.answer?.kind === "offline"
     ? { ...exchange, answer: { kind: "waiting" } }
     : exchange;
 }
@@ -157,6 +161,22 @@ interface Opening {
   readonly reload: () => void;
 }
 
+/** `agent` as found by its chat in `agents`, the newest read, or `agent` itself if it's missing. */
+function lastRead(agents: readonly AskAgent[], agent: AskAgent): AskAgent {
+  const chat = agent.row.conversation.id;
+  return agents.find((each) => each.row.conversation.id === chat) ?? agent;
+}
+
+/**
+ * The box with the agents read again on a change: the picked agent follows its chat, so its
+ * source's state is the one asking sends from. An empty read keeps the agents shown, rather than
+ * closing in on "No agents yet" while the box is in use.
+ */
+function withAgents(state: BoxState, agents: readonly AskAgent[]): BoxState {
+  if (state.kind !== "ready" || agents.length === 0) return state;
+  return { ...state, agents, agent: lastRead(agents, state.agent) };
+}
+
 /** The text in the box now, carried from opening to ready or failed, and back on Try again. */
 function textOf(state: BoxState): string {
   return state.kind === "no-agents" ? "" : state.text;
@@ -164,11 +184,13 @@ function textOf(state: BoxState): string {
 
 /**
  * Opens the session as the box shows, and again on {@link Opening.reload}, and puts what it says
- * in the state; text typed meanwhile wins over the remembered text. Closing the box stops the
- * answer's watch, and a send that lands after that starts none.
+ * in the state; text typed meanwhile wins over the remembered text. Once ready, it reads the agents
+ * again on Messenger's changes. Closing the box stops both watches, and a send that lands after
+ * that starts none.
  */
 function useOpening(session: AskSession, setState: Dispatch<SetStateAction<BoxState>>): Opening {
   const stopWatching = useRef<(() => void) | undefined>(undefined);
+  const stopAgents = useRef<(() => void) | undefined>(undefined);
   const showing = useRef(true);
   // Each read counts up; only the newest one's answer lands, and none once the box has closed.
   const reads = useRef(0);
@@ -180,8 +202,15 @@ function useOpening(session: AskSession, setState: Dispatch<SetStateAction<BoxSt
     session.open().then(
       (opening) => {
         if (!current()) return;
-        if (opening.kind === "no-agents") setState({ kind: "no-agents" });
-        else setState((now) => ({ ...opening, kind: "ready", text: textOf(now), exchanges: [] }));
+        if (opening.kind === "no-agents") {
+          setState({ kind: "no-agents" });
+          return;
+        }
+        setState((now) => ({ ...opening, kind: "ready", text: textOf(now), exchanges: [] }));
+        stopAgents.current?.();
+        stopAgents.current = session.watchAgents((agents) =>
+          setState((now) => withAgents(now, agents)),
+        );
       },
       (error: unknown) => {
         console.error("Quick ask couldn't read the agents to ask:", error);
@@ -197,6 +226,8 @@ function useOpening(session: AskSession, setState: Dispatch<SetStateAction<BoxSt
       showing.current = false;
       stopWatching.current?.();
       stopWatching.current = undefined;
+      stopAgents.current?.();
+      stopAgents.current = undefined;
     };
   }, [read]);
 

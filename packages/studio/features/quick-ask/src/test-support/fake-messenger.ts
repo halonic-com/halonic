@@ -38,6 +38,15 @@ export function chat(of: MessagingAgent, members?: readonly MessagingAgent[]): C
   };
 }
 
+/** `row` with its source offline, as Messenger lists a chat whose source can't be reached. */
+export function offline(row: ConversationRow): ConversationRow {
+  if (row.source === undefined) return row;
+  return {
+    ...row,
+    source: { ...row.source, state: { kind: "offline", asOf: "2026-11-25T13:42:00.000Z" } },
+  };
+}
+
 /** A message in `conversation` from the person, or from `from` when given. */
 export function message(
   conversation: MessagingId,
@@ -116,8 +125,15 @@ export class FakeMessenger implements AskMessenger {
     return this.messagesOf.get(conversation) ?? [];
   }
 
-  async sendText(conversation: MessagingId, body: string): Promise<DraftOutcome> {
+  /** Refuses as Messenger does: from `refuse`, or from the row's source when it isn't online. */
+  async sendText(
+    conversation: MessagingId,
+    body: string,
+    row?: ConversationRow,
+  ): Promise<DraftOutcome> {
     if (body.trim() === "") return { outcome: "kept", reason: "blank" };
+    const state = row?.source?.state.kind ?? "online";
+    if (state !== "online") return { outcome: "kept", reason: state };
     await this.sendHeld?.promise;
     if (this.refuse !== undefined) return { outcome: "kept", reason: this.refuse };
     const sent = message(conversation, body, this.sentAt);

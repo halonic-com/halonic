@@ -1,5 +1,6 @@
 import { Avatar, enter, isComposing, SearchIcon } from "@halonicjs/studio-kit";
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { offlineSource } from "../ask-answer.ts";
 import type { AskAgent } from "../ask-session.ts";
 import { quickAskWords } from "../quick-ask-words.ts";
 import { agentKey, type PickerGroup, pickerGroups } from "./picker-groups.ts";
@@ -153,10 +154,15 @@ function SearchRow({ children }: { readonly children: ReactNode }) {
   );
 }
 
-/** One agent's row: its picture, its name with "· role" muted when the source has one, and what it's doing on the right. */
+/**
+ * One agent's row: its picture, its name with "· role" muted when the source has one, and what it's
+ * doing on the right, or "Offline" in amber while its source isn't online. It can still be picked:
+ * asking then says the question wasn't sent (design HAL-19384).
+ */
 function AgentRow({ agent }: { readonly agent: AskAgent }) {
   const { name, title, activity } = agent.agent;
-  const doing = quickAskWords.activity[activity];
+  const offline = offlineSource(agent.row.source) !== undefined;
+  const doing = offline ? quickAskWords.offline : quickAskWords.activity[activity];
   return (
     <>
       <Avatar name={name} />
@@ -166,7 +172,11 @@ function AgentRow({ agent }: { readonly agent: AskAgent }) {
           <span className="text-small text-fg-muted">{` · ${title}`}</span>
         )}
       </span>
-      {doing === "" ? null : <span className="shrink-0 text-caption text-fg-muted">{doing}</span>}
+      {doing === "" ? null : (
+        <span className={`shrink-0 text-caption ${offline ? "text-attention" : "text-fg-muted"}`}>
+          {doing}
+        </span>
+      )}
     </>
   );
 }
