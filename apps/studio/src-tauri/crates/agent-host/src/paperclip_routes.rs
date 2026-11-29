@@ -61,6 +61,13 @@ pub(crate) const PAPERCLIP_ROUTES: &[(&str, Route)] = &[
         "POST /v1/paperclip/sign-in/cancel",
         route(Method::Post, "/v1/paperclip/sign-in/cancel", Answer::Json),
     ),
+    // A test sign-in's revoke (HAL-20471): the host revokes only the key that
+    // sign-in made, and the shell keeps the keychain entry after `key-changed`
+    // (`paperclip_keep::revoke_sign_in`).
+    (
+        "POST /v1/paperclip/sign-in/revoke",
+        route(Method::Post, "/v1/paperclip/sign-in/revoke", Answer::Json),
+    ),
     (
         "POST /v1/messaging/read",
         route(Method::Post, "/v1/messaging/read", Answer::Json),

@@ -30,3 +30,29 @@ verifies("agent-host-client.paperclip-key", () => {
     });
   });
 });
+
+verifies("agent-host-client.paperclip-sign-in-revoke", () => {
+  describe("revokeSignIn", () => {
+    const revoke = "POST /v1/paperclip/sign-in/revoke";
+    const ref = { workspace: "/work/acme", connection: "halonic", signInId: "sign-in-1" };
+
+    it("names the sign-in and passes on what the host did", async () => {
+      for (const outcome of ["revoked", "not-revoked", "key-changed"] as const) {
+        const host = new FakeHost().answer(revoke, ok({ outcome }));
+
+        expect(await new AgentHostPaperclipKey(host).revokeSignIn(ref)).toEqual({ outcome });
+        expect(host.calls).toEqual([{ route: revoke, body: ref }]);
+      }
+    });
+
+    it("fails on an outcome it doesn't know, or the host's refusal", async () => {
+      const unknown = new FakeHost().answer(revoke, ok({ outcome: "revoked-maybe" }));
+      await expect(new AgentHostPaperclipKey(unknown).revokeSignIn(ref)).rejects.toThrow();
+      const refusing = new FakeHost().answer(revoke, refused(409, "server_engine", "x"));
+      await expect(new AgentHostPaperclipKey(refusing).revokeSignIn(ref)).rejects.toMatchObject({
+        status: 409,
+        kind: "server_engine",
+      });
+    });
+  });
+});

@@ -28,7 +28,7 @@ use halonic_agent_host::{
     HandOver, HostCallFailed, KEY_HAND_OVER, KeepTurns, KeptRefusal, RestoreChecks, RestoreHost,
     Route, SIGN_IN_CANCEL, SIGN_IN_CONFIRM, SignInHost, find_route, forget_paperclip_key,
     keep_poll_answer, page_answer, page_cancel_answer, paperclip_key_kept, restore_paperclip_keys,
-    same_workspace,
+    revoke_sign_in, same_workspace,
 };
 use halonic_secrets::SecretBackend;
 use halonic_trust_grant::PickedFolders;
@@ -54,7 +54,12 @@ pub(super) async fn send_for_the_page<R: Runtime>(
     route: Route,
     body: Option<Value>,
 ) -> Result<HostAnswer, HostRefusal> {
-    let step = KeyStep::of(route, body.as_ref());
+    let step = match KeyStep::of(route, body.as_ref()) {
+        KeyStep::RevokeSignIn { connection } => {
+            return revoke_for_the_page(app, route, body, connection).await;
+        }
+        step => step,
+    };
     let answer = match send(app, route, body).await {
         Ok(response) => read_answer(response).await,
         Err(refusal) => Err(refusal),
@@ -77,6 +82,10 @@ enum KeyStep {
     /// Disconnect: the connection's keychain entry is deleted afterwards,
     /// and the answer passes on without a `key` field.
     Disconnect { connection: String },
+    /// A test sign-in's revoke: sent in the connection's keep turn, and the
+    /// keychain entry is deleted afterwards unless the host answers
+    /// `key-changed` (HAL-20471).
+    RevokeSignIn { connection: String },
 }
 
 impl KeyStep {
@@ -94,6 +103,10 @@ impl KeyStep {
             "/v1/paperclip/sign-in/cancel" => Self::NoKey,
             "/v1/paperclip/disconnect" => field("connection")
                 .map_or(Self::WithoutKey, |connection| Self::Disconnect {
+                    connection,
+                }),
+            "/v1/paperclip/sign-in/revoke" => field("connection")
+                .map_or(Self::WithoutKey, |connection| Self::RevokeSignIn {
                     connection,
                 }),
             path if path.starts_with(PAPERCLIP_PATHS) => Self::WithoutKey,
@@ -134,7 +147,45 @@ async fn for_the_page<R: Runtime>(
                 .map_err(|error| HostRefusal::new("keychain", error))?;
             answer.map(|answer| with_body(answer, page_answer))
         }
+        // `send_for_the_page` sends a revoke through `revoke_for_the_page`, before any answer.
+        KeyStep::RevokeSignIn { .. } => answer.map(|answer| with_body(answer, page_answer)),
     }
+}
+
+/// Sends the page's revoke of a test sign-in to `route` with `body` on a
+/// worker, in the connection's keep turn, then deletes the connection's
+/// keychain entry as Disconnect does, also when the host refused or couldn't
+/// be asked (`halonic_agent_host::revoke_sign_in`). Only after a `200`
+/// `key-changed` does the entry stay, as it holds a later sign-in's key.
+async fn revoke_for_the_page<R: Runtime>(
+    app: &AppHandle<R>,
+    route: Route,
+    body: Option<Value>,
+    connection: String,
+) -> Result<HostAnswer, HostRefusal> {
+    let keychain = keychain(app)?;
+    let app = app.clone();
+    let answer = on_worker(move || {
+        revoke_sign_in(
+            keychain.as_ref(),
+            &KEEP_TURNS,
+            &connection,
+            || {
+                tauri::async_runtime::block_on(async {
+                    let response = send(&app, route, body).await?;
+                    read_answer(response).await
+                })
+            },
+            |answer| {
+                let answer = answer.as_ref().ok().filter(|answer| answer.status == 200)?;
+                let outcome = answer.body.get("outcome").and_then(Value::as_str)?;
+                Some(outcome.to_owned())
+            },
+        )
+    })
+    .await?
+    .map_err(|error| HostRefusal::new("keychain", error))?;
+    answer.map(|answer| with_body(answer, page_answer))
 }
 
 /// Hands the kept Paperclip keys of the workspace `workspace` names back to

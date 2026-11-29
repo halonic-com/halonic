@@ -17,11 +17,11 @@ import {
   type AgentConnection,
   type AgentConnections,
   type SignInRefusal as ConnectionRefusal,
-  type DisconnectResult,
   type SignInChallenge,
   type SignInResult,
   signInLimitMs,
 } from "./agent-connections.ts";
+import type { HostAgentConnections } from "./host-agent-connections.ts";
 
 /**
  * The app service the stepper's Paperclip sign-in runs through: a {@link HostServiceSignIn}, only
@@ -33,8 +33,12 @@ export const serviceSignInKey = serviceKey<ServiceSignIn>("platform.service-sign
 export interface HostServiceSignInOptions {
   /** The workspace's connection files, from the agent host; never a key. */
   readonly listed: () => Promise<PaperclipConnectionList>;
-  /** The sign-in and Disconnect that Settings › Connections uses: a `HostAgentConnections`. */
-  readonly connections: Pick<AgentConnections, "list" | "signIn" | "disconnect">;
+  /**
+   * The sign-in and Disconnect that Settings › Connections uses, and the revoke of one sign-in's
+   * key: a `HostAgentConnections`.
+   */
+  readonly connections: Pick<AgentConnections, "list" | "signIn" | "disconnect"> &
+    Pick<HostAgentConnections, "revokeSignIn">;
   /**
    * Whether the shell's keychain holds an entry for the connection, by its file's name: one bit,
    * never the key (`agent_host_paperclip_key_kept`). The entry is per connection name, so it may
@@ -163,15 +167,16 @@ export class HostServiceSignIn implements ServiceSignIn {
     }
     started.signedIn = false;
     this.#started.delete(signInId);
-    let disconnected: DisconnectResult;
+    // The revoke names the sign-in, so a sign-in that replaced the key meanwhile keeps its own.
+    let revoked: "revoked" | "not-revoked" | "key-changed";
     try {
-      disconnected = await this.#options.connections.disconnect(started.row.id);
+      revoked = await this.#options.connections.revokeSignIn(started.row.id, started.challenge);
     } catch (error) {
       return this.#revokeFailed(error);
     }
-    const after = await this.#row(started.row.name);
-    const refused = after === undefined || accountOf(after) === undefined;
-    return disconnected.revoked && refused ? { outcome: "revoked" } : { outcome: "still-works" };
+    // Not checked against the row again: a sign-in that landed after the revoke may list it signed in.
+    if (revoked === "revoked") return { outcome: "revoked" };
+    return revoked === "key-changed" ? { outcome: "key-changed" } : { outcome: "still-works" };
   }
 
   #endOf(started: StartedSignIn, result: SignInResult): SignInEnd {
@@ -189,7 +194,7 @@ export class HostServiceSignIn implements ServiceSignIn {
   }
 
   /**
-   * What a test revoke whose Disconnect failed answers. The shell deletes the keychain entry even
+   * What a test revoke whose call failed answers. The shell deletes the keychain entry even
    * when Paperclip can't be asked; when the delete itself failed, this computer may still keep the
    * key, and Disconnect in Settings › Connections tries again.
    */

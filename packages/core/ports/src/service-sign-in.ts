@@ -72,9 +72,12 @@ export type SignInEnd =
 /**
  * What revoking a test sign-in did. `revoked`: Paperclip no longer takes the key, and the keychain
  * holds none. `still-works`: Paperclip may still take it, or the keychain couldn't delete it.
+ * `key-changed`: the connection's key isn't the test's any more, as another sign-in replaced it,
+ * so nothing was revoked or deleted, and the test key works until it expires.
  */
 export type SignInRevoke =
   | { outcome: "revoked" }
+  | { outcome: "key-changed" }
   | { outcome: "not-a-test" }
   | { outcome: "still-works" }
   | { outcome: "unreachable" };

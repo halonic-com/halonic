@@ -59,10 +59,10 @@ export class StandInPaperclipHost {
   /** When set, the next start is refused for this reason. */
   refuseStart: "address-not-allowed" | "unreachable" | "too-many-sign-ins" | undefined;
   /**
-   * How Disconnect goes: Paperclip revokes the key, can't, the host can't be asked, or the host
-   * revoked it and the shell's keychain refused the delete.
+   * How a test sign-in's revoke goes: Paperclip revokes the key, can't, the host can't be asked, or
+   * the host revoked it and the shell's keychain refused the delete. Disconnect always revokes.
    */
-  disconnectGoes: "revoked" | "not-revoked" | "fails" | "keychain" = "revoked";
+  revokeGoes: "revoked" | "not-revoked" | "fails" | "keychain" = "revoked";
   /** Whether the connection rows say whom they are signed in as. */
   showsUserName = true;
   /** Called after each keychain write, so a test can close the stepper right then. */
@@ -124,7 +124,10 @@ export class StandInPaperclipHost {
   serviceSignIn(report: (error: unknown) => void): HostServiceSignIn {
     const connections = new HostAgentConnections({
       signIn: this.signInRoutes(),
-      host: { disconnect: (ref) => this.disconnect(ref) },
+      host: {
+        disconnect: (ref) => this.disconnect(ref),
+        revokeSignIn: (ref) => this.revokeSignIn(ref),
+      },
       // The host already holds every key it should, so the shell gives none back.
       restoreKeys: async () => 0,
       workspace: "/work/acme",
@@ -155,17 +158,50 @@ export class StandInPaperclipHost {
   /** The host's Disconnect: revokes the key at Paperclip and forgets it; the shell deletes the keychain entry, also when the host fails. */
   async disconnect(ref: PaperclipConnectionRef): Promise<{ revoked: boolean }> {
     this.disconnects += 1;
-    if (this.disconnectGoes === "keychain") {
+    this.keychain.delete(paperclipKeyTokenName(ref.connection));
+    return { revoked: this.#revokeHeld(ref.connection) };
+  }
+
+  /**
+   * The host's revoke of the key one sign-in made, with the shell's step: the keychain entry goes
+   * unless the answer is `key-changed`. It goes as {@link revokeGoes} says.
+   */
+  async revokeSignIn(
+    ref: PaperclipConnectionRef & { signInId: string },
+  ): Promise<{ outcome: "revoked" | "not-revoked" | "key-changed" }> {
+    const entry = paperclipKeyTokenName(ref.connection);
+    if (this.revokeGoes === "fails") {
+      this.keychain.delete(entry);
+      throw new Error("The agent host didn't answer.");
+    }
+    if (this.#held.get(ref.connection) !== this.#find(ref.signInId).key) {
+      return { outcome: "key-changed" };
+    }
+    if (this.revokeGoes === "keychain") {
       this.#revokeHeld(ref.connection);
       throw new AgentHostError(0, "keychain", "The keychain refused the delete.");
     }
-    this.keychain.delete(paperclipKeyTokenName(ref.connection));
-    if (this.disconnectGoes === "fails") throw new Error("The agent host didn't answer.");
-    if (this.disconnectGoes === "not-revoked") {
+    this.keychain.delete(entry);
+    if (this.revokeGoes === "not-revoked") {
       this.#held.delete(ref.connection);
-      return { revoked: false };
+      return { outcome: "not-revoked" };
     }
-    return { revoked: this.#revokeHeld(ref.connection) };
+    // The named sign-in's key was approved, so Paperclip takes it until now.
+    this.#revokeHeld(ref.connection);
+    return { outcome: "revoked" };
+  }
+
+  /**
+   * Another sign-in for `connection`, from Settings › Connections, that the board approved and the
+   * shell kept: its key replaces the one the host held, and its entry the keychain's.
+   */
+  signInElsewhere(connection: string): void {
+    const id = `challenge-${this.#challenges.length + 1}`;
+    const key = `acme-made-up-key-${id}`;
+    this.#challenges.push({ id, connection, status: "kept", key });
+    this.#working.add(key);
+    this.keychain.set(paperclipKeyTokenName(connection), this.#entryText(connection, key));
+    this.#held.set(connection, key);
   }
 
   /** Revokes and forgets the key the host holds for `connection`; whether Paperclip took it. */
