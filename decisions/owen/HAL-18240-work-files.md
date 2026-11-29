@@ -4,6 +4,7 @@
 - Task: HAL-18240, follow-up of the B1b decision on HAL-18239
 - Approval: plan v2 on HAL-18240, reviewed by Julian and approved by Liam
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ZZLa6pPvPQA+AKpSYGI4KRcBDdOSh3YXQZ41l+e/YSjRK2ueBG9vOn5/ZX0peUUJ+4HOWQgbQaxV0de4XEMjDw==
 
 B1b said a run container's working folder starts empty apart from the instruction files. Now `/work`
 starts with the agent's working folder from the deployed snapshot, as the new requirement
