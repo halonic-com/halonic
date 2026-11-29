@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21365 (the design reviewer's call after the post-merge look check of HAL-21355)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:6qvRWhJ1mRYKeJ2qQEIVeKzdUX65rmWWBzchoot6wYR1XJblaNTsodflxPBIjaOgQRrmFFuesbZtpcPS4K/WDA==
 
 While **Changed** or **Problems** is on and the search field is empty, every folder that holds a
 listed file shows open, as the search does, so each file the chip counts is a visible row. Picking
