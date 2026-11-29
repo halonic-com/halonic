@@ -449,15 +449,16 @@ verifies("deploy.selftest-token-removed", () => {
     expect(api.calls).not.toContain(removal);
   });
 
-  it("tries the removal again, then says the route stays open", async () => {
+  it("tries the removal again, then deploys with a warning that the route stays open", async () => {
     const { api, options } = setup(
       { accounts: [], deployment: live, secretDeleteFails: true },
       passing,
     );
-    const error = (await uploadAndSwitch(api, options).catch((e: unknown) => e)) as DeployError;
-    expect(error.code).toBe("cloudflare-request-failed");
-    expect(error.message).toContain("HALONIC_SELFTEST_TOKEN");
-    expect(error.message).not.toContain(token);
+    const done = await uploadAndSwitch(api, options);
+    expect(done.versionId).toBe("v1");
+    expect(done.warnings).toHaveLength(1);
+    expect(done.warnings?.[0]).toContain("HALONIC_SELFTEST_TOKEN");
+    expect(done.warnings?.[0]).not.toContain(token);
     expect(api.calls.filter((call) => call === removal)).toHaveLength(3);
   });
 
