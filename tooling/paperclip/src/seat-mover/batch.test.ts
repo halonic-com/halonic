@@ -51,6 +51,30 @@ function scenario(seed: number): { seats: Seat[]; agents: AgentPlace[] } {
   return { seats, agents };
 }
 
+/**
+ * The breaks the batch adds on the seats it sends agents to, leaving out a
+ * reviewer's company on the seat its overflow move went to (HAL-21372).
+ */
+function addedBreaks(
+  plan: ReturnType<typeof planMoves>,
+  seats: readonly Seat[],
+  start: ReadonlyMap<string, string>,
+  placement: ReadonlyMap<string, string>,
+  agents: readonly AgentPlace[],
+) {
+  const bySeat = new Map(seats.map((one) => [one.connectionId, one]));
+  const targets = plan.moves.map((move) => move.to.connectionId);
+  const overflowTargets = plan.moves
+    .filter((move) => move.overflow)
+    .map((move) => move.to.connectionId);
+  const before = breaks(targets, bySeat, start, agents, settings);
+  return breaks(targets, bySeat, placement, agents, settings).filter(
+    (after) =>
+      !(after.rule === "b-reviewer-not-alone" && overflowTargets.includes(after.connectionId)) &&
+      !before.some((had) => had.connectionId === after.connectionId && had.rule === after.rule),
+  );
+}
+
 verifies("paperclip.seat-mover-checklist", () => {
   test("a batch never adds a break on a seat it sends agents to, over 500 random states", () => {
     let moved = 0;
@@ -65,21 +89,18 @@ verifies("paperclip.seat-mover-checklist", () => {
         }
       }
       const start = new Map(placement);
-      // Each move, in order, passes the whole checklist against the placement so far.
+      // Each move, in order, passes the whole checklist against the placement so far; a
+      // reviewer's overflow move passes the overflow rules (HAL-21372).
       for (const move of plan.moves) {
+        const overflow = move.overflow === true;
         expect(
-          targetRefusal(move.to, move.agent, placement, agents, settings, now),
+          targetRefusal(move.to, move.agent, placement, agents, settings, now, 0, overflow),
           `seed ${seed}`,
         ).toBe(undefined);
         placement.set(move.agent.id, move.to.connectionId);
       }
-      const bySeat = new Map(seats.map((one) => [one.connectionId, one]));
-      const targets = plan.moves.map((move) => move.to.connectionId);
       // Only breaks the seats already had before the batch may remain.
-      const before = breaks(targets, bySeat, start, agents, settings);
-      for (const after of breaks(targets, bySeat, placement, agents, settings)) {
-        expect(before, `seed ${seed}`).toContainEqual(after);
-      }
+      expect(addedBreaks(plan, seats, start, placement, agents), `seed ${seed}`).toEqual([]);
       expect(plan.refused).toEqual([]);
       moved += plan.moves.length;
       stuck += plan.stuck.length;

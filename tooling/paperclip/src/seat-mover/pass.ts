@@ -8,6 +8,7 @@ import {
   targetRefusal,
 } from "./checklist.ts";
 import { planMoves, type SeatPlan } from "./plan.ts";
+import { nextHistory, type SeatHistory, withTrends } from "./projection.ts";
 import { buildSeats, parseConnections, parseSeatReadings } from "./readings.ts";
 import { batchComment, moveLine, stuckNote } from "./report.ts";
 import type { SeatResets } from "./reset.ts";
@@ -43,6 +44,10 @@ export interface SeatMoverMemory {
   readonly movedAt?: Readonly<Record<string, string>>;
   /** Agent id → the seat the mover last moved it to, kept as long as its `movedAt` (HAL-19695). */
   readonly movedTo?: Readonly<Record<string, string>>;
+  /** Connection id → its last two readings, for the rate of its 5-hour use (HAL-21372). */
+  readonly sessionHistory?: Readonly<Record<string, SeatHistory>>;
+  /** Connection id → the reading an agent left it after for its projected use (HAL-21372). */
+  readonly projectionLeft?: Readonly<Record<string, string>>;
 }
 
 /** Where the mover last moved an agent, and when. */
@@ -194,7 +199,7 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
   const quotaAt = new Map(quota.map((failure) => [failure.connectionId, failure.at]));
   const maxAge = settings.readingMaxAgeMinutes;
   const waitingOn = seatsWaitedOn(parked, now);
-  const seatList = buildSeats(
+  const builtSeats = buildSeats(
     connections,
     readings,
     quotaAt,
@@ -204,8 +209,9 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
     waitingOn,
     settings.quotaFullMinutes,
   );
-  const seats = new Map(seatList.map((seat) => [seat.connectionId, seat]));
   const memory = await deps.memory.get();
+  const seatList = await withProjection(deps, memory, builtSeats);
+  const seats = new Map(seatList.map((seat) => [seat.connectionId, seat]));
   const recentlyMoved = recentlyMovedIds(memory, settings, now);
   const moves = recentMoves(memory, settings, now);
   const agents = agentPlaces(agentRows, parked, now, recentlyMoved, moves);
@@ -224,6 +230,7 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
   }
   const moved = await applyMoves(deps, plan, seats, agents);
   await rememberMoves(deps, moved);
+  await rememberProjectionMoves(deps, plan, moved);
   const released = await releaseParked(deps, agents, moved, parked);
   if (settings.logTask !== undefined && (plan.moves.length > 0 || released > 0)) {
     await deps.comment(settings.logTask, batchComment(plan, seats, "act", released));
@@ -271,7 +278,17 @@ async function applyMoves(
       (agent) => moved.has(agent.id) || arrivedSinceReading(agent, move.to),
     ).length;
     const { settings, now } = deps;
-    const refusal = targetRefusal(move.to, move.agent, actual, agents, settings, now, arriving);
+    const overflow = move.overflow === true;
+    const refusal = targetRefusal(
+      move.to,
+      move.agent,
+      actual,
+      agents,
+      settings,
+      now,
+      arriving,
+      overflow,
+    );
     if (refusal !== undefined) {
       deps.logError(`Seat mover: ${move.agent.name} not moved, the target now fails ${refusal}.`, {
         move: moveLine(move, seats),
@@ -325,6 +342,50 @@ async function rememberMoves(deps: SeatMoverDeps, moved: ReadonlyMap<string, str
     movedAt: Object.fromEntries([...keptAt, ...movedNow]),
     movedTo: Object.fromEntries([...keptTo, ...moved.entries()]),
   });
+}
+
+/**
+ * The seats with the trend of their 5-hour use, and whether an agent already
+ * left each for its projection since its reading (HAL-21372). Keeps each
+ * seat's last two readings in the memory.
+ */
+async function withProjection(
+  deps: SeatMoverDeps,
+  memory: SeatMoverMemory,
+  built: readonly Seat[],
+): Promise<Seat[]> {
+  const history = nextHistory(memory.sessionHistory ?? {}, built);
+  if (JSON.stringify(history) !== JSON.stringify(memory.sessionHistory ?? {})) {
+    await deps.memory.set({ ...memory, sessionHistory: history });
+  }
+  const left = memory.projectionLeft ?? {};
+  return withTrends(built, history).map((seat) =>
+    seat.reading !== undefined && left[seat.connectionId] === seat.reading.at
+      ? { ...seat, projectionHandled: true }
+      : seat,
+  );
+}
+
+/** Notes the seats agents left for their projected use, by reading; drops notes of older readings. */
+async function rememberProjectionMoves(
+  deps: SeatMoverDeps,
+  plan: SeatPlan,
+  moved: ReadonlyMap<string, string>,
+) {
+  const memory = await deps.memory.get();
+  const readingAt = (connectionId: string) => memory.sessionHistory?.[connectionId]?.latest.at;
+  const kept = Object.entries(memory.projectionLeft ?? {}).filter(
+    ([connectionId, at]) => readingAt(connectionId) === at,
+  );
+  const leftNow = plan.moves.flatMap((move) => {
+    const at = move.from === undefined ? undefined : readingAt(move.from);
+    const went = move.reason === "session-projected" && moved.has(move.agent.id);
+    return went && move.from !== undefined && at !== undefined ? [[move.from, at] as const] : [];
+  });
+  const next = Object.fromEntries([...kept, ...leftNow]);
+  if (JSON.stringify(next) !== JSON.stringify(memory.projectionLeft ?? {})) {
+    await deps.memory.set({ ...memory, projectionLeft: next });
+  }
 }
 
 /** Releases runs parked on seats their agents have left; wakes each task once. Answers how many. */
