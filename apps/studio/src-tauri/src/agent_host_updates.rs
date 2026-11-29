@@ -23,8 +23,8 @@ use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use halonic_agent_host::{
-    RuntimeStep, SecurityUpdates, WslError, halonic_is_default, run_runtime_step_within,
-    runtime_command, security_updates,
+    RuntimeStep, SecurityUpdates, WslError, current_runtime, halonic_is_default,
+    run_runtime_step_within, runtime_command, security_updates,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
@@ -50,6 +50,16 @@ impl DistroStartChecks {
     pub(super) fn unread() -> Self {
         Self {
             overdue: true,
+            last: None,
+            is_default_distro: false,
+        }
+    }
+
+    /// The checks of a distro whose security updates ran this week, for tests.
+    #[cfg(test)]
+    pub(super) fn current() -> Self {
+        Self {
+            overdue: false,
             last: None,
             is_default_distro: false,
         }
@@ -162,6 +172,72 @@ fn cleanup_log(result: Result<String, WslError>) -> String {
         Ok(printed) => format!("import mounts: {}", printed.trim()),
         Err(error) => {
             format!("import mounts: the clean-up didn't finish, starting anyway: {error}")
+        }
+    }
+}
+
+/// How long the updater's `prepare` step may take: the clean-up's limit and
+/// the status's, as when they ran apart.
+const PREPARE_LIMIT: Duration = CLEANUP_LIMIT.saturating_add(STATUS_LIMIT);
+
+/// How the updater's `prepare` step ended.
+#[derive(Debug, PartialEq, Eq)]
+enum Prepared {
+    /// It ran: the clean-up's lines, and the current runtime its status named.
+    Done {
+        cleanup: String,
+        current: Option<String>,
+    },
+    /// The distro's updater is older than the step and refused it as wrong
+    /// use (exit 2).
+    UnknownStep,
+    /// It couldn't start, failed or ran out of time.
+    Failed(WslError),
+}
+
+/// Reads what `prepare` printed: the clean-up's lines first, the status on
+/// the last line.
+fn prepared(result: Result<String, WslError>) -> Prepared {
+    match result {
+        Ok(printed) => {
+            let printed = printed.trim_end();
+            let (cleanup, status) = printed.rsplit_once('\n').unwrap_or(("", printed));
+            Prepared::Done {
+                cleanup: cleanup.trim().to_owned(),
+                current: current_runtime(status),
+            }
+        }
+        Err(WslError::Failed(Some(2))) => Prepared::UnknownStep,
+        Err(error) => Prepared::Failed(error),
+    }
+}
+
+/// Removes the import mounts a crash left in the distro behind `wsl` and
+/// reads the current runtime from the updater's `status`, in one `wsl.exe`
+/// call (HAL-21484), logging the clean-up. Never stops the start: an updater
+/// older than the `prepare` step gets the clean-up as the call it had before,
+/// and one that fails or runs out of time has that logged. Either way it
+/// answers `None`, and the runtime's update reads `status` apart
+/// (`agent_host_runtime.rs`).
+pub(super) fn prepare_distro(wsl: &Path) -> Option<Option<String>> {
+    let result = runtime_command(wsl, RuntimeStep::Prepare)
+        .and_then(|command| run_runtime_step_within(command, PREPARE_LIMIT));
+    match prepared(result) {
+        Prepared::Done { cleanup, current } => {
+            halonic_shell_log::record("wsl", cleanup_log(Ok(cleanup)));
+            Some(current)
+        }
+        Prepared::UnknownStep => {
+            halonic_shell_log::record(
+                "wsl",
+                "prepare: the distro's updater has no such step, so the clean-up and status run apart",
+            );
+            clean_import_mounts(wsl);
+            None
+        }
+        Prepared::Failed(error) => {
+            halonic_shell_log::record("wsl", cleanup_log(Err(error)));
+            None
         }
     }
 }

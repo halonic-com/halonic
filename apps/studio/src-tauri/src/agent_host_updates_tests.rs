@@ -2,7 +2,9 @@
 
 use halonic_agent_host::WslError;
 
-use super::{DistroStartChecks, answer, cleanup_log, default_distro, security_update_log};
+use super::{
+    DistroStartChecks, Prepared, answer, cleanup_log, default_distro, prepared, security_update_log,
+};
 
 /// 2026-11-15T12:00:00Z.
 const NOW: i64 = 1_794_744_000;
@@ -174,4 +176,35 @@ fn the_security_update_log_says_what_the_updater_did_and_why_it_didnt_finish() {
             format!("security updates: they didn't finish, starting anyway: {reason}")
         );
     }
+}
+
+/// Requirement `distro-runtime` (HAL-21484): `prepare` prints the clean-up's
+/// line first and the status on the last line, so one `wsl.exe` call gives
+/// both, even when a mount was left.
+#[test]
+fn prepare_reads_the_cleanup_and_the_current_runtime_from_one_call() {
+    let printed = "cleaned 0 import mounts, 1 left\n\
+        {\"current\":\"1.2.0\",\"previous\":\"\",\"securityUpdated\":\"\",\"image\":\"2\"}\n";
+    assert_eq!(
+        prepared(Ok(printed.to_owned())),
+        Prepared::Done {
+            cleanup: "cleaned 0 import mounts, 1 left".to_owned(),
+            current: Some("1.2.0".to_owned()),
+        }
+    );
+}
+
+/// Requirement `distro-runtime` (HAL-21484): an updater older than the
+/// `prepare` step refuses it as wrong use (exit 2), so the shell falls back
+/// to the clean-up and the status apart; any other failure is reported.
+#[test]
+fn prepare_tells_an_updater_without_the_step_from_one_that_failed() {
+    assert_eq!(
+        prepared(Err(WslError::Failed(Some(2)))),
+        Prepared::UnknownStep
+    );
+    assert_eq!(
+        prepared(Err(WslError::TimedOut)),
+        Prepared::Failed(WslError::TimedOut)
+    );
 }

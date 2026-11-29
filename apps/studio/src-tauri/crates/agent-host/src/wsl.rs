@@ -130,6 +130,9 @@ pub enum RuntimeStep<'a> {
     SecurityUpdate,
     /// Unmount and remove the import mounts a crash left behind.
     CleanupImportMounts,
+    /// [`Self::CleanupImportMounts`], then [`Self::Status`], in one call: the
+    /// clean-up's line first, the status on the last line (HAL-21484).
+    Prepare,
     /// Print `{"current","previous","securityUpdated"}`.
     Status,
 }
@@ -293,6 +296,9 @@ pub fn runtime_command(wsl: &Path, step: RuntimeStep<'_>) -> Result<Command, Wsl
         }
         RuntimeStep::CleanupImportMounts => {
             command.arg("cleanup-import-mounts");
+        }
+        RuntimeStep::Prepare => {
+            command.arg("prepare");
         }
         RuntimeStep::Status => {
             command.arg("status");

@@ -18,9 +18,9 @@ When the shell starts a program in Halonic's WSL distro, it shall start `wsl.exe
   when the shell would install a runtime,
   then it refuses and starts nothing.
 - Given the shell starts the agent host in the distro,
-  when it first cleans up the import mounts a crash left behind,
-  then it runs the runtime updater as root with the one step `cleanup-import-mounts` and no other argument, within a time limit,
-  and starts the host whether that step succeeded, failed or ran out of time.
+  when it first cleans up the import mounts a crash left behind and reads the updater's `status`,
+  then it runs the runtime updater as root with the one step `prepare` and no other argument, within a time limit, which runs `cleanup-import-mounts` and then `status` in one call (HAL-21484),
+  and starts the host whether the clean-up succeeded, failed or ran out of time; a distro whose updater refuses `prepare` (exit 2) gets `cleanup-import-mounts` and `status` as two steps, each with no other argument.
 - Given the shell has started the agent host in the distro,
   when it runs the distro's security updates after the start, so they never hold it up,
   then it runs the runtime updater as root with the one step `security-update` and no other argument, within a time limit,

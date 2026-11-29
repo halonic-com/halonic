@@ -7,6 +7,7 @@
 //! way the log says "sandbox update waiting". The native sandbox has no
 //! distro, so it never reaches this file and never fetches a part.
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -50,13 +51,37 @@ impl DistroRuntime for WslRuntime<'_> {
     }
 }
 
+/// A distro whose current runtime the `prepare` step's `status` already
+/// named (HAL-21484): the first read answers with it, so the start makes no
+/// second `wsl.exe` call for it, and any later one, such as after a failed
+/// install, asks the distro again.
+pub(super) struct PreparedDistro<'a> {
+    pub(super) distro: &'a dyn DistroRuntime,
+    pub(super) prepared: Cell<Option<Option<String>>>,
+}
+
+impl DistroRuntime for PreparedDistro<'_> {
+    fn current(&self) -> Result<Option<String>, WslError> {
+        match self.prepared.take() {
+            Some(current) => Ok(current),
+            None => self.distro.current(),
+        }
+    }
+
+    fn install(&self, runtime: &BundledRuntime) -> Result<(), WslError> {
+        self.distro.install(runtime)
+    }
+}
+
 /// Makes the app's pinned runtime the distro's `current`, for a host that
 /// runs there, and logs how it ended. `None` for the native sandbox's host
-/// ([`runtime_update_for`]).
+/// ([`runtime_update_for`]). `prepared` is the current runtime the
+/// `prepare` step already read, when it ran.
 pub(super) fn update_runtime_in_distro<R: Runtime>(
     app: &AppHandle<R>,
     kind: HostKind,
     wsl: &Path,
+    prepared: Option<Option<String>>,
 ) -> Result<Option<RuntimeEnding>, HostRefusal> {
     let app_folder = app_folder()?;
     let profile = cli_profile(app).map_err(HostRefusal::from)?;
@@ -70,7 +95,11 @@ pub(super) fn update_runtime_in_distro<R: Runtime>(
         fetch: fetch.as_ref(),
         wait: &std::thread::sleep,
     };
-    let ending = runtime_update_for(kind, &source, &WslRuntime { wsl });
+    let distro = PreparedDistro {
+        distro: &WslRuntime { wsl },
+        prepared: Cell::new(prepared),
+    };
+    let ending = runtime_update_for(kind, &source, &distro);
     if let Some(ending) = &ending {
         halonic_shell_log::record("wsl", runtime_log(ending));
     }

@@ -1,5 +1,6 @@
 //! What the log says about the distro's runtime at a start.
 
+use std::cell::Cell;
 use std::fs;
 use std::sync::Mutex;
 
@@ -7,7 +8,7 @@ use halonic_agent_host::parts::{FetchBody, FetchError, PartFetch, PartLocks};
 use halonic_agent_host::runtime_update::{DistroRuntime, PartSource, RuntimeEnding};
 use halonic_agent_host::{BundledRuntime, WslError};
 
-use super::{HostKind, runtime_log, runtime_update_for};
+use super::{HostKind, PreparedDistro, runtime_log, runtime_update_for};
 
 /// A download that records every URL it is asked for and sends nothing.
 #[derive(Default)]
@@ -125,4 +126,41 @@ fn a_failed_update_logs_sandbox_update_waiting() {
         runtime_log(&held),
         "runtime: sandbox update waiting, the host stays stopped: offline"
     );
+}
+
+/// Requirement `distro-runtime` (HAL-21484): the status the `prepare` step
+/// read answers the first read without asking the distro, and a later read,
+/// such as after a failed install, asks it again.
+#[test]
+fn the_prepared_status_answers_the_first_read_only() {
+    let distro = CountingDistro::default();
+    let prepared = PreparedDistro {
+        distro: &distro,
+        prepared: Cell::new(Some(Some("1.2.0".to_owned()))),
+    };
+
+    assert_eq!(prepared.current(), Ok(Some("1.2.0".to_owned())));
+    assert_eq!(*distro.calls.lock().expect("the count"), 0);
+    assert_eq!(
+        prepared.current(),
+        Ok(Some("0.1.0+aaaaaaaaaaaa".to_owned()))
+    );
+    assert_eq!(*distro.calls.lock().expect("the count"), 1);
+}
+
+/// Requirement `distro-runtime` (HAL-21484): when `prepare` didn't run, the
+/// first read asks the distro, as before.
+#[test]
+fn without_a_prepared_status_the_distro_is_asked() {
+    let distro = CountingDistro::default();
+    let prepared = PreparedDistro {
+        distro: &distro,
+        prepared: Cell::new(None),
+    };
+
+    assert_eq!(
+        prepared.current(),
+        Ok(Some("0.1.0+aaaaaaaaaaaa".to_owned()))
+    );
+    assert_eq!(*distro.calls.lock().expect("the count"), 1);
 }

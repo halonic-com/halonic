@@ -22,7 +22,7 @@ use super::choice::{HostKind, host_for, saved_setting};
 use super::progress::{FailureCause, StartFailure};
 use super::runtime::update_runtime_in_distro;
 use super::start_checks::RealDistro;
-use super::updates::clean_import_mounts;
+use super::updates::prepare_distro;
 use super::{
     AgentHostState, DistroCommand, HostRefusal, Launch, START_WAIT, poisoned, unavailable,
 };
@@ -127,26 +127,24 @@ fn start_host<R: Runtime>(
 trait DistroSteps {
     /// The host the last step starts.
     type Host;
-    /// Removes the import mounts a crash left behind; never fails.
-    fn clean_mounts(&self);
-    /// Installs the runtime beside the shell, when the distro's is another.
-    fn install_runtime(&self) -> Result<(), HostRefusal>;
-    /// Copies the sandbox choice into the distro.
-    fn copy_choice(&self) -> Result<(), HostRefusal>;
+    /// Readies the distro for its host: removes the import mounts a crash
+    /// left behind, installs the runtime beside the shell when the distro's
+    /// is another, and copies the sandbox choice in.
+    fn setup(&self) -> Result<(), HostRefusal>;
     /// Starts the host.
     fn start(&self) -> Result<Self::Host, HostRefusal>;
 }
 
 /// Runs `steps` in order, each timed into `times`. The security updates and
 /// the start checks aren't among them: they run once the host has started
-/// (HAL-21484), so apt never holds up the start.
+/// (HAL-21484), so apt never holds up the start. The setup is one step: it
+/// makes one `wsl.exe` call for the clean-up and the status, one for the
+/// copy, and one more only when the runtime is installed.
 fn start_in_distro_timed<S: DistroSteps>(
     steps: &S,
     times: &mut StepTimes,
 ) -> Result<S::Host, HostRefusal> {
-    times.timed("mounts", || steps.clean_mounts());
-    times.timed("runtime", || steps.install_runtime())?;
-    times.timed("copy", || steps.copy_choice())?;
+    times.timed("setup", || steps.setup())?;
     times.timed("start", || steps.start())
 }
 
@@ -161,15 +159,9 @@ struct RealSteps<'a, R: Runtime> {
 impl<R: Runtime> DistroSteps for RealSteps<'_, R> {
     type Host = AgentHost;
 
-    fn clean_mounts(&self) {
-        clean_import_mounts(self.wsl);
-    }
-
-    fn install_runtime(&self) -> Result<(), HostRefusal> {
-        install_pinned_runtime(self.app, self.wsl)
-    }
-
-    fn copy_choice(&self) -> Result<(), HostRefusal> {
+    fn setup(&self) -> Result<(), HostRefusal> {
+        let prepared = prepare_distro(self.wsl);
+        install_pinned_runtime(self.app, self.wsl, prepared)?;
         copy_into_distro(self.wsl, self.setting)
     }
 
@@ -224,9 +216,14 @@ pub(super) fn chosen_host<R: Runtime>(
 /// Makes the runtime this app pins the distro's `current` (HAL-14644,
 /// HAL-20594) before anything runs the distro's host, refusing the start
 /// when the distro's runtime is below the pin's floor, or missing, and
-/// couldn't be updated.
-fn install_pinned_runtime<R: Runtime>(app: &AppHandle<R>, wsl: &Path) -> Result<(), HostRefusal> {
-    match update_runtime_in_distro(app, HostKind::Distro, wsl)? {
+/// couldn't be updated. `prepared` is what the `prepare` step's `status`
+/// named, when it ran (HAL-21484).
+fn install_pinned_runtime<R: Runtime>(
+    app: &AppHandle<R>,
+    wsl: &Path,
+    prepared: Option<Option<String>>,
+) -> Result<(), HostRefusal> {
+    match update_runtime_in_distro(app, HostKind::Distro, wsl, prepared)? {
         Some(RuntimeEnding::Held { reason }) => Err(runtime_missing(format!(
             "the runtime in Halonic's WSL distro couldn't be updated: {reason}"
         ))),
