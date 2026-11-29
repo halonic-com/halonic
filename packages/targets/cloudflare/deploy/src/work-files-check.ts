@@ -10,6 +10,7 @@ import {
   workFilesOverCap,
 } from "@halonicjs/adapter-cloudflare-storage";
 import { defaultWorkingFolder } from "@halonicjs/format";
+import { isPrivateWorkspacePath } from "@halonicjs/ports";
 import { filesOf, loadWorkspace } from "@halonicjs/workspace";
 import { DeployError } from "./errors.ts";
 import { FilesSource } from "./write-workspace-snapshot.ts";
@@ -45,7 +46,8 @@ function copiedWorkingFolders(workspace: Awaited<ReturnType<typeof loadWorkspace
  */
 export async function checkWorkFiles(files: Readonly<Record<string, string>>): Promise<string[]> {
   const workspace = await loadWorkspace(new FilesSource(files));
-  const paths = Object.keys(files);
+  // Only what the snapshot keeps: a private path never reaches the bucket, so no run copies it.
+  const paths = Object.keys(files).filter((path) => !isPrivateWorkspacePath(path));
   const encoder = new TextEncoder();
   const warnings: string[] = [];
   for (const folder of copiedWorkingFolders(workspace)) {

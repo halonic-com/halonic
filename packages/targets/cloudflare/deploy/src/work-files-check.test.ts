@@ -19,13 +19,13 @@ verifies("deploy.work-files-check", () => {
       const warnings = await checkWorkFiles(
         snapshotWith({
           "files/agents/writer/notes.md": "Call Acme.",
-          "files/agents/writer/.env": "KEY=not-real",
+          "files/agents/writer/.drafts.md": "not copied",
           "files/agents/writer/keys/prod.pem": "not a real key",
         }),
       );
 
       expect(warnings).toEqual([
-        "files/agents/writer: cloud runs don't copy these files into /work: files/agents/writer/.env, files/agents/writer/keys/prod.pem.",
+        "files/agents/writer: cloud runs don't copy these files into /work: files/agents/writer/.drafts.md, files/agents/writer/keys/prod.pem.",
       ]);
     });
 
@@ -48,6 +48,18 @@ verifies("deploy.work-files-check", () => {
       await expect(check).rejects.toThrow(
         /files\/agents\/writer\/big\.md \(1048577 bytes\), files\/agents\/writer\/small\.md \(1 bytes\)/,
       );
+    });
+
+    it("leaves out of the caps and the warnings a private path the snapshot drops", async () => {
+      const warnings = await checkWorkFiles(
+        snapshotWith({
+          "files/agents/writer/notes.md": "Call Acme.",
+          "files/agents/writer/big~1.md": "x".repeat(1_048_577),
+          "files/agents/writer/.git/config": "[core]",
+        }),
+      );
+
+      expect(warnings).toEqual([]);
     });
 
     it("doesn't check the folder of an agent on a harness the Worker doesn't run", async () => {
