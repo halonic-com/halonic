@@ -160,10 +160,10 @@ export function inboxRowOf(fixture: SeedFixture): string | undefined {
 
 /**
  * Opens the rows holding `rowText`, last first, until one shows `prompt`, for at most the card
- * wait. An approval's row says only its type, and both copies, step 9's card too, can say the
- * same, so a row that shows another title is closed again with Back to Inbox. Each row opened
- * counts its own wait against the card wait, so a copy that never shows ends the search on time
- * however many rows share the text: the results are written only after the last step.
+ * wait. An approval's row says only its type, which both copies share, so a row that shows
+ * another title is closed again with Back to Inbox. Each row opened counts its own wait against
+ * the card wait, so a copy that never shows ends the search on time however many rows share the
+ * text: the results are written only after the last step.
  */
 export async function openRowShowing(
   context: StepContext,

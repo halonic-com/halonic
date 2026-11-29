@@ -55,10 +55,11 @@ const approvalButtons = [
 ];
 
 /**
- * Once Paperclip has the copy sent back, its card, still open where it was answered, must offer no
- * answer (`paperclip-client.approval-fields`), or the surface fails as `BUTTONS_AFTER_ANSWER`. The
- * Inbox's list drops a sent-back approval today (run 46196149194), so checking that it stays
- * listed waits for that fix, HAL-21336.
+ * Once Paperclip has the copy sent back, its card, if still open where it was answered, must offer
+ * no answer (`paperclip-client.approval-fields`), or the surface fails as `BUTTONS_AFTER_ANSWER`.
+ * A card that's gone passes too: the check counts buttons only. The Inbox's list drops a
+ * sent-back approval today (run 46196149194), so checking that it stays listed waits for that
+ * fix, HAL-21336.
  */
 const answeredInPlace: AnswerClicks = async (context, card) => {
   for (const label of approvalButtons) {
@@ -72,8 +73,8 @@ const answeredInPlace: AnswerClicks = async (context, card) => {
 
 /**
  * A strategy approval: Request changes in the Inbox opens its note field and sends the note, which
- * sends the approval back to the agent, and the Inbox still lists it; Approve in a chat, confirmed
- * in the shell.
+ * sends the approval back to the agent, and the copy's card, if still open, offers no answer;
+ * Approve in a chat, confirmed in the shell.
  */
 export const cardStrategy = cardStep({
   id: "card-strategy",

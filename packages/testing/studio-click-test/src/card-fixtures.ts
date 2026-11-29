@@ -12,7 +12,10 @@ export const surfaces: readonly Surface[] = ["Inbox", "Messenger"];
 export interface CardFixture {
   /** A short name, used in the cards' idempotency keys and the Inbox copy's task. */
   readonly key: string;
-  /** A card on a task (`interactions`), the default; see {@link ApprovalFixture} and {@link DecisionFixture}. */
+  /**
+   * A card on a task (`interactions`), the default; see {@link ApprovalFixture} and
+   * {@link DecisionFixture}.
+   */
   readonly record?: "interaction";
   readonly kind:
     | "request_confirmation"
@@ -47,7 +50,7 @@ export interface ApprovalFixture {
   readonly inboxRow: string;
   /** The approval's payload for one copy's title. */
   readonly payload: (prompt: string) => Readonly<Record<string, unknown>>;
-  /** The payload's own fields, which each copy's card must show (`paperclip-client.approval-fields`). */
+  /** The payload's own fields, each copy's card must show (`paperclip-client.approval-fields`). */
   readonly details: readonly string[];
 }
 

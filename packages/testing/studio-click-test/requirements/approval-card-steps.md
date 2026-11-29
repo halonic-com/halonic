@@ -9,15 +9,15 @@ The click test shall check approvals and standalone decisions as card steps (`st
 The kinds it checks:
 
 1. **Hire approval**: Approve in the Inbox, Reject in the Messenger. Paperclip has the copies `approved` and `rejected`. The chat leaves Request changes out, since it needs a note, and says to choose it in the Inbox.
-2. **Strategy approval**: in the Inbox, Request changes opens "What should change?", and its own button sends the note written there. Paperclip has the copy `revision_requested` with that note, and the copy's card, still open in the Inbox, offers no Approve, Reject or Request changes. Whether the Inbox still lists the copy is left to HAL-21336, since the Inbox drops it today. Approve in the Messenger, which leaves Request changes out as above, leaves the copy `approved`.
+2. **Strategy approval**: in the Inbox, Request changes opens "What should change?", and its own button sends the note written there. Paperclip has the copy `revision_requested` with that note, and if the copy's card is still open in the Inbox, it offers no Approve, Reject or Request changes. Whether the Inbox still lists the copy is left to HAL-21336, since the Inbox drops it today. Approve in the Messenger, which leaves Request changes out as above, leaves the copy `approved`.
 3. **Decision** with Blue and Green: Blue in the Inbox, Green in the Messenger. Paperclip has each copy `decided` with that option.
 
 A Request changes that sends without opening its field shall fail the surface as `NO_NOTE_FIELD`. A chat that doesn't say Request changes is in the Inbox shall fail it as `NO_NOTE_LINE`, and a chat that offers it anyway as `NOTE_OPTION_IN_CHAT`. A sent-back copy whose card still offers an answer shall fail it as `BUTTONS_AFTER_ANSWER`.
 
 ## Examples
 
-- Given two Inbox rows that say "Strategy approval", the last of them step 9's answered card,
-  then the strategy step opens it, sees another title, goes back, and opens the other.
+- Given two Inbox rows that say "Hire an agent", the last of them the Messenger's copy,
+  then the hire step opens it, sees another title, goes back, and opens the other.
 - Given Inbox rows that say "Hire an agent" and never show the copy's title,
   then the hire step fails as `NO_ROW` within the card wait, noting "Inbox:".
 - Given a strategy approval whose Request changes sends at once,
