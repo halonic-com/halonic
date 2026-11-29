@@ -22,6 +22,7 @@ import {
 import { fallbackRefusal, projectedUse, stayingUse } from "./fallback.ts";
 import { projectedFull, projectedStopPercent, sessionPercentNow } from "./projection.ts";
 import type { SeatMoverSettings } from "./settings.ts";
+import { compareTargets } from "./targets.ts";
 
 /**
  * Which agents leave their seat this pass, and where to (HAL-19354). Every
@@ -103,6 +104,12 @@ function moveReason(
   }
   const connectionId = placement.get(agent.id);
   const seat = connectionId === undefined ? undefined : seats.get(connectionId);
+  if (isPinned(agent, settings)) {
+    // A pinned agent stays where the board put it, but not on a full seat: on
+    // 29 Nov at 09:29 CET the timer agents sat 10+ minutes on a seat at 95% of
+    // its week after the mover moved Nora off it.
+    return usageReason(agent, seat, settings, now);
+  }
   if (seat !== undefined && isExcluded(seat, settings)) {
     return "d-admin";
   }
@@ -164,47 +171,6 @@ function heavyReason(
   return heavy.indexOf(agent) >= settings.maxHeavyPerSeat ? "c-heavy-limit" : undefined;
 }
 
-/**
- * For a reviewer, an empty seat first (it takes light company only when no
- * empty seat may take it). Then the seat with the fewest agents sent to it
- * since its reading (this pass or an earlier one, HAL-19695), the most 5-hour
- * room, the soonest weekly reset, the emptiest, and the name. Readings don't
- * change within a pass, so without the arrivals rule every agent leaving a
- * full seat would pick the same seat (HAL-19394).
- */
-function compareTargets(
-  a: Seat,
-  b: Seat,
-  occupants: (seat: Seat) => number,
-  arrivals: (seat: Seat) => number,
-  preferEmpty: boolean,
-): number {
-  const occupied = (seat: Seat) => (preferEmpty && occupants(seat) > 0 ? 1 : 0);
-  const empty = occupied(a) - occupied(b);
-  if (empty !== 0) {
-    return empty;
-  }
-  const sent = arrivals(a) - arrivals(b);
-  if (sent !== 0) {
-    return sent;
-  }
-  const session = (a.reading?.sessionPercent ?? 100) - (b.reading?.sessionPercent ?? 100);
-  if (session !== 0) {
-    return session;
-  }
-  const reset = resetMs(a) - resetMs(b);
-  if (reset !== 0) {
-    return reset;
-  }
-  const load = occupants(a) - occupants(b);
-  return load !== 0 ? load : a.name.localeCompare(b.name);
-}
-
-function resetMs(seat: Seat): number {
-  const resetsAt = seat.reading?.weekResetsAt;
-  return resetsAt === undefined ? Number.POSITIVE_INFINITY : Date.parse(resetsAt);
-}
-
 /** Plans one pass's batch from the seats, the agents (with where they sit) and the settings. */
 export function planMoves(
   seatList: readonly Seat[],
@@ -213,6 +179,7 @@ export function planMoves(
   now: Date,
 ): SeatPlan {
   const batch = new Batch(seatList, agentList, settings, now);
+  const pinned = batch.agents.filter((agent) => isPinned(agent, settings));
   const movable = batch.agents.filter((agent) => !isPinned(agent, settings));
   const reviewers = movable.filter((agent) => isReviewer(agent, settings));
   // Reviewers first: they get the seats with the most 5-hour room, alone. One
@@ -231,7 +198,9 @@ export function planMoves(
     ...slow.filter((agent) => isHeavy(agent, settings)),
     ...slow.filter((agent) => !isHeavy(agent, settings)),
   ];
-  for (const agent of ordered) {
+  // Pinned agents last, off a full seat only: they need a seat without a
+  // running heavy agent, and they keep together on it.
+  for (const agent of [...ordered, ...pinned]) {
     batch.moveIfNeeded(agent, batch.reasonFor(agent));
   }
   // A reviewer whose company couldn't move off moves itself, if a seat may take it.
@@ -303,9 +272,10 @@ class Batch {
   /** The best checklist seat; else, for a seat the agent must leave anyway, an overflow or fallback seat. */
   pickMove(agent: AgentPlace, from: string | undefined, reason: MoveReason): Move | undefined {
     const preferEmpty = isReviewer(agent, this.settings);
+    const timers = (seat: Seat) => (isPinned(agent, this.settings) && this.hasPinned(seat) ? 0 : 1);
     const to = [...this.seats.values()]
       .filter((seat) => this.refusal(seat, agent) === undefined)
-      .sort((a, b) => this.compare(a, b, preferEmpty))[0];
+      .sort((a, b) => timers(a) - timers(b) || this.compare(a, b, preferEmpty))[0];
     if (to !== undefined) {
       return { agent, from, to, reason };
     }
@@ -384,6 +354,13 @@ class Batch {
     return seatedOn(seat.connectionId, this.placement, this.agents).filter(
       (agent) => !agent.paused && !isPinned(agent, this.settings),
     ).length;
+  }
+
+  /** A running pinned agent sits on the seat so far: the next pinned agent leaving a full seat joins it. */
+  hasPinned(seat: Seat): boolean {
+    return seatedOn(seat.connectionId, this.placement, this.agents).some(
+      (agent) => isPinned(agent, this.settings) && !agent.paused,
+    );
   }
 
   /**

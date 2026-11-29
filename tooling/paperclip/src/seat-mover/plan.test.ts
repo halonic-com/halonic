@@ -90,10 +90,13 @@ verifies("paperclip.seat-mover-checklist", () => {
       ).toEqual([]);
     });
 
-    test("a paused agent and a pinned agent are never moved", () => {
+    test("a paused agent is never moved; a pinned agent moves only off a full seat", () => {
       const seats = [seat("A", 95, 95), seat("B", 0, 0)];
       const agents = [agent("leo", "A", { paused: true }), agent("pip", "A", { parked: true })];
-      expect(planMoves(seats, agents, settings, now).moves).toEqual([]);
+      expect(movesOf(planMoves(seats, agents, settings, now))).toEqual(["pip → B"]);
+      // Not for where it sits, not even on an excluded seat: the board placed it there.
+      const calm = [seat("Admin", 10, 10), seat("B", 0, 0)];
+      expect(planMoves(calm, [agent("pip", "Admin")], settings, now).moves).toEqual([]);
     });
   });
 
