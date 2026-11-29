@@ -22,6 +22,7 @@ use tauri::test::{MockRuntime, mock_app};
 use tauri::webview::WebviewWindowBuilder;
 use tauri::{Manager, Webview, WebviewUrl};
 
+use super::super::choice_native::agent_host_sandbox_choice_native;
 use super::super::{AgentHostState, agent_host_request};
 use super::{MESSAGING_PREFIXES, is_messaging_path, running_messaging_host};
 
@@ -215,4 +216,43 @@ fn agent_host_messaging_where_none_is_wanted_the_one_host_serves_the_messaging()
     request(app.handle(), "POST /v1/paperclip/connections");
     assert_eq!(harness.next(), "/v1/paperclip/connections");
     assert_eq!(starts.load(Ordering::SeqCst), 1);
+}
+
+/// Requirement `sandbox-choice-native`: the native choice comes from the
+/// messaging host, which starts on its own, so the harnesses' host never has
+/// to answer for it.
+#[test]
+fn sandbox_choice_native_asks_the_messaging_host_and_never_starts_the_harness_host() {
+    let (harness, messaging) = (FakeHost::serve(), FakeHost::serve());
+    let (harness_starts, messaging_starts) = (counter(), counter());
+    let app = mock_app();
+    app.manage(AgentHostState::with_messaging_command(
+        harness.stand_in(&harness_starts),
+        messaging.stand_in(&messaging_starts),
+    ));
+
+    let answer =
+        tauri::async_runtime::block_on(agent_host_sandbox_choice_native(app.handle().clone()))
+            .expect("the messaging host answers")
+            .expect("one is wanted");
+
+    assert_eq!(answer.status, 200);
+    assert_eq!(messaging.next(), "/v1/sandbox/choice");
+    assert_eq!(messaging_starts.load(Ordering::SeqCst), 1);
+    assert_eq!(harness_starts.load(Ordering::SeqCst), 0);
+}
+
+#[test]
+fn sandbox_choice_native_is_none_where_the_one_host_runs_beside_the_shell() {
+    let harness = FakeHost::serve();
+    let starts = counter();
+    let app = mock_app();
+    app.manage(AgentHostState::with_command(harness.stand_in(&starts)));
+
+    let answer =
+        tauri::async_runtime::block_on(agent_host_sandbox_choice_native(app.handle().clone()))
+            .expect("nothing to ask");
+
+    assert!(answer.is_none());
+    assert_eq!(starts.load(Ordering::SeqCst), 0);
 }

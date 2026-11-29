@@ -85,6 +85,17 @@ export class TauriAgentHostTransport implements AgentHostTransport {
   }
 
   /**
+   * The native sandbox choice on Windows: the answer of the messaging host beside the shell to
+   * `GET /v1/sandbox/choice`, through the shell's `agent_host_sandbox_choice_native` (HAL-21778);
+   * null where no such host runs. A refusal rejects as {@link shellRefusal} says.
+   */
+  async nativeSandboxChoice(): Promise<AgentHostAnswer | null> {
+    const command = "agent_host_sandbox_choice_native";
+    const answer = await this.#invoke(command, {});
+    return answer === null ? null : hostAnswer(command, answer);
+  }
+
+  /**
    * Asks the shell's `agent_host_paperclip_restore` to give the kept Paperclip
    * keys of `workspace` back to the agent host, when it opens. The shell
    * decides what goes back and hands it over itself (HAL-20278); the answer

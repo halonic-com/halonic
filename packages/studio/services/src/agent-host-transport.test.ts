@@ -243,6 +243,26 @@ verifies("services.shell-sandbox-choice-save", () => {
   });
 });
 
+verifies("services.shell-sandbox-choice-native", () => {
+  const native = "agent_host_sandbox_choice_native";
+
+  it("returns the messaging host's answer, or null where the shell runs none", async () => {
+    const answers: unknown[] = [{ status: 200, body: { active: null } }, null, { choice: {} }];
+    const shell = new FakeShell().answer(native, () => answers.shift());
+    const transport = new TauriAgentHostTransport(shell);
+
+    await expect(transport.nativeSandboxChoice()).resolves.toEqual({
+      status: 200,
+      body: { active: null },
+    });
+    await expect(transport.nativeSandboxChoice()).resolves.toBeNull();
+    await expect(transport.nativeSandboxChoice()).rejects.toMatchObject({
+      kind: "answer_invalid",
+    });
+    expect(shell.callsOf(native)).toEqual([{}, {}, {}]);
+  });
+});
+
 verifies("services.paperclip-restore", () => {
   const restore = "agent_host_paperclip_restore";
 

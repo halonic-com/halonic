@@ -286,8 +286,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         )
         .plugin(navigation::guard())
         .setup(shell_setup::setup)
-        // What the shell ends for a page that reloads or a window that
-        // closes (`page_ends.rs`).
+        // What the shell ends for a page that reloads or a window that closes (`page_ends.rs`).
         .on_page_load(page_ends::page_load)
         .on_window_event(page_ends::window_event)
         .invoke_handler(tauri::generate_handler![
@@ -334,6 +333,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             agent_host::agent_host_stream,
             agent_host::agent_host_stream_end,
             agent_host::choice_save::agent_host_sandbox_choice_save,
+            agent_host::choice_native::agent_host_sandbox_choice_native,
             agent_host::paperclip_key::agent_host_paperclip_restore,
             agent_host::paperclip_key::agent_host_paperclip_key_kept,
             agent_host::updates::agent_host_security_updates,
