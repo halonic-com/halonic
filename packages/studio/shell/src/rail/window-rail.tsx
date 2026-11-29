@@ -35,6 +35,8 @@ export interface WindowRail {
   /** Every entry the features added, the hidden ones too. */
   readonly every: readonly RailEntry[];
   readonly column: RailColumn;
+  /** How many Inbox items wait, from the folder's facts: the count on Inbox's entry. */
+  readonly waitingCount: number;
 }
 
 /**
@@ -59,7 +61,7 @@ export function useWindowRail(
   const kept = selectedRailEntry(every, currentLocation(tabs.active), placeOfKind);
   const entries = rail.shown(facts, kept);
   const column = useRailColumn(entries, tabs, placeOfKind);
-  return { entries, every, column };
+  return { entries, every, column, waitingCount: facts.waitingCount };
 }
 
 /** What the window needs for its rail. */
@@ -94,7 +96,12 @@ export interface WindowRailParts {
  */
 export function useWindowRailParts(options: WindowRailOptions): WindowRailParts {
   const { tabs, placeOfKind } = options;
-  const { entries, every, column } = useWindowRail(options.rail, options.source, tabs, placeOfKind);
+  const { entries, every, column, waitingCount } = useWindowRail(
+    options.rail,
+    options.source,
+    tabs,
+    placeOfKind,
+  );
   return {
     element: (
       <IconRail
@@ -103,6 +110,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
         placeOfKind={placeOfKind}
         onSettings={options.onSettings}
         column={column}
+        waitingCount={waitingCount}
       />
     ),
     entries,
