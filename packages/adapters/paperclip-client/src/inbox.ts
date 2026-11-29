@@ -395,8 +395,9 @@ export class PaperclipInbox {
     }
     await eachLimited(changed, cardReadsAtOnce, async ({ id, ...task }) => {
       const items: InboxItem[] = [];
+      const webLink = this.#webLinks.task(task.identifier);
       const cards = (await this.cardsOf(id)).flatMap((record) => {
-        const item = cardToItem(context, id, record);
+        const item = cardToItem(context, id, record, webLink);
         return item === undefined ? [] : [{ record, item }];
       });
       // A task's files are read only when it has a card for the person, once per change.

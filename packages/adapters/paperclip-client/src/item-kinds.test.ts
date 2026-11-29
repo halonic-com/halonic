@@ -6,13 +6,19 @@ import {
   agentBo,
   approvalId,
   confirmCard,
+  acmeData,
   plainTask,
   questionCard,
 } from "./acme-data.test-helper.ts";
 import { joinRequestToItem, secretProposalToItem } from "./board-request-items.ts";
 import { approvalToItem, cardToItem } from "./cards.ts";
 import { decisionToItem } from "./decisions.ts";
-import { cardId, FakePaperclip, sourceId as source } from "./fake-paperclip.test-helper.ts";
+import {
+  cardId,
+  connect,
+  FakePaperclip,
+  sourceId as source,
+} from "./fake-paperclip.test-helper.ts";
 import { PaperclipIds } from "./ids.ts";
 import type { MapContext } from "./map.ts";
 import { connectWithSteppers, serveStepper, stepperCard } from "./stepper-fixtures.test-helper.ts";
@@ -98,8 +104,10 @@ verifies("paperclip-client.item-kinds", () => {
       },
     );
 
-    it("gives a card of a kind it doesn't know no kind", () => {
-      expect(cardToItem(context, plainTask, card("brand_new_kind"))?.kind).toBeUndefined();
+    it("gives a card of a kind it doesn't know no kind, and still lists it", () => {
+      const item = cardToItem(context, plainTask, card("brand_new_kind"));
+      expect(item).toBeDefined();
+      expect(item).not.toHaveProperty("kind");
     });
 
     it("makes approvals, secret proposals and join requests approvals, and decisions questions", () => {
@@ -111,6 +119,31 @@ verifies("paperclip-client.item-kinds", () => {
       for (const item of Object.values(items)) {
         expect(item !== undefined && inboxItemFits(item)).toBe(true);
       }
+    });
+  });
+
+  describe("a connection_intent card", () => {
+    it("links to its task's page in Paperclip and offers nothing to answer here", async () => {
+      const cards = [...acmeData().cards, card("connection_intent")];
+      const paperclip = new FakePaperclip()
+        .serveAcme()
+        .on("GET", `/api/issues/${plainTask}/interactions`, { body: cards });
+      const items = await connect(paperclip, { offline: false }).listInboxItems();
+      const item = items.find((listed) => listed.id === cardId(plainTask, "f-connection_intent"));
+
+      expect(item).toBeDefined();
+      expect(item?.kind).toBe("elsewhere");
+      expect(item?.answerElsewhere).toEqual({
+        link: "https://paperclip.acme.test/ACME/issues/ACME-7",
+      });
+      expect(item?.options).toEqual([]);
+      expect(item !== undefined && inboxItemFits(item)).toBe(true);
+    });
+
+    it("gets no link when its task has no https page", () => {
+      const item = cardToItem(context, plainTask, card("connection_intent"));
+      expect(item).toBeDefined();
+      expect(item).not.toHaveProperty("answerElsewhere");
     });
   });
 

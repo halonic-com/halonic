@@ -6,6 +6,7 @@ import type {
   InboxItemOption,
   InboxItemState,
   InboxQuestion,
+  InboxWebLink,
   MessagingId,
 } from "@halonicjs/ports";
 import { approvalRisk } from "./approval-risk.ts";
@@ -67,6 +68,20 @@ const cardItemKinds: ReadonlyMap<string, InboxItemKind> = new Map([
 function itemKindOf(kind: string): Pick<InboxItem, "kind"> {
   const itemKind = cardItemKinds.get(kind);
   return itemKind === undefined ? {} : { kind: itemKind };
+}
+
+/**
+ * `{ answerElsewhere }` for a card answered only in Paperclip's own flow: a `connection_intent`
+ * card links to its task's page there. Without an `https` page, such as on a plain `http`
+ * connection, it gets none.
+ */
+function answerElsewhereOf(
+  kind: string,
+  webLink: InboxWebLink | undefined,
+): Pick<InboxItem, "answerElsewhere"> {
+  return kind === "connection_intent" && webLink !== undefined
+    ? { answerElsewhere: { link: webLink.link } }
+    : {};
 }
 
 /** The one question of an `ask_user_questions` card, when it has exactly one. */
@@ -211,12 +226,14 @@ function cardState(
 
 /**
  * A card on task `task` as an inbox item, or `undefined` when it isn't the person's to answer:
- * addressed to an agent, or in a status Halonic doesn't know.
+ * addressed to an agent, or in a status Halonic doesn't know. `webLink` is the task's page in
+ * Paperclip, where a card Halonic can't answer is answered.
  */
 export function cardToItem(
   context: MapContext,
   task: string,
   record: JsonRecord,
+  webLink?: InboxWebLink,
 ): InboxItem | undefined {
   const id = text(record, "id");
   const kind = text(record, "kind") ?? "";
@@ -242,6 +259,7 @@ export function cardToItem(
     options: questions === undefined ? optionsOf(kind, payload) : [],
     ...(questions === undefined ? {} : { questions }),
     ...itemKindOf(kind),
+    ...answerElsewhereOf(kind, webLink),
     work: context.ids.make("task", task),
     // A card asks a question in words and changes no one's rights, unless it lets an agent run a
     // tool or its Accept approves a secret proposal (`paperclip-client.risky-reach`).
