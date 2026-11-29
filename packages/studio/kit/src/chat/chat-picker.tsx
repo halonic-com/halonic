@@ -29,6 +29,11 @@ export interface ChatComposerPicker {
   readonly onPick: (id: string) => void;
   /** Called by Esc. */
   readonly onClose: () => void;
+  /**
+   * Shown in the picker's frame, in place of the label, only while it's open with no options:
+   * why nobody is offered, such as "Writer isn't in this channel.". Esc still calls `onClose`.
+   */
+  readonly note?: ReactNode;
 }
 
 /** What `ChatComposer` puts on its box and draws above it for a picker. */
@@ -122,11 +127,19 @@ export function ChatPickerList({
   readonly state: ChatPickerState;
 }) {
   if (!picker.open) return null;
+  const note = picker.options.length === 0 ? picker.note : undefined;
   return (
     <div data-chat-picker="" className="rounded-md border border-border p-1">
-      <p id={state.labelId} className="px-2 text-small text-fg-muted">
-        {picker.label}
-      </p>
+      {/* The note has no listbox for the box to name, so a polite status reads it out. The
+          status stays while the frame is open, so a note appearing in it is announced. */}
+      <div role="status" className="px-2">
+        {note}
+      </div>
+      {note === undefined ? (
+        <p id={state.labelId} className="px-2 text-small text-fg-muted">
+          {picker.label}
+        </p>
+      ) : null}
       {picker.options.length === 0 ? null : (
         <div id={state.listboxId} role="listbox" aria-labelledby={state.labelId}>
           {picker.options.map((option, index) => (

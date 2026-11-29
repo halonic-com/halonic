@@ -8,7 +8,12 @@ import { chatAgent } from "../chat-name.ts";
 import type { DraftFile } from "../draft-files.ts";
 import { type ConversationRow, type Messenger, refusalOf } from "../messenger.ts";
 import { messengerWords } from "../messenger-words.ts";
-import { ChannelAddressBar, ChannelNotMember, useChannelAddress } from "./channel-address.tsx";
+import {
+  ChannelAddressBar,
+  ChannelMemberChange,
+  ChannelNotMemberNote,
+  useChannelAddress,
+} from "./channel-address.tsx";
 import { AttachFileButton, DraftFileList, pastedFiles } from "./draft-files-bar.tsx";
 import { useMembers } from "./use-members.ts";
 
@@ -89,7 +94,7 @@ export function ChatBox({ messenger, row, onSending, onSent, onChanged }: ChatBo
         }}
       />
       <DraftFileList files={box.files} onRemove={remove} />
-      {channel ? <ChannelNotMember row={row} address={address} members={members} /> : null}
+      {channel ? <ChannelMemberChange row={row} members={members} /> : null}
       <ChatComposer
         label={channel ? channelWords.composer(name) : messengerWords.composerLabel(name)}
         placeholder={
@@ -104,7 +109,18 @@ export function ChatBox({ messenger, row, onSending, onSent, onChanged }: ChatBo
         onStop={() => {}}
         answering={false}
         line={boxLine(box.line)}
-        picker={channel ? address.picker : undefined}
+        picker={
+          channel
+            ? {
+                ...address.picker,
+                // No note leaves the picker's label in its frame.
+                note:
+                  address.outsider === undefined ? undefined : (
+                    <ChannelNotMemberNote row={row} address={address} members={members} />
+                  ),
+              }
+            : undefined
+        }
         header={channel ? <ChannelAddressBar address={address} onUnname={unname} /> : undefined}
         leading={<AttachFileButton onAdd={box.addFiles} buttonRef={attach} />}
       />

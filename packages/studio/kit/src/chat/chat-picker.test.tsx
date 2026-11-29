@@ -160,6 +160,35 @@ verifies("kit.chat-composer-picker", () => {
     });
   });
 
+  describe("with a note", () => {
+    const note = <span data-note="">Writer isn't in this channel.</span>;
+
+    it("shows the note in the frame's status in place of the label and rows", () => {
+      const { container, box } = composer({
+        value: "@Wri",
+        picker: picker({ label: "Members · ↑↓ to pick", options: [], note }),
+      });
+      const frame = container.querySelector("[data-chat-picker]");
+      const shown = frame?.querySelector("[data-note]");
+      expect(shown?.closest('[role="status"]')).not.toBeNull();
+      expect(frame?.querySelectorAll("[role=option]")).toHaveLength(0);
+      expect(frame?.textContent).not.toContain("↑↓ to pick");
+      expect(box.getAttribute("aria-expanded")).toBe("false");
+    });
+
+    it("closes on Esc", () => {
+      const { props, box } = composer({ value: "@Wri", picker: picker({ options: [], note }) });
+      expect(press(box, "Escape").defaultPrevented).toBe(true);
+      expect(props.picker?.onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the label and rows while there are options", () => {
+      const { container } = composer({ picker: picker({ note }) });
+      expect(container.querySelector("[data-note]")).toBeNull();
+      expect(container.querySelector("[data-chat-picker]")?.textContent).toContain("Members");
+    });
+  });
+
   it("is a plain box without a picker", () => {
     const { box } = composer({ picker: undefined });
     expect(box.hasAttribute("role")).toBe(false);
