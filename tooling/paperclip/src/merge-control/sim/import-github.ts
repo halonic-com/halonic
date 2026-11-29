@@ -195,7 +195,11 @@ export async function inBatches<T, R>(
 
 const repoPath = "/repos/halonic-com/halonic";
 
-/** Every `CI` `pull_request` run created in [from, to), in windows small enough for GitHub's 1,000-result cap. */
+/**
+ * Every `CI` `pull_request` run created in [from, to), in windows small
+ * enough for GitHub's 1,000-result cap. It reads the CI workflow's own list:
+ * the repository's list holds every workflow and passes the cap.
+ */
 async function pullRuns(
   get: GitHubGet,
   from: string,
@@ -208,7 +212,7 @@ async function pullRuns(
     const window = `${new Date(start).toISOString()}..${new Date(start + 2 * hour - 1000).toISOString()}`;
     for (let page = 1; ; page += 1) {
       const answer = (await get(
-        `${repoPath}/actions/runs?event=pull_request&created=${window}&per_page=100&page=${page}`,
+        `${repoPath}/actions/workflows/ci.yml/runs?event=pull_request&created=${window}&per_page=100&page=${page}`,
       )) as { workflow_runs: RestRun[] };
       runs.push(...answer.workflow_runs.filter((run) => run.name === "CI"));
       if (answer.workflow_runs.length < 100) {
