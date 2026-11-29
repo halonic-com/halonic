@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-18568 (the board approved commands and thinking, 25 Nov) with Julian's conditions on /HAL/issues/HAL-18569, and Liam's plan approval on /HAL/issues/HAL-18567
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:kweA1hOz8vzYfcT4S2SSBlB8y+wil0iolhI1Ma6fyQEgcNiqhoTrfwoHgCroutc6OoDxZvIl+B30KLPr0/QQDw==
 
 The run control test pinned that no request reads `GET /api/heartbeat-runs/:run/log`. The board has
 since approved showing a run's commands and thinking in the activity panel. That needs one new
