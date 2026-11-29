@@ -54,8 +54,8 @@ use handshake::{FirstLine, read_first_line};
 pub use handshake::{Handshake, read_handshake};
 use loopback_secrets::LoopbackSecrets;
 pub use paperclip_keep::{
-    HostCallFailed, KeepTurns, SignInHost, forget_paperclip_key, keep_poll_answer, page_answer,
-    page_cancel_answer, revoke_sign_in, same_workspace,
+    HostCallFailed, KeepTurns, SignInHost, forget_paperclip_key, forget_paperclip_key_in,
+    keep_poll_answer, page_answer, page_cancel_answer, revoke_sign_in, same_workspace,
 };
 pub use paperclip_key_kept::{KeptRefusal, is_connection_name, paperclip_key_kept};
 pub use paperclip_restore::{HandOver, RestoreChecks, RestoreHost, restore_paperclip_keys};

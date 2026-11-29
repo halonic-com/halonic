@@ -26,7 +26,7 @@ use std::sync::{Arc, LazyLock};
 
 use halonic_agent_host::{
     HandOver, HostCallFailed, KEY_HAND_OVER, KeepTurns, KeptRefusal, RestoreChecks, RestoreHost,
-    Route, SIGN_IN_CANCEL, SIGN_IN_CONFIRM, SignInHost, find_route, forget_paperclip_key,
+    Route, SIGN_IN_CANCEL, SIGN_IN_CONFIRM, SignInHost, find_route, forget_paperclip_key_in,
     keep_poll_answer, page_answer, page_cancel_answer, paperclip_key_kept, restore_paperclip_keys,
     revoke_sign_in, same_workspace,
 };
@@ -80,8 +80,12 @@ enum KeyStep {
     /// on, and none is kept.
     NoKey,
     /// Disconnect: the connection's keychain entry is deleted afterwards,
-    /// and the answer passes on without a `key` field.
-    Disconnect { connection: String },
+    /// unless it names only other workspaces, and the answer passes on
+    /// without a `key` field.
+    Disconnect {
+        connection: String,
+        workspace: String,
+    },
     /// A test sign-in's revoke: sent in the connection's keep turn, and the
     /// keychain entry is deleted afterwards unless the host answers
     /// `key-changed` (HAL-20471).
@@ -101,10 +105,13 @@ impl KeyStep {
                 field("signInId").map_or(Self::NoKey, |sign_in_id| Self::Poll { sign_in_id })
             }
             "/v1/paperclip/sign-in/cancel" => Self::NoKey,
-            "/v1/paperclip/disconnect" => field("connection")
-                .map_or(Self::WithoutKey, |connection| Self::Disconnect {
+            "/v1/paperclip/disconnect" => match (field("connection"), field("workspace")) {
+                (Some(connection), Some(workspace)) => Self::Disconnect {
                     connection,
-                }),
+                    workspace,
+                },
+                _ => Self::WithoutKey,
+            },
             "/v1/paperclip/sign-in/revoke" => field("connection")
                 .map_or(Self::WithoutKey, |connection| Self::RevokeSignIn {
                     connection,
@@ -140,9 +147,12 @@ async fn for_the_page<R: Runtime>(
             .await?;
             Ok(HostAnswer { status, body })
         }
-        KeyStep::Disconnect { connection } => {
+        KeyStep::Disconnect {
+            connection,
+            workspace,
+        } => {
             let keychain = keychain(app)?;
-            on_worker(move || forget_paperclip_key(keychain.as_ref(), &connection))
+            on_worker(move || forget_paperclip_key_in(keychain.as_ref(), &connection, &workspace))
                 .await?
                 .map_err(|error| HostRefusal::new("keychain", error))?;
             answer.map(|answer| with_body(answer, page_answer))

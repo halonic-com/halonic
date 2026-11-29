@@ -174,6 +174,28 @@ pub fn revoke_sign_in<T>(
     Ok(answer)
 }
 
+/// Deletes the keychain entry of the Paperclip connection `connection` for a
+/// Disconnect in the workspace `workspace` (its real path), once the shell
+/// has asked the host, also when the host refused or couldn't be asked. An
+/// entry whose `workspaces` names only other workspaces stays: it is their
+/// key, which this workspace's host doesn't hold, so this Disconnect revoked
+/// nothing and must not take it from them (Julian, HAL-20497). An entry that
+/// can't be read, or a keychain that can't read it, is deleted, so Disconnect
+/// never leaves a key it couldn't judge.
+pub fn forget_paperclip_key_in(
+    keychain: &dyn SecretBackend,
+    connection: &str,
+    workspace: &str,
+) -> Result<(), SecretError> {
+    let name = SecretName::paperclip_key(connection)?;
+    if let Ok(Some(text)) = keychain.get(&name)
+        && entry_workspaces(&text).is_some_and(|names| !names_workspace(&names, workspace))
+    {
+        return Ok(());
+    }
+    keychain.delete(&name)
+}
+
 /// Writes the key's entry and confirms the sign-in, and answers whether both
 /// happened. When either fails, the entry held before comes back and the
 /// sign-in is cancelled, so the host revokes the new key and the connection
@@ -193,6 +215,17 @@ fn keep(
         Ok(before) => before,
         Err(error) => return refused(host, sign_in_id, &error),
     };
+    // An entry that doesn't name this workspace may hold a key that still
+    // works in another one: writing over it would lose that key without a
+    // revoke, so the new key goes instead (Liam's option A on HAL-21447).
+    if before
+        .as_deref()
+        .is_some_and(|text| !entry_names(text, &connected.workspace))
+    {
+        record("the connection's keychain entry is another workspace's, so the new key isn't kept");
+        cancel(host, sign_in_id);
+        return false;
+    }
     let entry = entry_text(connected, before.as_deref());
     if let Err(error) =
         check_value_fits(keychain, &entry).and_then(|()| keychain.set(&name, &entry))
@@ -300,6 +333,27 @@ fn kept_workspaces(text: &str, address: &str, company: &str) -> Option<Vec<Strin
         .collect()
 }
 
+/// The workspaces an entry's `text` names, whatever it was made for; `None`
+/// when it can't be read or its `workspaces` isn't a list of texts.
+fn entry_workspaces(text: &str) -> Option<Vec<String>> {
+    let entry: Value = serde_json::from_str(text).ok()?;
+    let listed = entry.get("workspaces").and_then(Value::as_array)?;
+    listed
+        .iter()
+        .map(|each| each.as_str().map(str::to_owned))
+        .collect()
+}
+
+/// Whether `names` holds `workspace`, as [`same_workspace`] compares them.
+fn names_workspace(names: &[String], workspace: &str) -> bool {
+    names.iter().any(|each| same_workspace(each, workspace))
+}
+
+/// Whether the entry's `text` can be read and names `workspace`.
+fn entry_names(text: &str, workspace: &str) -> bool {
+    entry_workspaces(text).is_some_and(|names| names_workspace(&names, workspace))
+}
+
 /// Whether two real paths, as the agent host resolves them, name one
 /// folder: the same text, or two Windows paths (`C:\…` or `\\server\…`) that
 /// differ only in case, as Windows treats them. The page's `sameWorkspace`.
@@ -368,3 +422,7 @@ mod keychain_tests;
 #[cfg(test)]
 #[path = "paperclip_keep/revoke_tests.rs"]
 mod revoke_tests;
+
+#[cfg(test)]
+#[path = "paperclip_keep/workspace_tests.rs"]
+mod workspace_tests;
