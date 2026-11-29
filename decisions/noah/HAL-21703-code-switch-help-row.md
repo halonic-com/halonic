@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21702 (the maintainer's pick, option 1: this follow-up does both parts for every list from 900px); the layout on https://paperclip.halonic.com/HAL/issues/HAL-21635 (option a: only the places give way to a list)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:PbD61qNLi04A9XVjMkkW5XIuANP571shNjOIIAPBRrZ/7CgvGwHvMG4N18wvXEm8mseKH0/3pNYSW5AE/x/8Bg==
 
 From 900px the window's list column shows the active page's own list in place of the places. Two
 things went with the places that HAL-21635 said should stay: the Studio | Files switch above an item
