@@ -1,8 +1,7 @@
 # Decision: a self-test token left on a live version is a deploy warning, not a failed deploy
 
-- Approval: HAL-21576 (Liam, CTO)
+- Approval: https://paperclip.halonic.com/HAL/issues/HAL-21576 (a team decision with no board card, HAL-2282 rule)
 - Kind: internal
-- Signature: pending
 - Task: HAL-21576
 
 When removing the self-test token still fails after 3 tries, the version already serves all
