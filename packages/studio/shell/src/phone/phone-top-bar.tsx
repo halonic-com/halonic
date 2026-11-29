@@ -6,8 +6,8 @@ export interface PhoneTopBarProps {
   /** The place name on a place ("Inbox"), else the page's title ("Support reply"). */
   readonly title: string;
   /**
-   * Goes one page up. Left out at the top of a place (Home, Inbox, Runs, More), which has no Back
-   * button (component specs 0.2, "Where Back goes").
+   * Goes one page up. Left out at the top of a place (Home, Messenger, Inbox, Runs, More), which
+   * has no Back button (component specs 0.2, "Where Back goes").
    */
   readonly onBack?: (() => void) | undefined;
   /**

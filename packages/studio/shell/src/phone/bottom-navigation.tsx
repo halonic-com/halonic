@@ -4,11 +4,10 @@ import {
   type PhoneTab,
   PhoneTabBar,
   PlaceIcon,
-  type PlaceIconName,
-  placeIconNames,
 } from "@halonicjs/studio-kit";
 import type { PlaceSignal, ShownPlace, SidebarPlace } from "../points/frame.ts";
 import type { RailEntry } from "../points/rail.ts";
+import { isPlaceIconName } from "../rail/place-icon-name.ts";
 import { type PhonePlace, phonePlaceTops } from "./place-stacks.ts";
 
 /**
@@ -121,10 +120,6 @@ function messengerTab(entry: RailEntry): PhoneTab<BottomNavigationPlace> {
     icon: (filled) =>
       isPlaceIconName(icon) ? <PlaceIcon name={icon} filled={filled} /> : <DashedRingIcon />,
   };
-}
-
-function isPlaceIconName(name: string): name is PlaceIconName {
-  return (placeIconNames as readonly string[]).includes(name);
 }
 
 /** A place's signal as the tab bar shows it: a count, problems after the warning mark, or the dot. */

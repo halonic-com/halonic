@@ -11,7 +11,9 @@ export const messengerRailEntry: RailEntryContribution = {
   order: 30,
   // Team's places are Messenger's list (HAL-20673 rail flows, line 2a).
   holds: ["messenger", "overview", "team"],
-  // Messenger's page comes with its rebuild (P4); until then the entry opens nothing.
+  // Messenger's page inside the Studio window comes later (HAL-21389); until then the entry
+  // opens nothing. When it does, it has to be `phonePlaceTops.messenger.key`, the page the
+  // phone's Messenger tab reads (`messenger.rail-entry`).
   opens: undefined,
   shows: (facts) => facts.hasItems,
 };

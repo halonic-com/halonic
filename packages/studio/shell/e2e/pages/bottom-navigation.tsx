@@ -17,10 +17,10 @@ import type { RailEntry } from "../../src/points/rail.ts";
 /**
  * The phone's frame with its real top bar and bottom navigation, the user in the place the
  * `place` query parameter names: `home` (the default), `messenger`, `inbox`, `runs` or `more`.
- * Messenger's tab is there too, from a rail entry that opens its page, so the bar has all five. Inbox carries
- * its count and Runs the running dot, so every item has its widest look. The page has a line far
- * wider than a phone, as a real page's text does, so a frame that takes its width from its content
- * runs off the window (C606).
+ * Messenger's tab is there too, from a rail entry that opens its page, so the bar has all five.
+ * Inbox carries its count and Runs the running dot, so every item has its widest look. The page has
+ * a line far wider than a phone, as a real page's text does, so a frame that takes its width from
+ * its content runs off the window (C606).
  */
 const places = [
   showPlace("home", undefined),

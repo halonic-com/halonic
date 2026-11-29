@@ -1,16 +1,10 @@
-import {
-  DashedRingIcon,
-  PlaceIcon,
-  type PlaceIconName,
-  placeIconNames,
-  RailButton,
-  SettingsIcon,
-} from "@halonicjs/studio-kit";
+import { DashedRingIcon, PlaceIcon, RailButton, SettingsIcon } from "@halonicjs/studio-kit";
 import { useCallback, useSyncExternalStore } from "react";
 import type { Registered } from "../points/point-store.ts";
 import type { RailEntry } from "../points/rail.ts";
 import { usePageHeadingFocus } from "../tabs/history-moves.ts";
 import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
+import { isPlaceIconName } from "./place-icon-name.ts";
 import type { RailColumn } from "./rail-column.ts";
 import { RailDot } from "./rail-dot.tsx";
 import { type PlaceOfKind, selectedRailEntry } from "./rail-selection.ts";
@@ -134,7 +128,3 @@ const glassFill =
 
 /** In light the cut-outs already read on the glass, so there the outline over them is clear. */
 const darkMarks = "grid *:size-full [&_path]:stroke-[color:light-dark(transparent,currentColor)]";
-
-function isPlaceIconName(name: string): name is PlaceIconName {
-  return (placeIconNames as readonly string[]).includes(name);
-}

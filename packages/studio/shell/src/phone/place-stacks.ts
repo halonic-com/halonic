@@ -186,8 +186,8 @@ export function showPhonePage(
 /**
  * Back, from the top bar or Android's back once the close stack has nothing open (phone layout
  * 2). It goes one page up in the place's stack, or back to the place a link came from. At the top
- * of Messenger, Inbox, Runs or More it goes to Home; at the top of Home there is nowhere to go, and it
- * returns `undefined`, so the app leaves (in a browser, the browser decides).
+ * of Messenger, Inbox, Runs or More it goes to Home; at the top of Home there is nowhere to go,
+ * and it returns `undefined`, so the app leaves (in a browser, the browser decides).
  */
 export function goBackOnPhone(stacks: PlaceStacks): PlaceStacks | undefined {
   const stack = stacks.stacks[stacks.place];
