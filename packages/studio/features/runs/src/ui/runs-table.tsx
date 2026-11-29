@@ -165,7 +165,10 @@ function tableRow(
         ),
       },
       run: { value: shortRunId(row.id) },
-      startedBy: { value: startedByCell(row.startedBy) },
+      // No cell at all when no source says, so the narrow form's line doesn't join an empty part.
+      ...(row.startedBy === undefined
+        ? {}
+        : { startedBy: { value: startedByCell(row.startedBy) } }),
       when: {
         value: shortTime(started, started, clock.locale, clock.timeZone),
         ...(took === undefined ? {} : { detail: whenWords.took(took) }),
@@ -177,9 +180,8 @@ function tableRow(
   };
 }
 
-/** What started the run, with the routine's name in a tooltip; nothing when no source says. */
-function startedByCell(startedBy: AllRunsRow["startedBy"]) {
-  if (startedBy === undefined) return null;
+/** What started the run, with the routine's name in a tooltip. */
+function startedByCell(startedBy: NonNullable<AllRunsRow["startedBy"]>) {
   if (startedBy.tooltip === undefined) return startedBy.words;
   return <StartedByWithTooltip words={startedBy.words} tooltip={startedBy.tooltip} />;
 }

@@ -123,6 +123,21 @@ verifies("runs.app-list", () => {
       expect(text(money)).toBe("€0.04");
     });
 
+    it("keeps a long cost inside the row in a narrow column (HAL-21443)", () => {
+      const { root } = show();
+      const classes = (name: string) =>
+        root.querySelector(`[data-row-id="agent"] [data-part="${name}"]`)?.className.split(" ");
+      // At about 208px "10,080 tokens so far" ran past the row's edge: a `shrink-0` cost on a
+      // line that couldn't wrap. Its column may now be as narrow as the line, and its words wrap.
+      expect(classes("where-line")).toEqual(
+        expect.arrayContaining(["grid", "grid-cols-[minmax(0,1fr)_minmax(0,max-content)]"]),
+      );
+      expect(classes("cost")).not.toContain("shrink-0");
+      expect(classes("cost")).toEqual(
+        expect.arrayContaining(["min-w-0", "ps-3", "text-end", "wrap-anywhere"]),
+      );
+    });
+
     it("colours the Needs you and Failed headings, and leaves the others", () => {
       const needsYou = run("waiting", { phase: "needs-you" });
       const { root } = show({ runs: [...runs, needsYou] });

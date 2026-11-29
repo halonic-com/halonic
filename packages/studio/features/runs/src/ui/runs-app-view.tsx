@@ -1,4 +1,5 @@
 import { BackIcon, Button, useNarrow } from "@halonicjs/studio-kit";
+import { listColumnClass } from "@halonicjs/studio-kit/list-column";
 import type { EngineWords } from "@halonicjs/studio-shell";
 import { type ReactNode, useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
@@ -74,7 +75,7 @@ export function RunsAppView({
           className={
             onePane
               ? "flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-2"
-              : "flex w-[34%] max-w-[380px] shrink-0 flex-col gap-2 overflow-y-auto border-e border-border px-2"
+              : `${listColumnClass} flex shrink-0 flex-col gap-2 overflow-y-auto border-e border-border px-2`
           }
         >
           {state.error === undefined ? null : (

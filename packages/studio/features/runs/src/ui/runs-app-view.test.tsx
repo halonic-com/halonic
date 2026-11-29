@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { NarrowProvider, PresentationProvider } from "@halonicjs/studio-kit";
+import { listColumnClass } from "@halonicjs/studio-kit/list-column";
 import { engineWordsOf, type PlaceViewProps } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -127,7 +128,10 @@ verifies("runs.list-column", () => {
   describe("RunsAppView's two columns", () => {
     it("shows the list column and the runs table in the content pane while no run is open", () => {
       const { root } = show(feedOf({ rows: [workspaceRow] }));
-      expect(root.querySelector('[data-part="list-column"]')?.className).toContain("max-w-[380px]");
+      // The kit's size, with its 208px floor (HAL-21443).
+      expect(root.querySelector('[data-part="list-column"]')?.className.split(" ")).toEqual(
+        expect.arrayContaining(listColumnClass.split(" ")),
+      );
       expect(paneShowsTable(root)).toBe(true);
     });
 
