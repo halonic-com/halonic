@@ -206,6 +206,11 @@ export const screenText = {
     text: "What should change?",
     file: "packages/adapters/paperclip-client/src/approval-words.ts",
   },
+  // The field a question's written-text choice opens under its choices (HAL-20648).
+  yourAnswer: {
+    text: "Your answer",
+    file: "packages/studio/kit/src/question-form/question-form.tsx",
+  },
   // A card whose stepper Halonic can't run: the title over its reasons, the reason a request of
   // more than one stepper gets, and its one answer (HAL-21313).
   cannotRunTitle: {

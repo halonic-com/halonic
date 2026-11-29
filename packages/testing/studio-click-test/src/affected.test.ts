@@ -21,6 +21,7 @@ const shortCheck = ["engine-answers"];
 const cardSteps = [
   "card-yes-no",
   "card-plan",
+  "card-written-answer",
   "card-one-question",
   "card-checkbox",
   "card-verdicts",
