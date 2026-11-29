@@ -171,8 +171,12 @@ verifies("messenger.activity-panel", () => {
       await openChat(page, "Chief");
       expect(panel(page)?.textContent).toContain("Couldn't read Chief's activity");
       runs.mockResolvedValue(answer);
-      await press(byText(page, "aside button", "Try again"));
+      const again = byText(page, "aside button", "Try again");
+      (again as HTMLElement | undefined)?.focus();
+      await press(again);
       expect(panel(page)?.textContent).toContain("Working · for 7 min");
+      // Try again is gone with the error; the focus goes to the panel's heading, not the page.
+      expect(document.activeElement?.id).toBe("messenger-activity-title");
     });
 
     it("isn't offered without an agent host's activity", async () => {

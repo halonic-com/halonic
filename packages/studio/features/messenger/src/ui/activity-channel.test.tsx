@@ -271,5 +271,20 @@ verifies("messenger.activity-channel-states", () => {
       expect(panel(page)?.textContent).toContain("Liam's activity");
       expect(document.activeElement?.getAttribute("aria-label")).toBe("Back to the channel");
     });
+
+    it("reopens a sheet on a channel agent's view with focus on ×, not ‹ Channel", async () => {
+      mediumWindow();
+      const { messaging, activity } = acme();
+      const page = await openMessenger(messaging, [], false, now, activity);
+      await openChat(page, "Launch");
+      await press(headerButton(page));
+      await press(panel(page)?.querySelector("[data-agent-line]"));
+      await pressKey("i", { ctrlKey: true });
+      await settle();
+      expect(panel(page)).toBeNull();
+      await pressKey("i", { ctrlKey: true });
+      expect(panel(page)?.textContent).toContain("Liam's activity");
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Close activity");
+    });
   });
 });

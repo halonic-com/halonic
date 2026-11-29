@@ -1,0 +1,276 @@
+import type { TeamRunCommandPart, TeamRunStep } from "@halonicjs/ports";
+import {
+  ChevronRightIcon,
+  decidedAt,
+  EmptyState,
+  FileIcon,
+  SparkIcon,
+  StatusChip,
+} from "@halonicjs/studio-kit";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { activityWords } from "../activity-words.ts";
+import { ActivitySkeleton, Section } from "./activity-parts.tsx";
+import type { StepsRead } from "./use-run-steps.tsx";
+
+/*
+ * Commands and thinking in the activity panel (`messenger.activity-steps`, HAL-18568 revision 1):
+ * the newest 3 steps under **Task**, and the run's whole list behind them. Read-only, and never a
+ * command's output: the source drops it before a step is made. Thinking is plain text, never
+ * Markdown, links or HTML (Julian's condition on HAL-18567).
+ */
+
+const words = activityWords.steps;
+
+/** How many of the newest steps the panel shows while the run goes. */
+const previewSteps = 3;
+
+/** A way into the list: "All 11 steps ›", or on the last run "Commands and thinking · 11 steps ›". */
+export function OpenSteps({
+  label,
+  onOpen,
+}: {
+  readonly label: string;
+  readonly onOpen: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      data-open-steps=""
+      onClick={onOpen}
+      className="focus-ring self-start rounded-sm text-small text-accent-text hover:underline"
+    >
+      {label}
+      <span aria-hidden="true"> ›</span>
+    </button>
+  );
+}
+
+/** The section under **Task** while the run goes: its newest 3 steps, then "All 11 steps ›". */
+export function StepsPreview({
+  read,
+  showingLast,
+  onOpen,
+}: {
+  readonly read: StepsRead;
+  /** The Messenger's one "Showing what it said last." line (Nina's words check). */
+  readonly showingLast: string;
+  readonly onOpen: () => void;
+}) {
+  const total = read.steps?.total ?? 0;
+  return (
+    <Section title={words.title}>
+      <StepsState read={read} showingLast={showingLast}>
+        {(steps) => (
+          <>
+            <StepList steps={steps.slice(-previewSteps)} compact />
+            {total > previewSteps ? <OpenSteps label={words.all(total)} onOpen={onOpen} /> : null}
+          </>
+        )}
+      </StepsState>
+    </Section>
+  );
+}
+
+/**
+ * The run's whole list, inside the panel: **‹ Activity** to go back, which takes the focus as the
+ * list opens, the run in the top line, and every step oldest first. "No thinking shared in this
+ * run." when no step is thinking, which is the usual case.
+ */
+export function StepsList({
+  read,
+  showingLast,
+  run,
+  facts,
+  onBack,
+}: {
+  readonly read: StepsRead;
+  readonly showingLast: string;
+  /** The run's short ID, "3f9c2a", for the list's label. */
+  readonly run: string;
+  /** The top line: "HAL-18602 · run 3f9c2a", or "Done · 14:02–14:09 · 7 min" once it ended. */
+  readonly facts: string;
+  readonly onBack: () => void;
+}) {
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  return (
+    <div className="flex flex-col gap-3">
+      <button
+        ref={back}
+        type="button"
+        aria-label={words.backName}
+        onClick={onBack}
+        className="focus-ring inline-flex min-h-6 items-center self-start rounded-sm px-1 text-small text-fg-muted hover:text-fg"
+      >
+        <span aria-hidden="true">‹ </span>
+        {words.back}
+      </button>
+      <p className="text-small text-fg-muted">{facts}</p>
+      <StepsState read={read} showingLast={showingLast}>
+        {(steps) => (
+          <>
+            {steps.some((step) => step.kind === "thinking") ? null : (
+              <p className="text-small text-fg-muted">{words.noThinking}</p>
+            )}
+            <StepList steps={steps} label={words.listLabel(run)} />
+          </>
+        )}
+      </StepsState>
+    </div>
+  );
+}
+
+/**
+ * The steps, or what stands in for them: the skeleton while the first read comes, "Couldn't read
+ * the commands." with **Try again**, the line for an agent that doesn't run on ACPX, or "No steps
+ * yet.". A later failed read keeps the steps, with "Showing what it said last.".
+ */
+function StepsState({
+  read,
+  showingLast,
+  children,
+}: {
+  readonly read: StepsRead;
+  readonly showingLast: string;
+  readonly children: (steps: readonly TeamRunStep[]) => ReactNode;
+}) {
+  const { steps, failure, readNow } = read;
+  if (steps === undefined && failure !== undefined) {
+    return (
+      <EmptyState
+        tone="error"
+        align="start"
+        title={words.cantRead}
+        action={{ label: activityWords.tryAgain, onClick: readNow }}
+      />
+    );
+  }
+  if (steps === undefined) return <ActivitySkeleton />;
+  if (!steps.readable) return <p className="text-small text-fg-muted">{words.otherAgent}</p>;
+  if (steps.steps.length === 0) return <p className="text-small text-fg-muted">{words.noSteps}</p>;
+  return (
+    <>
+      {failure === undefined ? null : <p className="text-small text-fg-muted">{showingLast}</p>}
+      {children(steps.steps)}
+    </>
+  );
+}
+
+/**
+ * An ordered list of steps. New steps are not announced: they come every few seconds and would
+ * drown out everything else (section 3).
+ */
+function StepList({
+  steps,
+  label,
+  compact = false,
+}: {
+  readonly steps: readonly TeamRunStep[];
+  readonly label?: string;
+  readonly compact?: boolean;
+}) {
+  return (
+    <ol aria-label={label} className="flex flex-col gap-3">
+      {steps.map((step) => (
+        <StepRow key={`${step.kind}-${step.at}`} step={step} compact={compact} />
+      ))}
+    </ol>
+  );
+}
+
+function StepRow({ step, compact }: { readonly step: TeamRunStep; readonly compact: boolean }) {
+  return (
+    <li className="flex flex-col gap-1 text-small">
+      <p className="flex items-center gap-2 text-fg-muted">
+        <span aria-hidden="true" className="inline-grid size-icon-sm shrink-0 *:size-full">
+          {iconOf(step)}
+        </span>
+        <time dateTime={step.at}>{decidedAt(new Date(step.at))}</time>
+        {step.kind !== "thinking" && step.state === "failed" ? (
+          <StatusChip tone="attention">{words.failed}</StatusChip>
+        ) : null}
+      </p>
+      <StepBody step={step} compact={compact} />
+      {step.kind !== "thinking" && step.state === "running" ? (
+        <p className="flex items-center gap-2 text-fg-muted">
+          <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
+          {words.running}
+        </p>
+      ) : null}
+    </li>
+  );
+}
+
+function iconOf(step: TeamRunStep): ReactNode {
+  if (step.kind === "thinking") return <SparkIcon />;
+  if (step.kind === "tool") return <FileIcon />;
+  return <ChevronRightIcon />;
+}
+
+function StepBody({ step, compact }: { readonly step: TeamRunStep; readonly compact: boolean }) {
+  if (step.kind === "hidden-command") return <p className="text-fg-muted">{words.ranACommand}</p>;
+  if (step.kind === "tool") {
+    return <p className="text-fg-muted">{words.tool[step.label](step.count)}</p>;
+  }
+  if (step.kind === "thinking") return <Thinking text={step.text} compact={compact} />;
+  return (
+    <>
+      {step.reason === undefined ? null : (
+        <p className="text-body">
+          <Parts parts={step.reason} />
+        </p>
+      )}
+      <code
+        className={`whitespace-pre-wrap break-words font-mono text-small ${compact ? "line-clamp-2" : ""}`}
+      >
+        <Parts parts={step.command} />
+      </code>
+    </>
+  );
+}
+
+/**
+ * "Thinking", then the paragraph in the muted colour with a rule on its left: 2 lines in the
+ * panel, 3 in the list, and **Show all** opens it at once, with no height motion.
+ */
+function Thinking({
+  text,
+  compact,
+}: {
+  readonly text: readonly TeamRunCommandPart[];
+  readonly compact: boolean;
+}) {
+  const [all, setAll] = useState(false);
+  const clamp = compact ? "line-clamp-2" : "line-clamp-3";
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-fg-muted">{words.thinking}</p>
+      <p
+        className={`whitespace-pre-wrap break-words border-s-2 border-border ps-2 text-fg-muted ${all ? "" : clamp}`}
+      >
+        <Parts parts={text} />
+      </p>
+      <button
+        type="button"
+        aria-expanded={all}
+        onClick={() => setAll(!all)}
+        className="focus-ring self-start rounded-sm text-small text-accent-text hover:underline"
+      >
+        {words.showAll}
+      </button>
+    </div>
+  );
+}
+
+/** Text as React text, so nothing in it is read as markup; a hidden value is a muted •••. */
+function Parts({ parts }: { readonly parts: readonly TeamRunCommandPart[] }) {
+  return parts.map((part, index) =>
+    part.text === undefined ? (
+      <span key={index} title={words.hidden} className="text-fg-muted">
+        •••
+      </span>
+    ) : (
+      <bdi key={index}>{part.text}</bdi>
+    ),
+  );
+}

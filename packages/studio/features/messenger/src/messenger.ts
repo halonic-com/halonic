@@ -31,7 +31,8 @@ export { refusalOf } from "./refusal.ts";
  * The reads of the activity panel: `AgentActivityService`'s shape, written from the ports so the
  * Messenger's words still load in Node, without the Studio's services.
  */
-type ActivityReads = Required<Pick<TeamStatus, "runs">> & Pick<TeamStatus, "pullRequests">;
+type ActivityReads = Required<Pick<TeamStatus, "runs">> &
+  Pick<TeamStatus, "pullRequests" | "runSteps">;
 
 /** The Messenger's tabs: every conversation, or only those whose agent wrote last. */
 export type MessengerTab = "all" | "waiting";
