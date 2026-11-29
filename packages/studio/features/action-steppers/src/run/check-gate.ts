@@ -4,8 +4,8 @@
  * before a step runs, the checks before it must have run and kept what the definition requires,
  * a rule with `equalsParameter` must find the request's parameter, and the request's `expect` must
  * name what each check requires. A broken rule stops the request the same way a changed `expect`
- * does (`expect-stop.ts`), with the definition's own reason. The record is the one place kept values live, so a request opened
- * again stops in the same place.
+ * does (`expect-stop.ts`), with the definition's own reason. The record is the one place kept
+ * values live, so a request opened again stops in the same place.
  */
 import {
   checkStepGate,
