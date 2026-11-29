@@ -2,6 +2,7 @@ import type { Step, StepContext, StepOutcome } from "../runner.ts";
 import { clickXPathWhenShown, foundWithin, lastWords, placeNamed, waitForText } from "../screen.ts";
 import { codePageFile, codeWords, codePageParts as parts } from "./code-page-parts.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
+import { openLibrary } from "./try-it.ts";
 import { inWideWindow } from "./wide-window.ts";
 
 /** How long the rail may take to show Code, and Code's page its title. */
@@ -52,7 +53,9 @@ const opened: readonly Part[] = [
  * the tree in the list column, the All and Problems chips, and "No file open" in the pane. Then it
  * searches for Writer's file, opens it from its row, and reads the file's head in the pane: its
  * name as the heading, its folder under it. The places step opens pages from the
- * Places list; Code is only on the rail, so this step clicks it there.
+ * Places list; Code is only on the rail, so this step clicks it there. The steps before leave a
+ * file's tab open, which Code's entry holds, and a click on the selected entry leaves the tab as
+ * it is, so the step opens Library first (HAL-21448).
  */
 export const codePage: Step = {
   id: "code-page",
@@ -70,6 +73,7 @@ export const codePage: Step = {
 async function opensCode(context: StepContext): Promise<StepOutcome> {
   const workspace = await onWorkspaceWithoutSettings(context);
   if (!workspace.passed) return workspace;
+  await openLibrary(context);
   const rail = placeNamed(codeWords.railEntry.text);
   if (!(await clickXPathWhenShown(context, rail, showWaitMs))) {
     // The rail shows Code only for a folder with code in it (`files.rail-entry`).

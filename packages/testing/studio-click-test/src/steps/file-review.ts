@@ -1,5 +1,5 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
-import { clickXPathWhenShown } from "../screen.ts";
+import { clickXPathWhenShown, foundWithin } from "../screen.ts";
 import {
   acceptFileButton,
   removeReview,
@@ -55,6 +55,11 @@ export async function acceptsFile(context: StepContext, button: string): Promise
 }
 
 async function showsReviewBar(context: StepContext): Promise<StepOutcome> {
+  // The switch's click mounts the Files view, which shows a skeleton in the field's place till
+  // its tree has loaded (HAL-21448).
+  if (!(await foundWithin(context, filesTreeParts.search, showWaitMs))) {
+    return failure(context, "NO_SEARCH_FIELD", "The Files view shows no search field.");
+  }
   await context.driver.type(filesTreeParts.search, reviewedFile.search);
   const row = filesTreeParts.fileRowsHolding(reviewedFile.name);
   if (!(await clickXPathWhenShown(context, row, showWaitMs))) {
