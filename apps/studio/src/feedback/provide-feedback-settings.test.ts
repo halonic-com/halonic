@@ -30,8 +30,8 @@ describe("provideFeedbackSettings", () => {
     });
 
     it("answers with the refusal the shell names, and throws any other", async () => {
-      await expect(feedbackSettingsOf(shell("taken"), "linux").setShortcut("x")).resolves.toBe(
-        "taken",
+      await expect(feedbackSettingsOf(shell("failed"), "linux").setShortcut("x")).resolves.toBe(
+        "failed",
       );
       await expect(feedbackSettingsOf(shell("invalid"), "linux").setShortcut("x")).resolves.toBe(
         "invalid",

@@ -8,10 +8,10 @@ export { feedbackPrefs } from "./feedback-prefs.ts";
 
 /**
  * What changing the feedback shortcut came to, as the shell answers `plugin:feedback|shortcut_set`:
- * saved, `taken` by the system or another app, `invalid` (no Ctrl, Alt or ⌘), `unavailable` where
- * Studio hears no keys, or `failed` when it couldn't be saved and the old keys came back.
+ * saved, `invalid` (no Ctrl, Alt or ⌘), `unavailable` where Studio hears no keys, or `failed` when
+ * it couldn't be saved and the old keys came back.
  */
-export type ShortcutChange = "saved" | "taken" | "invalid" | "unavailable" | "failed";
+export type ShortcutChange = "saved" | "invalid" | "unavailable" | "failed";
 
 /**
  * Whether Studio is connected to Paperclip now, as the main window's open folder says
