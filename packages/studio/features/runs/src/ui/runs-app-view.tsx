@@ -99,9 +99,6 @@ export function RunsAppView({
             timeZone={timeZone}
             selected={open?.id}
             {...actions}
-            // The Costs view comes with the Runs app's pane (HAL-18725); until then the summary
-            // stays.
-            onCosts={() => undefined}
           />
         </div>
       ) : null}

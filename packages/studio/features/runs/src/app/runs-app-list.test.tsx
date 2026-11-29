@@ -158,6 +158,13 @@ verifies("runs.app-list", () => {
       act(() => row?.click());
       expect(props.onOpen).toHaveBeenCalledWith("failed");
     });
+
+    it("shows no Costs button when there is no Costs view to open", () => {
+      const { root } = show({ onCosts: undefined });
+      const buttons = [...root.querySelectorAll("button")];
+      expect(buttons.some((button) => text(button) === "Costs ›")).toBe(false);
+      expect(text(root.querySelector("header p"))).toBe("Today: 3 runs · 1 failed · €0.11");
+    });
   });
 });
 

@@ -24,8 +24,11 @@ export interface RunsAppListProps {
   readonly onOpen: (id: string) => void;
   /** Opens a run in a new tab, for a row's Ctrl-click, Cmd-click or middle click. */
   readonly onOpenInNewTab?: (id: string) => void;
-  /** Opens the Costs view, from the summary line. */
-  readonly onCosts: () => void;
+  /**
+   * Opens the Costs view, from the summary line. Without it the summary line
+   * shows no **Costs ›** button, so it never offers a view that isn't there.
+   */
+  readonly onCosts?: () => void;
 }
 
 /**
@@ -61,9 +64,11 @@ export function RunsAppList({
         </h1>
         <p className="flex flex-wrap items-center gap-2 text-body text-fg-muted">
           {summaryWords(summary)}
-          <Button variant="ghost" size="sm" onClick={onCosts}>
-            {`${appListWords.costs} ›`}
-          </Button>
+          {onCosts === undefined ? null : (
+            <Button variant="ghost" size="sm" onClick={onCosts}>
+              {`${appListWords.costs} ›`}
+            </Button>
+          )}
         </p>
       </header>
       <List
