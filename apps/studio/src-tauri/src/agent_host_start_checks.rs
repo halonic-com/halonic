@@ -131,7 +131,7 @@ impl StartChecks {
     fn update<T>(&self, change: impl FnOnce(&mut Latest) -> T) -> T {
         let (latest, changed) = &*self.0;
         let mut latest = latest.lock().unwrap_or_else(PoisonError::into_inner);
-        let answer = change(&mut *latest);
+        let answer = change(&mut latest);
         changed.notify_all();
         answer
     }
