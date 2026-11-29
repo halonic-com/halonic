@@ -66,8 +66,8 @@ export async function provideAgentSandbox(
   services.provide(sandboxStartCheckKey, check);
   services.provide(SandboxPassesService, passes);
   // The host only reads the choice; the shell checks and saves it (HAL-14510). Its trust check is
-  // the real canary (HAL-10552), so Settings › Agent sandbox's Change shows it where the section
-  // is offered (HAL-21504).
+  // the real canary (HAL-10552), so Settings shows it where the section is offered: the first-start
+  // modal, the header badge, the section's row and its Change (HAL-21504).
   const saveChoice = transport.saveSandboxChoice.bind(transport);
   services.provide(SandboxChoiceHostService, new AgentHostSandboxChoice(transport, saveChoice));
   if (!agentSandboxOffered(platform)) return;

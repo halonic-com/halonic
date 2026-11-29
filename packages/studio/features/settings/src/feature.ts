@@ -20,6 +20,10 @@ import { agentCharactersPref, themePref } from "./appearance/appearance-prefs.ts
 import { onOrOff, themeNames } from "./appearance/appearance-text.ts";
 import * as assistantText from "./assistant/assistant-text.ts";
 import * as notificationsText from "./notifications/notifications-text.ts";
+import {
+  createSandboxChoiceStore,
+  SandboxChoiceStoreService,
+} from "./sandbox-choice/sandbox-choice-store.ts";
 import { agentSandboxSummary, assistantSummary } from "./section-summaries.ts";
 import * as serverSessionText from "./server-session/server-session-text.ts";
 import { startupAvailable, startupDescription } from "./startup/startup-available.ts";
@@ -184,7 +188,7 @@ export function createSettingsFeature(showUnfinished = showUnfinishedSettings) {
     title: "Settings",
     needs: [DisplaySettingsService, HostSettingsService],
     // Only the desktop app gives these; served Studio and the demo show the sections without them.
-    provides: [RestartFlowService, SandboxFlowService],
+    provides: [RestartFlowService, SandboxFlowService, SandboxChoiceStoreService],
     wants: [
       HalonicVersionService,
       UpdaterService,
@@ -197,7 +201,8 @@ export function createSettingsFeature(showUnfinished = showUnfinishedSettings) {
       LoginItemService,
       // Says why the sandbox can't start, under Settings › Agent sandbox's Not available.
       sandboxStartCheckKey,
-      // Settings › Agent sandbox's Change: the sandbox choice, where this build offers it.
+      // Settings › Agent sandbox's Change, and the first-start modal, the header badge and the
+      // section's status row: the sandbox choice, where this build offers it.
       SandboxChoiceHostService,
       SandboxChoicePlatformService,
       // Where the Updated to dialog notes the version it showed, so a reload doesn't repeat it.
@@ -206,6 +211,7 @@ export function createSettingsFeature(showUnfinished = showUnfinishedSettings) {
     register(studio) {
       studio.services.provide(RestartFlowService, createRestartFlow);
       studio.services.provide(SandboxFlowService, createSandboxFlow);
+      studio.services.provide(SandboxChoiceStoreService, createSandboxChoiceStore);
       studio.statusBar.add({
         id: "settings.restart-item",
         order: 1000,
@@ -230,6 +236,12 @@ export function createSettingsFeature(showUnfinished = showUnfinishedSettings) {
         order: 20,
         view: "SandboxHost",
         load: () => import("./agent-sandbox/sandbox-host.tsx"),
+      });
+      studio.dialogs.add({
+        id: "settings.sandbox-onboarding",
+        order: 25,
+        view: "SandboxOnboardingHost",
+        load: () => import("./sandbox-choice/ui/sandbox-onboarding-host.tsx"),
       });
       for (const section of sections) {
         studio.settings.add(section);

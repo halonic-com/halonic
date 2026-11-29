@@ -27,6 +27,11 @@ import {
   type UnfencedYesHost,
   UnfencedYesService,
 } from "../api.ts";
+import {
+  followedChoiceHost,
+  SandboxChoiceStoreService,
+} from "../sandbox-choice/sandbox-choice-store.ts";
+import { SandboxChoiceRow } from "../sandbox-choice/ui/sandbox-choice-row.tsx";
 import { showUnfinishedSettings } from "../unfinished.ts";
 import { NewAgentsRunControl } from "./new-agents-run.tsx";
 import { NotAvailableFix, NotAvailableLines } from "./not-available-lines.tsx";
@@ -43,20 +48,26 @@ import { useAgentSandbox } from "./use-agent-sandbox.ts";
 import { useStudioStartsUnfenced } from "./use-studio-starts-unfenced.ts";
 import { WslRemoveDialog } from "./wsl-remove-dialog.tsx";
 
-/** Settings › Agent sandbox as the settings container shows it. Without a host it reads Not available. */
+/**
+ * Settings › Agent sandbox as the settings container shows it. Without a host it reads Not
+ * available. Where the app gives the sandbox choice, its status row comes first.
+ */
 export function AgentSandboxSection({ context, place, surface }: SettingsSectionProps) {
   const host = hostOf(context);
   return (
-    <AgentSandboxHostView
-      host={host}
-      place={place}
-      surface={surface}
-      unfencedYes={context.services.find(UnfencedYesService)}
-      settings={context.services.get(HostSettingsService)}
-      announce={(line) => context.announcer.announce(line)}
-      startCheck={context.services.find(sandboxStartCheckKey)}
-      choice={choiceOf(context)}
-    />
+    <>
+      <SandboxChoiceRow context={context} />
+      <AgentSandboxHostView
+        host={host}
+        place={place}
+        surface={surface}
+        unfencedYes={context.services.find(UnfencedYesService)}
+        settings={context.services.get(HostSettingsService)}
+        announce={(line) => context.announcer.announce(line)}
+        startCheck={context.services.find(sandboxStartCheckKey)}
+        choice={choiceOf(context)}
+      />
+    </>
   );
 }
 
@@ -407,11 +418,17 @@ function Lead({ lead, notAvailable }: { readonly lead: string; readonly notAvail
   return lead === "" ? null : <p className="text-small">{lead}</p>;
 }
 
-/** The sandbox choice, when the app gives both its host and the operating system to show it for. */
+/**
+ * The sandbox choice, when the app gives both its host and the operating system to show it for.
+ * Where the window keeps the choice for the badge and the status row, **Change** saves through it,
+ * so they follow the pick (`settings.sandbox-onboarding`).
+ */
 function choiceOf(context: SettingsSectionProps["context"]): SandboxChoiceAt | undefined {
   const host = context.services.find(SandboxChoiceHostService);
   const platform = context.services.find(SandboxChoicePlatformService);
-  return host === undefined || platform === undefined ? undefined : { host, platform };
+  if (host === undefined || platform === undefined) return undefined;
+  const store = context.services.find(SandboxChoiceStoreService);
+  return { host: store === undefined ? host : followedChoiceHost(host, store), platform };
 }
 
 /** The app's sandbox host, or none when the app gives none (served Studio, or a build without it). */

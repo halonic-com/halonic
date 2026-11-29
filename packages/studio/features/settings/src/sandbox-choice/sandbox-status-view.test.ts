@@ -200,8 +200,20 @@ verifies("settings.sandbox-status-view", () => {
     expect(view.badge).toMatchObject({ label: "Sandbox: setup unfinished", tone: "attention" });
     expect(view.row).toMatchObject({
       state: "Needs setting up",
-      line: null,
+      line: "The sandbox isn't ready: bubblewrap isn't installed.",
       actions: ["set-up", "change"],
+    });
+  });
+
+  it("reads the plain sentence when a backend needs setting up with no reason to word", () => {
+    const view = sandboxStatusView(
+      answered("srt-wsl", [
+        backend("srt-wsl", { state: "setup-needed", reason: "download-needed" }),
+      ]),
+    );
+    expect(view.row).toMatchObject({
+      state: "Needs setting up",
+      line: "The sandbox isn't ready.",
     });
   });
 

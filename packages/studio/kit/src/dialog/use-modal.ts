@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { modalOpened } from "./open-modals.ts";
 
+/** Where a modal puts focus when it opens, and where it gives focus back when it closes. */
 export interface ModalFocus {
   /** Where focus goes once the dialog is open. */
   readonly initial: () => HTMLElement | null;
