@@ -1,7 +1,9 @@
 [package]
 name = "halonic-e2e-noise-wasm"
 description = "The agent host's Noise session: snow behind a few plain functions, built to WebAssembly for @halonicjs/adapter-e2e-noise."
-version.workspace = true
+# Its own version, not the app's: the bytes are committed as noise.wasm, so
+# a release's version bump would change them (HAL-21316).
+version = "0.1.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true

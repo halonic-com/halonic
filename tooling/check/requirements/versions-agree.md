@@ -4,7 +4,7 @@
 - Since: 0.1.0
 - Source: HAL-1199
 
-If the Studio app's version in `apps/studio/src-tauri/tauri.conf.json`, the `[workspace.package]` table of `apps/studio/src-tauri/Cargo.toml` or a crate of that Cargo workspace in `Cargo.lock` differs from the version in `apps/studio/package.json`, or a crate of that workspace sets its own version instead of `version.workspace = true`, then the `versions` check shall fail, name the file and line, and say to run `pnpm version:sync`.
+If the Studio app's version in `apps/studio/src-tauri/tauri.conf.json`, the `[workspace.package]` table of `apps/studio/src-tauri/Cargo.toml` or a crate of that Cargo workspace other than `halonic-e2e-noise-wasm` in `Cargo.lock` differs from the version in `apps/studio/package.json`, or a crate of that workspace other than `halonic-e2e-noise-wasm` sets its own version instead of `version.workspace = true`, then the `versions` check shall fail, name the file and line, and say to run `pnpm version:sync`.
 
 ## Examples
 
