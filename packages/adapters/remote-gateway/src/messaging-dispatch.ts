@@ -15,9 +15,10 @@ import type { GatewayPolicy } from "./session-source.ts";
  * What a paired phone may spend on calls that cost the board a Paperclip
  * request each. A reaction is a write, like a message, so it counts as a send.
  * An answer to an inbox item is a Paperclip write too, so it counts as a send.
- * A reactions read and a messages read each have a kind of their own: unlike
- * the other reads they aren't served from the hub's cache, and a phone makes
- * them each time a chat opens or changes (HAL-20260, HAL-20736).
+ * A reactions read and a messages read each have a kind of their own: they
+ * reach Paperclip live, and a phone makes them each time a chat opens or
+ * changes (HAL-20260, HAL-20736). A pull request's detail read isn't rated
+ * yet (HAL-20443).
  */
 export type GatewayRateLimited = "search" | "send" | "reactions" | "messages";
 
