@@ -11,6 +11,10 @@ When an agent calls `set_next_step(task, status, comment, monitor?, blockedBy?)`
 - Given Tomas runs on HAL-16403 and pushed a branch at 14:00,
   when Tomas calls `set_next_step` with status "in_progress", monitor { inMinutes: 20, ref: "halonic-com/halonic#5486" } and a comment,
   then the plugin sends status `in_progress`, the comment and a monitor at 14:20 with 4 checks for that ref, and answers with the next check Paperclip stored.
+- Given Tomas calls `set_next_step` with monitor { inMinutes: 360, ref: "halonic-com/halonic#5486" } and no `waitingOn`, or with `waitingOn` "ci" or "review",
+  then the plugin refuses it, naming `merge-queue` and `schedule`, and says to assign an approved PR the Merger holds for a person to that person instead (HAL-21742: on 29 Nov 12 of 21 stalled tasks slept on 6 to 24 hour monitors while their PRs waited for Julian or Liam).
+- Given the same monitor with `waitingOn` "merge-queue" or "schedule",
+  then the plugin sends it, and the monitor's notes name what it waits on.
 - Given Tomas calls `set_next_step` with status "in_progress" and no monitor, or with "todo", or with a `to`,
   when the tool answers,
   then it is an error that names what to send instead, and nothing reaches Paperclip.

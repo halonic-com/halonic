@@ -68,13 +68,19 @@ export const taskToolDeclarations: PluginToolDeclaration[] = [
               minimum: 15,
               maximum: 1440,
               description:
-                "Minutes until the first check, such as 20 after a push or 360 after approval.",
+                "Minutes until the first check, such as 20 after a push. Over 60 only with waitingOn merge-queue or schedule.",
             },
             ref: {
               type: "string",
               description: "What you wait on, such as halonic-com/halonic#5486.",
             },
             service: { type: "string", description: "Where it runs; github by default." },
+            waitingOn: {
+              type: "string",
+              enum: ["ci", "review", "merge-queue", "schedule"],
+              description:
+                "What you wait on. A wait over 60 minutes needs merge-queue (approved, nothing but the queue left) or schedule (a planned wait). If the Merger holds an approved PR for a person, assign the task to them with finish_run instead.",
+            },
             maxChecks: {
               type: "integer",
               minimum: 1,
