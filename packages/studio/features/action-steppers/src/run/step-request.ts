@@ -2,12 +2,12 @@
  * Builds what the stepper sends for one step: the step's reference and its values, sorted into
  * the route's placeholders and body (plan on HAL-17535, question 1). The route only sorts: the
  * shell checks every value again against its own compiled list, so a wrong route here can only
- * get a step refused, never send something else (HAL-17491 2.4). The one exception is a list
- * field: the shell only knows it holds integers, so which parameter fills it comes from the
- * definition's step here. The gate (`check-gate.ts`) compares that same parameter with what the
- * check kept before the step is sent, but only when the definition binds it with an
- * `equalsParameter` rule: nothing in `routesOf` forces that rule, so without it the list is sent
- * with no such comparison.
+ * get a step refused, never send something else (HAL-17491 2.4). The exceptions are a list field
+ * and a prefixed field: the shell only knows a list holds integers, and a prefixed field's
+ * pattern, so which parameter fills each comes from the definition's step here. For a list, the
+ * gate (`check-gate.ts`) compares that same parameter with what the check kept before the step is
+ * sent, but only when the definition binds it with an `equalsParameter` rule: nothing in
+ * `routesOf` forces that rule, so without it the list is sent with no such comparison.
  */
 import type { Step } from "@halonicjs/action-steppers";
 import type {
@@ -45,19 +45,25 @@ function placeholdersOf(route: ActionRoute, parameters: Parameters): Record<stri
 }
 
 /**
- * The value the page sends for one body field: the parameter of the same name, or for an
+ * The value the page sends for one body field: the parameter of the same name; for an
  * `integer-list` field its definition's `parameter` as a one-item list, such as
- * `environment_ids: [161]`. The route can't name that parameter, since the shell's route file
- * allows no other fields, so it comes from the definition's step.
+ * `environment_ids: [161]`; for a definition's `prefixed-parameter` field its prefix and its
+ * `parameter`, such as `ref: "refs/tags/v1.2.3-test.1"`. The route can't name that parameter,
+ * since the shell's route file allows no other fields, so it comes from the definition's step.
  */
 function pageValue(
   field: ActionBodyField,
   parameters: Parameters,
   step: Step | undefined,
 ): PageValue | undefined {
-  if (field.kind !== "integer-list") return parameters[field.name];
   const source =
     step?.kind === "call" ? step.body.find((each) => each.name === field.name) : undefined;
+  if (field.kind === "string" && source?.kind === "prefixed-parameter") {
+    const value = parameters[source.parameter];
+    // A missing value stays missing, so the sender refuses the step with `bad-value`.
+    return typeof value === "string" ? `${source.prefix}${value}` : undefined;
+  }
+  if (field.kind !== "integer-list") return parameters[field.name];
   if (source?.kind !== "parameter-list") return undefined;
   const value = parameters[source.parameter];
   // A missing value stays missing, so the sender refuses the step with `bad-value`.
@@ -69,7 +75,7 @@ function pageValue(
  * parameters; the sender adds `constant` and `secret-input` fields itself. Both the send and "Show the request"
  * build it here, so the screen shows what goes out.
  *
- * @param step - the definition's step the route belongs to, which names each list field's parameter
+ * @param step - the definition's step the route belongs to, which names each list and prefixed field's parameter
  */
 export function pageBody(
   route: ActionCallRoute | ActionOperationRoute,
