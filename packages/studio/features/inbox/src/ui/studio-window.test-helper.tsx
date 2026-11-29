@@ -1,5 +1,5 @@
 import { NarrowProvider, PresentationProvider } from "@halonicjs/studio-kit";
-import { act, useState } from "react";
+import { act, Fragment, StrictMode, useState } from "react";
 import { renderWithUpdate } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
 import type { InboxViewProps } from "./inbox-view-props.ts";
@@ -7,35 +7,43 @@ import { settled } from "./request-form.test-helper.tsx";
 
 // The tests of the Inbox split between the window's list column and the page share these.
 
-/** The view's props, whether the window is 900px or wider, and what the tab's slot holds at first. */
+/**
+ * The view's props, whether the window is 900px or wider, whether the tab shows another place
+ * (`away`), and whether React's StrictMode draws it, as Studio's window does in a dev build.
+ */
 export type WindowProps = Omit<InboxViewProps, "slot" | "part"> & {
   readonly wide: boolean;
-  readonly openAtFirst?: string | undefined;
+  readonly away?: boolean | undefined;
+  readonly strict?: boolean | undefined;
 };
 
 /**
  * The Inbox as Studio's window draws it. From 900px (`wide`) the list is in the window's list
  * column and the page is beside it, and they share the tab's open item; under 900px the page draws
- * the whole Inbox, one pane at a time, with the same open item.
+ * the whole Inbox, one pane at a time, with the same open item. While the tab shows another place
+ * (`away`), the window keeps the tab's open item and draws neither.
  */
-function StudioWindow({ wide, openAtFirst, ...view }: WindowProps) {
-  const [open, setOpen] = useState(openAtFirst);
+function StudioWindow({ wide, away = false, strict = false, ...view }: WindowProps) {
+  const [open, setOpen] = useState<string>();
   const slot = { open, setOpen };
+  const Mode = strict ? StrictMode : Fragment;
   return (
-    <PresentationProvider presentation="desktop">
-      <NarrowProvider narrow={!wide}>
-        <div data-window-list="">
-          {wide ? <InboxView {...view} slot={slot} part="list" /> : null}
-        </div>
-        <div data-page="">
-          <InboxView {...view} slot={slot} part={wide ? "pane" : undefined} />
-        </div>
-      </NarrowProvider>
-    </PresentationProvider>
+    <Mode>
+      <PresentationProvider presentation="desktop">
+        <NarrowProvider narrow={!wide}>
+          <div data-window-list="">
+            {wide && !away ? <InboxView {...view} slot={slot} part="list" /> : null}
+          </div>
+          <div data-page="">
+            {away ? "Runs" : <InboxView {...view} slot={slot} part={wide ? "pane" : undefined} />}
+          </div>
+        </NarrowProvider>
+      </PresentationProvider>
+    </Mode>
   );
 }
 
-/** Draws the window around the Inbox: its list column, its page, and `resize` across 900px. */
+/** Draws the window around the Inbox: its list column, its page, and `resize` and `leave`. */
 export async function windowOf(props: WindowProps) {
   const { container, update } = renderWithUpdate(<StudioWindow {...props} />);
   await settled();
@@ -45,6 +53,11 @@ export async function windowOf(props: WindowProps) {
     page: part("page"),
     resize: async (wide: boolean) => {
       update(<StudioWindow {...props} wide={wide} />);
+      await settled();
+    },
+    /** Shows another place in the tab, and the Inbox again with `false`. */
+    leave: async (away = true) => {
+      update(<StudioWindow {...props} away={away} />);
       await settled();
     },
   };

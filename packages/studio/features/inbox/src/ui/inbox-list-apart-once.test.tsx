@@ -9,12 +9,11 @@ import { fakeSetups, setupEntry } from "../fake-setups.test-helper.ts";
 import { Inbox } from "../inbox.ts";
 import { setupKey } from "../inbox-items.ts";
 import type { ProposalDecisions } from "../proposal-decisions.ts";
-import { StoredReadMarks } from "../read-marks.ts";
+import { readKey, StoredReadMarks } from "../read-marks.ts";
 import type { SetupFocus, SetupViewProps } from "../setup-source.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { unmountAll } from "../test-support/render.tsx";
-import { writeOpened } from "./open-slot.ts";
 import { requestsStarting, settled, support } from "./request-form.test-helper.tsx";
 import { cell, press, type WindowProps, windowOf } from "./studio-window.test-helper.tsx";
 
@@ -147,29 +146,63 @@ verifies("inbox.list-column", () => {
 });
 
 verifies("inbox.page", () => {
-  it("opens with nothing open, though the tab kept an item from the last visit", async () => {
-    const { page, listColumn } = await openWithSetup({
-      openAtFirst: writeOpened({ kind: "own", key: setupItemKey }),
-    });
-    expect(openTitle(page)).toBeUndefined();
-    expect(listColumn.querySelector('tr[aria-current="true"]')).toBeNull();
-    expect(page.textContent).toContain("Pick something on the left to see it here.");
+  it("opens with nothing open when you come back to the Inbox in the tab", async () => {
+    const drawn = await openWithSetup();
+    await press(cell(drawn.listColumn, setupTitle));
+    await drawn.leave();
+    await drawn.leave(false);
+    expect(openTitle(drawn.page)).toBeUndefined();
+    expect(drawn.listColumn.querySelector('tr[aria-current="true"]')).toBeNull();
+    expect(drawn.page.textContent).toContain("Pick something on the left to see it here.");
   });
 
-  it("opens the item another page asked for, over what the tab kept", async () => {
-    const inbox = new Inbox(fakeRuns([notes]).runs, now);
-    inbox.readMarks = new StoredReadMarks(null);
-    inbox.addSetupSource(fakeSetups("google", [setupEntry("acct-1", at(9, 0))]).source);
-    await settled();
-    const kept = inbox.state.items.find((item) => item.key !== setupItemKey);
-    inbox.openSetup("google", "acct-1");
-    const { page } = await windowOf({
-      inbox,
-      now,
-      wide: true,
-      openAtFirst: writeOpened({ kind: "own", key: kept?.key ?? "" }),
-    });
-    expect(openTitle(page)).toBe(setupTitle);
-    expect(kept).toBeDefined();
+  it("opens the item another page asked for while you were away", async () => {
+    const drawn = await openWithSetup();
+    await press(cell(drawn.listColumn, "create_note"));
+    await drawn.leave();
+    drawn.inbox.openSetup("google", "acct-1");
+    await drawn.leave(false);
+    expect(openTitle(drawn.page)).toBe("Step 4 of 7 · Scopes");
+  });
+
+  it("opens the item another page asked for in React's StrictMode", async () => {
+    const drawn = await openWithSetup({ strict: true });
+    await press(cell(drawn.listColumn, "create_note"));
+    await drawn.leave();
+    drawn.inbox.openSetup("google", "acct-1");
+    await drawn.leave(false);
+    expect(openTitle(drawn.page)).toBe("Step 4 of 7 · Scopes");
+  });
+});
+
+verifies("inbox.read-marks", () => {
+  it("keeps an item new that became new again while you were away", async () => {
+    const drawn = await openWithSetup();
+    const isNew = () => cell(drawn.listColumn, "create_note").querySelector("[data-unread]");
+    await press(cell(drawn.listColumn, "create_note"));
+    expect(isNew()).toBeNull();
+    const item = drawn.inbox.state.items.find((each) => each.key !== setupItemKey);
+    if (item === undefined) throw new Error("no approval");
+
+    await drawn.leave();
+    drawn.inbox.readMarks?.markUnread(readKey(item));
+    await drawn.leave(false);
+    expect(isNew()).not.toBeNull();
+  });
+});
+
+verifies("inbox.secret-hold", () => {
+  it("keeps a note set aside for the open approval until you open its card again", async () => {
+    const drawn = await openWithSetup();
+    await press(cell(drawn.listColumn, "create_note"));
+    const key = drawn.inbox.state.items.find((each) => each.key !== setupItemKey)?.key ?? "";
+
+    await drawn.leave();
+    drawn.inbox.setAside(key, "the secret is in the vault");
+    await drawn.leave(false);
+    expect(drawn.inbox.peekAside(key)).toBe("the secret is in the vault");
+
+    await press(cell(drawn.listColumn, "create_note"));
+    expect(drawn.inbox.peekAside(key)).toBeUndefined();
   });
 });

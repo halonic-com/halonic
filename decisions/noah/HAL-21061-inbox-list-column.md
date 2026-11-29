@@ -18,9 +18,12 @@ page's new props (`open`, `setOpen`, `listInFrame`).
 
 `inbox.page` is reworded to agree: "Inbox" and Needs you show in the page or, where the window draws
 the list in its list column, there. Its "Nothing shall be open when the page opens" now says it
-holds where the window keeps what's open for the tab too, with an example and two tests: the page
-empties the tab's slot as it mounts, and an item another page asked for still opens. No test of
-`inbox.page` was changed or removed.
+holds where the window keeps what's open for the tab too, with an example and tests: the page
+empties the tab's slot as it leaves, so no view draws the item of the last visit when you come back,
+and an item another page asked for meanwhile still opens, in React's StrictMode too. Two more tests
+show what that protects: an item that became new again while you were away keeps its dot
+(`inbox.read-marks`), and a note set aside for the open approval stays until its card opens again
+(`inbox.secret-hold`). No test of those three requirements was changed or removed.
 
 Three of the app's tests reached the Inbox through its row in Places, which a wide window no longer
 shows while the Inbox is open, as its own list has that column. They now follow the new layout and
