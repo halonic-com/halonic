@@ -98,8 +98,8 @@ function NotSent({ exchange, onRetry }: Pick<ExchangeViewProps, "exchange" | "on
 }
 
 /**
- * While the answer is on its way: the working line once the agent works, or the lost-connection
- * line alone while its source is offline, or else that the box can close.
+ * While the answer is on its way: the lost-connection line alone while its source is offline, or
+ * else that the box can close, under the working line once the agent works.
  */
 function PendingLines({
   agent,

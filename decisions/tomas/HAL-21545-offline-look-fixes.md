@@ -1,7 +1,7 @@
 # Decision: quick ask's picker shows Offline with an amber dot, and the lost line stands alone
 
 - Approval: Noah's look check of #7081 on HAL-21545 asked for these three changes; Liam approves this note in review
-- Kind: internal
+- Kind: user-visible
 - Task: HAL-21545, the look check of the offline states built in #7081 (HAL-19522)
 
 ## What changes
@@ -23,8 +23,9 @@ below the 4.5:1 small text needs, and that row is the first thing shown when the
 offline. A dot with muted text (6.79:1) matches the other two offline states. The can-close line
 said the same as the lost line a second time; the design (HAL-19384) shows the lost line alone.
 
-No test was weakened. The picker test now looks for the dot and the muted word instead of the
-amber text, and the lost-line test also checks that the can-close line is gone and comes back.
+The quick-ask README's "The box's states" says the same. No test was weakened. The picker test now
+looks for the dot and the muted word instead of the amber text, and the lost-line test also checks
+that the can-close line is gone and comes back.
 
 ## Covers
 
