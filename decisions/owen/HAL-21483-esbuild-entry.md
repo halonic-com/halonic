@@ -2,6 +2,7 @@
 
 - Approval: HAL-21488 (Liam approved esbuild, not vite, for `@halonicjs/app-agent-host`'s `scripts/build.ts` only, 29 Nov)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:HjiUH+dINEHU4sVfSF0CNefKFv6TJRE0vcyMosIxHKHh2ce+IkF8oadC++VlJhLMdA8PTR0Xt2W2yRqOL+orCQ==
 
 ## What changes
 
