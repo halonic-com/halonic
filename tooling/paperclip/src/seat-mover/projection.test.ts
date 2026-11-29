@@ -58,12 +58,16 @@ verifies("paperclip.seat-mover-projection", () => {
       ).toBeUndefined();
     });
 
-    test("projects to the next reading, and not past a 5-hour reset before it", () => {
+    test("projects to the next reading, or to a 5-hour reset before it, and not past a reset", () => {
       const fast = seat("A", 48, 10, { trend: rising(50) });
       expect(projectedSessionPercent(fast, now)).toBeCloseTo(98);
       const resetting = seat("A", 48, 10, { trend: rising(50) });
-      const reading = resetting.reading && { ...resetting.reading, sessionResetsAt: minutes(20) };
-      expect(projectedSessionPercent({ ...resetting, reading }, now)).toBeUndefined();
+      const soon = resetting.reading && { ...resetting.reading, sessionResetsAt: minutes(20) };
+      expect(projectedSessionPercent({ ...resetting, reading: soon }, now)).toBeCloseTo(
+        48 + 100 / 3,
+      );
+      const past = resetting.reading && { ...resetting.reading, sessionResetsAt: minutes(-1) };
+      expect(projectedSessionPercent({ ...resetting, reading: past }, now)).toBeUndefined();
     });
 
     test("the history shifts on a new reading and keeps the same one otherwise", () => {
