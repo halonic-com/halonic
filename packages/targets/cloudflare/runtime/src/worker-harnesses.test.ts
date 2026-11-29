@@ -9,7 +9,6 @@ import type { RunDefinitions } from "@halonicjs/engine";
 import type { Agent, Workflow } from "@halonicjs/format";
 import type {
   Clock,
-  DefinitionSource,
   HarnessBridgeServer,
   HarnessTask,
   SandboxCommand,
@@ -21,7 +20,6 @@ import type {
 } from "@halonicjs/ports";
 import { fixedIds } from "@halonicjs/std";
 import { verifies } from "@halonicjs/testing-spec";
-import { loadWorkspace } from "@halonicjs/workspace";
 import { describe, expect, it } from "vitest";
 import { workerBridgeServices } from "./worker-bridge-services.ts";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
@@ -110,19 +108,6 @@ function containerObject(available: boolean): RunContainerStub & { calls: string
   };
 }
 
-/** A deployed workspace in memory, with a keyed Anthropic provider. */
-const acmeSource: DefinitionSource = {
-  location: "memory:acme",
-  list: async () => ["hubs/acme/hub.yaml", "providers/claude.yaml", "workspace.yaml"],
-  read: async (path) =>
-    ({
-      "workspace.yaml": "id: acme\nname: Acme\n",
-      "hubs/acme/hub.yaml": "id: acme\nname: Acme\n",
-      "providers/claude.yaml": "id: claude\ntype: anthropic\nsecret: anthropic-key\n",
-    })[path] ?? null,
-  version: async () => "v1",
-};
-
 /** A bridge server no step may reach in these tests. */
 const unusedBridgeServer: HarnessBridgeServer = {
   open: async () => {
@@ -202,7 +187,6 @@ verifies("runtime.worker-executor", () => {
     it("fails a step when the deployment gives no container, never starting one", async () => {
       const workerPorts = ports();
       const container = containerObject(false);
-      const workspace = await loadWorkspace(acmeSource);
       const engine = workerExecutor(workerPorts, {
         definitionsOf: async () => definitions,
         resolveModel: async () => {
@@ -214,7 +198,7 @@ verifies("runtime.worker-executor", () => {
           container,
           bridgeServer: unusedBridgeServer,
           bridge: workerBridgeServices({
-            workspace,
+            workspace: { files: [] },
             secrets: new MemorySecrets(),
             deployment: "acme-cloud",
           }),
@@ -239,6 +223,18 @@ verifies("runtime.worker-executor", () => {
 
       expect(await without.check()).toMatchObject({ ok: false, reason: "not-offered" });
       expect(await withContainer.check()).toMatchObject({ ok: true });
+      expect(withContainer.capabilities()).toMatchObject({ strength: "remote" });
+    });
+
+    it("refuses a harness step outside its run object, and opens no bridge there", async () => {
+      const sandbox = harnessesInRunObjectOnly.sandboxes.sandbox;
+
+      expect(await sandbox?.check()).toMatchObject({ ok: false, reason: "not-offered" });
+      expect(sandbox?.capabilities()).toEqual({ files: "copied", strength: "remote" });
+      await expect(sandbox?.open({} as SandboxProfile)).rejects.toThrow(/only from its run object/);
+      await expect(
+        harnessesInRunObjectOnly.bridges.open({} as never, {} as never, {} as never),
+      ).rejects.toThrow(/only in its run object/);
     });
 
     it("writes the step's instruction files into its container before Claude Code's own settings", async () => {
