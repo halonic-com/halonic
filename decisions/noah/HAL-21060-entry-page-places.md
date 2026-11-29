@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21060 (the maintainer chose (a) on the task, 29 Nov 2026)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:b9MFJHaLlZdzgVkn1jlH77+//DnHXmMTIGTp5M3SoqtpA24jD7ZS5pl3oIDeI1tbYVuAyornejaCJ9jR82+YAA==
 
 `shell.list-column-sections` listed the places an entry holds as rows only below a place's list.
 Below the list of a page an entry brings itself (`shell.rail-entry-page`) it listed none, "until
