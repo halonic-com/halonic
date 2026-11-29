@@ -9,7 +9,6 @@ import type { RuntimeEnv } from "./env.ts";
 import { cachedRunDefinitionsIndex } from "./indexed-run-definitions.ts";
 import {
   bridgeSecretsOf,
-  runContainerOfObject,
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
@@ -22,7 +21,7 @@ import {
 } from "./runtime.ts";
 import type { WorkerBridgeServer } from "./worker-bridge-server.ts";
 import type { WorkerBridgeServices } from "./worker-bridge-services.ts";
-import { type RunContainerStub, workerHarnesses } from "./worker-harnesses.ts";
+import { runObjectHarnesses } from "./worker-harnesses.ts";
 import { workerEngine } from "./worker-runs.ts";
 
 /**
@@ -109,22 +108,13 @@ export class RunObject extends AdapterRunObject {
   }
 
   /** The harness steps of this object's run: in its container, named as this object is. */
-  async #harnessesOf(runtime: Runtime): Promise<HarnessRunsOptions | undefined> {
-    const containerName = this.ctx.id.name;
-    const container = runContainerOfObject<RunContainerStub>(
-      this.env as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
-      runtime.runContainers,
-      containerName,
-    );
-    if (container === undefined || containerName === undefined) {
-      return undefined;
-    }
-    return workerHarnesses({
-      runId: await this.#runIdOfName(),
-      containerName,
-      container,
+  #harnessesOf(runtime: Runtime): Promise<HarnessRunsOptions | undefined> {
+    return runObjectHarnesses({
+      env: this.env as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
+      runContainers: runtime.runContainers,
+      objectName: this.ctx.id.name,
       bridgeServer: this.#bridges(),
-      bridge: await this.#bridgeServicesOfRun(),
+      bridge: () => this.#bridgeServicesOfRun(),
       readIndex: cachedRunDefinitionsIndex(runtime.definitions),
       reportError: (error) =>
         console.error(
