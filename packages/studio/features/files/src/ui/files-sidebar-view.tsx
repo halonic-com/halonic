@@ -81,6 +81,11 @@ function searchWrapClass(title: string | undefined): string {
   return "px-5 pt-2 pb-2";
 }
 
+/** The chip whose files the tree shows with their folders open, or `undefined` while All is on. */
+function chipThatOpens(filter: TreeFilter): TreeFilter | undefined {
+  return filter === "all" ? undefined : filter;
+}
+
 /**
  * The Files view in the sidebar: the workspace's file tree, with the loading, can't-load and empty
  * states. It lists again whenever the host says a file or a mark changed, and keeps the opened
@@ -166,7 +171,7 @@ export function FilesSidebarView({
     () => (listing === undefined ? undefined : filteredListing(listing, filter, changed)),
     [listing, filter, changed],
   );
-  const search = useTreeSearch(shown, state, setState);
+  const search = useTreeSearch(shown, state, setState, chipThatOpens(filter));
   const { roots, allRoots, type: typeSearch } = search;
 
   // A tab's ⋮ or F2 asks for its file's name to be edited here; the ask waits until this view is
@@ -194,12 +199,19 @@ export function FilesSidebarView({
   // and doesn't wait to jump out of the search field later (`files.ui.tree-search`).
   const hidesNow = useRef(search.hides);
   hidesNow.current = search.hides;
+  const searchingNow = useRef(search.searching);
+  searchingNow.current = search.searching;
+  const filterNow = useRef(filter);
+  filterNow.current = filter;
   const showFile = useCallback(
     (path: string) => {
-      // The file may have no problem at its new place, so the chips show every file again.
+      // The file may have no problem at its new place, so the chips show every file again. With
+      // the field empty, a chip opened the file's folders only while it was on, so they open now
+      // in the tree's own state; while a search shows the row, its folders are the search's.
+      const chipOpenedFolders = filterNow.current !== "all" && !searchingNow.current;
       showAllNow.current?.();
-      if (!hidesNow.current(path)) return;
-      typeSearch("");
+      if (hidesNow.current(path)) typeSearch("");
+      else if (!chipOpenedFolders) return;
       setState((was) => ({ ...was, expanded: revealFile(was.expanded, path) }));
     },
     [typeSearch],
