@@ -111,29 +111,41 @@ const verdictOptions = [
   { id: "defer", label: "Defer" },
 ];
 
+/** The options of a verdict card's first item, for a card with this `requireReasonOn`. */
+async function optionsWhenReasonOn(requireReasonOn: readonly string[]) {
+  serve({
+    [verdicts]: {
+      payload: {
+        version: 1,
+        prompt: "Review each page.",
+        items: [{ id: "intro", label: "Intro page" }],
+        verdicts: ["approve", "reject", "defer"],
+        requireReasonOn,
+      },
+    },
+  });
+  const items = await client().listInboxItems();
+  return items.find((item) => item.id === card(plainTask, verdicts))?.questions?.[0]?.options;
+}
+
 verifies("paperclip-client.verdict-reason", () => {
   it("asks for a reason on each verdict the card lists in requireReasonOn", async () => {
-    serve({
-      [verdicts]: {
-        payload: {
-          version: 1,
-          prompt: "Review each page.",
-          items: [{ id: "intro", label: "Intro page" }],
-          verdicts: ["approve", "reject", "defer"],
-          requireReasonOn: ["defer"],
-        },
-      },
-    });
-    const items = await client().listInboxItems();
-    const verdictCard = items.find((item) => item.id === card(plainTask, verdicts));
-    expect(verdictCard?.questions?.[0]?.options).toEqual([
+    expect(await optionsWhenReasonOn(["defer"])).toEqual([
       { id: "approve", label: "Approve" },
       { id: "reject", label: "Reject" },
       { id: "defer", label: "Defer", noteRequired: true },
     ]);
   });
 
-  it("asks for a reason on Reject when the card lists none", async () => {
+  it("asks for no reason when the card's requireReasonOn is empty", async () => {
+    expect(await optionsWhenReasonOn([])).toEqual([
+      { id: "approve", label: "Approve" },
+      { id: "reject", label: "Reject" },
+      { id: "defer", label: "Defer" },
+    ]);
+  });
+
+  it("asks for a reason on Reject when the card has no requireReasonOn", async () => {
     serve();
     const items = await client().listInboxItems();
     const verdictCard = items.find((item) => item.id === card(plainTask, verdicts));

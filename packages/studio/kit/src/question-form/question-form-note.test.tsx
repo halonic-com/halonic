@@ -110,6 +110,40 @@ verifies("kit.question-form-note", () => {
     expect(noteField(container).value).toBe("");
   });
 
+  it("keeps one written choice per question, and starts a note option's field empty", async () => {
+    const onSubmit = vi.fn();
+    const phase: FormQuestion = {
+      id: "phase",
+      prompt: "What goes into phase 2?",
+      selection: "multiple",
+      required: false,
+      options: [
+        { id: "docs", label: "Docs" },
+        { id: "tests", label: "Tests, namely…", freeText: true },
+        { id: "cut", label: "Cut scope", noteRequired: true, noteLabel: "What is cut?" },
+      ],
+    };
+    const { container } = render(<QuestionForm questions={[phase]} onSubmit={onSubmit} />);
+    await click(labelled(container, "Docs"));
+    const tests = labelled(container, "Tests, namely…");
+    await click(tests);
+    await type(noteField(container), "Load tests");
+
+    // The pick moves to the note option: it is the one written choice now, with its own text.
+    await click(labelled(container, "Cut scope"));
+    expect(tests.checked).toBe(false);
+    expect(container.querySelectorAll("textarea")).toHaveLength(1);
+    expect(labelOf(container, noteField(container))).toBe("What is cut?");
+    expect(noteField(container).value).toBe("");
+    expect(submit(container).getAttribute("aria-disabled")).toBe("true");
+
+    await type(noteField(container), "The export");
+    await click(submit(container));
+    expect(onSubmit).toHaveBeenCalledWith([
+      { question: "phase", options: ["docs", "cut"], text: "The export" },
+    ]);
+  });
+
   it("names each note field by its label, then its question", async () => {
     const { container } = render(<QuestionForm questions={[intro, pricing]} onSubmit={vi.fn()} />);
     const [first, second] = container.querySelectorAll("fieldset");

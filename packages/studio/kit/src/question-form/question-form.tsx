@@ -27,7 +27,10 @@ export const questionFormWords = {
   optional: "(optional)",
   /** Why Submit is off while a required question has no pick. */
   answerEach: "Answer each question to submit.",
-  /** Why Submit is off while every question has its pick but a Your answer or note field is blank. */
+  /**
+   * Why Submit is off while every question has its pick but a Your answer or note field is
+   * blank.
+   */
   writeAnswer: "Write your answer to submit.",
   answered: (day: string) => `Answered ${day}`,
   /** Takes back the pick on an optional one-pick question. */
@@ -350,7 +353,10 @@ function SingleChoice({
   );
 }
 
-/** The written field's label: the picked option's own note label, such as a Reject's, else "Your answer". */
+/**
+ * The written field's label: the picked option's own note label, such as a Reject's, else
+ * "Your answer".
+ */
 function writtenLabel(question: FormQuestion, chosen: ReadonlySet<string>): string {
   return noteOptionOf(question, chosen)?.noteLabel ?? questionFormWords.yourAnswer;
 }

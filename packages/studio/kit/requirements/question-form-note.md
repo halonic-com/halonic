@@ -20,6 +20,9 @@ While an option marked `noteRequired` is picked in the kit's `QuestionForm`, the
 - Given the questions "Intro page" and "Pricing page", with Reject picked for the first and a Defer that needs a note with no label picked for the second,
   when the form renders,
   then the first field is labelled "Why are you rejecting this?" and named "Why are you rejecting this? Intro page", and the second is labelled "Your answer" and named "Your answer to Pricing page".
+- Given a multiple question with Docs, the `freeText` option "Tests, namely…" and "Cut scope", which needs a note labelled "What is cut?",
+  when the person ticks Docs and "Tests, namely…", writes "Load tests", then ticks "Cut scope",
+  then "Tests, namely…" is unticked and the one field, labelled "What is cut?", is empty; with "The export" written, the entry is `{ question: "phase", options: ["docs", "cut"], text: "The export" }`.
 - Given the form answered with Reject and the text "Add the install step",
   when it renders,
   then Reject is picked and the field shows that text and is unavailable.
