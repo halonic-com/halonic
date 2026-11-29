@@ -6,7 +6,7 @@ import {
   surfaces,
   wrappingOption,
 } from "./card-fixtures.ts";
-import { cardHolding } from "./card-step.ts";
+import { cardHolding, detailsOf, inboxRowOf } from "./card-step.ts";
 import { button, type FakeStudio, fakeStudio, shellDialogKey } from "./fake-studio.test-helper.ts";
 import { messengerWindowLabel } from "./main-window.ts";
 import { rowsContaining } from "./screen.ts";
@@ -65,8 +65,9 @@ export function drawWrappingOption(
  * `messenger` say. `chatText` is added to the chat, such as the line a card says under it. With
  * `leftOpen`, the Inbox opens on an answered card that hides the list until Back to Inbox. The
  * checkbox card's wrapping option is drawn as the kit draws it; `drawWrappingOption` redraws it.
- * An approval's row says its type, and the first `otherRows` rows tried open another title. An
- * approval's copies show its details, unless `withoutDetails`.
+ * A row that doesn't show the prompt (`inboxRowOf`), such as an approval's type, is one of two, and
+ * the first `otherRows` rows tried open another title. Each copy shows the fixture's details
+ * (`detailsOf`), unless `withoutDetails`, after the lines Paperclip itself gives the kind.
  */
 export function cardStudio(
   fixture: SeedFixture,
@@ -77,7 +78,7 @@ export function cardStudio(
   const studio = Object.assign(fakeStudio("Acme"), { rowOpens: 0 });
   if (fixture === checkboxCard) for (const surface of surfaces) drawWrappingOption(studio, surface);
   const inboxPrompt = promptOn(fixture, "Inbox");
-  const details = fixture.record === "approval" && !withoutDetails ? fixture.details.join(" ") : "";
+  const details = `${paperclipLines(fixture)} ${withoutDetails ? "" : detailsOf(fixture).join(" ")}`;
   const main = () => studio.windows.get("main") ?? { text: "", buttons: new Map() };
   const answer = (copy: string, window: () => { text: string }, answers: Answers) => {
     for (const [label, { status, result = {}, shows = "", confirms }] of Object.entries(answers)) {
@@ -89,12 +90,13 @@ export function cardStudio(
       });
     }
   };
-  const row = rowOf(fixture);
+  const bundled = bundledByAgent.has(fixture.record);
+  const row = bundled ? seedNames.agent : rowOf(fixture);
   let othersLeft = otherRows;
   const showList = () => {
-    main().text = `Needs you ${fixture.record === "decision" ? `2 cards from ${row}` : row}`;
-    if (fixture.record === "approval") studio.elements.set(rowsContaining(row), 2);
-    if (fixture.record === "decision") studio.elements.set(rowsContaining(row), 1);
+    main().text = `Needs you ${bundled ? `2 cards from ${row}` : row}`;
+    if (bundled) studio.elements.set(rowsContaining(row), 1);
+    else if (inboxRowOf(fixture) !== undefined) studio.elements.set(rowsContaining(row), 2);
     button(studio, "main", row, () => {
       if (othersLeft > 0) {
         othersLeft -= 1;
@@ -130,17 +132,32 @@ export function cardStudio(
 }
 
 /**
- * What the Inbox copy's row holds, as the app shows it: an approval's type; for a decision the
- * agent's name, as the Inbox bundles both copies into "2 cards from Acme Clicky" (run
- * 46154356446); else the prompt.
+ * The kinds the app's Inbox bundles into one row per asking agent, "2 cards from Acme Clicky",
+ * because Paperclip keeps them on no task or on the agent's chat, which the Inbox's task list
+ * leaves out (runs 46154356446 and 46207616901). Written out here rather than taken from the step,
+ * so the fake shows the rows the app does whatever the step looks for.
  */
+const bundledByAgent: ReadonlySet<SeedFixture["record"]> = new Set([
+  "decision",
+  "tool",
+  "secret-proposal",
+]);
+
+/** What a lone Inbox copy's row holds: what `inboxRowOf` looks for, such as an approval's type. */
 function rowOf(fixture: SeedFixture): string {
-  if (fixture.record === "approval") return fixture.inboxRow;
-  if (fixture.record === "decision") return seedNames.agent;
-  return promptOn(fixture, "Inbox");
+  return inboxRowOf(fixture) ?? promptOn(fixture, "Inbox");
 }
 
 /** The status the fake Paperclip has for the copy `id`, such as `inbox-yes-no`. */
 export function statusOf(studio: FakeStudio, id: string): string | undefined {
   return studio.cards?.get(id)?.status;
+}
+
+/**
+ * The lines Paperclip 2026.1117.0 itself gives a copy, which the app shows whatever Halonic adds:
+ * an "ask first" call's prompt and details name the tool and hold its arguments.
+ */
+function paperclipLines(fixture: SeedFixture): string {
+  if (fixture.record !== "tool") return "";
+  return "Approve Remote fixture echo? Tool: mcp-remote-fixture:echo Arguments reviewed for execution:";
 }

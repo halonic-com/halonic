@@ -1,7 +1,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { oneQuestionCard, planCard, promptOn, yesNoCard } from "./card-fixtures.ts";
-import { cardHolding } from "./card-step.ts";
+import { cardHolding, cardStep } from "./card-step.ts";
 import { cardStudio, statusOf } from "./card-studio.test-helper.ts";
 import { button } from "./fake-studio.test-helper.ts";
 import { cardOneQuestion, cardPlan, cardYesNo, rejectReason } from "./steps/card-kinds.ts";
@@ -59,6 +59,39 @@ verifies("studio-click-test.card-steps", () => {
       await expect(cardYesNo.run(studio.context)).resolves.toMatchObject({
         code: "NOT_SEEDED",
         note: expect.stringContaining("never posted"),
+      });
+    });
+
+    it("fails as NOT_SEEDED, naming the surface, when the seed gave it no copy", async () => {
+      const studio = cardStudio(yesNoCard, accept, reject);
+      const seedCard = studio.context.paperclip.seedCard;
+      Object.assign(studio.context.paperclip, {
+        seedCard: async (fixture: typeof yesNoCard) => {
+          const { Inbox } = await seedCard(fixture);
+          return { Inbox };
+        },
+      });
+      await expect(cardYesNo.run(studio.context)).resolves.toEqual({
+        passed: false,
+        code: "NOT_SEEDED",
+        note: "Messenger: No copy for this surface.",
+      });
+    });
+
+    it("fails as NO_ANSWER_CHECK, naming the surface, when a surface has clicks but no check", async () => {
+      const studio = cardStudio(yesNoCard, accept, reject);
+      const unchecked = cardStep({
+        id: "card-unchecked",
+        title: "A Messenger copy with clicks and no answer check",
+        requirements: [],
+        fixture: yesNoCard,
+        clicks: { Messenger: async () => ({ passed: true }) },
+        answered: {},
+      });
+      await expect(unchecked.run(studio.context)).resolves.toEqual({
+        passed: false,
+        code: "NO_ANSWER_CHECK",
+        note: "Messenger: No answer check for this surface.",
       });
     });
 

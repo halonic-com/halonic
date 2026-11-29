@@ -13,6 +13,7 @@ import {
 } from "./card-seed.ts";
 import { api, type Call, idOf, stringField } from "./paperclip-api.ts";
 import { readRecord, seedApproval, seedDecision } from "./record-seed.ts";
+import { readRequest, seedJoinRequest, seedSecretProposal, seedToolCall } from "./run-seed.ts";
 
 /** The names the seed gives the throwaway Paperclip's records, which the steps look for. */
 export const seedNames = {
@@ -43,7 +44,7 @@ export interface TestPaperclip {
   chatComments(): Promise<readonly string[]>;
   /** Whether the key Studio signed in with still works; undefined when Studio sent none. */
   studioKeyWorks(): Promise<boolean | undefined>;
-  /** Seeds a card kind's Inbox and Messenger copies (HAL-19002): a card, approval or decision. */
+  /** Seeds a card kind's copies (HAL-19002), one per surface it shows on. */
   seedCard(fixture: SeedFixture): Promise<SeededCard>;
   /** Seeds an Inbox card pinning a stepper request Halonic can't run (HAL-21313). */
   seedCannotRunCard(): Promise<CardRef>;
@@ -118,14 +119,33 @@ export function testPaperclip(
     },
     seedCard: (fixture) => seedAny(call, seeded, fixture),
     seedCannotRunCard: () => seedCannotRunCard(call, seeded.companyId),
-    card: (ref) => ("record" in ref ? readRecord(call, ref) : readCard(call, ref)),
+    card: (ref) => readAny(call, seeded.companyId, ref),
   };
 }
 
-/** Seeds `fixture` the way its record needs: a card on a task, an approval or a decision. */
+/** Seeds `fixture` the way its record needs: a card on a task, or a record of its own. */
 function seedAny(call: Call, setup: CardSetup, fixture: SeedFixture): Promise<SeededCard> {
   const pause = (milliseconds: number) => wait(milliseconds);
-  if (fixture.record === "approval") return seedApproval(call, setup, fixture);
-  if (fixture.record === "decision") return seedDecision(call, setup, fixture, pause);
-  return seedCard(call, setup, fixture, pause);
+  switch (fixture.record) {
+    case "approval":
+      return seedApproval(call, setup, fixture);
+    case "decision":
+      return seedDecision(call, setup, fixture, pause);
+    case "tool":
+      return seedToolCall(call, setup, fixture, pause);
+    case "secret-proposal":
+      return seedSecretProposal(call, setup, fixture, pause);
+    case "join-request":
+      return seedJoinRequest(call, setup, fixture);
+    default:
+      return seedCard(call, setup, fixture, pause);
+  }
+}
+
+/** One seeded copy as Paperclip has it now, read the way its record is. */
+function readAny(call: Call, companyId: string, ref: CardRef): Promise<CardRecord> {
+  if (!("record" in ref)) return readCard(call, ref);
+  const { record, id } = ref;
+  if (record === "approval" || record === "decision") return readRecord(call, { record, id });
+  return readRequest(call, companyId, { record, id });
 }

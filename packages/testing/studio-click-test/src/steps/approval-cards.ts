@@ -19,7 +19,7 @@ const approvalRequirements = [
  * so its Approve reaches Paperclip only after that (HAL-20441). Run 46162166088 left both
  * approvals' Approve copies pending without it.
  */
-function confirmedInShell(clicks: AnswerClicks): AnswerClicks {
+export function confirmedInShell(clicks: AnswerClicks): AnswerClicks {
   return async (context, card) => {
     const clicked = await clicks(context, card);
     if (!clicked.passed) return clicked;

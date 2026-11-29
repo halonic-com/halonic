@@ -4,15 +4,18 @@ import { type CardFixture, promptOn, type SeedFixture, type Surface } from "./ca
 import { type Call, fieldOf, idOf, stringField } from "./paperclip-api.ts";
 
 /**
- * Where one seeded copy lives: a card's task and its own id, or an approval's or a decision's
- * own id, which Paperclip reads on its own.
+ * Where one seeded copy lives: a card's task and its own id, or an approval's, a decision's, a
+ * secret proposal's or a join request's own id, which Paperclip reads on its own.
  */
 export type CardRef =
   | { readonly issueId: string; readonly id: string }
-  | { readonly record: "approval" | "decision"; readonly id: string };
+  | {
+      readonly record: "approval" | "decision" | "secret-proposal" | "join-request";
+      readonly id: string;
+    };
 
-/** A card kind's two copies, one per surface. */
-export type SeededCard = Readonly<Record<Surface, CardRef>>;
+/** A card kind's copies, one per surface it shows on: a join request has only the Inbox's. */
+export type SeededCard = Readonly<Partial<Record<Surface, CardRef>>>;
 
 /** A card as Paperclip has it: `pending` until answered, then its status and its `result`. */
 export interface CardRecord {
@@ -28,11 +31,13 @@ export interface CardSetup {
   readonly cardsFile: string;
 }
 
-/** One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`. */
-export interface AgentPost {
-  readonly path: string;
-  readonly body: unknown;
-}
+/**
+ * One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`, or a call of
+ * `tool` with `parameters` through Paperclip's tool gateway.
+ */
+export type AgentPost =
+  | { readonly path: string; readonly body: unknown }
+  | { readonly tool: string; readonly parameters: Readonly<Record<string, unknown>> };
 
 /** How long the agent gets to post a Messenger copy, and when it is woken a second time. */
 const agentPolls = 45;
@@ -89,10 +94,11 @@ export async function seedCard(
 }
 
 /**
- * Has the agent make `ask.posts` in a run: writes them to its cards file, wakes it with a message
- * on its chat, and waits until `found` gives what they made, which it returns. The file holds
- * only what is awaited and is emptied after: a later wake, such as step 10's message, posts
- * nothing, since Paperclip refuses a key it has from another run. Throws when it never came.
+ * Has the agent make `ask.posts` in a run: writes them to its cards file before each wake, wakes
+ * it with a message on its chat, and waits until `found` gives what they made, which it returns.
+ * The run that reads the file empties it (`card-agent.ts`), so one run makes each batch, and it is
+ * emptied after too: a later wake, such as step 10's message or one an answer brings, posts
+ * nothing. Throws when it never came.
  */
 export async function askAgent<T>(
   call: Call,
@@ -101,10 +107,10 @@ export async function askAgent<T>(
   found: () => Promise<T | undefined>,
   wait: (milliseconds: number) => Promise<void>,
 ): Promise<T> {
-  await writeFile(setup.cardsFile, JSON.stringify(ask.posts));
   try {
     for (let poll = 0; poll < agentPolls; poll += 1) {
       if (poll % wakeAgainAt === 0) {
+        await writeFile(setup.cardsFile, JSON.stringify(ask.posts));
         await call("POST", `/api/issues/${setup.chatId}/comments`, {
           body: `Click test: post the ${ask.label}.`,
           clientRequestId: crypto.randomUUID(),

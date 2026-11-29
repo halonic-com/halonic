@@ -29,6 +29,9 @@ const cardSteps = [
   "card-hire",
   "card-strategy",
   "card-decision",
+  "card-tool",
+  "card-secret",
+  "card-join",
 ];
 const everyStep = clickTestSteps.map((step) => step.id);
 
@@ -44,7 +47,8 @@ verifies("studio-click-test.affected-steps", () => {
         "messenger-send",
         "messenger-framed-list",
         "messenger-pins",
-        ...cardSteps,
+        // A join request shows only in the Inbox, so its step names no Messenger requirement.
+        ...cardSteps.filter((id) => id !== "card-join"),
       ];
       expect(idsRun(changed)).toEqual(run);
       // Every other step is named as left out, whatever steps main has added since.
