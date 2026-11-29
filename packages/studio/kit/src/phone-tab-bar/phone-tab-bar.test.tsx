@@ -103,6 +103,18 @@ verifies("kit.phone-tab-bar", () => {
     expect(team.querySelector('[aria-hidden="true"].absolute svg')).not.toBeNull();
     expect(team.querySelector('[aria-hidden="true"].absolute')?.textContent).toContain("2");
 
+    // Only the drawing is sized by its wrapper: sized there too, the 6px dot grew to the icon's
+    // 20px and hid it (HAL-21386). e2e/phone-tab-bar.spec.ts measures both in a browser.
+    for (const tab of [runs, team]) {
+      const signal = tab.querySelector('[aria-hidden="true"].absolute');
+      expect(signal?.parentElement?.className).not.toContain("*:size-full");
+      expect(tab.querySelector("svg")?.parentElement?.className).toContain("*:size-full");
+      // A tab starts from its name's width, so a long name isn't cut while the bar has room.
+      expect(tab.className).toContain("flex-auto");
+    }
+    expect(runs.querySelector('[aria-hidden="true"].absolute')?.className).toContain("size-1.5");
+    expect(team.querySelector('[aria-hidden="true"].absolute')?.className).toContain("size-full");
+
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     await act(async () => runs.dispatchEvent(click));
     expect(click.defaultPrevented).toBe(true);
