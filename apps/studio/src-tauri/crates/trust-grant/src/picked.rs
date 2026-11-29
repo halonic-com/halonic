@@ -8,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use halonic_file_identity::file_identity;
 use serde::{Deserialize, Serialize};
 
-use crate::refusal::TrustRefusal;
+use halonic_app_rules::TrustRefusal;
 
 /// How many picked folders the shell remembers, the same as the Studio's
 /// Recent on this device, so the file can't grow without end.

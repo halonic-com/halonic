@@ -8,9 +8,9 @@ use halonic_trust_store::FileTrustStore;
 use serde_json::Value;
 
 use crate::picked::{FolderIdentity, PickedFolder, PickedFolders, folder_identity};
-use crate::place::FolderPlace;
-use crate::question::question_text;
-use crate::refusal::TrustRefusal;
+use halonic_app_rules::FolderPlace;
+use halonic_app_rules::TrustRefusal;
+use halonic_app_rules::question_text;
 
 mod new_workspace;
 mod reopen;

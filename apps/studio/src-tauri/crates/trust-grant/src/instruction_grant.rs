@@ -2,8 +2,8 @@ use halonic_trust_store::{FileInstructionTrustStore, InstructionRecord, TrustErr
 use serde_json::Value;
 
 use crate::grants::TrustState;
-use crate::instruction_question::{TrustedBefore, instruction_question_text};
-use crate::refusal::TrustRefusal;
+use halonic_app_rules::TrustRefusal;
+use halonic_app_rules::{TrustedBefore, instruction_question_text};
 
 impl TrustState {
     /// Saves the instructions a person trusted for an agent, after the

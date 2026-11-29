@@ -3,8 +3,7 @@
 //! checks a record as `isInstructionTrustFor` does: exactly these fields, a
 //! pin whose digests are all in `sha256:` form, and the key asked for.
 
-use std::collections::BTreeMap;
-
+pub use halonic_app_rules::InstructionPin;
 use serde::{Deserialize, Serialize};
 
 use crate::TrustError;
@@ -18,15 +17,6 @@ pub struct InstructionKey {
     pub location: String,
     /// The agent's id in the workspace.
     pub agent: String,
-}
-
-/// What a run's instructions were: a digest per file, and one for the set.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
-pub struct InstructionPin {
-    pub digest: String,
-    /// Each file's digest, by file name, sorted by name.
-    pub files: BTreeMap<String, String>,
 }
 
 /// The instructions a person trusted for one agent. The fields are in the

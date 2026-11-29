@@ -1,4 +1,4 @@
-use halonic_trust_store::InstructionPin;
+use crate::instruction_pin::InstructionPin;
 
 use crate::question::shown_path;
 

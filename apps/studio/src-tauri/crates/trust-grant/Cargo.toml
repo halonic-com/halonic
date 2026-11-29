@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The rules without I/O: the questions, refusals and name checks (HAL-21568).
+halonic-app-rules = { path = "../app-rules" }
 halonic-file-identity = { path = "../file-identity" }
 halonic-git-guard = { path = "../git-guard" }
 halonic-shell-log = { path = "../shell-log" }

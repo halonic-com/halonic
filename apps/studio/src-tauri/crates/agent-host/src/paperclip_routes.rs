@@ -22,9 +22,9 @@ pub const SIGN_IN_CANCEL: Route = route(Method::Post, "/v1/paperclip/sign-in/can
 pub const KEY_HAND_OVER: Route = route(Method::Post, "/v1/paperclip/key", Answer::Json);
 
 /// An inbox answer the person confirmed in the shell's own dialog, with the
-/// digest of the host's copy they saw (`risky_answer.rs`, HAL-20441). Only
-/// the shell sends it, so it isn't in [`PAPERCLIP_ROUTES`] and no page can
-/// name it.
+/// digest of the host's copy they saw (`RiskyAnswer` in `halonic-app-rules`,
+/// HAL-20441). Only the shell sends it, so it isn't in [`PAPERCLIP_ROUTES`]
+/// and no page can name it.
 pub const ANSWER_CONFIRMED: Route =
     route(Method::Post, "/v1/messaging/answer-confirmed", Answer::Json);
 

@@ -1,6 +1,8 @@
 use std::fmt;
 use std::path::PathBuf;
 
+use halonic_app_rules::TrustRefusal;
+
 /// Why a trust store call failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrustError {
@@ -73,3 +75,18 @@ impl fmt::Display for TrustError {
 }
 
 impl std::error::Error for TrustError {}
+
+/// The refusal the page reads for a store error: its kind and message, and
+/// for an `unreadable` record also its location, when the store can tell
+/// it, and its file.
+impl From<TrustError> for TrustRefusal {
+    fn from(error: TrustError) -> Self {
+        let refusal = TrustRefusal::new(error.kind(), error.to_string());
+        match error {
+            TrustError::Unreadable { location, file } => {
+                refusal.naming_record(location, file.display().to_string())
+            }
+            _ => refusal,
+        }
+    }
+}

@@ -1,0 +1,17 @@
+[package]
+name = "halonic-app-rules"
+description = "The Studio's trust and answer rules, with no Tauri and no I/O, so they also build for WebAssembly."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Only data crates: no file, network or Tauri crate may join them, so the
+# rules keep building for wasm32-unknown-unknown (HAL-21568).
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true
