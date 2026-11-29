@@ -158,6 +158,10 @@ export {
 } from "./meter/plan-stops.ts";
 export { stopOfAnswer } from "./meter/read-answer.ts";
 export { PlanRefusedError, type RunMeter } from "./meter/run-meter.ts";
+export {
+  isSandboxPlanRefusal,
+  SandboxPlanRefusedError,
+} from "./meter/sandbox-plan-refused-error.ts";
 export type { AbortOnStop } from "./run/abort-on-stop.ts";
 export {
   type EndedLostRuns,

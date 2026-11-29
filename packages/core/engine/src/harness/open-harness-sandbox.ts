@@ -19,6 +19,7 @@ import {
 } from "@halonicjs/ports";
 import type { StopSignal } from "@halonicjs/std";
 import type { ProgramHarness } from "../kernel/decide-types.ts";
+import { isSandboxPlanRefusal } from "../meter/sandbox-plan-refused-error.ts";
 import { StartFailedError } from "../run/start-failed-error.ts";
 import {
   launcherReasonOf,
@@ -110,6 +111,8 @@ export async function openSandbox(
     });
   } catch (error) {
     stop.throwIfStopped();
+    // The plan refused the sandbox's time: the step fails with the plan's code, not as a sandbox that broke.
+    if (isSandboxPlanRefusal(error)) throw error;
     // There is no sandbox to ask why: the launcher's own error says what failed.
     if (placement.runsOn === "this-computer") {
       throw new ThisComputerStartFailedError(launcherReasonOf(error), { cause: error });

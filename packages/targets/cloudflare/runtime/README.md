@@ -156,6 +156,17 @@ without one fails before anything starts. The API's engine only takes a harness 
 it to its run object's timer. Without `RUN_CONTAINER`, a harness step fails the run with
 `harness-unavailable`. The rule is `runtime.worker-executor`.
 
+Container time has a spend guard (`src/container-spend.ts`) where the deployment binds `USAGE`, as
+one Halonic Cloud sells through does. Before the container starts, the scope's `UsageObject`
+reserves its full 14-minute cap, priced at `RUN_CONTAINER_COST_PER_SECOND` (a decimal in the plan's
+currency) for every started second. A refused reservation fails the step with the plan's `plan.*`
+code, and no container starts. With `USAGE` bound and no readable rate (missing, not a decimal, or
+0), the step's sandbox check fails and no container starts: it never runs unguarded or for free.
+The container object keeps the reservation in its own storage, and its end or its deadline
+alarm, whichever comes first, settles it with the time the container ran, one record per run.
+**A self-deployed Worker, with no `USAGE`, runs its containers with no limits.** The rule is
+`runtime.run-container-spend`.
+
 ## Configuration and wiring
 
 `createRuntime(env)` builds every Cloudflare adapter from the Worker's `env`:

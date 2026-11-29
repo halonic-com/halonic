@@ -2,15 +2,19 @@
 // its run's container, from its run object's alarm, with the bridge that object serves. Only a
 // deployment that binds `RUN_CONTAINER` gets them; elsewhere a harness step fails as before.
 
+import type { UsageRefusal } from "@halonicjs/adapter-cloudflare-durable";
 import {
   ContainerSandbox,
   type RunContainer,
+  type RunContainerSetup,
 } from "@halonicjs/adapter-sandbox-cloudflare-container";
-import type { HarnessRunsOptions } from "@halonicjs/engine";
+import { type HarnessRunsOptions, SandboxPlanRefusedError } from "@halonicjs/engine";
 import { LocalBridgeHost } from "@halonicjs/host-harness-host";
 import type { HarnessBridgeServer, Sandbox, SandboxCheck } from "@halonicjs/ports";
 import { containerFolders, containerProfiles } from "./container-profiles.ts";
+import type { ContainerSpend } from "./container-spend.ts";
 import type { RunDefinitionsIndexReader } from "./indexed-run-definitions.ts";
+import { stopOfRefusal } from "./usage-stops.ts";
 import type { WorkerBridgeServices } from "./worker-bridge-services.ts";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
 import { WorkerInstructions } from "./worker-instructions.ts";
@@ -20,6 +24,8 @@ import { notOfferedSandbox, workerPlacement } from "./worker-placement.ts";
 export interface RunContainerStub extends RunContainer {
   /** Whether the deployment gives the class a container. */
   available(): boolean | Promise<boolean>;
+  /** Starts the container once `scope`'s plan reserved its time; answers the plan's refusal otherwise. */
+  beginWithinPlan(scope: string, setup: RunContainerSetup): Promise<UsageRefusal | null>;
 }
 
 /** What {@link workerHarnesses} builds a run object's harness steps on. */
@@ -31,6 +37,8 @@ export interface WorkerHarnessesInput {
   readonly containerName: string;
   /** The run's container object, named as the run object is. */
   readonly container: RunContainerStub;
+  /** How the deployment guards the container's time: `containerSpendOf` the run's scope. */
+  readonly spend: ContainerSpend;
   /** The run object's bridge server, the one its `bridge` route answers with. */
   readonly bridgeServer: HarnessBridgeServer;
   readonly bridge: WorkerBridgeServices;
@@ -51,13 +59,41 @@ const noContainer: SandboxCheck = {
  * The run's container as the `sandbox` placement: the `ContainerSandbox`, whose check asks the
  * container object whether the deployment gives it a container, so a step fails before its
  * container is ever started when none is configured.
+ *
+ * Under a spend guard (requirement `runtime.run-container-spend`), the check also fails when the
+ * guard can't be kept, and the container starts only within the plan: a refusal fails the step
+ * with the plan's code, and the container never starts.
  */
-export function runContainerSandbox(containerName: string, container: RunContainerStub): Sandbox {
-  const sandbox = new ContainerSandbox({ runId: containerName, containerFor: () => container });
+export function runContainerSandbox(
+  containerName: string,
+  container: RunContainerStub,
+  spend: ContainerSpend,
+): Sandbox {
+  const sandbox = new ContainerSandbox({
+    runId: containerName,
+    containerFor: () => (spend.kind === "guarded" ? withinPlan(container, spend.scope) : container),
+  });
   return {
-    check: async () => ((await container.available()) ? sandbox.check() : noContainer),
+    check: async () => {
+      if (spend.kind === "misconfigured") {
+        return { ok: false, reason: "not-offered", missing: [spend.missing] };
+      }
+      return (await container.available()) ? sandbox.check() : noContainer;
+    },
     capabilities: () => sandbox.capabilities(),
     open: (profile, options) => sandbox.open(profile, options),
+  };
+}
+
+/** The container, started only once `scope`'s plan reserved its time. */
+function withinPlan(container: RunContainerStub, scope: string): RunContainer {
+  return {
+    begin: async (setup) => {
+      const refusal = await container.beginWithinPlan(scope, setup);
+      if (refusal !== null) throw new SandboxPlanRefusedError(stopOfRefusal(refusal, "reserve"));
+    },
+    exec: (runId, command) => container.exec(runId, command),
+    end: (runId) => container.end(runId),
   };
 }
 
@@ -68,7 +104,7 @@ export function runContainerSandbox(containerName: string, container: RunContain
  *
  * @example
  * harnesses: workerHarnesses({
- *   containerName, container, bridgeServer, bridge, readIndex, reportError,
+ *   containerName, container, spend, bridgeServer, bridge, readIndex, reportError,
  * }),
  */
 export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions {
@@ -77,7 +113,7 @@ export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions
   return {
     placement: workerPlacement,
     sandboxes: {
-      sandbox: runContainerSandbox(input.containerName, input.container),
+      sandbox: runContainerSandbox(input.containerName, input.container, input.spend),
       "this-computer": notOfferedSandbox,
     },
     harnesses: { "claude-code": workerClaudeCode(instructions) },

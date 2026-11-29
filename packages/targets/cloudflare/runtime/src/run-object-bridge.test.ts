@@ -82,6 +82,9 @@ verifies("runtime.run-container-object", () => {
         }
         begun.push(setup.runId);
       },
+      beginWithinPlan: async () => {
+        throw new Error("The test's deployment has no spend guard.");
+      },
       exec: async () => {
         throw new Error("The test's container runs nothing.");
       },
@@ -95,6 +98,7 @@ verifies("runtime.run-container-object", () => {
       env: { RUN_CONTAINER: runContainers } as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
       runContainers: true,
       objectName: "u/acme/run_1",
+      spend: { kind: "unlimited" },
       bridgeServer: runObjectBridgeServer(memoryStorage(), { get: async () => null }),
       bridge: async () =>
         workerBridgeServices({

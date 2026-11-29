@@ -28,7 +28,11 @@
     "src/run-object-bridge.test.ts",
     "src/container-wiring.node.test.ts",
     "src/usage-stops.test.ts",
-    "src/customer-limits.test.ts"
+    "src/customer-limits.test.ts",
+    "src/worker-harnesses.test.ts",
+    "src/container-spend.test.ts",
+    "src/worker-runs.test.ts",
+    "src/run-container-spend.node.test.ts"
   ],
   "exclude": []
 }
