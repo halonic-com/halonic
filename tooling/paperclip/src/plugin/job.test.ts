@@ -10,6 +10,7 @@ import {
   mergedGreenOnGitHub,
 } from "./fake-host.test-helper.ts";
 import { readSettings, runWatcher } from "./job.ts";
+import { readTaskWatchSettings } from "./task-watch-settings.ts";
 
 const now = new Date("2026-11-22T07:20:00Z");
 const token = { type: "secret_ref", secretId: "secret-pr-watcher" };
@@ -179,6 +180,7 @@ describe("the job", () => {
         unhandledTask: "",
         boardLineTask: "",
         handQueueBranches: [],
+        tasks: readTaskWatchSettings({}),
       },
       fastTrackSharedLabelScope: {
         parents: ["HAL-17422"],

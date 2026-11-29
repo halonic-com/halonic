@@ -1,5 +1,6 @@
-import type { PluginLogger, PluginStateClient } from "@paperclipai/plugin-sdk";
-import { type HostApi, paperclipHost } from "../plugin/host.ts";
+import { paperclipHost } from "../plugin/host.ts";
+import type { ProjectRepos } from "../plugin/project-repos.ts";
+import { readTaskWatchSettings, type TaskWatchSettings } from "../plugin/task-watch-settings.ts";
 import { branchOwner } from "../pr-watcher/decide.ts";
 import type { FoundPulls } from "../pr-watcher/discover.ts";
 import type { TaskRow } from "../pr-watcher/paperclip.ts";
@@ -13,6 +14,7 @@ import {
   type NudgeTask,
 } from "./author-nudge.ts";
 import { emptyIdleRole, type IdleRoleState, idleRolePass, idleRoleText } from "./idle-role.ts";
+import { load, post, stateKey, type WatchersApi } from "./post.ts";
 import {
   emptyReviewerWake,
   type Reviewer,
@@ -20,7 +22,10 @@ import {
   reviewerWakePass,
   reviewerWakeText,
 } from "./reviewer-wake.ts";
+import { runTaskWatchers } from "./stuck-run.ts";
 import { emptyUnhandled, type UnhandledState, unhandledPass, unhandledText } from "./unhandled.ts";
+
+export type { WatchersApi } from "./post.ts";
 
 /**
  * The merge control watchers' run inside each `pr-watch` pass (HAL-17938):
@@ -48,6 +53,8 @@ export interface WatchersSettings {
   readonly boardLineTask: string;
   /** Branch prefixes merge control can't queue (a workspace company's, the board session's); empty: none. */
   readonly handQueueBranches: readonly string[];
+  /** `stuck`, the runaway rule and the reader alert (HAL-18281). */
+  readonly tasks: TaskWatchSettings;
 }
 
 function text(config: Readonly<Record<string, unknown>>, name: string): string {
@@ -74,55 +81,8 @@ export function readWatchersSettings(config: Readonly<Record<string, unknown>>):
     unhandledTask: text(config, "unhandledTask"),
     boardLineTask: text(config, "boardLineTask"),
     handQueueBranches: textList(config, "handQueueBranches"),
+    tasks: readTaskWatchSettings(config),
   };
-}
-
-/** The part of the plugin context the watchers use. */
-export interface WatchersApi extends HostApi {
-  readonly state: Pick<PluginStateClient, "get" | "set">;
-  readonly logger: Pick<PluginLogger, "info" | "error">;
-}
-
-function stateKey(companyId: string, name: string) {
-  return {
-    scopeKind: "company",
-    scopeId: companyId,
-    namespace: "merge-watchers",
-    stateKey: name,
-  } as const;
-}
-
-async function load<T extends { version: 1 }>(
-  ctx: WatchersApi,
-  companyId: string,
-  name: string,
-  empty: T,
-): Promise<T> {
-  const stored = (await ctx.state.get(stateKey(companyId, name))) as { version?: unknown } | null;
-  return stored?.version === 1 ? (stored as T) : empty;
-}
-
-/**
- * Comments on the task and wakes its holder, or only logs in a dry run or
- * without a task set. `key` makes a repeated wake-up a no-op.
- */
-async function post(
-  ctx: WatchersApi,
-  companyId: string,
-  options: { taskId: string; body: string; key: string; dryRun: boolean; what: string },
-): Promise<void> {
-  const { taskId, body, key, dryRun, what } = options;
-  if (dryRun || taskId === "") {
-    const why = dryRun ? "dry run" : "no task set";
-    ctx.logger.info(`${what} (${why}): ${body}`, { companyId });
-    return;
-  }
-  await ctx.issues.createComment(taskId, body, companyId);
-  // A plugin's comment wakes nobody, so the wake-up is its own call.
-  await ctx.issues.requestWakeup(taskId, companyId, {
-    reason: "merge_watchers",
-    idempotencyKey: `merge-watchers ${taskId} ${key}`,
-  });
 }
 
 /**
@@ -156,6 +116,8 @@ export interface WatchersInput {
   readonly settings: WatchersSettings;
   readonly tasks: readonly TaskRow[];
   readonly found: FoundPulls;
+  /** Each project's repositories, for `stuck`; unset: none known. */
+  readonly byProject?: ProjectRepos;
   readonly now: Date;
 }
 
@@ -296,5 +258,10 @@ export async function runMergeWatchers(ctx: WatchersApi, input: WatchersInput): 
     await runIdleRole(ctx, input);
   } catch (error) {
     ctx.logger.error(`Idle role: couldn't run: ${(error as Error).message}`, { companyId });
+  }
+  try {
+    await runTaskWatchers(ctx, input);
+  } catch (error) {
+    ctx.logger.error(`Stuck and runaway: couldn't run: ${(error as Error).message}`, { companyId });
   }
 }

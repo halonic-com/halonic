@@ -225,6 +225,8 @@ export function fakeJobContext(options: {
   answers: Record<string, unknown>;
   secret?: () => Promise<string>;
   metricsFail?: boolean;
+  /** Each project's workspace repository urls, by project id; none by default. */
+  projects?: Record<string, readonly string[]>;
 }) {
   const sent: SentRequest[] = [];
   const logs: { level: string; message: string; meta: unknown }[] = [];
@@ -280,6 +282,11 @@ export function fakeJobContext(options: {
     logger: {
       info: (message: string, meta?: unknown) => logs.push({ level: "info", message, meta }),
       error: (message: string, meta?: unknown) => logs.push({ level: "error", message, meta }),
+    },
+    projects: {
+      list: async () => Object.keys(options.projects ?? {}).map((id) => ({ id })),
+      listWorkspaces: async (projectId: string) =>
+        (options.projects?.[projectId] ?? []).map((repoUrl) => ({ repoUrl })),
     },
     metrics,
     state,
