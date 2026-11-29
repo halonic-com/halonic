@@ -36,6 +36,7 @@ export const engineAnswers: Step = {
     "studio.workspace-agents-chat",
     "studio.open-folder-before-engine",
     "shell.engine-starting",
+    "settings.sandbox-onboarding",
   ],
   shortCheck: true,
   run: async (context) => {

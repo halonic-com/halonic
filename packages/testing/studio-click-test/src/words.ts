@@ -162,6 +162,11 @@ const tryItFile = "packages/studio/features/agents/src/chat/try-it-words.ts";
  */
 export const screenText = {
   places: { text: "Places", file: "packages/studio/shell/src/sidebar/places-list.tsx" },
+  // The first-start sandbox modal's title (`settings.sandbox-onboarding`).
+  sandboxOnboarding: {
+    text: "Keep agents inside your project",
+    file: "packages/studio/features/settings/src/sandbox-choice/sandbox-choice-text.ts",
+  },
   // The icon rail's `nav` (HAL-20944).
   apps: { text: "Apps", file: "packages/studio/shell/src/rail/icon-rail.tsx" },
   agents: { text: "Agents", file: "packages/studio/shell/src/points/frame.ts" },

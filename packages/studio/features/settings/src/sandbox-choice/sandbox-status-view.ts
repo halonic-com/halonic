@@ -1,4 +1,5 @@
-import type { SandboxBackendId, SandboxChoice } from "@halonicjs/app";
+import type { SandboxBackendId, SandboxBackendStatus, SandboxChoice } from "@halonicjs/app";
+import { type SandboxUnavailableReason, sandboxUnavailableReasons } from "@halonicjs/ports";
 import type { StatusChipTone } from "@halonicjs/studio-kit";
 import * as text from "./sandbox-choice-text.ts";
 import { sandboxChoiceView } from "./sandbox-choice-view.ts";
@@ -112,9 +113,11 @@ export function sandboxStatusView(input: SandboxStatusInput): SandboxStatusView 
     };
   }
   if (status?.state === "setup-needed") {
+    // The backend's own reason, so the row says what is unfinished, as the badge does (SB7).
+    const line = text.notReadyLine(setupWhy(status));
     return {
       badge: badge(text.BADGE_UNFINISHED, "attention"),
-      row: row(text.ROW_NEEDS_SETUP, "attention", null, ["set-up", "change"]),
+      row: row(text.ROW_NEEDS_SETUP, "attention", line, ["set-up", "change"]),
     };
   }
   // Saved, and nothing proven either way yet: never red.
@@ -141,4 +144,16 @@ function whyOf(choice: SandboxChoice, id: SandboxBackendId, platform: string): s
   return (
     sandboxChoiceView(choice, platform).options.find((card) => card.id === id)?.disabledReason ?? ""
   );
+}
+
+const unavailableReasons: readonly string[] = sandboxUnavailableReasons;
+
+/** The sentence for what a backend needs set up, or none when its reason has no sentence. */
+function setupWhy(status: SandboxBackendStatus): string {
+  const reason = status.reason;
+  return reason !== null && isUnavailableReason(reason) ? text.unavailable(reason) : "";
+}
+
+function isUnavailableReason(reason: string): reason is SandboxUnavailableReason {
+  return unavailableReasons.includes(reason);
 }

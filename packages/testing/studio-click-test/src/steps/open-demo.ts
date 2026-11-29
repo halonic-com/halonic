@@ -30,7 +30,38 @@ export async function openDemo(context: StepContext): Promise<StepOutcome> {
   }
   // The trust check shows only for a workspace with runnable files; no dialog is fine.
   await clickWhenShown(context, trust.text, 20_000);
-  return { passed: true };
+  return closeSandboxOnboarding(context);
+}
+
+/** How long the first-start sandbox modal may take: it waits for the host's trust check. */
+const onboardingWaitMs = 20_000;
+// The modal shows once per profile, so only the run's first demo waits for it.
+let onboardingLooked = false;
+
+/**
+ * Closes the first-start sandbox modal with Escape when it shows (`settings.sandbox-onboarding`).
+ * On a fresh profile it covers the window once; Escape chooses nothing, so the steps after it find
+ * the sandbox as before. Not showing is fine: this profile has seen it already, or the app doesn't
+ * offer the sandbox.
+ */
+async function closeSandboxOnboarding(context: StepContext): Promise<StepOutcome> {
+  if (onboardingLooked) return { passed: true };
+  onboardingLooked = true;
+  const title = screenText.sandboxOnboarding.text;
+  const shown = await waitForText(context, onboardingWaitMs, (read) =>
+    read.includes(title) ? true : undefined,
+  );
+  if (shown.value === undefined) return { passed: true };
+  await context.driver.pressKeys([keys.escape]);
+  const gone = await waitForText(context, 5_000, (read) =>
+    read.includes(title) ? undefined : true,
+  );
+  if (gone.value !== undefined) return { passed: true };
+  return {
+    passed: false,
+    code: "SANDBOX_ONBOARDING_STAYS",
+    note: `Escape didn't close the sandbox modal. Screen: ${lastWords(gone.text)}`,
+  };
 }
 
 /**

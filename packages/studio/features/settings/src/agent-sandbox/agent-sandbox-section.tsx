@@ -27,6 +27,7 @@ import {
   type UnfencedYesHost,
   UnfencedYesService,
 } from "../api.ts";
+import { SandboxChoiceRow } from "../sandbox-choice/ui/sandbox-choice-row.tsx";
 import { showUnfinishedSettings } from "../unfinished.ts";
 import { NewAgentsRunControl } from "./new-agents-run.tsx";
 import { NotAvailableFix, NotAvailableLines } from "./not-available-lines.tsx";
@@ -43,20 +44,26 @@ import { useAgentSandbox } from "./use-agent-sandbox.ts";
 import { useStudioStartsUnfenced } from "./use-studio-starts-unfenced.ts";
 import { WslRemoveDialog } from "./wsl-remove-dialog.tsx";
 
-/** Settings › Agent sandbox as the settings container shows it. Without a host it reads Not available. */
+/**
+ * Settings › Agent sandbox as the settings container shows it. Without a host it reads Not
+ * available. Where the app gives the sandbox choice, its status row comes first.
+ */
 export function AgentSandboxSection({ context, place, surface }: SettingsSectionProps) {
   const host = hostOf(context);
   return (
-    <AgentSandboxHostView
-      host={host}
-      place={place}
-      surface={surface}
-      unfencedYes={context.services.find(UnfencedYesService)}
-      settings={context.services.get(HostSettingsService)}
-      announce={(line) => context.announcer.announce(line)}
-      startCheck={context.services.find(sandboxStartCheckKey)}
-      choice={choiceOf(context)}
-    />
+    <>
+      <SandboxChoiceRow context={context} />
+      <AgentSandboxHostView
+        host={host}
+        place={place}
+        surface={surface}
+        unfencedYes={context.services.find(UnfencedYesService)}
+        settings={context.services.get(HostSettingsService)}
+        announce={(line) => context.announcer.announce(line)}
+        startCheck={context.services.find(sandboxStartCheckKey)}
+        choice={choiceOf(context)}
+      />
+    </>
   );
 }
 
