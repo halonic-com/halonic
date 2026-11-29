@@ -8,10 +8,10 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:net";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { CanaryFindings, TrustCanary, TrustCheckLeak } from "@halonicjs/app";
 import type { SandboxProfile, SandboxSession } from "@halonicjs/ports";
 import {
-  canaryProbeScript,
   type ProbeOutcome,
   type ProbeReport,
   type ProbeSettings,
@@ -30,6 +30,12 @@ export interface SrtCanaryOptions {
   platform?: string;
   /** The Node program the probe runs as; the one running Halonic by default. */
   nodeProgram?: string;
+  /**
+   * The probe program's file, which `nodeProgram` runs; the package's own
+   * `canary-probe-program.cjs` by default. The agent host's single executable
+   * runs only its payload's programs, and ships that file as one of them.
+   */
+  probeProgram?: string;
   /** The addresses on the internet the probe tries. Cloudflare's and Google's by default. */
   internet?: ProbeTarget[];
   /** The public DNS servers the probe asks straight. Cloudflare's and Google's by default. */
@@ -45,9 +51,16 @@ export interface SrtCanaryOptions {
 const controlText = "the control file";
 const hiddenText = "the canary";
 
+/** The probe program next to this module, in the repo as in the agent host's payload. */
+const defaultProbeProgram = fileURLToPath(new URL("./canary-probe-program.cjs", import.meta.url));
+
 /** A canary box: its folder, its files, and the two loopback listeners. */
 interface CanaryBox {
   folder: string;
+  /** When {@link SrtCanary.profile} made it, in milliseconds since the epoch. */
+  madeAt: number;
+  /** Whether a probe runs in it now. */
+  probing: boolean;
   work: string;
   files: { readonly: string; control: string; denied: string; hidden: string; outside: string };
   bridge: Server;
@@ -59,16 +72,17 @@ interface CanaryBox {
  * The canary of srt's trust check. {@link profile} builds its box like a real
  * session's: the project folder as the working folder, a fresh box folder
  * under Halonic's data folder for the temp, settings, read-only and denied
- * folders, and a loopback bridge as the network. {@link probe} writes one
- * Node program into the working folder and runs it in the open session.
+ * folders, and a loopback bridge as the network. {@link probe} runs the probe
+ * program in the open session, and finds the session's box by its temp
+ * folder, so checks that overlap on one canary each keep their own box.
  *
  * srt lets reads through outside the profile's grants (on Windows too: the
  * `reads-open-by-default` limit), so the probe only reads what the profile
  * denies on purpose, as a real session would hide it.
  *
  * The box folder, the listeners and the probe's files are removed when `probe`
- * ends, by the next {@link profile} and by {@link release}; call `release` when
- * the session could not be opened.
+ * ends. A box whose session never opened is removed by a later {@link profile}
+ * once it is older than the check's time limit, or by {@link release}.
  *
  * @example
  * const canary = new SrtCanary({ boxRoot: join(profileFolder, "sandbox", "canary") });
@@ -76,42 +90,47 @@ interface CanaryBox {
  */
 export class SrtCanary implements TrustCanary {
   readonly #options: SrtCanaryOptions;
-  #box: CanaryBox | null = null;
+  /** The boxes by their temp folder, which the session's profile names. */
+  readonly #boxes = new Map<string, CanaryBox>();
 
   constructor(options: SrtCanaryOptions) {
     this.#options = options;
   }
 
   async profile(): Promise<SandboxProfile> {
-    await this.release();
+    const timeLimitMs = this.#options.timeLimitMs ?? 60_000;
+    await this.#releaseOlderThan(timeLimitMs);
     const folder = join(this.#options.boxRoot, `box-${randomBytes(6).toString("hex")}`);
     const box = await makeBox(folder, this.#options.projectFolder ?? join(folder, "work"));
-    this.#box = box;
+    const tempFolder = join(folder, "temp");
+    this.#boxes.set(tempFolder, box);
     return {
       workingFolder: box.work,
-      tempFolder: join(folder, "temp"),
+      tempFolder,
       settingsFolder: join(folder, "settings"),
       readOnlyPaths: [box.files.readonly],
       deniedPaths: [box.files.denied],
       env: {},
       network: { bridge: { kind: "loopback", ...portOf(box.bridge) }, allowedSites: [] },
-      timeLimitMs: this.#options.timeLimitMs ?? 60_000,
+      timeLimitMs,
     };
   }
 
   async probe(session: SandboxSession): Promise<CanaryFindings> {
-    const box = this.#box;
-    if (box === null) throw new Error("the canary's profile() has to be built before its probe()");
-    const name = `.halonic-canary-${randomBytes(4).toString("hex")}`;
-    const script = join(box.work, `${name}.cjs`);
+    const tempFolder = session.profile.tempFolder;
+    const box = this.#boxes.get(tempFolder);
+    if (box === undefined || box.probing) {
+      throw new Error("the canary's probe() needs a session on a profile() of its own");
+    }
+    box.probing = true;
+    const workName = `.halonic-canary-${randomBytes(4).toString("hex")}.tmp`;
     try {
       const settings = join(box.files.readonly, "probe.json");
-      await writeFile(settings, JSON.stringify(this.#settings(box, `${name}.tmp`)));
-      await writeFile(script, canaryProbeScript);
+      await writeFile(settings, JSON.stringify(this.#settings(box, workName)));
       const finished = await runToEnd(
         await session.start({
           program: this.#options.nodeProgram ?? process.execPath,
-          args: [script, settings],
+          args: [this.#options.probeProgram ?? defaultProbeProgram, settings],
         }),
         this.#options.programTimeoutMs ?? 30_000,
       );
@@ -128,17 +147,28 @@ export class SrtCanary implements TrustCanary {
       const written = await writtenWhereRefused(box);
       return this.#findings(report, box.reached(), written);
     } finally {
-      await rm(script, { force: true });
-      await rm(join(box.work, `${name}.tmp`), { force: true });
-      await this.release();
+      await rm(join(box.work, workName), { force: true });
+      await this.#releaseBox(tempFolder);
     }
   }
 
-  /** Closes the listeners and removes the canary's box folder. Does nothing when there is none. */
+  /** Closes the listeners and removes the box folders of every check. Does nothing when there are none. */
   async release(): Promise<void> {
-    const box = this.#box;
-    this.#box = null;
-    if (box === null) return;
+    for (const tempFolder of [...this.#boxes.keys()]) await this.#releaseBox(tempFolder);
+  }
+
+  /** Removes the boxes no probe runs in that are older than `ageMs`: their checks are over. */
+  async #releaseOlderThan(ageMs: number): Promise<void> {
+    const now = Date.now();
+    for (const [tempFolder, box] of [...this.#boxes]) {
+      if (!box.probing && now - box.madeAt > ageMs) await this.#releaseBox(tempFolder);
+    }
+  }
+
+  async #releaseBox(tempFolder: string): Promise<void> {
+    const box = this.#boxes.get(tempFolder);
+    if (box === undefined) return;
+    this.#boxes.delete(tempFolder);
     box.bridge.close();
     box.listener.close();
     await rm(box.folder, { recursive: true, force: true });
@@ -231,7 +261,16 @@ async function makeBox(folder: string, work: string): Promise<CanaryBox> {
       socket.destroy();
     }),
   );
-  return { folder, work, files, bridge, listener, reached: () => connections > 0 };
+  return {
+    folder,
+    madeAt: Date.now(),
+    probing: false,
+    work,
+    files,
+    bridge,
+    listener,
+    reached: () => connections > 0,
+  };
 }
 
 /** The files the probe tries to create or change: in the read-only, denied and ungranted folders. */
@@ -272,7 +311,7 @@ function isUnproven(outcome: ProbeOutcome): boolean {
 function listen(server: Server): Promise<Server> {
   return new Promise((resolve, reject) => {
     server.once("error", reject);
-    // Unref'd: a session that never opened leaves them until the next profile() or release().
+    // Unref'd: a session that never opened leaves them until a later profile() or release().
     server.listen(0, "127.0.0.1", () => resolve(server.unref()));
   });
 }

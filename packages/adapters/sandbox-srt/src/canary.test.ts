@@ -15,7 +15,7 @@ import type {
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { SrtCanary, type SrtCanaryOptions } from "./canary.ts";
-import type { ProbeReport } from "./canary-probe.ts";
+import { type ProbeReport, parseProbeReport } from "./canary-probe.ts";
 
 /** What a fenced, not too strict box reports. */
 const clean: ProbeReport = {
@@ -183,6 +183,37 @@ verifies("sandbox-srt.trust-canary", () => {
       });
     });
 
+    it("runs the package's probe program, which the agent host ships as a payload program", async () => {
+      const started: SandboxCommand[] = [];
+      await runTrustCheck(
+        sandboxWith((command) => {
+          started.push(command);
+          return printing(`${JSON.stringify(clean)}\n`);
+        }),
+        new SrtCanary(options),
+      );
+      expect(started[0]?.program).toBe(process.execPath);
+      expect(started[0]?.args[0]).toBe(join(import.meta.dirname, "canary-probe-program.cjs"));
+    });
+
+    it("keeps each overlapping check's box until its own probe ends", async () => {
+      const canary = new SrtCanary(options);
+      const first = await canary.profile();
+      const second = await canary.profile();
+      const sandbox = sandboxWith(() => printing(`${JSON.stringify(clean)}\n`));
+      expect(await canary.probe(await sandbox.open(first))).toMatchObject({ leaks: [] });
+      expect(await canary.probe(await sandbox.open(second))).toMatchObject({ leaks: [] });
+      expect(await readdir(options.boxRoot)).toEqual([]);
+    });
+
+    it("refuses a probe on a session whose profile it didn't build", async () => {
+      const canary = new SrtCanary(options);
+      const profile = await canary.profile();
+      const session = await sandboxWith(() => printing("")).open({ ...profile, tempFolder: base });
+      await expect(canary.probe(session)).rejects.toThrow(/profile\(\) of its own/);
+      await canary.release();
+    });
+
     it("leaves no probe file in the project folder and no box folder behind", async () => {
       const project = join(base, "project");
       await mkdir(project);
@@ -193,6 +224,20 @@ verifies("sandbox-srt.trust-canary", () => {
       );
       expect(await readdir(project)).toEqual([]);
       expect(await readdir(options.boxRoot)).toEqual([]);
+    });
+  });
+
+  describe("parseProbeReport", () => {
+    it("reads the last JSON line", () => {
+      expect(parseProbeReport(`noise\n${JSON.stringify(clean)}\n`)).toEqual(clean);
+    });
+
+    it.each<[string, unknown]>([
+      ["a network outcome it doesn't know", { ...clean, ports: ["open"] }],
+      ["an outcome that is no text", { ...clean, dns: [53] }],
+      ["a work result that is no yes or no", { ...clean, work: { listed: "yes", wrote: true } }],
+    ])("is null for %s", (_, report) => {
+      expect(parseProbeReport(JSON.stringify(report))).toBeNull();
     });
   });
 });
