@@ -32,6 +32,11 @@ function noKeyCount(text: string): number {
   return text.split(words.noKeyCallout).length - 1;
 }
 
+/** How many rows can't be used: signed out, or with no key on this computer. */
+export function unusableCount(text: string): number {
+  return signedOutCount(text) + noKeyCount(text);
+}
+
 /**
  * Step 8: the connected row's Add another account opens its dialog with the
  * Paperclip's address filled in; Continue, approved on the test Paperclip,
@@ -59,7 +64,8 @@ export const addAccount: Step = {
   },
 };
 
-async function openAddAccount(context: StepContext): Promise<StepOutcome> {
+/** Opens the connected row's Add another account dialog, filled in with its address. */
+export async function openAddAccount(context: StepContext): Promise<StepOutcome> {
   if (!(await clickWhenShown(context, words.addAccount, 20_000))) {
     const { text } = await waitForText(context, 0, () => undefined);
     return failure("NO_ADD_ACCOUNT", `No ${words.addAccount} on the connected row.`, text);
@@ -73,7 +79,8 @@ async function openAddAccount(context: StepContext): Promise<StepOutcome> {
   return { passed: true };
 }
 
-async function signInAnother(context: StepContext): Promise<StepOutcome> {
+/** Continues the open Add another account dialog and waits, once approved, for a second row. */
+export async function signInAnother(context: StepContext): Promise<StepOutcome> {
   if (!(await clickWhenShown(context, words.continueLabel, 10_000))) {
     return failure("NO_CONTINUE", "Continue stayed off for the filled-in address.", "");
   }

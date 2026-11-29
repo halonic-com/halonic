@@ -30,6 +30,7 @@ import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
+import { messengerAccountPins } from "./steps/messenger-account-pins.ts";
 import { messengerEmpty } from "./steps/messenger-empty.ts";
 import { messengerFramedList, messengerPins } from "./steps/messenger-list.ts";
 import { messengerSend } from "./steps/messenger-send.ts";
@@ -92,6 +93,7 @@ export const clickTestSteps: readonly Step[] = [
   messengerSend,
   messengerFramedList,
   messengerPins,
+  messengerAccountPins,
   searchTask,
   overviewRecap,
   startMenuShortcuts,

@@ -248,7 +248,7 @@ verifies("studio-click-test.steps", () => {
 
 verifies("studio-click-test.paperclip-steps", () => {
   describe("seedPaperclip and testPaperclip", () => {
-    it("seeds a company, an agent, a task, a card on it and a chat, then reads them back", async () => {
+    it("seeds a company, agents, a task, a card on it and chats, then reads them back", async () => {
       const paperclip = await fakeServer(seededPaperclip);
       const file = await cardsFile();
       const seeded = await seedPaperclip(`${paperclip.url}/`, file);
@@ -268,7 +268,21 @@ verifies("studio-click-test.paperclip-steps", () => {
           env: { CARDS_FILE: file },
         },
       });
+      // Three more agents, each with a chat, so the pins step can fill the 3 pins (HAL-21348).
+      const agents = paperclip.requests.filter((request) => request.url.endsWith("/agents"));
+      expect(agents.map((request) => JSON.parse(request.body).name)).toEqual([
+        seedNames.agent,
+        ...seedNames.otherAgents,
+      ]);
+      // They post nothing, so the card agent's file stays its own.
+      for (const other of agents.slice(1)) {
+        expect(JSON.parse(other.body).adapterConfig).toEqual({
+          command: process.execPath,
+          args: ["-e", ""],
+        });
+      }
       const sent = paperclip.requests.map((request) => `${request.method} ${request.url}`);
+      expect(sent.filter((each) => each.includes("/chats/"))).toHaveLength(4);
       expect(sent[0]).toBe("PATCH /api/instance/settings/experimental");
       const approval = paperclip.requests.find((request) => request.url.endsWith("/approvals"));
       expect(JSON.parse(approval?.body ?? "")).toMatchObject({

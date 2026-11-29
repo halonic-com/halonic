@@ -4,6 +4,7 @@ import { button, drawStyles, type FakeStudio, fakeStudio } from "../fake-studio.
 import { seedNames } from "../test-paperclip.ts";
 import { words } from "../words.ts";
 import {
+  chatRow,
   menuEntry,
   messengerFramedList,
   messengerListParts,
@@ -24,6 +25,7 @@ function studioWithMessenger(listed = true): FakeStudio {
     openShortcut: async (name: string) => {
       const text = listed ? `${seedNames.agent} Chats` : "No connections";
       studio.windows.set(name, { text, buttons: new Map() });
+      if (listed) studio.elements.set(chatRow(seedNames.agent), 1);
     },
   });
   return studio;
@@ -127,6 +129,37 @@ verifies("studio-click-test.messenger-list", () => {
         code: "NO_CHAT",
       });
       expect(studio.resizes).toEqual([]);
+    });
+
+    /** A Messenger whose window opens on Acme Scout's chat, in one pane, listing `listed` once wide. */
+    function studioOnScoutsChat(listed: readonly string[]): FakeStudio {
+      const studio = studioWithMessenger(false);
+      Object.assign(studio.context, {
+        openShortcut: async (name: string) => {
+          const text = `Back to chats ${seedNames.otherAgents[1]} Ask for an update`;
+          studio.windows.set(name, { text, buttons: new Map() });
+          for (const chat of listed) studio.elements.set(chatRow(chat), 1);
+        },
+      });
+      return studio;
+    }
+
+    it("goes on when the Messenger opens on another seeded chat and lists the seeded one wide", async () => {
+      // Run 46245409707: the window kept Acme Scout's chat open, so the list wasn't drawn.
+      const studio = studioOnScoutsChat([seedNames.agent, seedNames.otherAgents[1]]);
+      await expect(messengerFramedList.run(studio.context)).resolves.not.toMatchObject({
+        code: "NO_CHAT",
+      });
+      expect(studio.resizes).not.toEqual([]);
+    });
+
+    it("fails as NO_CHAT when the wide window doesn't list the seeded chat", async () => {
+      const studio = studioOnScoutsChat([seedNames.otherAgents[1]]);
+      await expect(messengerFramedList.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NO_CHAT",
+        note: expect.stringContaining("Messenger:"),
+      });
     });
   });
 

@@ -40,14 +40,17 @@ verifies("studio-click-test.affected-steps", () => {
   describe("chooseSteps on the real steps and requirement files", () => {
     it("runs the short check and the Messenger steps for a change only to Messenger", () => {
       const changed = ["packages/studio/features/messenger/src/view.tsx"];
-      // Sending a message needs a connected Paperclip, so Connect Paperclip runs too.
+      // Sending a message needs a connected Paperclip, so Connect Paperclip runs too; the account
+      // pins step needs a second account, so Add another account does.
       const run = [
         ...shortCheck,
         "messenger-empty",
         "connect-paperclip",
+        "add-account",
         "messenger-send",
         "messenger-framed-list",
         "messenger-pins",
+        "messenger-account-pins",
         // A join request shows only in the Inbox, so its step names no Messenger requirement.
         ...cardSteps.filter((id) => id !== "card-join"),
       ];
