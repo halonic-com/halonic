@@ -19,9 +19,12 @@ export {
 export {
   builderToolNames,
   pageSiteOf,
+  readBefore,
+  requestLogLinesIn,
   sitesRead,
   sitesReadBefore,
   toolsWhileUntrustedLoaded,
+  type UntrustedRead,
   untrustedTextLoaded,
 } from "./build/docs/loaded-page.ts";
 export {

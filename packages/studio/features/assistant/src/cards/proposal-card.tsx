@@ -37,6 +37,8 @@ export interface ProposalCardProps {
    * names (`assistant.build.loaded-page`); none when absent.
    */
   readonly afterReading?: readonly string[] | undefined;
+  /** Whether the integration's request log was read in the chat before the change was written. */
+  readonly afterRequestLog?: boolean | undefined;
   readonly context: WorkspaceContext;
 }
 
@@ -47,7 +49,13 @@ export interface ProposalCardProps {
  * (component specs 21.2), so it draws the kit Card's box itself. Never green, never "Saved".
  * On a phone its buttons are the touch ones, with the diff in a sheet (flow-assistant 11.4).
  */
-export function ProposalCard({ proposal, why, afterReading = [], context }: ProposalCardProps) {
+export function ProposalCard({
+  proposal,
+  why,
+  afterReading = [],
+  afterRequestLog = false,
+  context,
+}: ProposalCardProps) {
   const cards = cardReviewsOf(context.services.get(AssistantHostService));
   const state = useSyncExternalStore(cards.subscribe, () => cards.stateOf(proposal));
   useEffect(() => cards.watch(proposal), [cards, proposal]);
@@ -60,6 +68,7 @@ export function ProposalCard({ proposal, why, afterReading = [], context }: Prop
   const tag = words.tag[facts.tag];
   const end = state.kind === "decided" ? state.end : undefined;
   const phone = usePresentation() === "phone";
+  const read = afterRequestLog ? [...afterReading, words.requestLog] : afterReading;
   const about = (id?: string) => (
     <>
       <p id={id} className="flex flex-wrap items-start gap-x-2 gap-y-1">
@@ -68,8 +77,8 @@ export function ProposalCard({ proposal, why, afterReading = [], context }: Prop
         {facts.important ? <StatusChip tone="outline">{words.important}</StatusChip> : null}
       </p>
       <p className="break-all font-mono text-caption text-fg-muted">{proposal.path}</p>
-      {afterReading.length === 0 ? null : (
-        <p className="text-caption text-fg-muted">{words.writtenAfterReading(afterReading)}</p>
+      {read.length === 0 ? null : (
+        <p className="text-caption text-fg-muted">{words.writtenAfterReading(read)}</p>
       )}
       {/* A rejected card folds its why away: it keeps only what you turned down. */}
       {why === "" || end?.kind === "rejected" ? null : <CardWhy why={why} />}

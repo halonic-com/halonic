@@ -58,8 +58,24 @@ verifies("assistant.build.proposal-card", () => {
       false,
     );
     expect(turn?.steps).toEqual([
-      { kind: "proposal", callId: "w1", path: file, why: "B", content: "a", afterReading: [] },
-      { kind: "proposal", callId: "w2", path: file, why: "C", content: null, afterReading: [] },
+      {
+        kind: "proposal",
+        callId: "w1",
+        path: file,
+        why: "B",
+        content: "a",
+        afterReading: [],
+        afterRequestLog: false,
+      },
+      {
+        kind: "proposal",
+        callId: "w2",
+        path: file,
+        why: "C",
+        content: null,
+        afterReading: [],
+        afterRequestLog: false,
+      },
       { kind: "tool", callId: "w3", name: "propose_file", state: "done" },
     ]);
   });
@@ -100,5 +116,39 @@ verifies("assistant.build.loaded-page", () => {
       step.kind === "proposal" ? step.afterReading : undefined,
     );
     expect(afterReading).toEqual([[], undefined, ["docs.example.com"]]);
+  });
+
+  it("marks a proposal written after the request log's lines were read", () => {
+    const file = "models.yaml";
+    const read = { id: "l1", name: "read_request_log", arguments: { integration: "notes" } };
+    const empty = { id: "l2", name: "read_request_log", arguments: { integration: "notes" } };
+    const write = (id: string) => ({
+      id,
+      name: "propose_file",
+      arguments: { path: file, content: "a", why: "B" },
+    });
+    const written = (id: string) =>
+      ({
+        role: "tool",
+        toolCallId: id,
+        name: "propose_file",
+        content: toolTexts.changed(file),
+      }) as const;
+    const [turn] = turnsOf(
+      [
+        { role: "user", content: "Why does it fail?" },
+        { role: "assistant", content: "", toolCalls: [empty, write("w1"), read, write("w2")] },
+        { role: "tool", toolCallId: "l2", name: "read_request_log", content: "The log is empty." },
+        written("w1"),
+        { role: "tool", toolCallId: "l1", name: "read_request_log", content: fenceUntrusted("GET") },
+        written("w2"),
+      ],
+      new Map(),
+      false,
+    );
+    const afterRequestLog = turn?.steps.flatMap((step) =>
+      step.kind === "proposal" ? [step.afterRequestLog] : [],
+    );
+    expect(afterRequestLog).toEqual([false, true]);
   });
 });

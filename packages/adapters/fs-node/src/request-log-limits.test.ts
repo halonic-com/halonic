@@ -119,6 +119,30 @@ verifies("app.integration-request-log", () => {
       expect(lines.at(-1)).toMatchObject({ path: "/{…}".repeat(64) });
     });
 
+    it("masks 200 slow paths with distinct segments in one write against 2 MB of code quickly", async () => {
+      // Every segment differs, so no scan is shared and only the write's 64-scan budget keeps
+      // the 12,800 segments from reading all the code each: about a minute (Julian, HAL-19291).
+      // The time covers the write's code index too, so the code is half the size above.
+      const { held, release, writing } = heldWrites(requestLogFilesIn(profile));
+      const store = new RequestLogStore(held);
+      const code = "e ".repeat(1_000_000);
+      const segments = (n: number) =>
+        Array.from({ length: 64 }, (_, i) => `/e.e${n * 64 + i}`).join("");
+      const slow = (n: number) => ({ ...refused, path: `/${n}${segments(n)}` });
+      const writes = [store.addRequest(workspace, "shop", slow(0), code)];
+      await writing;
+      for (let n = 1; n <= 200; n += 1) {
+        writes.push(store.addRequest(workspace, "shop", slow(n), code));
+      }
+      const started = performance.now();
+      release();
+      await Promise.all(writes);
+      expect(performance.now() - started).toBeLessThan(2_000);
+      const lines = await store.lines(workspace, "shop");
+      expect(lines).toHaveLength(200);
+      expect(lines.at(-1)).toMatchObject({ path: "/{…}".repeat(64) });
+    });
+
     it("scans the code once for a segment that many paths of one write share", () => {
       const masking = new PathMasking(codeIndex("get('/a.b/' + id)"), 1);
       expect(masking.path("/a.b/1")).toBe("/a.b/{…}");
