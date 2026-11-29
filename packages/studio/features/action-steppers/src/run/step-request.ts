@@ -4,8 +4,10 @@
  * shell checks every value again against its own compiled list, so a wrong route here can only
  * get a step refused, never send something else (HAL-17491 2.4). The one exception is a list
  * field: the shell only knows it holds integers, so which parameter fills it comes from the
- * definition's step here, and the gate (`check-gate.ts`) compares that same parameter with what
- * the check kept before the step is sent.
+ * definition's step here. The gate (`check-gate.ts`) compares that same parameter with what the
+ * check kept before the step is sent, but only when the definition binds it with an
+ * `equalsParameter` rule: nothing in `routesOf` forces that rule, so without it the list is sent
+ * with no such comparison.
  */
 import type { Step } from "@halonicjs/action-steppers";
 import type {
