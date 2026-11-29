@@ -4,6 +4,7 @@ import {
   clickWhenShown,
   clickXPathOrWhyNot,
   foundWithin,
+  lastWords,
   xpathString,
 } from "../screen.ts";
 import { seedNames } from "../test-paperclip.ts";
@@ -37,8 +38,12 @@ export const accountPinsParts = {
   lastDisconnect: `(${buttonNamed(words.disconnect)})[last()]`,
   /** The innermost open dialog's Disconnect: the confirmation, inside Settings' own dialog. */
   confirmDisconnect: `//dialog[@open][not(.//dialog[@open])]${buttonNamed(words.disconnect)}`,
-  /** "You can pin up to 3 chats." under the list's header, after a pin found them all taken. */
-  pinsFullNote: `//p[normalize-space()=${xpathString(words.messengerPinsFull)}]`,
+  /**
+   * "You can pin up to 3 chats.", after a pin found them all taken: the note under the list's
+   * header, or the toast a window in one pane shows instead (`usePinsFullToast`). Run 46223755341
+   * read only the note's `p` and found neither.
+   */
+  pinsFullNote: `//*[text()[normalize-space()=${xpathString(words.messengerPinsFull)}]]`,
 } as const;
 
 /** The three chats the first account pins, and the 4th that finds the pins full. */
@@ -141,7 +146,13 @@ async function fourthPinRefused(context: StepContext): Promise<StepOutcome> {
   if (await foundWithin(context, accountPinsParts.pinsFullNote, listWaitMs)) {
     return { passed: true };
   }
-  const note = `No "${words.messengerPinsFull}" for a 4th pin once the second account was removed.`;
+  // Which chats read as pinned, and the window's last words, say whether the 4th pin took a place.
+  const shownPins: string[] = [];
+  for (const name of [...firstAccountPins, tally]) {
+    if ((await context.driver.count(pinnedRow(name))) > 0) shownPins.push(name);
+  }
+  const text = await context.driver.pageText().catch(() => "");
+  const note = `No "${words.messengerPinsFull}" for a 4th pin once the second account was removed. Pinned: ${shownPins.join(", ") || "none"}. ${lastWords(text)}`;
   return { passed: false, code: "PINS_NOT_FULL", note };
 }
 
