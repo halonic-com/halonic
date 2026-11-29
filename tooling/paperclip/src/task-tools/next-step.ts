@@ -15,7 +15,13 @@ export const monitorLimits = {
   maxMinutes: 24 * 60,
   defaultChecks: 4,
   maxChecks: 8,
+  /** Longer first checks only for a PR waiting on nothing but the merge queue, or a planned wait (HAL-21742). */
+  longAfterMinutes: 60,
 } as const;
+
+/** What a monitor waits on; a wait longer than `longAfterMinutes` must be `merge-queue` or `schedule` (HAL-21742). */
+export const monitorWaits = ["ci", "review", "merge-queue", "schedule"] as const;
+export type MonitorWait = (typeof monitorWaits)[number];
 
 /** The longest comment either tool posts with its change, as for `comment`. */
 export const maxNextStepComment = 20_000;
@@ -26,6 +32,7 @@ export interface MonitorRequest {
   readonly ref: string;
   readonly service: string;
   readonly maxChecks: number;
+  readonly waitingOn?: MonitorWait;
 }
 
 /** What `set_next_step` changes: keep working with a monitor, or wait on blockers. */
@@ -86,7 +93,7 @@ export function readNextStepComment(params: unknown): string {
   return comment;
 }
 
-/** `monitor` as { inMinutes, ref, service?, maxChecks? }; throws for anything outside the bounds. */
+/** `monitor` as { inMinutes, ref, service?, maxChecks?, waitingOn? }; throws for anything outside the bounds. */
 export function readMonitor(value: unknown): MonitorRequest {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw new ToolInputError(
@@ -94,13 +101,26 @@ export function readMonitor(value: unknown): MonitorRequest {
     );
   }
   const monitor = value as Params;
+  const waitingOn = readWait(monitor["waitingOn"]);
+  const inMinutes = wholeNumber(
+    monitor["inMinutes"],
+    "monitor.inMinutes",
+    monitorLimits.minMinutes,
+    monitorLimits.maxMinutes,
+  );
+  if (
+    inMinutes > monitorLimits.longAfterMinutes &&
+    waitingOn !== "merge-queue" &&
+    waitingOn !== "schedule"
+  ) {
+    throw new ToolInputError(
+      `monitor.inMinutes over ${monitorLimits.longAfterMinutes} needs monitor.waitingOn "merge-queue" (approved, the Merger holds it for nothing but the queue) or "schedule" (a planned wait, such as a weekly report). ` +
+        "If the PR is approved but the Merger holds it for a person (Julian's security sign-off, needs Liam, a re-review), assign the task to that person with finish_run instead: that assignment wakes them, a monitor does not (HAL-21742).",
+    );
+  }
   return {
-    inMinutes: wholeNumber(
-      monitor["inMinutes"],
-      "monitor.inMinutes",
-      monitorLimits.minMinutes,
-      monitorLimits.maxMinutes,
-    ),
+    ...(waitingOn === undefined ? {} : { waitingOn }),
+    inMinutes,
     ref: shortText(monitor["ref"], "monitor.ref", "halonic-com/halonic#5486"),
     service:
       monitor["service"] === undefined
@@ -111,6 +131,16 @@ export function readMonitor(value: unknown): MonitorRequest {
         ? monitorLimits.defaultChecks
         : wholeNumber(monitor["maxChecks"], "monitor.maxChecks", 1, monitorLimits.maxChecks),
   };
+}
+
+function readWait(value: unknown): MonitorWait | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "string" || !(monitorWaits as readonly string[]).includes(value)) {
+    throw new ToolInputError(`monitor.waitingOn must be one of ${monitorWaits.join(", ")}.`);
+  }
+  return value as MonitorWait;
 }
 
 /** `blockedBy` as one or more task identifiers or ids, without repeats. */
@@ -229,7 +259,7 @@ export function monitorPolicy(request: MonitorRequest, now: Date, checksUsed = 0
   const timeoutAt = new Date(now.getTime() + request.inMinutes * (request.maxChecks + 1) * minute);
   return {
     nextCheckAt: nextCheckAt.toISOString(),
-    notes: `Set with set_next_step: every ${request.inMinutes} minutes, at most ${request.maxChecks} checks.`,
+    notes: `Set with set_next_step: every ${request.inMinutes} minutes, at most ${request.maxChecks} checks${request.waitingOn ? `, waiting on ${request.waitingOn}` : ""}.`,
     scheduledBy: "assignee",
     kind: "external_service",
     serviceName: request.service,

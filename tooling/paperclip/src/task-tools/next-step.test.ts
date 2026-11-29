@@ -11,16 +11,42 @@ import {
 verifies("paperclip.task-next-step", () => {
   describe("the monitor", () => {
     test("defaults to 4 checks on github and gives up after the last one", () => {
-      const request = readMonitor({ inMinutes: 360, ref: "halonic-com/halonic#5486" });
+      const request = readMonitor({
+        inMinutes: 360,
+        ref: "halonic-com/halonic#5486",
+        waitingOn: "merge-queue",
+      });
       expect(request).toEqual({
         inMinutes: 360,
         ref: "halonic-com/halonic#5486",
         service: "github",
         maxChecks: 4,
+        waitingOn: "merge-queue",
       });
       const policy = monitorPolicy(request, new Date("2026-11-23T15:00:00Z"));
       expect(policy.nextCheckAt).toBe("2026-11-23T21:00:00.000Z");
       expect(policy.timeoutAt).toBe("2026-11-24T21:00:00.000Z");
+    });
+
+    test("allows a long wait only for the merge queue or a planned schedule (HAL-21742)", () => {
+      expect(() => readMonitor({ inMinutes: 360, ref: "halonic-com/halonic#5486" })).toThrow(
+        "assign the task to that person with finish_run",
+      );
+      expect(() =>
+        readMonitor({ inMinutes: 120, ref: "halonic-com/halonic#5486", waitingOn: "review" }),
+      ).toThrow('needs monitor.waitingOn "merge-queue"');
+      expect(readMonitor({ inMinutes: 60, ref: "halonic-com/halonic#5486" }).inMinutes).toBe(60);
+      expect(
+        readMonitor({
+          inMinutes: 1440,
+          ref: "weekly report",
+          service: "paperclip",
+          waitingOn: "schedule",
+        }).waitingOn,
+      ).toBe("schedule");
+      expect(() => readMonitor({ inMinutes: 20, ref: "x#1", waitingOn: "later" })).toThrow(
+        "monitor.waitingOn must be one of",
+      );
     });
 
     test("counts its checks on top of those the task's earlier monitors used", () => {
