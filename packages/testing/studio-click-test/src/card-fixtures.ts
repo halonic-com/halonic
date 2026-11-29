@@ -1,3 +1,5 @@
+import type { JoinFixture, SecretFixture, ToolFixture } from "./run-fixtures.ts";
+
 /** Where a seeded card is answered: the Inbox of the main window, or a chat in Halonic Messenger. */
 export type Surface = "Inbox" | "Messenger";
 
@@ -66,8 +68,17 @@ export interface DecisionFixture {
   readonly options: readonly { readonly id: string; readonly label: string }[];
 }
 
-/** Anything a card step seeds: a card on a task, an approval or a decision. */
-export type SeedFixture = CardFixture | ApprovalFixture | DecisionFixture;
+/**
+ * Anything a card step seeds: a card on a task, an approval, a decision, or one of the kinds in
+ * `run-fixtures.ts`.
+ */
+export type SeedFixture =
+  | CardFixture
+  | ApprovalFixture
+  | DecisionFixture
+  | ToolFixture
+  | SecretFixture
+  | JoinFixture;
 
 /** One copy's prompt, which names its surface, so each copy has a row and a card of its own. */
 export function promptOn(fixture: SeedFixture, surface: Surface): string {

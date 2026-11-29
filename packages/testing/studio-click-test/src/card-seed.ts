@@ -4,15 +4,18 @@ import { type CardFixture, promptOn, type SeedFixture, type Surface } from "./ca
 import { type Call, fieldOf, idOf, stringField } from "./paperclip-api.ts";
 
 /**
- * Where one seeded copy lives: a card's task and its own id, or an approval's or a decision's
- * own id, which Paperclip reads on its own.
+ * Where one seeded copy lives: a card's task and its own id, or an approval's, a decision's, a
+ * secret proposal's or a join request's own id, which Paperclip reads on its own.
  */
 export type CardRef =
   | { readonly issueId: string; readonly id: string }
-  | { readonly record: "approval" | "decision"; readonly id: string };
+  | {
+      readonly record: "approval" | "decision" | "secret-proposal" | "join-request";
+      readonly id: string;
+    };
 
-/** A card kind's two copies, one per surface. */
-export type SeededCard = Readonly<Record<Surface, CardRef>>;
+/** A card kind's copies, one per surface it shows on: a join request has only the Inbox's. */
+export type SeededCard = Readonly<Partial<Record<Surface, CardRef>>>;
 
 /** A card as Paperclip has it: `pending` until answered, then its status and its `result`. */
 export interface CardRecord {
@@ -28,11 +31,13 @@ export interface CardSetup {
   readonly cardsFile: string;
 }
 
-/** One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`. */
-export interface AgentPost {
-  readonly path: string;
-  readonly body: unknown;
-}
+/**
+ * One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`, or a call of
+ * `tool` with `parameters` through Paperclip's tool gateway.
+ */
+export type AgentPost =
+  | { readonly path: string; readonly body: unknown }
+  | { readonly tool: string; readonly parameters: Readonly<Record<string, unknown>> };
 
 /** How long the agent gets to post a Messenger copy, and when it is woken a second time. */
 const agentPolls = 45;

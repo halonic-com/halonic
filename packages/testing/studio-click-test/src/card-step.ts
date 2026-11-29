@@ -42,14 +42,17 @@ export type AnswerClicks = (context: StepContext, card: string) => Promise<StepO
 /** What Paperclip must have once a copy is answered: undefined when it does, else what differs. */
 export type AnswerCheck = (record: CardRecord) => string | undefined;
 
-/** One card kind's step: its fixture, and per surface what it clicks and what Paperclip then has. */
+/**
+ * One card kind's step: its fixture, and per surface what it clicks and what Paperclip then has.
+ * A kind that shows on one surface only, such as a join request, names only that surface.
+ */
 export interface CardStepSpec {
   readonly id: string;
   readonly title: string;
   readonly requirements: readonly string[];
   readonly fixture: SeedFixture;
-  readonly clicks: Readonly<Record<Surface, AnswerClicks>>;
-  readonly answered: Readonly<Record<Surface, AnswerCheck>>;
+  readonly clicks: Readonly<Partial<Record<Surface, AnswerClicks>>>;
+  readonly answered: Readonly<Partial<Record<Surface, AnswerCheck>>>;
   /** What a surface must still show once Paperclip has its answer, such as a sent-back approval. */
   readonly afterAnswer?: Readonly<Partial<Record<Surface, AnswerClicks>>>;
 }
@@ -76,7 +79,7 @@ export function cardStep(spec: CardStepSpec): Step {
       // one left unanswered here would be expired by the next step's seed, and the Messenger's
       // own result would be lost.
       const failures: { code: string; note: string }[] = [];
-      for (const surface of surfaces) {
+      for (const surface of surfaces.filter((each) => spec.clicks[each] !== undefined)) {
         const outcome = await answerOn(context, spec, surface, seeded[surface]);
         if (!outcome.passed)
           failures.push({ code: outcome.code, note: `${surface}: ${outcome.note}` });
@@ -93,8 +96,13 @@ async function answerOn(
   context: StepContext,
   spec: CardStepSpec,
   surface: Surface,
-  ref: CardRef,
+  ref: CardRef | undefined,
 ): Promise<StepOutcome> {
+  const clicks = spec.clicks[surface];
+  const answered = spec.answered[surface];
+  if (ref === undefined || clicks === undefined || answered === undefined) {
+    return { passed: false, code: "NOT_SEEDED", note: "No copy for this surface." };
+  }
   const prompt = promptOn(spec.fixture, surface);
   const shown =
     surface === "Inbox"
@@ -109,17 +117,17 @@ async function answerOn(
   if (missing.length > 0) {
     return { passed: false, code: "NO_DETAILS", note: `No ${missing.join(", ")}.` };
   }
-  const clicked = await spec.clicks[surface](context, cardHolding(surface, prompt));
+  const clicked = await clicks(context, cardHolding(surface, prompt));
   if (!clicked.passed) return clicked;
-  const onPaperclip = await answerOnPaperclip(context, ref, spec.answered[surface]);
+  const onPaperclip = await answerOnPaperclip(context, ref, answered);
   const after = spec.afterAnswer?.[surface];
   if (!onPaperclip.passed || after === undefined) return onPaperclip;
   return after(context, cardHolding(surface, prompt));
 }
 
-/** What an open copy must show besides its prompt: an approval's own fields. */
-function detailsOf(fixture: SeedFixture): readonly string[] {
-  return fixture.record === "approval" ? fixture.details : [];
+/** What an open copy must show besides its prompt: an approval's own fields, a call's tool. */
+export function detailsOf(fixture: SeedFixture): readonly string[] {
+  return "details" in fixture ? fixture.details : [];
 }
 
 /**
@@ -153,12 +161,12 @@ export async function openInInbox(
 
 /**
  * What the Inbox rows that may hold the copy say, when its row doesn't show its prompt. An
- * approval's row says its type. A decision has no task, so the Inbox bundles an agent's open
- * decisions into one row, "2 cards from Acme Clicky" (run 46154356446), and a lone one's row
- * names the agent as the one asking too.
+ * approval's row says its type, a tool call's the tool, and a secret proposal's "New secret". A
+ * decision has no task, so the Inbox bundles an agent's open decisions into one row, "2 cards from
+ * Acme Clicky" (run 46154356446), and a lone one's row names the agent as the one asking too.
  */
 export function inboxRowOf(fixture: SeedFixture): string | undefined {
-  if (fixture.record === "approval") return fixture.inboxRow;
+  if ("inboxRow" in fixture) return fixture.inboxRow;
   if (fixture.record === "decision") return seedNames.agent;
   return undefined;
 }
