@@ -66,6 +66,7 @@ verifies("quick-ask.offline", () => {
       expect(hint?.className).toContain("ms-auto");
       expect(dot?.getAttribute("aria-hidden")).toBe("true");
       expect(callsOn(dot)).toHaveLength(0);
+      expect(dot?.className).not.toContain("animate");
       await typeIn(textBox(page), "Where are we?");
       expect(page.querySelector('button[aria-label="Ask"]')?.className).toContain("bg-primary");
       await pressKey(textBox(page), "Enter");
@@ -93,6 +94,39 @@ verifies("quick-ask.offline", () => {
       await sourceNow(messenger, [chat(chief)]);
       expect(page.querySelector("[data-source-offline]")).toBeNull();
       expect(described(textBox(page))).toBe("Enter ask Tab another agent Esc close");
+    });
+
+    it("keeps the agents shown when a read again finds none", async () => {
+      const messenger = new FakeMessenger([chat(chief), chat(liam)]);
+      const { page } = await openBox(messenger);
+      await sourceNow(messenger, []);
+
+      expect(textBox(page).placeholder).toBe("Ask Chief anything");
+      expect((await pickerRow(page, "Chief"))?.textContent).toContain("Chief");
+    });
+
+    it("keeps the picked agent when a read again lacks its chat", async () => {
+      const messenger = new FakeMessenger([chat(chief), chat(liam)]);
+      const { page } = await openBox(messenger);
+      await sourceNow(messenger, [chat(liam)]);
+
+      expect(textBox(page).placeholder).toBe("Ask Chief anything");
+    });
+
+    it("keeps reading the agents after a read fails, and says so", async () => {
+      const messenger = new FakeMessenger([chat(chief)]);
+      const { page } = await openBox(messenger);
+      const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const rows = vi.spyOn(messenger, "rows").mockRejectedValueOnce(new Error("offline"));
+      await sourceNow(messenger, [offline(chat(chief))]);
+      expect(logged).toHaveBeenCalledOnce();
+      expect(page.querySelector("[data-source-offline]")).toBeNull();
+
+      rows.mockRestore();
+      await sourceNow(messenger, [offline(chat(chief))]);
+      expect(page.querySelector("[data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
     });
 
     it("asks again once the source is back, in a box opened while it was offline", async () => {
@@ -157,6 +191,7 @@ verifies("quick-ask.offline", () => {
       expect(line?.textContent).toBe(lost);
       expect(dot?.getAttribute("aria-hidden")).toBe("true");
       expect(callsOn(dot)).toHaveLength(0);
+      expect(dot?.className).not.toContain("animate");
 
       await sourceNow(messenger, [workingChief]);
       expect(page.querySelector("[data-lost-connection]")).toBeNull();
@@ -207,5 +242,22 @@ verifies("quick-ask.offline", () => {
         answerState({ agent: chief, cards: [], messages: [], sentAt, source: signedOut }),
       ).toEqual({ kind: "offline", source: "Paperclip · Acme" });
     });
+  });
+});
+
+verifies("quick-ask.box", () => {
+  it("sends with Try again to the agent as last read, once its source is back", async () => {
+    const messenger = new FakeMessenger([offline(chat(chief))]);
+    const { page } = await openBox(messenger);
+    await ask(page, "Where are we?");
+    expect(page.textContent).toContain("Not sent · Try again");
+
+    await sourceNow(messenger, [chat(chief)]);
+    await press(byText(page, "button", "Try again"));
+
+    expect(page.textContent).not.toContain("Not sent");
+    expect(messenger.messagesOf.get("chat-Chief")?.map((each) => each.body)).toEqual([
+      "Where are we?",
+    ]);
   });
 });
