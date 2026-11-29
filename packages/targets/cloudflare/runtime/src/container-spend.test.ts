@@ -49,6 +49,10 @@ function usageObject(refusal: UsageRefusal | null = null) {
   const calls: UsageObjectCalls = {
     check: async () => ({ allowed: true }),
     reserve: async (principal, step): Promise<UsageAnswer> => {
+      // The real object's `checkIds`: an id, a run id or an actor with a `/` throws.
+      for (const value of [step.id, step.runId, principal.actor]) {
+        if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(value)) throw new RangeError(`${value} isn't an id.`);
+      }
       reserved.push({ principal, step });
       if (refusal !== null) return { allowed: false, refusal };
       records.set(step.id, step.max);
@@ -79,8 +83,9 @@ function guardOf(env: ContainerSpendEnv, usage: UsageObjectCalls, clock = handCl
   return { guard, clock };
 }
 
+// A scoped run's container is named as its run object, under the scope's prefix (HAL-21409).
 const setup: RunContainerSetup = {
-  runId: "run_1",
+  runId: "u/acme/run_1",
   deadlineMs: startMs + runContainerTimeCapMs,
   env: {},
   bridgeHost: null,
@@ -122,7 +127,10 @@ verifies("runtime.run-container-spend", () => {
         begun.push("begin");
       });
       const container = containerObject(refusal);
-      const sandbox = runContainerSandbox("run_1", container, { kind: "guarded", scope: "u/acme" });
+      const sandbox = runContainerSandbox("u/acme/run_1", container, {
+        kind: "guarded",
+        scope: "u/acme",
+      });
       const opened = sandbox.open(profile);
 
       await expect(opened).rejects.toSatisfy(isSandboxPlanRefusal);
@@ -134,7 +142,7 @@ verifies("runtime.run-container-spend", () => {
       expect(container.calls).toEqual(["beginWithinPlan"]);
       expect(usage.reserved).toEqual([
         {
-          principal: { actor: "u/acme", scope: "u/acme" },
+          principal: { actor: "acme", scope: "u/acme" },
           step: {
             id: "container:run_1",
             runId: "run_1",
@@ -151,7 +159,11 @@ verifies("runtime.run-container-spend", () => {
       ["a rate of 0", { USAGE: {}, RUN_CONTAINER_COST_PER_SECOND: "0" }],
     ])("refuses the step with USAGE bound and %s, and starts no container", async (_, env) => {
       const container = containerObject(null);
-      const sandbox = runContainerSandbox("run_1", container, containerSpendOf(env, "u/acme"));
+      const sandbox = runContainerSandbox(
+        "u/acme/run_1",
+        container,
+        containerSpendOf(env, "u/acme"),
+      );
 
       expect(await sandbox.check()).toMatchObject({ ok: false, reason: "not-offered" });
       expect(container.calls).toEqual([]);
@@ -182,7 +194,7 @@ verifies("runtime.run-container-spend", () => {
     it("runs without limits and reserves nothing where USAGE isn't bound", async () => {
       const spend = containerSpendOf({}, "u/acme");
       const container = containerObject(null);
-      const sandbox = runContainerSandbox("run_1", container, spend);
+      const sandbox = runContainerSandbox("u/acme/run_1", container, spend);
 
       expect(spend).toEqual({ kind: "unlimited" });
       expect(await sandbox.check()).toMatchObject({ ok: true });
@@ -260,6 +272,24 @@ verifies("runtime.run-container-spend", () => {
         /past its container's time cap/,
       );
       expect(usage.reserved).toEqual([]);
+    });
+
+    it.each([
+      ["another scope's run", "u/other/run_1"],
+      ["an unscoped run", "run_1"],
+      ["a name below a run", "u/acme/run_1/x"],
+    ])("starts no container and reserves nothing for %s", async (_, runId) => {
+      const usage = usageObject();
+      const { guard } = guardOf(guardedEnv, usage.calls);
+      const begun: string[] = [];
+
+      const started = guard.beginWithinPlan("u/acme", { ...setup, runId }, async () => {
+        begun.push("begin");
+      });
+
+      await expect(started).rejects.toThrow(/isn't a run of the scope u\/acme/);
+      expect(usage.reserved).toEqual([]);
+      expect(begun).toEqual([]);
     });
 
     it("settles the time so far when the container fails to start", async () => {

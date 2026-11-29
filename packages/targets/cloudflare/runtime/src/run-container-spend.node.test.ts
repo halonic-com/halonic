@@ -36,7 +36,8 @@ function objectContext() {
   const container = { started: 0, destroyed: 0, running: false };
   const stored = new Map<string, unknown>();
   const ctx = {
-    id: { name: "run_1" },
+    // Named as its scoped run object (HAL-21409); the record goes under the bare run id.
+    id: { name: "u/acme/run_1" },
     storage: {
       get: async (key: string) => stored.get(key),
       put: async (key: string, value: unknown) => void stored.set(key, value),
@@ -67,7 +68,7 @@ function objectContext() {
 }
 
 const setup: RunContainerSetup = {
-  runId: "run_1",
+  runId: "u/acme/run_1",
   deadlineMs: Date.now() + 10 * 60_000,
   env: {},
   bridgeHost: null,
@@ -89,7 +90,7 @@ verifies("runtime.run-container-spend", () => {
     await expect(object.begin(setup)).rejects.toThrow(/only within a plan/);
     expect(await object.beginWithinPlan("u/acme", setup)).toBeNull();
     await expect(object.end("run_2")).rejects.toThrow(/another run/);
-    await object.end("run_1");
+    await object.end("u/acme/run_1");
     await object.alarm();
 
     expect(container.started).toBe(1);
@@ -133,7 +134,7 @@ verifies("runtime.run-container-spend", () => {
     const object = new RunContainerObject(ctx, { RUN } as never);
 
     await object.begin(setup);
-    await object.end("run_1");
+    await object.end("u/acme/run_1");
 
     expect(container.started).toBe(1);
   });

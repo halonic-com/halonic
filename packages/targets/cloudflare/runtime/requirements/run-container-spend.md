@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-18180 (part B2 of 3b, HAL-18020); Liam's conditions on HAL-18149 and HAL-21402; builds on `runtime.run-container-object` and `engine.sandbox-plan-refusal`
 
-Where the deployment binds `USAGE`, the run container object shall start a run's container only after the scope's `UsageObject` reserved, under the id `container:<run id>`, the container's time cap in `harnessMs` and the cap rounded up to whole seconds times `RUN_CONTAINER_COST_PER_SECOND` in `cost`. The principal shall be the run's scope, as both the actor and the scope, since `run.started` records no starter.
+Where the deployment binds `USAGE`, the run container object shall start a run's container only after the scope's `UsageObject` reserved, under the id `container:<run id>`, the container's time cap in `harnessMs` and the cap rounded up to whole seconds times `RUN_CONTAINER_COST_PER_SECOND` in `cost`. The record shall go under the bare run id, the container's name without the scope's prefix, and its principal shall have the run's scope as the scope and the scope's own id as the actor, since `run.started` records no starter; a container whose name isn't a run under the scope's prefix shall not start.
 
 The container object shall claim its reservation in its storage before it asks `reserve`, and shall refuse a second start once a claim or reservation is held, even one that comes while the first start's `reserve` hasn't answered, before reserving again and without changing the held one. A claim is never taken back, so a run whose reserve failed or was refused never starts, and shall refuse a deadline later than now plus the time cap.
 

@@ -140,11 +140,11 @@ export class ContainerSpendGuard {
       );
     }
     await this.#parts.storage.put(reservationKey, pendingClaim);
-    const id = `container:${setup.runId}`;
-    const principal: UsagePrincipal = { actor: scope, scope };
+    const { runId, principal } = usageOwnerOf(scope, setup.runId);
+    const id = `container:${runId}`;
     const answer = await this.#parts.usageOf(scope).reserve(principal, {
       id,
-      runId: setup.runId,
+      runId,
       max: { harnessMs: runContainerTimeCapMs, cost: containerCostOf(runContainerTimeCapMs, rate) },
       // Held past the container's cap, so the alarm at its deadline settles before it runs out.
       timeLimitMs: runObjectAlarmLimitMs,
@@ -182,4 +182,25 @@ export class ContainerSpendGuard {
     });
     await this.#parts.storage.put(reservationKey, { ...reservation, settled: true });
   }
+}
+
+/**
+ * The run and principal the scope's `UsageObject` keeps the container's record under. The
+ * container object is named as its run object, the scope's prefix and the run id, such as
+ * `u/acme/run_1` (HAL-21409), but the object takes only ids without `/`: the record goes under
+ * the bare run id, and the actor is the scope's own id, `acme`, as a model call's actor is in a
+ * user's scope.
+ *
+ * @throws Error when the container's name isn't a run id under the scope's prefix
+ */
+export function usageOwnerOf(
+  scope: string,
+  containerName: string,
+): { readonly runId: string; readonly principal: UsagePrincipal } {
+  const prefix = `${scope}/`;
+  const runId = containerName.startsWith(prefix) ? containerName.slice(prefix.length) : "";
+  if (runId === "" || runId.includes("/")) {
+    throw new Error(`The container ${containerName} isn't a run of the scope ${scope}.`);
+  }
+  return { runId, principal: { actor: scope.slice(scope.indexOf("/") + 1), scope } };
 }
