@@ -175,6 +175,11 @@ export function fakeStudio(text = ""): FakeStudio {
         Messenger: { issueId: "chat-1", id: `messenger-${fixture.key}` },
       };
     },
+    seedCannotRunCard: async () => {
+      if (studio.cards === undefined) throw new Error("Paperclip refused the card");
+      studio.cards.set("inbox-cannot-run", { status: "pending", result: null });
+      return { issueId: "task-cannot-run", id: "inbox-cannot-run" };
+    },
     card: async (ref) => studio.cards?.get(ref.id) ?? { status: "missing", result: null },
   };
   Object.assign(studio, {

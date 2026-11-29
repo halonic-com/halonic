@@ -1,6 +1,7 @@
 import type { Step } from "./runner.ts";
 import { addAccount } from "./steps/add-account.ts";
 import { cardDecision, cardHire, cardStrategy } from "./steps/approval-cards.ts";
+import { cardCannotRun } from "./steps/cannot-run-card.ts";
 import {
   cardCheckbox,
   cardOneQuestion,
@@ -42,7 +43,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * sign-in after the connection row (HAL-19839), and the rest of the phase 1 list on the
  * connected Paperclip (HAL-18354), with quick ask's box after the Start menu shortcuts, as it needs
  * the connected agents for its chip (HAL-20826), and the card kinds after them, which want
- * the Inbox empty, each seeding its own cards (HAL-19002), and Disconnect last of them, then the
+ * the Inbox empty, each seeding its own cards (HAL-19002), then a card Halonic can't run, which
+ * it leaves open (HAL-21313), and Disconnect last of them, then the
  * Studio basics (HAL-18866), with Close workspace last of them because it leaves the window on
  * Welcome, then Settings (HAL-18867), whose steps open the demo again first, then the Try it steps (HAL-18869),
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
@@ -82,6 +84,7 @@ export const clickTestSteps: readonly Step[] = [
   cardHire,
   cardStrategy,
   cardDecision,
+  cardCannotRun,
   disconnect,
   demoWorkspace,
   windowTabs,
