@@ -208,7 +208,7 @@ export async function deploy(
         if (current && current.length > 0)
           report({ step: "live-migration-ahead", migrations: doMigrations.map((m) => m.tag) });
       }
-      const { versionId } = await uploadAndSwitch(api, {
+      const { versionId, warnings: uploadWarnings = [] } = await uploadAndSwitch(api, {
         accountId,
         worker,
         bundle: payload.bundle,
@@ -227,11 +227,12 @@ export async function deploy(
       });
       // Past the switch the deploy is live, so a lost lock is a warning, not a failure.
       const lost = await lock.lostAfterCommit();
+      const warnings = [...uploadWarnings, ...(lost ? [LOST_AFTER_SWITCH] : [])];
       return {
         mode: "deployed" as const,
         commit,
         versionId,
-        ...(lost ? { warnings: [LOST_AFTER_SWITCH] } : {}),
+        ...(warnings.length > 0 ? { warnings } : {}),
       };
     },
   );

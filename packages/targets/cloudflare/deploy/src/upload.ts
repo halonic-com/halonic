@@ -42,6 +42,13 @@ export type UploadProgress =
   /** workers.dev was off before the deploy and could not be turned off again. */
   | { readonly step: "workers-dev-left-open" };
 
+/** What `uploadAndSwitch` deployed. */
+export interface UploadDone {
+  readonly versionId: string;
+  /** Set when something went wrong after the version took all traffic. It is live. */
+  readonly warnings?: readonly string[];
+}
+
 export interface UploadAndSwitchOptions {
   readonly accountId: string;
   readonly worker: string;
@@ -98,7 +105,7 @@ function newToken(): string {
 export async function uploadAndSwitch(
   api: CloudflareApi,
   options: UploadAndSwitchOptions,
-): Promise<{ readonly versionId: string }> {
+): Promise<UploadDone> {
   const report = options.onProgress ?? (() => {});
   const { accountId, worker } = options;
 
@@ -166,44 +173,43 @@ export async function uploadAndSwitch(
   if (darkId === undefined) {
     // Read the id first: removing the token makes Cloudflare deploy a secret-change version.
     const versionId = await liveVersionId(api, options, previous);
-    await removeSelfTestToken(api, options, true);
-    return { versionId };
+    return withWarning(versionId, await removeSelfTestToken(api, options, true));
   }
   await options.beforeTraffic?.();
   await api.deployVersions(accountId, worker, [{ id: darkId, percentage: 100 }]);
   report({ step: "switched", versionId: darkId });
-  await removeSelfTestToken(api, options, false);
-  return { versionId: darkId };
+  return withWarning(darkId, await removeSelfTestToken(api, options, false));
+}
+
+function withWarning(versionId: string, warning: string | undefined): UploadDone {
+  return warning === undefined ? { versionId } : { versionId, warnings: [warning] };
 }
 
 /**
  * Removes the self-test token from the Worker once its version serves all traffic, so `/self-test`
  * stays closed for the rest of the version's life. Cloudflare refuses a secret change until then.
  *
- * @throws DeployError `cloudflare-request-failed` when the token is still set after a few tries
+ * The version serves already, so a token still set after a few tries is a warning naming the
+ * secret (never its value), not a failure: the caller still records the deploy.
  */
 async function removeSelfTestToken(
   api: CloudflareApi,
   options: UploadAndSwitchOptions,
   goesLive: boolean,
-): Promise<void> {
+): Promise<string | undefined> {
   const sleep = options.sleep ?? realSleep;
   let failure: unknown;
   for (let attempt = 1; attempt <= tokenRemovalAttempts; attempt += 1) {
     try {
       await api.deleteWorkerSecret(options.accountId, options.worker, selfTestTokenVariable);
-      return;
+      return undefined;
     } catch (error) {
       failure = error;
       if (attempt < tokenRemovalAttempts) await sleep(tokenRemovalRetryMs);
     }
   }
-  const error = new DeployError(
-    "cloudflare-request-failed",
-    `The new version ${goesLive ? "is deployed" : "serves all traffic"} and passed its self-test, but removing its self-test token failed, so its /self-test route stays open. Remove the secret ${selfTestTokenVariable} in the Cloudflare dashboard (the Worker's Settings, Variables and Secrets).`,
-  );
-  error.cause = failure;
-  throw error;
+  const reason = failure instanceof Error ? failure.message : "unknown error";
+  return `The new version ${goesLive ? "is deployed" : "serves all traffic"} and passed its self-test, but removing its self-test token failed (${reason}), so its /self-test route stays open. Remove the secret ${selfTestTokenVariable} in the Cloudflare dashboard (the Worker's Settings, Variables and Secrets).`;
 }
 
 /**

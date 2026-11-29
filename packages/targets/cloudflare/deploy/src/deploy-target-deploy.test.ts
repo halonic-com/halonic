@@ -265,4 +265,16 @@ verifies("deploy.record", () => {
     });
     expect(api.written["acme-defs/deploys/v1.json"]).toBeUndefined();
   });
+
+  it("writes the record and ends as deployed, with a warning, when the self-test token stays set", async () => {
+    const { api, target } = setup({
+      deployment: [{ id: "v0", percentage: 100 }],
+      secretDeleteFails: true,
+    });
+    const result = await target.deploy(reaching, () => {});
+    expect(result).toMatchObject({ outcome: "deployed" });
+    const warnings = "warnings" in result ? result.warnings : [];
+    expect(warnings.join("\n")).toContain("HALONIC_SELFTEST_TOKEN");
+    expect(api.written["acme-defs/deploys/v1.json"]).toBeDefined();
+  });
 });
