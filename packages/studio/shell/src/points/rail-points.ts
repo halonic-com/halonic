@@ -1,4 +1,5 @@
 import { ShellError } from "../shell-error.ts";
+import { isSidebarPlace } from "./frame.ts";
 import {
   byOrder,
   type Point,
@@ -11,6 +12,7 @@ import {
   homeRailEntry,
   type RailEntry,
   type RailEntryContribution,
+  type RailEntryPage,
   railEntryIds,
   type ShownRailEntryId,
   settingsRailEntry,
@@ -18,6 +20,15 @@ import {
 
 /** The id the shell's own rail entries carry as their `featureId`. */
 const shellId = "shell";
+
+/**
+ * A rail entry's page as the window reads it (`shell.rail-entry-page`): its view and list column,
+ * the key it is drawn at (`id`, the entry's `opens`) and the feature that added the entry.
+ */
+export interface RailPage extends RailEntryPage {
+  readonly id: string;
+  readonly featureId: string;
+}
 
 /** What the shell's frame reads from the rail (`shell.rail-entries`). */
 export interface RailContributions {
@@ -27,6 +38,12 @@ export interface RailContributions {
    * holds, so the entry the active tab shows never disappears under the person.
    */
   shown(facts: FolderFacts, kept?: ShownRailEntryId): readonly Registered<RailEntry>[];
+  /**
+   * The page an entry brings for the tab key `key` (`shell.rail-entry-page`), or `undefined`
+   * when no entry draws that key: a sidebar place, an item, or a key nobody opens. It is there
+   * whether or not the entry shows for the open folder, so an open tab keeps its page.
+   */
+  page(key: string): RailPage | undefined;
 }
 
 /** Holds the rail entries features add, then serves the ones a folder shows. */
@@ -42,6 +59,7 @@ export class RailStore {
         this.rejectTakenEntry(entry, featureId);
         checkEntryLabel(entry, featureId);
         this.rejectHeldKeys(entry, featureId);
+        this.rejectPage(entry, featureId);
         this.entries.add(featureId, entry);
       },
     };
@@ -73,6 +91,13 @@ export class RailStore {
   contributions(): RailContributions {
     const home = Object.freeze({ ...homeRailEntry, featureId: shellId });
     const settings = Object.freeze({ ...settingsRailEntry, featureId: shellId });
+    // Made once, so the window gets the same page for the same key on every render.
+    const pages = new Map<string, RailPage>();
+    for (const { page, opens, featureId } of this.entries.all()) {
+      if (page !== undefined && opens !== undefined) {
+        pages.set(opens, Object.freeze({ ...page, id: opens, featureId }));
+      }
+    }
     return {
       shown: (facts, kept) => {
         const features = this.entries
@@ -80,6 +105,7 @@ export class RailStore {
           .filter((entry) => entry.id === kept || entry.shows(facts));
         return [home, ...byOrder(features), settings];
       },
+      page: (key) => pages.get(key),
     };
   }
 
@@ -89,6 +115,33 @@ export class RailStore {
     if (existing !== undefined) {
       throw new ShellError(
         `rail.add: the entry "${entry.id}" is added by both "${existing.featureId}" and "${featureId}". Each rail entry belongs to one feature.`,
+      );
+    }
+  }
+
+  /**
+   * A page is drawn at the entry's `opens`, so it needs one; a sidebar place draws its own page
+   * there; and two pages at one key would make the window's page a guess.
+   */
+  private rejectPage(entry: RailEntryContribution, featureId: string): void {
+    if (entry.page === undefined) return;
+    const { opens } = entry;
+    if (opens === undefined) {
+      throw new ShellError(
+        `rail.add: the feature "${featureId}" gives the entry "${entry.id}" a page but no \`opens\`. Set \`opens\` to the key the page is drawn at, such as "${entry.id}".`,
+      );
+    }
+    if (isSidebarPlace(opens)) {
+      throw new ShellError(
+        `rail.add: the feature "${featureId}" gives the entry "${entry.id}" a page at "${opens}", a sidebar place. The place draws its own page (places.add); leave \`page\` out, or open a key of the entry's own.`,
+      );
+    }
+    const taken = this.entries
+      .all()
+      .find((other) => other.page !== undefined && other.opens === opens);
+    if (taken !== undefined) {
+      throw new ShellError(
+        `rail.add: the entries "${taken.id}" (feature "${taken.featureId}") and "${entry.id}" (feature "${featureId}") both bring a page at "${opens}". One key has one page.`,
       );
     }
   }

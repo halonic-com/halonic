@@ -70,6 +70,12 @@ An item kind whose page lists its own items, such as Code's page, gives a `listC
 window draws it in its list column from 900px, and the kind's `open` view gets `open`, `setOpen` and
 `listInFrame` in its `ItemViewProps`, kept for the tab under the item's location key.
 
+A sub-app that is no sidebar place, such as Messenger, brings its page with its rail entry instead:
+`page` on the entry it adds with `rail.add`, drawn at the entry's `opens` on the desktop and on a
+phone (`shell.rail-entry-page`). The page's view gets `PlaceListPageProps` too, and the page may
+give its own `listColumn`, which the window draws as it does a place's. `rail.add` throws a
+`ShellError` for a page without `opens`, a page at a sidebar place, and two pages at one key.
+
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order
 under the `h1` "Home", each a region named by its heading from `homeSectionTitles`, and leaves out a

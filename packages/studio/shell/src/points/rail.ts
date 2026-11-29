@@ -1,3 +1,4 @@
+import type { ViewRef } from "../view.ts";
 import type { Ordered } from "./point-store.ts";
 
 /**
@@ -86,9 +87,30 @@ export interface RailEntry extends Ordered {
   shows(facts: FolderFacts): boolean;
 }
 
+/**
+ * The page a rail entry brings to the Studio window (`shell.rail-entry-page`), for a sub-app that
+ * is no sidebar place, such as Messenger. Its view gets `PlaceListPageProps`, as a place's page
+ * does.
+ */
+export interface RailEntryPage extends ViewRef {
+  /**
+   * The page's own list, which the window draws in its list column in place of the places, from
+   * a window 900px wide, as a place's `listColumn` (`PlaceContribution.listColumn`). Its view gets
+   * `PlaceSlotProps`, and shares the tab's open item with the page. Leave it out for a page that
+   * lists nothing of its own.
+   */
+  readonly listColumn?: ViewRef;
+}
+
 /** A rail entry a feature adds through `rail.add`. */
 export interface RailEntryContribution extends RailEntry {
   readonly id: RailEntryId;
+  /**
+   * The view the Studio window draws at the entry's `opens`, on the desktop and on a phone. Only
+   * an entry whose `opens` is a key of its own may bring one: a sidebar place draws its own page
+   * (`places.add`), and one key has one page. Leave it out for an entry that opens a place.
+   */
+  readonly page?: RailEntryPage;
 }
 
 /** Home's entry: the shell adds it, and it shows for every folder. */

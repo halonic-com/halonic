@@ -85,6 +85,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
         leftOut={rail.leftOut}
         placeLists={!narrow}
         itemKinds={contributions.itemKinds}
+        entryPage={contributions.rail.page}
         views={views}
         selectedView={options.view.selected}
         onSelectView={options.view.select}

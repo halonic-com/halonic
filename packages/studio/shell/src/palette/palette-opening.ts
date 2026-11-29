@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import { usePaletteKey } from "./shell-palette.tsx";
 
@@ -29,4 +29,17 @@ export function usePaletteOpening(platform: KeyboardPlatform): PaletteOpening {
   const close = useCallback(() => setOpen(false), []);
   usePaletteKey(platform, show);
   return { open, show, close };
+}
+
+/**
+ * The palette is the desktop's: one opened on a phone (Mod K on a keyboard) or left open when the
+ * window narrows is closed, so it doesn't pop up when the window widens again.
+ */
+export function useDesktopOnlyPalette(palette: PaletteOpening, desktop: boolean): void {
+  const { open, close } = palette;
+  useEffect(() => {
+    if (open && !desktop) {
+      close();
+    }
+  }, [open, desktop, close]);
 }

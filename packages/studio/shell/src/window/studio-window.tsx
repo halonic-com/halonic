@@ -9,7 +9,7 @@ import { StatusBarItems } from "../frame/status-bar.tsx";
 import { StatusBarSaveNote } from "../frame/status-bar-save-note.tsx";
 import { Strips } from "../frame/strips.tsx";
 import { ItemCardTakers } from "../item-page/item-card-takers.ts";
-import { usePaletteOpening } from "../palette/palette-opening.ts";
+import { useDesktopOnlyPalette, usePaletteOpening } from "../palette/palette-opening.ts";
 import { runWithToast, ShellPalette } from "../palette/shell-palette.tsx";
 import { usePanelWindow } from "../panels/panel-window.ts";
 import { BottomNavigation } from "../phone/bottom-navigation.tsx";
@@ -278,14 +278,7 @@ function StudioWindowBody(props: StudioWindowProps) {
   // Read on every phone move and signal change, so the bottom bar's counts follow (HAL-13371).
   const shown = useShownPlaces(places, contextFor);
   useWindowKeys({ host, platform, tabs, toasts: shell.toasts, onNewTab: palette.show });
-  // The palette is the desktop's: one opened on a phone (Mod K on a keyboard) or left open when the
-  // window narrows is closed, so it doesn't pop up when the window widens again.
-  const { open: paletteOpen, close: closePalette } = palette;
-  useEffect(() => {
-    if (paletteOpen && !desktop) {
-      closePalette();
-    }
-  }, [paletteOpen, desktop, closePalette]);
+  useDesktopOnlyPalette(palette, desktop);
   useEffect(() => announceSaveNotes(workspace.saving, announcer), [workspace, announcer]);
   // The Places button is the frame's; Settings opened from the drawer gives focus back to it.
   const placesButton = useRef<HTMLButtonElement>(null);

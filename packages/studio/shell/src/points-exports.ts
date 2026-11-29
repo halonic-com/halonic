@@ -88,10 +88,11 @@ export {
   type RailEntry,
   type RailEntryContribution,
   type RailEntryId,
+  type RailEntryPage,
   railEntryIds,
   type ShownRailEntryId,
 } from "./points/rail.ts";
-export type { RailContributions } from "./points/rail-points.ts";
+export type { RailContributions, RailPage } from "./points/rail-points.ts";
 export {
   bySettingsGroup,
   firstSettingsSection,
