@@ -43,6 +43,7 @@ export function RunsPage({ context }: PlaceViewProps) {
       <RunsAppView
         feed={allRuns}
         engine={engineWordsOf(context)}
+        announceState={(key, text) => context.announcer.announceState(key, text)}
         // The content pane draws the run's own page, a new one per run, with its title on a phone
         // too, where the top bar says "Runs" (`runs.list-column`).
         runPane={(item, ways) => (

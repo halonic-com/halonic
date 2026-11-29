@@ -11,10 +11,20 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import type { AllRunsFeed, AllRunsFeedState } from "../app/all-runs-feed.ts";
-import { RunsAppList } from "../app/runs-app-list.tsx";
+import {
+  type AppFilters,
+  appFilterChangeText,
+  filterAppRuns,
+  isFiltered,
+  noAppFilters,
+  noMatch,
+} from "../app/app-filters.ts";
+import { listScrollAttribute, NoMatchLine, RunsAppFilters } from "../app/runs-app-filters.tsx";
+import { type ListFilter, RunsAppList } from "../app/runs-app-list.tsx";
 import { type PaneWays, type RunItem, rowActions, runsPanes } from "../app/runs-panes.ts";
+import { useAnnounceWhenFiltersChange } from "../list/use-filter-announcement.ts";
 import { RefreshFailedLine } from "../load-failure.tsx";
-import { RunsTable } from "./runs-table.tsx";
+import { RunsTable, type TableFilter } from "./runs-table.tsx";
 
 /** The lines over the list when a source couldn't be read (decided by the team on HAL-18749). */
 export const allRunsWords = {
@@ -47,6 +57,11 @@ export interface RunsAppViewProps {
   readonly now?: () => Date;
   /** The user's IANA time zone; the system's by default. */
   readonly timeZone?: string;
+  /**
+   * Reads how many runs a filter change left (`announcer.announceState`); absent in tests that
+   * don't listen.
+   */
+  readonly announceState?: (key: string, text: string) => void;
 }
 
 /**
@@ -56,6 +71,8 @@ export interface RunsAppViewProps {
  * (`runs.runs-table`) until a row opens a run, then that run.
  * In one pane, a phone or a narrow window, the list shows until a run opens, then the run with
  * "Back to Runs", and the focus moves with them.
+ * One set of filters (`runs.app-filters`) drives the list column and the table, and stays while
+ * runs open and close.
  */
 export function RunsAppView({
   feed,
@@ -65,6 +82,7 @@ export function RunsAppView({
   setPageItem,
   now = () => new Date(),
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+  announceState,
 }: RunsAppViewProps) {
   const subscribe = useCallback((listener: () => void) => feed.subscribe(listener), [feed]);
   const state = useSyncExternalStore(subscribe, () => feed.state);
@@ -72,6 +90,7 @@ export function RunsAppView({
   const { onePane, open, listColumn, pane, show, close } = useRunsPanes();
   const panes = runsPanes(onePane, open);
   useShownRun(open, runPane !== undefined, setPageItem);
+  const filtering = useAppFilters(state, announceState);
   const actions = rowActions(state.rows, {
     // A run the user has opened leaves Failed (`runs.run-groups`).
     markOpened: (id) => setOpened((current) => new Set(current).add(id)),
@@ -84,12 +103,13 @@ export function RunsAppView({
         <div
           ref={listColumn}
           data-part="list-column"
+          {...{ [listScrollAttribute]: "" }}
           // The px-2 keeps the run cards' borders off the frame and the 1px line (design check,
-          // HAL-20755).
+          // HAL-20755). `@container` lets the filters' chips stick only in a column 304px or wider.
           className={
             onePane
-              ? "flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-2"
-              : `${listColumnClass} flex shrink-0 flex-col gap-2 overflow-y-auto border-e border-border px-2`
+              ? "@container flex min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-2"
+              : `@container ${listColumnClass} flex shrink-0 flex-col gap-2 overflow-y-auto border-e border-border px-2`
           }
         >
           {state.error === undefined ? null : (
@@ -114,6 +134,7 @@ export function RunsAppView({
             timeZone={timeZone}
             selected={open?.id}
             {...actions}
+            {...filtering.listProps}
           />
         </div>
       ) : null}
@@ -132,7 +153,7 @@ export function RunsAppView({
           ) : null}
           {open === undefined || runPane === undefined ? (
             <RunsTable
-              rows={state.rows}
+              {...filtering.tableProps}
               now={now()}
               timeZone={timeZone}
               loaded={state.loaded}
@@ -168,6 +189,50 @@ function useShownRun(
 /** Whether listing the sources, or a source's last read, failed. */
 function readFailed(state: AllRunsFeedState): boolean {
   return state.error !== undefined || state.failures.length > 0;
+}
+
+/**
+ * The page's one set of filters (`runs.app-filters`): the runs they let through, the head and
+ * what the list column shows under it, and what the table says. No head shows once every source
+ * has answered with no run at all. **Clear filters** turns every filter off and puts the focus in
+ * the text filter. A filter change is read once it settles.
+ */
+function useAppFilters(
+  state: AllRunsFeedState,
+  announceState: ((key: string, text: string) => void) | undefined,
+) {
+  const [filters, setFilters] = useState<AppFilters>(noAppFilters);
+  const textRef = useRef<HTMLInputElement>(null);
+  useAnnounceWhenFiltersChange(
+    JSON.stringify(filters),
+    state.loaded ? appFilterChangeText(state.rows, filters) : undefined,
+    announceState,
+  );
+  const shown = filterAppRuns(state.rows, filters);
+  if (state.loaded && state.rows.length === 0) {
+    return { listProps: {}, tableProps: { rows: shown } };
+  }
+  const onClear = () => {
+    flushSync(() => setFilters(noAppFilters));
+    textRef.current?.focus();
+  };
+  const nothing = noMatch(state.rows, filters);
+  const head = (
+    <RunsAppFilters rows={state.rows} filters={filters} onChange={setFilters} textRef={textRef} />
+  );
+  const listFilter: ListFilter = {
+    head,
+    shown,
+    byDay: filters.status !== "all",
+    noMatch:
+      nothing === undefined ? undefined : <NoMatchLine noMatch={nothing} onClear={onClear} />,
+  };
+  const tableFilter: TableFilter = { total: state.rows.length, noMatch: nothing, onClear };
+  return {
+    // Spread onto the list and the table, so the page draws them without a branch each.
+    listProps: { filter: listFilter },
+    tableProps: isFiltered(filters) ? { rows: shown, filtered: tableFilter } : { rows: shown },
+  };
 }
 
 /**

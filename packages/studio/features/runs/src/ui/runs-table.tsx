@@ -1,5 +1,6 @@
 import { shortRunId } from "@halonicjs/app";
 import {
+  Button,
   ContentHeader,
   IconTile,
   List,
@@ -9,6 +10,7 @@ import {
   shortTime,
   useFormatLocale,
 } from "@halonicjs/studio-kit";
+import { appFilterWords, type NoMatch } from "../app/app-filters.ts";
 import type { AllRunsRow } from "../app/source-rows.ts";
 import { runsByDay } from "../list/run-groups.ts";
 import { emptyListWords, pageWords, whenWords } from "../run-words.ts";
@@ -41,6 +43,21 @@ export interface RunsTableProps {
   readonly onOpen: (id: string) => void;
   /** Opens a run in a new tab, for a row's Ctrl-click, Cmd-click or middle click. */
   readonly onOpenInNewTab?: (id: string) => void;
+  /**
+   * Set while a filter of the list column is on (`runs.app-filters`): `rows` are the runs it
+   * lets through.
+   */
+  readonly filtered?: TableFilter;
+}
+
+/** What the table says while a filter is on. */
+export interface TableFilter {
+  /** How many runs there are with no filter. */
+  readonly total: number;
+  /** The line in place of the rows when the filters leave none. */
+  readonly noMatch: NoMatch | undefined;
+  /** Turns every filter off and puts the focus in the text filter. */
+  readonly onClear: () => void;
 }
 
 /**
@@ -50,8 +67,11 @@ export interface RunsTableProps {
  * what started it and how long it took. A click or Enter on a row opens its run, as in the list.
  * With no runs, the Runs page's loading rows stand in for the table until every source has
  * answered, then its "No runs yet", or nothing when a read failed, as the list column says so.
+ * While a filter is on, the header says how many of the runs show, "12 of 240 runs", with
+ * **Clear filters**, and when it leaves none the table's empty state says why.
  */
 export function RunsTable(props: RunsTableProps) {
+  const { filtered } = props;
   return (
     <section
       aria-label={runsTableWords.title}
@@ -67,7 +87,18 @@ export function RunsTable(props: RunsTableProps) {
           </IconTile>
         }
         title={runsTableWords.title}
-        line={pageWords.sentence}
+        line={
+          filtered === undefined
+            ? pageWords.sentence
+            : appFilterWords.shownOf(props.rows.length, filtered.total)
+        }
+        actions={
+          filtered === undefined ? undefined : (
+            <Button variant="secondary" size="sm" onClick={filtered.onClear}>
+              {appFilterWords.clear}
+            </Button>
+          )
+        }
       />
       <div className="flex flex-col px-2 pb-4">
         <TableBody {...props} />
@@ -85,8 +116,13 @@ function TableBody({
   failed,
   onOpen,
   onOpenInNewTab,
+  filtered,
 }: RunsTableProps) {
   const locale = useFormatLocale();
+  // The header keeps "0 of N runs" and the pane's one Clear filters (frames D2-5).
+  if (filtered?.noMatch !== undefined) {
+    return <List label={runsTableWords.title} rows={[]} empty={{ title: filtered.noMatch.line }} />;
+  }
   if (rows.length === 0 && !loaded) {
     return (
       <List

@@ -44,6 +44,7 @@ import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
 import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
+import { runsFilters } from "./steps/runs-filters.ts";
 import { overviewRecap, searchTask } from "./steps/search-overview.ts";
 import { settingsFormats, settingsTheme } from "./steps/settings-display.ts";
 import { settingsHostSections } from "./steps/settings-host.ts";
@@ -72,7 +73,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * puts Writer's name back, then the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
- * window (HAL-20772), then the file tree (HAL-20764), which
+ * window (HAL-20772) and the rail's waiting count (HAL-21413), then the Runs list's filters,
+ * which filter the wait card's run (HAL-21418),
+ * then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
  * (HAL-20944), then Changes' plain rows (HAL-21397), late because it turns on the demo's history,
@@ -136,6 +139,7 @@ export const clickTestSteps: readonly Step[] = [
   waitCardAnswers,
   inboxListColumn,
   railWaitingCount,
+  runsFilters,
   messengerTeam,
   messengerInStudio,
   filesTreeSearch,
