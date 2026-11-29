@@ -282,7 +282,7 @@ function roleCommand(
   sandbox: () => SrtSandbox,
 ) {
   const profileFolder = argumentAfter(args, "--profile-folder");
-  if (args.includes(messagingOnlyArgument)) return serveMessagingOnly(args, version, io);
+  if (args.includes(messagingOnlyArgument)) return serveMessagingOnly(args, version, io, sandbox);
   return engineCommand(args, version, io) ?? sandboxCommand(args, profileFolder, io, sandbox);
 }
 

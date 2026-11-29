@@ -67,9 +67,15 @@ export async function provideAgentSandbox(
   services.provide(SandboxPassesService, passes);
   // The host only reads the choice; the shell checks and saves it (HAL-14510). Its trust check is
   // the real canary (HAL-10552), so Settings shows it where the section is offered: the first-start
-  // modal, the header badge, the section's row and its Change (HAL-21504).
+  // modal, the header badge, the section's row and its Change (HAL-21504). On Windows the messaging
+  // host beside the shell answers for native srt, so Sandbox for Windows can be picked while the
+  // distro's host is down (HAL-21778).
   const saveChoice = transport.saveSandboxChoice.bind(transport);
-  services.provide(SandboxChoiceHostService, new AgentHostSandboxChoice(transport, saveChoice));
+  const nativeChoice = transport.nativeSandboxChoice.bind(transport);
+  services.provide(
+    SandboxChoiceHostService,
+    new AgentHostSandboxChoice(transport, saveChoice, nativeChoice),
+  );
   if (!agentSandboxOffered(platform)) return;
   services.provide(SandboxChoicePlatformService, nodePlatforms[platform]);
   services.provide(

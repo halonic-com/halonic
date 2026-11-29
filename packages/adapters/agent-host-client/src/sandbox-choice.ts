@@ -8,6 +8,7 @@ import {
 } from "@halonicjs/app";
 import { sandboxUnavailableReasons } from "@halonicjs/ports";
 import { s } from "@halonicjs/schema-kit";
+import { type ChoiceAnswer, mergedChoice } from "./sandbox-choice-native.ts";
 import { type AgentHostAnswer, type AgentHostTransport, readAnswer } from "./transport.ts";
 
 const backendId = s.enum(sandboxBackendIds);
@@ -63,6 +64,14 @@ export type SandboxChoiceSave = (
   backend: SandboxBackendId | "none" | null,
 ) => Promise<AgentHostAnswer>;
 
+/**
+ * The shell's call that answers the messaging host's `GET /v1/sandbox/choice`, for native srt on
+ * Windows while the harnesses' host runs in Halonic's WSL distro
+ * (`agent_host_sandbox_choice_native`); `null` where no such host runs, and the one host's choice
+ * is the whole choice.
+ */
+export type NativeSandboxChoice = () => Promise<AgentHostAnswer | null>;
+
 const choiceRoute = "GET /v1/sandbox/choice";
 const settingsChangedRoute = "POST /v1/sandbox/choice/settings-changed";
 
@@ -73,14 +82,23 @@ const settingsChangedRoute = "POST /v1/sandbox/choice/settings-changed";
  * through the shell (`saveChoice`), which checks the backend and writes the
  * profile itself. The answer is codes, as the engine's `SandboxChoiceService`
  * makes them: the page words them.
+ *
+ * With `nativeChoice`, each answer is put together with the native host's (HAL-21778), as
+ * {@link mergedChoice} says, so Sandbox for Windows can be picked while the distro's host is down.
  */
 export class AgentHostSandboxChoice {
   readonly #transport: AgentHostTransport;
   readonly #saveChoice: SandboxChoiceSave;
+  readonly #nativeChoice: NativeSandboxChoice | undefined;
 
-  constructor(transport: AgentHostTransport, saveChoice: SandboxChoiceSave) {
+  constructor(
+    transport: AgentHostTransport,
+    saveChoice: SandboxChoiceSave,
+    nativeChoice?: NativeSandboxChoice,
+  ) {
     this.#transport = transport;
     this.#saveChoice = saveChoice;
+    this.#nativeChoice = nativeChoice;
   }
 
   /**
@@ -89,7 +107,9 @@ export class AgentHostSandboxChoice {
    * @throws {@link AgentHostError} `sandbox_choice_failed` when the host can't read the saved setting, `answer_invalid` for an answer of another shape, or when the host can't be reached
    */
   async choice(): Promise<SandboxChoice> {
-    return readChoice(choiceRoute, await this.#transport.request(choiceRoute));
+    return this.#withNative(async () =>
+      readChoice(choiceRoute, await this.#transport.request(choiceRoute)),
+    );
   }
 
   /**
@@ -98,9 +118,8 @@ export class AgentHostSandboxChoice {
    * @throws {@link AgentHostError} as {@link AgentHostSandboxChoice.choice}
    */
   async settingsChanged(): Promise<SandboxChoice> {
-    return readChoice(
-      settingsChangedRoute,
-      await this.#transport.request(settingsChangedRoute, {}),
+    return this.#withNative(async () =>
+      readChoice(settingsChangedRoute, await this.#transport.request(settingsChangedRoute, {})),
     );
   }
 
@@ -111,7 +130,37 @@ export class AgentHostSandboxChoice {
    * @throws {@link AgentHostError} with the shell's kind (`invalid_choice`, `io`, ...) when it refuses the save, or as {@link AgentHostSandboxChoice.choice} for the host's answer
    */
   async save(backend: SandboxBackendId | "none" | null): Promise<SandboxChoice> {
-    // The shell answers with the host's answer to choosing again.
-    return readChoice(settingsChangedRoute, await this.#saveChoice(backend));
+    // The shell answers with the host's answer to choosing again. A refused save throws before
+    // the native host is asked.
+    const saved = readChoice(settingsChangedRoute, await this.#saveChoice(backend));
+    return this.#withNative(async () => saved);
   }
+
+  /**
+   * `distro`'s choice, put together with the native host's where there is one. Both are asked at
+   * once; the merge decides what a failed side means.
+   */
+  async #withNative(distro: () => Promise<SandboxChoice>): Promise<SandboxChoice> {
+    const nativeChoice = this.#nativeChoice;
+    if (nativeChoice === undefined) return distro();
+    const native = async () => {
+      const answer = await nativeChoice();
+      return answer === null ? null : readChoice(choiceRoute, answer);
+    };
+    const [distroSide, nativeSide] = await Promise.allSettled([distro(), native()]);
+    if (nativeSide.status === "fulfilled" && nativeSide.value === null) {
+      if (distroSide.status === "rejected") throw distroSide.reason;
+      return distroSide.value;
+    }
+    return mergedChoice(answerOf(distroSide), answerOf(nativeSide));
+  }
+}
+
+/** One side of {@link mergedChoice}. */
+function answerOf(side: PromiseSettledResult<SandboxChoice | null>): ChoiceAnswer {
+  if (side.status === "rejected") return { ok: false, error: side.reason };
+  // `null` (no native host) is handled before the merge.
+  return side.value === null
+    ? { ok: false, error: new Error("No host answered.") }
+    : { ok: true, choice: side.value };
 }

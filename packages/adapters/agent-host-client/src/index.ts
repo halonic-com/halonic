@@ -82,7 +82,11 @@ export {
   type ProposalRestored,
 } from "./run-proposals.ts";
 export { AgentHostSandbox, AgentHostSession } from "./sandbox.ts";
-export { AgentHostSandboxChoice, type SandboxChoiceSave } from "./sandbox-choice.ts";
+export {
+  AgentHostSandboxChoice,
+  type NativeSandboxChoice,
+  type SandboxChoiceSave,
+} from "./sandbox-choice.ts";
 export {
   AgentHostSandboxSetup,
   type FinishedSandboxSetup,

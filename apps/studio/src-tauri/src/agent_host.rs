@@ -20,7 +20,7 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use halonic_agent_host::parts::PartLocks;
-use halonic_agent_host::{AgentHost, Answer, Method, Route, find_route};
+use halonic_agent_host::{AgentHost, Answer, Handshake, Method, Route, find_route};
 use serde::Serialize;
 use serde_json::Value;
 use tauri::ipc::Channel;
@@ -52,6 +52,9 @@ mod runtime;
 
 #[path = "agent_host_choice_save.rs"]
 pub mod choice_save;
+
+#[path = "agent_host_choice_native.rs"]
+pub mod choice_native;
 
 #[path = "agent_host_unfenced_allow.rs"]
 mod unfenced_allow;
@@ -352,8 +355,18 @@ async fn send<R: Runtime>(
     route: Route,
     body: Option<Value>,
 ) -> Result<reqwest::Response, HostRefusal> {
-    let body = request_body(route, body)?;
     let handshake = messaging::host_serving(app, route.path).await?;
+    send_to(app, &handshake, route, body).await
+}
+
+/// Sends one request to the host `handshake` names, as [`send`] does.
+async fn send_to<R: Runtime>(
+    app: &AppHandle<R>,
+    handshake: &Handshake,
+    route: Route,
+    body: Option<Value>,
+) -> Result<reqwest::Response, HostRefusal> {
+    let body = request_body(route, body)?;
     let client = app.state::<AgentHostState>().client()?;
     let url = format!("{}{}", handshake.url(), route.path);
     let mut request = match body {

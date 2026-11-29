@@ -172,5 +172,28 @@ verifies("agent-host.messaging-only", () => {
         "/v1/paperclip/key",
       ]);
     });
+
+    it("answers native srt's choice, and never chooses again after a save", async () => {
+      const host = await relayedHost(["--messaging-only"]);
+      const choice = await host.relay.request("/v1/sandbox/choice", { headers: host.headers });
+      expect(choice.status).toBe(200);
+      const answer = JSON.parse(choice.body) as { backends: { id: string }[] };
+      expect(answer.backends.map((backend) => backend.id)).toEqual(["srt"]);
+
+      const again = await host.post("/v1/sandbox/choice/settings-changed", {});
+      expect(again.status).toBe(404);
+      expect(JSON.parse(again.body)).toMatchObject({ error: { kind: "not_found" } });
+      expect(await host.stop()).toBe(0);
+    });
+
+    it("serves only the choice's GET route, and only with a choice", () => {
+      const nothingYet = { current: () => null, start: () => Promise.reject(new Error("unused")) };
+      const withChoice = messagingOnlyRoutes("1.2.3", [], nothingYet);
+      expect(withChoice.map((each) => `${each.method} ${each.path}`)).toEqual([
+        "GET /v1/health",
+        "GET /v1/sandbox/choice",
+      ]);
+      expect(messagingOnlyRoutes("1.2.3", []).map((each) => each.path)).toEqual(["/v1/health"]);
+    });
   });
 });

@@ -38,6 +38,28 @@ async function answerWith(
  * shell saves, and only from a person's press.
  */
 export function sandboxChoiceRoutes(choice: SandboxChoiceSource): HostRoute[] {
+  return [
+    sandboxChoiceReadRoute(choice),
+    {
+      method: "POST",
+      path: "/v1/sandbox/choice/settings-changed",
+      handle: async (request, response) => {
+        const body = await readCheckedBody(request, response, emptyBody);
+        if (body === undefined) return;
+        await answerWith(response, () => choice.settingsChanged());
+      },
+    },
+  ];
+}
+
+/**
+ * `GET /v1/sandbox/choice` alone, as {@link sandboxChoiceRoutes} serves it: what
+ * the messaging-only host serves, which only reads (requirement
+ * `agent-host.messaging-only`).
+ */
+export function sandboxChoiceReadRoute(
+  choice: Pick<SandboxChoiceSource, "current" | "start">,
+): HostRoute {
   // Two first asks at once share one start, so the trust check runs once.
   let firstStart: Promise<SandboxChoice> | undefined;
   const latest = async () => {
@@ -51,20 +73,9 @@ export function sandboxChoiceRoutes(choice: SandboxChoiceSource): HostRoute[] {
       throw error;
     }
   };
-  return [
-    {
-      method: "GET",
-      path: "/v1/sandbox/choice",
-      handle: (_request, response) => answerWith(response, latest),
-    },
-    {
-      method: "POST",
-      path: "/v1/sandbox/choice/settings-changed",
-      handle: async (request, response) => {
-        const body = await readCheckedBody(request, response, emptyBody);
-        if (body === undefined) return;
-        await answerWith(response, () => choice.settingsChanged());
-      },
-    },
-  ];
+  return {
+    method: "GET",
+    path: "/v1/sandbox/choice",
+    handle: (_request, response) => answerWith(response, latest),
+  };
 }
