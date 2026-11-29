@@ -1,0 +1,205 @@
+import type { Step, StepContext, StepOutcome } from "../runner.ts";
+import {
+  buttonNamed,
+  clickWhenShown,
+  clickXPathOrWhyNot,
+  foundWithin,
+  xpathString,
+} from "../screen.ts";
+import { seedNames } from "../test-paperclip.ts";
+import { screenText, words } from "../words.ts";
+import { openAddAccount, signInAnother, unusableCount } from "./add-account.ts";
+import { clickXPath, failure, showConnections, switcherTrigger } from "./connections.ts";
+import {
+  chatRow,
+  goneWithin,
+  inWideMessenger,
+  listWaitMs,
+  messengerListParts,
+  pickInChatMenu,
+  pinnedRow,
+} from "./messenger-list.ts";
+import { onWorkspace, onWorkspaceWithoutSettings } from "./open-demo.ts";
+
+/** The parts of the switcher and the Messenger this step reads. */
+export const accountPinsParts = {
+  /** Step 3's account, the switcher's first row: Connections lists it first. */
+  firstAccount: "(//*[@role='menuitemradio'])[1]",
+  /** The account this step adds, the switcher's last row. */
+  secondAccount: "(//*[@role='menuitemradio'])[last()]",
+  /** The last Disconnect in Settings › Connections: the account this step added. */
+  lastDisconnect: `(${buttonNamed(words.disconnect)})[last()]`,
+  /** The innermost open dialog's Disconnect: the confirmation, inside Settings' own dialog. */
+  confirmDisconnect: `//dialog[@open][not(.//dialog[@open])]${buttonNamed(words.disconnect)}`,
+  /** "You can pin up to 3 chats." under the list's header, after a pin found them all taken. */
+  pinsFullNote: `//p[normalize-space()=${xpathString(words.messengerPinsFull)}]`,
+} as const;
+
+/** The three chats the first account pins, and the 4th that finds the pins full. */
+const [ledger, scout, tally] = seedNames.otherAgents;
+const firstAccountPins = [seedNames.agent, ledger, scout] as const;
+
+/**
+ * Step 12b: a pin in another account neither counts toward the first account's 3 nor goes when
+ * the first fills them, and a removed account's pin doesn't count (`messenger.pinned-chats`,
+ * `studio-click-test.messenger-account-pins`). The step adds a second account again, as step 8
+ * does, and disconnects it again whatever the pins read; it unpins the first account's chats last.
+ */
+export const messengerAccountPins: Step = {
+  id: "messenger-account-pins",
+  title: "Messenger: another account's pin doesn't count, a removed account's neither",
+  requirements: ["messenger.pinned-chats", "connections.account-switcher"],
+  needs: ["add-account", "messenger-pins"],
+  run: async (context) => {
+    const added = await addSecondAccount(context);
+    if (!added.passed) return added;
+    const outcome = await pinThenDisconnect(context);
+    // Unpin whatever was read, so the pins don't outlive the step.
+    const unpinned = await inAccount(context, accountPinsParts.firstAccount, () =>
+      unpinAll(context),
+    );
+    return outcome.passed ? unpinned : outcome;
+  },
+};
+
+/** Signs in a second account from Settings › Connections, as step 8 does. */
+async function addSecondAccount(context: StepContext): Promise<StepOutcome> {
+  const workspace = await onWorkspace(context);
+  if (!workspace.passed) return workspace;
+  if (!(await showConnections(context))) return failure("NO_SETTINGS", "Settings didn't open.", "");
+  const dialog = await openAddAccount(context);
+  if (!dialog.passed) return dialog;
+  return signInAnother(context);
+}
+
+/**
+ * Pins across the two accounts, disconnects the second whatever that read, then tries a 4th pin
+ * in the first.
+ */
+async function pinThenDisconnect(context: StepContext): Promise<StepOutcome> {
+  const pinned = await pinInBothAccounts(context);
+  const removed = await disconnectSecondAccount(context);
+  if (!pinned.passed) return pinned;
+  if (!removed.passed) return removed;
+  return inAccount(context, accountPinsParts.firstAccount, () => fourthPinRefused(context));
+}
+
+/**
+ * Pins the seeded chat in the second account, 3 chats in the first with no "You can pin up to 3
+ * chats.", then reads the second account's pin still there.
+ */
+async function pinInBothAccounts(context: StepContext): Promise<StepOutcome> {
+  const { firstAccount, secondAccount } = accountPinsParts;
+  const second = await inAccount(context, secondAccount, () =>
+    pinChats(context, [seedNames.agent]),
+  );
+  if (!second.passed) return second;
+  const first = await inAccount(context, firstAccount, () => pinChats(context, firstAccountPins));
+  if (!first.passed) return first;
+  return inAccount(context, secondAccount, async () => {
+    if (await foundWithin(context, pinnedRow(seedNames.agent), listWaitMs)) return { passed: true };
+    const note = `The second account's ${seedNames.agent} wasn't under "${words.messengerPinned}".`;
+    return { passed: false, code: "OTHER_PIN_GONE", note };
+  });
+}
+
+/**
+ * Opens each chat in turn, pins it, and reads its row under "Pinned", with no "You can pin up to 3
+ * chats.": the names are never more than the 3 pins the shown account has room for.
+ */
+async function pinChats(context: StepContext, names: readonly string[]): Promise<StepOutcome> {
+  for (const name of names) {
+    const opened = await clickXPathOrWhyNot(context, `${chatRow(name)}//button`, listWaitMs);
+    if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
+    const pinned = await pickInChatMenu(context, name, words.messengerPinChat);
+    if (pinned !== undefined) return { passed: false, code: "NO_PIN_CHAT", note: pinned };
+    // A refused pin shows the note and leaves the row where it was, so the note is read first.
+    if ((await context.driver.count(accountPinsParts.pinsFullNote)) > 0) {
+      const note = `"${words.messengerPinsFull}" showed for ${name}, with fewer than 3 shown pins.`;
+      return { passed: false, code: "PINS_FULL_TOO_SOON", note };
+    }
+    if (!(await foundWithin(context, pinnedRow(name), listWaitMs))) {
+      const note = `${name}'s row wasn't under "${words.messengerPinned}".`;
+      return { passed: false, code: "NOT_PINNED", note };
+    }
+  }
+  return { passed: true };
+}
+
+/** With the second account removed, a 4th pin in the first shows "You can pin up to 3 chats.". */
+async function fourthPinRefused(context: StepContext): Promise<StepOutcome> {
+  const opened = await clickXPathOrWhyNot(context, `${chatRow(tally)}//button`, listWaitMs);
+  if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
+  const pinned = await pickInChatMenu(context, tally, words.messengerPinChat);
+  if (pinned !== undefined) return { passed: false, code: "NO_PIN_CHAT", note: pinned };
+  if (await foundWithin(context, accountPinsParts.pinsFullNote, listWaitMs)) {
+    return { passed: true };
+  }
+  const note = `No "${words.messengerPinsFull}" for a 4th pin once the second account was removed.`;
+  return { passed: false, code: "PINS_NOT_FULL", note };
+}
+
+/** Unpins the first account's pinned chats, and reads "Pinned" gone. */
+async function unpinAll(context: StepContext): Promise<StepOutcome> {
+  for (const name of firstAccountPins) {
+    if ((await context.driver.count(pinnedRow(name))) === 0) continue;
+    const opened = await clickXPathOrWhyNot(context, `${chatRow(name)}//button`, listWaitMs);
+    if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
+    const unpinned = await pickInChatMenu(context, name, words.messengerUnpinChat);
+    if (unpinned !== undefined) return { passed: false, code: "NO_UNPIN_CHAT", note: unpinned };
+  }
+  if (await goneWithin(context, messengerListParts.pinnedGroup)) return { passed: true };
+  const note = `"${words.messengerPinned}" stayed after ${words.messengerUnpinChat}.`;
+  return { passed: false, code: "PINNED_STAYED", note };
+}
+
+/**
+ * Disconnects the account this step added, the last Disconnect in Settings › Connections, and
+ * waits for one more row that can't be used, as step 8 does.
+ */
+async function disconnectSecondAccount(context: StepContext): Promise<StepOutcome> {
+  const workspace = await onWorkspace(context);
+  if (!workspace.passed) return workspace;
+  if (!(await showConnections(context))) return failure("NO_SETTINGS", "Settings didn't open.", "");
+  const before = unusableCount(await context.driver.pageText());
+  for (const button of [accountPinsParts.lastDisconnect, accountPinsParts.confirmDisconnect]) {
+    if (!(await clickXPath(context, button, 5))) {
+      return failure("NO_DISCONNECT", `Couldn't click ${button}.`, "");
+    }
+  }
+  const after = await foundUnusable(context, before + 1);
+  if (after) return { passed: true };
+  return failure("NOT_DISCONNECTED", "The added account stayed connected.", "");
+}
+
+/** Whether Settings › Connections shows `count` rows that can't be used within 30 seconds. */
+async function foundUnusable(context: StepContext, count: number): Promise<boolean> {
+  for (let waited = 0; waited <= 30_000; waited += 1_000) {
+    if (unusableCount(await context.driver.pageText()) >= count) return true;
+    await context.sleep(1_000);
+  }
+  return false;
+}
+
+/**
+ * Picks `account` in the main window's account switcher, which makes the Messenger show it in
+ * every window, then runs `step` in the Messenger's window at the wide size.
+ */
+async function inAccount(
+  context: StepContext,
+  account: string,
+  step: () => Promise<StepOutcome>,
+): Promise<StepOutcome> {
+  const workspace = await onWorkspaceWithoutSettings(context);
+  if (!workspace.passed) return workspace;
+  // The sidebar may sit behind ☰ Places on a narrow window, as in step 4.
+  const opened =
+    (await clickXPath(context, switcherTrigger, 3)) ||
+    ((await clickWhenShown(context, screenText.places.text, 10_000)) &&
+      (await clickXPath(context, switcherTrigger, 5)));
+  if (!opened) return failure("NO_SWITCHER", "No account switcher in the sidebar.", "");
+  if (!(await clickXPath(context, account, 5))) {
+    return failure("NO_ACCOUNT", `Couldn't pick ${account} in the account switcher.`, "");
+  }
+  return inWideMessenger(context, step);
+}

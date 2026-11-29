@@ -44,6 +44,7 @@ export const words = {
   messengerPinChat: messengerWords.pinChat,
   messengerUnpinChat: messengerWords.unpinChat,
   messengerPinned: messengerWords.pinned,
+  messengerPinsFull: messengerWords.pinsFull,
   messengerChats: messengerWords.chatsLabel,
 };
 

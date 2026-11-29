@@ -23,6 +23,8 @@ export const seedNames = {
   task: "Acme: answer the click test",
   card: "Acme click-test card",
   cardType: "approve_ceo_strategy",
+  /** Three more agents with a chat each, so a step can fill the 3 pins and try a 4th. */
+  otherAgents: ["Acme Ledger", "Acme Scout", "Acme Tally"],
 } as const;
 
 /** The seeded records' ids. */
@@ -58,7 +60,7 @@ export interface TestPaperclip {
 /**
  * Seeds the throwaway Paperclip at `target` (loopback, `local_trusted`, so no
  * key) with a company, a task, a board card on that task and a chat with an
- * agent. Agent Chat is an experimental setting, so the seed turns it on. The agent's command
+ * agent, and a chat with each of three more agents. Agent Chat is an experimental setting, so the seed turns it on. The agent's command
  * posts the cards the card steps ask for in `cardsFile`, none yet.
  */
 export async function seedPaperclip(target: string, cardsFile: string): Promise<Seeded> {
@@ -82,6 +84,14 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
     issueIds: [idOf(task)],
   });
   const chat = await call("POST", `${companyPath}/chats/${idOf(agent)}`);
+  for (const name of seedNames.otherAgents) {
+    const other = await call("POST", `${companyPath}/agents`, {
+      name,
+      adapterType: "process",
+      adapterConfig: cardAgentConfig(cardsFile),
+    });
+    await call("POST", `${companyPath}/chats/${idOf(other)}`);
+  }
   return {
     companyId,
     approvalId: idOf(approval),
