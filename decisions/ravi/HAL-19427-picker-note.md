@@ -2,6 +2,7 @@
 
 - Approval: Liam approved the plan on HAL-19427 (an optional `note` on the kit's picker, the Messenger change and this requirement change, in one PR); Liam signs this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:TC1G0juhGZncSQt9OKa5ehN1EESV4lOpHHx0b8wCNckHZg2/0yFTfZLpTHP7OZKP/jnSuJ5Z1zRC7zMK10JkCw==
 - Task: HAL-19427
 
 ## What changes
