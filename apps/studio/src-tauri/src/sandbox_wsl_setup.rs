@@ -24,8 +24,6 @@ use tauri::{AppHandle, Runtime};
 
 use halonic_agent_host::WslSetupEnd;
 #[cfg(windows)]
-use halonic_agent_host::parts::PartLocks;
-#[cfg(windows)]
 use halonic_agent_host::{WslSetupRun, WslSetupRuns};
 
 /// How the setup ended, for the page.
@@ -74,11 +72,12 @@ pub enum WslSetupAnswer {
 #[cfg(windows)]
 const LIMIT: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 
-/// The one run of the setup at a time, and one download per part, on
-/// Windows.
+/// The one run of the setup at a time, on Windows. Its downloads share the
+/// runtime update's locks (`crate::agent_host::part_locks`), so one part
+/// never downloads twice at once.
 #[cfg(windows)]
 #[derive(Default)]
-pub struct WslSetupState(WslSetupRuns, PartLocks);
+pub struct WslSetupState(WslSetupRuns);
 
 /// Whether the page offers the WSL setup: on Windows, when the host the
 /// shell starts runs in Halonic's distro, as it does with no saved choice or
@@ -146,7 +145,8 @@ fn run_setup<R: Runtime>(
         .ok_or_else(|| "the app has no folder".to_owned())?;
     let parts = parts_folder(Path::new(&profile.root));
     let state = app.state::<WslSetupState>();
-    let image = match parts::prepare(app, beside, &parts, &state.1, progress) {
+    let locks = crate::agent_host::part_locks(app);
+    let image = match parts::prepare(app, beside, &parts, locks, progress) {
         Ok(image) => image,
         Err(answer) => return Ok(answer),
     };

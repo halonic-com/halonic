@@ -401,6 +401,40 @@ fn the_pin_is_read_and_checked() {
     ));
 }
 
+/// A runtime floor is a plain `<major>.<minor>.<patch>`: a pre-release or
+/// build data in it is refused, so `0.2.0-rc.1` never passes a
+/// `0.2.0-rc.2` floor as its equal (HAL-20594).
+#[test]
+fn a_floor_that_isnt_a_plain_release_is_refused() {
+    let folder = TempFolder::new();
+    for floor in [
+        "0.2.0-rc.2",
+        "0.2.0+0123456789ab",
+        "0.2",
+        "0.2.0.1",
+        "v0.2.0",
+        "0..1",
+        "",
+    ] {
+        let text = format!(
+            r#"{{"version":"0.1.1+0123456789ab","sha256":"{PART_SHA}","size":18,"url":"{URL}","minRuntime":"{floor}"}}"#
+        );
+        fs::write(folder.app().join("halonic-runtime.json"), text).expect("the pin");
+        assert!(
+            matches!(
+                read_pin(&folder.app(), PartKind::Runtime),
+                Err(PartError::Pin(_))
+            ),
+            "{floor}"
+        );
+    }
+    let text = format!(
+        r#"{{"version":"0.1.1+0123456789ab","sha256":"{PART_SHA}","size":18,"url":"{URL}","minRuntime":"10.0.12"}}"#
+    );
+    fs::write(folder.app().join("halonic-runtime.json"), text).expect("the pin");
+    assert!(read_pin(&folder.app(), PartKind::Runtime).is_ok());
+}
+
 /// A reader that fails after its first bytes, as a dropped connection does.
 struct Breaks(Cursor<Vec<u8>>);
 

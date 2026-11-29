@@ -124,8 +124,9 @@ impl From<io::Error> for PartError {
 ///
 /// # Errors
 ///
-/// [`PartError::Pin`] when the pin can't be read, isn't one, or has a
-/// version or SHA-256 the runtime updater would refuse.
+/// [`PartError::Pin`] when the pin can't be read, isn't one, has a version
+/// or SHA-256 the runtime updater would refuse, or a `minRuntime` that isn't
+/// a plain `<major>.<minor>.<patch>`.
 pub fn read_pin(folder: &Path, kind: PartKind) -> Result<Option<PartPin>, PartError> {
     let file = kind.pin_file();
     let text = match fs::read_to_string(folder.join(file)) {
@@ -137,7 +138,28 @@ pub fn read_pin(folder: &Path, kind: PartKind) -> Result<Option<PartPin>, PartEr
         .map_err(|error| PartError::Pin(format!("{file} isn't a part pin: {error}.")))?;
     let checked = check_version(&pin.version).and_then(|()| check_sha256(&pin.sha256));
     checked.map_err(|error| PartError::Pin(format!("{file}: {error}")))?;
+    if let Some(floor) = &pin.min_runtime {
+        check_floor(floor).map_err(|error| PartError::Pin(format!("{file}: {error}")))?;
+    }
     Ok(Some(pin))
+}
+
+/// A runtime floor is a plain release, `<major>.<minor>.<patch>`: versions
+/// compare by release, so a pre-release floor would let the pre-releases
+/// below it through (HAL-20594).
+fn check_floor(floor: &str) -> Result<(), String> {
+    let mut numbers = floor.split('.');
+    let plain = (0..3).all(|_| {
+        numbers.next().is_some_and(|number| {
+            !number.is_empty() && number.bytes().all(|byte| byte.is_ascii_digit())
+        })
+    }) && numbers.next().is_none();
+    if plain {
+        return Ok(());
+    }
+    Err(format!(
+        "minRuntime `{floor}` isn't <major>.<minor>.<patch>."
+    ))
 }
 
 /// Where a downloaded part is kept: `<parts>/<name>-<sha256>.tar.gz`.

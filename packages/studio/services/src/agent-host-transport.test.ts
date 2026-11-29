@@ -263,6 +263,40 @@ verifies("services.shell-sandbox-choice-native", () => {
   });
 });
 
+verifies("services.shell-runtime-update", () => {
+  const read = "agent_host_runtime_update";
+  const retry = "agent_host_runtime_update_retry";
+
+  it("reads whether the runtime's update waits, null when there is nothing to update", async () => {
+    const answers: unknown[] = [{ waiting: true, hostStopped: false }, null, { waiting: "yes" }];
+    const shell = new FakeShell().answer(read, () => answers.shift());
+    const transport = new TauriAgentHostTransport(shell);
+
+    await expect(transport.runtimeUpdate()).resolves.toEqual({
+      waiting: true,
+      hostStopped: false,
+    });
+    await expect(transport.runtimeUpdate()).resolves.toBeNull();
+    await expect(transport.runtimeUpdate()).rejects.toMatchObject({ kind: "answer_invalid" });
+    expect(shell.callsOf(read)).toEqual([{}, {}, {}]);
+  });
+
+  it("runs Retry through the shell and answers how it ended", async () => {
+    const answers: unknown[] = [{ waiting: false, hostStopped: false }, { hostStopped: true }];
+    const shell = new FakeShell().answer(retry, () => answers.shift());
+    const transport = new TauriAgentHostTransport(shell);
+
+    await expect(transport.retryRuntimeUpdate()).resolves.toEqual({
+      waiting: false,
+      hostStopped: false,
+    });
+    await expect(transport.retryRuntimeUpdate()).rejects.toMatchObject({
+      kind: "answer_invalid",
+    });
+    expect(shell.callsOf(retry)).toEqual([{}, {}]);
+  });
+});
+
 verifies("services.paperclip-restore", () => {
   const restore = "agent_host_paperclip_restore";
 

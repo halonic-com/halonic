@@ -48,6 +48,19 @@ export const RESTART_NEEDED =
 /** W2 (HAL-7373): a warning, never "vulnerable" or "unsafe". The section has no update button yet. */
 export const SECURITY_UPDATES_OVERDUE = "Security updates for the agent sandbox are overdue.";
 /**
+ * HAL-20594: the sandbox's runtime couldn't update after Halonic updated. Waiting on a runtime the
+ * app still starts on, agents run; below the app's lowest, they can't until it updates. Awaiting
+ * the copy check.
+ */
+export const UPDATE_WAITING_RUNNING =
+  "Sandbox update waiting. Agents run on the current sandbox until it updates.";
+export const UPDATE_WAITING_STOPPED =
+  "Sandbox update waiting. Agents can't run until the sandbox updates.";
+export const RETRY = "Retry";
+export const RETRYING = "Retrying…";
+export const UPDATE_DONE = "Sandbox updated.";
+export const UPDATE_STILL_WAITING = "Sandbox update still waiting.";
+/**
  * W6 (HAL-12445), both warnings, never failures; Noah's lines (HAL-12513). The person fixes them
  * outside Halonic, so each says how. `/mnt/wsl` is shared by every WSL distro, so Docker Desktop
  * shows whenever it runs: the line says "running next to", not "connected" (Liam, HAL-12512).

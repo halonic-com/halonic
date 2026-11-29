@@ -4,25 +4,29 @@
 //! distro has another version (`halonic_agent_host::runtime_update`). A
 //! runtime below the pin's `minRuntime` that couldn't be updated keeps the
 //! host stopped; above it, the host starts on the distro's runtime. Either
-//! way the log says "sandbox update waiting". The native sandbox has no
-//! distro, so it never reaches this file and never fetches a part.
+//! way the page shows "Sandbox update waiting" with Retry, which runs the
+//! update again (`agent_host_runtime_update_retry`). The native sandbox has
+//! no distro, so it never fetches a part ([`runtime_update_for`]).
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
-use halonic_agent_host::parts::PartFetch;
+use halonic_agent_host::parts::{PartFetch, parts_folder};
 use halonic_agent_host::runtime_update::{
-    DistroRuntime, PartSource, RuntimeEnding, parts_folder, update_distro_runtime,
+    DistroRuntime, PartSource, RuntimeEnding, update_distro_runtime,
 };
 use halonic_agent_host::{
     BundledRuntime, RuntimeStep, WslError, current_runtime, run_runtime_step_within,
     runtime_command, update_runtime,
 };
+use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::choice::HostKind;
-use super::{AgentHostState, HostRefusal};
+use super::start::{chosen_host, distro_host_command_for_real_wsl};
+use super::{AgentHostState, HostRefusal, poisoned};
 use crate::profile::cli_profile;
 
 /// How long reading the updater's `status` may take. A hung `wsl.exe` must
@@ -102,8 +106,100 @@ pub(super) fn update_runtime_in_distro<R: Runtime>(
     let ending = runtime_update_for(kind, &source, &distro);
     if let Some(ending) = &ending {
         halonic_shell_log::record("wsl", runtime_log(ending));
+        state.runtime_update.keep(ending)?;
     }
     Ok(ending)
+}
+
+/// How the runtime's update last ended, as the page shows it: `waiting` for
+/// "Sandbox update waiting" with Retry, and `hostStopped` when the distro's
+/// runtime is below the floor, so the host stays stopped until it updates.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RuntimeUpdateStatus {
+    waiting: bool,
+    host_stopped: bool,
+}
+
+impl RuntimeUpdateStatus {
+    /// The status `ending` leaves.
+    pub(super) const fn of(ending: &RuntimeEnding) -> Self {
+        Self {
+            waiting: ending.update_waiting(),
+            host_stopped: !ending.starts_host(),
+        }
+    }
+}
+
+/// The status the runtime's last update left, kept for the page; none
+/// before the first start in the distro.
+#[derive(Default)]
+pub(super) struct RuntimeUpdateKept(Mutex<Option<RuntimeUpdateStatus>>);
+
+impl RuntimeUpdateKept {
+    fn keep(&self, ending: &RuntimeEnding) -> Result<(), HostRefusal> {
+        *self.0.lock().map_err(|_| poisoned())? = Some(RuntimeUpdateStatus::of(ending));
+        Ok(())
+    }
+
+    fn read(&self) -> Result<Option<RuntimeUpdateStatus>, HostRefusal> {
+        Ok(*self.0.lock().map_err(|_| poisoned())?)
+    }
+}
+
+/// What the page is told for the kept status and the host the sandbox
+/// choice asks for: nothing for the native sandbox's host, which has no
+/// runtime to update, even when an earlier host in the distro left one.
+pub(super) fn status_for(
+    kind: HostKind,
+    kept: Option<RuntimeUpdateStatus>,
+) -> Option<RuntimeUpdateStatus> {
+    match kind {
+        HostKind::Local => None,
+        HostKind::Distro => kept,
+    }
+}
+
+/// Whether the sandbox's runtime update waits, as the last start of the
+/// host in the distro left it. Reads only: it never starts the host or
+/// calls `wsl.exe`. `null` when the sandbox choice runs the host beside the
+/// shell, or no start has updated the runtime yet.
+#[tauri::command]
+pub async fn agent_host_runtime_update<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<Option<RuntimeUpdateStatus>, HostRefusal> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (kind, _) = chosen_host(&app)?;
+        let kept = app.state::<AgentHostState>().runtime_update.read()?;
+        Ok(status_for(kind, kept))
+    })
+    .await
+    .map_err(|error| HostRefusal::new("io", error))?
+}
+
+/// Retry: runs the runtime's update again, as a start would, for the host
+/// the sandbox choice asks for, and answers the status it left. It holds the
+/// host's lock, so it never runs beside a start. A host that runs keeps
+/// running and takes the new runtime when it next starts; one the floor
+/// stopped starts on the page's next check. `null` for the native sandbox,
+/// which never fetches a part.
+#[tauri::command]
+pub async fn agent_host_runtime_update_retry<R: Runtime>(
+    app: AppHandle<R>,
+) -> Result<Option<RuntimeUpdateStatus>, HostRefusal> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AgentHostState>();
+        let _host = state.host.lock().map_err(|_| poisoned())?;
+        let (kind, _) = chosen_host(&app)?;
+        if matches!(kind, HostKind::Local) {
+            return Ok(None);
+        }
+        let (wsl, _) = distro_host_command_for_real_wsl()?;
+        let ending = update_runtime_in_distro(&app, kind, &wsl, None)?;
+        Ok(ending.as_ref().map(RuntimeUpdateStatus::of))
+    })
+    .await
+    .map_err(|error| HostRefusal::new("io", error))?
 }
 
 /// The runtime update for a host of `kind`. Only the host in the distro has

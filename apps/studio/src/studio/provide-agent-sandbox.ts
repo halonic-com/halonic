@@ -91,6 +91,8 @@ export async function provideAgentSandbox(
       studioStartsUnfencedOn(transport),
       // Through the channel IPC: its progress comes on a channel (HAL-20593).
       channelIpc === undefined ? undefined : await wslSetupOf(channelIpc),
+      // "Sandbox update waiting" with Retry: the runtime the shell installs in the distro (HAL-20594).
+      transport,
     ),
   );
 }

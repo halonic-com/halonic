@@ -15,7 +15,7 @@
 //! distro.
 
 use std::cmp::Ordering;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::Duration;
 
 use crate::bundled_runtime::{BundledRuntime, bundled_runtime};
@@ -331,12 +331,6 @@ fn describe(error: &PartError) -> String {
         PartError::Fetch(error) => format!("the download failed: {error}"),
         PartError::Mismatch => "the download isn't the pinned runtime".to_owned(),
     }
-}
-
-/// The profile's folder for the sandbox parts.
-#[must_use]
-pub fn parts_folder(profile: &Path) -> PathBuf {
-    profile.join("parts")
 }
 
 #[cfg(test)]

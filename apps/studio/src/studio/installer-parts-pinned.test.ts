@@ -39,6 +39,17 @@ const pins = (await import(script)) as {
 };
 
 const release = "https://github.com/halonic-com/halonic/releases/download";
+
+/** A well-formed runtime pin for `version`, with a floor at or below it. */
+function runtimePinFor(version: string): Pin {
+  return {
+    version,
+    sha256: "0".repeat(64),
+    size: 18,
+    url: `${release}/v0.1.2/halonic-runtime-0.1.2-0123456789ab.tar.gz`,
+    minRuntime: "0.1.0",
+  };
+}
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 const folders: string[] = [];
@@ -121,6 +132,31 @@ verifies("studio.installer-parts-pinned", () => {
       expect(pin.url).toBe(`${release}/v0.1.2/halonic-runtime-0.1.2-0123456789ab.tar.gz`);
       expect(pin.minRuntime).toBe(pins.minRuntime());
       expect(JSON.parse(readFileSync(join(runtime, "halonic-runtime.json"), "utf8"))).toEqual(pin);
+      expect(pins.pinProblems(pin, "runtime")).toEqual([]);
+    });
+
+    it.each(["0.2.0-rc.2", "0.2.0+0123456789ab", "0.2", "v0.2.0", "0.2.0.1"])(
+      "refuses the runtime floor %s, which isn't a plain release",
+      (floor) => {
+        const pin = { ...runtimePinFor("0.3.0+0123456789ab"), minRuntime: floor };
+        expect(pins.pinProblems(pin, "runtime")).toEqual([
+          `minRuntime '${floor}' isn't <major>.<minor>.<patch>`,
+        ]);
+      },
+    );
+
+    it.each([
+      ["0.1.1+0123456789ab", "0.1.2"],
+      ["0.2.0-rc.1+0123456789ab", "0.2.0"],
+    ])("refuses a runtime floor above the pinned runtime %s", (version, floor) => {
+      const pin = { ...runtimePinFor(version), minRuntime: floor };
+      expect(pins.pinProblems(pin, "runtime")).toEqual([
+        `minRuntime '${floor}' is above the pinned runtime ${version}`,
+      ]);
+    });
+
+    it("takes a runtime floor at the pinned runtime's release", () => {
+      const pin = { ...runtimePinFor("0.2.0+0123456789ab"), minRuntime: "0.2.0" };
       expect(pins.pinProblems(pin, "runtime")).toEqual([]);
     });
 

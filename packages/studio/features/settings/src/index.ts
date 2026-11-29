@@ -7,6 +7,7 @@ export {
   AssistantWorkspaceService,
   DisplaySettingsService,
   HostSettingsService,
+  type RuntimeUpdateFacts,
   type SandboxCheckFacts,
   type SandboxDownload,
   type SandboxOutcome,

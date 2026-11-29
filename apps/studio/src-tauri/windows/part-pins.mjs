@@ -112,10 +112,43 @@ export function pinProblems(pin, part) {
   if (!Number.isSafeInteger(pin?.size) || pin.size <= 0) problems.push("no size above zero");
   const urlProblem = typeof pin?.url === "string" ? pinUrlProblem(pin.url) : "no url";
   if (urlProblem !== null) problems.push(urlProblem);
-  if (part === "runtime" && (typeof pin?.minRuntime !== "string" || pin.minRuntime === "")) {
-    problems.push("no minRuntime");
-  }
+  if (part === "runtime") problems.push(...floorProblems(pin?.minRuntime, pin?.version));
   return problems;
+}
+
+/**
+ * The problems with the runtime's floor: it must be a plain `<major>.<minor>.<patch>`, since the
+ * app compares versions by release and a pre-release floor would let the pre-releases below it
+ * through, and it must not be above the pinned runtime, which the app would then never start on
+ * (HAL-20594).
+ */
+function floorProblems(floor, version) {
+  if (typeof floor !== "string" || floor === "") return ["no minRuntime"];
+  if (!/^\d+\.\d+\.\d+$/.test(floor))
+    return [`minRuntime '${floor}' isn't <major>.<minor>.<patch>`];
+  const pinned = typeof version === "string" ? releaseOf(version) : null;
+  if (pinned !== null && compareReleases(pinned, releaseOf(floor)) < 0)
+    return [`minRuntime '${floor}' is above the pinned runtime ${version}`];
+  return [];
+}
+
+/**
+ * A version's release as the app reads it: `[major, minor, patch, 1]`, or 0 last for a
+ * pre-release, which sorts below its release. Build data after `+` doesn't count. Null when it
+ * isn't one.
+ */
+function releaseOf(version) {
+  const match = /^(\d+)\.(\d+)\.(\d+)(-[^+]*)?(\+.*)?$/.exec(version);
+  if (match === null) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3]), match[4] === undefined ? 1 : 0];
+}
+
+/** Below zero when `left` is the lower release. */
+function compareReleases(left, right) {
+  for (let index = 0; index < left.length; index++) {
+    if (left[index] !== right[index]) return left[index] - right[index];
+  }
+  return 0;
 }
 
 /** A file's SHA-256 and size, read as a stream: the image is about 100 MB. */
