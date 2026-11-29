@@ -3,7 +3,6 @@
 - Task: HAL-13321
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-13321 (SB7 from Sofia's C410 review, HAL-14518; plan approved by Liam on HAL-13321)
 - Kind: user-visible
-- Signature:
 
 ## What changes
 
