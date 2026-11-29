@@ -115,8 +115,34 @@ verifies("files.code-list-changed-chip", () => {
     const { host } = reviewOf(["src/checkout/refunds.ts"]);
     const { page } = await showCodePage({ review: host });
     await pick(page, "Changed");
-    await openFolders(page, "src", "src/checkout");
     expect(shownPaths(page)).toEqual(["src", "src/checkout", "src/checkout/refunds.ts"]);
+  });
+
+  it("opens the folders that hold the files to review, and puts them back on All", async () => {
+    const { host } = reviewOf(["README.md", "src/checkout/refunds.ts"]);
+    const { page } = await showCodePage({ review: host });
+    await openFolders(page, "src");
+    const before = shownPaths(page);
+
+    await pick(page, "Changed");
+    expect(shownPaths(page)).toEqual([
+      "src",
+      "src/checkout",
+      "src/checkout/refunds.ts",
+      "README.md",
+    ]);
+
+    await pick(page, "All");
+    expect(shownPaths(page)).toEqual(before);
+  });
+
+  it("keeps a folder closed by hand while Changed is on", async () => {
+    const { host } = reviewOf(["README.md", "src/checkout/refunds.ts"]);
+    const { page } = await showCodePage({ review: host });
+    await pick(page, "Changed");
+
+    await openFolders(page, "src/checkout");
+    expect(shownPaths(page)).toEqual(["src", "src/checkout", "README.md"]);
   });
 
   it("follows the files to review as they change", async () => {
@@ -124,7 +150,6 @@ verifies("files.code-list-changed-chip", () => {
     const { page } = await showCodePage({ review: host });
     await pick(page, "Changed");
     await change(["README.md", "src/checkout/orders.ts"]);
-    await openFolders(page, "src", "src/checkout");
     expect(chipLabels(page)).toContain("Changed2, 2 files to review");
     expect(shownPaths(page)).toEqual([
       "src",

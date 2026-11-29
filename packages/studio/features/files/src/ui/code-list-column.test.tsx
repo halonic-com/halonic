@@ -151,9 +151,21 @@ verifies("files.code-list-chips", () => {
   it("lists only the files with a problem while Problems is on", async () => {
     const { page } = await showCodePage(withProblems(true));
     await pick(page, "Problems");
-    await openFolders(page, "src", "src/checkout");
 
     expect(shownPaths(page)).toEqual(["src", "src/checkout", "src/checkout/refunds.ts"]);
+  });
+
+  it("opens the folders that hold the files with a problem, and puts them back on All", async () => {
+    const marks = new Map([["src/checkout/orders.ts", { errors: 1 }]]);
+    const { page } = await showCodePage({ host: { list: async () => listing(acmeFiles, marks) } });
+    await openFolders(page, "src");
+    const before = shownPaths(page);
+
+    await pick(page, "Problems");
+    expect(shownPaths(page)).toEqual(["src", "src/checkout", "src/checkout/orders.ts"]);
+
+    await pick(page, "All");
+    expect(shownPaths(page)).toEqual(before);
   });
 
   it("says there are no problems in place of the tree, in a status region", async () => {
@@ -212,7 +224,6 @@ verifies("files.code-list-chips", () => {
     };
     const { page } = await showCodePage({ host });
     await pick(page, "Problems");
-    await openFolders(page, "src", "src/checkout");
     // The click gives the row the tree's focus, and F2 renames the focused row.
     await openInPane(page, "src/checkout/refunds.ts");
     await key(rowNamed(page, "src/checkout/refunds.ts"), "F2");
@@ -234,7 +245,6 @@ verifies("files.code-list-chips", () => {
     const shown = { host: changingWithProblem(), toasts: toasts as unknown as ToastStore };
     const { page } = await showCodePage(shown);
     await pick(page, "Problems");
-    await openFolders(page, "src", "src/checkout");
     await openInPane(page, "src/checkout/refunds.ts");
     await key(rowNamed(page, "src/checkout/refunds.ts"), "F2");
     const field = rowNamed(page, "src/checkout/refunds.ts").querySelector("input");
@@ -255,7 +265,6 @@ verifies("files.code-list-chips", () => {
     const shown = { host: changingWithProblem(), toasts: toasts as unknown as ToastStore };
     const { page } = await showCodePage(shown);
     await pick(page, "Problems");
-    await openFolders(page, "src", "src/checkout");
     // The file is open in the pane, so its editor opens again on the Undo too (HAL-21146).
     await openInPane(page, "src/checkout/refunds.ts");
     expect(openedEditors).toHaveLength(1);
