@@ -2,6 +2,7 @@
 
 - Approval: Noah's look check of #7081 on HAL-21545 asked for these three changes; Liam approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:SW2hM+rEEYVpvjf5ujD0dwd8uG2clRGEBTJp37781HUtuzZDT/FHjhI/Sd2KOJh5aPpVJslixpI3P/ipnIzbBA==
 - Task: HAL-21545, the look check of the offline states built in #7081 (HAL-19522)
 
 ## What changes
