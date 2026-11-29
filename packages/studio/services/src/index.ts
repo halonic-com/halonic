@@ -141,6 +141,7 @@ export { TauriChannel } from "./tauri-channel.ts";
 export { onWindowCloseRequested } from "./tauri-close.ts";
 export { readStill, tauriFeedbackCapture } from "./tauri-feedback-capture.ts";
 export { type TauriCallbacks, type TauriIpc, tauriChannelIpc, tauriIpc } from "./tauri-ipc.ts";
+export { TauriUpdater } from "./tauri-updater.ts";
 export {
   runAgainFailureWords,
   runAgainNotice,
@@ -149,3 +150,14 @@ export {
   TeamRunControlService,
 } from "./team-run-control.ts";
 export { TeamStatusService } from "./team-status.ts";
+export type { UpdaterHost } from "./updater-host.ts";
+export type {
+  CheckFailure,
+  DownloadFailure,
+  JustUpdated,
+  ManagedUpdates,
+  UpdateState,
+  UpdateStatus,
+  UpdateTrack,
+  VersionNotes,
+} from "./updater-status.ts";

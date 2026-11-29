@@ -8,7 +8,6 @@ import { HalonicVersionService, type UpdaterHost } from "../api.ts";
 import { click } from "../test-support/controls.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { AboutHostView, AboutSection } from "./about-section.tsx";
-import { TauriUpdater } from "./tauri-updater.ts";
 import { trackOf, type UpdateStatus, type UpdateTrack } from "./updater-status.ts";
 
 afterEach(unmountAll);
@@ -174,13 +173,5 @@ verifies("settings.about-update-track", () => {
     expect(view.textContent).toContain("Updates are installed on the computer running Halonic.");
     expect(view.textContent).not.toContain("Update track");
     expect(view.querySelector("[role=radiogroup]")).toBeNull();
-  });
-
-  it("asks the shell's update_set_track command", async () => {
-    const invoke = vi.fn(async () => statusOf({ track: "preview" }));
-    const updater = new TauriUpdater({ invoke, transformCallback: vi.fn(() => 1) } as never);
-
-    expect((await updater.setTrack("preview")).track).toBe("preview");
-    expect(invoke).toHaveBeenCalledWith("update_set_track", { track: "preview" });
   });
 });

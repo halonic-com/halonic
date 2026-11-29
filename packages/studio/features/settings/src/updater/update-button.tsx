@@ -1,4 +1,5 @@
 import { Button, UpdateReadyIcon } from "@halonicjs/studio-kit";
+import type { UpdaterHost } from "@halonicjs/studio-services";
 import type { StatusBarItemProps } from "@halonicjs/studio-shell";
 import { useState } from "react";
 import { type AgentSandboxHost, AgentSandboxService, UpdaterService } from "../api.ts";
@@ -6,7 +7,6 @@ import { RestartFlowService } from "./restart-flow.ts";
 import { UpdateDialog } from "./update-dialog.tsx";
 import { notesFor, offeredUpdate } from "./update-dialog-state.ts";
 import * as text from "./update-dialog-text.ts";
-import type { UpdaterHost } from "./updater-host.ts";
 import { useUpdateStatus } from "./use-update-status.ts";
 
 /**

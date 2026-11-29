@@ -1,4 +1,5 @@
-import { type TauriCallbacks, TauriChannel, type TauriIpc } from "@halonicjs/studio-services";
+import { TauriChannel } from "./tauri-channel.ts";
+import type { TauriCallbacks, TauriIpc } from "./tauri-ipc.ts";
 import type { UpdaterHost } from "./updater-host.ts";
 import type { UpdateStatus, UpdateTrack } from "./updater-status.ts";
 

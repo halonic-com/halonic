@@ -1,6 +1,6 @@
+import type { UpdaterHost } from "@halonicjs/studio-services";
 import { TRY_AGAIN } from "./about-text.ts";
 import * as text from "./update-dialog-text.ts";
-import type { UpdaterHost } from "./updater-host.ts";
 import type { UpdateState, UpdateStatus, VersionNotes } from "./updater-status.ts";
 
 /** The states in which the title bar shows **Update**: a newer version is found, coming or ready. */
