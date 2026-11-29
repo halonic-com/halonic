@@ -173,7 +173,11 @@ export class SignInRun {
   async #approve(): Promise<readonly SignInPhase[]> {
     const live = await this.#waiting("approve");
     if (live === undefined) return [];
-    await this.#service.openPage(live.approvalUrl, `https://${this.#ref.host}`);
+    // The origin is the connection file's own, never the page's, so the shell's check that the
+    // page is on it means something; a local `http` Paperclip keeps its scheme and port.
+    const connection = await this.#service.signIn.connection(this.#ref);
+    if (connection === undefined) return this.#fail("approve", signInRunWords["no-connection"]);
+    await this.#service.openPage(live.approvalUrl, new URL(connection.address).origin);
     this.#done.add("approve");
     return [];
   }

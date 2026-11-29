@@ -57,6 +57,7 @@ function signInRunOf(
   const records = new FakeActionRecords();
   const steps = createActionSteps({ sender, records, now: () => now });
   const opened: string[] = [];
+  const origins: string[] = [];
   const answers: InboxAnswer[] = [];
   const answer = (sent: InboxAnswer): Promise<AnswerResult> => {
     answers.push(sent);
@@ -65,7 +66,10 @@ function signInRunOf(
   const item = signInItem(setUp.mode);
   const serviceSignIn = {
     signIn: setUp.signIn?.(fake) ?? fake,
-    openPage: async (url: string) => void opened.push(url),
+    openPage: async (url: string, origin: string) => {
+      opened.push(url);
+      origins.push(origin);
+    },
   };
   const open = async (): Promise<StepperRun> => {
     const review = reviewActionItem(item, acmeSource, {
@@ -92,7 +96,7 @@ function signInRunOf(
   const later = (ms: number) => {
     now = new Date(now.getTime() + ms);
   };
-  return { fake, records, opened, answers, open, later };
+  return { fake, records, opened, origins, answers, open, later };
 }
 
 /** Runs step `number` from the run bar and waits for it. */
@@ -191,6 +195,28 @@ verifies("action-steppers.paperclip-sign-in-run", () => {
       await runStep(run, 2);
       expect(opened).toEqual([acmeApprovalPage]);
       expect(outcomes(run)[1]).toEqual({ kind: "succeeded", result: undefined });
+    });
+
+    it("(c) opens the page with the origin of the connection's address, a local http one too", async () => {
+      const localPage = "http://localhost:3100/cli-auth/challenge-1";
+      const { open, opened, origins } = signInRunOf({
+        signIn: (fake) => ({
+          ...scripted({})(fake),
+          connection: async () => ({ address: "http://localhost:3100", company: "acme-company" }),
+          start: async () => ({
+            outcome: "started",
+            signInId: "sign-in-1",
+            code: "acme-code-1",
+            approvalUrl: localPage,
+            expiresAt: "2026-11-26T12:10:00.000Z",
+          }),
+        }),
+      });
+      const run = await open();
+      await runStep(run, 1);
+      await runStep(run, 2);
+      expect(opened).toEqual([localPage]);
+      expect(origins).toEqual(["http://localhost:3100"]);
     });
 
     it("(d) keeps the key, says who signed in, revokes the test key and answers the request", async () => {

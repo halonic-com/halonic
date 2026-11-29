@@ -59,7 +59,9 @@ export async function openInNewTab(address: ExternalAddress): Promise<void> {
  * Opens a page on which the person signs in (`kit.open-sign-in`). `origin` is the origin of the
  * service the feature signs in to, such as `https://paperclip.acme.test`: the desktop app's shell
  * opens the page in its sign-in window only when the page's scheme, host and port are exactly
- * those, so a feature that hands over the wrong page is caught. An opener that has no use for it,
+ * those, so a feature that hands over the wrong page is caught. The origin comes from something the
+ * feature already trusts, such as the connection's address or a constant, never from the page's own
+ * address, or the check would pass any page. An opener that has no use for it,
  * such as a new tab, ignores it.
  *
  * @returns a promise that settles once the page is open

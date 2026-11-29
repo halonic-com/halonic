@@ -15,7 +15,7 @@
 //! every platform.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 pub use url::Url;
@@ -95,11 +95,17 @@ impl std::fmt::Display for Placed {
 }
 
 /// Opens `url` as an app window of the default browser at `rect`, in
-/// physical pixels on a monitor scaled by `scale_factor`, when that browser
+/// physical pixels on a monitor scaled by `scale_factor` (the main display
+/// when `on_main_display`, see [`launch_arguments`]), when that browser
 /// is Chromium. `Ok(None)` when it isn't, or isn't found, so
 /// the caller opens the page as before; `Err` when reading the setting or
 /// starting the browser failed, which the caller logs before doing the same.
-pub fn launch(url: &Url, rect: Rect, scale_factor: f64) -> Result<Option<Launch>, String> {
+pub fn launch(
+    url: &Url,
+    rect: Rect,
+    scale_factor: f64,
+    on_main_display: bool,
+) -> Result<Option<Launch>, String> {
     let Some(prog_id) = platform::https_prog_id()? else {
         return Ok(None);
     };
@@ -116,7 +122,7 @@ pub fn launch(url: &Url, rect: Rect, scale_factor: f64) -> Result<Option<Launch>
         .into_iter()
         .map(|window| window.handle)
         .collect();
-    start(&exe, url, rect, scale_factor)?;
+    start(&exe, url, rect, scale_factor, on_main_display)?;
     Ok(Some(Launch { exe, before, rect }))
 }
 
@@ -133,7 +139,13 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     clippy::disallowed_methods,
     reason = "the crate's one Command::new, which hides the console window"
 )]
-fn start(exe: &Path, url: &Url, rect: Rect, scale_factor: f64) -> Result<(), String> {
+fn start(
+    exe: &Path,
+    url: &Url,
+    rect: Rect,
+    scale_factor: f64,
+    on_main_display: bool,
+) -> Result<(), String> {
     let mut command = Command::new(exe);
     #[cfg(windows)]
     {
@@ -141,7 +153,12 @@ fn start(exe: &Path, url: &Url, rect: Rect, scale_factor: f64) -> Result<(), Str
         command.creation_flags(CREATE_NO_WINDOW);
     }
     command
-        .args(launch_arguments(url, rect, scale_factor))
+        .args(launch_arguments(url, rect, scale_factor, on_main_display))
+        // The browser's output has no reader, and an inherited handle
+        // could keep the shell's own streams open (#6814).
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
         .spawn()
         .map(drop)
         .map_err(|error| format!("starting {}: {error}", exe.display()))

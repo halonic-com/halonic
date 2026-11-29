@@ -23,13 +23,13 @@ pub async fn open_sign_in<R: Runtime>(
     origin: String,
 ) -> Result<&'static str, &'static str> {
     let url = sign_in_url(&url, &origin).ok_or("invalid")?;
-    let Some((rect, scale_factor)) = sign_in_rect(&window) else {
+    let Some((rect, display)) = sign_in_rect(&window) else {
         return Ok("fallback");
     };
     // Reading the registry and starting the browser wait on the system, so
     // they run off the async runtime's threads.
     let launched = tauri::async_runtime::spawn_blocking(move || {
-        halonic_sign_in_window::launch(&url, rect, scale_factor)
+        halonic_sign_in_window::launch(&url, rect, display.scale_factor, display.main)
     })
     .await;
     match launched {
@@ -53,10 +53,17 @@ pub async fn open_sign_in<R: Runtime>(
     }
 }
 
+/// The monitor the sign-in window starts on.
+struct Display {
+    scale_factor: f64,
+    /// Whether it is the main display, which Windows places at 0,0.
+    main: bool,
+}
+
 /// Where the sign-in window goes over `window`, in physical pixels, and its
-/// monitor's scale factor, or `None`, logged, when the window's place or its
-/// monitor can't be read.
-fn sign_in_rect<R: Runtime>(window: &WebviewWindow<R>) -> Option<(Rect, f64)> {
+/// monitor, or `None`, logged, when the window's place or its monitor can't
+/// be read.
+fn sign_in_rect<R: Runtime>(window: &WebviewWindow<R>) -> Option<(Rect, Display)> {
     let placed = window
         .outer_position()
         .and_then(|position| Ok((position, window.outer_size()?)))
@@ -76,7 +83,12 @@ fn sign_in_rect<R: Runtime>(window: &WebviewWindow<R>) -> Option<(Rect, f64)> {
                 width: area.size.width,
                 height: area.size.height,
             };
-            Some((popup_rect(owner, work_area), monitor.scale_factor()))
+            let origin = monitor.position();
+            let display = Display {
+                scale_factor: monitor.scale_factor(),
+                main: origin.x == 0 && origin.y == 0,
+            };
+            Some((popup_rect(owner, work_area), display))
         }
         Ok((_, None)) => {
             halonic_shell_log::record(
