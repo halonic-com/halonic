@@ -1,7 +1,7 @@
 /**
  * The shell's commands for the feedback (`feedback_capture.rs`). Each window's capability grants
- * only its own: Studio's own windows (Studio, Halonic Inbox, Halonic Messenger) `start`, `select`
- * and `end`, the Send feedback window `crop` and `end`, the not-available window `end`.
+ * only its own: Studio's own windows (Studio, Halonic Inbox, Halonic Messenger) `start`, `still`,
+ * `select` and `end`, the Send feedback window `crop` and `end`, the not-available window `end`.
  */
 export const feedbackCommands = {
   /**
@@ -9,6 +9,11 @@ export const feedbackCommands = {
    * `{ width, height }` in device pixels.
    */
   start: "plugin:feedback|start",
+  /**
+   * The whole still the calling window's press took, in the still's format, for the box on its
+   * overlay; refused as `other_window` or `gone` like `select`.
+   */
+  still: "plugin:feedback|still",
   /**
    * Keeps the crop of a box of the still the calling window's press took, in its device pixels;
    * refused as `other_window` when another window's press took it.

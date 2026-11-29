@@ -4,23 +4,27 @@
  */
 import { vi } from "vitest";
 
-/** The shell's answer to `plugin:feedback|crop`: a 20 × 10 crop, its size first. */
-function cropBytes(): ArrayBuffer {
-  const bytes = new Uint8Array(8 + 20 * 10 * 4);
+/** A still as the shell answers it: its size first, then its rows. */
+function stillBytes(width: number, height: number): ArrayBuffer {
+  const bytes = new Uint8Array(8 + width * height * 4);
   const header = new DataView(bytes.buffer);
-  header.setUint32(0, 20, true);
-  header.setUint32(4, 10, true);
+  header.setUint32(0, width, true);
+  header.setUint32(4, height, true);
   return bytes.buffer;
 }
 
-/** A shell whose `start` answers as `start` does, and whose crop is 20 × 10. */
+/**
+ * A shell whose `start` answers as `start` does, whose whole still is the 200 × 100 `start` names
+ * and whose crop is 20 × 10.
+ */
 export function fakeShell(
   start: () => Promise<unknown> = async () => ({ width: 200, height: 100 }),
 ) {
   return {
     invoke: vi.fn(async (command: string, _args?: Record<string, unknown>): Promise<unknown> => {
       if (command === "plugin:feedback|start") return start();
-      if (command === "plugin:feedback|crop") return cropBytes();
+      if (command === "plugin:feedback|still") return stillBytes(200, 100);
+      if (command === "plugin:feedback|crop") return stillBytes(20, 10);
       return null;
     }),
   };

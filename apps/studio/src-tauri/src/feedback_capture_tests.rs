@@ -9,7 +9,7 @@ use tauri::webview::WebviewWindowBuilder;
 use tauri::{App, Manager, Webview, WebviewUrl};
 
 use super::held::{CallerState, Held, SelectedBox, UNAVAILABLE_WINDOW, still_bytes};
-use super::{FeedbackCapture, crop, end, select, start};
+use super::{FeedbackCapture, crop, end, select, start, still as whole};
 
 /// A 4 × 2 still whose pixels count up from 0.
 fn still() -> Still {
@@ -189,6 +189,22 @@ fn a_box_is_whole_numbers_from_zero_up_and_inside_its_screen() {
     );
 }
 
+#[test]
+fn only_the_window_whose_press_took_the_still_reads_it_whole_until_it_is_dropped() {
+    let now = Instant::now();
+    let mut held = Held::default();
+    assert_eq!(held.whole_still("main", now).err(), Some("gone"));
+    held.hold(still(), "main", now);
+    assert_eq!(held.whole_still("inbox", now).err(), Some("other_window"));
+    assert_eq!(held.whole_still("main", now).ok(), Some(&still()));
+    assert!(
+        held.still(now).is_some(),
+        "reading it keeps it for the selection"
+    );
+    let later = now + Duration::from_secs(120);
+    assert_eq!(held.whole_still("main", later).err(), Some("gone"));
+}
+
 fn app_with(labels: &[&str]) -> App<MockRuntime> {
     let app = crate::shell(mock_builder())
         .build(tauri::generate_context!())
@@ -248,6 +264,23 @@ fn a_selection_opens_no_window_and_its_crop_goes_only_to_its_window() {
     assert!(app.get_webview_window("feedback").is_none());
     assert_eq!(crop(webview(&app, "inbox")).err(), Some("other_window"));
     assert!(crop(webview(&app, "main")).is_ok());
+}
+
+#[test]
+fn the_whole_still_goes_only_to_the_studio_window_whose_press_took_it() {
+    let app = app_with(&["main", "inbox", "other"]);
+    assert_eq!(whole(webview(&app, "main")).err(), Some("gone"));
+    app.state::<FeedbackCapture>()
+        .held
+        .lock()
+        .expect("not poisoned")
+        .hold(still(), "main", Instant::now());
+    assert_eq!(
+        whole(webview(&app, "other")).err(),
+        Some("not_a_studio_window")
+    );
+    assert_eq!(whole(webview(&app, "inbox")).err(), Some("other_window"));
+    assert!(whole(webview(&app, "main")).is_ok());
 }
 
 #[test]
@@ -333,6 +366,7 @@ fn each_feedback_window_is_granted_only_its_own_commands_and_never_served() {
         capture["permissions"],
         json!([
             "feedback:allow-start",
+            "feedback:allow-still",
             "feedback:allow-select",
             "feedback:allow-crop",
             "feedback:allow-end"

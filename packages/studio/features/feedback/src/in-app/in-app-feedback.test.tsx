@@ -434,7 +434,8 @@ verifies("feedback.help-send-feedback", () => {
     await drawFrame();
     await settle();
     expect(overlay()).not.toBeNull();
-    expect(shell.invoke).toHaveBeenCalledTimes(1);
+    // The overlay also asks for the whole still (`feedback.overlay`); only `start` takes one.
+    expect(starts(shell)).toHaveLength(1);
   });
 
   it("starts one feedback when picked twice before the window draws", async () => {
@@ -445,7 +446,8 @@ verifies("feedback.help-send-feedback", () => {
     await drawFrame();
     await drawFrame();
     await settle();
-    expect(shell.invoke).toHaveBeenCalledTimes(1);
+    // The overlay also asks for the whole still (`feedback.overlay`); only `start` takes one.
+    expect(starts(shell)).toHaveLength(1);
   });
 
   it("starts nothing while Studio isn't connected to Paperclip", async () => {
