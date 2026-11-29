@@ -8,7 +8,7 @@ import {
   uploadAndSwitch,
 } from "@halonicjs/target-cloudflare-deploy";
 import type { CloudflareRest } from "./cloudflare-rest.ts";
-import { fixtureWorkerName } from "./fixture.ts";
+import { failOnUploadWarnings, fixtureWorkerName } from "./fixture.ts";
 import { teardownFor } from "./teardown.ts";
 import { workersDevUrlFor } from "./workers-dev.ts";
 
@@ -77,7 +77,7 @@ export async function deployAdapterRunner(
     await provision(api, { accountId, worker });
     const databaseId = await rest.d1DatabaseId(accountId, database);
     const token = random();
-    await uploadAndSwitch(api, {
+    const uploaded = await uploadAndSwitch(api, {
       accountId,
       worker,
       bundle: {
@@ -106,6 +106,7 @@ export async function deployAdapterRunner(
       message: "live adapter suites",
       ...options.upload,
     });
+    failOnUploadWarnings(uploaded);
     const subdomain = await rest.workersSubdomain(accountId);
     const url = await workersDevUrlFor(
       api,

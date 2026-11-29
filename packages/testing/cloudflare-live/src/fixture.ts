@@ -93,6 +93,18 @@ export function fixtureWorkerName(prefix: string): string {
   return `${prefix}-w`;
 }
 
+/**
+ * Throws when the upload ended with warnings, such as a self-test token it couldn't remove. A real
+ * deploy only prints them, but the live suites are the one run of that removal on real Cloudflare,
+ * so a warning there fails the setup. The warnings name the secret, never its value.
+ *
+ * @throws Error naming every warning
+ */
+export function failOnUploadWarnings(done: { readonly warnings?: readonly string[] }): void {
+  if (done.warnings === undefined || done.warnings.length === 0) return;
+  throw new Error(`The upload ended with warnings: ${done.warnings.join(" ")}`);
+}
+
 function newSecret(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
@@ -157,7 +169,7 @@ export async function deployWebhookFixture(options: FixtureOptions): Promise<Dep
     const webhookSecret = random();
     // The Worker keeps only the sign-in password's hash; the run check signs in with the password.
     const password = random();
-    await uploadAndSwitch(api, {
+    const uploaded = await uploadAndSwitch(api, {
       accountId,
       worker,
       bundle: options.bundle,
@@ -181,6 +193,7 @@ export async function deployWebhookFixture(options: FixtureOptions): Promise<Dep
       message: "live test fixture",
       ...options.upload,
     });
+    failOnUploadWarnings(uploaded);
 
     const url = await workersDevUrlFor(api, accountId, worker, host, {
       ...(options.upload?.sleep ? { sleep: options.upload.sleep } : {}),
