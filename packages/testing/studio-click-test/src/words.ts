@@ -211,6 +211,12 @@ export const screenText = {
     text: "Your answer",
     file: "packages/studio/kit/src/question-form/question-form.tsx",
   },
+  // The line beside Submit while that field is blank and every required question has a pick
+  // (HAL-21462).
+  writeAnswer: {
+    text: "Write your answer to submit.",
+    file: "packages/studio/kit/src/question-form/question-form.tsx",
+  },
   // A card whose stepper Halonic can't run: the title over its reasons, the reason a request of
   // more than one stepper gets, and its one answer (HAL-21313).
   cannotRunTitle: {

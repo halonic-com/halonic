@@ -13,10 +13,20 @@ import type { FakeStudio } from "../fake-studio.test-helper.ts";
 import { buttonLabels, screenText } from "../words.ts";
 import { cardWrittenAnswer, writtenAnswerParts, writtenAnswers } from "./card-written-answer.ts";
 
-/** A copy whose "Other" opens the Your answer field; its Submit leaves `answer` on Paperclip. */
-function writing(answer: Readonly<Record<string, unknown>>, opensField = true): Answers {
+/**
+ * A copy whose "Other" opens the Your answer field and shows Submit's "Write your answer to
+ * submit."; its Submit leaves `answer` on Paperclip. Without `opensField` or `saysLine`, that part
+ * never shows.
+ */
+function writing(
+  answer: Readonly<Record<string, unknown>>,
+  opensField = true,
+  saysLine = true,
+): Answers {
+  const field = opensField ? screenText.yourAnswer.text : "";
+  const line = saysLine ? screenText.writeAnswer.text : "";
   return {
-    [customAnswerLabel]: { status: "pending", shows: opensField ? screenText.yourAnswer.text : "" },
+    [customAnswerLabel]: { status: "pending", shows: `${field} ${line}` },
     [buttonLabels.submit.text]: { status: "answered", result: { answers: [answer] } },
   };
 }
@@ -150,7 +160,7 @@ verifies("studio-click-test.written-answer-card-step", () => {
     it("waits for the Your answer field when it shows only after the click on Other", async () => {
       const studio = writtenStudio(writing(kept("Inbox"), false));
       const field = screenText.yourAnswer.text;
-      // The Inbox's "Other" shows nothing; the field comes with the first sleep after its click,
+      // The Inbox's "Other" opens no field; the field comes with the first sleep after its click,
       // which is the field wait's own.
       Object.assign(studio.context, {
         sleep: async () => {
@@ -167,6 +177,16 @@ verifies("studio-click-test.written-answer-card-step", () => {
       const studio = writtenStudio(writing(kept("Inbox"), false));
       await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
         code: "NO_ANSWER_FIELD",
+        note: expect.stringMatching(/^Inbox: /),
+      });
+      expect(studio.typed).toEqual([writtenAnswers.Messenger]);
+    });
+
+    it("fails as NO_WRITE_HINT, writing nothing, when Submit never says to write the answer", async () => {
+      // The Inbox's "Other" opens the field, but the line beside Submit never shows.
+      const studio = writtenStudio(writing(kept("Inbox"), true, false));
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "NO_WRITE_HINT",
         note: expect.stringMatching(/^Inbox: /),
       });
       expect(studio.typed).toEqual([writtenAnswers.Messenger]);
