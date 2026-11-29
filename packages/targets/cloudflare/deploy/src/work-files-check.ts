@@ -1,5 +1,5 @@
 // The deploy's check of what cloud runs copy into `/work` (requirement
-// `deploy.work-files-check`): each harness agent's working folder, chosen by the same rule
+// `deploy.work-files-check`): each Claude Code agent's working folder, chosen by the same rule
 // the runtime copies with. The deployer may see file names, so a refusal names the largest
 // files and the warnings name what is left out; a run's user never sees either.
 
@@ -9,12 +9,29 @@ import {
   type SnapshotFileSize,
   workFilesOverCap,
 } from "@halonicjs/adapter-cloudflare-storage";
-import { harnessWorkingFolders, loadWorkspace } from "@halonicjs/workspace";
+import { defaultWorkingFolder } from "@halonicjs/format";
+import { filesOf, loadWorkspace } from "@halonicjs/workspace";
 import { DeployError } from "./errors.ts";
 import { FilesSource } from "./write-workspace-snapshot.ts";
 
 /** How many of the largest files a refusal names. */
 const largestNamed = 3;
+
+/**
+ * The harnesses the Worker runs, so the only ones whose runs copy `/work`. An agent on another
+ * harness can't run on the Worker, so its folder is never copied and isn't checked.
+ */
+const workerHarnesses: ReadonlySet<string> = new Set(["claude-code"]);
+
+/** The working folders of the agents whose cloud runs copy `/work`, once each and sorted. */
+function copiedWorkingFolders(workspace: Awaited<ReturnType<typeof loadWorkspace>>): string[] {
+  const folders = new Set<string>();
+  for (const { value: agent } of filesOf(workspace, "agent")) {
+    if (agent.harness === undefined || !workerHarnesses.has(agent.harness)) continue;
+    folders.add(agent.workingFolder ?? defaultWorkingFolder(agent.id));
+  }
+  return [...folders].sort();
+}
 
 /**
  * Checks each harness agent's working folder in the snapshot's `files` against the `/work`
@@ -31,7 +48,7 @@ export async function checkWorkFiles(files: Readonly<Record<string, string>>): P
   const paths = Object.keys(files);
   const encoder = new TextEncoder();
   const warnings: string[] = [];
-  for (const folder of harnessWorkingFolders(workspace)) {
+  for (const folder of copiedWorkingFolders(workspace)) {
     const choice = chooseWorkFiles(paths, folder);
     const sizes: SnapshotFileSize[] = choice.files.map((file) => ({
       path: file.path,

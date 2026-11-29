@@ -16,7 +16,12 @@ import type {
   WorkerInstructions,
   WorkerOpenInstructions,
 } from "./worker-instructions.ts";
-import { copyWorkFiles, type WorkFileText, workingFolderOf } from "./worker-work-files.ts";
+import {
+  copyWorkFiles,
+  type WorkFileText,
+  workFolderIsEmpty,
+  workingFolderOf,
+} from "./worker-work-files.ts";
 
 /** The key of an agent's instruction files: its run and its id. */
 function filesKey(runId: string, agentId: string): string {
@@ -139,15 +144,17 @@ export function workerClaudeCode(
     start(task, session, bridge) {
       const writer = sessionSettingsFolder(session);
       const settings = copyingFirst(writer, async () => {
-        const workingFolder = instructions.workingFolderOf(task);
-        const work = workingFolder === undefined ? [] : await readWork(workingFolder);
         const folder = task.instructionsFolder;
         if (folder !== undefined) {
           for (const file of instructions.filesOf(task)) {
             await writer.write(posixPath.join(folder, file.name), file.text);
           }
         }
-        await copyWorkFiles(session, work);
+        // Every file is read and checked before the first one lands in /work, so a failed copy
+        // leaves /work empty.
+        const workingFolder = instructions.workingFolderOf(task);
+        if (workingFolder === undefined || !(await workFolderIsEmpty(session))) return;
+        await copyWorkFiles(session, await readWork(workingFolder));
       });
       return claudeCodeWebHarness({ ...parts, settings }).start(task, session, bridge);
     },

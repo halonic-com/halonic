@@ -1,9 +1,9 @@
 import type { HarnessTask, SandboxCommand, SandboxProcess, SandboxSession } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
 import { workerInstructionsFolder } from "./worker-instructions.ts";
-import { copyWorkFiles, readWorkFiles } from "./worker-work-files.ts";
+import { copyWorkFiles, readWorkFiles, workFolderIsEmpty } from "./worker-work-files.ts";
 
 const folder = "files/agents/writer";
 
@@ -114,7 +114,23 @@ verifies("runtime.worker-work-files", () => {
       await expect(readWorkFiles(snapshot({}), "hubs/acme")).rejects.toThrow(/can't be copied/);
     });
 
-    it("writes each file into /work, after checking /work is empty", async () => {
+    it("logs the source's error for the deployer, and keeps it out of the run's error", async () => {
+      const path = `${folder}/plan.md`;
+      const logged: unknown[] = [];
+      const spy = vi.spyOn(console, "error").mockImplementation((...args) => logged.push(...args));
+      try {
+        await expect(readWorkFiles(snapshot({ [path]: "text" }), folder)).resolves.toHaveLength(1);
+        await expect(readWorkFiles(snapshot({ [path]: "text" }, [path]), folder)).rejects.toThrow(
+          /^A file of the agent's working folder doesn't match/,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+
+      expect(String(logged.at(-1))).toMatch(/plan\.md doesn't match its manifest hash/);
+    });
+
+    it("writes each file into /work", async () => {
       const session = recordingSession();
 
       await copyWorkFiles(session, [
@@ -123,18 +139,14 @@ verifies("runtime.worker-work-files", () => {
       ]);
 
       expect(session.sent).toEqual([
-        { path: "/work", text: "" },
         { path: "/work/notes.md", text: "Call Acme." },
         { path: "/work/drafts/reply.md", text: "Hello" },
       ]);
     });
 
-    it("copies nothing into a /work an earlier step already wrote in", async () => {
-      const session = recordingSession("reply.md\0");
-
-      await copyWorkFiles(session, [{ name: "notes.md", text: "Call Acme." }]);
-
-      expect(session.sent).toEqual([{ path: "/work", text: "" }]);
+    it("tells whether /work holds anything yet", async () => {
+      expect(await workFolderIsEmpty(recordingSession())).toBe(true);
+      expect(await workFolderIsEmpty(recordingSession("reply.md\0"))).toBe(false);
     });
 
     it("writes the instruction files first and /work's files before Claude Code's own settings", async () => {
@@ -173,6 +185,29 @@ verifies("runtime.worker-work-files", () => {
       expect(session.sent[3]?.path).not.toMatch(/^\/work/);
     });
 
+    it("doesn't read the snapshot again when /work already holds files", async () => {
+      const instructions = new WorkerInstructionFiles({ open: async () => null });
+      const agent = { runId: "run_1", hubId: "acme", agentId: "writer" };
+      await instructions.open({ ...agent, harness: "claude-code", file: {} } as never);
+      const session = recordingSession("reply.md\0");
+      const task: HarnessTask = { ...agent, instructions: "", prompt: "Reply to support" };
+      const read: string[] = [];
+      const readWork = async (workingFolder: string) => {
+        read.push(workingFolder);
+        return [];
+      };
+
+      const run = workerClaudeCode(instructions, readWork).start(task, session, {
+        url: "http://bridge.halonic.invalid",
+        token: "acme-token-not-real",
+      });
+      await expect.poll(() => session.sent.length).toBeGreaterThan(1);
+      await run.cancel();
+
+      expect(read).toEqual([]);
+      expect(session.sent.filter((sent) => sent.path.startsWith("/work/"))).toEqual([]);
+    });
+
     it("writes nothing when the working folder can't be copied", async () => {
       const instructions = new WorkerInstructionFiles({ open: async () => null });
       const agent = { runId: "run_1", hubId: "acme", agentId: "writer" };
@@ -189,7 +224,8 @@ verifies("runtime.worker-work-files", () => {
       });
       await expect(run[Symbol.asyncIterator]().next()).rejects.toThrow(/over the cloud/);
 
-      expect(session.sent).toEqual([]);
+      // Only the list of /work ran: nothing was written.
+      expect(session.sent).toEqual([{ path: "/work", text: "" }]);
     });
   });
 });

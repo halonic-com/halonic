@@ -49,5 +49,17 @@ verifies("deploy.work-files-check", () => {
         /files\/agents\/writer\/big\.md \(1048577 bytes\), files\/agents\/writer\/small\.md \(1 bytes\)/,
       );
     });
+
+    it("doesn't check the folder of an agent on a harness the Worker doesn't run", async () => {
+      const warnings = await checkWorkFiles(
+        snapshotWith({
+          "hubs/support/agents/coder.agent.yaml": "name: Coder\nharness: codex\n",
+          "files/agents/coder/big.md": "x".repeat(1_048_577),
+          "files/agents/coder/.env": "KEY=not-real",
+        }),
+      );
+
+      expect(warnings).toEqual([]);
+    });
   });
 });

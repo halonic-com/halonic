@@ -26,6 +26,9 @@ export interface WorkFileText {
 /** How many files are written at once: each is one `sh` started in the container. */
 const writesAtOnce = 8;
 
+/** How many files are read from the snapshot at once: each is one R2 read. */
+const readsAtOnce = 8;
+
 /** The working folder of a harness agent, as its kept file names it or by default. */
 export function workingFolderOf(agent: Pick<HarnessAgent, "agentId" | "file">): string {
   return agent.file.workingFolder ?? defaultWorkingFolder(agent.agentId);
@@ -35,9 +38,9 @@ export function workingFolderOf(agent: Pick<HarnessAgent, "agentId" | "file">): 
  * The files of `workingFolder` in the snapshot, read whole and within the caps.
  *
  * @param source - the Worker's pinned definitions, which check each file against the manifest
- * @throws Error, naming no file, when the copy is over its caps (counted up to the file that
- *   tipped it over), when a file doesn't match the snapshot or can't be read, or when the
- *   folder isn't one an agent may have
+ * @throws Error, naming no file, when the copy is over its caps (counted up to the batch of
+ *   reads that tipped it over), when a file doesn't match the snapshot or can't be read, or
+ *   when the folder isn't one an agent may have
  */
 export async function readWorkFiles(
   source: Pick<DefinitionSource, "list" | "read">,
@@ -49,12 +52,17 @@ export async function readWorkFiles(
   if (tooMany !== null) throw new Error(overCapMessage(tooMany));
   const texts: WorkFileText[] = [];
   const encoder = new TextEncoder();
-  for (const [index, file] of files.entries()) {
-    const text = await readOne(source, file.path);
-    sizes[index] = { path: file.path, bytes: encoder.encode(text).byteLength };
+  for (let start = 0; start < files.length; start += readsAtOnce) {
+    const batch = files.slice(start, start + readsAtOnce);
+    const read = await Promise.all(batch.map((file) => readOne(source, file.path)));
+    for (const [offset, text] of read.entries()) {
+      const file = batch[offset];
+      if (file === undefined) continue;
+      sizes[start + offset] = { path: file.path, bytes: encoder.encode(text).byteLength };
+      texts.push({ name: file.name, text });
+    }
     const over = workFilesOverCap(sizes);
     if (over !== null) throw new Error(overCapMessage(over));
-    texts.push({ name: file.name, text });
   }
   return texts;
 }
@@ -64,8 +72,10 @@ async function readOne(source: Pick<DefinitionSource, "read">, path: string): Pr
   let text: string | null;
   try {
     text = await source.read(path);
-  } catch {
-    // The source's error names the path; the run's user must not see it. Deploying again fixes both causes.
+  } catch (error) {
+    // The source's error names the path: the deployer finds it in the Worker's log, while the
+    // run's user must not see it. Deploying again fixes both causes.
+    console.error("halonic: a file of an agent's working folder can't be copied:", error);
     throw new Error(
       "A file of the agent's working folder doesn't match the deployed snapshot or can't be read. Deploy again.",
     );
@@ -94,9 +104,20 @@ function workFolderSession(session: SandboxSession): SandboxSession {
 }
 
 /**
- * Writes `files` into the container's `/work`, unless it already holds anything: the copy runs
- * once per container, before its first step, so a later step or a second agent of the run
- * finds `/work` as the earlier one left it.
+ * Whether the container's `/work` holds nothing yet. The copy runs only then, once per
+ * container before its first step, so a later step or a second agent of the run finds `/work`
+ * as the earlier one left it, and doesn't read the folder from the snapshot again.
+ *
+ * @example
+ * const work = (await workFolderIsEmpty(session)) ? await readWorkFiles(definitions, folder) : [];
+ */
+export async function workFolderIsEmpty(session: SandboxSession): Promise<boolean> {
+  const writer = sessionSettingsFolder(workFolderSession(session));
+  return (await writer.list(containerFolders.working)).length === 0;
+}
+
+/**
+ * Writes `files` into the container's `/work`. Call it only when {@link workFolderIsEmpty} said so.
  *
  * @example
  * await copyWorkFiles(session, await readWorkFiles(definitions, "files/agents/writer"));
@@ -107,7 +128,6 @@ export async function copyWorkFiles(
 ): Promise<void> {
   if (files.length === 0) return;
   const writer = sessionSettingsFolder(workFolderSession(session));
-  if ((await writer.list(containerFolders.working)).length > 0) return;
   for (let start = 0; start < files.length; start += writesAtOnce) {
     const batch = files.slice(start, start + writesAtOnce);
     await Promise.all(

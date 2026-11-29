@@ -252,3 +252,44 @@ verifies("deploy.orchestrate", () => {
     expect(warning).not.toMatch(/stopped/);
   });
 });
+
+/** The Acme workspace with a Claude Code agent `writer`, plus `files`. */
+function acmeWithWriter(files: Readonly<Record<string, string>>): Record<string, string> {
+  return {
+    "workspace.yaml": "id: acme\nname: Acme\n",
+    "hubs/support/hub.yaml": "id: support\nname: Support\n",
+    "hubs/support/agents/writer.agent.yaml": "name: Writer\nharness: claude-code\n",
+    ...files,
+  };
+}
+
+verifies("deploy.work-files-check", () => {
+  it("refuses a working folder over the caps before anything is created", async () => {
+    const { api, log, options } = setup({ accounts: [], resources: {}, deployment: [] });
+    const files = acmeWithWriter({ "files/agents/writer/big.md": "x".repeat(1_048_577) });
+    const error = (await deploy(api, {
+      ...options,
+      source: { ...options.source, files: async () => files },
+    }).catch((e: unknown) => e)) as DeployError;
+
+    expect(error.code).toBe("work-files-over-cap");
+    expect(log).toEqual(["validate", "test"]);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("gives the deployer the files left out among the deploy's warnings", async () => {
+    const { api, options } = setup({ accounts: [], resources: owned, deployment: live });
+    const files = acmeWithWriter({ "files/agents/writer/.env": "KEY=not-real" });
+    const done = await deploy(api, {
+      ...options,
+      source: { ...options.source, files: async () => files },
+    });
+
+    expect(done).toMatchObject({
+      mode: "deployed",
+      warnings: [
+        "files/agents/writer: cloud runs don't copy these files into /work: files/agents/writer/.env.",
+      ],
+    });
+  });
+});
