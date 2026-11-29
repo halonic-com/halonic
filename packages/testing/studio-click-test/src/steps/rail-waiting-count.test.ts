@@ -22,7 +22,9 @@ verifies("studio-click-test.rail-count-step", () => {
     const studio = fakeStudio("Acme");
     const context = {
       ...studio.context,
-      sleep: async () => studio.elements.set(inboxWithCount, 1),
+      sleep: async () => {
+        studio.elements.set(inboxWithCount, 1);
+      },
     };
     await expect(railWaitingCount.run(context)).resolves.toEqual({ passed: true });
   });
