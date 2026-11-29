@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-20944 (the accessibility check of #6906; Nora's review of #6912 asked for this note). Liam approves the change in review on HAL-20944.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:FihEdQa2BVQe/PugWXHQAHeg8vRzHyRV0lrqtcua97qxpTVEvKp1gFoOTLfOaAJpNE+qs+UzAKydwKNodrbpAg==
 
 ## What changes
 
