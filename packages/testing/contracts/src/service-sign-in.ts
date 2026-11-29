@@ -99,6 +99,25 @@ function startCases(make: MakeServiceSignIn): void {
     );
   });
 
+  it("starts on plain http only for a loopback host, and refuses http on any other host", async () => {
+    for (const host of ["localhost:3100", "127.0.0.1:3100", "[::1]:3100"]) {
+      const local = { address: `http://${host}`, company: "acme-company" };
+      const { signIn } = await make({ ...setup, connections: { ...setup.connections, local } });
+      const answer = await signIn.start({ ...acme, connection: "local", host }, { test: false });
+      expect(answer).toMatchObject({ outcome: "started" });
+      if (answer.outcome === "started")
+        expect(answer.approvalUrl.startsWith(`http://${host}/cli-auth/`)).toBe(true);
+    }
+    const lan = { address: "http://paperclip.acme.lan", company: "acme-company" };
+    const { signIn } = await make({ ...setup, connections: { ...setup.connections, lan } });
+    expect(
+      await signIn.start(
+        { ...acme, connection: "lan", host: "paperclip.acme.lan" },
+        { test: false },
+      ),
+    ).toEqual(refused("other-host"));
+  });
+
   it("refuses a sign-in that would write over a kept key, and keeps that key", async () => {
     const harness = await make(setup);
     const { signIn } = harness;
