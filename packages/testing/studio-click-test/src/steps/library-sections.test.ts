@@ -13,6 +13,7 @@ const agents = librarySectionWords.agents.text;
 /** A Studio whose Library shows the rows in `shown` below its list; clicking Agents marks it. */
 function studioWithSections(shown: readonly string[] = names, marks = true): FakeStudio {
   const studio = fakeStudio("Acme");
+  button(studio, "main", screenText.inbox.text);
   button(studio, "main", screenText.library.text, () => {
     for (const name of shown) studio.elements.set(librarySectionParts.sectionRow(name), 1);
   });
@@ -26,7 +27,7 @@ verifies("studio-click-test.library-sections", () => {
   it("passes when the three rows show and Agents stays marked in the Library's list, then gives the size back", async () => {
     const studio = studioWithSections();
     await expect(librarySections.run(studio.context)).resolves.toEqual({ passed: true });
-    expect(studio.clicks).toEqual([screenText.library.text, agents]);
+    expect(studio.clicks).toEqual([screenText.inbox.text, screenText.library.text, agents]);
     expect(studio.resizes).toEqual([
       { width: 1280, height: 800 },
       { width: 800, height: 600 },
