@@ -2,6 +2,7 @@
 
 - Approval: HAL-21370 (item 10 of the board's acceptance list on HAL-19002: "Any kind Halonic can't answer shows 'Answer in Paperclip' instead of a card with nothing to answer with"); the reviewer of this pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:f8JeIY72vzIVznQGGQMfN2tcVnEhowfzcX+P9ao8rvlrgOTjc2CzMEfnQy2LfMyuZ865GnRBBhzPHJXqslr9Cg==
 
 ## What changes
 
