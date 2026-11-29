@@ -17,14 +17,16 @@ describe("queryParameters", () => {
     "https://api.example.com/?a=1&a=2#token=not-the-query",
     "https://api.example.com/#frag?token=not-the-query",
     "https://api.example.com/orders",
+    // Bytes that aren't UTF-8: each broken sequence is one U+FFFD, as URL writes it.
+    "/?%74%6F%6B%65%6E%FF=fake",
+    "/?token=%E0%A4%A&key=%ZZ&pct=100%",
+    "/?a=%C0%AF%ED%A0%80%F4%90%80%80%F0%9F%98%80%E2%82",
+    "/?a=%E2a%82&b=%E2%82%AC%80&c=%F0%9F%98&d=%C3%A9%C3",
   ])("reads %s as URL does", (url) => {
     expect(queryParameters(url)).toEqual(asUrlReadsIt(url));
   });
 
-  it("keeps an escape it can't decode as written, so it is never a stand-in", () => {
-    expect(queryParameters("/?token=%E0%A4%A&key=%ZZ")).toEqual([
-      ["token", "%E0%A4%A"],
-      ["key", "%ZZ"],
-    ]);
+  it("reads a secret name with a stray byte after it as that name, so its value is checked", () => {
+    expect(queryParameters("/?%74%6F%6B%65%6E%FF=fake")).toEqual([["token\uFFFD", "fake"]]);
   });
 });

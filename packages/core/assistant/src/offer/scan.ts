@@ -57,7 +57,11 @@ export type OfferFindingKind =
   | { readonly kind: "secret-field"; readonly field: string }
   | UserValueKind;
 
-/** A finding, safe to show: the file, the line and the kind. */
+/**
+ * A finding, safe to show on this computer: the file, the line and the kind.
+ * A recording's field path is made of names from the file, so findings are
+ * shown to the user only, never logged or sent.
+ */
 export type OfferFinding = OfferFindingKind & {
   readonly file: string;
   /** The 1-based line; undefined when the file's path or a recording's field is what matches. */

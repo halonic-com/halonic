@@ -190,6 +190,18 @@ describe("scanOffer on a recording", () => {
     ]);
   });
 
+  it("blocks a secret query name hidden behind escapes and a stray byte", () => {
+    const recording = recordingFile({ url: `/orders?%74%6F%6B%65%6E%FF=${shortPassword}` });
+    expect(scanOffer([recording], noUserValues).findings).toEqual([
+      {
+        kind: "secret-field",
+        field: "exchanges[0].request.url.query.token\uFFFD",
+        file: recording.path,
+        line: undefined,
+      },
+    ]);
+  });
+
   it("blocks a token-shaped value, by rule and line", () => {
     const recording = recordingFile({ headers: { "x-shop-note": fakeGithubToken } });
     const line = recording.text.split("\n").findIndex((text) => text.includes("x-shop-note"));
