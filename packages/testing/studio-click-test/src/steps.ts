@@ -57,13 +57,14 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * the connected agents for its chip (HAL-20826), and the card kinds after them, which want
  * the Inbox empty, each seeding its own cards (HAL-19002), then a card Halonic can't run, which
  * it leaves open (HAL-21313), then Send feedback while Studio can't reach Paperclip, which
- * needs the connection (HAL-21363), and Disconnect last of them, then the
+ * needs the connection (HAL-21363), then the feedback overlay's box over the Help menu, as the
+ * shortcut is let through unheard without the connection (HAL-21543), and Disconnect last of
+ * them, then the
  * Studio basics (HAL-18866), with Close workspace last of them because it leaves the window on
  * Welcome, then Settings (HAL-18867), whose steps open the demo again first, then the Try it steps (HAL-18869),
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
  * on Writer's page as Try it leaves it, then the rename line on that page (HAL-20298), which
- * puts Writer's name back, then the feedback overlay's box over the Help menu (HAL-21543), then
- * the other places (HAL-18870), then the focus ring
+ * puts Writer's name back, then the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
  * window (HAL-20772), then the file tree (HAL-20764), which
@@ -110,6 +111,7 @@ export const clickTestSteps: readonly Step[] = [
   cardConnection,
   cardCannotRun,
   feedbackOffline,
+  feedbackFrozenBox,
   disconnect,
   demoWorkspace,
   windowTabs,
@@ -122,7 +124,6 @@ export const clickTestSteps: readonly Step[] = [
   keyHeld,
   harnessModel,
   renameLine,
-  feedbackFrozenBox,
   placesOpen,
   focusRingAfterPointer,
   waitCardAnswers,

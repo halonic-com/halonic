@@ -66,10 +66,16 @@ function studioWithOverlay(script: OverlayScript = {}): FakeStudio {
 }
 
 verifies("studio-click-test.feedback-frozen-box-step", () => {
-  it("comes straight after the rename line and checks feedback.overlay", () => {
+  it("comes right after the feedback step, before Disconnect, and needs Connect Paperclip", () => {
     const ids = clickTestSteps.map((step) => step.id);
-    expect(ids[ids.indexOf("rename-line") + 1]).toBe("feedback-frozen-box");
+    const at = ids.indexOf("feedback-frozen-box");
+    expect(ids.slice(at - 1, at + 2)).toEqual([
+      "feedback-offline",
+      "feedback-frozen-box",
+      "disconnect",
+    ]);
     expect(feedbackFrozenBox.requirements).toEqual(["feedback.overlay"]);
+    expect(feedbackFrozenBox.needs).toEqual(["connect-paperclip"]);
   });
 
   it("passes when the box drawn over the closed menu shows a canvas the still's size", async () => {

@@ -31,12 +31,15 @@ export interface FrozenSizes {
  * does, and a box dragged over where the menu was holds a canvas the size of the still. The page
  * falls back to the live window when the still doesn't come, with only a console line, so a
  * missing grant or a failed transfer in the installed app fails here instead. Whether the picture
- * is right stays a judgement of looks; this checks that it arrives.
+ * is right stays a judgement of looks; this checks that it arrives. It runs before Disconnect: the
+ * window lets the shortcut through unheard while Studio isn't connected to Paperclip (studio-preview
+ * run 46247571161).
  */
 export const feedbackFrozenBox: Step = {
   id: "feedback-frozen-box",
   title: "The feedback overlay closes the Help menu and its box shows the still",
   requirements: ["feedback.overlay"],
+  needs: ["connect-paperclip"],
   run: (context) => inWideWindow(context, () => onDemo(context)),
 };
 
