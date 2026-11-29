@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21778 (Liam's plan approval: PR 1 in three parts, the messaging-only host serves `GET /v1/sandbox/choice` read-only, and he signs this note)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:rfHFdMo+zv2PMAK7lS4LN2Eaw+bvOrY1GTKk+wpureTaX0nA+mH1kJPNmprQJJCFCaPiiggllg+btBW2De0lBA==
 
 ## What changes
 
