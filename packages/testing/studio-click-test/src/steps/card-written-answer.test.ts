@@ -13,7 +13,7 @@ import type { FakeStudio } from "../fake-studio.test-helper.ts";
 import { buttonLabels, screenText } from "../words.ts";
 import { cardWrittenAnswer, writtenAnswerParts, writtenAnswers } from "./card-written-answer.ts";
 
-/** A copy whose "Other" opens the Your answer field, and whose Submit leaves `answer` on Paperclip. */
+/** A copy whose "Other" opens the Your answer field; its Submit leaves `answer` on Paperclip. */
 function writing(answer: Readonly<Record<string, unknown>>, opensField = true): Answers {
   return {
     [customAnswerLabel]: { status: "pending", shows: opensField ? screenText.yourAnswer.text : "" },
@@ -88,6 +88,16 @@ verifies("studio-click-test.written-answer-card-step", () => {
       expect(studio.typed).toEqual([writtenAnswers.Messenger]);
     });
 
+    it("fails as WRONG_CHOICES when both of the question's two choices are named Other", async () => {
+      const studio = writtenStudio();
+      drawQuestion(studio, "Inbox", 2, 2);
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "WRONG_CHOICES",
+        note: 'Inbox: The question offers 2 choices, 2 of them "Other", not 2 and 1.',
+      });
+      expect(studio.typed).toEqual([writtenAnswers.Messenger]);
+    });
+
     it("fails as WRONG_CHOICES when the form adds a choice of its own to Paperclip's Other", async () => {
       const studio = writtenStudio();
       drawQuestion(studio, "Messenger", 3, 1);
@@ -104,6 +114,53 @@ verifies("studio-click-test.written-answer-card-step", () => {
         code: "NO_OTHER",
         note: expect.stringContaining(`Inbox: ${promptOn(writtenAnswerCard, "Inbox")}`),
       });
+    });
+
+    it("fails as NO_OPTION, writing nothing, when the click on Other never lands", async () => {
+      // The radio is drawn, but the Inbox copy has no "Other" to click, so the fake refuses it.
+      const submitOnly = { [buttonLabels.submit.text]: { status: "answered" } };
+      const studio = writtenStudio(submitOnly);
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "NO_OPTION",
+        note: expect.stringMatching(/^Inbox: /),
+      });
+      expect(studio.typed).toEqual([writtenAnswers.Messenger]);
+    });
+
+    it("waits for the Other radio when the Inbox draws it only on a later read", async () => {
+      const studio = writtenStudio();
+      const inboxCard = cardHolding("Inbox", promptOn(writtenAnswerCard, "Inbox"));
+      const { others } = writtenAnswerParts(inboxCard);
+      // Not a sleep hook: opening the Inbox sleeps before the step looks, so the radio would be
+      // there at the first read. The first look itself finds nothing instead.
+      const count = studio.context.driver.count;
+      let looks = 0;
+      Object.assign(studio.context.driver, {
+        count: async (xpath: string) => {
+          if (xpath !== others) return count(xpath);
+          looks += 1;
+          return looks === 1 ? 0 : count(xpath);
+        },
+      });
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(looks).toBeGreaterThan(1);
+      expect(studio.typed).toEqual([writtenAnswers.Inbox, writtenAnswers.Messenger]);
+    });
+
+    it("waits for the Your answer field when it shows only after the click on Other", async () => {
+      const studio = writtenStudio(writing(kept("Inbox"), false));
+      const field = screenText.yourAnswer.text;
+      // The Inbox's "Other" shows nothing; the field comes with the first sleep after its click,
+      // which is the field wait's own.
+      Object.assign(studio.context, {
+        sleep: async () => {
+          const main = studio.windows.get("main");
+          if (main === undefined || !studio.clicks.includes(customAnswerLabel)) return;
+          if (!main.text.includes(field)) main.text += ` ${field}`;
+        },
+      });
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.typed).toEqual([writtenAnswers.Inbox, writtenAnswers.Messenger]);
     });
 
     it("fails as NO_ANSWER_FIELD, writing nothing, when Other opens no field", async () => {

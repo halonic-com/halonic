@@ -11,7 +11,7 @@ import {
 import { buttonLabels, screenText } from "../words.ts";
 import { press } from "./card-kinds.ts";
 
-/** What each surface writes as its answer, which Paperclip must keep as the answer's `otherText`. */
+/** What each surface writes as its answer; Paperclip must keep it as the answer's `otherText`. */
 export const writtenAnswers: Readonly<Record<Surface, string>> = {
   Inbox: "Click test: the Acme rooftop.",
   Messenger: "Click test: the Acme canteen.",

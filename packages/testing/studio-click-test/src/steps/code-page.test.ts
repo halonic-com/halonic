@@ -82,7 +82,7 @@ function studioWithCode(strays: Strays = {}): { studio: FakeStudio; context: Ste
 const narrow = { width: 800, height: 600 };
 
 verifies("studio-click-test.code-page-step", () => {
-  describe("step 46, Code's page from the rail", () => {
+  describe("step 48, Code's page from the rail", () => {
     it("comes after the file tree's steps, and names its five requirements", () => {
       const ids = clickTestSteps.map((step) => step.id);
       expect(ids).toContain("files-tree-search");
@@ -149,7 +149,7 @@ verifies("studio-click-test.code-page-step", () => {
     });
   });
 
-  describe("the words and files step 46 relies on", () => {
+  describe("the words and files step 48 relies on", () => {
     it.each(Object.values(codeWords))('"$text" is still in $file', async ({ text, file }) => {
       await expect(readFile(new URL(file, repo), "utf8")).resolves.toContain(`"${text}"`);
     });

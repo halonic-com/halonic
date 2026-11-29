@@ -27,7 +27,7 @@ export const cannotRunParts = {
 } as const;
 
 /**
- * Step 26 (HAL-21313): a card pinning a request of two steppers, which the Inbox opens only one
+ * Step 27 (HAL-21313): a card pinning a request of two steppers, which the Inbox opens only one
  * of, shows as the agent's card with the reasons Halonic can't run it, in the body, and only
  * **Decline**, in the foot, wholly inside the card and the 800 × 600 window. The card's text is
  * long enough that its body must scroll in that window, so Decline stays in view only while the
