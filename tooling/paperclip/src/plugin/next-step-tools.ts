@@ -12,9 +12,12 @@ import {
   readReadyPr,
   readSetNextStepParams,
 } from "../task-tools/next-step.ts";
+import { prStatus } from "../pr-tools/pr-status.ts";
+import { guardLongMonitor, prHold, type ReadPrHold } from "../task-tools/long-monitor.ts";
 import type { MetricsApi } from "./metrics.ts";
 import type { ReadyStep } from "./pr-write-tools.ts";
 import { findTask, registerCounted, type TaskToolsApi } from "./task-tools.ts";
+import { companyGitHub, type ToolsApi } from "./tools.ts";
 
 /**
  * The task tools `set_next_step` and `finish_run` (HAL-16403, B2 in the tools
@@ -99,8 +102,18 @@ async function send(
   };
 }
 
+/** The hold reader on GitHub: `pr_status`'s read, only on a repository the company watches. */
+export function gitHubPrHold(ctx: Pick<ToolsApi, "config" | "secrets" | "http">): ReadPrHold {
+  return async (companyId, pr) => {
+    const github = await companyGitHub(ctx, companyId);
+    const repo = github.repos.find((one) => one.toLowerCase() === pr.repo.toLowerCase());
+    // Another repository's pull request isn't the company's to judge.
+    return repo === undefined ? undefined : prHold(await prStatus(github.get, repo, pr.number));
+  };
+}
+
 /** `set_next_step` and `finish_run` on `now`'s clock, ready to register. */
-export function nextStepHandlers(now: () => Date, ready?: ReadyStep) {
+export function nextStepHandlers(now: () => Date, ready?: ReadyStep, readHold?: ReadPrHold) {
   /** Marks `readyPr` ready when the call names one; the note leads the answer. */
   async function readyFirst(params: unknown, runCtx: ToolRunContext): Promise<string> {
     const number = readReadyPr(params);
@@ -121,13 +134,15 @@ export function nextStepHandlers(now: () => Date, ready?: ReadyStep) {
     const readyNote = await readyFirst(params, runCtx);
     if (step.status === "in_progress") {
       const checksUsed = issue.executionState?.monitor?.attemptCount ?? 0;
-      const monitor = monitorPolicy(step.monitor, now(), checksUsed);
+      // A long monitor on a pull request still held by a person is capped (HAL-21742).
+      const guarded = await guardLongMonitor(step.monitor, runCtx.companyId, readHold);
+      const monitor = monitorPolicy(guarded.monitor, now(), checksUsed);
       return send(
         ctx,
         issue,
         runCtx.companyId,
         { status: "in_progress", monitor, comment },
-        readyNote,
+        `${readyNote}${guarded.note}`,
       );
     }
     return send(
@@ -184,12 +199,13 @@ export function nextStepHandlers(now: () => Date, ready?: ReadyStep) {
 
 /**
  * Registers `set_next_step` and `finish_run` as the manifest declares them, each call counted;
- * `ready` is the ready step for `readyPr`.
+ * `ready` is the ready step for `readyPr`, `readHold` reads a monitored pull request's hold.
  */
 export function registerNextStepTools(
   ctx: NextStepToolsApi,
   now = () => new Date(),
   ready?: ReadyStep,
+  readHold?: ReadPrHold,
 ): void {
-  registerCounted(ctx, nextStepHandlers(now, ready));
+  registerCounted(ctx, nextStepHandlers(now, ready, readHold));
 }

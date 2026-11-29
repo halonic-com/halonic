@@ -38,7 +38,7 @@ import { mergeFactsReader } from "./merge-control-reader.ts";
 import { type PassNudge, passTrigger } from "./merge-control-trigger.ts";
 import { gitHubPrints, type MergerNudge, mergerWake } from "./merger-wake.ts";
 import { keepMonitorCheck } from "./monitor-check.ts";
-import { registerNextStepTools } from "./next-step-tools.ts";
+import { gitHubPrHold, registerNextStepTools } from "./next-step-tools.ts";
 import { prWatcherPassRouteKey } from "./pr-watcher-pass-declaration.ts";
 import { handlePrWatcherPass } from "./pr-watcher-pass-route.ts";
 import { readyStep, registerPrWriteTools } from "./pr-write-tools.ts";
@@ -210,7 +210,7 @@ export const plugin = definePlugin({
     registerReadyForReview(ctx, waits);
     registerBoardTools(ctx);
     registerTaskTools(ctx);
-    registerNextStepTools(ctx, undefined, readyStep(ctx));
+    registerNextStepTools(ctx, undefined, readyStep(ctx), gitHubPrHold(ctx));
     registerPrWriteTools(ctx);
     registerReviewVerdictTool(ctx);
     registerReactTool(ctx);

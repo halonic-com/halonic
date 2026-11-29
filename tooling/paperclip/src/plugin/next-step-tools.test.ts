@@ -1,6 +1,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import type { PluginIssuesClient, ToolResult, ToolRunContext } from "@paperclipai/plugin-sdk";
 import { describe, expect, test } from "vitest";
+import type { ReadPrHold } from "../task-tools/long-monitor.ts";
 import { type NextStepToolsApi, registerNextStepTools } from "./next-step-tools.ts";
 
 type DispositionPatch = Parameters<PluginIssuesClient["setDisposition"]>[2];
@@ -30,7 +31,10 @@ const blocker = { id: "task-16989", identifier: "HAL-16989", status: "todo" };
 const accepted = (body: unknown): DispositionResult => ({ ok: true, status: 200, body });
 
 /** The tools on a fake context holding HAL-16403 and HAL-16989, recording every change sent. */
-function setUp(answer = (patch: DispositionPatch) => accepted({ ...task, ...patch })) {
+function setUp(
+  answer = (patch: DispositionPatch) => accepted({ ...task, ...patch }),
+  readHold?: ReadPrHold,
+) {
   const sent: { taskId: string; patch: DispositionPatch }[] = [];
   const metrics: { name: string; value: number; tags: unknown }[] = [];
   const handlers = new Map<string, Handler>();
@@ -53,7 +57,7 @@ function setUp(answer = (patch: DispositionPatch) => accepted({ ...task, ...patc
       },
     },
   } as unknown as NextStepToolsApi;
-  registerNextStepTools(ctx, () => new Date("2026-11-23T14:00:00Z"));
+  registerNextStepTools(ctx, () => new Date("2026-11-23T14:00:00Z"), undefined, readHold);
   const call = async (name: string, params: unknown) => {
     const handler = handlers.get(name);
     if (handler === undefined) throw new Error(`${name} isn't registered`);
@@ -64,6 +68,29 @@ function setUp(answer = (patch: DispositionPatch) => accepted({ ...task, ...patc
 
 verifies("paperclip.task-next-step", () => {
   describe("set_next_step", () => {
+    test("a long monitor on a held pull request is capped to an hour (HAL-21742)", async () => {
+      const { call, sent } = setUp(undefined, async () => "it has no approval on its head");
+      const result = await call("set_next_step", {
+        task: "HAL-16403",
+        status: "in_progress",
+        comment: "Waiting for review.",
+        monitor: { inMinutes: 720, ref: "halonic-com/halonic#5486" },
+      });
+      expect(sent[0]?.patch.monitor?.nextCheckAt).toBe("2026-11-23T15:00:00.000Z");
+      expect(String(result.content)).toContain("hand the task to the person the Merger");
+    });
+
+    test("a long monitor on an approved and clear pull request stays (HAL-21742)", async () => {
+      const { call, sent } = setUp(undefined, async () => undefined);
+      await call("set_next_step", {
+        task: "HAL-16403",
+        status: "in_progress",
+        comment: "Waiting for the queue.",
+        monitor: { inMinutes: 720, ref: "halonic-com/halonic#5486" },
+      });
+      expect(sent[0]?.patch.monitor?.nextCheckAt).toBe("2026-11-24T02:00:00.000Z");
+    });
+
     test("in_progress sends the comment and a monitor, and answers the stored check", async () => {
       const { call, sent } = setUp((patch) =>
         accepted({
