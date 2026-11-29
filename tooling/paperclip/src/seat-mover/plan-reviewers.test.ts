@@ -60,13 +60,12 @@ verifies("paperclip.seat-mover-checklist", () => {
       expect(movesOf(planMoves(seats, agents, settings, now))).toEqual(["kim → B"]);
     });
 
-    test("a reviewer sharing with a paused reviewer leaves for an empty seat, since paused agents never move", () => {
-      // Liam would leave by url key, but he is paused: Julian leaves instead.
+    test("a reviewer sharing with a paused reviewer stays: a paused agent is no company (HAL-21372)", () => {
       const seats = [seat("Rev", 10, 10), seat("B", 20, 10)];
       const agents = [agent("liam", "Rev", { paused: true }), agent("julian", "Rev")];
       const plan = planMoves(seats, agents, settings, now);
-      expect(movesOf(plan)).toEqual(["julian → B"]);
-      expect(plan.moves[0]?.reason).toBe("b-reviewer-not-alone");
+      expect(plan.moves).toEqual([]);
+      expect(plan.stuck).toEqual([]);
     });
 
     test("two reviewers on one seat: the second by url key moves to an empty seat", () => {

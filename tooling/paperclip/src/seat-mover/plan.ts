@@ -11,6 +11,7 @@ import {
   isPaidApi,
   isPinned,
   isReviewer,
+  isRunningReviewer,
   type Placement,
   type Seat,
   seatedOn,
@@ -18,7 +19,8 @@ import {
   targetRefusal,
   weekAllows,
 } from "./checklist.ts";
-import { projectedFull } from "./projection.ts";
+import { fallbackRefusal, projectedUse, stayingUse } from "./fallback.ts";
+import { projectedFull, projectedStopPercent } from "./projection.ts";
 import type { SeatMoverSettings } from "./settings.ts";
 
 /**
@@ -52,6 +54,8 @@ export interface Move {
   readonly reason: MoveReason;
   /** A reviewer leaving a full seat for one only the overflow rules allow (HAL-21372). */
   readonly overflow?: boolean;
+  /** An agent leaving a full seat when no seat passes the checklist or the overflow rules (HAL-21372). */
+  readonly fallback?: boolean;
 }
 
 /** An agent that should move but no seat may take: it stays, and the board hears of it once. */
@@ -111,7 +115,7 @@ function moveReason(
   const others = connectionId === undefined ? [] : seatedOn(connectionId, placement, agents);
   // A light agent beside a reviewer stays: the reviewer chose that seat.
   const crowds = !isReviewer(agent, settings) && crowdsReviewer(agent, settings);
-  if (crowds && others.some((other) => isReviewer(other, settings))) {
+  if (crowds && others.some((other) => isRunningReviewer(other, settings))) {
     return "b-reviewer-seat";
   }
   return (
@@ -171,13 +175,11 @@ function heavyReason(
 function compareTargets(
   a: Seat,
   b: Seat,
-  placement: Placement,
-  agents: readonly AgentPlace[],
+  occupants: (seat: Seat) => number,
   arrivals: (seat: Seat) => number,
   preferEmpty: boolean,
 ): number {
-  const occupied = (seat: Seat) =>
-    preferEmpty && seatedOn(seat.connectionId, placement, agents).length > 0 ? 1 : 0;
+  const occupied = (seat: Seat) => (preferEmpty && occupants(seat) > 0 ? 1 : 0);
   const empty = occupied(a) - occupied(b);
   if (empty !== 0) {
     return empty;
@@ -194,9 +196,7 @@ function compareTargets(
   if (reset !== 0) {
     return reset;
   }
-  const load =
-    seatedOn(a.connectionId, placement, agents).length -
-    seatedOn(b.connectionId, placement, agents).length;
+  const load = occupants(a) - occupants(b);
   return load !== 0 ? load : a.name.localeCompare(b.name);
 }
 
@@ -286,31 +286,40 @@ class Batch {
       return;
     }
     const from = this.placement.get(agent.id);
-    const arrivals = (seat: Seat) => this.arrivals(seat);
-    const preferEmpty = isReviewer(agent, this.settings);
-    const to = [...this.seats.values()]
-      .filter((seat) => this.refusal(seat, agent) === undefined)
-      .sort((a, b) => compareTargets(a, b, this.placement, this.agents, arrivals, preferEmpty))[0];
-    const overflowTo =
-      to === undefined && this.mayOverflow(agent, from, reason)
-        ? this.overflowTarget(agent)
-        : undefined;
-    const target = to ?? overflowTo;
-    if (target === undefined) {
+    const move = this.pickMove(agent, from, reason);
+    if (move === undefined) {
       this.stuck.push({ agent, from, reason });
       return;
     }
-    this.placement.set(agent.id, target.connectionId);
-    this.moves.push(
-      overflowTo === undefined
-        ? { agent, from, to: target, reason }
-        : { agent, from, to: target, reason, overflow: true },
-    );
+    this.placement.set(agent.id, move.to.connectionId);
+    this.moves.push(move);
     const left = from === undefined ? undefined : this.seats.get(from);
     if (reason === "session-projected" && left !== undefined) {
       // One agent leaving is the answer to the seat's projection; the rest stay unless it holds after the next reading.
       this.seats.set(left.connectionId, { ...left, projectionHandled: true });
     }
+  }
+
+  /** The best checklist seat; else, for a seat the agent must leave anyway, an overflow or fallback seat. */
+  pickMove(agent: AgentPlace, from: string | undefined, reason: MoveReason): Move | undefined {
+    const preferEmpty = isReviewer(agent, this.settings);
+    const to = [...this.seats.values()]
+      .filter((seat) => this.refusal(seat, agent) === undefined)
+      .sort((a, b) => this.compare(a, b, preferEmpty))[0];
+    if (to !== undefined) {
+      return { agent, from, to, reason };
+    }
+    if (!this.mayLeaveAnyway(from, reason)) {
+      return undefined;
+    }
+    const overflowTo = preferEmpty ? this.overflowTarget(agent) : undefined;
+    if (overflowTo !== undefined) {
+      return { agent, from, to: overflowTo, reason, overflow: true };
+    }
+    const fallbackTo = this.fallbackTarget(agent, from);
+    return fallbackTo === undefined
+      ? undefined
+      : { agent, from, to: fallbackTo, reason, fallback: true };
   }
 
   refusal(seat: Seat, agent: AgentPlace, overflow = false) {
@@ -319,13 +328,21 @@ class Batch {
     return targetRefusal(seat, agent, placement, agents, settings, now, arriving, overflow);
   }
 
+  /** The order of legal targets, with this batch's occupants and arrivals so far. */
+  compare(a: Seat, b: Seat, preferEmpty: boolean): number {
+    const occupants = (seat: Seat) => this.occupants(seat);
+    const arrivals = (seat: Seat) => this.arrivals(seat);
+    return compareTargets(a, b, occupants, arrivals, preferEmpty);
+  }
+
   /**
-   * A reviewer that no seat takes by the checklist must not stay on a full
-   * seat (HAL-21372): full by quota, parked runs, its week, the general 5-hour
-   * stop, its projection, or a seat nobody may use.
+   * An agent that no seat takes by the checklist must not stay on a full seat
+   * (HAL-21372): full by quota, parked runs, its week, the general 5-hour stop,
+   * its projection, or a seat nobody may use. A reviewer past only its own
+   * lower stop waits for a checklist seat.
    */
-  mayOverflow(agent: AgentPlace, from: string | undefined, reason: MoveReason): boolean {
-    if (!isReviewer(agent, this.settings) || companyReasons.has(reason)) {
+  mayLeaveAnyway(from: string | undefined, reason: MoveReason): boolean {
+    if (companyReasons.has(reason)) {
       return false;
     }
     if (reason !== "session-stop") {
@@ -335,17 +352,37 @@ class Batch {
     return percent !== undefined && percent >= this.settings.sessionMovePercent;
   }
 
-  /** The emptiest seat the overflow rules allow, by 5-hour use, then the usual order. */
+  /** The emptiest seat the overflow rules allow a reviewer, by 5-hour use, then the usual order. */
   overflowTarget(agent: AgentPlace): Seat | undefined {
-    const arrivals = (seat: Seat) => this.arrivals(seat);
     const used = (seat: Seat) =>
-      (seat.reading?.sessionPercent ?? 100) + this.settings.targetHeadroomPercent * arrivals(seat);
+      (seat.reading?.sessionPercent ?? 100) +
+      this.settings.targetHeadroomPercent * this.arrivals(seat);
     return [...this.seats.values()]
       .filter((seat) => this.refusal(seat, agent, true) === undefined)
-      .sort(
-        (a, b) =>
-          used(a) - used(b) || compareTargets(a, b, this.placement, this.agents, arrivals, true),
-      )[0];
+      .sort((a, b) => used(a) - used(b) || this.compare(a, b, true))[0];
+  }
+
+  /** The seat with the most projected 5-hour room the fallback rules allow (fallback.ts). */
+  fallbackTarget(agent: AgentPlace, from: string | undefined): Seat | undefined {
+    const { placement, agents, settings, now } = this;
+    const staying = stayingUse(this.seats.get(from ?? ""), settings, now);
+    if (staying < projectedStopPercent) {
+      // Not heading for full before the next reading: waiting for a checklist seat costs nothing.
+      return undefined;
+    }
+    const use = (seat: Seat) => projectedUse(seat, settings, now, this.arrivals(seat));
+    const allows = (seat: Seat) =>
+      fallbackRefusal(seat, agent, placement, agents, settings, now, this.arrivals(seat), staying);
+    return [...this.seats.values()]
+      .filter((seat) => allows(seat) === undefined)
+      .sort((a, b) => use(a) - use(b) || this.compare(a, b, false))[0];
+  }
+
+  /** The agents on the seat that make it taken: neither a paused nor a pinned one does (HAL-21372). */
+  occupants(seat: Seat): number {
+    return seatedOn(seat.connectionId, this.placement, this.agents).filter(
+      (agent) => !agent.paused && !isPinned(agent, this.settings),
+    ).length;
   }
 
   /**
@@ -385,7 +422,7 @@ function reviewerSeatReason(reviewer: AgentPlace, batch: Batch): MoveReason | un
   const pinnedMate =
     connectionId !== undefined &&
     seatedOn(connectionId, placement, agents).some(
-      (other) => other.id !== reviewer.id && isPinned(other, settings),
+      (other) => other.id !== reviewer.id && isPinned(other, settings) && !other.paused,
     );
   return pinnedMate ? "b-reviewer-not-alone" : undefined;
 }
@@ -401,7 +438,7 @@ function sharesWithReviewer(
     return false;
   }
   const otherReviewers = seatedOn(connectionId, placement, agents)
-    .filter((other) => other.id !== reviewer.id && isReviewer(other, settings))
+    .filter((other) => other.id !== reviewer.id && isRunningReviewer(other, settings))
     .sort(byKey);
   // The first reviewer by url key stays; the others leave.
   return otherReviewers.some((other) => byKey(other, reviewer) < 0);
@@ -416,9 +453,11 @@ function sharesWithReviewer(
 function finish(batch: Batch): SeatPlan {
   const { moves, stuck } = batch;
   const targets = moves.map((move) => move.to.connectionId);
-  // A reviewer sent to light or heavy company by the overflow rules is the one break allowed.
+  // A reviewer sent to light or heavy company by the overflow or fallback rules is the one break allowed.
   const overflowTargets = new Set(
-    moves.filter((move) => move.overflow).map((move) => move.to.connectionId),
+    moves
+      .filter((move) => move.overflow === true || move.fallback === true)
+      .map((move) => move.to.connectionId),
   );
   const allowed = (found: Break) =>
     found.rule === "b-reviewer-not-alone" && overflowTargets.has(found.connectionId);
