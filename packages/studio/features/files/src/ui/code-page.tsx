@@ -57,11 +57,16 @@ export function CodePage({ context }: ItemViewProps) {
   const list: BesideList = useMemo(
     () => ({
       rename: (path) => asks.ask(path),
-      // The tree's Tab stop, or the line in its place when the chips leave no row.
-      focusTree: () =>
-        listColumn.current
-          ?.querySelector<HTMLElement>('[data-path][tabindex="0"], [data-tree-note]')
-          ?.focus(),
+      // The tree's Tab stop, or the line in its place when the chips leave no row. With neither,
+      // as while Changed names a file the tree doesn't list, the checked chip. Its own query: a
+      // selector list finds the first match in the page, and the chips come before the tree.
+      focusTree: () => {
+        const column = listColumn.current;
+        const target =
+          column?.querySelector<HTMLElement>('[data-path][tabindex="0"], [data-tree-note]') ??
+          column?.querySelector<HTMLElement>('[role="radiogroup"] input:checked');
+        target?.focus();
+      },
     }),
     [asks],
   );

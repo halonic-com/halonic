@@ -17,6 +17,9 @@ export interface FilesToReviewView {
   readonly retrying: boolean;
 }
 
+// One object, so setting it again on a new host's first read draws nothing anew.
+const loading: FilesToReview = { kind: "loading" };
+
 /** One read of the files to review: what it found, or why it couldn't. */
 async function readFiles(host: FileReviewHost): Promise<FilesToReview> {
   try {
@@ -32,12 +35,15 @@ async function readFiles(host: FileReviewHost): Promise<FilesToReview> {
  */
 export function useFilesToReview(services: ServiceLookup): FilesToReviewView | undefined {
   const host = services.find(FileReviewService);
-  const [found, setFound] = useState<FilesToReview>({ kind: "loading" });
+  const [found, setFound] = useState<FilesToReview>(loading);
   const [retrying, setRetrying] = useState(false);
   // The read the effect set up, for Try again; it does nothing once the column is gone.
   const readNow = useRef<() => Promise<void>>(async () => undefined);
 
   useEffect(() => {
+    // Another workspace's host: what the last one found isn't true here (no number, no line).
+    setFound(loading);
+    setRetrying(false);
     if (host === undefined) return;
     // Only the newest read counts, and none after the column is gone.
     let stopped = false;

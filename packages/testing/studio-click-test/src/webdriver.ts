@@ -64,6 +64,11 @@ export interface Driver {
   windowLabel(): Promise<string>;
   /** How many elements the XPath finds, shown or not. */
   count(xpath: string): Promise<number>;
+  /**
+   * Runs `script` in the current window's page (`/execute/async`) with `args`, and resolves to what
+   * it passes the callback WebDriver adds as its last argument.
+   */
+  runAsync(script: string, args: readonly unknown[]): Promise<unknown>;
   /** A one-line summary of the page for a failing step: its size, focus, buttons and alerts. */
   describePage(): Promise<string>;
   /** A PNG of the current window. */
@@ -168,6 +173,7 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
       const found = await call("POST", "/elements", { using: "xpath", value: xpath });
       return Array.isArray(found) ? found.length : 0;
     },
+    runAsync: (script, args) => call("POST", "/execute/async", { script, args }),
     describePage: async () => {
       const summary = await call("POST", "/execute/sync", { script: describeScript, args: [] });
       return typeof summary === "string" ? summary : "";

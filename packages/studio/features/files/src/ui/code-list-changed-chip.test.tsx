@@ -3,10 +3,11 @@ import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { FileReviewHost } from "../file-review.ts";
+import { filesWords } from "../files-words.ts";
 import { forgetOpenedEditors } from "../test-support/code-editor.ts";
 import { codePane, openFolders, showCodePage } from "../test-support/code-page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
-import { settled } from "../test-support/sidebar.ts";
+import { listing, rowNamed, settled } from "../test-support/sidebar.ts";
 
 // The real editor is tested in its own package; here a stand-in lets the pane draw.
 vi.mock("@halonicjs/studio-code-editor", () => import("../test-support/code-editor.ts"));
@@ -63,13 +64,15 @@ function queuedReview(answers: Array<Promise<readonly string[]>>) {
   return { host: queued, wake };
 }
 
-/** A read that answers when the test says so. */
+/** A read that answers, or fails, when the test says so. */
 function pendingRead() {
   let answer: (paths: readonly string[]) => void = () => undefined;
-  const promise = new Promise<readonly string[]>((resolve) => {
+  let fail: (error: Error) => void = () => undefined;
+  const promise = new Promise<readonly string[]>((resolve, reject) => {
     answer = resolve;
+    fail = reject;
   });
-  return { promise, answer };
+  return { promise, answer, fail };
 }
 
 /** A failure with no reason of its own to show, as an internal one reads. */
@@ -97,6 +100,12 @@ function chipLabels(page: HTMLElement): string[] {
 function shownPaths(page: HTMLElement): string[] {
   return [...page.querySelectorAll<HTMLElement>("[data-path]")].map(
     (row) => row.dataset["path"] ?? "",
+  );
+}
+
+function tryAgain(page: HTMLElement): HTMLButtonElement | undefined {
+  return [...page.querySelectorAll("button")].find((button) =>
+    button.textContent?.startsWith("Try again"),
   );
 }
 
@@ -232,13 +241,59 @@ verifies("files.code-list-changed-chip", () => {
     const { host } = queuedReview([Promise.reject(unreadable), Promise.resolve(["README.md"])]);
     const { page } = await showCodePage({ review: host });
     await pick(page, "Changed");
-    const tryAgain = [...page.querySelectorAll("button")].find((button) =>
-      button.textContent?.startsWith("Try again"),
-    );
-    expect(tryAgain).toBeDefined();
-    await act(async () => tryAgain?.click());
+    expect(tryAgain(page)).toBeDefined();
+    await act(async () => tryAgain(page)?.click());
     await settled();
     expect(note(page)).toBeUndefined();
     expect(shownPaths(page)).toEqual(["README.md"]);
+  });
+
+  it("shows Checking… while Try again reads, and offers it again after another failure", async () => {
+    const second = pendingRead();
+    const { host } = queuedReview([
+      Promise.reject(unreadable),
+      second.promise,
+      Promise.resolve(["README.md"]),
+    ]);
+    const { page } = await showCodePage({ review: host });
+    await pick(page, "Changed");
+    await act(async () => tryAgain(page)?.click());
+    expect(tryAgain(page)?.getAttribute("aria-busy")).toBe("true");
+    expect(tryAgain(page)?.textContent).toContain("Checking…");
+
+    await act(async () => second.fail(unreadable));
+    await settled();
+    expect(tryAgain(page)?.hasAttribute("aria-busy")).toBe(false);
+    expect(chipLabels(page)).toContain("Changed");
+
+    await act(async () => tryAgain(page)?.click());
+    await settled();
+    expect(shownPaths(page)).toEqual(["README.md"]);
+  });
+
+  it("moves Go to Files to the checked chip while Changed shows neither a row nor a line", async () => {
+    const { host } = reviewOf(["src/checkout/new-refunds.ts"]);
+    const { page } = await showCodePage({ review: host, host: { read: async () => null } });
+    act(() => rowNamed(page, "README.md").click());
+    await settled();
+    await pick(page, "Changed");
+
+    const goTo = [...page.querySelectorAll("button")].find(
+      (button) => button.textContent === "Go to Files",
+    );
+    act(() => goTo?.click());
+
+    expect(document.activeElement).toBe(chip(page, "Changed"));
+  });
+
+  it("leaves the empty-workspace hint out while Changed shows no row", async () => {
+    const { host } = reviewOf(["src/checkout/new-refunds.ts"]);
+    const { page } = await showCodePage({
+      review: host,
+      host: { list: async () => listing(["workspace.yaml"]) },
+    });
+    await pick(page, "Changed");
+    expect(codePane(page, "list")?.textContent).not.toContain(filesWords.emptyTitle);
+    expect(shownPaths(page)).toEqual([]);
   });
 });

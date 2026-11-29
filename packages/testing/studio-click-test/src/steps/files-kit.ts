@@ -87,7 +87,7 @@ export const newFileDialog: Step = {
  * Runs `check` with the sidebar on its Files view, in a wide window where the sidebar is docked,
  * and gives the sidebar back to the places after, as it was before.
  */
-function inFilesView(
+export function inFilesView(
   context: StepContext,
   check: () => Promise<StepOutcome>,
 ): Promise<StepOutcome> {
