@@ -20,7 +20,7 @@ export const byHandMessage =
  * Shown on a step after a `changedAfterStart` check whose last run isn't a read that succeeded:
  * core's `notCheckedYet` sentence (`check-gate.ts`), so the two stay the same.
  */
-export const notJudgedMessage = "Run the check before this step first.";
+export const notJudgedMessage = "Run the check above this step first.";
 
 /**
  * Why step `step` can't be sent or opened yet (`action-steppers.changed-check-gate`): the message

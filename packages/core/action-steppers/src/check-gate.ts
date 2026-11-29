@@ -127,4 +127,4 @@ function holds(
 const missingExpect =
   "This request leaves out what the agent saw before asking, so Halonic can't check this step. Decline it and ask again.";
 
-const notCheckedYet = "Run the check before this step first.";
+const notCheckedYet = "Run the check above this step first.";

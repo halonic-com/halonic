@@ -430,7 +430,7 @@ verifies("action-steppers.shell-check-gate", () => {
       first.actions.runStep(2);
       await first.idle();
       expect(fake.sent).toEqual([]);
-      expect(String(first.failure)).toContain("Run the check before this step first.");
+      expect(String(first.failure)).toContain("Run the check above this step first.");
 
       first.actions.runStep(1);
       await first.idle();

@@ -16,7 +16,7 @@ When a step is about to run, the action-steppers package shall refuse it if a `c
   then the change is refused with `This changed since the request: "headSha".`
 - Given a check with a `requires` rule that hasn't run yet,
   when the step after it is asked to run,
-  then it is refused with `Run the check before this step first.`
+  then it is refused with `Run the check above this step first.`
 - Given a definition whose check requires a runner's `status` to be `offline`,
   when the check was marked done by hand and kept nothing,
   then the next step is refused with `The check didn't read "status".`
