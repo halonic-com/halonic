@@ -24,7 +24,9 @@ const countWaitMs = 30_000;
 export const railWaitingCount: Step = {
   id: "rail-waiting-count",
   title: 'The rail\'s Inbox shows the waiting count, named "Inbox, 1 waiting"',
-  requirements: ["shell.rail-count"],
+  requirements: ["shell.rail-count", "studio.folder-facts"],
+  // Step 40 leaves the reply waiting; without it nothing waits, and the step would fail.
+  needs: ["wait-card"],
   run: (context) => inWideWindow(context, () => readsRailCount(context)),
 };
 

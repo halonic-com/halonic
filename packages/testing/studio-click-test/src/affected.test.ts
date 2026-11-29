@@ -90,6 +90,12 @@ verifies("studio-click-test.affected-steps", () => {
       ]);
     });
 
+    it("runs the wait step before the rail count step, which reads the reply it leaves waiting", () => {
+      expect(
+        idsRun(["packages/testing/studio-click-test/src/steps/rail-waiting-count.ts"]),
+      ).toEqual([...shortCheck, "wait-card", "rail-waiting-count"]);
+    });
+
     it("runs a step whose own step file changed, and only that one", () => {
       const step = "packages/testing/studio-click-test/src/steps/messenger-empty.ts";
       expect(idsRun([step])).toEqual([...shortCheck, "messenger-empty"]);

@@ -11,11 +11,12 @@ export const pollEveryMs = 2_000;
  */
 export function buttonNamed(text: string): string {
   // A kit List row opens from its gridcell, whose title isn't a button (run 45665141501).
-  return controlNamed(
-    "(self::button or self::a or @role='button' or @role='tab' or @role='gridcell')",
-    text,
-  );
+  return controlNamed(buttonKinds, text);
 }
+
+/** The elements {@link buttonNamed} clicks. */
+const buttonKinds =
+  "(self::button or self::a or @role='button' or @role='tab' or @role='gridcell')";
 
 /**
  * An XPath for a tab named `text`, such as an agent page's Configuration or a Configuration page,
@@ -26,13 +27,16 @@ export function tabNamed(text: string): string {
   return controlNamed("@role='tab'", text);
 }
 
-/** A `control` with `text` as its words, its accessible name, or a part of it that isn't hidden. */
-function controlNamed(control: string, text: string): string {
+/**
+ * A `control` with `text` as its words, its accessible name, or a part of it that isn't hidden,
+ * or that matches `alsoNamed`, another XPath test.
+ */
+function controlNamed(control: string, text: string, alsoNamed = "false()"): string {
   const named = `normalize-space()=${xpathString(text)}`;
   const hidden =
     "ancestor-or-self::*[contains(concat(' ', normalize-space(@class), ' '), ' invisible ')]";
   const shownPart = `.//*[${named} and not(${hidden})]`;
-  const name = `(${named} or @aria-label=${xpathString(text)} or ${shownPart})`;
+  const name = `(${named} or @aria-label=${xpathString(text)} or ${shownPart} or ${alsoNamed})`;
   return `//*[${control} and ${name} and not(@disabled) and not(@aria-disabled='true')]`;
 }
 
@@ -59,10 +63,12 @@ export async function clickXPathWhenShown(
  * rail, where Home, the Inbox and Settings now sit (HAL-20676). Only there:
  * the window's "1 open tab" menu is a closed popover holding a hidden button named after the
  * open tab, and it comes first in the page, so a plain {@link buttonNamed} finds that one and the
- * click is refused (HAL-19099).
+ * click is refused (HAL-19099). A rail entry with a count adds it to its name, as "Inbox, 1 waiting"
+ * (`shell.rail-count`), so a name that starts with the place's and ", " counts too.
  */
 export function placeNamed(text: string): string {
-  return `${placesList}${buttonNamed(text)}`;
+  const withCount = `starts-with(@aria-label, ${xpathString(`${text}, `)})`;
+  return `${placesList}${controlNamed(buttonKinds, text, withCount)}`;
 }
 
 /**
