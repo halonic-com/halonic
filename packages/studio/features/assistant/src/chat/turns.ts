@@ -1,4 +1,4 @@
-import type { RunFailure } from "@halonicjs/app/run-failure";
+import type { RunFailure } from "@halonicjs/app";
 import { pageSiteOf, requestLogLinesIn, toolTexts, type UntrustedRead } from "@halonicjs/assistant";
 import type { ChatMessage, ToolCall } from "@halonicjs/ports";
 import { chatFailureLine } from "@halonicjs/studio-feature-runs/api";

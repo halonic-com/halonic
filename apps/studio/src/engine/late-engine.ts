@@ -1,4 +1,4 @@
-import type { SkipRecord } from "@halonicjs/app/routines";
+import type { SkipRecord } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import type { SendOptions } from "@halonicjs/ports";
 import type { RunFeedListener } from "../runs/workspace-runs.ts";

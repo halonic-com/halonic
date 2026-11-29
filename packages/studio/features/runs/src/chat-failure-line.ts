@@ -2,7 +2,7 @@
 // 22 F7, F8), so a chat and a run say the same thing. The facts are `chatFailureOf`'s; a chat
 // sends the person back with "then try again." instead of "then run again.".
 
-import { isModelAlias, type RunFailure } from "@halonicjs/app/run-failure";
+import { isModelAlias, type RunFailure } from "@halonicjs/app";
 import { failureWords } from "./failure-words.ts";
 import { providerNameOf } from "./provider-name.ts";
 

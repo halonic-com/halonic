@@ -1,6 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { type RunFailedEvent, runFailureOf } from "./run-failure.ts";
+import { type RunFailedEvent, runFailureOf } from "./index.ts";
 
 /** A `run.failed` event with the cause `code` and its `detail`. */
 function failedWith(code: string, detail: Record<string, string>): RunFailedEvent {

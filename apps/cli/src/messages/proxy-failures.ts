@@ -2,7 +2,7 @@
 // `model-unreachable` run whose cause is the proxy, not the network, so
 // line 1 names the proxy and line 2 gives the one fix for it.
 
-import type { ProxyFailure } from "@halonicjs/app/run-failure";
+import type { ProxyFailure } from "@halonicjs/app";
 import { type Phrase, phrase } from "./phrase.ts";
 
 /** Line 1 of `proxy-failed`: what the proxy did, naming it and the variable it came from. */

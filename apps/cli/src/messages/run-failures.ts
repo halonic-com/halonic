@@ -1,6 +1,6 @@
 import { providerTypes } from "@halonicjs/adapter-workspace-models";
+import type { RunFailure } from "@halonicjs/app";
 import { type MoneyAmountOptions, moneyAmount } from "@halonicjs/app";
-import type { RunFailure } from "@halonicjs/app/run-failure";
 import { shellWord } from "../output/shell-word.ts";
 import { counted, listInWords } from "./counts.ts";
 import { dayAndMonth } from "./dates.ts";

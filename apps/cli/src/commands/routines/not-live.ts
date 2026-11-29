@@ -8,8 +8,8 @@
 // needs no git, so a git that can't start doesn't stop the list: it lists
 // the saved files and says why it couldn't check.
 
+import type { ListedRoutine, LiveListInput } from "@halonicjs/app";
 import { liveVersionOf } from "@halonicjs/app";
-import type { ListedRoutine, LiveListInput } from "@halonicjs/app/routines";
 import type { Message } from "../../messages/define.ts";
 import { routinesMessages } from "../../messages/routines.ts";
 import {

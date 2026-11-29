@@ -3,7 +3,7 @@
 // a secrets file other users can read or the person can't read, or the workspace's own config (`config-banners.ts`). Read
 // from the summary's cause with the CLI's own facts, before the log is needed.
 
-import { type RunFailure, setupFailureOf } from "@halonicjs/app/run-failure";
+import { type RunFailure, setupFailureOf } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import { failureWords } from "../failure-words.ts";
 import { secretsFileWords } from "../secrets-file-words.ts";

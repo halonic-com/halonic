@@ -1,4 +1,4 @@
-import { type PlanRun, planRunOf, planStopOf } from "@halonicjs/app/run-failure";
+import { type PlanRun, planRunOf, planStopOf } from "@halonicjs/app";
 import type { RunFailureCause } from "@halonicjs/events";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";

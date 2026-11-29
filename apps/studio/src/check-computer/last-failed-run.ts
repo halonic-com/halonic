@@ -1,10 +1,11 @@
-import { hubWorkflows, workflowIn } from "@halonicjs/app";
 import {
   failedModelOf,
   failedStartOf,
+  hubWorkflows,
   type RunFailedEvent,
   runFailureOf,
-} from "@halonicjs/app/run-failure";
+  workflowIn,
+} from "@halonicjs/app";
 import type { RunsSource } from "@halonicjs/studio-feature-runs/api";
 import type { LoadedWorkspace } from "@halonicjs/workspace";
 import type { LastFailedRun } from "./workspace-check-source.ts";

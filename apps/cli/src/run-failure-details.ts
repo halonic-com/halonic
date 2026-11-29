@@ -6,7 +6,7 @@
 // printer removes every loaded secret from the whole text before it splits
 // it into lines, as it does for an error's `--debug` text.
 
-import type { RunFailedEvent } from "@halonicjs/app/run-failure";
+import type { RunFailedEvent } from "@halonicjs/app";
 import type { ProviderText, RunEvent } from "@halonicjs/events";
 import type { Message } from "./messages/define.ts";
 import { plainText } from "./messages/phrase.ts";

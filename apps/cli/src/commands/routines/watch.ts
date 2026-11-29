@@ -18,8 +18,8 @@
 // whose saved changes aren't live yet gets the list's ! line, since the
 // watch runs it as last committed (C715 #8).
 
+import type { RoutineScheduler } from "@halonicjs/app";
 import { workspaceRoutineScheduler } from "@halonicjs/app";
-import type { RoutineScheduler } from "@halonicjs/app/routines";
 import type { RoutineEngine } from "@halonicjs/engine";
 import type { RunStore } from "@halonicjs/ports";
 import { DEFAULT_TICK_POLICY, type PlacedRoutine, routineKey } from "@halonicjs/routines";

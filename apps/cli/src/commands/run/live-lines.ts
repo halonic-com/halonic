@@ -8,8 +8,7 @@
 // from the same helpers `result.ts` uses.
 
 import { providerAddress } from "@halonicjs/adapter-doctor-node";
-import { runSteps, type StepEnd } from "@halonicjs/app";
-import { type WorkspaceModels, workspaceModelsOf } from "@halonicjs/app/run-failure";
+import { runSteps, type StepEnd, type WorkspaceModels, workspaceModelsOf } from "@halonicjs/app";
 import { type RunEvent, summarize } from "@halonicjs/events";
 import type { LoadedWorkspace } from "@halonicjs/workspace";
 import type { CommandContext } from "../../command.ts";

@@ -1,7 +1,7 @@
 import type { RunFailureCause } from "@halonicjs/events";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { type PlanStop, type RunFailedEvent, runFailureOf } from "./run-failure.ts";
+import { type PlanStop, type RunFailedEvent, runFailureOf } from "./index.ts";
 
 verifies("app.run-failure-plan-stop", () => {
   /** A `budget` run whose cause is `cause`, with the engine's sentence for it. */

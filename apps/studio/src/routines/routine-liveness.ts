@@ -1,4 +1,4 @@
-import { type RoutineVersions, runningRoutine } from "@halonicjs/app/routines";
+import { type RoutineVersions, runningRoutine } from "@halonicjs/app";
 import type { Routine } from "@halonicjs/format";
 import { describeTrigger } from "@halonicjs/routines";
 import { KindedError } from "@halonicjs/std";

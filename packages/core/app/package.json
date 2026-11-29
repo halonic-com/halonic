@@ -5,14 +5,7 @@
   "sideEffects": false,
   "description": "The headless app kernel: command bus, event bus, service registry, workspace-wide undo and the routine scheduler service. No React.",
   "exports": {
-    ".": "./src/index.ts",
-    "./failed-call": "./src/failed-call.ts",
-    "./model-choice": "./src/model-choice.ts",
-    "./model-choice-service": "./src/model-choice-service.ts",
-    "./outside-run": "./src/outside-run-gate.ts",
-    "./routines": "./src/routines.ts",
-    "./run-failure": "./src/run-failure.ts",
-    "./saved-local-only": "./src/saved-local-only.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",

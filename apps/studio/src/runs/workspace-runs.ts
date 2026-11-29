@@ -5,9 +5,10 @@ import {
   lookUpWorkflow,
   type ProposedRecord,
   shortRunId,
+  type WorkspaceModels,
   workflowIn,
+  workspaceModelsOf,
 } from "@halonicjs/app";
-import { type WorkspaceModels, workspaceModelsOf } from "@halonicjs/app/run-failure";
 import type { RunEvent, RunSummary } from "@halonicjs/events";
 import type {
   DefinitionStore,

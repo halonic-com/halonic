@@ -1,5 +1,5 @@
+import type { RoutineVersions } from "@halonicjs/app";
 import { shortRunId } from "@halonicjs/app";
-import type { RoutineVersions } from "@halonicjs/app/routines";
 import type { DefinitionSource } from "@halonicjs/ports";
 import { describeTrigger, routineKey } from "@halonicjs/routines";
 import { slugify, uniqueName } from "@halonicjs/std";

@@ -1,4 +1,4 @@
-import { type PlanUnitStop, planRunOf } from "@halonicjs/app/run-failure";
+import { type PlanUnitStop, planRunOf } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import { unitMessage } from "./plain/plan-limit-words.ts";
 import type { ProposalItem } from "./proposal-items.ts";

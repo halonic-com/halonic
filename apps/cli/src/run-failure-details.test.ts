@@ -1,4 +1,4 @@
-import type { RunFailedEvent } from "@halonicjs/app/run-failure";
+import type { RunFailedEvent } from "@halonicjs/app";
 import type { RunEvent } from "@halonicjs/events";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";

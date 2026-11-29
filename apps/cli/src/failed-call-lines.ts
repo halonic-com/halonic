@@ -1,6 +1,6 @@
 // The line under a step of `halonic runs show` for each tool call of the
 // step that failed (HAL-15149, C540 #3): the words Studio's step panel says
-// under the same call, from `@halonicjs/app/failed-call`, filled with plain
+// under the same call, from `@halonicjs/app`, filled with plain
 // text. The step keeps its ✓: it finished, and its agent may have got past
 // the call (requirement `cli.run-view-failed-call`).
 
@@ -9,7 +9,7 @@ import {
   failedCallLine,
   failedCallParts,
   failedToolCalls,
-} from "@halonicjs/app/failed-call";
+} from "@halonicjs/app";
 import type { RunEvent } from "@halonicjs/events";
 import { dimmed, type Phrase, phrase } from "./messages/phrase.ts";
 import { printable } from "./output/printable.ts";

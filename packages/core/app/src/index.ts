@@ -107,6 +107,7 @@ export {
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./changes/index.ts";
 export { type ChatFailureCause, chatFailureCauseOf } from "./chat-failure.ts";
+export { chatFailureOf } from "./chat-run-failure.ts";
 export {
   type ChatAnswer,
   type ChatAnswerEnd,
@@ -283,6 +284,34 @@ export {
   type EventMap,
   type ListenerErrorHandler,
 } from "./event-bus.ts";
+export {
+  connectorNotStartedLine,
+  type FailedCallKey,
+  type FailedCallName,
+  type FailedCallText,
+  type FailedCallValue,
+  failedCallLine,
+  failedCallParts,
+} from "./failed-call-line.ts";
+export {
+  type ConnectorStartCause,
+  escapedCause,
+  type FailedToolCall,
+  failedToolCalls,
+  type RunFailedCall,
+} from "./failed-call-model.ts";
+export { failedCallWords } from "./failed-call-words.ts";
+export {
+  type FailedModel,
+  type FailedStart,
+  failedModelOf,
+  failedStartOf,
+  type ProviderAddressOf,
+  type RunFailedEvent,
+  type RunFailedFacts,
+  type WorkspaceModels,
+  workspaceModelsOf,
+} from "./failed-model.ts";
 export {
   type FeedbackArea,
   type FeedbackCapture,
@@ -570,8 +599,81 @@ export {
 } from "./resource-report.ts";
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./review-exports.ts";
+export {
+  type RoutineClock,
+  routineClocks,
+} from "./routine-clocks.ts";
+export {
+  type ListedRoutine,
+  type LiveListInput,
+  RoutineList,
+} from "./routine-list.ts";
+export type { RoutineOverlap } from "./routine-overlap.ts";
+export type { RoutinePassResult } from "./routine-pass.ts";
+export type { QueuedTimes } from "./routine-queue.ts";
+export {
+  EngineSchedule,
+  nextRoutineAt,
+  type RoutineHealth,
+  type RunCounts,
+  routineTickReadings,
+  type TickingScheduler,
+  type TickReadings,
+} from "./routine-schedule.ts";
+export {
+  type DueFunction,
+  RoutineScheduler,
+  type RoutineSchedulerOptions,
+  type RoutineStart,
+  type ScheduledRun,
+} from "./routine-scheduler.ts";
+export {
+  type SkipReason,
+  type SkipRecord,
+  SkipRecords,
+  type TargetUnavailableWhy,
+} from "./routine-skips.ts";
+export type { UnavailableTime } from "./routine-targets.ts";
+export type {
+  RoutineFailure,
+  RoutineTickResult,
+  RoutineTime,
+} from "./routine-tick-result.ts";
+export {
+  type RoutineVersions,
+  routineVersions,
+  runningRoutine,
+} from "./routine-versions.ts";
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./run-exports.ts";
+export {
+  type BusyRetries,
+  isModelAlias,
+  type RunFailure,
+  runFailureOf,
+} from "./run-failure-facts.ts";
+export {
+  type ProxyFailure,
+  type ProxyProblem,
+  proxyFailureOf,
+} from "./run-failure-proxy.ts";
+export type {
+  SecretsFileUnreadableFailure,
+  UnreadableSecretsFileFix,
+} from "./run-failure-secrets-file.ts";
+export {
+  isSetupCause,
+  setupFailureOf,
+} from "./run-failure-setup.ts";
+export {
+  type PlanConcurrencyStop,
+  type PlanReserve,
+  type PlanRun,
+  type PlanStop,
+  type PlanUnitStop,
+  planRunOf,
+  planStopOf,
+} from "./run-plan-stop.ts";
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./run-proposal-exports.ts";
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
@@ -582,6 +684,7 @@ export {
   type SaveTimers,
   type SaveTrigger,
 } from "./save-scheduler.ts";
+export { withSavedLocalOnly } from "./saved-local-only.ts";
 export { type SecretChange, type SecretInput, SecretService } from "./secret-service.ts";
 export {
   type Disposable,

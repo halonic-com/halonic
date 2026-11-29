@@ -8,7 +8,7 @@ import {
   type FailedModel,
   type RunFailure,
   workspaceModelsOf,
-} from "@halonicjs/app/run-failure";
+} from "@halonicjs/app";
 import type { Provider } from "@halonicjs/format";
 import type { ChatAgentSettings } from "@halonicjs/ports";
 import type { AssistantAnswer } from "@halonicjs/studio-feature-assistant/api";

@@ -1,4 +1,4 @@
-import { isSetupCause, runFailureOf } from "@halonicjs/app/run-failure";
+import { isSetupCause, runFailureOf } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { plainText } from "./messages/phrase.ts";

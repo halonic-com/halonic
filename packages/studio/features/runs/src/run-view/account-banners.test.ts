@@ -1,4 +1,4 @@
-import type { WorkspaceModels } from "@halonicjs/app/run-failure";
+import type { WorkspaceModels } from "@halonicjs/app";
 import type { RunEvent, RunSummary } from "@halonicjs/events";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";

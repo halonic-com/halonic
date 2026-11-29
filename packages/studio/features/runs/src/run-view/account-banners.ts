@@ -1,7 +1,7 @@
 // The failed banners about the provider's account and the workspace's rules (UX check R1 to R6 on
 // HAL-12390, microcopy 15.3): no key, a refused key, a busy provider, no credit, a cloud model the
 // provider doesn't have, and a local-only workspace. They read the same facts as the CLI's failure
-// lines (`@halonicjs/app/run-failure`), so the two can't drift apart (E4); Studio swaps the CLI's
+// lines (`@halonicjs/app`), so the two can't drift apart (E4); Studio swaps the CLI's
 // file or variable fix for a button.
 
 import {
@@ -10,7 +10,7 @@ import {
   isModelAlias,
   type RunFailure,
   runFailureOf,
-} from "@halonicjs/app/run-failure";
+} from "@halonicjs/app";
 import type { RunEvent } from "@halonicjs/events";
 import { failureWords } from "../failure-words.ts";
 import { providerNameOf } from "../provider-name.ts";

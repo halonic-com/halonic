@@ -1,4 +1,4 @@
-import type { SecretsFileUnreadableFailure } from "@halonicjs/app/run-failure";
+import type { SecretsFileUnreadableFailure } from "@halonicjs/app";
 import { shellWord } from "@halonicjs/std";
 
 // The banner's words for a run the profile's secrets file stopped because the person's user

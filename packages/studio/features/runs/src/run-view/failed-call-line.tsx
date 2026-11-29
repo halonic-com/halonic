@@ -1,10 +1,10 @@
 import {
   connectorNotStartedLine,
-  type FailedCall,
   type FailedCallText,
   failedCallLine,
   failedCallParts,
-} from "@halonicjs/app/failed-call";
+  type RunFailedCall,
+} from "@halonicjs/app";
 import { inlineLinkClasses } from "@halonicjs/studio-kit";
 import type { ReactNode } from "react";
 import type { ConnectorNotStarted } from "./step-events-model.ts";
@@ -16,7 +16,7 @@ type OpenPlugin = ((pluginId: string) => void) | undefined;
  * "✕ Didn't work: the tool `search_pages` (*notion*) didn't answer within 60 seconds, …", under a
  * tool call that failed, outside its fold so it shows while the arguments are closed
  * (`runs.run-view.step-failed-call`). The ✕ is drawn only; a screen reader hears the words. The
- * words and which of them a call gets are `@halonicjs/app/failed-call`'s, so `halonic runs show`
+ * words and which of them a call gets are `@halonicjs/app`'s, so `halonic runs show`
  * says the same.
  */
 export function FailedCallLine({
@@ -25,7 +25,7 @@ export function FailedCallLine({
   openPlugin,
 }: {
   readonly tool: string;
-  readonly failed: FailedCall;
+  readonly failed: RunFailedCall;
   /** Opens a plugin's page, for the plugin a connector didn't start for; without it its name isn't a link. */
   readonly openPlugin?: OpenPlugin;
 }) {

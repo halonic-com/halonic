@@ -1,4 +1,4 @@
-import { type PlanUnitStop, planRunOf } from "@halonicjs/app/run-failure";
+import { type PlanUnitStop, planRunOf } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import { Button, type CalloutHandle, StatusChip, waitingSince } from "@halonicjs/studio-kit";
 import { useEffect, useId, useRef, useState } from "react";

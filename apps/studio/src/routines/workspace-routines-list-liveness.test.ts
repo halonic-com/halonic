@@ -1,4 +1,4 @@
-import type { RoutineVersions } from "@halonicjs/app/routines";
+import type { RoutineVersions } from "@halonicjs/app";
 import { KindedError } from "@halonicjs/std";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";

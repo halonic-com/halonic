@@ -11,7 +11,7 @@
 // (Copy command, Open Models where the cause is fixed in Models, or See the step) and the links
 // after it (Open Models, Copy details, or See the step where the sentence ends "then run again").
 
-import { proxyFailureOf } from "@halonicjs/app/run-failure";
+import { proxyFailureOf } from "@halonicjs/app";
 import {
   answerChoicesOf,
   type RunEvent,

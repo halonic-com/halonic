@@ -26,8 +26,7 @@ import {
   workspaceTrustState,
 } from "@halonicjs/adapter-workspace-engine-node";
 import { workspaceModelSettings } from "@halonicjs/adapter-workspace-models";
-import { workspaceRoutineScheduler } from "@halonicjs/app";
-import { routineTickReadings } from "@halonicjs/app/routines";
+import { routineTickReadings, workspaceRoutineScheduler } from "@halonicjs/app";
 import { endStoppedRuns, noListedToolApproval } from "@halonicjs/engine";
 import { createEngineServer, type EngineServerPorts } from "@halonicjs/host-server";
 import type { ProfileEnvironment } from "@halonicjs/profile";

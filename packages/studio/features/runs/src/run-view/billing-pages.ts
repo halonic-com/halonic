@@ -2,7 +2,7 @@
 // provider that calls another address, such as a proxy or a company gateway, is billed somewhere
 // Halonic can't know, so it gets no link.
 
-import type { FailedModel } from "@halonicjs/app/run-failure";
+import type { FailedModel } from "@halonicjs/app";
 
 /** A provider file, as a failed run's model names it. */
 type Provider = NonNullable<FailedModel["provider"]>;

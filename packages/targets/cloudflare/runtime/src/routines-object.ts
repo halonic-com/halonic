@@ -3,8 +3,8 @@ import {
   defaultRoutinesObjectName,
 } from "@halonicjs/adapter-cloudflare-durable";
 import { readRoutineIndex } from "@halonicjs/adapter-cloudflare-storage";
+import type { RoutineScheduler, RoutineTickResult } from "@halonicjs/app";
 import { workspaceRoutineScheduler } from "@halonicjs/app";
-import type { RoutineScheduler, RoutineTickResult } from "@halonicjs/app/routines";
 import type { AssembledEngine } from "@halonicjs/engine";
 import type { SchedulerListener } from "@halonicjs/ports";
 import { DEFAULT_TICK_POLICY } from "@halonicjs/routines";

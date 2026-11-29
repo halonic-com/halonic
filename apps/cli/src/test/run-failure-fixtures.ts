@@ -1,9 +1,4 @@
-import type {
-  FailedModel,
-  RunFailedEvent,
-  RunFailure,
-  WorkspaceModels,
-} from "@halonicjs/app/run-failure";
+import type { FailedModel, RunFailedEvent, RunFailure, WorkspaceModels } from "@halonicjs/app";
 import type { RunEvent, RunEventBody, RunFailureReason } from "@halonicjs/events";
 import type { ModelAlias, Provider } from "@halonicjs/format";
 import { plainText } from "../messages/phrase.ts";

@@ -4,7 +4,7 @@
 // Studio so both say the same (HAL-15149).
 
 import type { ToolFailureCause, ToolNotMadeReason } from "@halonicjs/events";
-import type { ConnectorStartCause, FailedCall } from "./failed-call-model.ts";
+import type { ConnectorStartCause, RunFailedCall } from "./failed-call-model.ts";
 import { failedCallWords } from "./failed-call-words.ts";
 
 /** One of the lines and parts of {@link failedCallWords}. */
@@ -42,7 +42,7 @@ export type FailedCallValue = FailedCallName | FailedCallText | number;
  * failedCallLine("search_pages", { cause: { code: "time-limit", seconds: 60 }, connector: "notion" });
  * // { key: "timeLimit", values: { tool: { key: "toolFrom", … }, connector: …, seconds: { key: "seconds", values: { count: 60 } } } }
  */
-export function failedCallLine(tool: string, failed: FailedCall): FailedCallText {
+export function failedCallLine(tool: string, failed: RunFailedCall): FailedCallText {
   const toolName: FailedCallName = { name: tool, look: "code" };
   const connector: FailedCallName | undefined =
     failed.connector === undefined ? undefined : { name: failed.connector, look: "name" };

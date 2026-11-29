@@ -4,7 +4,7 @@
 // A workflow step the run can't go on from is fixed in the workflow, so its banner offers
 // **See the step**.
 
-import type { RunFailure } from "@halonicjs/app/run-failure";
+import type { RunFailure } from "@halonicjs/app";
 import { configFailureWords as words } from "../config-failure-words.ts";
 import { danger, fixInModels } from "./danger-banner.ts";
 import type { RunBanner } from "./run-page-model.ts";
