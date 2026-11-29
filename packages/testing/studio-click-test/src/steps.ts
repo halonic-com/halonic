@@ -20,6 +20,7 @@ import { cardConnection } from "./steps/connection-card.ts";
 import { accountSwitcher, connectionRow, httpsOnly } from "./steps/connections.ts";
 import { demoWorkspace } from "./steps/demo-workspace.ts";
 import { engineAnswers } from "./steps/engine-answers.ts";
+import { feedbackFrozenBox } from "./steps/feedback-frozen-box.ts";
 import { feedbackOffline } from "./steps/feedback-offline.ts";
 import { fileReviewBar } from "./steps/file-review.ts";
 import { fileMenuToast, newFileDialog } from "./steps/files-kit.ts";
@@ -61,7 +62,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * Welcome, then Settings (HAL-18867), whose steps open the demo again first, then the Try it steps (HAL-18869),
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
  * on Writer's page as Try it leaves it, then the rename line on that page (HAL-20298), which
- * puts Writer's name back, then the other places (HAL-18870), then the focus ring
+ * puts Writer's name back, then the feedback overlay's box over the Help menu (HAL-21543), then
+ * the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
  * window (HAL-20772), then the file tree (HAL-20764), which
@@ -120,6 +122,7 @@ export const clickTestSteps: readonly Step[] = [
   keyHeld,
   harnessModel,
   renameLine,
+  feedbackFrozenBox,
   placesOpen,
   focusRingAfterPointer,
   waitCardAnswers,

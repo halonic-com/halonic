@@ -29,6 +29,12 @@ export interface Rect {
   readonly height: number;
 }
 
+/** A point in the page, in CSS pixels from the viewport's top left. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** The element that has focus in a window, as a step that checks a focus ring reads it. */
 export interface Focused {
   /** Its tag, such as `H1`. */
@@ -49,6 +55,11 @@ export interface Driver {
   type(xpath: string, text: string): Promise<void>;
   /** Presses the keys together, as a shortcut, and lets them go in reverse order. */
   pressKeys(keys: readonly string[]): Promise<void>;
+  /**
+   * Presses the mouse's main button at `from` and moves it to `to`, and keeps it down, so a step
+   * can read the page while a box is being drawn. The next {@link Driver.pressKeys} lets it go.
+   */
+  holdDrag(from: Point, to: Point): Promise<void>;
   /** The value of an attribute of the first element the XPath finds, or null when it has none. */
   attribute(xpath: string, name: string): Promise<string | null>;
   /** The computed value of a CSS property of the first element the XPath finds, such as `rgb(…)`. */
@@ -143,6 +154,25 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
       });
       await call("DELETE", "/actions");
     },
+    holdDrag: async (from, to) => {
+      // No DELETE /actions: that would let the button go, which ends the drag.
+      const halfway = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+      await call("POST", "/actions", {
+        actions: [
+          {
+            type: "pointer",
+            id: "mouse",
+            parameters: { pointerType: "mouse" },
+            actions: [
+              pointerMove(from, 0),
+              { type: "pointerDown", button: 0 },
+              pointerMove(halfway, dragStepMs),
+              pointerMove(to, dragStepMs),
+            ],
+          },
+        ],
+      });
+    },
     attribute: async (xpath, name) => {
       const element = await find(xpath);
       const value = await call("GET", `/element/${element}/attribute/${encodeURIComponent(name)}`);
@@ -215,6 +245,16 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
       await call("DELETE", "");
     },
   };
+}
+
+/** How long each move of a drag takes, so the page hears it as a drag rather than a jump. */
+const dragStepMs = 100;
+
+/** A W3C pointer move to `point`, which takes whole pixels, from the viewport's top left. */
+function pointerMove(point: Point, duration: number) {
+  const x = Math.round(point.x);
+  const y = Math.round(point.y);
+  return { type: "pointerMove", origin: "viewport", x, y, duration };
 }
 
 // The last argument of an async script is WebDriver's callback; a page without Tauri says so.

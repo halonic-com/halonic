@@ -170,7 +170,7 @@ async function shortcutUntilOverlay(context: StepContext): Promise<boolean> {
  * focus a window, but Inbox and Messenger may call `show_main_window`, as their Open Halonic does.
  * With neither open, the main window keeps whatever focus it has.
  */
-async function focusMainWindow(context: StepContext): Promise<void> {
+export async function focusMainWindow(context: StepContext): Promise<void> {
   const { driver } = context;
   const handles = await driver.windowHandles().catch(() => []);
   for (const handle of handles.filter((each) => each !== context.mainWindow)) {

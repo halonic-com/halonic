@@ -1,7 +1,7 @@
 import type { CardRecord } from "./card-seed.ts";
 import type { StepContext } from "./runner.ts";
 import type { TestPaperclip } from "./test-paperclip.ts";
-import type { Driver, Focused, Rect, WindowSize } from "./webdriver.ts";
+import type { Driver, Focused, Point, Rect, WindowSize } from "./webdriver.ts";
 
 /** A window of the fake Studio: its text, and what each button click does to it. */
 export interface FakeWindow {
@@ -76,6 +76,10 @@ export interface FakeStudio {
   readonly demoFiles: Map<string, string>;
   /** Every demo file a step wrote, with its text, in order. */
   readonly demoWrites: { readonly path: string; readonly text: string }[];
+  /** Every drag a step held down, in order. */
+  readonly drags: { readonly from: Point; readonly to: Point }[];
+  /** What a held drag does to the page, such as drawing a box. */
+  onDrag: () => void;
   readonly context: StepContext;
 }
 
@@ -113,6 +117,8 @@ export function fakeStudio(text = ""): FakeStudio {
     resizeRefusal: undefined,
     demoFiles: new Map(),
     demoWrites: [],
+    drags: [],
+    onDrag: () => undefined,
     context: undefined as unknown as StepContext,
   };
   const window = () => studio.windows.get(studio.current) ?? { text: "", buttons: new Map() };
@@ -139,6 +145,10 @@ export function fakeStudio(text = ""): FakeStudio {
       if (press === undefined) throw new Error(`no shortcut: ${name}`);
       studio.clicks.push(name);
       press();
+    },
+    holdDrag: async (from, to) => {
+      studio.drags.push({ from, to });
+      studio.onDrag();
     },
     attribute: async (_xpath, name) => studio.rootAttributes.get(name) ?? null,
     cssValue: async (xpath, property) =>
