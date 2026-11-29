@@ -62,9 +62,9 @@ export interface StudioSidebarProps {
    */
   readonly listOwners?: ReadonlyMap<string, string> | undefined;
   /**
-   * Whether the sidebar shows the place's own list, in place of the places and the views, while
-   * the active tab is on a place that has one, or on an item whose kind has one
-   * (`shell.rail-frame`). The window sets it from 900px; the Places drawer keeps the places.
+   * Whether the sidebar shows the active page's own list (`shell.rail-frame`): a place's list in
+   * place of the places, under the Studio | Files switch, or an item kind's list in place of the
+   * places and the switch. The window sets it from 900px; the Places drawer keeps the places.
    */
   readonly placeLists?: boolean | undefined;
   /** The item kinds features added, whose `listColumn` `placeLists` shows: `shell.contributions.itemKinds`. */
@@ -149,6 +149,22 @@ export function StudioSidebar(props: StudioSidebarProps) {
           listOwners,
         )
       : undefined;
+  // A place's list keeps the Studio | Files switch above it; an entry page's or an item kind's
+  // list takes the whole column (`shell.rail-entry-page`).
+  const placeList = listed !== undefined && props.places.some(({ id }) => id === listed.key);
+  const listColumn =
+    listed === undefined ? undefined : (
+      <PlaceListColumn
+        list={listed}
+        tabs={tabs}
+        tabId={tabs.active.id}
+        context={contextFor(listed.featureId)}
+        sections={{
+          places: sectionsOf(shown, listed.key, listOwners),
+          announcer: props.announcer,
+        }}
+      />
+    );
 
   return (
     <>
@@ -159,8 +175,11 @@ export function StudioSidebar(props: StudioSidebarProps) {
         </div>
         {/* Only the places or the picked view scroll, inside the sidebar; the switcher, Search,
             the Studio | Files switch and the footer stay put (`shell.sidebar-scroll`). A place's
-            or item kind's own list scrolls itself. */}
-        {listed === undefined ? (
+            own list sits under the switch; an entry page's or item kind's takes the whole column.
+            Either list scrolls itself. */}
+        {listed !== undefined && !placeList ? (
+          listColumn
+        ) : (
           <SidebarViews
             views={props.views ?? noViews}
             contextFor={contextFor}
@@ -184,17 +203,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
                 help={props.help}
               />
             }
-          />
-        ) : (
-          <PlaceListColumn
-            list={listed}
-            tabs={tabs}
-            tabId={tabs.active.id}
-            context={contextFor(listed.featureId)}
-            sections={{
-              places: sectionsOf(shown, listed.key, listOwners),
-              announcer: props.announcer,
-            }}
+            list={listColumn}
           />
         )}
         {props.footer === undefined ? null : (

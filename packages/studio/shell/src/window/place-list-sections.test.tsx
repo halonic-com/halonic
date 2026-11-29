@@ -120,11 +120,30 @@ const messengerFeature = defineFeature({
   },
 });
 
-/** Draws the window at `width` on `key`, and lets the views load. */
-async function renderOn(key: string, title: string, width: number) {
+/** The Files view on the sidebar's switch, as the desktop app always has it. */
+const filesFeature = defineFeature({
+  id: "files",
+  title: "Files",
+  register(studio) {
+    studio.sidebarViews.add({
+      id: "files",
+      order: 10,
+      label: "Files",
+      view: "FilesView",
+      load: async () => ({ FilesView: () => <p className="file-tree">The file tree</p> }),
+    });
+  },
+});
+
+/**
+ * Draws the window at `width` on `key`, and lets the views load. With `withFiles`, the sidebar has
+ * the Files view and so its Studio | Files switch.
+ */
+async function renderOn(key: string, title: string, width: number, withFiles = false) {
   restoreMedia = new FakeMediaQueries(width).install();
+  const features = [changesFeature, messengerFeature];
   const shell = createShell({
-    features: [changesFeature, messengerFeature],
+    features: withFiles ? [...features, filesFeature] : features,
     timers: new FakeTimers(),
   });
   const services = new MapTarget();
@@ -168,6 +187,15 @@ async function pickSkill(container: Element) {
   await settle();
 }
 
+/** Picks the sidebar switch's tab named `name`, and lets its view load. */
+async function pickSidebarTab(container: Element, name: string) {
+  const tab = Array.from(container.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+    (candidate) => candidate.textContent?.startsWith(name) === true,
+  );
+  await act(async () => tab?.click());
+  await settle();
+}
+
 function openInList(container: Element): string | null | undefined {
   return container.querySelector('[data-place-list="changes"] nav')?.getAttribute("data-open");
 }
@@ -201,6 +229,21 @@ verifies("shell.list-column-sections", () => {
     await settle();
     expect(currentLocation(tabs.active).key).toBe("pull-requests");
     expect(container.querySelector(".pull-requests-page")).not.toBeNull();
+    expect(container.querySelector('[data-place-list="changes"]')).not.toBeNull();
+    expect(sectionRow(container)?.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("shows the Files view in place of the entry page's list while Files is picked on a listed place", async () => {
+    const { container } = await renderOn("pull-requests", "Pull requests", 1280, true);
+    expect(container.querySelector('[data-place-list="changes"]')).not.toBeNull();
+
+    await pickSidebarTab(container, "Files");
+    expect(container.querySelector(".file-tree")?.textContent).toBe("The file tree");
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+    expect(container.querySelector('nav[aria-label="Changes list"]')).toBeNull();
+    expect(container.querySelector(".pull-requests-page")).not.toBeNull();
+
+    await pickSidebarTab(container, "Studio");
     expect(container.querySelector('[data-place-list="changes"]')).not.toBeNull();
     expect(sectionRow(container)?.getAttribute("aria-current")).toBe("page");
   });

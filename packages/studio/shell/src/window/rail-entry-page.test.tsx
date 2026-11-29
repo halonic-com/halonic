@@ -90,11 +90,34 @@ function chatFeature(listColumn: ViewRef | undefined) {
   });
 }
 
-/** Draws the desktop window at `width`, and opens Messenger from the rail. */
-async function renderOnMessenger(width: number, listColumn: ViewRef | undefined) {
+/** The Files view on the sidebar's switch, as the desktop app always has it. */
+const filesFeature = defineFeature({
+  id: "files",
+  title: "Files",
+  register(studio) {
+    studio.sidebarViews.add({
+      id: "files",
+      order: 10,
+      label: "Files",
+      view: "FilesView",
+      load: async () => ({ FilesView: () => <p className="file-tree">The file tree</p> }),
+    });
+  },
+});
+
+/**
+ * Draws the desktop window at `width`, and opens Messenger from the rail. With `filesFirst`, the
+ * sidebar has the Files view, and the person picks it on Home before opening Messenger.
+ */
+async function renderOnMessenger(
+  width: number,
+  listColumn: ViewRef | undefined,
+  filesFirst = false,
+) {
   media = new FakeMediaQueries(width);
   restoreMedia = media.install();
-  const shell = createShell({ features: [chatFeature(listColumn)], timers: new FakeTimers() });
+  const features = filesFirst ? [chatFeature(listColumn), filesFeature] : [chatFeature(listColumn)];
+  const shell = createShell({ features, timers: new FakeTimers() });
   const services = new MapTarget();
   shell.services.instantiate(services);
   const workspace = new StudioWorkspace({ toasts: shell.toasts, services });
@@ -107,6 +130,14 @@ async function renderOnMessenger(width: number, listColumn: ViewRef | undefined)
       language="en"
     />,
   );
+  if (filesFirst) {
+    await settle();
+    const files = Array.from(container.querySelectorAll<HTMLElement>('[role="tab"]')).find(
+      (tab) => tab.textContent?.startsWith("Files") === true,
+    );
+    await act(async () => files?.click());
+    await settle();
+  }
   const entry = container.querySelector<HTMLElement>(
     'nav[aria-label="Apps"] [aria-label="Messenger"]',
   );
@@ -134,6 +165,14 @@ verifies("shell.rail-entry-page", () => {
     expect(listsIn(column)).toBe(1);
     expect(listsIn(container)).toBe(1);
     expect(container.querySelector('nav[aria-label="Places"]')).toBeNull();
+    expect(container.querySelector(".chats-page")?.getAttribute("data-in-frame")).toBe("true");
+  });
+
+  it("keeps the page's list in the window's list column, once, while Files is picked", async () => {
+    const { container } = await renderOnMessenger(1280, chatsList, true);
+    expect(container.querySelector(".file-tree")).toBeNull();
+    expect(listsIn(container.querySelector('[data-place-list="messenger"]'))).toBe(1);
+    expect(listsIn(container)).toBe(1);
     expect(container.querySelector(".chats-page")?.getAttribute("data-in-frame")).toBe("true");
   });
 

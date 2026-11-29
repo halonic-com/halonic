@@ -59,11 +59,12 @@ reader hears after the name. `showPlace` gives what the sidebar shows, with noth
 `subscribeSignal`, and the sidebar reads it again each time it is told (`shell.place-signal-changes`).
 
 A place that lists its own items, such as Changes, also gives a `listColumn` view. From 900px the
-window draws it in its list column, in place of the places, so the window has one list column
-(`shell.rail-frame`). The list column's view gets `PlaceSlotProps` (`context`, `open`, `setOpen`),
+window draws it in its list column, under the Studio | Files switch and in place of the places, so
+the window has one list column (`shell.rail-frame`). The list column's view gets `PlaceSlotProps` (`context`, `open`, `setOpen`),
 and the place's page gets `PlaceListPageProps`: the same `open` and `setOpen`, which the shell keeps for
-each tab, and `listInFrame`. While `listInFrame` is `false`, under 900px or on a phone, the page draws
-the same list view itself, one pane at a time.
+each tab, and `listInFrame`. While `listInFrame` is `false`, the page draws the same list view itself:
+beside its content while Files or another view is picked on the switch, one pane at a time under
+900px and on a phone.
 
 An item kind whose page lists its own items, such as Code's page, gives a `listColumn` view on its
 `ItemKindContribution` with the same contract. While the active tab shows an item of that kind, the
@@ -73,12 +74,15 @@ window draws it in its list column from 900px, and the kind's `open` view gets `
 A sub-app that is no sidebar place, such as Messenger, brings its page with its rail entry instead:
 `page` on the entry it adds with `rail.add`, drawn at the entry's `opens` on the desktop and on a
 phone (`shell.rail-entry-page`). The page's view gets `PlaceListPageProps` too, and the page may
-give its own `listColumn`, which the window draws as it does a place's. `rail.add` throws a
+give its own `listColumn`, which the window draws in its list column in place of the places and the
+switch. `rail.add` throws a
 `ShellError` for a page without `opens`, a page at a sidebar place or under one, and two pages at one key.
 
 A rail entry that holds more places than the place it opens lists them as rows below that page's
 list, with their signals, and its list stays in the column while the tab shows one of them: Changes
 holds Pull requests, so Pull requests is a section of Changes' list (`shell.list-column-sections`).
+While Files is picked on the switch, the column shows Files there too, and Changes' list comes back
+once Studio is picked.
 
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order
