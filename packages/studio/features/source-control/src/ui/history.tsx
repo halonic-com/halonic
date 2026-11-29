@@ -154,6 +154,7 @@ function HistoryBody({
         rows={[]}
         loading
         loadingLabel={historyWords.loading}
+        plain
         onRetry={() => void list.refreshHistory()}
       />
     );
@@ -192,6 +193,7 @@ function HistoryBody({
           }))}
           // On a phone each version opens its own page; the kit draws the chevrons only there.
           chevrons
+          plain
           {...(pickedId === undefined ? {} : { current: pickedId })}
           onOpen={onPick}
         />

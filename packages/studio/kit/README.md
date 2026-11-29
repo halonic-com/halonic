@@ -969,17 +969,20 @@ alone for a list the kit doesn't draw, such as the shell's Settings nav.
 
 | Prop | What it is |
 | --- | --- |
-| `name` | The group's name, in sentence case: CSS draws the capitals. It may be cut |
+| `name` | The group's name, in sentence case: CSS draws the capitals. It may be cut, except in the `end` layout, where it wraps |
 | `detail` | Says which group: "Workspace settings". Never cut |
 | `headingLevel` | 2 by default; 3 or 4 where the list sits under a panel's own headings |
 | `id` | So the list it names can point `aria-labelledby` at it |
-| `layout` | `inline` (the default): name · detail. `stacked`: the name over the detail |
+| `layout` | `inline` (the default): name · detail. `stacked`: the name over the detail. `end`: for a chip, such as a count; the chip at the end of the name's line, no "·"; the name keeps at least 60% of the line, and a chip that doesn't fit beside it moves under the name, at the start |
 
 `text-label` in capitals, `fg-muted`, padded 16px on top and 4px below, and 16px in a bordered or
 flush List, 12px in a plain one, so its text starts where the rows' content does. The "·" is hidden from screen readers, which hear a comma instead:
 "Acme, Workspace settings". When the detail doesn't fit after the name (at 320px and 200% text),
 it moves onto its own line, and a detail too long even for that wraps. Use `stacked` in a narrow
-column, such as the Settings list column.
+column, such as the Settings list column. Use `end` for a chip, as Changes' "Since your last version"
+count: the chip sits at the end of the heading's line and the name wraps beside it rather than be cut.
+The name keeps at least 60% of the line; a chip that doesn't fit beside that moves under the name, at
+the start.
 
 ## Disclosure
 
@@ -1044,7 +1047,7 @@ List draws them.
 | `current` | The row whose item shows beside the list, as the Inbox's open item: the selected look and `aria-current`, but not selected, and it still opens |
 | `dense` | 32px rows, for menus and pickers |
 | `flush` | No outer border or radius, lines from 16px. On by default on a phone |
-| `plain` | Rows as `PlainList`'s: no box or lines, rounded rows 4px apart, a regular 15px title over a 14px meta line, rows 72px with a 48px avatar (a `wrapTitle` title takes at most two 20px lines and the meta line one, `kit.plain-row-fit`), the muted fill on hover, on keyboard focus and on `current`. A row's `unread` then makes its title semibold, its meta line full colour and ends it with the blue dot or count, under the trailing part when the row has one. A row's `hoverAction` shows over the end of its first line on hover or focus, in a cell of its own that → reaches (`kit.list-plain-action`); with an `icon` it is a 24px icon button in the time's place, its label in its tooltip (`kit.list-plain-action-icon`). Wins over `flush` |
+| `plain` | Rows as `PlainList`'s: no box or lines, rounded rows 4px apart, a regular 15px title over a 14px meta line, rows 72px with a 48px avatar and at least 56px without one (a `wrapTitle` title takes at most two 20px lines and the meta line one, `kit.plain-row-fit`), the muted fill on hover, on keyboard focus and on `current`. A row's `unread` then makes its title semibold, its meta line full colour and ends it with the blue dot or count, under the trailing part when the row has one. A row's `hoverAction` shows over the end of its first line on hover or focus, in a cell of its own that → reaches (`kit.list-plain-action`); with an `icon` it is a 24px icon button in the time's place, its label in its tooltip (`kit.list-plain-action-icon`). Wins over `flush` |
 | `chevrons` | Each row opens a page of its own, as History's versions: on a phone each row ends in a 20px `fg-subtle` chevron, hidden from screen readers, and its `trailing` chip starts its meta line. Desktop rows don't change. Not with `columns` |
 | `empty` | An [`EmptyState`](#emptystate)'s props, shown in place of the box when there are no rows |
 | `loading` | Skeleton rows in place of the rows; see **Loading** below |
@@ -1166,7 +1169,7 @@ the button stays clear of the row's lines; its ring overlaps them and isn't clip
 **Loading.** While `loading` is set, the List shows the shape of the rows that are coming, so the
 page doesn't jump when they arrive. For the first 300ms nothing shows, so a fast load doesn't
 flash. Then three still skeleton rows show in the real rows' height (56px, at least 64px on a
-phone; 72px in a `plain` List, whose `avatar` block is 48px), with a leading block and a right bar when `skeleton` asks for them, and a 48px bar in the
+phone; 72px in a `plain` List, whose `avatar` block is 48px, and 56px there without one), with a leading block and a right bar when `skeleton` asks for them, and a 48px bar in the
 heading's place; the heading itself stays for screen readers. The rows are hidden from screen
 readers: they're `aria-busy`, and a hidden status line next to them says `loadingLabel`, which a
 loading List needs. After 10 seconds "Still loading" and Try again show under the rows; the
@@ -1213,7 +1216,10 @@ a 14px line (`text-body`). Their loading rows have the same shape: give a `plain
 The text fits in the 60px between (`kit.plain-row-fit`). In a `plain` List, a row with `wrap`, an `error`, `under` or `actions` may still grow, since its
 text or parts aren't cut and would otherwise spill over the next row.
 A `PlainRow` without a picture (`picture={null}`), as the Assistant's Recent chats on a phone,
-keeps the kit's 56px row instead: at least 56px high with 12px above and below (HAL-19949).
+keeps the kit's 56px row instead: at least 56px high with 12px above and below (HAL-19949). A
+`plain` List's row without an `avatar`, such as an icon row in Changes, is at least 56px with 6px
+above and below, so a title over a meta line is exactly 56px; so are its loading rows without the
+avatar block (HAL-20958).
 
 Pick `PlainList` for a new two-pane list with no grid of its own; pick `plain` on a `List` that has
 one. The unread and flag dots draw in `CanvasText` in forced colours, so they don't vanish there.
