@@ -1,5 +1,5 @@
 import { decisionCard, hireCard, strategyCard } from "../card-fixtures.ts";
-import { type AnswerClicks, answeredAs, backWaitMs, cardStep, cardWaitMs } from "../card-step.ts";
+import { type AnswerClicks, answeredAs, backWaitMs, cardStep, rowOpenMs } from "../card-step.ts";
 import { buttonNamed, clickWhenShown, lastWords, waitForText } from "../screen.ts";
 import { buttonLabels, screenText } from "../words.ts";
 import { press, pressLeavingNoteToInbox, pressWithNote } from "./card-kinds.ts";
@@ -79,7 +79,8 @@ const sentBackStaysListed: AnswerClicks = async (context, card) => {
   if (!inPlace.passed) return inPlace;
   await clickWhenShown(context, screenText.backToInbox.text, backWaitMs);
   const line = `${screenText.waitingOn.text} `;
-  const listed = await waitForText(context, cardWaitMs, (text) =>
+  // A short wait: a long one would also pass a row that left and came back with the next sync.
+  const listed = await waitForText(context, rowOpenMs, (text) =>
     text.includes(line) ? true : undefined,
   );
   if (listed.value === true) return { passed: true };

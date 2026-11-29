@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { InboxItem } from "@halonicjs/ports";
+import type { AgentMessaging, InboxItem } from "@halonicjs/ports";
 import { settleHoldMs } from "@halonicjs/studio-kit/settle";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
@@ -36,8 +36,55 @@ async function afterTheHold(): Promise<void> {
   await settled();
 }
 
-/** Chief's approval and Ravi's question, both open, in the Inbox. */
-async function inboxWithApproval() {
+/**
+ * The fake as the Paperclip provider behind the server's stored copy: Request changes answers
+ * with `sentBack`, and the item lists as sent back from then on.
+ */
+function sendingBack(fake: FakeAgentMessaging): AgentMessaging {
+  const answer: AgentMessaging["answer"] = async (item, chosen) => {
+    const result = await fake.answer(item, chosen);
+    if (result.outcome !== "answered") return result;
+    if (chosen.kind !== "option" || chosen.option !== "request-changes") return result;
+    const { answeredAt } = result;
+    const by = { kind: "me" } as const;
+    fake.settleElsewhere(item, {
+      kind: "answered",
+      by,
+      answer: chosen,
+      answeredAt,
+      sentBack: true,
+    });
+    return { ...result, sentBack: true };
+  };
+  return new Proxy(fake, {
+    get(target, property) {
+      if (property === "answer") return answer;
+      const value: unknown = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+function button(root: HTMLElement, name: string): HTMLButtonElement {
+  const found = [...root.querySelectorAll("button")].find((each) => each.textContent === name);
+  if (found === undefined) throw new Error(`no button "${name}"`);
+  return found;
+}
+
+async function type(root: HTMLElement, text: string): Promise<void> {
+  const field = root.querySelector("textarea");
+  if (field === null) throw new Error("no note field");
+  await act(async () => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+    setValue?.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+/** Chief's approval and Ravi's question, both open, in the Inbox, read through `over`. */
+async function inboxWithApproval(
+  over: (fake: FakeAgentMessaging) => AgentMessaging = (fake) => fake,
+) {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"], shouldAdvanceTime: true });
   const messaging = new FakeAgentMessaging({ now: () => asked });
   const source = messaging.addSource({ label: "Paperclip · Acme", provider: "paperclip" });
@@ -58,7 +105,11 @@ async function inboxWithApproval() {
     from: { kind: "agent", agent: ravi.id, name: "Ravi" },
   });
   const root = render(
-    <InboxView inbox={new Inbox(fakeRuns([]).runs)} now={() => asked} agentMessaging={messaging} />,
+    <InboxView
+      inbox={new Inbox(fakeRuns([]).runs)}
+      now={() => asked}
+      agentMessaging={over(messaging)}
+    />,
   );
   await settled();
   const elsewhere = async (state: InboxItem["state"]) => {
@@ -106,6 +157,25 @@ verifies("inbox.sent-back-row", () => {
       expect(row?.querySelector('[data-part="wait-time"]')).toBeNull();
       expect(root.textContent).toContain("1 waiting");
       expect(root.textContent).not.toContain("2 waiting");
+    });
+
+    it("stays listed when the person sends Request changes from its card", async () => {
+      const { root } = await inboxWithApproval(sendingBack);
+      const cell = rowOf(root, "Strategy approval")?.querySelector<HTMLElement>(
+        '[role="gridcell"]',
+      );
+      await act(async () => cell?.click());
+      await settled();
+
+      await act(async () => button(root, "Request changes").click());
+      await type(root, "Lower the budget");
+      await act(async () => button(root, "Request changes").click());
+      await settled();
+      await afterTheHold();
+
+      expect(rowOf(root, "Strategy approval")?.textContent).toContain("Waiting on Chief");
+      expect(root.textContent).toContain("1 waiting");
+      expect(buttons(root)).not.toContain("Approve");
     });
 
     it("opens its card answered, with none of its options", async () => {
