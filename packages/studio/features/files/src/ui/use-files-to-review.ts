@@ -17,8 +17,13 @@ export interface FilesToReviewView {
   readonly retrying: boolean;
 }
 
-// One object, so setting it again on a new host's first read draws nothing anew.
 const loading: FilesToReview = { kind: "loading" };
+
+/** What a read found, with the host it read, so another host's answer is never shown. */
+interface FoundBy {
+  readonly host: FileReviewHost | undefined;
+  readonly found: FilesToReview;
+}
 
 /** One read of the files to review: what it found, or why it couldn't. */
 async function readFiles(host: FileReviewHost): Promise<FilesToReview> {
@@ -35,14 +40,12 @@ async function readFiles(host: FileReviewHost): Promise<FilesToReview> {
  */
 export function useFilesToReview(services: ServiceLookup): FilesToReviewView | undefined {
   const host = services.find(FileReviewService);
-  const [found, setFound] = useState<FilesToReview>(loading);
+  const [answer, setAnswer] = useState<FoundBy>({ host: undefined, found: loading });
   const [retrying, setRetrying] = useState(false);
   // The read the effect set up, for Try again; it does nothing once the column is gone.
   const readNow = useRef<() => Promise<void>>(async () => undefined);
 
   useEffect(() => {
-    // Another workspace's host: what the last one found isn't true here (no number, no line).
-    setFound(loading);
     setRetrying(false);
     if (host === undefined) return;
     // Only the newest read counts, and none after the column is gone.
@@ -51,9 +54,9 @@ export function useFilesToReview(services: ServiceLookup): FilesToReviewView | u
     const read = async () => {
       if (stopped) return;
       const mine = ++reads;
-      const answer = await readFiles(host);
+      const found = await readFiles(host);
       if (stopped || mine !== reads) return;
-      setFound(answer);
+      setAnswer({ host, found });
       setRetrying(false);
     };
     readNow.current = read;
@@ -71,5 +74,8 @@ export function useFilesToReview(services: ServiceLookup): FilesToReviewView | u
     void readNow.current();
   }, []);
 
-  return host === undefined ? undefined : { found, retry, retrying };
+  if (host === undefined) return undefined;
+  // Another workspace's host: what the last one found isn't true here, not even for one frame.
+  const found = answer.host === host ? answer.found : loading;
+  return { found, retry, retrying };
 }

@@ -94,12 +94,34 @@ verifies("studio.workspace-file-review", () => {
       expect((await changes()).parts).toHaveLength(1);
     });
 
-    it("answers held for a file that changed outside Halonic", async () => {
+    it("answers held for Reject all of a file that changed outside Halonic, and leaves it", async () => {
       const { store, host, propose } = setup({ [notesPath]: notes });
       await propose(notesPath, changed);
+      const outside = "# Acme\nSomeone else's line\n";
       // Straight into the store, as an editor outside Halonic writes, past the review's hook.
-      await store.write(notesPath, "# Acme\nSomeone else's line\n");
+      await store.write(notesPath, outside);
       expect(await host.reject({ kind: "file", path: notesPath })).toEqual({ status: "held" });
+      expect(await store.read(notesPath)).toBe(outside);
+    });
+
+    it("decides Accept all of a file that changed outside Halonic, as it leaves the file", async () => {
+      const { store, host, propose } = setup({ [notesPath]: notes });
+      await propose(notesPath, changed);
+      await store.write(notesPath, "# Acme\nSomeone else's line\n");
+      const decided = await host.accept({ kind: "file", path: notesPath });
+      expect(decided.status).toBe("done");
+      expect(await host.filesToReview()).toEqual([]);
+    });
+
+    it("rejects only the part it names", async () => {
+      const twoLines = "# Acme\nOld line\nMiddle\nOld end\n";
+      const { store, host, propose, changes } = setup({ [notesPath]: twoLines });
+      await propose(notesPath, "# Acme\nNew line\nMiddle\nNew end\n");
+      const review = await changes();
+      expect(review.parts.map((part) => part.line)).toEqual([2, 4]);
+      expect((await host.reject({ kind: "part", review, part: 1 })).status).toBe("done");
+      expect(await store.read(notesPath)).toBe("# Acme\nNew line\nMiddle\nOld end\n");
+      expect((await changes()).parts).toEqual([{ line: 2, added: 1, removed: ["Old line"] }]);
     });
 
     it("lists the files to review, sorted", async () => {
