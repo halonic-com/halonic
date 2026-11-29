@@ -1,3 +1,4 @@
+import { runsPlaceText } from "../place-words.ts";
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
 import { clickRow, clickWhenShown, lastWords, waitForText } from "../screen.ts";
 import { screenText } from "../words.ts";
@@ -13,6 +14,15 @@ export const mockScriptFile = "providers/mock.yaml";
 /** How long the failed run may take to reach the Inbox's Notices. */
 const noticeWaitMs = 90_000;
 
+/** How long Run now may take to say the run started. */
+const startedToastWaitMs = 30_000;
+
+/**
+ * How long Runs may take to list Weekly report's run: its page loads the first time it shows, and
+ * the runner restarts the app after a failing step.
+ */
+const runsRowWaitMs = 15_000;
+
 /**
  * The words the step reads and the script line it seeds. `notice-bell.test.ts` checks each is
  * still in its file.
@@ -24,6 +34,11 @@ export const noticeText = {
     file: "examples/acme/hubs/reports/workflows/routines/weekly-report.routine.yaml",
   },
   runNow: { text: "Run now", file: "packages/studio/features/routines/src/page/page-words.ts" },
+  // The start of Run now's toast, "Run started · Weekly report · Run 7addda".
+  runStarted: {
+    text: "Run started · ",
+    file: "packages/studio/features/routines/src/page/page-words.ts",
+  },
   failedAt: {
     text: " failed at ",
     file: "packages/studio/features/inbox/src/notices/failed-run-notices.ts",
@@ -54,6 +69,9 @@ export function seededScript(script: string): string | undefined {
 /** The words that start Weekly report's failed-run notice: "Weekly report failed at 14:02". */
 export const noticeTitle = `${noticeText.weeklyReport.text}${noticeText.failedAt.text.trimEnd()}`;
 
+/** The words that start Run now's toast for Weekly report: "Run started · Weekly report". */
+export const startedTitle = `${noticeText.runStarted.text}${noticeText.weeklyReport.text}`;
+
 /**
  * Opens the Routines list from the Places list. No rail button is named Routines: Library's rail
  * entry holds it, and Places leaves out the places another entry holds (`shell.rail-frame`), so
@@ -66,7 +84,8 @@ async function openRoutines(context: StepContext): Promise<boolean> {
 
 /**
  * Closes the demo and opens it again, so it reads the seeded script, then presses Weekly report's
- * Run now, whose run the seeded reply fails.
+ * Run now, whose run the seeded reply fails. Run now's toast must say the run started, so a run
+ * that never started fails here, apart from one that started but left no notice (HAL-21398).
  */
 async function runFailingRoutine(context: StepContext): Promise<StepOutcome> {
   const closed = await inWideWindow(context, () => closesToWelcome(context));
@@ -82,7 +101,27 @@ async function runFailingRoutine(context: StepContext): Promise<StepOutcome> {
   if (!(await clickWhenShown(context, noticeText.runNow.text, 30_000))) {
     return { passed: false, code: "NO_RUN_NOW", note: `No ${noticeText.runNow.text}.` };
   }
+  const started = await waitForText(context, startedToastWaitMs, (text) =>
+    text.includes(startedTitle) ? true : undefined,
+  );
+  if (started.value !== true) {
+    return { passed: false, code: "RUN_NOT_STARTED", note: lastWords(started.text) };
+  }
   return { passed: true };
+}
+
+/**
+ * What the Runs place says of Weekly report's run, for a missing notice: whether the run failed,
+ * is still going or ended well tells a step bug from an Inbox one (HAL-21398).
+ */
+async function runsLine(context: StepContext): Promise<string> {
+  if (!(await openPlace(context, runsPlaceText.text))) return "No Runs in Places.";
+  const row = await waitForText(context, runsRowWaitMs, (text) => {
+    const flat = text.replaceAll(/\s+/g, " ");
+    const at = flat.indexOf(noticeText.weeklyReport.text);
+    return at === -1 ? undefined : flat.slice(at, at + 120).trim();
+  });
+  return row.value ?? `No ${noticeText.weeklyReport.text} run. ${lastWords(row.text)}`;
 }
 
 /** Opens the Inbox and reads the failed run's Notices row once it shows. */
@@ -94,14 +133,17 @@ async function readNotice(context: StepContext): Promise<StepOutcome> {
     text.includes(noticeTitle) ? true : undefined,
   );
   if (listed.value !== true) {
-    return { passed: false, code: "NO_NOTICE", note: lastWords(listed.text) };
+    const note = `${lastWords(listed.text)} Runs: ${await runsLine(context)}`;
+    // Back to the Inbox, so the step's screenshot shows the Inbox that lists no notice.
+    await openPlace(context, screenText.inbox.text);
+    return { passed: false, code: "NO_NOTICE", note };
   }
   return noticeBellLook(context, "The failed run's notice", noticeRowParts(noticeTitle));
 }
 
 /**
- * Step 47 (HAL-20794): a routine's failed run leads its Notices row with the bell. No click makes
- * a run fail, so the step puts a reply that fails the model call first in the Reporter's replies in
+ * The last step (HAL-20794): a routine's failed run leads its Notices row with the bell. No click
+ * makes a run fail, so the step puts a reply that fails the model call first in the Reporter's replies in
  * the demo's test model script, opens the demo again so it reads it, and presses Weekly report's
  * Run now (Routines reached through Library on the rail). The Inbox then lists "Weekly report
  * failed at …" in Notices, whose tile it reads with `noticeBellLook`. The script goes back as it

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { button, drawStyles, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
+import { runsPlaceText } from "../place-words.ts";
 import { clickTestSteps } from "../steps.ts";
 import { basicsText, buttonLabels, screenText } from "../words.ts";
 import { switcherXpath } from "./demo-workspace.ts";
@@ -11,6 +12,7 @@ import {
   noticeText,
   noticeTitle,
   seededScript,
+  startedTitle,
 } from "./notice-bell.ts";
 import { noticeRowParts } from "./notice-bell-look.ts";
 
@@ -59,6 +61,7 @@ function studioOnDemo(draw: (studio: FakeStudio) => void = drawNotice): FakeStud
   button(studio, "main", noticeText.weeklyReport.text);
   button(studio, "main", noticeText.runNow.text, () => {
     failed = studio.demoFiles.get(mockScriptFile)?.includes(failingReply) ?? false;
+    setText(studio, `Weekly report Run now ${startedTitle} · Run 7addda`);
   });
   button(studio, "main", screenText.inbox.text, () => {
     if (!failed) return setText(studio, "Inbox Nothing is waiting for you.");
@@ -117,10 +120,55 @@ verifies("studio-click-test.chips-bell-look", () => {
     expect(studio.demoFiles.get(mockScriptFile)).toBe(script);
   });
 
-  it("fails as NO_NOTICE when the run didn't fail", async () => {
+  it("fails as RUN_NOT_STARTED, naming what Run now said, when no run started", async () => {
     const studio = studioOnDemo();
-    studio.windows.get("main")?.buttons.set(noticeText.runNow.text, () => undefined);
-    await expect(noticeBell.run(studio.context)).resolves.toMatchObject({ code: "NO_NOTICE" });
+    studio.windows.get("main")?.buttons.set(noticeText.runNow.text, () => {
+      setText(studio, "Weekly report Not started: Acme isn't trusted yet");
+    });
+    await expect(noticeBell.run(studio.context)).resolves.toMatchObject({
+      code: "RUN_NOT_STARTED",
+      note: expect.stringContaining("Not started: Acme isn't trusted yet"),
+    });
+    expect(studio.demoFiles.get(mockScriptFile)).toBe(script);
+  });
+
+  // HAL-21398: main's first run of the step started the run but listed no notice, and the note
+  // couldn't say whether the run had failed.
+  it("fails as NO_NOTICE when the run didn't fail, with what Runs says of it", async () => {
+    const studio = studioOnDemo();
+    studio.windows.get("main")?.buttons.set(noticeText.runNow.text, () => {
+      setText(studio, startedTitle);
+    });
+    // Runs' page is still loading when it opens, and lists the run a moment later.
+    let runsOpen = false;
+    button(studio, "main", runsPlaceText.text, () => {
+      runsOpen = true;
+      setText(studio, "Runs");
+    });
+    Object.assign(studio.context, {
+      sleep: async () => {
+        if (runsOpen) setText(studio, "Runs Today: 1 run   Weekly report · Done · 02:15");
+        runsOpen = false;
+      },
+    });
+    await expect(noticeBell.run(studio.context)).resolves.toMatchObject({
+      code: "NO_NOTICE",
+      note: expect.stringMatching(/Runs: Weekly report · Done · 02:15$/),
+    });
+    // The step goes back to the Inbox, so its screenshot shows the Inbox without the notice.
+    expect(studio.windows.get("main")?.text).toBe("Inbox Nothing is waiting for you.");
+  });
+
+  it("fails as NO_NOTICE, noting Runs' last words, when Runs never lists the run", async () => {
+    const studio = studioOnDemo();
+    studio.windows.get("main")?.buttons.set(noticeText.runNow.text, () => {
+      setText(studio, startedTitle);
+    });
+    button(studio, "main", runsPlaceText.text, () => setText(studio, "Runs No runs yet today."));
+    await expect(noticeBell.run(studio.context)).resolves.toMatchObject({
+      code: "NO_NOTICE",
+      note: expect.stringMatching(/Runs: No Weekly report run\. Runs No runs yet today\.$/),
+    });
   });
 
   it("fails as NO_REPORTER_SCRIPT, writing nothing, when the script has no Reporter", async () => {
