@@ -64,7 +64,19 @@ for (const scheme of schemes) {
     const canvas = page.getByRole("group", { name: "Workflow canvas" });
     const open = async () => {
       await page.goto("/site-workflow.html");
-      await expect(canvas.getByText("Publish the review?").first()).toBeVisible();
+      // The card's own words, not the arrows' hidden names, which say the same for a screen reader.
+      const shown = canvas
+        .locator('[data-step="approve"]')
+        .getByText("Publish the review?", { exact: true });
+      // A picture of what the page drew instead, when it isn't there, for the artifact.
+      await expect(shown)
+        .toBeVisible()
+        .catch(async (error: unknown) => {
+          await page.screenshot({
+            path: `test-results/screenshots/workflow-not-shown-${scheme}.png`,
+          });
+          throw error;
+        });
       const cards = canvas.locator("[data-step]");
       await expect(cards).toHaveCount(5);
       await expect(canvas.locator('[data-step][aria-pressed="true"]')).toHaveCount(0);
