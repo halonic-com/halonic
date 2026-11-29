@@ -11,13 +11,13 @@ const RECORD_FILE_NAME_LENGTH: usize = 64 + ".json".len();
 /// UTF-16 code units, little-endian, then `.json`. The name never holds the
 /// location, so a file system that folds case or normalises Unicode still
 /// keeps two locations apart.
-pub(crate) fn file_name(location: &str) -> String {
+pub fn file_name(location: &str) -> String {
     file_name_of_units(&location.encode_utf16().collect::<Vec<_>>())
 }
 
 /// `file_name` for a location given as UTF-16 code units, which may hold a
 /// lone surrogate, as Windows allows and `fs-node` keeps.
-pub(crate) fn file_name_of_units(units: &[u16]) -> String {
+pub fn file_name_of_units(units: &[u16]) -> String {
     let utf16le: Vec<u8> = units.iter().copied().flat_map(u16::to_le_bytes).collect();
     let hex: String = Sha256::digest(&utf16le)
         .iter()
@@ -28,7 +28,7 @@ pub(crate) fn file_name_of_units(units: &[u16]) -> String {
 
 /// Whether a name in the folder is a record file. Anything else, such as a
 /// leftover temporary file or a note, is left alone.
-pub(crate) fn is_record_file(name: &str) -> bool {
+pub fn is_record_file(name: &str) -> bool {
     let bytes = name.as_bytes();
     bytes.len() == RECORD_FILE_NAME_LENGTH
         && name.ends_with(".json")
@@ -40,7 +40,7 @@ pub(crate) fn is_record_file(name: &str) -> bool {
 /// The file's text: the location first, so a damaged file can still be
 /// named, then the record's other fields, indented by two spaces as
 /// `JSON.stringify(record, null, 2)` writes it, and a newline.
-pub(crate) fn record_text(location: &str, record: &Map<String, Value>) -> String {
+pub fn record_text(location: &str, record: &Map<String, Value>) -> String {
     let mut text = format!("{{\n  \"location\": {}", Value::from(location));
     for (key, value) in record.iter().filter(|(key, _)| key.as_str() != "location") {
         // `{:#}` writes nested values indented by two spaces from the left
@@ -57,7 +57,7 @@ pub(crate) fn record_text(location: &str, record: &Map<String, Value>) -> String
 /// hold a lone surrogate: `fs-node` writes one as `\ud800`, which
 /// `serde_json` refuses. `None` when the text doesn't start with
 /// `{"location": "…"`.
-pub(crate) fn leading_location(text: &str) -> Option<Vec<u16>> {
+pub fn leading_location(text: &str) -> Option<Vec<u16>> {
     let rest = text.trim_start().strip_prefix('{')?.trim_start();
     let rest = rest.strip_prefix("\"location\"")?.trim_start();
     let rest = rest.strip_prefix(':')?.trim_start();
@@ -68,7 +68,7 @@ pub(crate) fn leading_location(text: &str) -> Option<Vec<u16>> {
 /// The location a record file is for, read from the start of its text, as
 /// UTF-16 code units. `None` when it can't be read there or its hash isn't
 /// the file's name, so a damaged file can't name another location.
-pub(crate) fn location_in(name: &str, text: &str) -> Option<Vec<u16>> {
+pub fn location_in(name: &str, text: &str) -> Option<Vec<u16>> {
     let location = leading_location(text)?;
     (file_name_of_units(&location) == name).then_some(location)
 }

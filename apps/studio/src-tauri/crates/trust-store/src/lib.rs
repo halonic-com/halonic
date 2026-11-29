@@ -15,13 +15,11 @@
 //! (requirement `instruction-trust-files`).
 
 mod error;
-mod instruction_record;
 mod instruction_store;
-mod record_file;
 mod store;
 mod unlinked;
 
 pub use error::TrustError;
-pub use instruction_record::{InstructionKey, InstructionPin, InstructionRecord};
+pub use halonic_app_rules::{InstructionKey, InstructionPin, InstructionRecord};
 pub use instruction_store::{FileInstructionTrustStore, instruction_file_name};
 pub use store::{FileTrustStore, Listing};

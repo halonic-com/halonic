@@ -3,7 +3,7 @@
 
 use serde_json::{Map, Value, json};
 
-use halonic_agent_host::Answer;
+use crate::route_kinds::Answer;
 
 use super::{BadParam, ITEM_ID_PATTERN, engine_path, find_engine_route, is_item_id};
 
@@ -177,8 +177,8 @@ fn engine_routes_never_repeat_a_params_value() {
 #[test]
 fn engine_routes_check_ids_by_the_workspace_formats_rule() {
     for spec in [
-        include_str!("../../../../packages/core/format/spec/routine.schema.json"),
-        include_str!("../../../../packages/core/format/spec/hub.schema.json"),
+        include_str!("../../../../../../packages/core/format/spec/routine.schema.json"),
+        include_str!("../../../../../../packages/core/format/spec/hub.schema.json"),
     ] {
         let schema: Map<String, Value> = serde_json::from_str(spec).expect("the spec is JSON");
         let id = &schema["properties"]["id"];

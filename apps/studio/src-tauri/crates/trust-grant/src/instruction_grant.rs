@@ -3,7 +3,7 @@ use serde_json::Value;
 
 use crate::grants::TrustState;
 use halonic_app_rules::TrustRefusal;
-use halonic_app_rules::{TrustedBefore, instruction_question_text};
+use halonic_app_rules::{Grant, TrustedBefore};
 
 impl TrustState {
     /// Saves the instructions a person trusted for an agent, after the
@@ -22,25 +22,18 @@ impl TrustState {
         record: &Value,
         ask: impl FnOnce(&str) -> bool,
     ) -> Result<(), TrustRefusal> {
-        let record = InstructionRecord::from_value(record)?;
+        let record = InstructionRecord::from_value(record).map_err(TrustError::from)?;
         let before = match store.get(&record.key()) {
             Ok(None) => TrustedBefore::Never,
             Ok(Some(saved)) => TrustedBefore::Pin(saved.pin),
             Err(TrustError::Unreadable { .. }) => TrustedBefore::Unreadable,
             Err(error) => return Err(error.into()),
         };
-        let question =
-            instruction_question_text(&record.agent, &record.location, &before, &record.pin);
-        let _asking = self.start_asking()?;
-        if !ask(&question) {
-            return Err(TrustRefusal::new(
-                "declined",
-                format!(
-                    "the person didn't trust the instructions of the agent {:?} in {:?}",
-                    record.agent, record.location
-                ),
-            ));
-        }
+        let grant = Grant::Instructions {
+            record: &record,
+            before: &before,
+        };
+        self.ask_if_needed(&grant, ask)?;
         store.save(&record)?;
         Ok(())
     }

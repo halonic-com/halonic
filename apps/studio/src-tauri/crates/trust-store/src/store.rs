@@ -6,8 +6,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 
+use halonic_app_rules::record_file::{
+    file_name, is_record_file, leading_location, location_in, record_text,
+};
+
 use crate::error::TrustError;
-use crate::record_file::{file_name, is_record_file, leading_location, location_in, record_text};
 use crate::unlinked::{ReadFailure, read_unlinked};
 
 /// What `list` found: the records, and the files it had to leave out.

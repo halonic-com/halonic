@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::PathBuf;
 
-use halonic_app_rules::TrustRefusal;
+use halonic_app_rules::{InvalidRecord, TrustRefusal};
 
 /// Why a trust store call failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -75,6 +75,13 @@ impl fmt::Display for TrustError {
 }
 
 impl std::error::Error for TrustError {}
+
+/// A record the rules refused to read as trusted instructions.
+impl From<InvalidRecord> for TrustError {
+    fn from(_: InvalidRecord) -> Self {
+        TrustError::InvalidRecord
+    }
+}
 
 /// The refusal the page reads for a store error: its kind and message, and
 /// for an `unreadable` record also its location, when the store can tell

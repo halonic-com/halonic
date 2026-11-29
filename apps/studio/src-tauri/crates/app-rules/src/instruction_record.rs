@@ -3,10 +3,14 @@
 //! checks a record as `isInstructionTrustFor` does: exactly these fields, a
 //! pin whose digests are all in `sha256:` form, and the key asked for.
 
-pub use halonic_app_rules::InstructionPin;
 use serde::{Deserialize, Serialize};
 
-use crate::TrustError;
+use crate::instruction_pin::InstructionPin;
+
+/// A record that isn't exactly trusted instructions with valid digests. The
+/// trust store turns it into its `InvalidRecord` error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InvalidRecord;
 
 /// Which agent's instructions a record is for. Both parts are compared
 /// exactly as given.
@@ -33,19 +37,19 @@ pub struct InstructionRecord {
 }
 
 impl InstructionRecord {
-    /// The record in `value`, or `InvalidRecord` when it isn't exactly a
+    /// The record in `value`, or [`InvalidRecord`] when it isn't exactly a
     /// record with valid digests.
-    pub fn from_value(value: &serde_json::Value) -> Result<Self, TrustError> {
-        let record = Self::deserialize(value).map_err(|_| TrustError::InvalidRecord)?;
+    pub fn from_value(value: &serde_json::Value) -> Result<Self, InvalidRecord> {
+        let record = Self::deserialize(value).map_err(|_| InvalidRecord)?;
         if record.has_valid_digests() {
             Ok(record)
         } else {
-            Err(TrustError::InvalidRecord)
+            Err(InvalidRecord)
         }
     }
 
     /// The record in a file's text, or `None` when it isn't a valid record.
-    pub(crate) fn from_text(text: &str) -> Option<Self> {
+    pub fn from_text(text: &str) -> Option<Self> {
         let record: Self = serde_json::from_str(text).ok()?;
         record.has_valid_digests().then_some(record)
     }
@@ -58,7 +62,8 @@ impl InstructionRecord {
         }
     }
 
-    pub(crate) fn is_for(&self, key: &InstructionKey) -> bool {
+    /// Whether the record is for `key`, both parts compared exactly.
+    pub fn is_for(&self, key: &InstructionKey) -> bool {
         self.location == key.location && self.agent == key.agent
     }
 

@@ -39,10 +39,10 @@ impl Drop for Scratch {
     }
 }
 
-/// Every location in `tests/fixtures/file-names.tsv` with the file name
+/// Every location in `app-rules/tests/fixtures/file-names.tsv` with the file name
 /// `fs-node` gives its record, made with Node's `crypto`.
 pub fn node_file_names() -> Vec<(String, String)> {
-    let table = include_str!("../fixtures/file-names.tsv");
+    let table = include_str!("../../../app-rules/tests/fixtures/file-names.tsv");
     table
         .lines()
         .filter(|line| !line.starts_with('#') && !line.is_empty())
@@ -60,7 +60,7 @@ pub fn file_for(scratch: &Scratch, location: &str) -> PathBuf {
     let (_, name) = node_file_names()
         .into_iter()
         .find(|(known, _)| known == location)
-        .expect("the location is in tests/fixtures/file-names.tsv");
+        .expect("the location is in app-rules/tests/fixtures/file-names.tsv");
     scratch.path().join("trust").join(name)
 }
 

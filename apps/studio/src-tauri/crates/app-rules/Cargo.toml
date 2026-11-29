@@ -12,6 +12,9 @@ publish.workspace = true
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
+# The record file's name (HAL-21602), moved here with it from `trust-store`:
+# allowed by Liam on HAL-2652, pinned to the version in Cargo.lock.
+sha2 = { version = "=0.10.9", default-features = false }
 
 [lints]
 workspace = true

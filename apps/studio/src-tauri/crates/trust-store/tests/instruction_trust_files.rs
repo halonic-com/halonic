@@ -241,7 +241,7 @@ fn instruction_trust_files_refuse_a_record_that_is_not_valid_to_save() {
         json!("not an object"),
     ] {
         assert_eq!(
-            InstructionRecord::from_value(&value),
+            InstructionRecord::from_value(&value).map_err(TrustError::from),
             Err(TrustError::InvalidRecord),
             "{value}"
         );

@@ -1,15 +1,18 @@
 # halonic-app-rules
 
-The Studio's trust and answer rules as plain Rust (HAL-21568, row 5b of the plan on HAL-21548): no Tauri, no window and no I/O. No `std::fs`, no network and no process: every file and dialog stays in the crates that call it. So the crate also builds for `wasm32-unknown-unknown`, where a second renderer can call the same rules; the desktop keeps calling them natively.
+The Studio's trust and answer rules as plain Rust (HAL-21568, row 5b of the plan on HAL-21548): no Tauri, no window and no I/O. No file access, no network and no process: every file and dialog stays in the crates that call it. So the crate also builds for `wasm32-unknown-unknown`, where a second renderer can call the same rules; the desktop keeps calling them natively.
 
 - **The folder question** (`question_text`, `shown_path`, the title and buttons): the canonical path with control, invisible and text-direction characters written out as `\u{…}`, and a long path shortened in the middle.
 - **The instruction question** (`instruction_question_text`, `instruction_changes`): the agent, its workspace and the files added, removed and changed since the pin the person trusted before (`InstructionPin`), or that this is the first time.
 - **Where a folder may open** (`FolderPlace`): a folder that holds a moved profile is refused as `profile_inside`, one inside the profile as `workspace_inside_profile` or, for a new workspace, `parent_private`.
 - **A new workspace's name** (`check_workspace_name`): one plain folder name, the same on every platform, or `name_invalid` with a stable `reason`.
 - **A risky inbox answer** (`RiskyAnswer`): the question the shell asks from the agent host's own copy of the item, and the body it confirms after a yes.
+- **The grant decision** (`Grant::decide`, HAL-21602): from the record's location (`record_location`), where its folder is, whether the person picked it in the shell's own dialog and what they trusted before, it answers save, ask with this question, or a refusal. Instructions always ask. Only the shell's dialog may say "picked"; any other request is "not picked".
+- **Trust records** (`InstructionRecord::from_value` and its checks, `record_file`): a record file's name, the SHA-256 of its location's UTF-16 code units, and its layout. `tests/fixtures/file-names.tsv` lists locations with the names `fs-node` gives them; this crate's tests and `fs-node`'s `trust-store.test.ts` both check it.
+- **Engine routes** (`find_engine_route`, `engine_path`, `is_item_id`, with `Method` and `Answer`): the engine routes a page may call through the shell, and the checks on each param before a path is built.
 - **`TrustRefusal`**, the refusal the page reads.
 
-The callers do the I/O: `halonic-trust-grant` (the opened folders, picked folders and dialogs), `halonic-trust-store` (the record files, and turning a `TrustError` into a `TrustRefusal`) and `halonic-agent-host` (the host's routes). They re-export what they used to define, so the shell's commands are unchanged.
+The callers do the I/O: `halonic-trust-grant` (the opened folders, picked folders and dialogs), `halonic-trust-store` (reading and writing the record files, and turning a `TrustError` into a `TrustRefusal`), `halonic-agent-host` (the host's routes) and the shell (calling the engine). They re-export what they used to define, so the shell's commands are unchanged.
 
 The requirements stay with the behaviour they describe: `trust-grants` and `instruction-trust-grants` in `crates/trust-grant/requirements/`, and `risky-answer-confirm` in `apps/agent-host/requirements/`. The tests keep their names, which start with the requirement's.
 

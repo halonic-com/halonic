@@ -4,9 +4,10 @@ use std::path::{Path, PathBuf};
 
 use serde_json::json;
 
+use halonic_app_rules::record_file::file_name;
+use halonic_app_rules::{InstructionKey, InstructionRecord};
+
 use crate::error::TrustError;
-use crate::instruction_record::{InstructionKey, InstructionRecord};
-use crate::record_file::file_name;
 use crate::store::{create_private_folder, write_replacing};
 use crate::unlinked::{ReadFailure, read_unlinked};
 
