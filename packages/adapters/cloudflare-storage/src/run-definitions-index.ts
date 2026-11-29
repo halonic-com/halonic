@@ -1,6 +1,6 @@
 import type { DefinitionSource } from "@halonicjs/ports";
 import { parse, s } from "@halonicjs/schema-kit";
-import type { HubDefinitions } from "@halonicjs/workspace";
+import type { HubDefinitions, LoadedFile, LoadedFileOf } from "@halonicjs/workspace";
 import { DefinitionSnapshotError } from "./definition-snapshot.ts";
 
 /**
@@ -15,10 +15,41 @@ export const runDefinitionsIndexPath = "run-definitions.index.json";
  * shape raises it, so a Worker built before the change refuses the newer
  * index plainly instead of misreading it.
  */
-export const runDefinitionsIndexFormat = 1;
+export const runDefinitionsIndexFormat = 2;
 
 /** Each hub's definitions by hub id: what `definitionsOf` of `@halonicjs/workspace` gives. */
 export type IndexedHubs = Readonly<Record<string, HubDefinitions>>;
+
+/**
+ * The kinds of file the index carries parsed, for the Worker's bridge services: the providers,
+ * the model aliases, and the hub and workspace files they sit under. Only these: a provider file
+ * names its key's secret, and the loader refuses one with a key pasted into its options, so a
+ * provider's key itself isn't written (its `baseUrl`, and an alias's `params`, aren't checked
+ * for a key by the loader yet: HAL-21373).
+ */
+export const indexedFileKinds = ["provider", "models", "hub", "workspace"] as const;
+
+/** One kind the index carries parsed. */
+export type IndexedFileKind = (typeof indexedFileKinds)[number];
+
+/** One file the index carries: its path, kind, hub folder and parsed value, as the loader gave it. */
+export type IndexedFile = { [Kind in IndexedFileKind]: LoadedFileOf<Kind> }[IndexedFileKind];
+
+/** What the run-definitions index holds. */
+export interface RunDefinitionsIndex {
+  /** Each hub's definitions, which runs start from. */
+  readonly hubs: IndexedHubs;
+  /** The parsed provider, models, hub and workspace files, in the order the writer was handed them. */
+  readonly files: readonly IndexedFile[];
+}
+
+/** What the index's writer is handed: the hubs, and the loaded files of every kind. */
+export interface RunDefinitionsIndexInput {
+  /** Each hub's definitions. */
+  readonly hubs: IndexedHubs;
+  /** Every file the loader parsed; the writer keeps only the {@link indexedFileKinds}. */
+  readonly files: readonly LoadedFile[];
+}
 
 const formatField = s.object({ format: s.number().int() });
 
@@ -40,28 +71,52 @@ const indexShape = s
         agents: s.record(s.string(), s.unknown()),
       }),
     ),
+    files: s.array(
+      s
+        .object({
+          path: s.string().min(1),
+          kind: s.enum(indexedFileKinds),
+          hub: s.string().min(1).nullable(),
+          value: s.unknown(),
+        })
+        .strict(),
+    ),
   })
   .strict();
 
-/** The text of the run-definitions index: each hub's definitions, in the current format. */
-export function formatRunDefinitionsIndex(hubs: IndexedHubs): string {
-  return JSON.stringify({ format: runDefinitionsIndexFormat, hubs });
+function isIndexedFile(file: LoadedFile): file is IndexedFile {
+  return (indexedFileKinds as readonly string[]).includes(file.kind);
 }
 
 /**
- * Each hub's definitions, read from the deployed snapshot's run-definitions
- * index: the workflows and agents a run starts with, and the rest of what
- * `definitionsOf` gives for the hub. An index in a format this Halonic
- * doesn't know is refused, never guessed at.
+ * The text of the run-definitions index, in the current format: each hub's definitions and the
+ * files of the {@link indexedFileKinds}, each as path, kind, hub and value. Files of any other
+ * kind are left out.
+ */
+export function formatRunDefinitionsIndex(index: RunDefinitionsIndexInput): string {
+  const files = index.files
+    .filter(isIndexedFile)
+    .map(({ path, kind, hub, value }) => ({ path, kind, hub, value }));
+  return JSON.stringify({ format: runDefinitionsIndexFormat, hubs: index.hubs, files });
+}
+
+/**
+ * The deployed snapshot's run-definitions index: each hub's definitions (the
+ * workflows and agents a run starts with, and the rest of what `definitionsOf`
+ * gives for the hub) and the parsed files the bridge services read. An index
+ * in a format this Halonic doesn't know, or holding a file of another kind, is
+ * refused, never guessed at.
  *
  * @throws DefinitionSnapshotError when the snapshot has no index, the index
  *   isn't JSON, is in another format, or doesn't fit its shape
  *
  * @example
- * const hubs = await readRunDefinitionsIndex(runtime.definitions);
+ * const { hubs, files } = await readRunDefinitionsIndex(runtime.definitions);
  * const workflow = hubs["acme"]?.workflows["handle-order"];
  */
-export async function readRunDefinitionsIndex(source: DefinitionSource): Promise<IndexedHubs> {
+export async function readRunDefinitionsIndex(
+  source: DefinitionSource,
+): Promise<RunDefinitionsIndex> {
   const text = await source.read(runDefinitionsIndexPath);
   if (text === null) {
     throw new DefinitionSnapshotError(
@@ -75,6 +130,7 @@ export async function readRunDefinitionsIndex(source: DefinitionSource): Promise
     throw new DefinitionSnapshotError("The snapshot's run-definitions index isn't valid JSON.");
   }
   checkFormat(json);
+  checkFileKinds(json);
   const parsed = parse(indexShape, json);
   if (!parsed.ok) {
     const [first] = parsed.error;
@@ -89,8 +145,28 @@ export async function readRunDefinitionsIndex(source: DefinitionSource): Promise
       );
     }
   }
-  // The shape above checked the envelope; the hubs are the deployer's own, as written.
-  return (json as { readonly hubs: IndexedHubs }).hubs;
+  // The shape above checked the envelope and each file's kind; the values are the deployer's own, as written.
+  const { hubs, files } = json as RunDefinitionsIndex;
+  return { hubs, files };
+}
+
+/**
+ * Refuses an index holding a file of a kind it doesn't carry, naming the kind, before the
+ * shape's own message, which would only list the kinds it expected.
+ */
+function checkFileKinds(json: unknown): void {
+  const files = (json as { readonly files?: unknown }).files;
+  if (!Array.isArray(files)) {
+    return;
+  }
+  for (const file of files as readonly unknown[]) {
+    const kind = (file as { readonly kind?: unknown } | null)?.kind;
+    if (typeof kind === "string" && !(indexedFileKinds as readonly string[]).includes(kind)) {
+      throw new DefinitionSnapshotError(
+        `The snapshot's run-definitions index holds a ${kind} file, which it doesn't carry. Run \`halonic deploy\` again.`,
+      );
+    }
+  }
 }
 
 /**

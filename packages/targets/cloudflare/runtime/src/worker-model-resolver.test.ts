@@ -49,7 +49,7 @@ const snapshot: DefinitionSource = {
   list: async () => [],
   read: async (path) =>
     path === "run-definitions.index.json"
-      ? JSON.stringify({ format: runDefinitionsIndexFormat, hubs: { acme: acmeHub } })
+      ? JSON.stringify({ format: runDefinitionsIndexFormat, hubs: { acme: acmeHub }, files: [] })
       : null,
   version: async () => "v1",
 };

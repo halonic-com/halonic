@@ -111,7 +111,7 @@ describe("a scope's runtime", () => {
     const bucket = configured.DEFINITIONS as unknown as Parameters<
       typeof writeDefinitionSnapshot
     >[0];
-    const indexes = { routines: [], runDefinitions: {} };
+    const indexes = { routines: [], runDefinitions: { hubs: {}, files: [] } };
     await writeDefinitionSnapshot(bucket, { "deployed.md": "the deployer's" }, indexes);
     const underScope = scopePrefix(principal.scope);
     await writeDefinitionSnapshot(bucket, { "deployed.md": "the scope's" }, indexes, underScope);

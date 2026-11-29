@@ -25,10 +25,16 @@ import {
 } from "@halonicjs/ports";
 import type { LoadedWorkspace } from "@halonicjs/workspace";
 
+/**
+ * The parsed files of the deployed workspace the bridge reads: its provider, models, hub and
+ * workspace files, from the snapshot's run-definitions index, so the Worker never parses YAML.
+ */
+export type WorkerBridgeWorkspace = Pick<LoadedWorkspace, "files">;
+
 /** What {@link workerBridgeServices} reads. */
 export interface WorkerBridgeServicesInput {
-  /** The workspace the deployer uploaded, loaded from the snapshot this Worker version serves. */
-  readonly workspace: LoadedWorkspace;
+  /** The deployed workspace's parsed files, from the snapshot this Worker version serves. */
+  readonly workspace: WorkerBridgeWorkspace;
   /** The Workers secrets, from `workerSecrets(env)`. */
   readonly secrets: Secrets;
   /** The deployment's name, as a refused agent's message gives it. */
@@ -45,6 +51,22 @@ export interface WorkerBridgeServices {
   scrub(text: string): string;
   /** Turns an agent's model alias into its provider's model id. */
   readonly models: HarnessModelNames;
+}
+
+/**
+ * The workspace the shared services read, around the indexed files. They read only its files;
+ * the loader's other fields have nothing to say for files that all parsed on the deployer's side.
+ */
+function loadedFrom(workspace: WorkerBridgeWorkspace, deployment: string): LoadedWorkspace {
+  return {
+    location: `snapshot:${deployment}`,
+    version: "",
+    files: workspace.files,
+    issues: [],
+    ignored: [],
+    leftOut: [],
+    ruleFiles: {},
+  };
 }
 
 /** The providers whose access is a key Halonic keeps; a provider left out is refused by the bridge. */
@@ -69,8 +91,9 @@ function keyedOnly(
  */
 export function workerBridgeServices(input: WorkerBridgeServicesInput): WorkerBridgeServices {
   const checks = { trusted: true, keyOrigins: noKeyOrigins };
+  const workspace = loadedFrom(input.workspace, input.deployment);
   const keys = new ProviderKeyServices({
-    workspace: () => input.workspace,
+    workspace: () => workspace,
     secrets: input.secrets,
     requireKeyMayGo: (file) => requireKeyMayGo(file, checks),
     missingKeyText: (secret, providerId) =>

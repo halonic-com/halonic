@@ -66,7 +66,7 @@ async function writeSnapshot(scope: string, routines: readonly IndexedRoutine[])
   await writeDefinitionSnapshot(
     bucket,
     {},
-    { routines, runDefinitions: acmeDefinitions },
+    { routines, runDefinitions: { hubs: acmeDefinitions, files: [] } },
     scopedKeyPrefix(scope),
   );
 }

@@ -1,6 +1,6 @@
 import type { DefinitionSource } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
-import type { HubDefinitions } from "@halonicjs/workspace";
+import type { HubDefinitions, LoadedFile } from "@halonicjs/workspace";
 import { describe, expect, it } from "vitest";
 import { DefinitionSnapshotError } from "./definition-snapshot.ts";
 import { writeDefinitionSnapshot } from "./definition-snapshot-writer.ts";
@@ -41,6 +41,26 @@ const acme = {
 
 const files = { "hubs/acme/notes.md": "Orders arrive by mail.\n" };
 
+/** Loaded files as the deployer's loader gives them: the four kinds the index carries, and an agent. */
+const providerFile = {
+  path: "providers/claude.yaml",
+  kind: "provider",
+  hub: null,
+  value: { id: "claude", type: "anthropic", secret: "anthropic-key", options: {} },
+} as unknown as LoadedFile;
+const loadedFiles = [
+  providerFile,
+  { path: "workspace.yaml", kind: "workspace", hub: null, value: { id: "acme" } },
+  { path: "hubs/acme/hub.yaml", kind: "hub", hub: "acme", value: { id: "acme" } },
+  { path: "hubs/acme/models.yaml", kind: "models", hub: "acme", value: { aliases: {} } },
+  { path: "hubs/acme/agents/coder.yaml", kind: "agent", hub: "acme", value: { name: "coder" } },
+] as unknown as readonly LoadedFile[];
+
+/** An index in the current format holding the given files. */
+function indexWith(indexed: readonly unknown[]): string {
+  return JSON.stringify({ format: runDefinitionsIndexFormat, hubs: { acme }, files: indexed });
+}
+
 /** A source whose only file is the index; `null` is a snapshot without one. */
 function holding(index: string | null): DefinitionSource {
   return { read: async () => index } as Pick<DefinitionSource, "read"> as DefinitionSource;
@@ -50,16 +70,22 @@ verifies("cloudflare-storage.run-definitions-index", () => {
   describe("the run-definitions index", () => {
     it("reads back the hubs the snapshot was written with, and lists it with no file", async () => {
       const bucket = new MapBucket();
-      await writeDefinitionSnapshot(bucket, files, { routines: [], runDefinitions: { acme } });
+      await writeDefinitionSnapshot(bucket, files, {
+        routines: [],
+        runDefinitions: { hubs: { acme }, files: [] },
+      });
       const source = new R2DefinitionSource(bucket);
-      expect(await readRunDefinitionsIndex(source)).toEqual({ acme });
+      expect(await readRunDefinitionsIndex(source)).toEqual({ hubs: { acme }, files: [] });
       expect(await source.list()).toEqual(Object.keys(files));
     });
 
     it("refuses a workspace file at the index's own path", async () => {
       const taken = { "run-definitions.index.json": "{}" };
       await expect(
-        writeDefinitionSnapshot(new MapBucket(), taken, { routines: [], runDefinitions: {} }),
+        writeDefinitionSnapshot(new MapBucket(), taken, {
+          routines: [],
+          runDefinitions: { hubs: {}, files: [] },
+        }),
       ).rejects.toThrow(RangeError);
     });
 
@@ -90,9 +116,70 @@ verifies("cloudflare-storage.run-definitions-index", () => {
       ).rejects.toThrow("expected shape");
       await expect(
         readRunDefinitionsIndex(
-          holding(JSON.stringify({ format: current, hubs: { other: acme } })),
+          holding(JSON.stringify({ format: current, hubs: { other: acme }, files: [] })),
         ),
       ).rejects.toThrow('files hub "acme" under "other"');
+    });
+  });
+});
+
+verifies("cloudflare-storage.run-definitions-index-files", () => {
+  describe("the files the run-definitions index carries", () => {
+    it("refuses an index in format 1, which carried no files, with a deploy again", async () => {
+      const formatOne = JSON.stringify({ format: 1, hubs: { acme } });
+      await expect(readRunDefinitionsIndex(holding(formatOne))).rejects.toThrow(
+        "is in format 1, which this Worker no longer reads. Run `halonic deploy` again.",
+      );
+    });
+
+    it("writes only the provider, models, hub and workspace files, as path, kind, hub and value", async () => {
+      const bucket = new MapBucket();
+      await writeDefinitionSnapshot(bucket, files, {
+        routines: [],
+        runDefinitions: { hubs: { acme }, files: loadedFiles },
+      });
+      const index = await readRunDefinitionsIndex(new R2DefinitionSource(bucket));
+      expect(index.files.map((file) => file.kind)).toEqual([
+        "provider",
+        "workspace",
+        "hub",
+        "models",
+      ]);
+      expect(index.files[0]).toEqual(providerFile);
+    });
+
+    it("refuses an index holding a file of any other kind, plainly", async () => {
+      const agent = { path: "hubs/acme/agents/coder.yaml", kind: "agent", hub: "acme", value: {} };
+      await expect(readRunDefinitionsIndex(holding(indexWith([agent])))).rejects.toThrow(
+        DefinitionSnapshotError,
+      );
+      await expect(readRunDefinitionsIndex(holding(indexWith([agent])))).rejects.toThrow(
+        "holds a agent file, which it doesn't carry",
+      );
+    });
+
+    it("keeps a provider's key reference, never a key value", async () => {
+      const keyValue = "acme-anthropic-key-not-real-7d21";
+      // The key sits where the writer must drop it: an agent file, and a field of a loaded
+      // provider file other than path, kind, hub and value.
+      const withKey = [
+        { ...providerFile, key: keyValue },
+        ...loadedFiles.slice(1),
+        {
+          path: "hubs/acme/agents/leaky.yaml",
+          kind: "agent",
+          hub: "acme",
+          value: { key: keyValue },
+        },
+      ] as unknown as readonly LoadedFile[];
+      const bucket = new MapBucket();
+      await writeDefinitionSnapshot(bucket, files, {
+        routines: [],
+        runDefinitions: { hubs: { acme }, files: withKey },
+      });
+      const stored = [...bucket.objects.values()].join("\n");
+      expect(stored).toContain('"secret":"anthropic-key"');
+      expect(stored).not.toContain(keyValue);
     });
   });
 });

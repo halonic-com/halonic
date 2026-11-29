@@ -17,10 +17,12 @@ export type RunDefinitionsIndexReader = () => Promise<IndexedHubs>;
 export function cachedRunDefinitionsIndex(source: DefinitionSource): RunDefinitionsIndexReader {
   let hubs: Promise<IndexedHubs> | undefined;
   return () => {
-    hubs ??= readRunDefinitionsIndex(source).catch((error: unknown) => {
-      hubs = undefined;
-      throw error;
-    });
+    hubs ??= readRunDefinitionsIndex(source)
+      .then((index) => index.hubs)
+      .catch((error: unknown) => {
+        hubs = undefined;
+        throw error;
+      });
     return hubs;
   };
 }

@@ -34,7 +34,12 @@ export {
   type SnapshotBucket,
 } from "./r2-definition-source.ts";
 export {
+  type IndexedFile,
+  type IndexedFileKind,
   type IndexedHubs,
+  indexedFileKinds,
+  type RunDefinitionsIndex,
+  type RunDefinitionsIndexInput,
   readRunDefinitionsIndex,
   runDefinitionsIndexFormat,
 } from "./run-definitions-index.ts";

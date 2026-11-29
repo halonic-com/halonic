@@ -1,8 +1,8 @@
 import type { BridgeAgent } from "@halonicjs/host-harness-host";
-import type { BridgeApprovalRequest, DefinitionSource, Secrets } from "@halonicjs/ports";
+import type { BridgeApprovalRequest, Secrets } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import {
-  loadWorkspace,
+  type LoadedFile,
   ManyUsersSubscriptionError,
   manyUsersSubscriptionCode,
 } from "@halonicjs/workspace";
@@ -13,21 +13,47 @@ import { workerBridgeServices } from "./worker-bridge-services.ts";
 const anthropicKey = "acme-anthropic-key-not-real-7d21";
 const tokenKey = "acme-token-key-not-real-90fe";
 
-/** A deployed workspace in memory. */
-function sourceOf(files: Record<string, string>): DefinitionSource {
-  return {
-    location: "memory:acme",
-    list: async () => Object.keys(files).sort(),
-    read: async (path) => files[path] ?? null,
-    version: async () => "v1",
-  };
+/** The anthropic provider file's parsed value, as the run-definitions index carries it. */
+const claudeProvider = {
+  version: 1,
+  id: "claude",
+  type: "anthropic",
+  secret: "anthropic-key",
+  local: false,
+  options: {},
+};
+
+/**
+ * A deployed workspace's parsed files, as plain JSON, the way the Worker reads them from the
+ * snapshot's run-definitions index: never parsed from YAML here.
+ */
+function indexedFiles(provider: object = claudeProvider): LoadedFile[] {
+  const json = JSON.stringify([
+    {
+      path: "hubs/lab/hub.yaml",
+      kind: "hub",
+      hub: "lab",
+      value: { version: 1, id: "lab", name: "Lab", defaults: {}, models: {} },
+    },
+    { path: "providers/claude.yaml", kind: "provider", hub: null, value: provider },
+    {
+      path: "workspace.yaml",
+      kind: "workspace",
+      hub: null,
+      value: {
+        version: 1,
+        id: "acme",
+        name: "Acme",
+        privacy: { localOnly: false },
+        defaults: { runtime: "inprocess", model: "default" },
+      },
+    },
+  ]);
+  return JSON.parse(json) as LoadedFile[];
 }
 
-const acmeFiles = {
-  "workspace.yaml": "id: acme\nname: Acme\n",
-  "hubs/lab/hub.yaml": "id: lab\nname: Lab\n",
-  "providers/claude.yaml": "id: claude\ntype: anthropic\nsecret: anthropic-key\n",
-};
+/** The anthropic provider with no key named. */
+const unkeyedProvider = { version: 1, id: "claude", type: "anthropic", local: false, options: {} };
 
 const coder: BridgeAgent = {
   runId: "run_1",
@@ -53,14 +79,13 @@ beforeEach(() => {
   asked = [];
 });
 
-async function servicesOf(files: Record<string, string>, secrets: Secrets = workersSecrets) {
-  const workspace = await loadWorkspace(sourceOf(files));
-  return workerBridgeServices({ workspace, secrets, deployment: "acme-cloud" });
+function servicesOf(files: LoadedFile[], secrets: Secrets = workersSecrets) {
+  return workerBridgeServices({ workspace: { files }, secrets, deployment: "acme-cloud" });
 }
 
 verifies("runtime.worker-bridge-services", () => {
   it("gives the bridge only a secret a provider file names", async () => {
-    const bridge = await servicesOf(acmeFiles);
+    const bridge = servicesOf(indexedFiles());
 
     expect(await bridge.bridgeSecrets.get("token-key")).toBeNull();
     expect(asked).toEqual([]);
@@ -68,7 +93,7 @@ verifies("runtime.worker-bridge-services", () => {
   });
 
   it("removes a value it gave out from a bridge failure", async () => {
-    const bridge = await servicesOf(acmeFiles);
+    const bridge = servicesOf(indexedFiles());
     await bridge.services.servicesFor(coder);
 
     const scrubbed = bridge.scrub(`401 from the provider: bad key ${anthropicKey}`);
@@ -78,7 +103,7 @@ verifies("runtime.worker-bridge-services", () => {
   });
 
   it("serves the keyed provider only, with no tools and refused approvals", async () => {
-    const bridge = await servicesOf(acmeFiles);
+    const bridge = servicesOf(indexedFiles());
 
     const services = await bridge.services.servicesFor(coder);
 
@@ -93,16 +118,13 @@ verifies("runtime.worker-bridge-services", () => {
   });
 
   it("never falls back to the program's own sign-in when no provider has a key", async () => {
-    const bridge = await servicesOf({
-      ...acmeFiles,
-      "providers/claude.yaml": "id: claude\ntype: anthropic\n",
-    });
+    const bridge = servicesOf(indexedFiles(unkeyedProvider));
 
     await expect(bridge.services.servicesFor(coder)).rejects.toThrow(/acme-cloud/);
   });
 
   it("refuses an agent whose provider's key isn't set, naming the secret", async () => {
-    const bridge = await servicesOf(acmeFiles, { get: async () => null });
+    const bridge = servicesOf(indexedFiles(), { get: async () => null });
 
     await expect(bridge.services.servicesFor(coder)).rejects.toThrow(
       /"anthropic-key" .* isn't set on deployment "acme-cloud"/,
@@ -112,10 +134,7 @@ verifies("runtime.worker-bridge-services", () => {
 
 verifies("harness-host.many-users-subscription", () => {
   it("refuses a harness agent with no provider key when its run starts, reading no key", async () => {
-    const bridge = await servicesOf({
-      ...acmeFiles,
-      "providers/claude.yaml": "id: claude\ntype: anthropic\n",
-    });
+    const bridge = servicesOf(indexedFiles(unkeyedProvider));
 
     const refused = bridge.services.servicesFor(coder);
 
