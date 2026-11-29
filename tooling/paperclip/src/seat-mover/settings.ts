@@ -23,6 +23,11 @@ export interface SeatMoverSettings {
    * reset is less than `resetSoonHours` away.
    */
   readonly fastBurners: readonly string[];
+  /**
+   * How fast an agent fills a seat's 5-hour window, in percent an hour, by url
+   * key; agents without one count at `targetHeadroomPercent` when they arrive.
+   */
+  readonly burnPerHour: Readonly<Record<string, number>>;
   /** Url keys of agents the mover never moves (the seat starter). */
   readonly pinned: readonly string[];
   /** Seat names the board is draining to its weekly limit: the weekly stop doesn't apply to them. */
@@ -68,6 +73,7 @@ export const defaultSeatMoverSettings: SeatMoverSettings = {
   reviewers: ["liam", "julian"],
   heavy: ["mateo", "elena", "tomas", "owen", "priya", "ravi"],
   fastBurners: ["julian", "liam", "elena", "tomas"],
+  burnPerHour: {},
   pinned: ["pip"],
   resetFill: ["Ravi"],
   excludedSeats: ["Admin"],
@@ -103,6 +109,25 @@ function positive(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+/** Reads `key=percent` entries, such as `nora=84`; an entry without a usable percent is skipped. */
+function burnRates(
+  value: unknown,
+  fallback: Readonly<Record<string, number>>,
+): Readonly<Record<string, number>> {
+  if (!Array.isArray(value)) {
+    return fallback;
+  }
+  const rates: Record<string, number> = {};
+  for (const entry of words(value, [])) {
+    const [key, rate] = entry.split("=").map((part) => part.trim());
+    const perHour = Number(rate);
+    if (key !== undefined && key !== "" && Number.isFinite(perHour) && perHour > 0) {
+      rates[key] = perHour;
+    }
+  }
+  return rates;
+}
+
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 }
@@ -119,6 +144,7 @@ export function readSeatMoverSettings(
     reviewers: words(section["reviewers"], d.reviewers),
     heavy: words(section["heavy"], d.heavy),
     fastBurners: words(section["fastBurners"], d.fastBurners),
+    burnPerHour: burnRates(section["burnPerHour"], d.burnPerHour),
     pinned: words(section["pinned"], d.pinned),
     resetFill: words(section["resetFill"], d.resetFill),
     excludedSeats: words(section["excludedSeats"], d.excludedSeats),

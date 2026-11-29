@@ -84,6 +84,11 @@ export const seatMoverConfigProperties = {
         "Url keys of the agents that burn a seat fastest. They pick a seat right after the reviewers and sit on a reserve seat (past the weekly stop) only when its weekly reset is less than the hours below away.",
         d.fastBurners,
       ),
+      burnPerHour: list(
+        "Burn per agent",
+        "Entries like nora=84: how much of a 5-hour window the agent fills in an hour. A seat takes a moved agent only while it keeps room for that agent's burn until the next reading (30 minutes), or for the room below when that is more.",
+        Object.entries(d.burnPerHour).map(([key, perHour]) => `${key}=${perHour}`),
+      ),
       pinned: list("Never move", "Url keys of agents the mover never moves.", d.pinned),
       resetFill: list(
         "Reset-fill seats",
