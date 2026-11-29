@@ -1,6 +1,8 @@
 import {
   type AgentPlace,
   companyRefusal,
+  isReviewer,
+  isRunningReviewer,
   type Placement,
   type Seat,
   seatedOn,
@@ -58,8 +60,10 @@ export function stayingUse(seat: Seat | undefined, settings: SeatMoverSettings, 
  * Why `seat` may not take `agent` as a fallback move, or `undefined` when it
  * may. Every checklist item holds except the 5-hour room (item f): the seat
  * only has to stay below 100% projected with this agent and `arriving` others,
- * and give more room than `staying`. A reviewer may sit with company as in an
- * overflow move, never with another reviewer.
+ * and give more room than `staying`. A reviewer may sit with any company,
+ * another reviewer too (HAL-21737): on 29 Nov at 08:20 CET Nora stayed on a
+ * seat heading for 100% because the only seats with room had a reviewer.
+ * Nobody else joins a reviewer's seat.
  */
 export function fallbackRefusal(
   seat: Seat,
@@ -85,8 +89,9 @@ export function fallbackRefusal(
   if (!weekAdmits(seat, agent, settings, now)) {
     return "a-week-stop";
   }
+  const reviewer = isReviewer(agent, settings);
   const others = seatedOn(seat.connectionId, placement, agents).filter(
-    (other) => other.id !== agent.id,
+    (other) => other.id !== agent.id && !(reviewer && isRunningReviewer(other, settings)),
   );
   return companyRefusal(agent, others, settings, true);
 }

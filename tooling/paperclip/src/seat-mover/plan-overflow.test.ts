@@ -41,12 +41,13 @@ verifies("paperclip.seat-mover-reviewer-overflow", () => {
       expect(plan.moves[0]?.overflow).toBeUndefined();
     });
 
-    test("never joins another reviewer: with only that seat left, it is stuck", () => {
+    test("never joins another reviewer: with only that seat left, it goes there only as a fallback move", () => {
       const seats = [seat("Liam", 100, 40), seat("Rev", 10, 30), seat("Admin", 0, 0)];
       const agents = [agent("nora", "Liam"), agent("julian", "Rev")];
       const plan = planMoves(seats, agents, withNora, now);
-      expect(plan.moves).toEqual([]);
-      expect(plan.stuck.map((stuck) => stuck.agent.key)).toEqual(["nora"]);
+      expect(movesOf(plan)).toEqual(["nora → Rev"]);
+      expect(plan.moves[0]?.overflow).toBeUndefined();
+      expect(plan.moves[0]?.fallback).toBe(true);
     });
 
     test("past only its own 5-hour stop (70%), it waits for a checklist seat rather than take company", () => {
