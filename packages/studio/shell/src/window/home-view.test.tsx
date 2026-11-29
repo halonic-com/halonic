@@ -16,6 +16,7 @@ import { render, unmountAll } from "../test-support/render.tsx";
 import { StudioWindow } from "./studio-window.tsx";
 import { StudioWorkspace } from "./studio-workspace.ts";
 
+let media: FakeMediaQueries | undefined;
 let restoreMedia: (() => void) | undefined;
 let restoreModal: () => void;
 
@@ -87,6 +88,31 @@ function ChatsPane({ context, open, sections }: HomeContentPaneProps) {
   );
 }
 
+/**
+ * Messenger's rail entry, which has no page yet: a click selects it and the tab stays on Home. It
+ * holds the Team place, which the list column then shows.
+ */
+const messengerFeature = defineFeature({
+  id: "messenger",
+  title: "Messenger",
+  register(studio) {
+    studio.places.add({
+      id: "team",
+      view: "TeamPage",
+      load: async () => ({ TeamPage: () => <p className="team-page">Team</p> }),
+    });
+    studio.rail.add({
+      id: "messenger",
+      label: "Messenger",
+      icon: "messenger",
+      order: 30,
+      holds: ["team"],
+      opens: undefined,
+      shows: () => true,
+    });
+  },
+});
+
 const chatsFeature = defineFeature({
   id: "chats",
   title: "Chats",
@@ -105,9 +131,25 @@ const chatsFeature = defineFeature({
   },
 });
 
+/** A feature that gives the sidebar a Files view, as the app's Files feature does. */
+const filesFeature = defineFeature({
+  id: "acme-files",
+  title: "Acme files",
+  register(studio) {
+    studio.sidebarViews.add({
+      id: "files",
+      order: 10,
+      label: "Files",
+      view: "FilesView",
+      load: async () => ({ FilesView: () => <p className="file-tree">The file tree</p> }),
+    });
+  },
+});
+
 /** Draws the window at `width` with `features`, and lets Home's views load. */
 async function renderHome(features: Parameters<typeof createShell>[0]["features"], width = 1280) {
-  restoreMedia = new FakeMediaQueries(width).install();
+  media = new FakeMediaQueries(width);
+  restoreMedia = media.install();
   const shell: Shell = createShell({ features, timers: new FakeTimers() });
   const services = new MapTarget();
   shell.services.instantiate(services);
@@ -139,17 +181,62 @@ function buttonNamed(container: HTMLElement, name: string): HTMLButtonElement | 
   );
 }
 
+function sidebarTab(container: HTMLElement, name: string): HTMLElement | undefined {
+  return [...container.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+    (each) => each.textContent?.startsWith(name) === true,
+  );
+}
+
+function chatListsIn(element: Element | null | undefined): number {
+  return element?.querySelectorAll('nav[aria-label="Chats"]').length ?? 0;
+}
+
 verifies("shell.home-view", () => {
-  it("draws the list column beside the content pane, with Home's sections in the pane", async () => {
+  it("draws the list in the window's list column at 1280px, and the content pane alone in the page", async () => {
     const container = await renderHome([chatsFeature]);
-    const frame = container.querySelector("[data-sidebar-frame]");
-    const column = frame?.querySelector('nav[aria-label="Chats"]')?.parentElement;
-    expect(column?.className).toContain("w-[34%]");
-    expect(column?.className).toContain("max-w-[380px]");
-    const pane = frame?.querySelector(".chats-pane");
+    const column = container.querySelector('[data-place-list="home"]');
+    expect(column?.closest("main")).toBeNull();
+    expect(chatListsIn(column)).toBe(1);
+    // One list column in the window: Home's list takes the places' room, and the page draws none.
+    expect(chatListsIn(container)).toBe(1);
+    expect(container.querySelector('nav[aria-label="Places"]')).toBeNull();
+    const main = container.querySelector("main");
+    expect(main?.querySelector("[data-sidebar-frame]")).toBeNull();
+    const pane = main?.querySelector(".chats-pane");
     expect(pane?.querySelector("h1")?.textContent).toBe("Home");
     expect(pane?.querySelector(".needs-you")?.textContent).toBe("Nothing waits");
     expect(container.querySelectorAll("main")).toHaveLength(1);
+  });
+
+  it("keeps the open item when the window crosses 900px and back", async () => {
+    const container = await renderHome([chatsFeature]);
+    await act(async () => container.querySelector<HTMLElement>(".triage")?.click());
+    act(() => media?.resize(800));
+    await settle();
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+    expect(container.querySelector(".chats-pane")?.textContent).toBe("Chat triage");
+    expect(buttonNamed(container, homeViewWords.back)).toBeDefined();
+    act(() => media?.resize(1280));
+    await settle();
+    expect(chatListsIn(container.querySelector('[data-place-list="home"]'))).toBe(1);
+    expect(container.querySelector("main .chats-pane")?.textContent).toBe("Chat triage");
+    expect(buttonNamed(container, homeViewWords.back)).toBeUndefined();
+  });
+
+  it("keeps a picked rail entry's places in the list column while the tab stays on Home", async () => {
+    const container = await renderHome([chatsFeature, messengerFeature]);
+    const rail = container.querySelector<HTMLElement>("[data-icon-rail]");
+    await act(async () => rail?.querySelector<HTMLElement>('[aria-label="Messenger"]')?.click());
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+    expect(container.querySelector('nav[aria-label="Places"]')).not.toBeNull();
+    expect(container.querySelector("main .chats-pane")).not.toBeNull();
+    // The column shows Messenger's places, so the page draws Home's list itself: never missing.
+    await settle();
+    expect(chatListsIn(container.querySelector("main"))).toBe(1);
+    expect(chatListsIn(container)).toBe(1);
+    await act(async () => rail?.querySelector<HTMLElement>('[aria-label="Home"]')?.click());
+    await settle();
+    expect(chatListsIn(container.querySelector('[data-place-list="home"]'))).toBe(1);
   });
 
   it("gives both slots the context of the feature that set them", async () => {
@@ -212,6 +299,51 @@ verifies("shell.home-view", () => {
     expect(document.activeElement).toBe(buttonNamed(container, homeViewWords.back));
     await act(async () => buttonNamed(container, homeViewWords.back)?.click());
     expect(document.activeElement).toBe(container.querySelector(".new-chat"));
+  });
+
+  // jsdom lays nothing out, so the test checks the classes that make the column scroll; the
+  // browser spec (`e2e/rail-frame.spec.ts`) scrolls a real one to its last chat.
+  it("scrolls a list with more chats than fit inside the window's list column", async () => {
+    chatRows = Array.from({ length: 80 }, (_, index) => `chat-${index}`);
+    const container = await renderHome([chatsFeature, filesFeature]);
+    const scroll = container.querySelector('[data-place-list="home"] [data-place-list-scroll]');
+    expect(scroll?.querySelectorAll("[data-row-id]")).toHaveLength(80);
+    expect([...(scroll?.classList ?? [])]).toEqual(
+      expect.arrayContaining(["min-h-0", "flex-1", "overflow-y-auto"]),
+    );
+    // Only the list scrolls: the Studio | Files switch above it is outside it.
+    expect(scroll?.querySelector('[role="tablist"]')).toBeNull();
+  });
+
+  it("keeps the Studio | Files switch above Home's list at 1280px", async () => {
+    const container = await renderHome([chatsFeature, filesFeature]);
+    const column = container.querySelector('[data-place-list="home"]');
+    const tabList = container.querySelector('[role="tablist"][aria-label="Sidebar view"]');
+    expect(chatListsIn(column)).toBe(1);
+    expect(tabList).not.toBeNull();
+    const following = Node.DOCUMENT_POSITION_FOLLOWING;
+    expect((tabList?.compareDocumentPosition(column as Node) ?? 0) & following).toBe(following);
+  });
+
+  it("draws the list in the page, beside the content pane, while Files is picked, with the open item kept", async () => {
+    const container = await renderHome([chatsFeature, filesFeature]);
+    await act(async () => container.querySelector<HTMLElement>(".triage")?.click());
+    await act(async () => sidebarTab(container, "Files")?.click());
+    await settle();
+    expect(container.querySelector(".file-tree")).not.toBeNull();
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+    // The column shows Files, so Home's page draws its own list: one list, never none.
+    const main = container.querySelector("main");
+    expect(chatListsIn(main)).toBe(1);
+    expect(chatListsIn(container)).toBe(1);
+    expect(main?.querySelector(".chats-pane")?.textContent).toBe("Chat triage");
+    expect(buttonNamed(container, homeViewWords.back)).toBeUndefined();
+    await act(async () => main?.querySelector<HTMLElement>(".drafts")?.click());
+    await act(async () => sidebarTab(container, "Studio")?.click());
+    await settle();
+    expect(chatListsIn(container.querySelector('[data-place-list="home"]'))).toBe(1);
+    expect(chatListsIn(container.querySelector("main"))).toBe(0);
+    expect(container.querySelector("main .chats-pane")?.textContent).toBe("Chat drafts");
   });
 
   it("shows Home's sections alone on a phone", async () => {

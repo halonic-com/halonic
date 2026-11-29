@@ -10,7 +10,7 @@ import type { PlaceOfKind } from "../rail/rail-selection.ts";
 import { useWindowRailParts } from "../rail/window-rail.tsx";
 import type { Shell } from "../shell.ts";
 import type { WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
-import type { TabLocation } from "../tabs/tab-set.ts";
+import { homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { StudioSidebar } from "./studio-sidebar.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
@@ -48,6 +48,11 @@ export interface WindowColumn {
   readonly sidebar: ReactNode;
   /** The rail's entries the open folder shows, for the phone's bottom navigation. */
   readonly entries: readonly RailEntry[];
+  /**
+   * Whether the list column leaves Home out, because the person picked another rail entry while
+   * the tab stays on Home. Home's page then draws its view's list itself (`shell.home-view`).
+   */
+  readonly homeLeftOut: boolean;
 }
 
 /**
@@ -80,6 +85,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
   return {
     rail: rail.element,
     entries: rail.entries,
+    homeLeftOut: rail.leftOut.has(homeLocation.key),
     sidebar: (
       <StudioSidebar
         places={options.places}
@@ -88,6 +94,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
         placeLists={!narrow}
         itemKinds={contributions.itemKinds}
         entryPage={contributions.rail.page}
+        homeView={contributions.home.view()}
         views={views}
         selectedView={options.view.selected}
         onSelectView={options.view.select}

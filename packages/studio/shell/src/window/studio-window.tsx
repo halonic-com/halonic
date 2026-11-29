@@ -408,6 +408,7 @@ function StudioWindowBody(props: StudioWindowProps) {
               contextFor={contextFor}
               backLink
               sidebarViewShown={sidebarView !== studioTab}
+              homeLeftOut={column.homeLeftOut}
             />
           )}
         />

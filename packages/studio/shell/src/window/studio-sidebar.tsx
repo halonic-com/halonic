@@ -8,6 +8,7 @@ import type {
   ShownPlace,
   SidebarViewContribution,
 } from "../points/frame.ts";
+import type { HomeViewContribution } from "../points/home.ts";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
 import type { RailContributions } from "../points/rail-points.ts";
@@ -19,7 +20,13 @@ import { SIDEBAR_DEFAULT_WIDTH } from "../sidebar/sidebar-width.ts";
 import { WorkspaceSwitcher, type WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
 import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
-import { frameListAt, type ItemKindLookup, PlaceListColumn } from "./place-list-column.tsx";
+import {
+  type FrameList,
+  frameListAt,
+  homeListAt,
+  type ItemKindLookup,
+  PlaceListColumn,
+} from "./place-list-column.tsx";
 import { useShownPlaces } from "./shown-places.ts";
 
 const noViews: readonly Registered<SidebarViewContribution>[] = [];
@@ -60,7 +67,8 @@ export interface StudioSidebarProps {
    */
   readonly listOwners?: ReadonlyMap<string, string> | undefined;
   /**
-   * Whether the sidebar shows the active page's own list (`shell.rail-frame`): a place's list in
+   * Whether the sidebar shows the active page's own list (`shell.rail-frame`): a place's list, or
+   * Home's view's (`shell.home-view`), in
    * place of the places, under the Studio | Files switch, or an item kind's list in place of the
    * places and the switch. The window sets it from 900px; the Places drawer keeps the places.
    */
@@ -72,6 +80,14 @@ export interface StudioSidebarProps {
    * `placeLists`, the sidebar shows that page's own list too (`shell.rail-entry-page`).
    */
   readonly entryPage?: RailContributions["page"] | undefined;
+  /**
+   * Home's view, when a feature set one: `shell.contributions.home.view()`. With `placeLists`, the
+   * sidebar shows its list column while the active tab is on Home, as it shows a place's own list
+   * (`shell.home-view`), unless the rail leaves Home out (`leftOut` holds `home`): the column then
+   * keeps the picked entry's places, and Home's page draws the list. Without it, Home keeps the
+   * places.
+   */
+  readonly homeView?: Registered<HomeViewContribution> | undefined;
   readonly tabs: TabSet;
   readonly announcer: Announcer;
   readonly platform: KeyboardPlatform;
@@ -137,16 +153,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
   const leftOut = props.leftOut;
   const places = leftOut === undefined ? shown : shown.filter(({ id }) => !leftOut.has(id));
   const listOwners = props.listOwners ?? noOwners;
-  const listed =
-    props.placeLists === true
-      ? frameListAt(
-          props.places,
-          props.itemKinds,
-          props.entryPage,
-          currentLocation(tabs.active).key,
-          listOwners,
-        )
-      : undefined;
+  const listed = props.placeLists === true ? listedAt(props, listOwners) : undefined;
   // A place's list keeps the Studio | Files switch above it; an entry page's or an item kind's
   // list takes the whole column (`shell.rail-entry-page`).
   const placeList = listed !== undefined && props.places.some(({ id }) => id === listed.key);
@@ -218,6 +225,21 @@ export function StudioSidebar(props: StudioSidebarProps) {
         reset={props.resetWidth}
       />
     </>
+  );
+}
+
+/**
+ * The list the active tab's page brings to the column: Home's view's on Home, unless the rail
+ * leaves Home out, else `frameListAt`'s.
+ */
+function listedAt(
+  props: StudioSidebarProps,
+  listOwners: ReadonlyMap<string, string>,
+): FrameList | undefined {
+  const at = currentLocation(props.tabs.active).key;
+  return (
+    homeListAt(props.homeView, at, props.leftOut) ??
+    frameListAt(props.places, props.itemKinds, props.entryPage, at, listOwners)
   );
 }
 

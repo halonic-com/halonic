@@ -71,6 +71,14 @@ An item kind whose page lists its own items, such as Code's page, gives a `listC
 window draws it in its list column from 900px, and the kind's `open` view gets `open`, `setOpen` and
 `listInFrame` in its `ItemViewProps`, kept for the tab under the item's location key.
 
+Home's view (`home.setView`, `shell.home-view`) goes the same way as a place's list. From 900px the
+window draws its `listColumn` in the list column, under the Studio | Files switch, and Home's page is
+its `contentPane` alone; the shell keeps the open item for each tab. While Files or another view is
+picked on the switch, or the person has picked another rail entry that opened no page, the column
+shows that instead and Home's page draws the list beside the pane. Under 900px Home's page shows one
+pane at a time: the list, or the open item under "Back to Home". A list in the window's list column
+scrolls in its own area, so the rows below it stay put.
+
 A sub-app that is no sidebar place, such as Messenger, brings its page with its rail entry instead:
 `page` on the entry it adds with `rail.add`, drawn at the entry's `opens` on the desktop and on a
 phone (`shell.rail-entry-page`). The page's view gets `PlaceListPageProps` too, and the page may
