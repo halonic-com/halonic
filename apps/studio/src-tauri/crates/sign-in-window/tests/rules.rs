@@ -142,7 +142,7 @@ fn the_address_is_one_app_argument_with_the_size_and_place() {
         width: 800,
         height: 600,
     };
-    let arguments = launch_arguments(&url, rect, 1.0);
+    let arguments = launch_arguments(&url, rect, 1.0, true);
     assert_eq!(
         arguments,
         [

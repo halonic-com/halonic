@@ -37,7 +37,7 @@ fn at_150_percent_the_command_line_is_in_device_independent_pixels() {
             height: 1200,
         }
     );
-    let arguments = launch_arguments(&url, rect, 1.5);
+    let arguments = launch_arguments(&url, rect, 1.5, true);
     assert_eq!(
         arguments,
         [
@@ -78,4 +78,29 @@ fn at_100_percent_or_with_no_usable_scale_nothing_changes() {
     for scale_factor in [1.0, 0.0, -1.5, f64::NAN, f64::INFINITY] {
         assert_eq!(browser_rect(rect, scale_factor), rect, "{scale_factor}");
     }
+}
+
+#[test]
+fn on_a_display_other_than_the_main_one_the_browser_gets_no_place() {
+    // Julian's example on #6902: Studio on a 150 % display right of a 100 %
+    // main one. Dividing physical x 2425 by 1.5 would start the window
+    // 960 px to the left, so only the size goes and `place()` moves it.
+    let url = sign_in_url(
+        "https://paperclip.acme.test/cli-auth/challenge-1",
+        "https://paperclip.acme.test",
+    )
+    .expect("an address");
+    let rect = Rect {
+        x: 2425,
+        y: 225,
+        width: 1800,
+        height: 1200,
+    };
+    assert_eq!(
+        launch_arguments(&url, rect, 1.5, false),
+        [
+            "--app=https://paperclip.acme.test/cli-auth/challenge-1".to_owned(),
+            "--window-size=1200,800".to_owned(),
+        ]
+    );
 }

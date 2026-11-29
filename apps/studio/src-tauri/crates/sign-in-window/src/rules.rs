@@ -172,13 +172,28 @@ fn to_dip(physical: f64, scale: f64) -> i32 {
 /// the window's size and place, `rect` in physical pixels converted with
 /// [`browser_rect`]. Each is one argument of its own, started without a
 /// shell, so nothing in the address can add another.
-pub fn launch_arguments(url: &Url, rect: Rect, scale_factor: f64) -> [String; 3] {
+///
+/// The place goes only when `on_main_display`: Chromium lays its
+/// device-independent screen out so that displays touching in physical
+/// pixels touch there too, so dividing by the scale is exact only on the
+/// main display. Elsewhere, with displays at different scales, the window
+/// could start far from Halonic; the browser picks the start and
+/// [`crate::Launch::place`] moves it (HAL-20910).
+pub fn launch_arguments(
+    url: &Url,
+    rect: Rect,
+    scale_factor: f64,
+    on_main_display: bool,
+) -> Vec<String> {
     let rect = browser_rect(rect, scale_factor);
-    [
+    let mut arguments = vec![
         format!("--app={url}"),
         format!("--window-size={},{}", rect.width, rect.height),
-        format!("--window-position={},{}", rect.x, rect.y),
-    ]
+    ];
+    if on_main_display {
+        arguments.push(format!("--window-position={},{}", rect.x, rect.y));
+    }
+    arguments
 }
 
 /// Windows' `WS_EX_TOOLWINDOW` extended style, kept here so the frame check
