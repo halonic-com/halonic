@@ -3,6 +3,7 @@
 - Task: HAL-21158
 - Approval: Liam picked option A on HAL-21626 (https://paperclip.halonic.com/HAL/issues/HAL-21626#comment-7c9b5976-2074-4521-a3e4-d9e27bf64e51), for HAL-21158; the list column itself was decided on HAL-21156. A team decision with no board card.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:U12b61rkgDrVDqUZE2TgpXhjq3NuvXF3mrOo6z6LsQZrewKFgalnSE868LPl4f4roRnmUJxUQuSNPselBAL+Ag==
 
 ## What changes
 
