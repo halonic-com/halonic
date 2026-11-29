@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21716 (from the words check on HAL-21714; the words are decided there, no further words check needed)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:FErBbYgjzTrXgHp/jZ08d9Cr87OBE/AwAGv2RVNWM1k/hzy1nUAgmWJ6NH9wAp6FLYLf8B3uDSaIdsNbKza2DA==
 
 ## What changes
 
