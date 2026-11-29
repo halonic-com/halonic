@@ -80,6 +80,38 @@ function idleFor(task: WatchedTask, now: Date, hours: number): boolean {
 }
 
 /**
+ * Since when one task has been stuck (ISO), "unreadable" when its reads
+ * failed, or undefined when it isn't stuck. The snapshot's facts come before
+ * the reads.
+ */
+async function stuckVerdict(
+  task: WatchedTask,
+  input: {
+    readonly seen: (task: WatchedTask) => SnapshotFacts;
+    readonly read: (task: WatchedTask) => Promise<ReadFacts | undefined>;
+    readonly hours: number;
+    readonly now: Date;
+  },
+): Promise<string | "unreadable" | undefined> {
+  const { seen, read, hours, now } = input;
+  if (task.status !== "in_progress" || task.running || !idleFor(task, now, hours)) {
+    return undefined;
+  }
+  const known = seen(task);
+  if (known.openPull || known.unreadRepo) {
+    return undefined;
+  }
+  const found = await read(task);
+  if (found === undefined) {
+    return "unreadable";
+  }
+  const idleSince = newest(task.lastActivityAt, found.newestCommentAt);
+  const idleLongEnough =
+    idleSince !== undefined && now.getTime() - Date.parse(idleSince) >= hours * hourMs;
+  return idleLongEnough && !found.openBlocker ? idleSince : undefined;
+}
+
+/**
  * The stuck tasks due in this pass and the state to save. Only a task in
  * progress, with no run, that the listing shows idle long enough is looked
  * at; the snapshot's facts come first, and `read` runs only when they don't
@@ -98,32 +130,22 @@ export async function stuckPass(
     readonly now: Date;
   },
 ): Promise<{ readonly reports: readonly StuckTask[]; readonly state: StuckState }> {
-  const { tasks, seen, read, hours, now } = input;
+  const { tasks, hours, now } = input;
   const reported: Record<string, string> = {};
   const reports: StuckTask[] = [];
   for (const task of tasks) {
-    if (task.status !== "in_progress" || task.running || !idleFor(task, now, hours)) {
-      continue;
-    }
-    const known = seen(task);
-    if (known.openPull || known.unreadRepo) {
-      continue;
-    }
-    const found = await read(task);
-    if (found === undefined) {
+    const verdict = await stuckVerdict(task, input);
+    if (verdict === "unreadable") {
       const kept = before.reported[task.id];
       if (kept !== undefined) {
         reported[task.id] = kept;
       }
       continue;
     }
-    const idleSince = newest(task.lastActivityAt, found.newestCommentAt);
-    if (idleSince === undefined || now.getTime() - Date.parse(idleSince) < hours * hourMs) {
+    if (verdict === undefined) {
       continue;
     }
-    if (found.openBlocker) {
-      continue;
-    }
+    const idleSince = verdict;
     reported[task.id] = idleSince;
     if (before.reported[task.id] !== idleSince) {
       const idleHours = Math.floor((now.getTime() - Date.parse(idleSince)) / hourMs);
