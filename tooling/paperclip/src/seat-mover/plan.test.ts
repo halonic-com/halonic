@@ -98,15 +98,15 @@ verifies("paperclip.seat-mover-checklist", () => {
   });
 
   describe("a. the weekly stop", () => {
-    test("a reserve seat (88% of its week) takes a slow agent but never a fast burner", () => {
+    test("a reserve seat (88% of its week) takes neither a slow agent nor a fast burner", () => {
       const plan = planMoves(
         [seat("A", 85, 10), seat("B", 0, 88)],
         [agent("kim", "A"), agent("tomas", "A")],
         settings,
         now,
       );
-      expect(movesOf(plan)).toEqual(["kim → B"]);
-      expect(plan.stuck.map((stuck) => stuck.agent.key)).toEqual(["tomas"]);
+      expect(movesOf(plan)).toEqual([]);
+      expect(plan.stuck.map((stuck) => stuck.agent.key).sort()).toEqual(["kim", "tomas"]);
     });
 
     test("a seat at the weekly hard stop (95%) is never a target", () => {

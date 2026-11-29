@@ -1299,16 +1299,18 @@ minute, unless `seatMover.mode` is `off`, the job reads the seat readings plugin
 (`runtimeConfig.aiConnection`) and, from `heartbeat_runs`, the runs parked for
 a seat that never started and the `provider_quota` failures of the last hour.
 
-An agent leaves its seat at the 5-hour stop (80%, 70% for a reviewer), at the
+An agent leaves its seat at the 5-hour stop (80%, 70% for a reviewer, by its
+reading or its use carried at its rate up to now when that is higher), at the
 weekly hard stop (95%), on a reserve seat (past the weekly stop, 88%) when it is
 a fast burner, after a `provider_quota` failure on the seat since its
 reading or in the last 30 minutes (until the 5-hour reset the reading reports),
 with runs parked on it or naming no seat, on an excluded seat or the paid API,
 as a running heavy agent beside a reviewer, as a heavy agent past the limit, as a running heavy agent on the
 quiet seat, or on a connection that isn't `connected` (expired or revoked). Every target passes the board's
-checklist (`src/seat-mover/checklist.ts`): (a) week below 95%, and for a fast
-burner (`seatMover.fastBurners`) below 88% unless the seat's weekly reset is
-under 24 hours away; a reset-fill seat takes anyone; (b) reviewers
+checklist (`src/seat-mover/checklist.ts`): (a) week below 88% unless the
+seat's weekly reset is under 24 hours away, and below 95% even then (a slow
+agent already on a reserve seat stays, a fast burner from `seatMover.fastBurners`
+leaves it); a reset-fill seat takes anyone; (b) reviewers
 alone (light agents may stay with them, but no other reviewer, running heavy
 agent or never-move agent), on an empty seat when one may take them, then the
 seat with the most 5-hour room, and nobody joins them; (c) at
