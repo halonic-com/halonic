@@ -141,6 +141,44 @@ verifies("studio.sandbox-wsl-setup-through-shell", () => {
     },
   );
 
+  it.each([
+    ["wsl-install-failed", "Windows couldn't install WSL."],
+    ["import-failed", "Windows couldn't add Halonic's WSL distribution."],
+    ["distro-wont-start", "Halonic's WSL distribution is on this computer but doesn't start."],
+  ])(
+    "names the Windows step %s and keeps what Windows said for Copy details",
+    async (code, line) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const { facts } = withWslSetup(refusing("distro-missing").transport, {
+        outcome: "failed",
+        reason: "other",
+        code,
+        details: "exit 1: The operation timed out",
+      });
+      expect(await facts.setUp()).toEqual({
+        kind: "setup",
+        how: "failed",
+        reason: line,
+        details: `${code}: exit 1: The operation timed out`,
+      });
+    },
+  );
+
+  it("never leaves can't-tell without its cause: a host that didn't start in the new distro", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { facts } = withWslSetup(refusing("distro-missing").transport, {
+      outcome: "failed",
+      reason: "other",
+      details: "the agent host exited with code 1",
+    });
+    expect(await facts.setUp()).toEqual({
+      kind: "setup",
+      how: "failed",
+      reason: sandboxStartWords("other").reason,
+      details: "other: the agent host exited with code 1",
+    });
+  });
+
   it("says when this copy of Halonic has no image for the distro", async () => {
     const { facts } = withWslSetup(refusing("distro-missing").transport, {
       outcome: "image_missing",

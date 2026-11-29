@@ -15,6 +15,17 @@ const setupCodeWords: Readonly<Record<string, string>> = {
 };
 
 /**
+ * The setup's codes for a Windows command that ended with an error: the line names the step, and
+ * what Windows said goes into **Copy details**, since the step alone doesn't say how to fix it
+ * (HAL-21478).
+ */
+const stepCodeWords: Readonly<Record<string, string>> = {
+  "wsl-install-failed": "Windows couldn't install WSL.",
+  "import-failed": "Windows couldn't add Halonic's WSL distribution.",
+  "distro-wont-start": "Halonic's WSL distribution is on this computer but doesn't start.",
+};
+
+/**
  * Codes of a setup that broke rather than failed: it couldn't read or save its state, or refused
  * the shell's own flags (HAL-16770). Trying again would hit them again, so they get **Copy details**.
  */
@@ -76,11 +87,24 @@ function failedOutcome(answer: Extract<ShellWslSetup, { outcome: "failed" }>): S
     return { kind: "setup", how: "failed", reason, details: `${answer.code}: ${answer.details}` };
   }
   console.error("The WSL setup failed", answer.code ?? answer.reason, answer.details);
-  return { kind: "setup", how: "failed", reason };
+  if (!detailsHelp(answer.reason, answer.code)) return { kind: "setup", how: "failed", reason };
+  const details = `${answer.code ?? answer.reason}: ${answer.details}`;
+  return { kind: "setup", how: "failed", reason, details };
 }
 
 /** The setup's own words for its code where it has them, else the catalogue's for the reason. */
 function failedReason(reason: string, code: string | undefined): string {
-  const own = code === undefined ? undefined : setupCodeWords[code];
+  const own = code === undefined ? undefined : (setupCodeWords[code] ?? stepCodeWords[code]);
   return own ?? sandboxStartWords(reason).reason;
+}
+
+/**
+ * Whether the line alone leaves the person without a cause: a failed Windows step, or a reason
+ * Halonic has no words for ("can't tell what the sandbox is missing"). Then what the setup said
+ * is the only clue, so it goes into **Copy details** rather than only the log (HAL-21478).
+ */
+function detailsHelp(reason: string, code: string | undefined): boolean {
+  if (code !== undefined && code in stepCodeWords) return true;
+  if (code !== undefined && code in setupCodeWords) return false;
+  return sandboxStartWords(reason).key === sandboxStartWords("other").key;
 }
