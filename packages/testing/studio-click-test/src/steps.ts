@@ -31,6 +31,7 @@ import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
+import { librarySections } from "./steps/library-sections.ts";
 import { messengerAccountPins } from "./steps/messenger-account-pins.ts";
 import { messengerEmpty } from "./steps/messenger-empty.ts";
 import { messengerInStudio } from "./steps/messenger-in-studio.ts";
@@ -151,6 +152,7 @@ export const clickTestSteps: readonly Step[] = [
   changesPlainLists,
   changesPullRequests,
   changesHelpRow,
+  librarySections,
   codePage,
   codeChangedChip,
   fileReviewBar,
