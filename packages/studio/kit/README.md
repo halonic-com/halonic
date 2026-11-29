@@ -1329,6 +1329,13 @@ two parts yourself: it gets `{ questions, submit }` and returns the layout, so a
 the questions with Submit pinned below them (requirement `kit.question-form-arrange`). The form
 then renders with `display: contents`, so both parts sit in the card's layout.
 
+A question with `allowOther` gets an extra **Other** choice after its options, unless one of its
+options is marked `freeText`: that option is then its one written choice, as on Paperclip's cards. While Other, or an
+option marked `freeText`, is picked, a **Your answer** field shows under the choices; Submit stays
+off while it is blank, and sends what is written as the answer's `text`. A question takes one
+written answer, so ticking a second such choice unticks the first (requirement
+`kit.question-form-written`).
+
 ## ChatStart and ChatLoading
 
 Two states of a chat's transcript, for an agent's Try it chat and the Assistant.

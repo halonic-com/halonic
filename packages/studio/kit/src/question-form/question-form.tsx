@@ -1,14 +1,22 @@
 import { type ReactNode, useId, useState } from "react";
 import { Button } from "../button/button.tsx";
 import { Checkbox } from "../checkbox/checkbox.tsx";
+import { Field } from "../field/field.tsx";
+import { TextArea } from "../input/text-area.tsx";
 import { RadioGroup, type RadioOption } from "../radio/radio-group.tsx";
 import { type MarkdownInline, readMarkdown } from "../text/markdown.ts";
 import { calendarDay } from "../text/waiting-time.ts";
 import {
   everyRequiredPicked,
   type FormAnswer,
+  type FormPicks,
   type FormQuestion,
   formAnswers,
+  offersOther,
+  otherChoice,
+  picksFrom,
+  toggledChoice,
+  writesIn,
 } from "./question-answers.ts";
 
 /** The words the form shows. */
@@ -22,6 +30,10 @@ export const questionFormWords = {
   clear: "Clear answer",
   /** What screen readers hear for it: which question it clears. */
   clearName: (prompt: string) => `Clear answer to ${prompt}`,
+  /** The extra choice of a question that allows an answer of the person's own. */
+  other: "Other",
+  /** The label of the text field under a picked "Other" or free-text choice. */
+  yourAnswer: "Your answer",
 } as const;
 
 /** The props of `QuestionForm`. */
@@ -62,14 +74,16 @@ export interface QuestionFormParts {
   readonly submit: ReactNode;
 }
 
-type Picked = ReadonlyMap<string, ReadonlySet<string>>;
+type ReadOnly = { readonly reason: string } | undefined;
 
 /**
  * A card's questions as a form: each prompt a `fieldset` and `legend`, its options radios for a
  * `single` question and checkboxes for a `multiple` one, then **Submit**, off until every required
- * question has a pick. An optional `single` question's pick can be taken back with **Clear
- * answer**. Once `answered`, the picks stay ticked, every control is off and greyed,
- * and "Answered 24 Nov" takes Submit's place.
+ * question has a pick. A question with `allowOther` and no `freeText` option adds an **Other** choice; picking it, or an
+ * option with `freeText`, shows a **Your answer** field under the choices, which Submit sends as
+ * the answer's `text` and which must not be blank. An optional `single` question's pick can be
+ * taken back with **Clear answer**. Once `answered`, the picks stay ticked, every control is off
+ * and greyed, and "Answered 24 Nov" takes Submit's place.
  *
  * @example
  * <QuestionForm questions={item.questions} onSubmit={(answers) => send({ kind: "answers", answers })} />
@@ -82,15 +96,18 @@ export function QuestionForm({
   unavailable,
   arrange,
 }: QuestionFormProps) {
-  const [picking, setPicking] = useState<Picked>(new Map());
+  const [picking, setPicking] = useState<FormPicks>({ picked: new Map(), written: new Map() });
   const answeredId = useId();
   const hintId = useId();
-  const picked = answered === undefined ? picking : pickedFrom(answered.answers);
+  const picks = answered === undefined ? picking : picksFrom(questions, answered.answers);
   const readOnly = answered === undefined ? undefined : { reason: answered.reason ?? answeredId };
-  const ready = everyRequiredPicked(questions, picked);
+  const ready = everyRequiredPicked(questions, picks);
 
   const pick = (question: string, options: ReadonlySet<string>) => {
-    setPicking((before) => new Map(before).set(question, options));
+    setPicking((before) => ({ ...before, picked: new Map(before.picked).set(question, options) }));
+  };
+  const write = (question: string, text: string) => {
+    setPicking((before) => ({ ...before, written: new Map(before.written).set(question, text) }));
   };
 
   const fieldsets = (
@@ -99,9 +116,11 @@ export function QuestionForm({
         <QuestionFieldset
           key={question.id}
           question={question}
-          chosen={picked.get(question.id) ?? new Set()}
+          chosen={picks.picked.get(question.id) ?? new Set()}
+          written={picks.written.get(question.id) ?? ""}
           readOnly={readOnly}
           onPick={(options) => pick(question.id, options)}
+          onWrite={(text) => write(question.id, text)}
         />
       ))}
       {answered === undefined ? null : <AnsweredLine id={answeredId} answered={answered} />}
@@ -133,7 +152,7 @@ export function QuestionForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (ready && answered === undefined && unavailable === undefined && !busy) {
-          onSubmit(formAnswers(questions, picked));
+          onSubmit(formAnswers(questions, picks));
         }
       }}
     >
@@ -165,18 +184,35 @@ function AnsweredLine({
   );
 }
 
-/** One question: its prompt as the legend, then a radio or a checkbox per option. */
+/**
+ * One question: its prompt as the legend, then a radio or a checkbox per option, and "Other" when
+ * it allows one. A picked written-text choice shows the Your answer field under them.
+ */
 function QuestionFieldset({
   question,
   chosen,
+  written,
   readOnly,
   onPick,
+  onWrite,
 }: {
   readonly question: FormQuestion;
   readonly chosen: ReadonlySet<string>;
-  readonly readOnly: { readonly reason: string } | undefined;
+  readonly written: string;
+  readonly readOnly: ReadOnly;
   readonly onPick: (options: ReadonlySet<string>) => void;
+  readonly onWrite: (text: string) => void;
 }) {
+  const field = writesIn(question, chosen) ? (
+    <Field label={questionFormWords.yourAnswer}>
+      <TextArea
+        value={written}
+        disabled={readOnly !== undefined}
+        {...(readOnly === undefined ? {} : { describedBy: readOnly.reason })}
+        onChange={(event) => onWrite(event.target.value)}
+      />
+    </Field>
+  ) : null;
   return (
     // On a phone or touch screen the rows are tall enough on their own, as in the radio stack.
     <fieldset
@@ -190,18 +226,27 @@ function QuestionFieldset({
         )}
       </legend>
       {question.selection === "single" ? (
-        <SingleChoice question={question} chosen={chosen} readOnly={readOnly} onPick={onPick} />
+        <SingleChoice
+          question={question}
+          chosen={chosen}
+          readOnly={readOnly}
+          onPick={onPick}
+          field={field}
+        />
       ) : (
-        question.options.map((option) => (
-          <Checkbox
-            key={option.id}
-            checked={chosen.has(option.id)}
-            unavailable={readOnly}
-            onChange={(on) => onPick(toggled(chosen, option.id, on))}
-          >
-            {option.label}
-          </Checkbox>
-        ))
+        <>
+          {choices(question).map((choice) => (
+            <Checkbox
+              key={choice.id}
+              checked={chosen.has(choice.id)}
+              unavailable={readOnly}
+              onChange={(on) => onPick(toggledChoice(question, chosen, choice.id, on))}
+            >
+              {choice.label}
+            </Checkbox>
+          ))}
+          {field}
+        </>
       )}
     </fieldset>
   );
@@ -209,18 +254,21 @@ function QuestionFieldset({
 
 /**
  * A `single` question's radios. A radio can't be unpicked, so an optional question with a pick
- * gets a **Clear answer** button under them, until the card is answered.
+ * gets a **Clear answer** button under them, until the card is answered. The Your answer field
+ * sits between the two, so Tab reaches it straight after the choice that opened it.
  */
 function SingleChoice({
   question,
   chosen,
   readOnly,
   onPick,
+  field,
 }: {
   readonly question: FormQuestion;
   readonly chosen: ReadonlySet<string>;
-  readonly readOnly: { readonly reason: string } | undefined;
+  readonly readOnly: ReadOnly;
   readonly onPick: (options: ReadonlySet<string>) => void;
+  readonly field: ReactNode;
 }) {
   const prompt = promptText(question.prompt);
   const clearable = !question.required && readOnly === undefined && chosen.size > 0;
@@ -230,20 +278,21 @@ function SingleChoice({
         label={prompt}
         value={[...chosen][0] ?? null}
         onChange={(option) => onPick(new Set([option]))}
-        options={question.options.map(
-          (option): RadioOption =>
+        options={choices(question).map(
+          (choice): RadioOption =>
             readOnly === undefined
-              ? { value: option.id, label: option.label }
+              ? { value: choice.id, label: choice.label }
               : // An answered card's radios are native `disabled`, described by the answered line.
                 {
-                  value: option.id,
-                  label: option.label,
+                  value: choice.id,
+                  label: choice.label,
                   unavailable: true,
                   note: null,
                   reason: readOnly.reason,
                 },
         )}
       />
+      {field}
       {clearable ? (
         <div>
           <Button
@@ -267,15 +316,12 @@ function SingleChoice({
   );
 }
 
-function pickedFrom(answers: readonly FormAnswer[]): Picked {
-  return new Map(answers.map((each) => [each.question, new Set(each.options)]));
-}
-
-function toggled(chosen: ReadonlySet<string>, option: string, on: boolean): ReadonlySet<string> {
-  const next = new Set(chosen);
-  if (on) next.add(option);
-  else next.delete(option);
-  return next;
+/** A question's options, then "Other" when it allows one and no option is answered in writing. */
+function choices(
+  question: FormQuestion,
+): readonly { readonly id: string; readonly label: string }[] {
+  if (!offersOther(question)) return question.options;
+  return [...question.options, { id: otherChoice, label: questionFormWords.other }];
 }
 
 /**

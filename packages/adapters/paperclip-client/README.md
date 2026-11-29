@@ -258,9 +258,10 @@ task comes back as its conversation, any other task as work. Agents match by nam
 no cards. Messages and documents aren't searched in phase 1. A blank query makes no request.
 
 **Card kinds:** confirmations and question cards can be answered here. A question card with several
-questions, or a multiple-select one, becomes an item with `questions` and takes an `answers` answer, sent as
-one `respondToCard` request (`paperclip-client.question-cards`); one with a single single-select question
-keeps plain `options`. Checkbox, item-verdict and task-suggestion cards also become items with `questions`
+questions, or one that is multiple-select or answered in writing (`allowOther` or a `freeText` option),
+becomes an item with `questions` and takes an `answers` answer, sent as one `respondToCard` request with the
+written answer as `otherText` (`paperclip-client.question-cards`); one with a single single-select question
+and no written answer keeps plain `options`. Checkbox, item-verdict and task-suggestion cards also become items with `questions`
 (`paperclip-client.card-kinds`): a checkbox or task card is one multiple-select question, accepted with
 `acceptCard` and the options or tasks picked, and rejected with the `reject` option and its reason; a verdict
 card asks one optional question per item still open, and each answer goes out with `submitVerdicts`.
