@@ -3,6 +3,7 @@
 - Task: HAL-19833
 - Approval: Liam approves this change on HAL-19833 (option 2, his decision of 29 Nov on that task). A team decision with no board card (HAL-2282 rule).
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:6bnKa0XQ2YCl4/fxYi3+h0emRiw0DMoUFhGWHtRsTYizs4vPkJ3R0hw6IswMhviHuPkoP+0fxxU1ITeAeJLfCA==
 
 ## What changes
 
