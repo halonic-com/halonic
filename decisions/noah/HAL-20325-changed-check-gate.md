@@ -3,6 +3,7 @@
 - Task: HAL-20325
 - Approval: HAL-20325, the follow-up from the security review of #6723: a team decision for a detail on an approved screen (Noah, with Sofia's agreement on HAL-21335); the reviewer of the pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ELUSf9RrqRul4ZMQ8A4k9ShfRhCTZjwwUyLaq8x4iRYvo/fDDKKd1/Ac7yEiyDtDw+2hTno9y58zl8zu/zQFAA==
 
 ## What changes
 
