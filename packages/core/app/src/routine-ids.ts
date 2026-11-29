@@ -62,6 +62,11 @@ export function lastTickKey(workspaceId: string): string {
   return `routines/${shortHash(workspaceId)}/last-tick`;
 }
 
+/** The `Coordination` key that keeps the last UTC day the tokens check ran for a workspace (`YYYY-MM-DD`). */
+export function tokensCheckedKey(workspaceId: string): string {
+  return `routines/${shortHash(workspaceId)}/tokens-checked`;
+}
+
 /**
  * The `Coordination` key that keeps when a routine of a workspace last ran,
  * for `{{trigger.lastRun}}`. The routine key is hashed, so the key stays
