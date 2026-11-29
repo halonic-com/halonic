@@ -2,10 +2,12 @@ import type { MenuEntry } from "@halonicjs/studio-kit";
 import { useCallback, useId, useState, useSyncExternalStore } from "react";
 import type { Announcer } from "../announcer/announcer.ts";
 import { StatusBarItems } from "../frame/status-bar.tsx";
-import type {
-  BarItemContribution,
-  PlaceContribution,
-  SidebarViewContribution,
+import {
+  type BarItemContribution,
+  isSidebarPlace,
+  type PlaceContribution,
+  type ShownPlace,
+  type SidebarViewContribution,
 } from "../points/frame.ts";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -22,6 +24,23 @@ import { frameListAt, type ItemKindLookup, PlaceListColumn } from "./place-list-
 import { useShownPlaces } from "./shown-places.ts";
 
 const noViews: readonly Registered<SidebarViewContribution>[] = [];
+const noOwners: ReadonlyMap<string, string> = new Map();
+
+/**
+ * The places `owner`'s list column lists below its own list (`shell.list-column-sections`), out
+ * of their group: the column's own heading names where they are, so no "Team" heading shows.
+ * None under a rail entry's page or an item's list, as `frameListAt` keeps those to their own pages.
+ */
+function sectionsOf(
+  shown: readonly ShownPlace[],
+  owner: string,
+  listOwners: ReadonlyMap<string, string>,
+): readonly ShownPlace[] {
+  if (!isSidebarPlace(owner)) return [];
+  return shown
+    .filter(({ id }) => listOwners.get(id) === owner)
+    .map(({ group: _group, ...place }) => place);
+}
 
 /** Props for {@link StudioSidebar}. */
 export interface StudioSidebarProps {
@@ -36,6 +55,12 @@ export interface StudioSidebarProps {
    * `useWindowRailParts().leftOut` (`shell.rail-frame`). Without it, every place shows.
    */
   readonly leftOut?: ReadonlySet<string> | undefined;
+  /**
+   * Each place another place's list column lists as a section, to that place, such as
+   * `pull-requests` to `changes`: the window's `useWindowRailParts().listOwners`
+   * (`shell.list-column-sections`). Without it, a place's list shows only on its own pages.
+   */
+  readonly listOwners?: ReadonlyMap<string, string> | undefined;
   /**
    * Whether the sidebar shows the place's own list, in place of the places and the views, while
    * the active tab is on a place that has one, or on an item whose kind has one
@@ -113,6 +138,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
   const shown = useShownPlaces(props.places, contextFor);
   const leftOut = props.leftOut;
   const places = leftOut === undefined ? shown : shown.filter(({ id }) => !leftOut.has(id));
+  const listOwners = props.listOwners ?? noOwners;
   const listed =
     props.placeLists === true
       ? frameListAt(
@@ -120,6 +146,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
           props.itemKinds,
           props.entryPage,
           currentLocation(tabs.active).key,
+          listOwners,
         )
       : undefined;
 
@@ -164,6 +191,10 @@ export function StudioSidebar(props: StudioSidebarProps) {
             tabs={tabs}
             tabId={tabs.active.id}
             context={contextFor(listed.featureId)}
+            sections={{
+              places: sectionsOf(shown, listed.key, listOwners),
+              announcer: props.announcer,
+            }}
           />
         )}
         {props.footer === undefined ? null : (

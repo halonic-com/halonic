@@ -12,6 +12,7 @@ import {
 } from "./steps/card-kinds.ts";
 import { cardWrittenAnswer } from "./steps/card-written-answer.ts";
 import { changesPlainLists } from "./steps/changes-plain-lists.ts";
+import { changesPullRequests } from "./steps/changes-pull-requests.ts";
 import { closeWorkspace } from "./steps/close-workspace.ts";
 import { codeChangedChip } from "./steps/code-changed-chip.ts";
 import { codePage } from "./steps/code-page.ts";
@@ -134,6 +135,7 @@ export const clickTestSteps: readonly Step[] = [
   newFileDialog,
   tabTooltip,
   changesPlainLists,
+  changesPullRequests,
   codePage,
   codeChangedChip,
   fileReviewBar,
