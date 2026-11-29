@@ -1,5 +1,7 @@
 import { useId } from "react";
+import { FilterChip } from "../../src/filter-chips/filter-chip.tsx";
 import { FilterChips, type FilterOneOfOption } from "../../src/filter-chips/filter-chips.tsx";
+import { CloseIcon } from "../../src/icons/close-icon.tsx";
 import type { PartSection } from "../state-table.tsx";
 
 const hubs = [
@@ -48,7 +50,22 @@ function Chips() {
         ]}
         toggles={[{ label: "Test runs", pressed: false, onChange: () => undefined }]}
       />
+      <ChipParts />
     </>
+  );
+}
+
+const dot = <span className="size-2 rounded-full bg-accent" />;
+
+/** `FilterChip` in a row the screen lays out itself, as the Inbox's project line does. */
+function ChipParts() {
+  return (
+    <div className="flex min-w-0 items-center gap-2 px-4 py-2">
+      <FilterChip label="All" name="All projects" pressed count={{ value: 7, name: "7 waiting" }} />
+      <FilterChip label="acme" pressed={false} leading={dot} narrows />
+      <FilterChip label="beta" pressed leading={dot} trailing={<CloseIcon />} narrows />
+      <FilterChip label="+2" name="2 more projects" />
+    </div>
   );
 }
 
@@ -80,7 +97,7 @@ export const filterChipsSection: PartSection = {
   number: "15.7",
   name: "FilterChips",
   order:
-    "kit 15.7 · left to right: a one-of row with acme on; a one-of row with counts: Skills off with an accent count, Connectors on with a danger count, Agents off with a danger count; then a picker with nothing picked, a picker with a long value picked (an ellipsis at 160px), an off toggle",
+    "kit 15.7 · left to right: a one-of row with acme on; a one-of row with counts: Skills off with an accent count, Connectors on with a danger count, Agents off with a danger count; then a picker with nothing picked, a picker with a long value picked (an ellipsis at 160px), an off toggle; then the FilterChip part in a row of its own: All on with a count, acme off with a dot, beta on with a dot and a × (no check), +2",
   notApplicable: "error (a filter can't be wrong)",
   rows: [
     { name: "Default", copies: () => <Chips /> },

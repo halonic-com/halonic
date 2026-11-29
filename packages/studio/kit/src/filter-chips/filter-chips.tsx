@@ -1,10 +1,17 @@
 import { type MouseEvent, useId, useState } from "react";
 import { ChevronDownIcon } from "../icons/chevron-down-icon.tsx";
-import { TickIcon } from "../icons/tick-icon.tsx";
 import { Menu, type MenuEntry, type MenuTriggerProps } from "../menu/menu.tsx";
 import { PickerSheet } from "../picker-sheet/picker-sheet.tsx";
 import { usePresentation } from "../presentation/presentation.tsx";
-import { StatusChip } from "../status-chip/status-chip.tsx";
+import {
+  box,
+  boxOff,
+  boxOn,
+  ChipCheck,
+  ChipCount,
+  chipSize,
+  type FilterCount,
+} from "./filter-chip.tsx";
 
 /** One chip of a one-of row: the hub filter's "All", "acme", "beta". */
 export interface FilterOption<Value extends string = string> {
@@ -18,15 +25,6 @@ export interface FilterOption<Value extends string = string> {
  */
 export interface FilterOneOfOption<Value extends string = string> extends FilterOption<Value> {
   readonly count?: FilterCount;
-}
-
-/** The count on a chip: the number it shows, its tone, and what the number means in words. */
-export interface FilterCount {
-  readonly value: number;
-  /** `danger` when it counts problems; `accent` by default. */
-  readonly tone?: "accent" | "danger";
-  /** Read after the chip's label: "1 problem" makes "Connectors, 1 problem". */
-  readonly name: string;
 }
 
 /** An on/off chip in a row of filters: Runs' "Test runs". */
@@ -92,31 +90,9 @@ export type FilterChipsProps<Value extends string = string> =
   | FilterChipsOneOf<Value>
   | FilterChipsToggles;
 
-/**
- * 32px, the new design's chip (HAL-20675), with a 48px hit area on a phone or a touch screen. The
- * label is 14px at 600 in both states, so its words don't widen when it turns on. The row's 16px
- * between wrapped lines keeps two lines' hit areas apart.
- */
-const chipSize =
-  "relative inline-flex min-h-control-md items-center gap-1 text-body font-semibold phone:hit-touch touch:hit-touch";
-
-/** The pill. A press shows the hover fill at once; neither applies while unavailable. */
-const box = "rounded-full border transition-colors focus-ring";
-
-/**
- * Off: no fill, the divider's `border` edge and `fg-muted` text. With more contrast the theme
- * raises `border` to 3:1, so the edge holds there too.
- */
-const boxOff =
-  "border-border not-aria-disabled:hover:bg-surface-subtle not-aria-disabled:active:bg-surface-subtle";
 const textOff = "px-3 text-fg-muted";
 
-/**
- * On: `accent-soft` with `accent-text` and a 12px check before the label, 8px in, so on and off
- * differ in shape too (23 A11; the new design has no check, but the kit keeps it for that). Its
- * edge is transparent: in its own colour with more contrast, and `CanvasText` in forced colours.
- */
-const boxOn = "border-transparent bg-accent-soft contrast-more:border-accent-text";
+/** On: 8px before the check, 12px after the words. */
 const textOn = "pr-3 pl-2 text-accent-text";
 
 /**
@@ -214,15 +190,6 @@ function OneOfChips<Value extends string>(props: FilterChipsOneOf<Value>) {
         );
       })}
     </div>
-  );
-}
-
-/** The kit's count chip, its number hidden from screen readers, who hear its name instead. */
-function ChipCount({ count }: { readonly count: FilterCount }) {
-  return (
-    <StatusChip tone={count.tone ?? "accent"} shape="count" name={count.name}>
-      {count.value}
-    </StatusChip>
   );
 }
 
@@ -326,14 +293,5 @@ function PickerChipButton({ name, words, on, ...props }: PickerChipButtonProps) 
         <ChevronDownIcon />
       </span>
     </button>
-  );
-}
-
-/** The on chip's 12px check before its label. Decoration: the role carries the state. */
-function ChipCheck() {
-  return (
-    <span aria-hidden="true" className="inline-grid size-3 shrink-0 place-items-center *:size-full">
-      <TickIcon />
-    </span>
   );
 }
