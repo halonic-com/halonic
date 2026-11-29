@@ -33,6 +33,8 @@ const listWaitMs = 30_000;
 /** The kit's plain row: at least 56px high, its content 12px in (`kit.plain-row-size`). */
 const rowMinPx = 56;
 const plainInset = "12px";
+/** How far the heading's words may sit from the rows' on screen, for subpixel rounding. */
+const tolerancePx = 1;
 
 /**
  * The step for `source-control.plain-lists` (HAL-21397): in a wide window it opens Changes from
@@ -78,8 +80,9 @@ async function listWithHistory(context: StepContext): Promise<StepOutcome> {
 }
 
 /**
- * Passes when the first row is at least 56px high with its content 12px in, and the heading
- * starts there too. Fails as `PLAIN_ROW_SIZE` or `HEADING_INSET`, naming what it read.
+ * Passes when the first row is at least 56px high with its content 12px in, and the heading's
+ * words start at the same place on screen, to a pixel. Fails as `PLAIN_ROW_SIZE` or
+ * `HEADING_INSET`, naming what it read.
  */
 export async function plainListLook(context: StepContext): Promise<StepOutcome> {
   const { driver } = context;
@@ -92,10 +95,21 @@ export async function plainListLook(context: StepContext): Promise<StepOutcome> 
   if ((await driver.count(changesListParts.heading)) === 0) {
     return { passed: false, code: "HEADING_INSET", note: "The list has no heading." };
   }
-  const headingInset = await driver.cssValue(changesListParts.heading, "padding-left");
-  if (headingInset !== rowInset) {
-    const note = `The heading starts ${headingInset} in and the rows ${rowInset}.`;
+  const headingStart = await contentStart(context, changesListParts.heading);
+  const rowStart = await contentStart(context, changesListParts.firstRow);
+  if (Math.abs(headingStart - rowStart) > tolerancePx) {
+    const note = `The heading's words start at ${headingStart}px on screen and the rows' at ${rowStart}px.`;
     return { passed: false, code: "HEADING_INSET", note };
   }
   return { passed: true };
+}
+
+/**
+ * Where an element's content starts on screen: its left edge plus its `padding-left`. Comparing
+ * paddings alone would pass a heading whose box sits off the rows' box.
+ */
+async function contentStart(context: StepContext, xpath: string): Promise<number> {
+  const rect = await context.driver.rect(xpath);
+  const padding = await context.driver.cssValue(xpath, "padding-left");
+  return rect.x + Number.parseFloat(padding);
 }
