@@ -141,6 +141,7 @@ verifies("files.code-list-changed-chip", () => {
     const { page } = await showCodePage({ review: host });
     await pick(page, "Changed");
 
+    // Changed shows `src/checkout` open, so the click closes it.
     await openFolders(page, "src/checkout");
     expect(shownPaths(page)).toEqual(["src", "src/checkout", "README.md"]);
   });

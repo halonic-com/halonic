@@ -206,19 +206,35 @@ verifies("files.code-list-chips", () => {
   it("keeps a folder closed under Problems closed once the search field is emptied", async () => {
     const { page } = await showCodePage(withProblems(true));
     await pick(page, "Problems");
+    // Problems shows `src` open, so the click closes it.
     await openFolders(page, "src");
     const search = page.querySelector<HTMLInputElement>('input[type="search"]');
 
     await typeInto(search, "r");
+    expect(shownPaths(page)).toEqual(["src", "src/checkout", "src/checkout/refunds.ts"]);
     await typeInto(search, "");
 
     expect(shownPaths(page)).toEqual(["src"]);
+  });
+
+  it("opens a folder closed during a search under Problems once the search field is emptied", async () => {
+    const { page } = await showCodePage(withProblems(true));
+    await pick(page, "Problems");
+    const search = page.querySelector<HTMLInputElement>('input[type="search"]');
+    await typeInto(search, "r");
+    // The search shows `src` open, so the click closes it.
+    await openFolders(page, "src");
+
+    await typeInto(search, "");
+
+    expect(shownPaths(page)).toEqual(["src", "src/checkout", "src/checkout/refunds.ts"]);
   });
 
   it("keeps a folder closed during a search closed when Problems is picked", async () => {
     const { page } = await showCodePage(withProblems(true));
     const search = page.querySelector<HTMLInputElement>('input[type="search"]');
     await typeInto(search, "checkout");
+    // The search shows `src` open, so the click closes it.
     await openFolders(page, "src");
 
     await pick(page, "Problems");
@@ -229,6 +245,7 @@ verifies("files.code-list-chips", () => {
   it("opens a folder closed under Problems again once another chip is picked", async () => {
     const { page } = await showCodePage(withProblems(true));
     await pick(page, "Problems");
+    // Problems shows `src` open, so the click closes it.
     await openFolders(page, "src");
 
     await pick(page, "All");
