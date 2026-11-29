@@ -90,6 +90,11 @@ pub(crate) const PAPERCLIP_ROUTES: &[(&str, Route)] = &[
         "POST /v1/messaging/pull-requests",
         route(Method::Post, "/v1/messaging/pull-requests", Answer::Json),
     ),
+    // A run's steps (HAL-18568): commands with secrets hidden, never output.
+    (
+        "POST /v1/messaging/run-steps",
+        route(Method::Post, "/v1/messaging/run-steps", Answer::Json),
+    ),
     // Message reactions (HAL-19139): a chat's reactions, and the person's own
     // added or removed; never a message, so they wake no agent.
     (

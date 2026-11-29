@@ -76,13 +76,12 @@ export class FakePaperclip {
   tasks: unknown[] = [];
   /** Each open task's cards, by task ID. */
   cards: Record<string, unknown[]> = {};
-  /**
-   * When set, a request to `path` calls `arrived` once seen, then waits for `until`: a read held
-   * open, which a test knows has started.
-   */
+  /** When set, a request to `path` calls `arrived` once seen, then waits for `until`. */
   hold: { path: string; arrived: () => void; until: Promise<void> } | undefined;
   /** What the agent-tools plugin's reactions route answers for task-1; without it, no plugin. */
   reactions: unknown;
+  /** Answers to any other path a test serves, such as one run and its log, by path. */
+  served: Record<string, unknown> = {};
 
   /**
    * When set, every object in every answer also carries fields no app may
@@ -135,8 +134,9 @@ export class FakePaperclip {
     return this.#pluginAnswer(path);
   }
 
-  /** The agent-tools plugin's reactions route for task-1 when the test set one; otherwise 404. */
+  /** A path the test serves, or the plugin's reactions route for task-1 when set; otherwise 404. */
   #pluginAnswer(path: string): Response {
+    if (Object.hasOwn(this.served, path)) return json(this.served[path]);
     const reactions = path === "/api/plugins/halonic.agent-tools/api/reactions/task-1";
     if (reactions && this.reactions !== undefined) return json(this.reactions);
     return json({ error: "API route not found" }, 404);

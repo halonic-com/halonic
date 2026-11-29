@@ -61,8 +61,8 @@ export interface WorkspaceMessagingOptions {
   openEvents?: (options: PaperclipProviderOptions) => OpenEvents | undefined;
 }
 
-/** What the Messenger's activity panel reads: each connected source's runs and pull requests. */
-export type WorkspaceActivity = Required<Pick<TeamStatus, "runs">> &
+/** What the Messenger's activity panel reads: each connected source's runs, their steps and pull requests. */
+export type WorkspaceActivity = Required<Pick<TeamStatus, "runs" | "runSteps">> &
   Pick<TeamStatus, "pullRequests">;
 
 /** What Disconnect did: whether Paperclip revoked the key. The key and the cache are gone either way. */

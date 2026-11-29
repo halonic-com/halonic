@@ -7,7 +7,8 @@ import type { TeamStatus } from "@halonicjs/ports";
  * `TeamStatus` gives them. Only these two reads, so a feature can't take it
  * for a whole `TeamStatus`. Read-only by type: no Stop.
  */
-export type AgentActivity = Required<Pick<TeamStatus, "runs">> & Pick<TeamStatus, "pullRequests">;
+export type AgentActivity = Required<Pick<TeamStatus, "runs">> &
+  Pick<TeamStatus, "pullRequests" | "runSteps">;
 
 /**
  * How the Messenger's activity panel reads what an agent is doing. Features
