@@ -65,18 +65,18 @@ export class PlaceOpenItems {
    */
   setPageItem(tabId: string, placeId: string, locationKey: string, item: ItemRef | null): void {
     const key = keyOf(tabId, placeId);
-    const kept = this.pageItems.get(key);
     if (item === null) {
-      // A page that left its location clears late: keep what the location it moved to set.
-      if (kept === undefined || kept.locationKey !== locationKey) return;
-      this.pageItems.delete(key);
+      if (!this.pageItems.delete(key)) return;
     } else {
       this.pageItems.set(key, { locationKey, item });
     }
     this.notify();
   }
 
-  /** Calls `listener` whenever an open item or a page item changes. Returns a function that stops the calls. */
+  /**
+   * Calls `listener` whenever an open item or a page item changes. Returns a function that stops
+   * the calls.
+   */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

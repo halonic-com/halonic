@@ -10,6 +10,7 @@ import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
 import { FakeTimers } from "../test-support/fake-timers.ts";
 import { MapTarget } from "../test-support/map-target.ts";
+import { PHONE_WIDTH, renderPhoneWindow, settle } from "../test-support/phone-window.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { activeItemOf } from "./active-item.ts";
@@ -33,6 +34,33 @@ function onRuns() {
   });
   const runsTab = tabs.state.activeId;
   return { tabs, openItems, source, heard, runsTab };
+}
+
+/** A feature with a Runs place and a Messenger entry page, whose views put their context in `seen`. */
+function recordingFeature(seen: Map<string, WorkspaceContext>) {
+  const recording = (name: string) => () => ({
+    [name]: ({ context }: { context: WorkspaceContext }) => {
+      seen.set(name, context);
+      return null;
+    },
+  });
+  return defineFeature({
+    id: "runs",
+    title: "Runs",
+    register(studio) {
+      studio.places.add({ id: "runs", view: "runs", load: async () => recording("runs")() });
+      studio.rail.add({
+        id: "messenger",
+        label: "Messenger",
+        icon: "messenger",
+        order: 30,
+        holds: ["messenger"],
+        opens: "messenger",
+        shows: () => true,
+        page: { view: "messenger", load: async () => recording("messenger")() },
+      });
+    },
+  });
 }
 
 let restoreMedia: () => void;
@@ -106,7 +134,7 @@ verifies("shell.page-item", () => {
     expect(openItems.pageItemOf(reopened, runs.key)).toBeUndefined();
   });
 
-  it("keeps the new item when a place the tab left clears late", () => {
+  it("leaves another place's item in the same tab when one place clears its own", () => {
     const { tabs, openItems, source, runsTab } = onRuns();
 
     tabs.openHere(agents);
@@ -114,6 +142,35 @@ verifies("shell.page-item", () => {
     openItems.setPageItem(runsTab, runs.key, runs.key, null);
 
     expect(source.get()).toEqual(r1);
+  });
+
+  it("gives no setPageItem to a rail entry's page in a desktop tab, only to a place's", async () => {
+    const seen = new Map<string, WorkspaceContext>();
+    const { workspace } = renderPhoneWindow([recordingFeature(seen)]);
+    await settle();
+
+    act(() => workspace.tabs.openHere({ key: "messenger", title: "Messenger" }));
+    await settle();
+    act(() => workspace.tabs.openHere(runs));
+    await settle();
+
+    expect(seen.get("messenger")).toBeDefined();
+    expect(seen.get("messenger")?.setPageItem).toBeUndefined();
+    expect(seen.get("runs")?.setPageItem).toBeInstanceOf(Function);
+  });
+
+  it("gives no setPageItem to a place's page on a phone", async () => {
+    restoreMedia();
+    restoreMedia = new FakeMediaQueries(PHONE_WIDTH).install();
+    const seen = new Map<string, WorkspaceContext>();
+    const { tapPlace } = renderPhoneWindow([recordingFeature(seen)]);
+    await settle();
+
+    tapPlace("Runs");
+    await settle();
+
+    expect(seen.get("runs")).toBeDefined();
+    expect(seen.get("runs")?.setPageItem).toBeUndefined();
   });
 
   it("reaches a place's view in a desktop tab, whose clear the status bar hears", async () => {
@@ -150,7 +207,6 @@ verifies("shell.page-item", () => {
     const services = new MapTarget();
     shell.services.instantiate(services);
     const workspace = new StudioWorkspace({ toasts: shell.toasts, services });
-    const settle = () => act(async () => await new Promise((resolve) => setTimeout(resolve, 0)));
     render(
       <StudioWindow
         shell={shell}

@@ -154,6 +154,7 @@ export function StudioPage({
         tabs={tabs}
         tabId={tabId}
         sidebarViewShown={sidebarViewShown}
+        namesPageItem
       />
     );
   }
@@ -209,7 +210,8 @@ type ListedPage = ViewRef & { readonly id: string; readonly listColumn?: ViewRef
  * A place's page, or a rail entry's. Every such view gets the open item the shell keeps for its
  * tab and `listInFrame`, which only a page with a list column reads (`PlaceListPageProps`). The
  * window draws that list from 900px on the desktop, where the frame draws the list column; for a
- * place, only while the sidebar shows Studio rather than another view.
+ * place, only while the sidebar shows Studio rather than another view. With `namesPageItem`, which
+ * only a sidebar place's page gets, the view's context has `setPageItem` (`shell.page-item`).
  */
 function PlaceView({
   place,
@@ -220,6 +222,7 @@ function PlaceView({
   tabs,
   tabId,
   sidebarViewShown,
+  namesPageItem = false,
 }: {
   readonly place: ListedPage;
   readonly name: string;
@@ -229,10 +232,11 @@ function PlaceView({
   readonly tabs: TabSet;
   readonly tabId: string;
   readonly sidebarViewShown: boolean;
+  readonly namesPageItem?: boolean;
 }) {
   const { open, setOpen } = usePlaceOpenItem(tabs, tabId, place.id);
   const wide = usePresentation() === "desktop" && !useNarrow();
-  const setPageItem = usePageItemSetter(tabs, place.id);
+  const setPageItem = usePageItemSetter(tabs, place.id, namesPageItem);
   return (
     <LoadedView<PlaceListPageProps>
       view={place}
@@ -287,18 +291,19 @@ function ItemPageView({
 /**
  * The `setPageItem` of a place's view in a desktop tab: it keeps the item in the window's open
  * items for that tab and place, the same function while both stay. A page outside a tab, such as
- * the phone's, gets none.
+ * the phone's, or a page that doesn't name one (`names` false), such as a rail entry's, gets none.
  */
 function usePageItemSetter(
   tabs: TabSet,
   placeId: string,
+  names: boolean,
 ): WorkspaceContext["setPageItem"] | undefined {
   const page = useContext(TabPageContext);
   const tabId = page?.tabId;
   const locationKey = page?.locationKey;
   return useMemo(() => {
-    if (tabId === undefined || locationKey === undefined) return undefined;
+    if (!names || tabId === undefined || locationKey === undefined) return undefined;
     const openItems = placeOpenItemsOf(tabs);
     return (item) => openItems.setPageItem(tabId, placeId, locationKey, item);
-  }, [tabs, placeId, tabId, locationKey]);
+  }, [tabs, placeId, names, tabId, locationKey]);
 }
