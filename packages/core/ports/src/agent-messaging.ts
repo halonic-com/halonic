@@ -183,11 +183,14 @@ export interface FullAnswer {
 export interface InboxItemOption {
   id: string;
   label: string;
-  /** Picking it needs a note that isn't blank, such as the reason for a reject. */
+  /**
+   * Picking it needs a note that isn't blank, such as the reason for a reject (requirement
+   * `ports.agent-messaging-option-note`). `questionsAnswerFits` doesn't check a question's option.
+   */
   noteRequired?: boolean;
   /**
-   * The label of the field for the option's note, such as "What should change?"
-   * (requirement `ports.agent-messaging-option-note`). The note goes in the option answer's `note`.
+   * The label of the field for the option's note, such as "What should change?". The note goes in
+   * the option answer's `note`, or for a question's option in that question answer's `text`.
    */
   noteLabel?: string;
   /**

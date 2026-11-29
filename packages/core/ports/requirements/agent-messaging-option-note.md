@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-18920, follow-up to HAL-18872 (Request changes with a note, a reject that needs a reason); approved by Liam
 
-The `AgentMessaging` port shall let an inbox item's option give the label of a field for a written note, in `noteLabel`, next to `noteRequired`, which says the option is sent only with a note. An option with neither shall be sent as it is. The note shall travel in the option answer's `note`, and an app that has no field for a required note shall leave that option out instead of sending it without one.
+The `AgentMessaging` port shall let an inbox item's option give the label of a field for a written note, in `noteLabel`, next to `noteRequired`, which says the option is sent only with a note. An option with neither shall be sent as it is. For one of an item's whole-item `options`, the note shall travel in the option answer's `note`; for an option of one of its `questions`, in that question's answer's `text`. An app that has no field for a required note shall leave that option out instead of sending it without one.
 
 ## Examples
 

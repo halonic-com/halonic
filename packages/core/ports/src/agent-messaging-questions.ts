@@ -79,6 +79,10 @@ export interface InboxQuestionsAnswer {
  * a `required` one at least one, or "Other" text that isn't blank; and its
  * `text` is one the question takes (see {@link InboxQuestionAnswer.text}).
  *
+ * It doesn't check a picked option's `noteRequired`. The app asks for that note,
+ * which travels in the question answer's `text`, and the source's provider sends
+ * nothing without it, as the Paperclip provider does for a verdict's reason.
+ *
  * @example
  * questionsAnswerFits(questions, { kind: "answers", answers: [{ question: "repo", options: ["separate"] }] });
  */
