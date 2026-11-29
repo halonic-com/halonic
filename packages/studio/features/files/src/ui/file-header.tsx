@@ -1,4 +1,4 @@
-import { Button, FileIcon, Menu, MoreIcon } from "@halonicjs/studio-kit";
+import { Button, ContentHeader, FileIcon, Menu, MoreIcon } from "@halonicjs/studio-kit";
 import type { RefObject } from "react";
 import { fileName } from "../file-item.ts";
 import { type FileMenuActions, fileMenuEntries } from "../file-menu.ts";
@@ -42,30 +42,31 @@ function MoreMenu({ path, actions }: Pick<FileHeaderProps, "path" | "actions">) 
 
 /**
  * The head of a file in Code's content pane (`files.code-pane-header`): the content-pane header of
- * HAL-20742's SCREENS.md, the chat header with a 40px file tile in place of the avatar and a
- * hairline under it in place of the shadow, as the pane under it has the same colour. The name is
+ * HAL-20742's SCREENS.md, the kit's `ContentHeader` with a 40px file tile in place of the avatar
+ * and its hairline edge, as the pane under it has the same colour. The name is
  * an `h2` under the list column's "Code", over the folder in muted text.
  */
 function PaneFileHeader({ path, actions, titleRef }: FileHeaderProps) {
   const folder = folderOf(path);
   return (
-    <header className="flex h-16 shrink-0 items-center gap-4 border-border border-b bg-surface px-4">
-      <span
-        aria-hidden="true"
-        className="inline-grid size-10 shrink-0 place-items-center rounded-md bg-surface-muted text-fg-muted"
-      >
-        <span className="inline-grid size-icon-md place-items-center *:size-full">
-          <FileIcon />
+    <ContentHeader
+      edge="hairline"
+      picture={
+        <span
+          aria-hidden="true"
+          className="inline-grid size-10 shrink-0 place-items-center rounded-md bg-surface-muted text-fg-muted"
+        >
+          <span className="inline-grid size-icon-md place-items-center *:size-full">
+            <FileIcon />
+          </span>
         </span>
-      </span>
-      <div className="-ml-px flex min-w-0 flex-1 flex-col">
-        <h2 ref={titleRef} tabIndex={-1} className="truncate text-chat-title" title={path}>
-          {fileName(path)}
-        </h2>
-        {folder !== "" && <p className="truncate text-small text-fg-muted">{folder}</p>}
-      </div>
-      <MoreMenu path={path} actions={actions} />
-    </header>
+      }
+      title={fileName(path)}
+      titleHint={path}
+      headingRef={titleRef}
+      line={folder === "" ? undefined : folder}
+      actions={<MoreMenu path={path} actions={actions} />}
+    />
   );
 }
 

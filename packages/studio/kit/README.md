@@ -1201,6 +1201,10 @@ item on the right under a `ContentHeader`.
   with the same mark as `PlainRow`'s.
 - **`ContentHeader`** goes over the open item in both: a 40px picture (`Avatar size="header"`, or
   an item's mark), the title as a level-2 heading over one muted line, and the item's actions.
+  It sits over a soft shadow; where the pane under it has its colour, as Code's does, give it
+  `edge="hairline"` for a 1px line instead (`kit.content-header-hairline`). A screen that moves the
+  focus to the heading passes `headingRef`, and `titleHint` gives the heading a tooltip, such as a
+  file's whole path (`kit.content-header-heading-ref`).
 
 Both draw a sidebar's bigger rows (HAL-19735, `kit.plain-row-size`): exactly 72px high, not at
 least, with 6px above and below, on a phone too, a 48px picture, a 15px title (`text-reading`) and
