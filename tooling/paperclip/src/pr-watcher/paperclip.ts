@@ -36,6 +36,14 @@ export interface TaskRow {
   readonly blocked?: boolean;
   /** Its description, for the watcher's text guard on done (HAL-18284); unset when unknown. */
   readonly description?: string | null;
+  /** Its Paperclip status, for the `stuck` rule (HAL-18281); unset when unknown. */
+  readonly status?: string;
+  /** The id of its working run, for the runaway rule; unset without one. */
+  readonly runId?: string;
+  /** Its last run, comment or status change, ISO; null or unset when Paperclip doesn't say. */
+  readonly lastActivityAt?: string | null;
+  /** Its project's id; null or unset without one. */
+  readonly projectId?: string | null;
 }
 
 /** A task comment: who wrote it, when, and what it says. */

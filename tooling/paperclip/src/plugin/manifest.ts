@@ -28,6 +28,7 @@ import { seatMoveJob, seatMoverConfigProperties, seatResetRoute } from "./seat-m
 import { stackRebaseConfigProperties } from "./stack-rebase-settings.ts";
 import { statePacketConfigProperties } from "./state-packet-declaration.ts";
 import { taskToolDeclarations } from "./task-tool-declarations.ts";
+import { taskWatchConfigProperties } from "./task-watch-settings.ts";
 import {
   trialResultsConfigProperties,
   trialResultsDeclaration,
@@ -87,6 +88,7 @@ export const manifest: PaperclipPluginManifestV1 = {
       ...mergeControlConfigProperties,
       ...mergerWakeConfigProperties,
       ...stackRebaseConfigProperties,
+      ...taskWatchConfigProperties,
       ...prWriteConfigProperties,
       ...reviewVerdictConfigProperties,
       repos: {

@@ -10,9 +10,11 @@ import {
   mergedGreenOnGitHub,
 } from "./fake-host.test-helper.ts";
 import { readSettings, runWatcher } from "./job.ts";
+import { readTaskWatchSettings } from "./task-watch-settings.ts";
 
 const now = new Date("2026-11-22T07:20:00Z");
 const token = { type: "secret_ref", secretId: "secret-pr-watcher" };
+const noPulls = { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] };
 
 /** HAL-4485, held by Priya, whose pull request #4485 merged with a green ci-ok. */
 const priyasTask: FakeIssue = {
@@ -53,6 +55,28 @@ verifies("paperclip.pr-watcher-plugin", () => {
     await runWatcher(ctx, now);
     expect(writes.map((write) => write.kind)).toEqual(["update", "comment"]);
     expect(writes[0]).toEqual({ kind: "update", issueId: "task-4485", patch: { status: "done" } });
+  });
+
+  test("marks a task done from a project's repository under a settings' owner, never another owner's", async () => {
+    // The settings name only halonic-com/tools, which has no pull requests.
+    const answers = {
+      ...mergedGreenOnGitHub,
+      "graphql ClosedPulls halonic-com/tools": { repository: { pullRequests: noPulls } },
+    };
+    const run = async (repoUrl: string) => {
+      const { host, writes } = fakeHost([priyasTask]);
+      const { ctx } = fakeJobContext({
+        host,
+        configs: { acme: { githubToken: token, dryRun: false, repos: ["halonic-com/tools"] } },
+        answers,
+        projects: { web: [repoUrl] },
+      });
+      await runWatcher(ctx, now);
+      return writes;
+    };
+    const ours = await run("https://github.com/halonic-com/halonic");
+    expect(ours[0]).toEqual({ kind: "update", issueId: "task-4485", patch: { status: "done" } });
+    expect(await run("https://github.com/someone-else/halonic")).toEqual([]);
   });
 
   test("skips a company without a GitHub token and reads no secret", async () => {
@@ -179,6 +203,7 @@ describe("the job", () => {
         unhandledTask: "",
         boardLineTask: "",
         handQueueBranches: [],
+        tasks: readTaskWatchSettings({}),
       },
       fastTrackSharedLabelScope: {
         parents: ["HAL-17422"],

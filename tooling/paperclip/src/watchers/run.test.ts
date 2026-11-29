@@ -2,6 +2,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, test, vi } from "vitest";
 import { now, pull, repo } from "../fast-track/fast-track.test-helper.ts";
 import { fakeHost, fakeJobContext } from "../plugin/fake-host.test-helper.ts";
+import { readTaskWatchSettings } from "../plugin/task-watch-settings.ts";
 import type { TaskRow } from "../pr-watcher/paperclip.ts";
 import type { Snapshot, SnapshotPull } from "../snapshot/shape.ts";
 import { readWatchersSettings, runMergeWatchers, type WatchersSettings } from "./run.ts";
@@ -46,6 +47,7 @@ const live: WatchersSettings = {
   unhandledTask: "task-chief-chat",
   boardLineTask: "task-board-line",
   handQueueBranches: [],
+  tasks: readTaskWatchSettings({}),
 };
 
 function setup() {
@@ -96,6 +98,7 @@ verifies("paperclip.merge-watchers-reviewer-wake", () => {
       unhandledTask: "",
       boardLineTask: "",
       handQueueBranches: [],
+      tasks: readTaskWatchSettings({}),
     });
     expect(
       readWatchersSettings({
@@ -113,6 +116,7 @@ verifies("paperclip.merge-watchers-reviewer-wake", () => {
       unhandledTask: "",
       boardLineTask: "task-board",
       handQueueBranches: ["board/"],
+      tasks: readTaskWatchSettings({}),
     });
   });
 });

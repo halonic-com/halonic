@@ -141,10 +141,19 @@ export function fakeState() {
   return { state, saved };
 }
 
-/** A GraphQL answer from `answers["graphql <operation>"]`, wrapped as GitHub wraps it. */
+/**
+ * A GraphQL answer from `answers["graphql <operation> <owner>/<name>"]`, else
+ * `answers["graphql <operation>"]`, wrapped as GitHub wraps it.
+ */
 function graphqlAnswer(answers: Record<string, unknown>, body: unknown): unknown {
-  const { query } = JSON.parse(String(body)) as { query: string };
-  const data = answers[`graphql ${/query (\w+)/.exec(query)?.[1] ?? ""}`];
+  const { query, variables } = JSON.parse(String(body)) as {
+    query: string;
+    variables?: { owner?: string; name?: string };
+  };
+  const operation = `graphql ${/query (\w+)/.exec(query)?.[1] ?? ""}`;
+  const data =
+    answers[`${operation} ${variables?.owner ?? ""}/${variables?.name ?? ""}`] ??
+    answers[operation];
   return data === undefined ? undefined : { data };
 }
 
@@ -225,6 +234,8 @@ export function fakeJobContext(options: {
   answers: Record<string, unknown>;
   secret?: () => Promise<string>;
   metricsFail?: boolean;
+  /** Each project's workspace repository urls, by project id; none by default. */
+  projects?: Record<string, readonly string[]>;
 }) {
   const sent: SentRequest[] = [];
   const logs: { level: string; message: string; meta: unknown }[] = [];
@@ -280,6 +291,11 @@ export function fakeJobContext(options: {
     logger: {
       info: (message: string, meta?: unknown) => logs.push({ level: "info", message, meta }),
       error: (message: string, meta?: unknown) => logs.push({ level: "error", message, meta }),
+    },
+    projects: {
+      list: async () => Object.keys(options.projects ?? {}).map((id) => ({ id })),
+      listWorkspaces: async (projectId: string) =>
+        (options.projects?.[projectId] ?? []).map((repoUrl) => ({ repoUrl })),
     },
     metrics,
     state,

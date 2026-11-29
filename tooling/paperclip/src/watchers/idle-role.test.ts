@@ -2,6 +2,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, test } from "vitest";
 import { now } from "../fast-track/fast-track.test-helper.ts";
 import { fakeHost, fakeJobContext } from "../plugin/fake-host.test-helper.ts";
+import { readTaskWatchSettings } from "../plugin/task-watch-settings.ts";
 import type { TaskRow } from "../pr-watcher/paperclip.ts";
 import { defaultRoles } from "../routing.ts";
 import {
@@ -135,6 +136,7 @@ verifies("paperclip.merge-watchers-idle-role", () => {
       unhandledTask: "task-chief-chat",
       boardLineTask: "task-board-line",
       handQueueBranches: [],
+      tasks: readTaskWatchSettings({}),
     };
     const tasks: TaskRow[] = [...busy].map((id, index) => ({
       id: `task-${index}`,

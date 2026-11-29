@@ -28,7 +28,6 @@ import { unblockPass } from "../pr-watcher/unblock.ts";
 import { snapshotCopies, snapshotSummary } from "../pr-watcher/wake-status.ts";
 import { type TickSummary, tick } from "../pr-watcher/watch.ts";
 import { gitHubQueryReader } from "../snapshot/graphql.ts";
-import { takeSnapshot } from "../snapshot/read.ts";
 import type { GitHubTokenKind, Snapshot } from "../snapshot/shape.ts";
 import { type StateApi, saveSnapshot } from "../snapshot/store.ts";
 import { paperclipCopies } from "../verdicts/approval-copies.ts";
@@ -42,6 +41,7 @@ import { type HostApi, paperclipHost } from "./host.ts";
 import { passStateKey } from "./merge-control-lock.ts";
 import { countingFetch, type MetricsApi, writeMetrics } from "./metrics.ts";
 import { monitorChecks } from "./monitor-check.ts";
+import { type ProjectReposApi, takeWatchedSnapshot } from "./project-repos.ts";
 import { type RunsFetch, reviewerLimitsOf } from "./reviewer-runs.ts";
 import { prWatcherSignalPass, watcherRecorder } from "./signal-pass-job.ts";
 import { addReviewers } from "./snapshot-reviewers.ts";
@@ -54,7 +54,7 @@ import { recordThinSpecOutcomes } from "./thin-spec-outcome.ts";
 import { unblockHost } from "./unblock-host.ts";
 
 /** The part of the plugin context the job uses, so tests can fake it. */
-export interface JobApi extends HostApi, MetricsApi, StateApi {
+export interface JobApi extends HostApi, MetricsApi, StateApi, ProjectReposApi {
   readonly companies: Pick<PluginCompaniesClient, "list">;
   readonly config: PluginConfigClient;
   readonly secrets: Pick<PluginSecretsClient, "resolve">;
@@ -309,17 +309,16 @@ async function watchCompany(
   const query = gitHubQueryReader({ fetch, token });
   const fallback = (repo: string, sha: string, name: string) => ciOk(get, repo, sha, name);
   const started = Date.now();
-  const taken = await takeSnapshot({
-    // Only the shared token today; the read-only GitHub App's token replaces it here (HAL-16003).
-    token: tokenKind,
+  // The settings' and every project's repositories (HAL-18281), on the shared token until HAL-16003.
+  const { snapshot: taken, byProject } = await takeWatchedSnapshot(ctx, {
+    companyId,
+    configured: settings.repos,
+    alertTask: settings.watchers.tasks.readerAlertTask,
+    dryRun: settings.watchers.dryRun,
     query,
-    repos: settings.repos,
-    now,
     fallback,
-    unread: (repo, reason) =>
-      ctx.logger.error(`PR watcher: left ${repo} out, the token doesn't reach it: ${reason}`, {
-        companyId,
-      }),
+    token: tokenKind,
+    now,
   });
   // Each open pull request's reviewer, so the tools that read only the snapshot name the shared one (HAL-19653).
   const snapshot = await addReviewers(ctx, companyId, taken, {
@@ -409,6 +408,7 @@ async function watchCompany(
     settings: settings.watchers,
     tasks,
     found,
+    byProject,
     now,
   });
   // Server sessions' pull requests on their chief lines (HAL-18586); a failure is logged.

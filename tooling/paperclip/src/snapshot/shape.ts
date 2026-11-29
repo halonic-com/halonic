@@ -30,6 +30,12 @@ export interface Snapshot {
   readonly githubCalls?: number;
   /** Which token made those calls, so a move to the read-only GitHub App shows. Added like `githubCalls`. */
   readonly githubToken?: GitHubTokenKind;
+  /**
+   * Watched repositories the token didn't reach, or that were left out
+   * until their next try (HAL-18281): their pull requests are unknown, not
+   * none. Added like `githubCalls`.
+   */
+  readonly unreadRepos?: readonly string[];
 }
 
 /** The read-only GitHub App's token (`halonic-pr-reader`), or the older token the jobs share. */

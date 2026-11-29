@@ -239,7 +239,9 @@ export function paperclipHost(
             identifier: issue.identifier ?? "",
             assigneeAgentId: issue.assigneeAgentId,
             running: issue.activeRun != null,
-            ...(issue.activeRun == null ? {} : { runStatus: issue.activeRun.status }),
+            ...(issue.activeRun == null
+              ? {}
+              : { runStatus: issue.activeRun.status, runId: issue.activeRun.id }),
             openChildren: parents.has(issue.id),
             monitorNextCheckAt: isoOrNull(issue.monitorNextCheckAt),
             monitorLastTriggeredAt: isoOrNull(issue.monitorLastTriggeredAt),
@@ -247,6 +249,9 @@ export function paperclipHost(
             priority: issue.priority,
             blocked: issue.status === "blocked",
             description: issue.description,
+            status: issue.status,
+            lastActivityAt: isoOrNull(issue.lastActivityAt ?? issue.updatedAt),
+            projectId: issue.projectId,
           }),
         );
     },
