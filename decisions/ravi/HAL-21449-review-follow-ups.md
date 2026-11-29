@@ -3,6 +3,7 @@
 - Task: HAL-21449
 - Approval: Liam's approval note on #7052 asked for the `kit.list-plain-edges` change; Julian's review of #7052 asked for the click step's; Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:t3ywL3E3E4Ph6WiTM9ukdF1SKAE8P1LV5U8zcdmzrFETWRv2RAbDsHozvtRuwJVPZaYyiKNs0zBQUSaeI0UVCw==
 
 ## What changes
 
