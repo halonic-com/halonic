@@ -133,6 +133,7 @@ export {
   type OpenExternal,
   OpenExternalProvider,
   type OpenExternalProviderProps,
+  type OpenSignIn,
   openInNewTab,
   useOpenExternal,
   useOpenSignIn,

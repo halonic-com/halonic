@@ -1,12 +1,5 @@
-import type {
-  ExternalAddress,
-  OpenExternal,
-  OpenExternalProviderProps,
-} from "@halonicjs/studio-kit";
+import type { ExternalAddress, OpenExternal, OpenSignIn } from "@halonicjs/studio-kit";
 import type { TauriIpc } from "@halonicjs/studio-services";
-
-/** The kit's sign-in opener (`kit.open-sign-in`), read off the provider's props: `index.ts` is at its size limit. */
-type OpenSignIn = NonNullable<OpenExternalProviderProps["openSignIn"]>;
 
 /**
  * The desktop app's `openSignIn` (`kit.open-sign-in`, `studio.desktop-sign-in-window`). It asks the
