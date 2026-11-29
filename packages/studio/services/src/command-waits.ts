@@ -27,6 +27,10 @@ const commandName = /^[a-z0-9_:|-]{1,64}$/;
  * no place to see a command answer, so the page reports it.
  *
  * A note holds the command's name and a time, never the call's arguments.
+ *
+ * The stream commands (`engine_stream` and the like) are noted like any
+ * other: each answers as soon as its stream has opened, so a long wait on
+ * one is a stream that doesn't open, not one that stays open (HAL-21739).
  * The call's own answer or refusal reaches the caller unchanged.
  *
  * @param ipc - the shell's IPC, as Tauri puts it on the page
@@ -53,6 +57,9 @@ export function notingWaits<T extends TauriIpc>(ipc: T): T {
     call.then(answered, answered);
     return call;
   };
+  // One bound function for each function of Tauri's, so two reads of a
+  // property give the same function, as they do on Tauri's own object.
+  const boundFunctions = new WeakMap<object, unknown>();
   // Everything else is read from Tauri's object and called on it. The
   // proxy stands on an empty object, since Tauri's own may be frozen, and a
   // proxy can't answer differently for a frozen property.
@@ -62,7 +69,13 @@ export function notingWaits<T extends TauriIpc>(ipc: T): T {
         return invoke;
       }
       const value: unknown = Reflect.get(ipc, name);
-      return typeof value === "function" ? value.bind(ipc) : value;
+      if (typeof value !== "function") {
+        return value;
+      }
+      if (!boundFunctions.has(value)) {
+        boundFunctions.set(value, value.bind(ipc));
+      }
+      return boundFunctions.get(value);
     },
     has: (_empty, name) => Reflect.has(ipc, name),
   });

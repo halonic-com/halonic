@@ -141,5 +141,21 @@ verifies("services.command-wait-notes", () => {
       expect("transformCallback" in noting).toBe(true);
       expect("unregisterCallback" in noting).toBe(false);
     });
+
+    it("hands out the same function on every read", () => {
+      const ipc = {
+        invoke: async (): Promise<unknown> => "answer",
+        listen: (): string => "first",
+      };
+      const noting = notingWaits(ipc);
+
+      expect(noting.invoke).toBe(noting.invoke);
+      expect(noting.listen).toBe(noting.listen);
+
+      // A function Tauri replaces is read anew, not kept from the first read.
+      ipc.listen = (): string => "second";
+      expect(noting.listen()).toBe("second");
+      expect(noting.listen).toBe(noting.listen);
+    });
   });
 });
