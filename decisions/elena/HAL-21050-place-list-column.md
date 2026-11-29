@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21051 (Liam's OK on the plan for HAL-21050)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:83G4dJ1wyQAwIgy3JYndnNbucGCq5FMX6/MKCCj+/6fF+9HpunJVJVqJKapez8sbDwSxgOVfiFRKjioer2MzAw==
 
 `shell.rail-frame` gets new lines and examples. A place can now bring its own list column
 (`PlaceContribution.listColumn`). From 900px the window shows that list in its list column, in place of
