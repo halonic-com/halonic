@@ -50,7 +50,10 @@ hand it in, with the key behind its guard.
   loaded, with **Send without a screenshot**; the offline Callout before Send (the dialog's
   `connection`); and a refused Send, which keeps the dialog open with **Try again**. The sender
   answers `taken` or `refused` with Paperclip's reason. The crop that couldn't be loaded offers
-  **Select again** only where the page gets `selectAgain`.
+  **Select again** only where the page gets `selectAgain`. The crop box gives way in a short window
+  (`send/crop-view.tsx`: 220 px in a window 720 px or taller, down to 96 px), so the notice and
+  footnote stay above the footer; a Playwright e2e (`e2e/short-window.spec.ts`, its own CI step)
+  checks it.
 - `help/`: **Help › Quick ask ({keys})** and its Ctrl K entry, which show quick ask's box through
   the app's `AskOpenerService` (`feedback.help-quick-ask`), and `AskKeysTextService`, quick ask's
   keys as a sentence names them, which the first-run card reads too. Keys that don't work aren't

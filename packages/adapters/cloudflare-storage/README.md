@@ -1,8 +1,8 @@
 # @halonicjs/adapter-cloudflare-storage
 
 The storage ports over Cloudflare's storage products, for the Worker. Today that is the
-`BlobStore` over R2 and the `RecordStore` over D1, with its migrations; the R2 definition store
-follows ([build plan](https://github.com/halonic-com/halonic) part 2 to 4, HAL-197).
+`BlobStore` over R2 and the `RecordStore` over D1, with its migrations, and the R2 definition store
+([build plan](https://github.com/halonic-com/halonic) part 2 to 4, HAL-197).
 
 - **Layer:** adapters
 - **Owner:** priya
@@ -24,6 +24,10 @@ await blobs.get(ref.hash); // the bytes
   wrote it as `Content-Type`. Pass another prefix to give a store its own place in a shared bucket.
 - A put looks for the object first and writes only when it is missing.
 - `get` answers `null` for a hash that isn't 64 lowercase hex characters, without calling R2.
+
+The run-definitions index, written with the definition snapshot, carries each hub's definitions and
+the parsed provider, models, hub and workspace files the Worker's bridge services read (no other
+file kind is written).
 
 ## Tests
 
