@@ -14,7 +14,8 @@ Object classes of `adapter-cloudflare-durable` under their fixed names.
 `GET` or `HEAD` on `/health` is 200 with `{"status":"ok"}`. The answer has no version, no
 configuration and no name of anything bound, so a caller who isn't signed in learns nothing about the
 deployment (requirement `runtime.health-route`). `POST /self-test` answers only for a deploy that set
-its token (`runtime.self-test`).
+its token (`runtime.self-test`). The deploy removes the token once the new version passed and serves
+all traffic, so the route stays closed afterwards (`deploy.selftest-token-removed`).
 
 Every other request goes to `host/server`'s handler with the Cloudflare adapters (HAL-9486,
 requirement `runtime.serve`), so its rules apply as on any host: the `Host` and `Origin` checks, the
