@@ -141,7 +141,7 @@ verifies("runtime.run-container-spend", () => {
     const env = { RUN, USAGE: usage.USAGE, RUN_CONTAINER_COST_PER_SECOND: "0.0002" };
     const object = new RunContainerObject(ctx, env as never);
 
-    await object.beginWithinPlan("u/acme", setup);
+    await object.beginWithinPlan(acme, setup);
     container.destroyFails = true;
     await expect(stop(object)).rejects.toThrow();
 
@@ -155,11 +155,11 @@ verifies("runtime.run-container-spend", () => {
     const object = new RunContainerObject(ctx, env as never);
 
     await expect(
-      object.beginWithinPlan("u/acme", { ...setup, runId: "u/acme/run_2" }),
+      object.beginWithinPlan(acme, { ...setup, runId: "u/acme/run_2" }),
     ).rejects.toThrow(/another run/);
     expect(usage.asked).toEqual([]);
 
-    expect(await object.beginWithinPlan("u/acme", setup)).toBeNull();
+    expect(await object.beginWithinPlan(acme, setup)).toBeNull();
     expect(container.started).toBe(1);
   });
 

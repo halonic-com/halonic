@@ -255,7 +255,7 @@ verifies("runtime.run-container-spend", () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);
 
-      const start = guard.beginWithinPlan("u/acme", setup, async () => {
+      const start = guard.beginWithinPlan(acme, setup, async () => {
         clock.advance(2_000);
         throw new AggregateError([new Error("start"), new Error("stop")], "failed both");
       });
