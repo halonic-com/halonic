@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { anchorImportMeta, bundleHost } from "../../esbuild.config.ts";
+import { anchorImportMeta, bundleHost, computedImports } from "../../esbuild.config.ts";
 
 let folder: string;
 
@@ -36,6 +36,16 @@ describe("anchorImportMeta", () => {
   });
 });
 
+describe("computedImports", () => {
+  it("passes an import of a named module", () => {
+    expect(computedImports("await import(\"zod\");\nawait import('node:path', {});")).toEqual([]);
+  });
+
+  it.each(["import(name)", "import(`./` + name)", 'import("./" + name)'])("finds %s", (call) => {
+    expect(computedImports(`await ${call};`)).toHaveLength(1);
+  });
+});
+
 describe("bundleHost", () => {
   it("gives each bundled module its own file's URL", async () => {
     const nested = write(
@@ -62,6 +72,11 @@ describe("bundleHost", () => {
   it("refuses a bundle that would import esbuild when it runs", async () => {
     const entry = write("host.ts", 'export { build } from "esbuild";\n');
     await expect(bundleHost(entry, join(folder, "host.mjs"))).rejects.toThrow("esbuild");
+  });
+
+  it("refuses a bundle with an import it can't name at build time", async () => {
+    const entry = write("host.ts", "export const load = (name: string) => import(name);\n");
+    await expect(bundleHost(entry, join(folder, "host.mjs"))).rejects.toThrow("import(name");
   });
 
   it("bundles the real host into a file that imports neither esbuild nor our packages", async () => {

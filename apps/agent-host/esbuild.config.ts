@@ -51,6 +51,12 @@ export async function bundleHost(entry: string, outFile: string): Promise<HostBu
   if (refused.length > 0) {
     throw new Error(`the host bundle would import ${refused.join(", ")} when it runs`);
   }
+  const computed = computedImports(await readFile(outFile, "utf8"));
+  if (computed.length > 0) {
+    throw new Error(
+      `the host bundle imports a module it can't name at build time: ${computed.join("; ")}`,
+    );
+  }
   return { path: outFile, bytes: output.bytes, imports };
 }
 
@@ -90,7 +96,8 @@ function importMetaAtSource(outFile: string): Plugin {
 
 /**
  * Rewrites a module's `import.meta.url` for the bundle: the URL of the
- * module's own file, found from the bundle's URL.
+ * module's own file, found from the bundle's URL. It rewrites the text in
+ * comments and strings too, which changes nothing the host does.
  *
  * @param fromBundle - the module's file, relative to the bundle's folder
  * @throws when the module reads `import.meta.dirname` or `import.meta.filename`, which this doesn't rewrite
@@ -104,6 +111,18 @@ export function anchorImportMeta(source: string, fromBundle: string): string {
   }
   const url = JSON.stringify(fromBundle.split(sep).join("/"));
   return source.replace(/\bimport\.meta\.url\b/g, `new URL(${url}, import.meta.url).href`);
+}
+
+/**
+ * Finds each `import(…)` in `code` whose argument isn't a plain string. esbuild
+ * leaves such an import as it is, without a warning, and the payload has no
+ * workspace `.ts` file left for it to load, so it would fail only when it runs.
+ *
+ * @returns the start of each such import, for the error message
+ */
+export function computedImports(code: string): string[] {
+  const found = code.matchAll(/\bimport\(\s*(?!["'][^"'`$]*["']\s*[,)])[^)]{0,40}/g);
+  return [...found].map((match) => match[0]);
 }
 
 if (import.meta.main) {
