@@ -11,6 +11,6 @@ The Studio window shall name no two `nav` landmarks alike, so the rail's "Apps" 
 - Given the window shows the rail and the sidebar,
   when a screen reader lists the landmarks,
   then there is one navigation named "Apps" and one named "Places".
-- Given Messenger has no page yet,
-  when the person clicks Messenger while the active tab shows Home,
-  then Messenger is `aria-current="true"` and no entry is `aria-current="page"`.
+- Given an entry that opens no page,
+  when the person clicks it while the active tab shows Home,
+  then that entry is `aria-current="true"` and no entry is `aria-current="page"`.

@@ -160,13 +160,8 @@ const tryItFile = "packages/studio/features/agents/src/chat/try-it-words.ts";
  */
 export const screenText = {
   places: { text: "Places", file: "packages/studio/shell/src/sidebar/places-list.tsx" },
-  // The icon rail's `nav` and two entries the demo always shows on it (HAL-20944).
+  // The icon rail's `nav` (HAL-20944).
   apps: { text: "Apps", file: "packages/studio/shell/src/rail/icon-rail.tsx" },
-  homeEntry: { text: "Home", file: "packages/studio/shell/src/points/rail.ts" },
-  messengerEntry: {
-    text: "Messenger",
-    file: "packages/studio/features/messenger/src/rail-entry.ts",
-  },
   agents: { text: "Agents", file: "packages/studio/shell/src/points/frame.ts" },
   // The name of Library's button on the icon rail, which the Try it step clicks (HAL-21300).
   library: { text: "Library", file: "packages/studio/features/library/src/rail-entry.ts" },

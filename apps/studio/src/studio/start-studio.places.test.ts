@@ -180,8 +180,7 @@ verifies("studio.entry", () => {
     for (let index = 0; index < entryCount; index++) {
       const entry = railEntries(element)[index];
       entry?.click();
-      // Any `aria-current` says the pick took: an entry with no page, as Messenger, is "true".
-      await vi.waitFor(() => expect(entry?.hasAttribute("aria-current")).toBe(true), {
+      await vi.waitFor(() => expect(entry?.getAttribute("aria-current")).toBe("page"), {
         timeout: 4_000,
       });
       // A place with a list of its own, as the Inbox, shows it in place of the places

@@ -106,7 +106,7 @@ The steps, in `src/steps/`:
 | 54 | A file's menu opens and closes, and Copy path shows a toast | `kit.menu`, `kit.toast` | in a wide window, the sidebar's Files view opens its first file; the ⋮ in the file's header opens its menu (`aria-expanded="true"`, the menu shown) and Escape closes it; Copy path shows "Copied …" or "Couldn't copy the path." in the Notifications region, and the toast's close button removes it |
 | 55 | New file opens a dialog, and Escape closes it | `kit.dialog` | in a wide window, the sidebar's Files view's New file opens a `<dialog>` headed "New file", and Escape closes it |
 | 56 | A tab's tooltip shows on keyboard focus, and Escape hides it | `kit.tooltip` | in a wide window with a second tab from New tab, ArrowLeft from the clicked last tab shows the tooltip of the tab before it, Escape hides it, and Ctrl W closes a tab again |
-| 57 | The rail is named Apps, and a picked Messenger isn't the current page | `shell.rail-current`, `messenger.rail-entry` | in a 1280 × 800 window, one `nav` named "Apps" (the rail) and one named "Places" (the sidebar); after Home then Messenger on the rail, Messenger is `aria-current="true"` within 5 s and no rail button is `aria-current="page"`; Home is clicked again |
+| 57 | The rail is named Apps, apart from the sidebar's Places | `shell.rail-current` | in a 1280 × 800 window, one `nav` named "Apps" (the rail) and one named "Places" (the sidebar) (`studio-click-test.rail-current-step`) |
 | 58 | Changes lists plain rows | `source-control.plain-lists`, `kit.plain-row-size`, `kit.list-plain-edges` | in a 1280 × 800 window, Changes opened from Places, after Turn on history (which makes no version, so every demo file is a change), has a first row at least 56px high with its content 12px in, and the "Since your last version" heading's words start on screen where the row's content does (`studio-click-test.changes-plain-lists`) |
 | 59 | Pull requests is a section of Changes' list | `shell.list-column-sections`, `source-control.rail-entry` | in a 1280 × 800 window, Changes opened from the rail shows a "Pull requests" row below its list in the list column; clicking it keeps Changes' list there with the row marked as where you are, and no sidebar beside it lists Pull requests (`studio-click-test.changes-pull-requests`) |
 | 60 | Code opens from the rail | `files.rail-entry`, `files.code-page`, `files.code-list-chips`, `files.code-pane-header`, `studio.folder-facts` | in a 1280 × 800 window, Library on the rail, then Code there, opens Code's page, whatever page the steps before left in the tab: the "Code" title over the tree in the list column, the Show chips with All and Problems, and "No file open" in the content pane; "writer" in its Search files and a click on `writer.agent.yaml`'s row show the file's head in the pane, its name as the heading over `hubs/support/agents` (`studio-click-test.code-page-step`) |
@@ -149,8 +149,8 @@ Steps 54 to 56 check the kit's Menu, Toast, Dialog and Tooltip on the installed 
 `requirements/kit-steps.md`). Steps 54 and 55 use the sidebar's Files view too: Code's own entry in
 the rail shows only for a workspace with a code folder inside (`studio.folder-facts`), which the
 demo has through its `examples/` folder.
-Step 57 checks the rail in the wide window (HAL-20944). It always ends on Home, with Home's places
-in the sidebar, at the window's earlier size.
+Step 57 checks the rail's landmarks in the wide window (HAL-20944). It clicks nothing, so it leaves
+the window as it found it, at the window's earlier size.
 Step 58 measures Changes' plain rows (HAL-21397). It turns on the demo's history, so it comes after
 the other places' steps; the steps after it don't change the demo's history, and the file tree
 leaves out `.git`.
