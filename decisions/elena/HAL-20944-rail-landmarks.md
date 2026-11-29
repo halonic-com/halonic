@@ -2,7 +2,6 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-20944 (the accessibility check of #6906; Nora's review of #6912 asked for this note). Liam approves the change in review on HAL-20944.
 - Kind: user-visible
-- Signature:
 
 ## What changes
 
@@ -22,7 +21,7 @@ New tests: the window names no two `nav`s alike; a picked Messenger is `"true"` 
 
 ## Why
 
-A screen reader announced the picked Messenger as the current page while the page and the sidebar still showed Home.
+A screen reader announced the picked Messenger as the current page while the page still showed Home.
 
 ## Covers
 
