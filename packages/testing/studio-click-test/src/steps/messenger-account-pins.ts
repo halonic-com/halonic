@@ -70,7 +70,7 @@ export const messengerAccountPins: Step = {
     if (!added.passed) return added;
     const outcome = await pinThenDisconnect(context, accounts);
     // Unpin whatever was read, so the pins don't outlive the step.
-    const unpinned = await inAccount(context, accounts.first, () => unpinAll(context));
+    const unpinned = await inAccount(context, accounts.first, () => unpinAndLeave(context));
     return outcome.passed ? unpinned : outcome;
   },
 };
@@ -295,6 +295,18 @@ async function menuEntries(context: StepContext): Promise<string> {
   const found = await context.driver.runAsync(script, []).catch((error: unknown) => String(error));
   const entries = typeof found === "string" ? found : "";
   return `${entries} ${await storedPins(context)}`;
+}
+
+/**
+ * Unpins the first account's chats, then opens the seeded chat again, as step 12 leaves it: a
+ * window in one pane shows only the open chat, and step 14's Start menu shortcut looks for the
+ * seeded chat's name (run 46257561401 left Acme Scout open and failed it).
+ */
+async function unpinAndLeave(context: StepContext): Promise<StepOutcome> {
+  const unpinned = await unpinAll(context);
+  const reopened = await openChat(context, seedNames.agent);
+  if (!unpinned.passed || reopened === undefined) return unpinned;
+  return { passed: false, code: "NO_CHAT", note: reopened };
 }
 
 /** Unpins the first account's pinned chats, and reads "Pinned" gone. */

@@ -106,14 +106,16 @@ function studioWithAccounts(faults: Faults = {}) {
   if (!faults.noSwitcher) button(studio, "main", switcherTrigger);
   button(studio, "main", accountPinsParts.firstAccount, pick("first"));
   button(studio, "main", accountPinsParts.secondAccount, pick("second"));
-  return { studio, pins, disconnects };
+  return { studio, pins, disconnects, state };
 }
 
 verifies("studio-click-test.messenger-account-pins", () => {
   describe("the Messenger account pins step", () => {
     it("passes when another account's pin neither counts nor goes, nor a removed one's", async () => {
-      const { studio, pins, disconnects } = studioWithAccounts();
+      const { studio, pins, disconnects, state } = studioWithAccounts();
       await expect(messengerAccountPins.run(studio.context)).resolves.toEqual({ passed: true });
+      // The seeded chat is left open, as step 12 leaves it, for the Start menu step.
+      expect(state.open).toBe(seedNames.agent);
       expect(disconnects).toHaveLength(2);
       expect([...pins.first]).toEqual([]);
       expect([...pins.second]).toEqual([seedNames.agent]);
