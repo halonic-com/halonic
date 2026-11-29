@@ -1,6 +1,6 @@
 import type { SandboxBackendId } from "@halonicjs/app";
 import { Button, Callout } from "@halonicjs/studio-kit";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { SandboxChoiceHost } from "../sandbox-choice/sandbox-choice-host.ts";
 import * as text from "../sandbox-choice/sandbox-choice-text.ts";
 import {
@@ -8,6 +8,7 @@ import {
   sandboxChoiceView,
 } from "../sandbox-choice/sandbox-choice-view.ts";
 import { SandboxChoiceFlow } from "../sandbox-choice/ui/sandbox-choice-flow.tsx";
+import { SandboxTitleId } from "../sandbox-choice/ui/sandbox-modal.tsx";
 
 /** The props of {@link SandboxChoiceChange}. */
 export interface SandboxChoiceChangeProps {
@@ -74,7 +75,8 @@ export function SandboxChoiceChange({ host, platform, onChanged }: SandboxChoice
 /**
  * The choice over the whole window, as on first start: a modal `<dialog>` with no box of its own
  * and no scrim, so the flow's card sits on its halo (`settings.sandbox-choice-flow`). Escape closes
- * it without a choice.
+ * it without a choice. The dialog takes its name from the title of the card on screen, so a screen
+ * reader announces the same words as the heading it reads next.
  */
 function ChoiceLayer({
   onClose,
@@ -84,6 +86,7 @@ function ChoiceLayer({
   readonly children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const element = dialog.current;
     if (element === null) return;
@@ -93,14 +96,14 @@ function ChoiceLayer({
   return (
     <dialog
       ref={dialog}
-      aria-label={text.OTHER_OPTIONS_TITLE}
+      aria-labelledby={titleId}
       className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 open:flex backdrop:bg-transparent"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
     >
-      {children}
+      <SandboxTitleId.Provider value={titleId}>{children}</SandboxTitleId.Provider>
     </dialog>
   );
 }

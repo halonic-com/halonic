@@ -83,6 +83,23 @@ verifies("settings.sandbox-choice-in-settings", () => {
     expect(option?.textContent).toContain("Experimental");
   });
 
+  it("names the dialog with the title of the card on screen, on S1 and on Other options", async () => {
+    const { host } = fakeHost(windowsChoice());
+    const root = view(host);
+    await press(root, "Change");
+    const layer = document.querySelector("dialog");
+    const name = () => {
+      const id = layer?.getAttribute("aria-labelledby") ?? "";
+      return document.getElementById(id)?.textContent;
+    };
+    expect(layer?.hasAttribute("aria-label")).toBe(false);
+    expect(name()).toBe("Keep agents inside your project");
+    expect(name()).toBe(layer?.querySelector("h2")?.textContent);
+    await press(root, "Other options");
+    expect(name()).toBe("Choose a sandbox");
+    expect(name()).toBe(layer?.querySelector("h2")?.textContent);
+  });
+
   it("saves srt once its trust check passed, closes and checks the sandbox again", async () => {
     const { host, save } = fakeHost(windowsChoice());
     const onChanged = vi.fn();

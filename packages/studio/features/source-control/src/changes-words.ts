@@ -219,7 +219,7 @@ export const versionWords = {
   /** The tests line's last known result (2.6): "All 3 tests pass", or in danger text "1 of 3 tests fail". */
   testsPass: (total: number) => (total === 1 ? "The test passes" : `All ${total} tests pass`),
   testsFail: (failed: number, total: number) =>
-    `${failed} of ${total} ${total === 1 ? "test fails" : "tests fail"}`,
+    total === 1 ? "The test fails" : `${failed} of ${total} tests fail`,
   runAgain: "Run again",
   createdAndShared: (name: string) => `Created and shared version "${name}"`,
   /** After "Couldn't share" and the reason, when the version was created but not shared. */
