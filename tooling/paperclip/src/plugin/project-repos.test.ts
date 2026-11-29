@@ -6,6 +6,8 @@ import { fakeHost, fakeJobContext } from "./fake-host.test-helper.ts";
 import {
   emptyReaderAlert,
   leftOut,
+  type ProjectReposApi,
+  projectRepos,
   readerAlertPass,
   repoOfUrl,
   retryHours,
@@ -90,13 +92,50 @@ verifies("paperclip.pr-watcher-all-projects", () => {
         ["p1", ["acme/website", "ACME/tools"]],
         ["p2", ["acme/docs"]],
       ]);
-      expect(watchedRepos(["acme/tools"], byProject)).toEqual([
-        "acme/tools",
-        "acme/docs",
-        "acme/website",
+      expect(watchedRepos(["acme/tools"], byProject)).toEqual({
+        watched: ["acme/tools", "acme/docs", "acme/website"],
+        foreign: [],
+      });
+    });
+
+    test("never reads a project repository under an owner the settings don't name", async () => {
+      const github = gitHub({ "acme/tools": [] });
+      const { ctx, writes, options } = setup(
+        { web: ["https://github.com/other/website", "https://github.com/ACME/docs"] },
+        github.query,
+      );
+      expect(watchedRepos(["acme/tools"], new Map([["web", ["other/website"]]])).foreign).toEqual([
+        "other/website",
+      ]);
+      const { snapshot } = await takeWatchedSnapshot(ctx, { ...options, now });
+      expect(github.asked).not.toContain("other/website");
+      expect(snapshot.repos.map((repo) => repo.repo)).not.toContain("other/website");
+      expect(snapshot.unreadRepos).not.toContain("other/website");
+      // ACME/docs is under the settings' owner, not case-sensitive: read, and alerted as unreachable.
+      expect(github.asked).toContain("ACME/docs");
+      expect(writes.map((write) => (write.kind === "comment" ? write.body : ""))).toEqual([
+        expect.stringContaining("repo ACME/docs not in"),
       ]);
     });
 
+    test("stops listing projects when a page adds none it hasn't seen", async () => {
+      const page = Array.from({ length: 100 }, (_, index) => ({ id: `p${index}` }));
+      let calls = 0;
+      const ctx = {
+        projects: {
+          // A host that ignores `offset` and gives the first page every time.
+          list: async () => {
+            calls += 1;
+            return page;
+          },
+          listWorkspaces: async () => [],
+        },
+      } as unknown as ProjectReposApi;
+      expect((await projectRepos(ctx, "acme")).size).toBe(100);
+      expect(calls).toBe(2);
+    });
+
+    // job.test.ts takes this through the job: the task of such a pull request is marked done.
     test("finds a pull request on <agent>/HAL-<n>-x in a project outside the settings' list", async () => {
       const github = gitHub({
         "acme/tools": [],

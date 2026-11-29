@@ -141,10 +141,19 @@ export function fakeState() {
   return { state, saved };
 }
 
-/** A GraphQL answer from `answers["graphql <operation>"]`, wrapped as GitHub wraps it. */
+/**
+ * A GraphQL answer from `answers["graphql <operation> <owner>/<name>"]`, else
+ * `answers["graphql <operation>"]`, wrapped as GitHub wraps it.
+ */
 function graphqlAnswer(answers: Record<string, unknown>, body: unknown): unknown {
-  const { query } = JSON.parse(String(body)) as { query: string };
-  const data = answers[`graphql ${/query (\w+)/.exec(query)?.[1] ?? ""}`];
+  const { query, variables } = JSON.parse(String(body)) as {
+    query: string;
+    variables?: { owner?: string; name?: string };
+  };
+  const operation = `graphql ${/query (\w+)/.exec(query)?.[1] ?? ""}`;
+  const data =
+    answers[`${operation} ${variables?.owner ?? ""}/${variables?.name ?? ""}`] ??
+    answers[operation];
   return data === undefined ? undefined : { data };
 }
 

@@ -28,8 +28,8 @@ export interface WatchedTask {
   readonly lastActivityAt?: string | null;
 }
 
-/** What the `stuck` rule reads about a task that has sat idle long enough, only for those. */
-export interface StuckFacts {
+/** What the `stuck` rule knows about a task from the pass's snapshot, at no cost. */
+export interface SnapshotFacts {
   /** It has an open pull request in the snapshot. */
   readonly openPull: boolean;
   /**
@@ -37,11 +37,17 @@ export interface StuckFacts {
    * it): its pull requests are unknown, which isn't the same as none.
    */
   readonly unreadRepo: boolean;
+}
+
+/** What the `stuck` rule reads from Paperclip about a task, only when the snapshot doesn't settle it. */
+export interface ReadFacts {
   /** A task in its `blocked by` isn't done or cancelled. */
   readonly openBlocker: boolean;
   /** Its newest comment among the last few, ISO; undefined without one. */
   readonly newestCommentAt: string | undefined;
 }
+
+export type StuckFacts = SnapshotFacts & ReadFacts;
 
 /** What `stuck` keeps between passes: each reported task with the idle stretch it was reported for. */
 export interface StuckState {
@@ -74,33 +80,48 @@ function idleFor(task: WatchedTask, now: Date, hours: number): boolean {
 }
 
 /**
- * The stuck tasks due in this pass and the state to save. `facts` is read
- * only for a task in progress, with no run, that the listing shows idle long
- * enough, so a pass costs reads for those few. A task is reported once per
- * idle stretch: a run, comment or status change starts a new one.
+ * The stuck tasks due in this pass and the state to save. Only a task in
+ * progress, with no run, that the listing shows idle long enough is looked
+ * at; the snapshot's facts come first, and `read` runs only when they don't
+ * settle it, so a pass costs reads for those few. A task `read` couldn't
+ * read (undefined) is skipped this pass and keeps what was saved for it. A
+ * task is reported once per idle stretch: a run, comment or status change
+ * starts a new one.
  */
 export async function stuckPass(
   before: StuckState,
   input: {
     readonly tasks: readonly WatchedTask[];
-    readonly facts: (task: WatchedTask) => Promise<StuckFacts>;
+    readonly seen: (task: WatchedTask) => SnapshotFacts;
+    readonly read: (task: WatchedTask) => Promise<ReadFacts | undefined>;
     readonly hours: number;
     readonly now: Date;
   },
 ): Promise<{ readonly reports: readonly StuckTask[]; readonly state: StuckState }> {
-  const { tasks, facts, hours, now } = input;
+  const { tasks, seen, read, hours, now } = input;
   const reported: Record<string, string> = {};
   const reports: StuckTask[] = [];
   for (const task of tasks) {
     if (task.status !== "in_progress" || task.running || !idleFor(task, now, hours)) {
       continue;
     }
-    const found = await facts(task);
+    const known = seen(task);
+    if (known.openPull || known.unreadRepo) {
+      continue;
+    }
+    const found = await read(task);
+    if (found === undefined) {
+      const kept = before.reported[task.id];
+      if (kept !== undefined) {
+        reported[task.id] = kept;
+      }
+      continue;
+    }
     const idleSince = newest(task.lastActivityAt, found.newestCommentAt);
     if (idleSince === undefined || now.getTime() - Date.parse(idleSince) < hours * hourMs) {
       continue;
     }
-    if (found.openPull || found.unreadRepo || found.openBlocker) {
+    if (found.openBlocker) {
       continue;
     }
     reported[task.id] = idleSince;

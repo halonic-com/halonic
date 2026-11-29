@@ -5,10 +5,11 @@ import type { WatchersInput } from "./run.ts";
 import {
   emptyRunaway,
   emptyStuck,
+  type ReadFacts,
   type RunawayState,
   runawayPass,
   runawayText,
-  type StuckFacts,
+  type SnapshotFacts,
   type StuckState,
   stuckPass,
   stuckText,
@@ -34,42 +35,69 @@ function openPullKeys(snapshot: Snapshot): Set<string> {
   );
 }
 
-/** Reads what `stuck` needs about one task. */
-function stuckFacts(
-  ctx: WatchersApi,
-  input: WatchersInput,
-): (task: WatchedTask) => Promise<StuckFacts> {
-  const { companyId, snapshot, found } = input;
+/** What the pass's snapshot says about one task, at no cost. */
+function snapshotFacts(input: WatchersInput): (task: WatchedTask) => SnapshotFacts {
+  const { snapshot, found } = input;
   const open = openPullKeys(snapshot);
   const unread = new Set((snapshot.unreadRepos ?? []).map((repo) => repo.toLowerCase()));
   const projects = new Map(input.tasks.map((task) => [task.id, task.projectId ?? null]));
-  return async (task) => {
+  return (task) => {
     const project = projects.get(task.id) ?? null;
     const repos = project === null ? [] : (input.byProject?.get(project) ?? []);
-    const relations = await ctx.issues.relations.get(task.id, companyId);
-    const comments = (await ctx.issues.listComments(task.id, companyId))
-      .map((comment) => new Date(comment.createdAt).toISOString())
-      .toSorted()
-      .slice(-newestComments);
     return {
       openPull: (found.get(task.identifier) ?? []).some((ref) =>
         open.has(`${ref.repo}#${ref.number}`),
       ),
       unreadRepo: repos.some((repo) => unread.has(repo.toLowerCase())),
-      openBlocker: relations.blockedBy.some((blocker) => !finished.has(blocker.status)),
-      newestCommentAt: comments.at(-1),
     };
   };
 }
 
-/** Runs `stuck`, then the runaway rule; each reports once to the Improvements task. */
+/** Reads one task's blockers and newest comments; a failed read is logged and gives undefined. */
+function readFacts(
+  ctx: WatchersApi,
+  companyId: string,
+): (task: WatchedTask) => Promise<ReadFacts | undefined> {
+  return async (task) => {
+    try {
+      const relations = await ctx.issues.relations.get(task.id, companyId);
+      const comments = (await ctx.issues.listComments(task.id, companyId))
+        .map((comment) => new Date(comment.createdAt).toISOString())
+        .toSorted()
+        .slice(-newestComments);
+      return {
+        openBlocker: relations.blockedBy.some((blocker) => !finished.has(blocker.status)),
+        newestCommentAt: comments.at(-1),
+      };
+    } catch (error) {
+      ctx.logger.error(`Stuck: couldn't read ${task.identifier}: ${(error as Error).message}`, {
+        companyId,
+      });
+      return undefined;
+    }
+  };
+}
+
+/** Runs `stuck`, then the runaway rule; each reports once to the Improvements task. A failure in one leaves the other alone. */
 export async function runTaskWatchers(ctx: WatchersApi, input: WatchersInput): Promise<void> {
+  try {
+    await runStuck(ctx, input);
+  } catch (error) {
+    ctx.logger.error(`Stuck: couldn't run: ${(error as Error).message}`, {
+      companyId: input.companyId,
+    });
+  }
+  await runRunaway(ctx, input);
+}
+
+async function runStuck(ctx: WatchersApi, input: WatchersInput): Promise<void> {
   const { companyId, settings, now } = input;
-  const { improvementsTask, stuckHours, runawayRunsPerDay } = settings.tasks;
+  const { improvementsTask, stuckHours } = settings.tasks;
   const stuckBefore = await load<StuckState>(ctx, companyId, "stuck", emptyStuck);
   const stuck = await stuckPass(stuckBefore, {
     tasks: input.tasks,
-    facts: stuckFacts(ctx, input),
+    seen: snapshotFacts(input),
+    read: readFacts(ctx, companyId),
     hours: stuckHours,
     now,
   });
@@ -83,6 +111,11 @@ export async function runTaskWatchers(ctx: WatchersApi, input: WatchersInput): P
     });
   }
   await ctx.state.set(stateKey(companyId, "stuck"), stuck.state);
+}
+
+async function runRunaway(ctx: WatchersApi, input: WatchersInput): Promise<void> {
+  const { companyId, settings, now } = input;
+  const { improvementsTask, runawayRunsPerDay } = settings.tasks;
   const runawayBefore = await load<RunawayState>(ctx, companyId, "runaway", emptyRunaway);
   const runaway = runawayPass(runawayBefore, {
     tasks: input.tasks,

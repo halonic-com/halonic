@@ -12,7 +12,7 @@ import type { StateApi } from "../snapshot/store.ts";
  * The PR watcher covers every project's repository, not a fixed list
  * (`other-prs`, HAL-18281): 11 projects had no watcher, which missed #5559.
  * The repositories come from each project's workspaces in Paperclip, after
- * the ones the settings name. A repository the read-only App's token doesn't
+ * the ones the settings name, and only under an owner the settings name. A repository the read-only App's token doesn't
  * reach isn't in the `halonic-pr-reader` installation: it is reported once
  * on the reader alert task for the board to add, tried again only every
  * `retryHours`, and listed in the snapshot's `unreadRepos` so its pull
@@ -46,33 +46,50 @@ export function repoOfUrl(url: string | null | undefined): string | undefined {
 /** Project id → the GitHub repositories of its workspaces. */
 export type ProjectRepos = ReadonlyMap<string, readonly string[]>;
 
-/** Every project's GitHub repositories, page by page. */
+/**
+ * Every project's GitHub repositories, page by page. It stops at a short
+ * page, or at one that adds no project it hasn't seen (a host that ignores
+ * `offset` would otherwise repeat the first page forever).
+ */
 export async function projectRepos(ctx: ProjectReposApi, companyId: string): Promise<ProjectRepos> {
   const found = new Map<string, string[]>();
   for (let offset = 0; ; offset += pageSize) {
     const page = await ctx.projects.list({ companyId, limit: pageSize, offset });
-    for (const project of page) {
+    const fresh = page.filter((project) => !found.has(project.id));
+    for (const project of fresh) {
       const workspaces = await ctx.projects.listWorkspaces(project.id, companyId);
       const repos = workspaces.flatMap((workspace) => repoOfUrl(workspace.repoUrl) ?? []);
       found.set(project.id, [...new Set(repos)]);
     }
-    if (page.length < pageSize) {
+    if (page.length < pageSize || fresh.length === 0) {
       return found;
     }
   }
 }
 
-/** The settings' repositories first, in their order, then every project's not named there. */
-export function watchedRepos(configured: readonly string[], byProject: ProjectRepos): string[] {
+/**
+ * The repositories a pass watches: the settings' first, in their order, then
+ * every project's not named there whose owner is one of the settings' owners.
+ * Anyone can point a project at any repository, and the watcher trusts a
+ * watched repository's merges and checks, so one under another owner is
+ * left out (`foreign`) and never read.
+ */
+export function watchedRepos(
+  configured: readonly string[],
+  byProject: ProjectRepos,
+): { readonly watched: readonly string[]; readonly foreign: readonly string[] } {
+  const ownerOf = (repo: string) => repo.split("/")[0]?.toLowerCase() ?? "";
+  const owners = new Set(configured.map(ownerOf));
   const watched = [...configured];
+  const foreign: string[] = [];
   const seen = new Set(configured.map((repo) => repo.toLowerCase()));
   for (const repo of [...byProject.values()].flat().toSorted()) {
     if (!seen.has(repo.toLowerCase())) {
       seen.add(repo.toLowerCase());
-      watched.push(repo);
+      (owners.has(ownerOf(repo)) ? watched : foreign).push(repo);
     }
   }
-  return watched;
+  return { watched, foreign };
 }
 
 /** What the reader alert keeps between passes: each unread repository, since when and when it was last tried. */
@@ -168,7 +185,13 @@ export async function takeWatchedSnapshot(
   });
   const stored = (await ctx.state.get(stateKey(companyId))) as ReaderAlertState | null;
   const before = stored?.version === 1 ? stored : emptyReaderAlert;
-  const repos = watchedRepos(options.configured, byProject);
+  const { watched: repos, foreign } = watchedRepos(options.configured, byProject);
+  for (const repo of foreign) {
+    ctx.logger.info(
+      `PR watcher: left ${repo} out, its owner isn't one of the settings' repositories' owners`,
+      { companyId },
+    );
+  }
   const skipped = leftOut(before, repos, now);
   const tried = repos.filter((repo) => !skipped.includes(repo));
   const unread: string[] = [];

@@ -51,16 +51,23 @@ function stuck(
   options: {
     before?: StuckState;
     facts?: Record<string, Partial<StuckFacts>>;
+    /** Tasks whose Paperclip reads fail. */
+    failing?: readonly string[];
     hours?: number;
     at?: Date;
   } = {},
 ) {
   const read: string[] = [];
+  const facts = (task: WatchedTask): StuckFacts => ({
+    ...quiet,
+    ...options.facts?.[task.identifier],
+  });
   const pass = stuckPass(options.before ?? emptyStuck, {
     tasks,
-    facts: async (task) => {
+    seen: facts,
+    read: async (task) => {
       read.push(task.identifier);
-      return { ...quiet, ...options.facts?.[task.identifier] };
+      return options.failing?.includes(task.identifier) ? undefined : facts(task);
     },
     hours: options.hours ?? 6,
     now: options.at ?? now,
@@ -92,6 +99,18 @@ verifies("paperclip.merge-watchers-stuck", () => {
       });
       expect(pass.reports).toEqual([]);
       expect(pass.state).toEqual(emptyStuck);
+      // The snapshot settles HAL-1 and HAL-3 before any read.
+      expect(pass.read).toEqual(["HAL-2"]);
+    });
+
+    test("skips a task it couldn't read and keeps what was saved for it", async () => {
+      const tasks = [idle("HAL-1", 400), idle("HAL-2", 400)];
+      const first = await stuck(tasks);
+      const second = await stuck(tasks, { before: first.state, failing: ["HAL-1"] });
+      expect(second.reports).toEqual([]);
+      expect(second.state).toEqual(first.state);
+      const fresh = await stuck(tasks, { failing: ["HAL-1"] });
+      expect(fresh.reports.map((report) => report.identifier)).toEqual(["HAL-2"]);
     });
 
     test("counts only a task in progress with no run", async () => {
