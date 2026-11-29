@@ -110,8 +110,10 @@ verifies("studio-click-test.places-open", () => {
       },
     );
 
-    it("looks for the content pane's h2, not the page's own h1 of the same words", () => {
-      expect(paneHeadingNamed("Changes")).toBe("//h2[normalize-space()='Changes']");
+    it("looks for the h2 in the active tab's page, not the page's h1 or the list column's h2", () => {
+      expect(paneHeadingNamed("Changes")).toBe(
+        "//div[@data-tab-page and not(@hidden)]//h2[normalize-space()='Changes']",
+      );
     });
 
     it("fails as NO_RUNS_WIDE_PAGE when a wide window shows no content pane beside the list", async () => {

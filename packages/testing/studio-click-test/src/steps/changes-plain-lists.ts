@@ -18,8 +18,11 @@ export const changesWords = {
   loadFailed: { text: "Couldn't load changes", file: changesWordsFile },
 } as const satisfies Record<string, TextInFile>;
 
-/** The list of changes in the active tab's page; earlier tabs' pages stay mounted but hidden. */
-const changesSection = `//div[@data-tab-page and not(@hidden)]//section[@aria-label=${xpathString(changesWords.since.text)}]`;
+/**
+ * The list of changes in the window's list column, where a wide window draws it
+ * (`source-control.list-column`), outside every tab's page.
+ */
+const changesSection = `//*[@data-place-list]//section[@aria-label=${xpathString(changesWords.since.text)}]`;
 
 /** Where the step measures: the list's heading and its first row's content. */
 export const changesListParts = {
