@@ -194,7 +194,7 @@ verifies("runtime.worker-executor", () => {
         },
         ids: fixedIds(),
         harnesses: workerHarnesses({
-          runId: "run_1",
+          containerName: "run_1",
           container,
           bridgeServer: unusedBridgeServer,
           bridge: workerBridgeServices({

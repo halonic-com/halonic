@@ -24,8 +24,11 @@ export interface RunContainerStub extends RunContainer {
 
 /** What {@link workerHarnesses} builds a run object's harness steps on. */
 export interface WorkerHarnessesInput {
-  /** The run the run object is named after. */
-  readonly runId: string;
+  /**
+   * The run object's full name, the scope's prefix and the run id, such as `u/acme/run_1`. The
+   * container object has the same name and refuses a `begin` for any other (HAL-21409).
+   */
+  readonly containerName: string;
   /** The run's container object, named as the run object is. */
   readonly container: RunContainerStub;
   /** The run object's bridge server, the one its `bridge` route answers with. */
@@ -49,8 +52,8 @@ const noContainer: SandboxCheck = {
  * container object whether the deployment gives it a container, so a step fails before its
  * container is ever started when none is configured.
  */
-export function runContainerSandbox(runId: string, container: RunContainerStub): Sandbox {
-  const sandbox = new ContainerSandbox({ runId, containerFor: () => container });
+export function runContainerSandbox(containerName: string, container: RunContainerStub): Sandbox {
+  const sandbox = new ContainerSandbox({ runId: containerName, containerFor: () => container });
   return {
     check: async () => ((await container.available()) ? sandbox.check() : noContainer),
     capabilities: () => sandbox.capabilities(),
@@ -64,7 +67,9 @@ export function runContainerSandbox(runId: string, container: RunContainerStub):
  * files from the deployed snapshot.
  *
  * @example
- * harnesses: workerHarnesses({ runId, container, bridgeServer, bridge, readIndex, reportError }),
+ * harnesses: workerHarnesses({
+ *   containerName, container, bridgeServer, bridge, readIndex, reportError,
+ * }),
  */
 export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions {
   const { bridgeServer, bridge } = input;
@@ -72,7 +77,7 @@ export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions
   return {
     placement: workerPlacement,
     sandboxes: {
-      sandbox: runContainerSandbox(input.runId, input.container),
+      sandbox: runContainerSandbox(input.containerName, input.container),
       "this-computer": notOfferedSandbox,
     },
     harnesses: { "claude-code": workerClaudeCode(instructions) },

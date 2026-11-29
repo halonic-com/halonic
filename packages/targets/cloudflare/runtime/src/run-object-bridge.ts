@@ -3,6 +3,7 @@
 
 import { readRunDefinitionsIndex } from "@halonicjs/adapter-cloudflare-storage";
 import { RunCredentials } from "@halonicjs/adapter-harness-bridge/web";
+import type { HarnessRunsOptions } from "@halonicjs/engine";
 import type { DefinitionSource, Secrets } from "@halonicjs/ports";
 import { systemClock } from "@halonicjs/std";
 import type { RuntimeEnv } from "./env.ts";
@@ -14,6 +15,11 @@ import {
 import { deploymentIdVariable } from "./serve-config.ts";
 import { WorkerBridgeServer } from "./worker-bridge-server.ts";
 import { type WorkerBridgeServices, workerBridgeServices } from "./worker-bridge-services.ts";
+import {
+  type RunContainerStub,
+  type WorkerHarnessesInput,
+  workerHarnesses,
+} from "./worker-harnesses.ts";
 
 /**
  * The run id a run object is named after: its name without its scope's prefix. A bridge request
@@ -99,5 +105,38 @@ export function runObjectBridgeServer(
     lifetimeMs: runContainerTimeCapMs,
     secrets,
     fetch: (input, init) => fetch(input, init),
+  });
+}
+
+/** What {@link runObjectHarnesses} builds a run object's harness steps from. */
+export interface RunObjectHarnessesInput
+  extends Omit<WorkerHarnessesInput, "containerName" | "container" | "bridge"> {
+  readonly env: Pick<RuntimeEnv, "RUN_CONTAINER">;
+  /** Whether the deployment gives run containers. */
+  readonly runContainers: boolean;
+  /** The run object's full name, the scope's prefix and the run id, such as `u/acme/run_1`. */
+  readonly objectName: string | undefined;
+  /** The run's bridge services, built only when the run has a container. */
+  bridge(): Promise<WorkerBridgeServices>;
+}
+
+/**
+ * The harness steps of a run object: in the container named exactly as the object is, which
+ * refuses any other name, so a scoped run's container starts under its full name (HAL-21409).
+ * None when the run has no container; its harness steps then fail.
+ */
+export async function runObjectHarnesses(
+  input: RunObjectHarnessesInput,
+): Promise<HarnessRunsOptions | undefined> {
+  const { env, runContainers, objectName, bridge, ...parts } = input;
+  const container = runContainerOfObject<RunContainerStub>(env, runContainers, objectName);
+  if (container === undefined || objectName === undefined) {
+    return undefined;
+  }
+  return workerHarnesses({
+    ...parts,
+    containerName: objectName,
+    container,
+    bridge: await bridge(),
   });
 }
