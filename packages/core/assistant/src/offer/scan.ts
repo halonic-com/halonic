@@ -1,5 +1,7 @@
 import { findRuleMatches, isPlaceholder, secretRules } from "@halonicjs/std/secret-rules";
 import { findRealEmails } from "./emails.ts";
+import { PLACEHOLDER as RECORDER_STAND_IN } from "./recording/patterns.ts";
+import { findSecretFields } from "./recording/secret-fields.ts";
 
 /**
  * The pre-send scans for "Offer to Halonic": the last check, in Studio, on
@@ -7,7 +9,8 @@ import { findRealEmails } from "./emails.ts";
  * sending. A finding names the file, the line and the kind, never the
  * value, so the screen can show it without repeating what it found.
  *
- * Two scans run here: the repo's secret rules, and the user's own values
+ * Three scans run here: the repo's secret rules, the recorder's check of
+ * secret fields in a recording, and the user's own values
  * (the integration's setting values, the profile name and e-mail, and any
  * e-mail address outside the example domains). A user value is also found
  * as it is written in a JSON or JS string and in a URL or form body; any
@@ -46,12 +49,22 @@ export type UserValueKind =
 export type OfferFindingKind =
   | { readonly kind: "secret"; readonly rule: string }
   | { readonly kind: "email" }
+  /**
+   * A value under a secret name in a recording that isn't a stand-in, such
+   * as a short password in `X-Access-Token`. `field` is where it sits, such
+   * as `exchanges[0].request.headers.x-access-token`: names only.
+   */
+  | { readonly kind: "secret-field"; readonly field: string }
   | UserValueKind;
 
-/** A finding, safe to show: the file, the line and the kind. */
+/**
+ * A finding, safe to show on this computer: the file, the line and the kind.
+ * A recording's field path is made of names from the file, so findings are
+ * shown to the user only, never logged or sent.
+ */
 export type OfferFinding = OfferFindingKind & {
   readonly file: string;
-  /** The 1-based line; undefined when the file's path is what matches. */
+  /** The 1-based line; undefined when the file's path or a recording's field is what matches. */
   readonly line: number | undefined;
 };
 
@@ -121,11 +134,16 @@ function userValuePatterns(user: UserValues): {
   return { patterns, notChecked };
 }
 
+/**
+ * The repo's secret rules on one line. A recorder's stand-in, such as a
+ * numbered `scrubbed-secret-<n>` under an OAuth token field, is no secret:
+ * the rules would read it as a token, and the recorder's own check judges it.
+ */
 function findSecrets(line: string): OfferFindingKind[] {
   const found: OfferFindingKind[] = [];
   for (const rule of secretRules) {
     for (const value of findRuleMatches(rule, line)) {
-      if (!isPlaceholder(value)) {
+      if (!isPlaceholder(value) && !RECORDER_STAND_IN.test(value)) {
         found.push({ kind: "secret", rule: rule.name });
       }
     }
@@ -164,7 +182,22 @@ function scanLine(
   return [...findSecrets(line), ...findUserValues(line, patterns, profileEmail)];
 }
 
-/** Runs both scans over every file of the offer, its path included. */
+/**
+ * The recorder's own check, so a recording leaves only as the recorder
+ * would have saved it. It runs on every file: a recording is known by its
+ * `exchanges`, so leaving out the `halonic.recording/1` line doesn't skip
+ * it. Text that isn't JSON or has no exchanges gives nothing.
+ */
+function findRecordingFields(file: OfferFile): OfferFinding[] {
+  return findSecretFields(file.text).map((field) => ({
+    kind: "secret-field",
+    field,
+    file: file.path,
+    line: undefined,
+  }));
+}
+
+/** Runs every scan over every file of the offer, its path included. */
 export function scanOffer(files: readonly OfferFile[], user: UserValues): OfferScan {
   const { patterns, notChecked } = userValuePatterns(user);
   const findings: OfferFinding[] = [];
@@ -177,6 +210,7 @@ export function scanOffer(files: readonly OfferFile[], user: UserValues): OfferS
         findings.push({ ...kind, file: file.path, line: index + 1 });
       }
     });
+    findings.push(...findRecordingFields(file));
   }
   return { findings, notChecked };
 }
