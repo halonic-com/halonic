@@ -19,6 +19,7 @@ export const words = {
   addressPlaceholder: connections.ADDRESS_PLACEHOLDER,
   continueLabel: connections.CONTINUE,
   connected: connections.stateChips.online,
+  offline: connections.stateChips.offline,
   disconnect: connections.DISCONNECT,
   // The label is the account's, such as "Paperclip · Acme"; the rest of the line is fixed.
   keyRevoked: connections.disconnectedRevoked("").slice("Disconnected .".length).trim(),
@@ -123,6 +124,23 @@ export const kitText = {
   newFile: { text: "New file", file: filesWordsFile },
   notifications: { text: "Notifications", file: "packages/studio/kit/src/toast/toast-region.tsx" },
   closeToast: { text: "Close ", file: "packages/studio/kit/src/toast/toast-card.tsx" },
+} as const;
+
+const feedbackWordsFile = "packages/studio/features/feedback/src/feedback-words.ts";
+
+/**
+ * The words of the feedback step (HAL-21363): the selection overlay's hint, the Send feedback
+ * dialog's title and its offline note. The feedback feature exports no words entry point;
+ * `words.test.ts` checks each is still in its file.
+ */
+export const feedbackText = {
+  dragHint: { text: "Drag to select an area", file: feedbackWordsFile },
+  sendTitle: { text: "Send feedback", file: feedbackWordsFile },
+  offlineTitle: { text: "Studio is offline", file: feedbackWordsFile },
+  offlineText: {
+    text: "Send saves your feedback on this computer and sends it automatically once Studio is back online.",
+    file: feedbackWordsFile,
+  },
 } as const;
 
 /** Settings' × button: the kit's Dialog names it "Close" and the dialog's title. */

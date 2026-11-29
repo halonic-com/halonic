@@ -119,6 +119,7 @@ async function contextFor(current: Driver): Promise<StepContext> {
     pressShellDialog,
     paperclip,
     demoFiles,
+    setPaperclipReachable: (reachable) => board.setReachable(reachable),
   };
 }
 

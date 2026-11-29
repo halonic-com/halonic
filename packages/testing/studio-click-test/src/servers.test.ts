@@ -201,6 +201,48 @@ verifies("studio-click-test.steps", () => {
         await board.close();
       }
     });
+
+    it("drops Studio's calls unanswered while unreachable, and passes them again after", async () => {
+      const paperclip = await fakeServer(() => ({ status: 200, json: [] }));
+      const board = await startPaperclipBoard(paperclip.url);
+      try {
+        board.setReachable(false);
+        await expect(fetch(`${board.address}/api/health`)).rejects.toThrow();
+        expect(paperclip.requests).toEqual([]);
+        board.setReachable(true);
+        expect((await fetch(`${board.address}/api/health`)).status).toBe(200);
+      } finally {
+        await board.close();
+      }
+    });
+
+    it("ends a call already open, such as the live events stream, once unreachable", async () => {
+      const held: ServerResponse[] = [];
+      let requestArrived: () => void = () => undefined;
+      const arrived = new Promise<void>((resolve) => {
+        requestArrived = resolve;
+      });
+      // A stand-in Paperclip that holds its answer, as the live events stream does.
+      const paperclip = createServer((_request, response) => {
+        held.push(response);
+        requestArrived();
+      });
+      servers.push(paperclip);
+      await new Promise<void>((resolve) => paperclip.listen(0, "127.0.0.1", resolve));
+      const address = paperclip.address();
+      const port = typeof address === "object" && address !== null ? address.port : 0;
+      const board = await startPaperclipBoard(`http://127.0.0.1:${port}`);
+      try {
+        const open = fetch(`${board.address}/api/companies/co1/events`);
+        // Switch only once the call is open: a call made after the switch is dropped anyway.
+        await arrived;
+        board.setReachable(false);
+        await expect(open).rejects.toThrow();
+      } finally {
+        for (const response of held) response.end();
+        await board.close();
+      }
+    });
   });
 });
 
