@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { FileSandboxSettingStore } from "@halonicjs/adapter-fs-node";
+import { SrtCanary } from "@halonicjs/adapter-sandbox-srt";
 import {
   type LimitCode,
   type SandboxBackendId,
@@ -14,26 +15,12 @@ import type { Sandbox } from "@halonicjs/ports";
  */
 const settingFolderName = "sandbox";
 
-/**
- * The trust canary until the real one exists (HAL-10552). It starts nothing and
- * has no profile to probe with, so the trust check fails closed: the choice
- * reports `check-failed` with `other`, never `in-use`. A canary that
- * passed without probing would say the fence was proven when it wasn't.
- */
-export const unbuiltCanary: TrustCanary = {
-  async profile() {
-    throw new Error("The canary for this backend isn't built yet (HAL-10552).");
-  },
-  async probe() {
-    return { started: false, missing: ["The canary for this backend isn't built yet."] };
-  },
-};
-
 /** What the host knows about the backend it runs. */
 export interface HostBackend {
   /** `srt-wsl` when the launcher says the host runs in Halonic's WSL distro, `srt` otherwise. */
   id: Extract<SandboxBackendId, "srt" | "srt-wsl">;
   sandbox: Pick<Sandbox, "check" | "open">;
+  /** The trust canary; srt's own, with its boxes in the profile's `sandbox/canary` folder, by default. */
   canary?: TrustCanary;
 }
 
@@ -72,7 +59,9 @@ export function hostSandboxChoice(
         offered: async () => true,
         sandbox: backend.sandbox,
         limits: limitsOf(backend.id, platform),
-        canary: backend.canary ?? unbuiltCanary,
+        canary:
+          backend.canary ??
+          new SrtCanary({ boxRoot: join(profileFolder, settingFolderName, "canary"), platform }),
       },
     ],
     settings: profileSandboxSettings(profileFolder),
