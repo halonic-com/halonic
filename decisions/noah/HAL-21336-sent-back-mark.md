@@ -3,6 +3,7 @@
 - Task: HAL-21336
 - Approval: plan approved by Liam on HAL-21506, for the board's acceptance item 7 on HAL-19002 (an approval sent back for changes stays in the Inbox)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:5TJ0Sy9pMfQfxX4gT+jGfj3I6MVCjhH/P+wEwVcct25UTTIA3klh8OZwP+NZOXv5GHGo2aAT0hWk6oGYzU/QDw==
 
 ## What changes
 
