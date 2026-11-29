@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21051 (the maintainer's OK on the plan for HAL-21050, whose step 3 names the Library)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:iKjzmstO+id6lMu9/rG6dMKqocIPA6uMvPwVEqa5c18b9N1EceLuDt7vNDKTMNWwWlpU6WsCvTHuG7J58nrNBg==
 
 `library.list-column` gets one new paragraph, three new examples and one changed example. From 900px
 the window draws the Library's list in its own list column (`shell.rail-frame`), so the Library no
