@@ -38,7 +38,7 @@ function empty<Item extends { id: MessagingId }>(name: string): SyncCollection<I
 
 /**
  * The source's collections, whose inbox answers what `inbox` holds when its read starts, then
- * waits for `held` and fails when `failing` is set by then.
+ * waits for `held` and fails when `failing` is set by then. `started` hears each read start.
  */
 function acmeSync() {
   const state = {
@@ -46,6 +46,7 @@ function acmeSync() {
     held: undefined as Promise<void> | undefined,
     failing: false,
     reads: 0,
+    started: () => {},
   };
   const sync: MessagingSync = {
     agents: empty("agents"),
@@ -56,6 +57,7 @@ function acmeSync() {
       mapping: "1",
       read: async () => {
         state.reads += 1;
+        state.started();
         const items = state.inbox;
         await state.held;
         if (state.failing) throw new Error("Paperclip answered 503");
@@ -77,11 +79,17 @@ verifies("agent-host.risky-answer-confirm", () => {
       state.held = new Promise((resolve) => {
         release = resolve;
       });
+      const started = new Promise<void>((resolve) => {
+        state.started = resolve;
+      });
       const earlier = store.sync();
-      await Promise.resolve();
+      await started;
       state.inbox = [item("Hire Iris with ACME_ROOT_TOKEN")];
 
       const now = store.syncAfter();
+      // It waits for the earlier sync rather than reading alongside it.
+      for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
+      expect(state.reads).toBe(1);
       release();
       await Promise.all([earlier, now]);
 

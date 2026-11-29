@@ -1,3 +1,4 @@
+import { MessagingHub } from "@halonicjs/host-agent-messaging-hub";
 import type { InboxAnswer, InboxItem } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,9 +9,13 @@ import { type AnswerRoute, answered, approve, risky } from "./risky-answer.test-
 let desktop: Desktop | undefined;
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await desktop?.close();
   desktop = undefined;
 });
+
+/** Where Paperclip lists the company's secret proposals. */
+const proposalsPath = `/api/companies/${acme.company}/secret-proposals`;
 
 /** The desktop with its workspace listing `items`, its `answer` a spy, closed after the test. */
 async function listing(items: readonly InboxItem[]) {
@@ -19,6 +24,10 @@ async function listing(items: readonly InboxItem[]) {
   const workspace = await started.messaging.of(started.workspace);
   if (workspace === undefined) throw new Error("The helper's workspace isn't served.");
   const list = vi.spyOn(workspace.messaging, "listInboxItems").mockResolvedValue(items);
+  // The read after the source's fresh read skips the cache; here it lists what the stub lists.
+  vi.spyOn(workspace, "freshInboxItem").mockImplementation(async (id) =>
+    (await workspace.messaging.listInboxItems()).find((each) => each.id === id),
+  );
   const answer = vi.spyOn(workspace.messaging, "answer").mockResolvedValue(answered);
   // The page names only its own answer route; the confirmed one is the shell's.
   const send = (route: AnswerRoute, item: string, sent: InboxAnswer, digest?: string) => {
@@ -206,9 +215,12 @@ verifies("agent-host.risky-answer-confirm", () => {
         answer: approve,
       });
       const { digest } = (check.body as { confirmation: { digest: string } }).confirmation;
-      // The agent resubmits while the dialog is open, then Paperclip stops answering reads.
+      // The agent resubmits while the dialog is open, then only the proposals read fails, so
+      // Paperclip still records any send.
       on.paperclip.secretProposals = [proposal("Acme root token", "2026-11-27T09:45:00.000Z")];
-      on.paperclip.offline = true;
+      const cut = Promise.reject(new TypeError("fetch failed"));
+      cut.catch(() => {});
+      on.paperclip.hold = { path: proposalsPath, arrived: () => {}, until: cut };
 
       const reply = await on.shell("POST /v1/messaging/answer-confirmed", {
         workspace: on.workspace,
@@ -218,7 +230,63 @@ verifies("agent-host.risky-answer-confirm", () => {
       });
 
       expect(reply).toMatchObject({ status: 502, body: { error: { kind: "messaging_failed" } } });
-      on.paperclip.offline = false;
+      expect(on.paperclip.seen.some((seen) => new URL(seen.url).pathname === proposalsPath)).toBe(
+        true,
+      );
+      expect(on.paperclip.seen.filter((seen) => seen.method === "POST")).toEqual([]);
+    });
+
+    it("reads the item from the source, not the cache, when the source reads as offline after that read", async () => {
+      // A request that fails at the network between that read and the item's lookup makes the
+      // source read as offline, and the cache would answer from the copy it kept before the read.
+      let refreshed = false;
+      const refreshSourceOf = MessagingHub.prototype.refreshSourceOf;
+      vi.spyOn(MessagingHub.prototype, "refreshSourceOf").mockImplementation(async function (
+        this: MessagingHub,
+        item,
+      ) {
+        await refreshSourceOf.call(this, item);
+        refreshed = true;
+      });
+      const listSources = MessagingHub.prototype.listSources;
+      vi.spyOn(MessagingHub.prototype, "listSources").mockImplementation(async function (
+        this: MessagingHub,
+      ) {
+        const sources = await listSources.call(this);
+        if (!refreshed) return sources;
+        const asOf = "2026-11-27T09:41:00.000Z";
+        return sources.map((source) => ({ ...source, state: { kind: "offline", asOf } }));
+      });
+      desktop = await startDesktop();
+      const on = desktop;
+      on.paperclip.servesInbox = true;
+      on.paperclip.secretProposals = [proposal("Acme deploy token", "2026-11-27T09:40:00.000Z")];
+      await on.paperclipKey.handOver({
+        workspace: on.workspace,
+        connection: "halonic",
+        key: testKey,
+        ...acme,
+      });
+      await on.wait(30_000);
+      const item = (await on.studio.listInboxItems()).find((each) => each.risk === "risky");
+      const check = await on.transport.request("POST /v1/messaging/answer", {
+        workspace: on.workspace,
+        item: item?.id,
+        answer: approve,
+      });
+      const { digest } = (check.body as { confirmation: { digest: string } }).confirmation;
+      refreshed = false;
+      on.paperclip.secretProposals = [proposal("Acme root token", "2026-11-27T09:45:00.000Z")];
+
+      const reply = await on.shell("POST /v1/messaging/answer-confirmed", {
+        workspace: on.workspace,
+        item: item?.id,
+        answer: approve,
+        digest,
+      });
+
+      expect(refreshed).toBe(true);
+      expect(reply).toMatchObject({ status: 409, body: { error: { kind: "item_changed" } } });
       expect(on.paperclip.seen.filter((seen) => seen.method === "POST")).toEqual([]);
     });
   });

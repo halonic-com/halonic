@@ -11,7 +11,7 @@ import {
   StoredAgentMessaging,
   type SyncCounters,
 } from "@halonicjs/host-paperclip-sync";
-import type { AgentMessaging, MessagingId, TeamStatus } from "@halonicjs/ports";
+import type { AgentMessaging, InboxItem, MessagingId, TeamStatus } from "@halonicjs/ports";
 import { paperclipConnectionNamePattern } from "../paperclip/paperclip-key-routes.ts";
 import { ChangeLog, type ChangesSince, changesWaitMs } from "./change-log.ts";
 import { ConnectionEvents, liveCounters } from "./connection-events.ts";
@@ -319,9 +319,12 @@ export class WorkspaceMessaging {
   /**
    * Reads the source that listed `item` again, with a read that starts now, and throws when it
    * fails, so a risky answer is never checked against an old copy (`agent-host.risky-answer-confirm`).
+   * Then reads `item` from the sources, never the cache: the cache answers a source it lists as
+   * `offline` from the copy it kept, which can be the copy from before that read.
    */
-  refreshSourceOf(item: MessagingId): Promise<void> {
-    return this.#hub.refreshSourceOf(item);
+  async freshInboxItem(item: MessagingId): Promise<InboxItem | undefined> {
+    await this.#hub.refreshSourceOf(item);
+    return (await this.#hub.listInboxItems()).find((each) => each.id === item);
   }
 
   /** The sources that changed after `after`, for Studio's next look. */
