@@ -41,7 +41,8 @@ export function writtenAnswerParts(card: string): {
  * Answers the written-answer card in writing. The question must offer its two seeded choices and
  * no more, one of them "Other", or the surface fails as `WRONG_CHOICES`: the form adding an
  * "Other" of its own to Paperclip's would make three. Picking "Other" must open the Your answer
- * field, which takes `answer`, and Submit sends it.
+ * field and, while it is blank, show "Write your answer to submit." beside Submit, or the surface
+ * fails as `NO_WRITE_HINT`. The field then takes `answer`, and Submit sends it.
  */
 function writeOther(answer: string): AnswerClicks {
   return async (context, card) => {
@@ -65,6 +66,14 @@ function writeOther(answer: string): AnswerClicks {
     );
     if (shown.value !== true) {
       return { passed: false, code: "NO_ANSWER_FIELD", note: lastWords(shown.text) };
+    }
+    // The field is still blank and the one question has its pick, so Submit must say what it waits for.
+    const line = screenText.writeAnswer.text;
+    const said = await waitForText(context, partWaitMs, (text) =>
+      text.includes(line) ? true : undefined,
+    );
+    if (said.value !== true) {
+      return { passed: false, code: "NO_WRITE_HINT", note: lastWords(said.text) };
     }
     await context.driver.type(parts.field, answer);
     return press(buttonLabels.submit.text)(context, card);
