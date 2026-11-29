@@ -58,7 +58,8 @@ export type SandboxCheckFacts =
 
 /**
  * How the last setup, repair or removal ended, when it failed. A `failed` command's `details`, for
- * an internal error only, is what **Copy details** puts on the clipboard (microcopy 22 F13).
+ * an internal error or a failure Halonic can't word ("can't tell what the sandbox is missing",
+ * HAL-21478), is what **Copy details** puts on the clipboard (microcopy 22 F13).
  */
 export type SandboxOutcome =
   | { readonly kind: "setup"; readonly how: "cancelled" }
@@ -147,7 +148,8 @@ export interface SandboxView {
   readonly leadNote: string | null;
   /**
    * The failure Callout, with **Try again** when the same command can run again, or **Copy details**
-   * for an internal error, which trying again would only hit again (microcopy 22 F13).
+   * for an internal error, which trying again would only hit again, and for a failure Halonic can't
+   * word, whose cause only the details hold (microcopy 22 F13, HAL-21478).
    */
   readonly callout: {
     readonly line: string;
