@@ -24,6 +24,9 @@ await blobs.get(ref.hash); // the bytes
   wrote it as `Content-Type`. Pass another prefix to give a store its own place in a shared bucket.
 - A put looks for the object first and writes only when it is missing.
 - `get` answers `null` for a hash that isn't 64 lowercase hex characters, without calling R2.
+- The run-definitions index, written with the definition snapshot, carries each hub's definitions
+  and the parsed provider, models, hub and workspace files the Worker's bridge services read
+  (no other file kind is written).
 
 ## Tests
 
