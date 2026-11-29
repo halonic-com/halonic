@@ -21,12 +21,16 @@ import {
   type AgentSandboxHost,
   AgentSandboxService,
   HostSettingsService,
+  type SandboxChoiceHost,
+  SandboxChoiceHostService,
+  SandboxChoicePlatformService,
   type UnfencedYesHost,
   UnfencedYesService,
 } from "../api.ts";
 import { showUnfinishedSettings } from "../unfinished.ts";
 import { NewAgentsRunControl } from "./new-agents-run.tsx";
 import { NotAvailableFix, NotAvailableLines } from "./not-available-lines.tsx";
+import { SandboxChoiceChange } from "./sandbox-choice-change.tsx";
 import {
   type SandboxFacts,
   type SandboxStep,
@@ -51,6 +55,7 @@ export function AgentSandboxSection({ context, place, surface }: SettingsSection
       settings={context.services.get(HostSettingsService)}
       announce={(line) => context.announcer.announce(line)}
       startCheck={context.services.find(sandboxStartCheckKey)}
+      choice={choiceOf(context)}
     />
   );
 }
@@ -76,6 +81,15 @@ export interface AgentSandboxHostViewProps {
   readonly surface?: SettingsSectionProps["surface"] | undefined;
   /** Shows **New agents run**, hidden until it works (`unfinished.ts`). */
   readonly showUnfinished?: boolean;
+  /** The sandbox choice behind **Change**; without it (served Studio, macOS, Linux) there is none. */
+  readonly choice?: SandboxChoiceAt | undefined;
+}
+
+/** The sandbox choice's host and the operating system it is shown for. */
+export interface SandboxChoiceAt {
+  readonly host: SandboxChoiceHost;
+  /** As Node's `process.platform` names it. */
+  readonly platform: string;
 }
 
 /** The section over a host: its state, its buttons and the Remove dialog. */
@@ -88,6 +102,7 @@ export function AgentSandboxHostView({
   unfencedYes,
   surface,
   showUnfinished = showUnfinishedSettings,
+  choice,
 }: AgentSandboxHostViewProps) {
   const sandbox = useAgentSandbox(host, place, announce);
   const start = useSandboxStart(startCheck, !sandbox.facts.available);
@@ -160,6 +175,13 @@ export function AgentSandboxHostView({
         }
         newAgents={
           <>
+            {choice && place === "app" ? (
+              <SandboxChoiceChange
+                host={choice.host}
+                platform={choice.platform}
+                onChanged={sandbox.checkAgain}
+              />
+            ) : null}
             {wslRemoval}
             {newAgents}
             {unfencedYes ? (
@@ -383,6 +405,13 @@ function checkedNotAvailable(view: SandboxView, onCheckAgain: () => void): React
 function Lead({ lead, notAvailable }: { readonly lead: string; readonly notAvailable: ReactNode }) {
   if (notAvailable !== undefined && notAvailable !== null) return notAvailable;
   return lead === "" ? null : <p className="text-small">{lead}</p>;
+}
+
+/** The sandbox choice, when the app gives both its host and the operating system to show it for. */
+function choiceOf(context: SettingsSectionProps["context"]): SandboxChoiceAt | undefined {
+  const host = context.services.find(SandboxChoiceHostService);
+  const platform = context.services.find(SandboxChoicePlatformService);
+  return host === undefined || platform === undefined ? undefined : { host, platform };
 }
 
 /** The app's sandbox host, or none when the app gives none (served Studio, or a build without it). */

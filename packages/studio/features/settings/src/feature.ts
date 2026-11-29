@@ -11,6 +11,8 @@ import {
   HostSettingsService,
   LoginItemService,
   RestartRunsService,
+  SandboxChoiceHostService,
+  SandboxChoicePlatformService,
   UnfencedYesService,
   UpdaterService,
 } from "./api.ts";
@@ -195,6 +197,9 @@ export function createSettingsFeature(showUnfinished = showUnfinishedSettings) {
       LoginItemService,
       // Says why the sandbox can't start, under Settings › Agent sandbox's Not available.
       sandboxStartCheckKey,
+      // Settings › Agent sandbox's Change: the sandbox choice, where this build offers it.
+      SandboxChoiceHostService,
+      SandboxChoicePlatformService,
       // Where the Updated to dialog notes the version it showed, so a reload doesn't repeat it.
       preferenceStoreKey,
     ],

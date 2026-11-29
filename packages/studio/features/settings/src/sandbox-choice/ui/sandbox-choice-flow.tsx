@@ -3,7 +3,10 @@ import { Button, Checkbox, InfoIcon, RadioGroup } from "@halonicjs/studio-kit";
 import { type ReactNode, useId, useState } from "react";
 import * as text from "../sandbox-choice-text.ts";
 import type { SandboxCard, SandboxChoiceView } from "../sandbox-choice-view.ts";
-import { SandboxModal } from "./sandbox-modal.tsx";
+import { SandboxModal, type SandboxModalProps } from "./sandbox-modal.tsx";
+
+/** What every screen's card takes from where the flow opened: first start's step, or Settings' ✕. */
+type Frame = Pick<SandboxModalProps, "step" | "onClose">;
 
 /** Which screen of the choice is showing. More info and Other options are second steps, not expansions. */
 export type SandboxChoiceScreen = "choose" | "more-info" | "options" | "confirm-none";
@@ -21,6 +24,11 @@ export interface SandboxChoiceFlowProps {
   readonly promise: boolean;
   /** The screen to start on; for tests and screenshots. */
   readonly initialScreen?: SandboxChoiceScreen;
+  /**
+   * Opened from Settings › Agent sandbox: no "Step 2 of 3", and a ✕ on every screen that closes
+   * the flow without a choice (`settings.sandbox-choice-in-settings`).
+   */
+  readonly onClose?: () => void;
 }
 
 /**
@@ -35,7 +43,9 @@ export function SandboxChoiceFlow({
   onContinueWithout,
   promise,
   initialScreen = "choose",
+  onClose,
 }: SandboxChoiceFlowProps) {
+  const frame: Frame = onClose === undefined ? { step: text.STEP_LABEL } : { onClose };
   const [screen, setScreenNow] = useState<SandboxChoiceScreen>(initialScreen);
   const [moved, setMoved] = useState(false);
   const setScreen = (next: SandboxChoiceScreen) => {
@@ -47,6 +57,7 @@ export function SandboxChoiceFlow({
   if (screen === "more-info") {
     return (
       <MoreInfo
+        frame={frame}
         card={cards?.recommended ?? null}
         windows={windows}
         focusTitle={moved}
@@ -57,6 +68,7 @@ export function SandboxChoiceFlow({
   if (screen === "options" && cards !== null) {
     return (
       <Options
+        frame={frame}
         cards={cards.options}
         focusTitle={moved}
         onSetUp={onSetUp}
@@ -67,6 +79,8 @@ export function SandboxChoiceFlow({
   if (screen === "confirm-none") {
     return (
       <ConfirmNone
+        // S6 has never had a step: it answers a question, it isn't one.
+        frame={onClose === undefined ? {} : { onClose }}
         focusTitle={moved}
         promise={promise}
         onSetUp={() =>
@@ -78,6 +92,7 @@ export function SandboxChoiceFlow({
   }
   return (
     <Choose
+      frame={frame}
       view={view}
       focusTitle={moved}
       onSetUp={onSetUp}
@@ -89,6 +104,7 @@ export function SandboxChoiceFlow({
 }
 
 interface ChooseProps {
+  readonly frame: Frame;
   readonly view: SandboxChoiceFlowProps["view"];
   readonly focusTitle: boolean;
   readonly onSetUp: (backend: SandboxBackendId) => void;
@@ -97,7 +113,7 @@ interface ChooseProps {
   readonly onWithout: () => void;
 }
 
-function Choose({ view, focusTitle, onSetUp, onMore, onOptions, onWithout }: ChooseProps) {
+function Choose({ frame, view, focusTitle, onSetUp, onMore, onOptions, onWithout }: ChooseProps) {
   const card = typeof view === "string" ? null : view.recommended;
   let body: ReactNode = null;
   if (view === "checking") {
@@ -116,7 +132,7 @@ function Choose({ view, focusTitle, onSetUp, onMore, onOptions, onWithout }: Cho
   const hasOptions = typeof view !== "string" && view.options.length > 0;
   return (
     <SandboxModal
-      step={text.STEP_LABEL}
+      {...frame}
       title={text.TITLE}
       focusTitle={focusTitle}
       footer={
@@ -195,11 +211,13 @@ function RecommendedCard({ card, onMore }: RecommendedProps) {
 }
 
 function MoreInfo({
+  frame,
   card,
   windows,
   focusTitle,
   onBack,
 }: {
+  readonly frame: Frame;
   readonly card: SandboxCard | null;
   readonly windows: boolean;
   readonly focusTitle: boolean;
@@ -210,7 +228,7 @@ function MoreInfo({
   const others = windows ? text.MORE_OTHERS_WINDOWS : text.MORE_OTHERS;
   return (
     <SandboxModal
-      step={text.STEP_LABEL}
+      {...frame}
       title={text.MORE_INFO}
       focusTitle={focusTitle}
       footer={
@@ -259,13 +277,14 @@ function Lines({ lines }: { readonly lines: readonly string[] }) {
 }
 
 interface OptionsProps {
+  readonly frame: Frame;
   readonly cards: readonly SandboxCard[];
   readonly focusTitle: boolean;
   readonly onSetUp: (backend: SandboxBackendId) => void;
   readonly onBack: () => void;
 }
 
-function Options({ cards, focusTitle, onSetUp, onBack }: OptionsProps) {
+function Options({ frame, cards, focusTitle, onSetUp, onBack }: OptionsProps) {
   const first = cards.find((card) => card.use !== "disabled" && card.id !== "cloud");
   const [picked, setPicked] = useState<SandboxBackendId | null>(first?.id ?? null);
   const [confirmed, setConfirmed] = useState(false);
@@ -274,7 +293,7 @@ function Options({ cards, focusTitle, onSetUp, onBack }: OptionsProps) {
   const blockedReason = useId();
   return (
     <SandboxModal
-      step={text.STEP_LABEL}
+      {...frame}
       title={text.OTHER_OPTIONS_TITLE}
       focusTitle={focusTitle}
       footer={
@@ -342,11 +361,13 @@ function Options({ cards, focusTitle, onSetUp, onBack }: OptionsProps) {
 }
 
 function ConfirmNone({
+  frame,
   focusTitle,
   promise,
   onSetUp,
   onContinue,
 }: {
+  readonly frame: Frame;
   readonly focusTitle: boolean;
   readonly promise: boolean;
   readonly onSetUp: () => void;
@@ -354,6 +375,7 @@ function ConfirmNone({
 }) {
   return (
     <SandboxModal
+      {...frame}
       title={text.CONFIRM_TITLE}
       focusTitle={focusTitle}
       footer={

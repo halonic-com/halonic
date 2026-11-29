@@ -1,5 +1,9 @@
 import { ServiceRegistry } from "@halonicjs/app";
-import { AgentSandboxService } from "@halonicjs/studio-feature-settings/api";
+import {
+  AgentSandboxService,
+  SandboxChoiceHostService,
+  SandboxChoicePlatformService,
+} from "@halonicjs/studio-feature-settings/api";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it, vi } from "vitest";
 import { provideAgentSandbox } from "./provide-agent-sandbox.ts";
@@ -42,5 +46,22 @@ verifies("studio.agent-sandbox-early-open", () => {
 
     answer(true);
     await vi.waitFor(() => expect(facts.studioStartsUnfenced).toBe(true));
+  });
+});
+
+verifies("settings.sandbox-choice-in-settings", () => {
+  it("gives Settings the sandbox choice for Windows, where the section's setup is offered", async () => {
+    const services = new ServiceRegistry();
+    await provideAgentSandbox(services, pageWithStartingHost().page, undefined, "windows");
+
+    expect(services.has(SandboxChoiceHostService)).toBe(true);
+    expect(services.get(SandboxChoicePlatformService)).toBe("win32");
+  });
+
+  it("gives no platform on macOS, so Settings shows no Change", async () => {
+    const services = new ServiceRegistry();
+    await provideAgentSandbox(services, pageWithStartingHost().page, undefined, "macos");
+
+    expect(services.has(SandboxChoicePlatformService)).toBe(false);
   });
 });

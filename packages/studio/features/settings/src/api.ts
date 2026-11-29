@@ -287,7 +287,10 @@ export const LoginItemService: ServiceKey<LoginItemHost> =
 
 export { BrowserDisplayPrefs } from "./browser-display-prefs.ts";
 export type { SandboxChoiceHost } from "./sandbox-choice/sandbox-choice-host.ts";
-export { SandboxChoiceHostService } from "./sandbox-choice/sandbox-choice-host.ts";
+export {
+  SandboxChoiceHostService,
+  SandboxChoicePlatformService,
+} from "./sandbox-choice/sandbox-choice-host.ts";
 export type { SandboxCard, SandboxChoiceView } from "./sandbox-choice/sandbox-choice-view.ts";
 export { sandboxChoiceView } from "./sandbox-choice/sandbox-choice-view.ts";
 export type {

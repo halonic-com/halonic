@@ -1,3 +1,4 @@
+import { Button, CloseIcon } from "@halonicjs/studio-kit";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 
 /** Props for {@link SandboxModal}. */
@@ -10,6 +11,8 @@ export interface SandboxModalProps {
   readonly children: ReactNode;
   /** The action row. It stays pinned at the bottom of the card while the body scrolls above it. */
   readonly footer?: ReactNode;
+  /** Opened from Settings: a ✕ next to the title closes the card without a choice. */
+  readonly onClose?: () => void;
 }
 
 /**
@@ -27,6 +30,7 @@ export function SandboxModal({
   focusTitle = false,
   children,
   footer,
+  onClose,
 }: SandboxModalProps) {
   const titleId = useId();
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -65,11 +69,22 @@ export function SandboxModal({
             onScroll={measure}
             className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-6 [@media(max-height:560px)]:gap-3 [@media(max-height:560px)]:p-4"
           >
-            <header className="flex flex-col gap-1">
-              {step === undefined ? null : <p className="text-small text-fg-muted">{step}</p>}
-              <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-section">
-                {title}
-              </h2>
+            <header className="flex items-start gap-2">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {step === undefined ? null : <p className="text-small text-fg-muted">{step}</p>}
+                <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-section">
+                  {title}
+                </h2>
+              </div>
+              {onClose === undefined ? null : (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={<CloseIcon />}
+                  label={`Close ${title.replace(/\?$/, "")}`}
+                  onClick={onClose}
+                />
+              )}
             </header>
             {children}
           </div>
