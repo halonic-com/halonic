@@ -33,6 +33,8 @@ export interface FakeWsl {
     image: string;
     /** The SHA-256 of the bytes `wsl --import` reads, or `null` when it stops early. */
     imageSha256: string | null;
+    /** `wsl --list` fails, so the setup sees no distros even when some are registered. */
+    listFails: boolean;
   };
 }
 
@@ -64,6 +66,7 @@ export function fakeWsl(): FakeWsl {
       runtimeInstallCode: 0,
       image: "1",
       imageSha256: FAKE_IMAGE_SHA256,
+      listFails: false,
     },
     host: undefined as never,
   };
@@ -83,7 +86,7 @@ export function fakeWsl(): FakeWsl {
         };
       return ok("Default Version: 2");
     },
-    distros: async () => fake.distros,
+    distros: async () => (machine.listFails ? [] : fake.distros),
     installWsl: async () => {
       fake.calls.push("wsl --install --no-distribution --web-download");
       if (machine.cancel) return { code: 1223, output: "", cancelled: true };
@@ -99,6 +102,13 @@ export function fakeWsl(): FakeWsl {
     },
     importDistro: async (name, location, rootfs) => {
       fake.calls.push(`wsl --import ${name} ${location} ${rootfs} --version 2`);
+      // As WSL does, a taken name is refused before the image is read.
+      if (fake.distros.some((distro) => distro.name === name))
+        return {
+          code: 1,
+          output: "A distribution with the supplied name already exists.",
+          sha256: null,
+        };
       const sha256 = machine.imageSha256;
       if (machine.importCode !== 0)
         return { code: machine.importCode, output: "import failed", sha256 };

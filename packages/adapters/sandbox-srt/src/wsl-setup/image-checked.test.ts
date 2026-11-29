@@ -84,15 +84,27 @@ verifies("sandbox-srt.wsl-image-checked", () => {
       expect(fake.calls.filter((call) => call.startsWith("in distro:"))).toEqual([]);
     });
 
-    it("unregisters it even when the import said it failed", async () => {
+    it("unregisters nothing when WSL refuses the import, even if the list call failed", async () => {
+      const fake = readyToImport();
+      fake.distros.push({ name: HALONIC_DISTRO, state: "Stopped", version: 2, isDefault: true });
+      fake.machine.listFails = true;
+
+      const result = await setupOn(fake).run();
+
+      expect(result).toMatchObject({ outcome: "failed", code: "import-failed" });
+      expect(fake.calls.filter((call) => call.startsWith("wsl --unregister"))).toEqual([]);
+      expect(fake.distros.map((distro) => distro.name)).toEqual([HALONIC_DISTRO]);
+    });
+
+    it("unregisters nothing when the import ends with an error", async () => {
       const fake = readyToImport();
       fake.machine.imageSha256 = "0d".repeat(32);
       fake.machine.importCode = 1;
 
       const result = await setupOn(fake).run();
 
-      expect(result).toMatchObject({ outcome: "failed", code: "image-mismatch" });
-      expect(fake.calls).toContain(`wsl --unregister ${HALONIC_DISTRO}`);
+      expect(result).toMatchObject({ outcome: "failed", code: "import-failed" });
+      expect(fake.calls.filter((call) => call.startsWith("wsl --unregister"))).toEqual([]);
     });
   });
 

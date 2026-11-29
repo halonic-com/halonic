@@ -266,21 +266,23 @@ export class WslSetup {
       this.#options.location,
       this.#options.rootfs,
     );
-    // Checked before the exit code: whatever went in, bytes that aren't the pinned image never
-    // start. The distro goes before `checking`, its first start (HAL-20593).
+    // A refused import unregisters nothing: WSL refuses a name that's taken before it reads its
+    // input, so the distro of that name may be one this run didn't make (W8, HAL-20593).
+    if (imported.code !== 0) {
+      return failed(
+        "import-failed",
+        "distro-missing",
+        `exit ${imported.code}: ${firstLine(imported.output)}`,
+      );
+    }
+    // After a finished import the distro is the one it made: bytes that aren't the pinned image
+    // never start, so it goes before `checking`, its first start.
     if (imported.sha256 !== this.#options.rootfsSha256) {
       const gone = await this.#host.unregisterDistro(this.#distro);
       return failed(
         "image-mismatch",
         "other",
         `the image's SHA-256 is ${imported.sha256 ?? "unknown, as it wasn't read to its end"}, not ${this.#options.rootfsSha256}; wsl --unregister ended with ${gone.code ?? "no start"}`,
-      );
-    }
-    if (imported.code !== 0) {
-      return failed(
-        "import-failed",
-        "distro-missing",
-        `exit ${imported.code}: ${firstLine(imported.output)}`,
       );
     }
     return {
