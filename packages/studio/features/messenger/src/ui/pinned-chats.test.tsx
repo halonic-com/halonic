@@ -4,7 +4,16 @@ import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Messenger } from "../messenger.ts";
 import { button, openDialog, polyfillModals } from "../test-support/modal.ts";
-import { byText, openChat, openMessenger, press, pressKey, typeIn } from "../test-support/page.tsx";
+import {
+  byText,
+  chatMenu,
+  openChat,
+  openMessenger,
+  press,
+  pressKey,
+  rowNames,
+  typeIn,
+} from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 import { isGoneFrom, isHiddenFrom } from "./use-chat-pins.tsx";
 
@@ -59,19 +68,6 @@ async function leaveChannel(page: HTMLElement, name: string): Promise<void> {
 /** What the page's own status region last read out. */
 function pageSaid(page: HTMLElement): string | null | undefined {
   return page.querySelector("[data-page-status]")?.textContent;
-}
-
-/** The names on the list's rows, top to bottom. */
-function rowNames(page: HTMLElement): string[] {
-  return [...page.querySelectorAll("nav li")].map(
-    (row) => row.querySelector("bdi")?.textContent ?? "",
-  );
-}
-
-/** Picks an entry in the open chat's ··· menu. */
-async function chatMenu(page: HTMLElement, name: string, entry: string): Promise<void> {
-  await press(button(`More actions for ${name}`, page.querySelector("main header") ?? page));
-  await press(byText(page, "[role=menuitem]", entry));
 }
 
 verifies("messenger.pinned-chats", () => {
