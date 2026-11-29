@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21061 (the follow-up of HAL-21050, whose plan Liam OK'd on HAL-21051)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:UeORkKRItng0eh+ZS3UxrZiL6USJVrc8fuMbWt48MSWsiOqbpbKyTw83jApQJiwBZdO1r8s0UIbpG+yXnrRNDQ==
 
 `inbox.list-column` gets new lines and changed examples. From 900px Studio's window draws the Inbox's
 list in its own list column (`shell.rail-frame`), as it does for Changes since HAL-21050, so the
