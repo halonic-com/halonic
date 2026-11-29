@@ -22,8 +22,9 @@ tokens:
     next_review: 2026-12-01
 ```
 
-- `name`, `provider`, `purpose`, `scopes`, `stored_in`, `used_in`, `owner` and
-  `created` are required. `next_review`, `expires` and `broad` are optional.
+- `name`, `provider`, `purpose`, `owner` and `created` (written `YYYY-MM-DD`) are
+  required. `scopes`, `stored_in` and `used_in` are lists that may be left out,
+  and so may `next_review`, `expires` and `broad`.
 - `created` is the day the token was made. `next_review` and `expires` are
   optional days, written `YYYY-MM-DD`.
 - Without `next_review`, the review falls 90 days after `created`, or 30 days for a token
@@ -73,8 +74,9 @@ in a script or a scheduled routine.
 
 **A token needs review (exit 1).** Review the token: check its scopes and rotate it
 if you need to. A token is due on whichever comes first, its `expires` day or
-its review day, and the line says which (`expires` or `review`). Move that
-date in `tokens.yaml`, then run `halonic tokens check` again.
+its review day, and the line says which (`expires` or `review`). For a review, set a new
+`next_review` in `tokens.yaml`. For an `expires` day, replace the token first,
+then set the new `expires`. Then run `halonic tokens check` again.
 
 **"tokens.yaml holds what looks like a secret" (exit 2).** The command refuses
 the file and names the line and the kind of secret, never its text. Remove the
