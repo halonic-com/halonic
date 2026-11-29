@@ -2,6 +2,7 @@
 
 - Approval: HAL-21779, the follow-up to the security review on halonic-com/halonic#7162 (comment 7262293689), which asks for the quadratic lookbehinds on long whitespace to be fixed; the package owner (Liam) approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:In1xgB59J10pJcZC3XyGiV47yGkbxYAV09De1SDOkL6odIazF4XciGp64QF1o+p6gFwockHm1Z2LhY/7kroLDA==
 - Task: HAL-21779
 
 ## What changes
