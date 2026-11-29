@@ -74,7 +74,7 @@ A sub-app that is no sidebar place, such as Messenger, brings its page with its 
 `page` on the entry it adds with `rail.add`, drawn at the entry's `opens` on the desktop and on a
 phone (`shell.rail-entry-page`). The page's view gets `PlaceListPageProps` too, and the page may
 give its own `listColumn`, which the window draws as it does a place's. `rail.add` throws a
-`ShellError` for a page without `opens`, a page at a sidebar place, and two pages at one key.
+`ShellError` for a page without `opens`, a page at a sidebar place or under one, and two pages at one key.
 
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order

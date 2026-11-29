@@ -84,6 +84,15 @@ verifies("shell.rail-entry-page", () => {
       );
     });
 
+    it("a page under a sidebar place, whose sub-pages the place draws", () => {
+      const add = () =>
+        railOf(feature("mail", (studio) => studio.rail.add(entry("inbox", "inbox/drafts", page))));
+      expect(add).toThrow(ShellError);
+      expect(add).toThrow(
+        /gives the entry "inbox" a page at "inbox\/drafts", under the sidebar place "inbox"/,
+      );
+    });
+
     it("two entries with a page at the same key", () => {
       const add = () =>
         railOf(

@@ -5,7 +5,7 @@ import { HomeView } from "../home/home-view.tsx";
 import { BackLinkSlotProvider } from "../page/back-link-slot.tsx";
 import { PageBackLink } from "../page/page-back-link.tsx";
 import type { PhonePageMemory } from "../phone/page-memory.tsx";
-import { type PlaceContribution, type PlaceSlotProps, placeNames } from "../points/frame.ts";
+import { type PlaceSlotProps, placeNames } from "../points/frame.ts";
 import type { ItemKindContribution, ItemRef } from "../points/item-kinds.ts";
 import type { ItemPageSectionContribution } from "../points/layout.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -38,10 +38,9 @@ export interface PlaceViewProps {
 
 /**
  * What the page of a place with its own list column gets (`shell.rail-frame`), and a rail entry's
- * page too (`shell.rail-entry-page`): the place's props,
- * the open item the shell keeps for the tab, and whether the window draws the list. While it
- * doesn't, under 900px or on a phone, the page draws the feature's own list view, with the same
- * props, one pane at a time.
+ * page too (`shell.rail-entry-page`): the place's props, the open item the shell keeps for the
+ * tab, and whether the window draws the list. While it doesn't, under 900px or on a phone, the
+ * page draws the feature's own list view, with the same props, one pane at a time.
  */
 export interface PlaceListPageProps extends PlaceViewProps, PlaceSlotProps {
   /** Whether the window's list column shows the place's list, so the page leaves it out. */
@@ -182,7 +181,7 @@ export function StudioPage({
   return null;
 }
 
-/** A page that keeps an open item and may bring its own list column: a place's, or a rail entry's. */
+/** A page that keeps an open item and may bring its own list column: a place's or a rail entry's. */
 type ListedPage = ViewRef & { readonly id: string; readonly listColumn?: ViewRef | undefined };
 
 /**

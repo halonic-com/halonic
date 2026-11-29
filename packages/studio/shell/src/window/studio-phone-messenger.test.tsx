@@ -9,7 +9,12 @@ import type { FolderFacts, FolderFactsSource } from "../points/rail.ts";
 import { workspaceProjectFacts } from "../rail/window-rail.tsx";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
-import { PHONE_WIDTH, renderPhoneWindow } from "../test-support/phone-window.tsx";
+import {
+  DESKTOP_WIDTH,
+  PHONE_WIDTH,
+  renderPhoneWindow,
+  settle,
+} from "../test-support/phone-window.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 
 let restoreMedia: () => void;
@@ -40,7 +45,7 @@ const inboxFeature = defineFeature({
   },
 });
 
-/** A feature whose Messenger rail entry opens the page the phone's bar reads, shown as `shows` says. */
+/** A feature whose Messenger rail entry opens the page the phone's bar reads, as `shows` says. */
 function messengerFeature(shows: (facts: FolderFacts) => boolean) {
   return defineFeature({
     id: "messenger",
@@ -101,7 +106,9 @@ verifies("shell.studio-phone", () => {
 
     expect(placeNames(container)).toEqual(["Home", "Inbox", "More"]);
   });
+});
 
+verifies("shell.rail-entries", () => {
   it("keeps Messenger while the phone shows it, when its rule stops holding", () => {
     // The desktop's active tab stays on Home while the phone moves between its own places, so the
     // entry to keep is the one the phone's page is in (HAL-21389).
@@ -118,7 +125,7 @@ verifies("shell.studio-phone", () => {
     expect(placeNames(window.container)).toEqual(["Home", "Messenger", "Inbox", "More"]);
   });
 
-  it("drops Messenger once the phone shows another place, when its rule no longer holds", () => {
+  it("drops Messenger once the phone shows another place, when its rule no longer holds", async () => {
     const facts = new HandFacts();
     const window = renderPhoneWindow(
       [inboxFeature, messengerFeature((folder) => folder.hasItems)],
@@ -128,7 +135,33 @@ verifies("shell.studio-phone", () => {
     act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
 
     window.tapPlace("Inbox");
+    await settle();
 
     expect(placeNames(window.container)).toEqual(["Home", "Inbox", "More"]);
+  });
+
+  it("keeps the active tab's entry in the desktop's rail, when its rule stops holding", () => {
+    // The phone's page stays on Home on the desktop, so it must not be the page whose entry is kept.
+    restoreMedia();
+    restoreMedia = new FakeMediaQueries(DESKTOP_WIDTH).install();
+    const facts = new HandFacts();
+    const { container } = renderPhoneWindow(
+      [inboxFeature, messengerFeature((folder) => folder.hasItems)],
+      facts,
+    );
+    const rail = () =>
+      [...container.querySelectorAll('nav[aria-label="Apps"] li [aria-label]')].map((button) =>
+        button.getAttribute("aria-label"),
+      );
+    act(() =>
+      container
+        .querySelector<HTMLElement>('nav[aria-label="Apps"] [aria-label="Messenger"]')
+        ?.click(),
+    );
+    expect(container.querySelector('nav[aria-label="Apps"] [aria-current="page"]')).not.toBeNull();
+
+    act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
+
+    expect(rail()).toContain("Messenger");
   });
 });

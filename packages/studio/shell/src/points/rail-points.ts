@@ -35,7 +35,8 @@ export interface RailContributions {
   /**
    * The entries to show for a folder with these facts: Home, then each feature's entry whose
    * rule holds, by `order`, then Settings last. `kept` stays in even when its rule no longer
-   * holds, so the entry the active tab shows never disappears under the person.
+   * holds, so the entry of the page the person is on never disappears under them: the active
+   * tab's on the desktop, the phone's page in the phone layout.
    */
   shown(facts: FolderFacts, kept?: ShownRailEntryId): readonly Registered<RailEntry>[];
   /**
@@ -121,7 +122,7 @@ export class RailStore {
 
   /**
    * A page is drawn at the entry's `opens`, so it needs one; a sidebar place draws its own page
-   * there; and two pages at one key would make the window's page a guess.
+   * and sub-pages there; and two pages at one key would make the window's page a guess.
    */
   private rejectPage(entry: RailEntryContribution, featureId: string): void {
     if (entry.page === undefined) return;
@@ -131,9 +132,12 @@ export class RailStore {
         `rail.add: the feature "${featureId}" gives the entry "${entry.id}" a page but no \`opens\`. Set \`opens\` to the key the page is drawn at, such as "${entry.id}".`,
       );
     }
-    if (isSidebarPlace(opens)) {
+    // A place draws its sub-pages too (`inbox/drafts`), so the page would never show there either.
+    const place = opens.split("/")[0] ?? opens;
+    if (isSidebarPlace(place)) {
+      const where = place === opens ? "a sidebar place" : `under the sidebar place "${place}"`;
       throw new ShellError(
-        `rail.add: the feature "${featureId}" gives the entry "${entry.id}" a page at "${opens}", a sidebar place. The place draws its own page (places.add); leave \`page\` out, or open a key of the entry's own.`,
+        `rail.add: the feature "${featureId}" gives the entry "${entry.id}" a page at "${opens}", ${where}. The place draws its own page (places.add); leave \`page\` out, or open a key of the entry's own.`,
       );
     }
     const taken = this.entries

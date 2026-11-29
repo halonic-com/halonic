@@ -300,7 +300,7 @@ function StudioWindowBody(props: StudioWindowProps) {
     contributions,
     workspace,
     placeOfKind,
-    shown: desktop ? undefined : phone.page.location,
+    phonePage: desktop ? undefined : phone.page.location,
     places,
     announcer,
     platform,

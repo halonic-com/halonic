@@ -21,7 +21,7 @@ export interface WindowColumnOptions {
   readonly workspace: StudioWorkspace;
   readonly placeOfKind: PlaceOfKind;
   /** The phone's page while the window shows the phone layout, so the rail keeps its entry. */
-  readonly shown: TabLocation | undefined;
+  readonly phonePage: TabLocation | undefined;
   /** Home and the places features added: `contributions.places.list()`, the same list each render. */
   readonly places: readonly Registered<PlaceContribution>[];
   readonly announcer: Announcer;
@@ -67,7 +67,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
     source: workspace.folderFacts,
     tabs,
     placeOfKind: options.placeOfKind,
-    shown: options.shown,
+    phonePage: options.phonePage,
     onSettings: options.onSettings,
   });
   // From 900px the column shows a place's own list; the Places drawer under it keeps the places.

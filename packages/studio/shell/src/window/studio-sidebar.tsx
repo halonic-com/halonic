@@ -115,7 +115,12 @@ export function StudioSidebar(props: StudioSidebarProps) {
   const places = leftOut === undefined ? shown : shown.filter(({ id }) => !leftOut.has(id));
   const listed =
     props.placeLists === true
-      ? frameListAt(props.places, props.itemKinds, props.entryPage, currentLocation(tabs.active).key)
+      ? frameListAt(
+          props.places,
+          props.itemKinds,
+          props.entryPage,
+          currentLocation(tabs.active).key,
+        )
       : undefined;
 
   return (
