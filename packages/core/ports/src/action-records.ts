@@ -15,7 +15,8 @@ export const actionRecordsVersion = 1;
  * that `checkActionEvent` of `@halonicjs/events` doesn't take, so no token,
  * header, secret value or whole answer body can be stored. The adapter
  * deletes the record of a finished request 90 days after its
- * `action.finished`, on its own.
+ * `action.finished`, and of an unfinished one 90 days after its newest
+ * event, on its own.
  *
  * "A request runs at most once" is read from here by Studio's page, so it is
  * page logic, not a guarantee of the shell: `admin` and `irreversible` steps
