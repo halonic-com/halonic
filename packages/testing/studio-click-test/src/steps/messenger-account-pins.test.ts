@@ -5,7 +5,7 @@ import { seedNames } from "../test-paperclip.ts";
 import { words } from "../words.ts";
 import { switcherTrigger } from "./connections.ts";
 import { accountPinsParts, messengerAccountPins } from "./messenger-account-pins.ts";
-import { chatMenu, messengerListParts, pinnedRow } from "./messenger-list.ts";
+import { chatMenu, chatRow, messengerListParts, pinnedRow } from "./messenger-list.ts";
 
 const messenger = "Halonic Messenger";
 const chats = [seedNames.agent, ...seedNames.otherAgents];
@@ -22,6 +22,8 @@ interface Faults {
   readonly keepsConnection?: boolean;
   /** The sidebar has no account switcher. */
   readonly noSwitcher?: boolean;
+  /** The Messenger lists both accounts' chats, whichever is shown. */
+  readonly listsBothAccounts?: boolean;
 }
 
 /**
@@ -71,6 +73,7 @@ function studioWithAccounts(faults: Faults = {}) {
     openShortcut: async (name: string) => {
       studio.windows.set(name, { text: `${chats.join("\n")} Chats`, buttons: new Map() });
       for (const chat of chats) {
+        studio.elements.set(chatRow(chat), faults.listsBothAccounts ? 2 : 1);
         button(studio, name, chat, () => {
           state.open = chat;
         });
@@ -129,6 +132,15 @@ verifies("studio-click-test.messenger-account-pins", () => {
       await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
         passed: false,
         code: "PINS_NOT_FULL",
+      });
+    });
+
+    it("fails as NOT_ONE_ACCOUNT when the list holds both accounts' chats", async () => {
+      const { studio } = studioWithAccounts({ listsBothAccounts: true });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NOT_ONE_ACCOUNT",
+        note: expect.stringContaining("2 rows for Acme Clicky"),
       });
     });
 

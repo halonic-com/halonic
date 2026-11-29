@@ -120,6 +120,13 @@ async function pinInBothAccounts(context: StepContext): Promise<StepOutcome> {
  */
 async function pinChats(context: StepContext, names: readonly string[]): Promise<StepOutcome> {
   for (const name of names) {
+    // Run 46226837486 lost the first account's Ledger and Scout pins once the second account went:
+    // a pin taken while the list still held both accounts' rows lands on whichever comes first.
+    const rows = await oneRowWithin(context, name);
+    if (rows !== 1) {
+      const note = `The list showed ${rows} rows for ${name}, not only the shown account's.`;
+      return { passed: false, code: "NOT_ONE_ACCOUNT", note };
+    }
     const opened = await clickXPathOrWhyNot(context, `${chatRow(name)}//button`, listWaitMs);
     if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
     const pinned = await pickInChatMenu(context, name, words.messengerPinChat);
@@ -135,6 +142,16 @@ async function pinChats(context: StepContext, names: readonly string[]): Promise
     }
   }
   return { passed: true };
+}
+
+/** How many rows the list shows for `name`, once it shows one, or after `listWaitMs`. */
+async function oneRowWithin(context: StepContext, name: string): Promise<number> {
+  let rows = await context.driver.count(chatRow(name));
+  for (let waited = 0; rows !== 1 && waited < listWaitMs; waited += 1_000) {
+    await context.sleep(1_000);
+    rows = await context.driver.count(chatRow(name));
+  }
+  return rows;
 }
 
 /** With the second account removed, a 4th pin in the first shows "You can pin up to 3 chats.". */
