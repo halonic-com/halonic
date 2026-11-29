@@ -26,6 +26,14 @@ describe("the Overview feature, headless", () => {
   }, 30_000);
 });
 
+describe("modulesLoadedBy", () => {
+  it("sees React when a script's run imports it", async () => {
+    const loaded = await modulesLoadedBy(new URL("./react-fixture.ts", import.meta.url));
+
+    expect(rendererModules(loaded)).not.toEqual([]);
+  }, 30_000);
+});
+
 describe("rendererModules", () => {
   it("finds React and React DOM, and nothing else", () => {
     const loaded = [
