@@ -3,18 +3,22 @@ import type { Clock } from "@halonicjs/ports";
 import { deviceId } from "../remote/phone-records.ts";
 
 /**
- * How many searches, sends and reactions reads one paired phone may make in
- * a minute (proposed on HAL-18874 and HAL-20260 for Julian's sign-off;
+ * How many searches, sends (answers included), reactions reads and messages
+ * reads one paired phone may make in a minute (proposed on HAL-18874,
+ * HAL-20260 and HAL-20736 for Julian's sign-off;
  * HAL-17540 asks for a rate but names no number). A person reading and
  * replying stays well under it; a stolen phone can't turn the board key into
  * a burst of Paperclip calls. Reactions reads get more, because the phone
  * reads them each time a chat opens or changes, and one refused only hides
- * the chat's reactions.
+ * the chat's reactions. Messages reads get the most: they are the phone's
+ * most frequent read (each chat open, each change of the open chat, each
+ * older page).
  */
 export const phoneCallsPerMinute: Readonly<Record<GatewayRateLimited, number>> = {
   search: 10,
   send: 10,
   reactions: 30,
+  messages: 60,
 };
 
 const minuteMs = 60_000;
@@ -26,7 +30,7 @@ interface Bucket {
 }
 
 /**
- * The paired phones' rates for search, send and reactions reads (Julian,
+ * The paired phones' rates for search, send, reactions and messages reads (Julian,
  * HAL-17540): a token bucket per phone and kind, which refills evenly over a
  * minute. Buckets are keyed by the paired phone's id, never by its
  * connection, so a phone that reconnects finds its bucket as it left it. It

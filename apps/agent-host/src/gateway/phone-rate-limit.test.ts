@@ -43,6 +43,17 @@ verifies("agent-host.gateway-phone-messaging", () => {
       expect(rate.take("reactions")).toBe(false);
     });
 
+    it("allows 60 messages reads a minute, on their own rate, and refills one a second", () => {
+      const clock = new ManualClock("2026-11-25T08:00:00.000Z");
+      const limits = new PhoneRateLimits(clock);
+      const rate = limits.forPhone(pixel);
+      expect(takeMany(rate, "messages", 61)).toBe(60);
+      expect(rate.take("reactions")).toBe(true);
+      clock.advance(1_000);
+      expect(rate.take("messages")).toBe(true);
+      expect(rate.take("messages")).toBe(false);
+    });
+
     it("keeps a used-up rate when the same phone reconnects", () => {
       const clock = new ManualClock("2026-11-25T08:00:00.000Z");
       const limits = new PhoneRateLimits(clock);
