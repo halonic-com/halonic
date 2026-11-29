@@ -3,6 +3,7 @@
 - Task: HAL-21589
 - Approval: HAL-21589, a finding of the post-merge words check HAL-21583: a team decision for the wording of one sentence on an approved screen; the maintainer's OK on the plan for the core package is asked on HAL-21591; the reviewer of the pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:/bKnHG/fRQuLSmAyK9+PPC3XFKk721c3fWrCddkmGXOb6iGQipudN2xpKvkT8UFQBKf3fObXFp7KUDInu5ueAw==
 
 ## What changes
 
