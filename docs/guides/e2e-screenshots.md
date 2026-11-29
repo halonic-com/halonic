@@ -159,9 +159,10 @@ approval isn't in the picture.
 
 The workflow page of the site's own `review-pull-request.workflow.yaml` is there too (HAL-21581):
 `workflow-window-<light|dark>.png` is the real Studio window at 1280 × 800 on the workspace
-`my-notes`, with Workflows current in Library's list, and `workflow-canvas-<light|dark>.png` the
-canvas alone at 600 × 420. Its page, `e2e/pages/site-workflow.tsx`, loads the window's own CSS, so
-the text is in the Inter the app bundles rather than the runner's fallback font.
+`my-notes`, with Library current in the rail (no row of Library's list is current while a workflow
+is open), and `workflow-canvas-<light|dark>.png` the canvas alone at 600 × 420. Its page,
+`e2e/pages/site-workflow.html`, loads the window's own CSS (`site-workflow.css`), so the text is in
+the Inter the app bundles rather than the runner's fallback font.
 
 Don't run Playwright on the shared runner (HAL-2418). Push and let CI run it. See
 [the shell's README](../../packages/studio/shell/README.md) for the shell's own end-to-end tests.
