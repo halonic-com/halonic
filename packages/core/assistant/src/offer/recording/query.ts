@@ -10,7 +10,7 @@
 
 /** The `name=value` pairs of the query, in order, decoded. Empty when there is no query. */
 export function queryParameters(url: string): [string, string][] {
-  const withoutFragment = url.split("#", 1)[0] ?? "";
+  const withoutFragment = cleanedAsUrlDoes(url).split("#", 1)[0] ?? "";
   const start = withoutFragment.indexOf("?");
   if (start === -1) {
     return [];
@@ -26,6 +26,27 @@ export function queryParameters(url: string): [string, string][] {
     pairs.push([decodeQueryText(name), decodeQueryText(value)]);
   }
   return pairs;
+}
+
+/** The highest code unit `URL` trims from both ends: the C0 controls and the space. */
+const LAST_TRIMMED = 0x20;
+
+/**
+ * The two steps `URL` runs on its input before it parses it: trim C0
+ * controls and spaces from both ends, then remove every tab, LF and CR.
+ * Without them, a tab inside an escape such as `%7\t4oken` would hide the
+ * name `token`.
+ */
+function cleanedAsUrlDoes(url: string): string {
+  let start = 0;
+  let end = url.length;
+  while (start < end && url.charCodeAt(start) <= LAST_TRIMMED) {
+    start += 1;
+  }
+  while (end > start && url.charCodeAt(end - 1) <= LAST_TRIMMED) {
+    end -= 1;
+  }
+  return url.slice(start, end).replace(/[\t\n\r]/g, "");
 }
 
 /**

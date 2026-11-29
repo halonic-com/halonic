@@ -22,6 +22,13 @@ describe("queryParameters", () => {
     "/?token=%E0%A4%A&key=%ZZ&pct=100%",
     "/?a=%C0%AF%ED%A0%80%F4%90%80%80%F0%9F%98%80%E2%82",
     "/?a=%E2a%82&b=%E2%82%AC%80&c=%F0%9F%98&d=%C3%A9%C3",
+    // URL removes tabs, LFs and CRs anywhere, and trims C0 controls and spaces at both ends.
+    "/orders?%7\t4oken=fake",
+    "/orders?pass%7\r7ord=fake",
+    "/orders?api%5\tFkey=fake",
+    "/orders?to\nken=fa\nke",
+    "/orders?token=fake\u001f",
+    " \u0000/orders?token=fake \u0001",
   ])("reads %s as URL does", (url) => {
     expect(queryParameters(url)).toEqual(asUrlReadsIt(url));
   });
