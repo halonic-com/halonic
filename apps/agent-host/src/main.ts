@@ -31,6 +31,7 @@ import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { getRawAsset, isSea } from "node:sea";
 import { pathToFileURL } from "node:url";
 import type { PayloadManifest } from "./payload-manifest.ts";
+import type { StartTimes } from "./start-timing.ts";
 
 // Put in front of this file by the build. Missing when the file runs from source.
 declare const HALONIC_AGENT_HOST_VERSION: string | undefined;
@@ -38,7 +39,12 @@ declare const HALONIC_AGENT_HOST_PAYLOAD: PayloadManifest | undefined;
 
 /** What the host module (host.ts) offers the entry point. */
 interface HostModule {
-  runExecutable(args: readonly string[], version: string): Promise<number>;
+  runExecutable(
+    args: readonly string[],
+    version: string,
+    seams: object,
+    started: StartTimes,
+  ): Promise<number>;
   serveCodingTools(args: readonly string[], payload: string): Promise<number>;
 }
 
@@ -64,15 +70,17 @@ function payloadFolderName(version: string, manifest: PayloadManifest): string {
  * launches at once, the second uses the first one's folder.
  *
  * @param readAsset - the bytes of one payload file, by its path
+ * @returns `digests` when an earlier launch's folder had every digest, `unpacked` when this launch
+ *   unpacked it, or tried to and found another launch's folder, so the time includes an unpack
  * @throws when an asset doesn't match its digest (a damaged executable), or the folder can't be written
  */
 export function unpackPayload(
   folder: string,
   manifest: PayloadManifest,
   readAsset: (path: string) => Uint8Array,
-): void {
+): "digests" | "unpacked" {
   if (existsSync(folder)) {
-    if (holdsPayload(folder, manifest)) return;
+    if (holdsPayload(folder, manifest)) return "digests";
     rmSync(folder, { recursive: true, force: true });
   }
   const unpacking = `${folder}.unpacking-${randomUUID()}`;
@@ -91,7 +99,9 @@ export function unpackPayload(
     rmSync(unpacking, { recursive: true, force: true });
     // Another launch may have unpacked the same payload first.
     if (!holdsPayload(folder, manifest)) throw error;
+    return "unpacked";
   }
+  return "unpacked";
 }
 
 /**
@@ -366,13 +376,21 @@ async function start(version: string, manifest: PayloadManifest): Promise<number
   const folder = payloadFolder(profileFolder, version, manifest);
   if (rest[0] === "coding-tools") return await serveCodingTools(folder, manifest, rest.slice(1));
   process.once("exit", claimPayload(folder));
-  unpackPayload(folder, manifest, (path) => new Uint8Array(getRawAsset(path)));
+  const began = performance.now();
+  const held = unpackPayload(folder, manifest, (path) => new Uint8Array(getRawAsset(path)));
   removeOldPayloads(folder);
+  const checked = performance.now();
   const host = loadHost(folder, manifest);
   // The host gets --profile-folder too: --sandbox-cleanup reads it, the host
   // takes the profile's host lock there before it sweeps kept grants, and
   // HALONIC_HOME can put the profile anywhere (HAL-6214, HAL-6256).
-  return host.runExecutable(args, version);
+  // The host writes the times only when it serves, never for a command's answer.
+  const started = {
+    payloadCheckMs: checked - began,
+    held,
+    moduleLoadMs: performance.now() - checked,
+  };
+  return host.runExecutable(args, version, {}, started);
 }
 
 /**

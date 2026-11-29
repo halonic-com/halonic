@@ -14,7 +14,10 @@ export interface TimingRow {
 
 /** What the `timings` lines of one log say about Studio's start and its first open. */
 export interface OpenTimings {
-  /** The rows, in the table's order: `start` and its steps, `ready`, `engine`, `open`. */
+  /**
+   * The rows, in the table's order: `start` and its steps, the host's and an
+   * engine's inner steps, `ready`, `engine`, `open`.
+   */
   readonly rows: readonly TimingRow[];
   /** From the page's load to the first window's engine answer; undefined when unknown. */
   readonly openMs: number | undefined;
@@ -25,6 +28,12 @@ export interface OpenTimings {
 }
 
 const SOURCE = /^\S+ timings: (.*)$/;
+/**
+ * The agent host's own line on stderr, which the shell keeps under the host's
+ * or an engine's source (HAL-21482).
+ */
+const INNER =
+  /^\S+ (agent host|engine): timings: payload check (\d+) ms(?: \((digests|unpacked)\))?, module load (\d+) ms$/;
 const HOST_START = /^the agent host started [^:]+: (.*) \((\d+) ms in all\)$/;
 const STEP = /^(.+) (\d+) ms$/;
 const READY = /^Studio's start was ready (\d+) ms after the page loaded$/;
@@ -39,6 +48,7 @@ interface Engine {
 
 interface Seen {
   start?: readonly TimingRow[];
+  inner?: { "agent host"?: readonly TimingRow[]; engine?: readonly TimingRow[] };
   ready?: number;
   engine?: Engine;
 }
@@ -49,11 +59,16 @@ export function parseTimings(log: string): OpenTimings {
   for (const line of log.split(/\r?\n/)) {
     const text = SOURCE.exec(line)?.[1];
     if (text !== undefined) note(seen, text);
+    noteInner(seen, line);
   }
   const engine = seen.engine;
   const openMs =
     engine === undefined || engine.asked === undefined ? undefined : engine.asked + engine.took;
-  const rows: TimingRow[] = [...(seen.start ?? [])];
+  const rows: TimingRow[] = [
+    ...(seen.start ?? []),
+    ...(seen.inner?.["agent host"] ?? []),
+    ...(seen.inner?.engine ?? []),
+  ];
   if (seen.ready !== undefined) rows.push({ step: "ready", ms: seen.ready });
   if (engine !== undefined) rows.push({ step: "engine", ms: engine.took });
   if (openMs !== undefined) rows.push({ step: "open", ms: openMs });
@@ -79,6 +94,24 @@ function note(seen: Seen, text: string): void {
       asked: engine[3] === undefined ? undefined : Number(engine[3]),
     };
   }
+}
+
+/** The first host's and the first engine's payload check and module load, as `<source>: <step>` rows. */
+function noteInner(seen: Seen, line: string): void {
+  const inner = INNER.exec(line);
+  if (inner === null) return;
+  const source = inner[1] === "engine" ? "engine" : "agent host";
+  seen.inner ??= {};
+  seen.inner[source] ??= [
+    {
+      step:
+        inner[3] === undefined
+          ? `${source}: payload check`
+          : `${source}: payload check (${inner[3]})`,
+      ms: Number(inner[2]),
+    },
+    { step: `${source}: module load`, ms: Number(inner[4]) },
+  ];
 }
 
 /** `start` with the whole, then `start: <step>` for each step when there is more than one. */

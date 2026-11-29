@@ -76,6 +76,7 @@ import { hostKeychainOf } from "./secrets/host-keychain.ts";
 import { healthRoute } from "./server/health-route.ts";
 import { type HostServices, relayPortForServing, serveHost } from "./serving-modes.ts";
 import { hostIntegrationSignIns } from "./sign-in/host-sign-ins.ts";
+import { type StartTimes, servesAsRole, timingLine } from "./start-timing.ts";
 import { standardIo } from "./stdio/standard-io.ts";
 import { openTerminal } from "./terminal/open-terminal.ts";
 import { hostThisComputer } from "./this-computer/host-this-computer.ts";
@@ -144,6 +145,7 @@ export type FramedHandshake = Pick<Handshake, "token">;
  *
  * @param makeSandbox - makes the sandbox on this machine with the sweep roots it may sweep and the shared folders its sessions deny; tests make one on a fake machine
  * @param remote - the tunnel provider that lets the host offer remote, and run the remote gateway while remote is on (requirement `agent-host.remote-gateway`), or a probe that finds one once the host serves. The executable gives the Tailscale probe ({@link runExecutable}); without either the host offers no remote.
+ * @param onServe - called once when the full host serves, never for `--version` or a command's answer
  * @returns the exit code
  */
 export async function run(
@@ -161,6 +163,7 @@ export async function run(
       ...inProfile,
     }),
   remote?: RemoteOffer | RemoteProbe,
+  onServe: () => void = () => {},
 ): Promise<number> {
   if (args.includes("--version")) {
     io.write(`halonic-agent-host ${version}\n`);
@@ -168,6 +171,7 @@ export async function run(
   }
   const commandExit = roleCommand(args, version, io, () => makeSandbox([], []));
   if (commandExit !== undefined) return await commandExit;
+  onServe();
   const given = sweepRoots(args);
   if ("error" in given) {
     io.writeError(given.error);
@@ -253,13 +257,18 @@ export interface ExecutableSeams {
  * The host as the executable's `main.ts` runs it: {@link run} with the
  * Tailscale provider, offered only where `tailscale` is installed. Remote
  * stays off until the person turns it on, and a phone pairs only after Allow.
+ * With `started`, it writes the start's times to stderr when it serves (start-timing.ts).
  */
 export function runExecutable(
   args: readonly string[],
   version: string,
   seams: ExecutableSeams = {},
+  started?: StartTimes,
 ): Promise<number> {
-  return run(args, version, seams.io, seams.makeSandbox, seams.probe ?? tailscaleProbe());
+  const io = seams.io ?? standardIo();
+  const onServe = () => started !== undefined && io.writeError(`${timingLine(started)}\n`);
+  if (servesAsRole(args)) onServe();
+  return run(args, version, io, seams.makeSandbox, seams.probe ?? tailscaleProbe(), onServe);
 }
 
 /** The `coding-tools` mode, which `main.ts` runs from the payload it checked (`coding-tools-mode.ts`). */
