@@ -60,6 +60,8 @@ export const filesFeature = defineFeature({
       label: filesWords.codeTitle,
       icon: "code",
       open: { view: "CodePage", load: () => import("./ui/code-page.tsx") },
+      // From 900px the window draws the tree in its own list column (`shell.rail-frame`).
+      listColumn: { view: "CodeListFrame", load: () => import("./ui/code-page.tsx") },
       tab: { describe: () => ({ label: filesWords.codeTitle }), exists: () => true },
     });
   },

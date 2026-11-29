@@ -66,6 +66,15 @@ export interface ItemKindContribution {
   readonly place?: SidebarPlace;
   /** The view that shows an item of this kind in a tab. */
   readonly open: ViewRef;
+  /**
+   * The kind's own list, which the window draws in its list column in place of the places while
+   * the active tab shows an item of this kind, from a window 900px wide (`shell.rail-frame`), as a
+   * place's `listColumn`. Its view gets `PlaceSlotProps`, with the open item the shell keeps for
+   * the tab; a row carries its item's id in `data-row-id` and takes the focus on its
+   * `role="gridcell"`. The `open` view then gets `listInFrame` and leaves its own list out. Leave
+   * it out for a kind whose page lists nothing of its own.
+   */
+  readonly listColumn?: ViewRef;
   /** The dialog that creates an item of this kind, when people can create one. */
   readonly create?: ViewRef;
   readonly actions?: readonly ItemAction[];

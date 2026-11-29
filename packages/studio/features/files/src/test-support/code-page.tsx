@@ -1,10 +1,10 @@
 import { PresentationProvider, type ToastStore, ToastStoreProvider } from "@halonicjs/studio-kit";
 import type { ItemRef, ItemViewProps, WorkspaceContext } from "@halonicjs/studio-shell";
-import { act } from "react";
+import { act, useState } from "react";
 import { codePageItem } from "../code-page.ts";
 import type { FileReviewHost } from "../file-review.ts";
 import type { FilesHost } from "../files-host.ts";
-import { CodePage } from "../ui/code-page.tsx";
+import { CodeListFrame, CodePage } from "../ui/code-page.tsx";
 import { FilesSidebarView } from "../ui/files-sidebar-view.tsx";
 import { filesLookup } from "./lookup.ts";
 import { render } from "./render.tsx";
@@ -23,6 +23,11 @@ export interface CodePageOptions {
   readonly review?: FileReviewHost;
   /** The window's toasts, such as a fake that keeps a rename's or a delete's Undo. */
   readonly toasts?: ToastStore;
+  /**
+   * Draws the page as a window 900px or wider does: Code's tree in the window's list column, in
+   * an `aside` before the page, sharing the tab's open file with it, and the page with `listInFrame`.
+   */
+  readonly listInFrame?: boolean;
 }
 
 /** What {@link showCodePage} drew, and what the page asked the window for. */
@@ -37,6 +42,19 @@ export interface ShownCodePage {
 
 function NoSections() {
   return null;
+}
+
+/** The window's list column and the page, sharing the open file as the shell keeps it for a tab. */
+function FramedCodePage(props: ItemViewProps) {
+  const [open, setOpen] = useState<string>();
+  return (
+    <>
+      <aside>
+        <CodeListFrame context={props.context} open={open} setOpen={setOpen} />
+      </aside>
+      <CodePage {...props} open={open} setOpen={setOpen} listInFrame />
+    </>
+  );
 }
 
 /** Draws Code's page with an invented workspace, as the window would, and waits for its listing. */
@@ -62,7 +80,7 @@ export async function showCodePage(options: CodePageOptions = {}): Promise<Shown
     options.withSidebar === true ? render(<FilesSidebarView context={context} />) : null;
   const view = (
     <PresentationProvider presentation={options.presentation ?? "desktop"}>
-      <CodePage {...props} />
+      {options.listInFrame === true ? <FramedCodePage {...props} /> : <CodePage {...props} />}
     </PresentationProvider>
   );
   const page = render(

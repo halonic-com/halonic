@@ -50,7 +50,8 @@ const opened: readonly Part[] = [
 /**
  * Step 50 (HAL-21076): Code's page from the rail. In a 1280 × 800 window, the size of
  * `files.code-page`'s example, it clicks Code on the rail and reads the page: the "Code" title over
- * the tree in the list column, the All and Problems chips, and "No file open" in the pane. Then it
+ * the tree in the window's list column, the All and Problems chips, and "No file open" in the pane,
+ * and that it shows that one file tree, so one list column (`shell.rail-frame`). Then it
  * searches for Writer's file, opens it from its row, and reads the file's head in the pane: its
  * name as the heading, its folder under it. The places step opens pages from the
  * Places list; Code is only on the rail, so this step clicks it there. A click on the selected
@@ -85,6 +86,12 @@ async function opensCode(context: StepContext): Promise<StepOutcome> {
     if (!(await foundWithin(context, part.xpath, part.waitMs))) {
       return { passed: false, code: part.code, note: part.note };
     }
+  }
+  // The window's list column draws Code's tree, so neither the page nor the sidebar draws another.
+  const trees = await context.driver.count(parts.trees);
+  if (trees !== 1) {
+    const note = `Code's page shows ${trees} file trees, where the window's list column holds the one.`;
+    return { passed: false, code: "NOT_ONE_LIST_COLUMN", note };
   }
   return opensFile(context);
 }

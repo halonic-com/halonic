@@ -65,6 +65,11 @@ and the place's page gets `PlaceListPageProps`: the same `open` and `setOpen`, w
 each tab, and `listInFrame`. While `listInFrame` is `false`, under 900px or on a phone, the page draws
 the same list view itself, one pane at a time.
 
+An item kind whose page lists its own items, such as Code's page, gives a `listColumn` view on its
+`ItemKindContribution` with the same contract. While the active tab shows an item of that kind, the
+window draws it in its list column from 900px, and the kind's `open` view gets `open`, `setOpen` and
+`listInFrame` in its `ItemViewProps`, kept for the tab under the item's location key.
+
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order
 under the `h1` "Home", each a region named by its heading from `homeSectionTitles`, and leaves out a

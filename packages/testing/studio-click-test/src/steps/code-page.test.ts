@@ -21,6 +21,8 @@ interface Strays {
   readonly noEmptyPane?: boolean;
   /** The rail's Code opens no list column titled "Code". */
   readonly noList?: boolean;
+  /** The page draws its own tree beside the window's list column. */
+  readonly twoTrees?: boolean;
   /** The search shows no row for Writer's file. */
   readonly noFileRow?: boolean;
   /** The pane's head shows the file's name without its folder. */
@@ -49,6 +51,7 @@ function countsOf(view: View, strays: Strays): Map<string, number> {
   return new Map([
     [parts.list, 1],
     [parts.rows, strays.noTree === true ? 0 : 4],
+    [parts.trees, strays.twoTrees === true ? 2 : 1],
     [parts.chips, strays.noChips === true ? 0 : 1],
     [parts.noFile, strays.noEmptyPane === true || view.fileOpen ? 0 : 1],
     [parts.search, 1],
@@ -142,6 +145,15 @@ verifies("studio-click-test.code-page-step", () => {
       expect(studio.typed).toEqual([]);
     });
 
+    it("fails as NOT_ONE_LIST_COLUMN when the page draws its own tree beside the list column", async () => {
+      const { studio, context } = studioWithCode({ twoTrees: true });
+      const outcome = await codePage.run(context);
+      expect(outcome).toMatchObject({ passed: false, code: "NOT_ONE_LIST_COLUMN" });
+      expect(outcome).toMatchObject({ note: expect.stringContaining("2 file trees") });
+      expect(studio.typed).toEqual([]);
+      expect(studio.resizes).toEqual([wideWindow, narrow]);
+    });
+
     it("fails as NO_FILE_ROW when the search shows no row for Writer's file", async () => {
       const { context } = studioWithCode({ noFileRow: true });
       const outcome = await codePage.run(context);
@@ -179,10 +191,14 @@ verifies("studio-click-test.code-page-step", () => {
       );
     });
 
-    it("reads the pane only beside Code's list column, found by its title", () => {
-      expect(parts.list).toBe("//*[@data-pane='list' and .//h1[normalize-space()='Code']]");
-      for (const xpath of [parts.rows, parts.chips, parts.noFile, parts.search, parts.header]) {
+    it("reads Code's list in the window's list column, found by its title, and the pane in the active tab", () => {
+      expect(parts.list).toBe("//*[@data-place-list and .//h1[normalize-space()='Code']]");
+      for (const xpath of [parts.rows, parts.chips, parts.search, parts.fileRow]) {
         expect(xpath.startsWith(parts.list), xpath).toBe(true);
+      }
+      const pane = "//div[@data-tab-page and not(@hidden)]//*[@data-pane='content']";
+      for (const xpath of [parts.noFile, parts.header]) {
+        expect(xpath.startsWith(pane), xpath).toBe(true);
       }
     });
   });

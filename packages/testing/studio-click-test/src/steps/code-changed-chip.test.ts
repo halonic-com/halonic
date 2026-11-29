@@ -120,8 +120,18 @@ verifies("studio-click-test.code-changed-chip-step", () => {
       expect(placeNamed(codeWords.railEntry.text)).toContain("@aria-label='Apps'");
     });
 
-    it.each(Object.entries(parts))("finds %s under Code's list column by its title", (_, xpath) => {
-      expect(xpath).toContain(`.//h1[normalize-space(.)='${codeWords.title.text}']`);
+    const { acceptFile, ...inList } = parts;
+    it.each(Object.entries(inList))(
+      "finds %s under Code's list column by its title",
+      (_, xpath) => {
+        expect(xpath).toContain(`.//h1[normalize-space(.)='${codeWords.title.text}']`);
+      },
+    );
+
+    it("finds acceptFile in the content pane of the active tab's page, beside the window's list column", () => {
+      expect(acceptFile).toMatch(
+        /^\/\/div\[@data-tab-page and not\(@hidden\)\]\/\/\*\[@data-pane='content'\]/,
+      );
     });
   });
 });

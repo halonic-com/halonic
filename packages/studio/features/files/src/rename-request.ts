@@ -34,6 +34,13 @@ export function renameAsks(): RenameAsks {
   };
 }
 
+/**
+ * The queue of Code's page while the window draws its list column (`CodeListFrame`): its pane's
+ * Rename, which only that list column takes. The window draws it for the active tab alone, so a
+ * Code page in a tab behind asks nothing of it.
+ */
+export const codeFrameRenameAsks: RenameAsks = renameAsks();
+
 /** The window's queue: a file tab's Rename, which the sidebar's tree takes. */
 export const windowRenameAsks: RenameAsks = renameAsks();
 
