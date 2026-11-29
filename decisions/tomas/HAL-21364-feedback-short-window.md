@@ -24,4 +24,4 @@ step that runs it.
 
 - feedback.send-window
 - feedback.send-states
-- .github/workflows/ci.yml
+- .github/
