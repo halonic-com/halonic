@@ -3,6 +3,7 @@
 - Task: HAL-19354
 - Approval: the board supervisor's audit of the live seat mover on HAL-19354 (night of 28-29 Nov), findings 1 and 3. Liam approves the change in review on HAL-19354.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:1xpXRVCBojPshzmCpjPrFFBChoqHx7xDFMxnTGIef8foWuKvu37EBZ0Vjfqpw3EIElH9rIEHs5Um+EUkezoaAw==
 
 ## What changes
 
