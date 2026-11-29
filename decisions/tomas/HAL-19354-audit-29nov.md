@@ -3,6 +3,7 @@
 - Task: HAL-19354
 - Approval: the board supervisor's audit of the live seat mover on HAL-19354 (29 Nov, 08:10 CET), findings 4 and 5, which the board asked to treat as bugs against the pre-move checklist. Liam approves the change in review on HAL-19354.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:rTbeviRy8u+PoZCeA43DoI1ibmyUGr3qxT6MTsbsXnuJedJiOrMKt5YCJ+8WfNVnaq/YetWqXHs5r6wL1nG/BQ==
 
 ## What changes
 
