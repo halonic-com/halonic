@@ -58,17 +58,15 @@ export function rowsInList<Row>(part: InboxPart | undefined, rows: readonly Row[
   return part === "pane" ? none : rows;
 }
 
-/** `rows` in a view that draws the open item, and none in the window's list column. */
-export function rowsInPane<Row>(part: InboxPart | undefined, rows: readonly Row[]): readonly Row[] {
-  return part === "list" ? none : rows;
-}
-
 /** What's open, as the one string a slot holds; `undefined` for nothing. */
 export function writeOpened(opened: Opened | undefined): string | undefined {
   return opened === undefined ? undefined : JSON.stringify(opened);
 }
 
-/** What's open, read from a slot's string; `undefined` for nothing, or a string that isn't the Inbox's. */
+/**
+ * What's open, read from a slot's string; `undefined` for nothing, or a string that isn't the
+ * Inbox's.
+ */
 export function readOpened(open: string | undefined): Opened | undefined {
   if (open === undefined) return undefined;
   let read: unknown;

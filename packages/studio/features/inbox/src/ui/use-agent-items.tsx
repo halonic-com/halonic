@@ -259,7 +259,7 @@ export function useAgentItems(
 /** What the views on one `AgentMessaging` share: its items, and which endings a card has said. */
 interface AgentSession {
   readonly inbox: AgentInbox;
-  /** The items whose open card said how they ended already, so the list doesn't read them out again. */
+  /** The items whose open card said how they ended already: the list doesn't read them again. */
   readonly saidHere: Set<string>;
 }
 

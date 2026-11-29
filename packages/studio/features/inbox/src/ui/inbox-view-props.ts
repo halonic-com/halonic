@@ -80,7 +80,7 @@ export interface InboxViewProps {
   readonly motion?: InboxMotion;
   /** Opens the customer's usage, for **See usage** on a run at a plan limit; without it there's none. */
   readonly seeUsage?: (() => void) | undefined;
-  /** Where what's open is kept, when the window keeps it for the tab; without it, the view's own. */
+  /** Where what's open is kept, when the window keeps it for the tab; else the view's own. */
   readonly slot?: OpenSlot | undefined;
   /**
    * One part of the Inbox, while the window draws the list in its list column: the list there, or

@@ -1,19 +1,17 @@
 // @vitest-environment jsdom
 
-import { NarrowProvider, PresentationProvider } from "@halonicjs/studio-kit";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
-import { act, useState } from "react";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
 import { StoredReadMarks } from "../read-marks.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
-import { renderWithUpdate, unmountAll } from "../test-support/render.tsx";
-import { InboxView } from "./inbox-page.tsx";
-import type { InboxViewProps } from "./inbox-view-props.ts";
+import { unmountAll } from "../test-support/render.tsx";
 import { button, requestsStarting, settled, support } from "./request-form.test-helper.tsx";
+import { cell, press, type WindowProps, windowOf } from "./studio-window.test-helper.tsx";
 
 beforeEach(() => {
   fakeModal();
@@ -43,63 +41,6 @@ const review = waitingRun("r3", {
   waitingFor: { title: "Approve this reply?", body: "" },
 });
 
-type WindowProps = Omit<InboxViewProps, "slot" | "part"> & { readonly wide: boolean };
-
-/**
- * The Inbox as Studio's window draws it. From 900px (`wide`) the list is in the window's list
- * column and the page is beside it, and they share the tab's open item; under 900px the page draws
- * the whole Inbox, one pane at a time, with the same open item.
- */
-function StudioWindow({ wide, ...view }: WindowProps) {
-  const [open, setOpen] = useState<string>();
-  const slot = { open, setOpen };
-  return (
-    <PresentationProvider presentation="desktop">
-      <NarrowProvider narrow={!wide}>
-        <div data-window-list="">
-          {wide ? <InboxView {...view} slot={slot} part="list" /> : null}
-        </div>
-        <div data-page="">
-          <InboxView {...view} slot={slot} part={wide ? "pane" : undefined} />
-        </div>
-      </NarrowProvider>
-    </PresentationProvider>
-  );
-}
-
-async function openWindow(view: Partial<WindowProps> = {}) {
-  const inbox = new Inbox(fakeRuns([notes, invoice, review]).runs, now);
-  inbox.readMarks = new StoredReadMarks(null);
-  const props = { inbox, now, wide: true, ...view };
-  const { container, update } = renderWithUpdate(<StudioWindow {...props} />);
-  await settled();
-  const part = (name: string) => container.querySelector(`[data-${name}]`) as HTMLElement;
-  return {
-    listColumn: part("window-list"),
-    page: part("page"),
-    resize: async (wide: boolean) => {
-      update(<StudioWindow {...props} wide={wide} />);
-      await settled();
-    },
-  };
-}
-
-function cell(list: HTMLElement, title: string): HTMLElement {
-  const cells = list.querySelectorAll<HTMLElement>('[role="grid"] [role="gridcell"]');
-  const found = [...cells].find((each) => each.textContent?.includes(title));
-  if (found === undefined) throw new Error(`no row "${title}"`);
-  return found;
-}
-
-async function press(element: Element | null | undefined) {
-  if (!(element instanceof HTMLElement)) throw new Error("nothing to press");
-  await act(async () => {
-    element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    element.click();
-  });
-  await settled();
-}
-
 const currentRow = (list: HTMLElement) =>
   list.querySelector('tr[aria-current="true"]')?.textContent ?? "";
 const openTitle = (page: HTMLElement) => page.querySelector("section h2")?.textContent;
@@ -113,6 +54,12 @@ function cardsFromChief(): FakeAgentMessaging {
   messaging.addInboxItem(source.id, { question: "Ship the release today?", from });
   messaging.addInboxItem(source.id, { question: "Merge the fix?", from });
   return messaging;
+}
+
+async function openWindow(view: Partial<WindowProps> = {}) {
+  const inbox = new Inbox(fakeRuns([notes, invoice, review]).runs, now);
+  inbox.readMarks = new StoredReadMarks(null);
+  return windowOf({ inbox, now, wide: true, ...view });
 }
 
 verifies("inbox.list-column", () => {

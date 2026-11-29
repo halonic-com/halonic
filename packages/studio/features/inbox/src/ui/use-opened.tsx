@@ -1,5 +1,5 @@
 import { useNarrow } from "@halonicjs/studio-kit";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Inbox } from "../inbox.ts";
 import {
   type InboxPart,
@@ -27,6 +27,20 @@ export function useOpened(
   return [opened, (next) => setOpen(writeOpened(next))];
 }
 
+/**
+ * Nothing is open when the Inbox's page opens (`inbox.page`), though the window keeps what's open
+ * for the tab: the view that shows the open item empties the slot as it mounts, before paint. It
+ * runs before the view takes what another page asked to open, so that item still opens, and the
+ * page stays mounted when the window crosses 900px, so what's open stays then.
+ */
+function useOpensEmpty(slot: OpenSlot | undefined, part: InboxPart | undefined): void {
+  const atMount = useRef({ slot, part });
+  useLayoutEffect(() => {
+    const { slot: first, part: firstPart } = atMount.current;
+    if (firstPart !== "list" && first?.open !== undefined) first.setOpen(undefined);
+  }, []);
+}
+
 /** What's open in the Inbox: one of its own items or an agent's row, one at a time. */
 export interface InboxOpen {
   /** The Inbox's own open item. */
@@ -46,6 +60,7 @@ export function useInboxOpen(
   part: InboxPart | undefined,
 ): InboxOpen {
   const [opened, setOpened] = useOpened(slot);
+  useOpensEmpty(slot, part);
   const own = useOpenItem(inbox, lists, {
     key: opened?.kind === "own" ? opened.key : undefined,
     // Closing the Inbox's own item leaves an agent's row open: it isn't the one that closes.

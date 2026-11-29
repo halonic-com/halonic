@@ -54,7 +54,6 @@ import {
   listRows,
   type OpenSlot,
   rowsInList,
-  rowsInPane,
 } from "./open-slot.ts";
 import { ProposalsElsewhere } from "./proposals-elsewhere.tsx";
 import { itemMark } from "./row-marks.tsx";
@@ -275,10 +274,8 @@ export function InboxView({
     announce,
   });
   const place = placeOf(openKey, waitingOrder);
-  // The page's J and K step; the list in the window's list column would step a second time.
-  const steps = useItemSteps(rowsInPane(part, waitingOrder), openKey, (key) =>
-    openRow(key, agent, listed, openItem),
-  );
+  // Drawn twice, J and K still step once: the second view skips a key the first one handled.
+  const steps = useItemSteps(waitingOrder, openKey, (key) => openRow(key, agent, listed, openItem));
   const heading = openHeading(open, place !== null, agent.heading, now(), runFacts);
   const request = useRequestPane({
     inbox,
@@ -364,17 +361,18 @@ export function InboxView({
                   )
                 }
                 {...currentRow(openKey)}
-                // The Messenger's plain rows (`inbox.plain-rows`); still a grid, so the arrows work.
+                // The Messenger's plain rows (`inbox.plain-rows`); still a grid: the arrows work.
                 plain
                 empty={
                   phone
                     ? { title: nothingWaiting.title, description: nothingWaiting.description }
                     : { title: "Nothing is waiting for you.", plain: true }
                 }
-                // The loading skeleton's heading takes no headingRef, so a last-notice dismiss during a
-                // refresh can't move focus to it. Known and accepted.
+                // The loading skeleton's heading takes no headingRef, so a last-notice dismiss
+                // during a refresh can't move focus to it. Known and accepted.
                 loading={!state.loaded}
-                // Loading rows with the sidebar's 48px picture, so nothing moves (`kit.plain-row-size`).
+                // Loading rows with the sidebar's 48px picture: nothing moves
+                // (`kit.plain-row-size`).
                 skeleton={{ leading: "avatar" }}
                 loadingLabel="Loading the Inbox"
                 onRetry={retry}
@@ -419,7 +417,7 @@ export function InboxView({
               markUnread={() => reading.markUnread(close, openWaiting)}
             />
           )}
-          {/* Fills the pane under the header, so a card's body scrolls with its answers in sight. */}
+          {/* Fills the pane under the header: a card's body scrolls with its answers in sight. */}
           <div className="mx-auto flex min-h-0 w-full max-w-190 flex-1 flex-col short:min-h-auto">
             {open === null ? (
               agent.card(

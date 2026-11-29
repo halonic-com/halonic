@@ -16,6 +16,12 @@ tests of a list at 34 % of the page are replaced by tests of the list in the win
 the other codes keep their tests. In the Inbox's tests, the one that draws `InboxPage` gives it the
 page's new props (`open`, `setOpen`, `listInFrame`).
 
+`inbox.page` is reworded to agree: "Inbox" and Needs you show in the page or, where the window draws
+the list in its list column, there. Its "Nothing shall be open when the page opens" now says it
+holds where the window keeps what's open for the tab too, with an example and two tests: the page
+empties the tab's slot as it mounts, and an item another page asked for still opens. No test of
+`inbox.page` was changed or removed.
+
 Three of the app's tests reached the Inbox through its row in Places, which a wide window no longer
 shows while the Inbox is open, as its own list has that column. They now follow the new layout and
 check as much as before: `studio.served-inbox` reads the agent's name in the window's list column
@@ -26,6 +32,7 @@ own list, opened by its rail entry, draws without stopping. No other test was we
 ## Covers
 
 - inbox.list-column
+- inbox.page
 - studio-click-test.inbox-list-column
 - studio.served-inbox
 - studio.served-wait-context
