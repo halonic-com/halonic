@@ -2,6 +2,7 @@
 
 - Approval: Sofia's UX acceptance row B8 on HAL-20245 (decided there, relayed on HAL-19893), answering the open-menu question from the review of #6567
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:NU8bzD1MAt8tk94eTqdXKV3fOoybv2AkY2fCr0RdBZJO1iznDT8wfewyrF+0Wbb8scaquZyICS5pn7ndZvqOBw==
 
 Opening the selection overlay with `showModal()` closes any kit `Menu` or `ContextMenu` the app
 has open (`popover="auto"`), as every modal does. The crop still showed the menu, since the shell
