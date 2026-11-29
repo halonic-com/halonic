@@ -40,9 +40,9 @@ export function wakeOn(
 
 /**
  * Calls `call` when asked, at most once per `gapMs`: the first ask at once, and the asks during
- * the gap once, at its end.
+ * the gap once, at its end. The folder facts list the folder's paths through it too.
  */
-function spaced(call: () => void, gapMs: number): { ask(): void; stop(): void } {
+export function spaced(call: () => void, gapMs: number): { ask(): void; stop(): void } {
   let last = Number.NEGATIVE_INFINITY;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const run = () => {

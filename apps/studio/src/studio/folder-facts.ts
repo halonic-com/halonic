@@ -8,6 +8,8 @@ import type {
   ServiceKey,
   ServiceTarget,
 } from "@halonicjs/studio-shell";
+import { filesChangedGapMs, spaced } from "../changes/changes-wakes.ts";
+import { type FolderPaths, inCodeFolder } from "./code-folder-inside.ts";
 
 /** How the rail names each answer the open folder's history gives. */
 const gitStates: Readonly<Record<ChangesRead["kind"], FolderGitState>> = {
@@ -29,19 +31,24 @@ interface FactServices {
   readonly changes: Watched<{ readonly read: ChangesRead | undefined }> | undefined;
   readonly runs: Watched<{ readonly runs: readonly unknown[] }> | undefined;
   readonly inbox: Watched<{ readonly items: Parameters<typeof waitingCount>[0] }> | undefined;
+  /** The folder's paths, which say whether a code folder is inside. */
+  readonly paths: FolderPaths | undefined;
 }
 
 /**
  * The open folder's facts for the icon rail (`studio.folder-facts`), read from the folder's own
  * services: the Changes list for the git state, the Runs list for recorded runs, the Inbox for
- * what waits. They read git and runs themselves, so the facts add no work of their own. Studio
- * opens workspace projects only for now, so the kind is a workspace project with items; spotting
- * a code folder inside comes with the Code entry's page (P5).
+ * what waits. They read git and runs themselves; the facts list the folder's paths for a code
+ * folder inside, while the rail listens and at most once per {@link filesChangedGapMs}. Studio
+ * opens workspace projects only for now, so the kind is a workspace project with items.
  */
 export class FolderFactsFromServices implements FolderFactsSource {
   readonly #services: FactServices;
   readonly #listeners = new Set<() => void>();
   #git: FolderGitState = "repository";
+  #codeFolderInside = false;
+  /** Counts the listings asked for, so only the newest one's answer counts. */
+  #listing = 0;
   #facts: FolderFacts;
   #stop: (() => void) | undefined;
 
@@ -68,18 +75,48 @@ export class FolderFactsFromServices implements FolderFactsSource {
   }
 
   #start(): void {
-    const { changes, runs, inbox } = this.#services;
+    const { changes, runs, inbox, paths } = this.#services;
     const changed = () => this.#changed();
+    // Every keystroke is a change of the files, so a burst of them lists once at its start and
+    // once at its end, as the Changes list reads git (HAL-14812).
+    const listing = spaced(() => this.#listPaths(), filesChangedGapMs);
     const stops = [
       changes?.subscribe(changed),
       runs?.subscribe(changed),
       inbox?.subscribe(changed),
+      paths?.subscribe(() => listing.ask()),
     ];
     this.#stop = () => {
+      listing.stop();
+      // An answer that comes after the rail stopped listening is dropped.
+      this.#listing += 1;
       for (const stop of stops) stop?.();
     };
     // What changed before the first listener came, such as a run starting, shows at once.
     this.#changed();
+    listing.ask();
+  }
+
+  /**
+   * Lists the paths again; until the answer comes, and when the listing fails, the last answer
+   * stays.
+   */
+  #listPaths(): void {
+    const paths = this.#services.paths;
+    if (paths === undefined) return;
+    this.#listing += 1;
+    const listing = this.#listing;
+    paths.list().then(
+      (listed) => {
+        if (listing !== this.#listing) return;
+        this.#codeFolderInside = listed.some(inCodeFolder);
+        this.#changed();
+      },
+      (error: unknown) => {
+        if (listing !== this.#listing) return;
+        console.error("The folder's files could not be listed for the icon rail.", error);
+      },
+    );
   }
 
   #changed(): void {
@@ -97,7 +134,7 @@ export class FolderFactsFromServices implements FolderFactsSource {
     return {
       kind: "workspace-project",
       hasItems: true,
-      hasCodeFolderInside: false,
+      hasCodeFolderInside: this.#codeFolderInside,
       git: this.#git,
       runsRecorded: (runs?.state.runs.length ?? 0) > 0,
       waitingCount: inbox === undefined ? 0 : waitingCount(inbox.state.items),
@@ -105,12 +142,16 @@ export class FolderFactsFromServices implements FolderFactsSource {
   }
 }
 
-/** The facts of a folder whose services are built: `shell.services.instantiate(services)` ran. */
-export function folderFactsOf(services: ServiceTarget): FolderFactsSource {
+/**
+ * The facts of a folder whose services are built: `shell.services.instantiate(services)` ran.
+ * Without `paths`, as in a browser, no code folder is inside.
+ */
+export function folderFactsOf(services: ServiceTarget, paths?: FolderPaths): FolderFactsSource {
   return new FolderFactsFromServices({
     changes: find(services, ChangesListService),
     runs: find(services, RunsListService),
     inbox: find(services, InboxService),
+    paths,
   });
 }
 

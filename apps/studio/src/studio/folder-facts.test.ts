@@ -1,7 +1,7 @@
 import type { InboxItem } from "@halonicjs/studio-feature-inbox/api";
 import type { ChangesRead } from "@halonicjs/studio-feature-source-control/api";
 import { verifies } from "@halonicjs/testing-spec";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FolderFactsFromServices } from "./folder-facts.ts";
 
 /** A service with state that tells its listeners when the test changes it. */
@@ -24,6 +24,34 @@ class FakeState<State> {
   }
 }
 
+/** One listing of the folder's paths, which the test answers when it likes. */
+interface Listing {
+  readonly answered: Promise<unknown>;
+  answer(paths: readonly string[]): void;
+  fail(error: Error): void;
+}
+
+/** The folder's paths: each listing waits until the test answers it. */
+class FakePaths extends FakeState<null> {
+  readonly listings: Listing[] = [];
+  list(): Promise<readonly string[]> {
+    const { promise, resolve, reject } = Promise.withResolvers<readonly string[]>();
+    this.listings.push({ answered: promise.catch(() => undefined), answer: resolve, fail: reject });
+    return promise;
+  }
+  /** Answers the newest listing with `paths` and waits until the facts took the answer in. */
+  async answer(paths: readonly string[]): Promise<void> {
+    const newest = this.listings.at(-1);
+    if (newest === undefined) throw new Error("No listing was asked for.");
+    newest.answer(paths);
+    await newest.answered;
+  }
+  /** Says the files changed, as a keystroke or a new file does. */
+  change(): void {
+    this.set(null);
+  }
+}
+
 /** A Google setup in the Acme Inbox; `fixed` ones stay to say so and don't wait. */
 function setup(account: string, fixed = false): InboxItem {
   return {
@@ -42,13 +70,14 @@ function setUp() {
   const changes = new FakeState<{ read: ChangesRead | undefined }>({ read: undefined });
   const runs = new FakeState<{ runs: readonly unknown[] }>({ runs: [] });
   const inbox = new FakeState<{ items: readonly InboxItem[] }>({ items: [] });
-  const facts = new FolderFactsFromServices({ changes, runs, inbox });
+  const paths = new FakePaths(null);
+  const facts = new FolderFactsFromServices({ changes, runs, inbox, paths });
   let told = 0;
   const listen = () =>
     facts.subscribe(() => {
       told += 1;
     });
-  return { changes, runs, inbox, facts, listen, told: () => told };
+  return { changes, runs, inbox, paths, facts, listen, told: () => told };
 }
 
 verifies("studio.folder-facts", () => {
@@ -115,6 +144,7 @@ verifies("studio.folder-facts", () => {
         changes: undefined,
         runs: undefined,
         inbox: undefined,
+        paths: undefined,
       });
       expect(facts.facts).toEqual({
         kind: "workspace-project",
@@ -127,6 +157,113 @@ verifies("studio.folder-facts", () => {
     });
   });
 
+  describe("code folder inside", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("spots a top-level folder no kind places, such as src/, and tells the rail once", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml", "src/index.ts", "src/refund.ts"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+      expect(folder.told()).toBe(1);
+    });
+
+    it("leaves out the kinds' folders, hidden folders, node_modules and root files", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer([
+        "workspace.yaml",
+        "README.md",
+        "hubs/support/hub.yaml",
+        "Library/tools/my-prs.tool.yaml",
+        "providers/mock.yaml",
+        "workflows/weekly-report.workflow.yaml",
+        ".halonic/state.json",
+        ".vscode/settings.json",
+        "node_modules/left-pad/index.js",
+      ]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(false);
+    });
+
+    it.each([
+      "examples/refund-question.json",
+      "integrations/acme-crm/index.ts",
+      "files/agents/writer/draft.md",
+    ])("counts %s, since no kind places a file there", async (path) => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml", path]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+    });
+
+    it("lists again when the files change, at most once a second", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml"]);
+      folder.paths.change();
+      folder.paths.change();
+      expect(folder.paths.listings).toHaveLength(1);
+      vi.advanceTimersByTime(1000);
+      expect(folder.paths.listings).toHaveLength(2);
+      await folder.paths.answer(["workspace.yaml", "src/index.ts"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+    });
+
+    it("uses only the newest listing's answer when an older one answers last", async () => {
+      const folder = setUp();
+      folder.listen();
+      vi.advanceTimersByTime(1000);
+      folder.paths.change();
+      const [older, newer] = folder.paths.listings;
+      newer?.answer(["src/index.ts"]);
+      await newer?.answered;
+      older?.answer(["workspace.yaml"]);
+      await older?.answered;
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+    });
+
+    it("keeps the last answer and reports the error when the files can't be listed", async () => {
+      const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const folder = setUp();
+        folder.listen();
+        await folder.paths.answer(["src/index.ts"]);
+        vi.advanceTimersByTime(1000);
+        folder.paths.change();
+        const failure = new Error("The folder can't be read.");
+        const failed = folder.paths.listings[1];
+        failed?.fail(failure);
+        await failed?.answered;
+        expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+        expect(report).toHaveBeenCalledWith(expect.any(String), failure);
+      } finally {
+        report.mockRestore();
+      }
+    });
+
+    it("starts no listing that waits out the gap once the rail stopped listening", () => {
+      const folder = setUp();
+      const stop = folder.listen();
+      folder.paths.change();
+      stop();
+      vi.advanceTimersByTime(1000);
+      expect(folder.paths.listings).toHaveLength(1);
+    });
+
+    it("drops a listing's answer that comes after the rail stopped listening", async () => {
+      const folder = setUp();
+      const stop = folder.listen();
+      stop();
+      await folder.paths.answer(["src/index.ts"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(false);
+    });
+  });
+
   describe("listening", () => {
     it("keeps the same facts object while nothing changed", () => {
       const folder = setUp();
@@ -136,13 +273,15 @@ verifies("studio.folder-facts", () => {
       expect(folder.facts.facts).toBe(before);
     });
 
-    it("stops listening to the history, the Runs list and the Inbox once the rail stops", () => {
+    it("stops listening to the history, the Runs list, the Inbox and the paths once the rail stops", () => {
       const folder = setUp();
       const stop = folder.listen();
       stop();
       expect(
-        [folder.changes, folder.runs, folder.inbox].map((service) => service.listening),
-      ).toEqual([0, 0, 0]);
+        [folder.changes, folder.runs, folder.inbox, folder.paths].map(
+          (service) => service.listening,
+        ),
+      ).toEqual([0, 0, 0, 0]);
     });
   });
 });

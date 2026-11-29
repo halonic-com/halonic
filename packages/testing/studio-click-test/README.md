@@ -116,7 +116,8 @@ its run waiting in the Inbox. Step 38 reads the file tree (HAL-20764): it switch
 the places to Files, and back to Studio when it is done.
 Steps 39 to 41 check the kit's Menu, Toast, Dialog and Tooltip on the installed app (HAL-20752,
 `requirements/kit-steps.md`). Steps 39 and 40 use the sidebar's Files view too: Code's own entry in
-the rail shows only for a workspace with a code folder, and the desktop app doesn't spot one yet.
+the rail shows only for a workspace with a code folder inside (`studio.folder-facts`), which the
+demo has through its `examples/` folder.
 Not covered: a toast with two actions on one row (`action` and `secondAction`, HAL-21125). Studio
 shows one only after a failure the click test can't bring about on a real install (a save that
 failed, a routine that couldn't start, an update that didn't install), so the kit's own tests check
