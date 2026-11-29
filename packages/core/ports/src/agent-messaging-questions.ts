@@ -1,7 +1,8 @@
 // Inbox items that ask several questions, or one the person answers with
-// several options (requirement `ports.agent-messaging-questions`). A single
-// single-select question stays a plain item with `options` and an `option`
-// answer, so apps and sources that only know those keep working.
+// several options or in writing (requirement `ports.agent-messaging-questions`).
+// A single single-select question with no written answer stays a plain item
+// with `options` and an `option` answer, so apps and sources that only know
+// those keep working.
 import type { InboxAnswer, InboxItem, InboxItemOption, InboxWebLink } from "./agent-messaging.ts";
 import { inboxItemKindFits } from "./agent-messaging-kinds.ts";
 import { inboxReachFits } from "./agent-messaging-reach.ts";
@@ -14,9 +15,10 @@ export const inboxQuestionOptionsMax = 50;
 
 /**
  * One question of an inbox item that asks several, or that the person answers
- * with several options. `prompt` is agent-written Markdown, as the item's
- * `question`. `single` takes at most one option, `multiple` any number of
- * them; a `required` question takes at least one.
+ * with several options or in writing. `prompt` is agent-written Markdown, as
+ * the item's `question`. `single` takes at most one option, `multiple` any
+ * number of them; a `required` question takes at least one, or "Other" text
+ * that isn't blank when it has `allowOther`.
  */
 export interface InboxQuestion {
   id: string;
@@ -32,6 +34,9 @@ export interface InboxQuestion {
   /**
    * Apps offer an extra "Other" choice, answered in writing in the answer's `text`. Only `true`
    * counts. A question takes at most one written-text choice: "Other" or one `freeText` option.
+   * So when an option is `freeText`, as Paperclip sends with `allowOther`, apps show that option
+   * as the written choice and no extra "Other"; text with no option picked is still an "Other"
+   * answer, as Paperclip's own card sends it.
    */
   allowOther?: boolean;
 }
@@ -45,7 +50,7 @@ export interface InboxQuestionAnswer {
    * The written answer, such as Paperclip's `otherText`. It belongs to the picked `freeText`
    * option when there is one, and must not be blank then. Otherwise, when the question has
    * `allowOther`, it is the "Other" answer, which a single-select question takes only with no
-   * option picked; blank after trimming, it counts as no answer. A question with neither keeps
+   * option picked; blank after trimming, it counts as no answer and as no text. A question with neither keeps
    * it as its source's own note, such as a verdict's reason.
    */
   text?: string;
@@ -106,7 +111,7 @@ function writtenFits(question: InboxQuestion, answer: InboxQuestionAnswer): bool
   );
   if (freeText.length > 1) return false;
   if (freeText.length === 1) return isWritten(answer.text);
-  if (answer.text === undefined || question.allowOther !== true) return true;
+  if (question.allowOther !== true || !isWritten(answer.text)) return true;
   return question.selection === "multiple" || answer.options.length === 0;
 }
 

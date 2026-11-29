@@ -14,7 +14,10 @@ The requirement now adds `allowOther` on a question and `freeText` on its
 options, and says when an answer's `text` fits. A required question also
 counts as answered by "Other" text that isn't blank. Since `otherText` can't
 say which choice it belongs to, a question takes at most one written-text
-choice. Items with `questions` may now also be ones answered in writing.
+choice. A question with both, as Paperclip sends them, has its `freeText`
+option as that choice, and text with no option picked is still its "Other"
+answer. Blank "Other" text counts as no text, so it fits beside a picked
+option. Items with `questions` may now also be ones answered in writing.
 
 Nothing is weakened: every answer that fitted before still fits, since the
 new rules apply only to questions that use the new fields. Text on a question

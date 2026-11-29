@@ -265,9 +265,9 @@ export interface InboxItem {
   options: readonly InboxItemOption[];
   /**
    * Set only when the item asks several questions, or one answered with several
-   * options; then `options` holds only whole-item choices, such as Reject, next to
-   * the questions. A single single-select question stays in `options`
-   * (requirement `ports.agent-messaging-questions`).
+   * options or in writing; then `options` holds only whole-item choices, such as
+   * Reject, next to the questions. A single single-select question with no written
+   * answer stays in `options` (requirement `ports.agent-messaging-questions`).
    */
   questions?: readonly InboxQuestion[];
   /**

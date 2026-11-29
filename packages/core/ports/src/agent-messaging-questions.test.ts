@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import {
   answerFitsItem,
   type InboxItem,
+  type InboxItemOption,
   type InboxQuestionAnswer,
   inboxItemFits,
 } from "./index.ts";
@@ -154,8 +155,19 @@ verifies("ports.agent-messaging-questions", () => {
     expect(answerFitsItem(other, answers(fork))).toBe(true);
     expect(answerFitsItem(other, answers({ ...fork, text: "  " }))).toBe(false);
     expect(answerFitsItem(other, answers({ ...fork, options: ["mono"] }))).toBe(false);
+    expect(answerFitsItem(other, answers({ ...mono, text: "  " }))).toBe(true);
     expect(answerFitsItem(withOther(false), answers(fork))).toBe(false);
     expect(answerFitsItem(withOther(false), answers({ ...fork, options: ["mono"] }))).toBe(true);
+  });
+
+  it("takes the text with the free-text option or with no option, for a question with both", () => {
+    const both = withOther(true, { id: "other", label: "Other", freeText: true });
+    const picked = { question: "repo", options: ["other"], text: "A fork" };
+
+    expect(answerFitsItem(both, answers(picked))).toBe(true);
+    expect(answerFitsItem(both, answers({ ...picked, options: [] }))).toBe(true);
+    expect(answerFitsItem(both, answers({ ...picked, text: " " }))).toBe(false);
+    expect(answerFitsItem(both, answers({ ...picked, options: ["mono"] }))).toBe(false);
   });
 
   it("takes text with one picked free-text option, and refuses it blank or with two", () => {
@@ -172,10 +184,11 @@ verifies("ports.agent-messaging-questions", () => {
 
 const mono = { question: "repo", options: ["mono"] };
 
-function withOther(allowOther: boolean): InboxItem {
+function withOther(allowOther: boolean, ...extra: InboxItemOption[]): InboxItem {
   const [repo, phase] = asking.questions ?? [];
   if (repo === undefined || phase === undefined) throw new Error("the fixture asks two questions");
-  return { ...asking, questions: [{ ...repo, allowOther }, phase] };
+  const options = [...repo.options, ...extra];
+  return { ...asking, questions: [{ ...repo, options, allowOther }, phase] };
 }
 
 function withFreeTextPhase(): InboxItem {
