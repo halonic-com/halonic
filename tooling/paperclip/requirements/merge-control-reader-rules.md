@@ -2,9 +2,7 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-18029, from HAL-17909 (#5851) and the board supervisor's sweep of the live Merger (25 Nov 02:35 Spain time); Chief on HAL-17912 (25 Nov: a refused enqueue counts as "gate disagrees with GitHub")
-
-Merge control's rules that live in the facts reader, the merge-control job and the write client. The 60-second pass cadence isn't one of them until HAL-17904 decides to keep the 60-second trial.
+- Source: HAL-18029, from HAL-17909 (#5851) and the board supervisor's sweep of the live Merger (25 Nov 02:35 Spain time); Chief on HAL-17912 (25 Nov: a refused enqueue counts as "gate disagrees with GitHub"); the 60-second pass cadence waits for HAL-17904
 
 When a pass reads a GitHub GET that it read less than 90 seconds before, the plugin shall serve that answer from its cache without asking GitHub, as `paperclip.merge-control-api-budget` requires and the board supervisor's GitHub helper does.
 
