@@ -9,6 +9,7 @@ import {
   errorCodeIn,
   feedbackText,
   kitText,
+  renameLineText,
   screenText,
   words,
 } from "./words.ts";
@@ -62,6 +63,19 @@ verifies("studio-click-test.steps", () => {
     it.each(Object.values(configurationText))("$text is still in $file", async ({ text, file }) => {
       const source = await readFile(new URL(file, repo), "utf8");
       expect(source).toContain(text);
+    });
+  });
+
+  describe("renameLineText", () => {
+    it.each(Object.values(renameLineText))("$text is still in $file", async ({ text, file }) => {
+      const source = await readFile(new URL(file, repo), "utf8");
+      expect(source).toContain(text);
+    });
+
+    it("takes the agent kind from the page's kindWord, which names the name field", async () => {
+      const { agentKind } = renameLineText;
+      const source = await readFile(new URL(agentKind.file, repo), "utf8");
+      expect(source).toContain(`kindWord: "${agentKind.text}"`);
     });
   });
 

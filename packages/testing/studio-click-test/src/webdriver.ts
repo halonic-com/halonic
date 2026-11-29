@@ -9,6 +9,7 @@ export const keys = {
   tab: "\uE004",
   enter: "\uE007",
   escape: "\uE00C",
+  end: "\uE010",
   shift: "\uE008",
   control: "\uE009",
   arrowLeft: "\uE012",

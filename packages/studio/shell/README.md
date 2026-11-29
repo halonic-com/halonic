@@ -945,7 +945,9 @@ checklist 1.10). The feature owns the item; the shell draws the header and keeps
   `actions`, the views nav centred ("Workflow views"), and `end` at the right.
 - **Rename:** Enter or leaving the field keeps the trimmed name; an empty one puts the old name
   back. Esc puts the old name back and that press does nothing else; with the name unchanged, Esc
-  goes on to the close stack.
+  goes on to the close stack. `check` says why a typed name can't be kept, under the field, and
+  that name isn't applied; `renameNote` is a quiet line in the same place while a new name without
+  a problem is typed, such as "Also updates 3 places: …".
 - **One view at a time,** remembered for the window tab and the item, even when the tab's page was
   unmounted (`TabPages` keeps it). A tab that shows the item for the first time starts on the first
   view. A page that draws its own header can use `ItemHeader` itself.

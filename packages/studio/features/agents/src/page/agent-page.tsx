@@ -1,5 +1,6 @@
 import { sandboxStartCheckKey } from "@halonicjs/app";
 import { ShowInChatService } from "@halonicjs/studio-feature-assistant/api";
+import { filesWords } from "@halonicjs/studio-feature-files/api";
 import { PlaceIcon, usePresentation } from "@halonicjs/studio-kit";
 import {
   changeMarkSelector,
@@ -178,7 +179,7 @@ export function AgentScreen({
     settings.retry();
   };
   const takenNames = useTakenNames(host, { hubId, id });
-  const renamePlaces = useRenamePlaces(host, { hubId, id });
+  const places = useRenamePlaces(host, { hubId, id });
   const { view, selectView, fresh, modelWaiting, modelShown } = useAgentView(
     hubId,
     id,
@@ -428,7 +429,7 @@ export function AgentScreen({
         if (ready) void save({ name: next });
       }}
       check={(next) => nameProblem(next, takenNames)}
-      renameNote={renamePlaces.length === 0 ? undefined : pageWords.alsoUpdates(renamePlaces)}
+      renameNote={places.length === 0 ? undefined : filesWords.alsoUpdates(places.length, places)}
       titleRef={titleRef}
       actions={ready ? [...showInChatEntry(showInChat, name, phone), ...trash.actions] : []}
       end={ready && fullAccess}
