@@ -2,6 +2,7 @@
 
 - Approval: Paperclip task HAL-20736 (Julian's finding on #6855, HAL-20443); Julian signs this note
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:KAS3AYe8AnB6EMHMHATV6Hq3mk0JS54zZ57+rsjLm7tLsYrjw8mzCSB8nEL56T1nIZsUOZLcoX6th7RMeVaTBQ==
 
 The phone rate exists so a stolen phone can't turn the board key into a burst of Paperclip calls. Three phone calls reached Paperclip on every call without counting, and this change rates them: a read of a conversation's messages (a live `listComments`, not served from the hub's cache), the message check before a reaction, and an answer to an inbox item.
 
