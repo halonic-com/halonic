@@ -73,7 +73,7 @@ async function liamsChat(
   const page = await openMessenger(messaging, [], false, now, activity);
   await openChat(page, "Liam");
   await settle();
-  return { page, runSteps, source: source.id };
+  return { page, runSteps, source: source.id, activity, run };
 }
 
 const answer =
@@ -234,6 +234,33 @@ verifies("messenger.activity-steps", () => {
       );
       expect(panel(page).querySelector("code")?.textContent).toBe("pnpm test");
       vi.useRealTimers();
+    });
+
+    it("never opens the list again by itself when the agent's next run starts", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const { page, activity, run, source } = await liamsChat(working, answer(fiveSteps));
+      await press(buttonNamed(page, "All 5 steps"));
+      expect(panel(page).querySelector("ol[aria-label]")).not.toBeNull();
+      const next = (fields: Partial<TeamRun>) =>
+        vi.mocked(activity.runs).mockResolvedValue([
+          {
+            source,
+            asOf: now().toISOString(),
+            runs: [{ ...run, id: "acme:run:9b1d44", ...fields }],
+            complete: true,
+          },
+        ]);
+      next({ state: "queued", lastActivityAt: at(8) });
+      await act(async () => vi.advanceTimersByTime(15_000));
+      await settle();
+      expect(panel(page).querySelector("ol[aria-label]")).toBeNull();
+      const box = page.querySelector<HTMLElement>("textarea");
+      box?.focus();
+      next({ state: "running", startedAt: at(8), lastActivityAt: at(9) });
+      await act(async () => vi.advanceTimersByTime(15_000));
+      await settle();
+      expect(panel(page).querySelector("ol[aria-label]")).toBeNull();
+      expect(document.activeElement).toBe(box);
     });
 
     it("keys rows by their place, so steps that share a time all show", async () => {

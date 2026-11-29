@@ -1,3 +1,4 @@
+import type { MessagingId } from "@halonicjs/ports";
 import { decidedAt, EmptyState } from "@halonicjs/studio-kit";
 import type { EngineWords } from "@halonicjs/studio-shell";
 import { useEffect, useRef, useState } from "react";
@@ -31,7 +32,10 @@ export function ActivityBody({
   // A queued run has no steps to show yet, so only a working or ended run's are read.
   const task = view?.kind === "working" || view?.kind === "ended" ? view.task : undefined;
   const steps = useRunSteps(messenger, task, view?.kind === "working");
-  const [listing, setListing] = useState(false);
+  // The run whose list is open. Tied to the run, so a list that closed while the next run was
+  // queued never opens again by itself when that run starts (HAL-18567 review).
+  const [listedRun, setListedRun] = useState<MessagingId | undefined>(undefined);
+  const listing = task !== undefined && listedRun === task.runId;
   const list = useRef<HTMLDivElement>(null);
   // Back from the list, focus goes to the link that opened it (section 3).
   const returning = useRef(false);
@@ -42,7 +46,7 @@ export function ActivityBody({
   }, [listing]);
   const back = () => {
     returning.current = true;
-    setListing(false);
+    setListedRun(undefined);
   };
   if (listing && task !== undefined && view !== undefined && view.kind !== "idle") {
     return (
@@ -79,7 +83,7 @@ export function ActivityBody({
           now={now}
           steps={steps}
           showingLast={words.showingLast}
-          onSteps={() => setListing(true)}
+          onSteps={() => setListedRun(task?.runId)}
         />
       </div>
       <NextTasks next={activity.next} />
