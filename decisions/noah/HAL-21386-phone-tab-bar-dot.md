@@ -3,6 +3,7 @@
 - Task: HAL-21386
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21386 (found while measuring for HAL-21265, which adds Messenger to Studio's phone bar; a team decision for a detail of an approved screen; the reviewer of the pull request signs this note)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:E938hHE+TBRmgXcyKPt005J4064ML/Z5LHgygiXVK1uapVq3dh8z4T3XPyvndLiRsYpWZ+uwbx8BtnjAcLB1CA==
 
 ## What changes
 
