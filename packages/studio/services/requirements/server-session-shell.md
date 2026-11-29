@@ -1,6 +1,6 @@
 # services.server-session-shell
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-18256; plan on HAL-17834, sections 1 and 4
 
