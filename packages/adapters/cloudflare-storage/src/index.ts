@@ -44,3 +44,13 @@ export {
   runDefinitionsIndexFormat,
 } from "./run-definitions-index.ts";
 export { type IndexedRoutine, readRoutineIndex } from "./webhook-routines.ts";
+export {
+  chooseWorkFiles,
+  overCapMessage,
+  type SnapshotFileSize,
+  type WorkFile,
+  type WorkFilesChoice,
+  type WorkFilesOverCap,
+  workFileLimits,
+  workFilesOverCap,
+} from "./work-files.ts";

@@ -10,7 +10,12 @@ import {
 } from "@halonicjs/adapter-sandbox-cloudflare-container";
 import { type HarnessRunsOptions, SandboxPlanRefusedError } from "@halonicjs/engine";
 import { LocalBridgeHost } from "@halonicjs/host-harness-host";
-import type { HarnessBridgeServer, Sandbox, SandboxCheck } from "@halonicjs/ports";
+import type {
+  DefinitionSource,
+  HarnessBridgeServer,
+  Sandbox,
+  SandboxCheck,
+} from "@halonicjs/ports";
 import { containerFolders, containerProfiles } from "./container-profiles.ts";
 import type { ContainerSpend } from "./container-spend.ts";
 import type { RunDefinitionsIndexReader } from "./indexed-run-definitions.ts";
@@ -19,6 +24,7 @@ import type { WorkerBridgeServices } from "./worker-bridge-services.ts";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
 import { WorkerInstructions } from "./worker-instructions.ts";
 import { notOfferedSandbox, workerPlacement } from "./worker-placement.ts";
+import { readWorkFiles } from "./worker-work-files.ts";
 
 /** The run container object of a run, as far as a step goes. */
 export interface RunContainerStub extends RunContainer {
@@ -44,6 +50,8 @@ export interface WorkerHarnessesInput {
   readonly bridge: WorkerBridgeServices;
   /** The snapshot's index, which the instruction files come from. */
   readonly readIndex: RunDefinitionsIndexReader;
+  /** The snapshot itself, pinned to this Worker version, which `/work`'s files come from. */
+  readonly definitions: Pick<DefinitionSource, "list" | "read">;
   /** Hears of a bridge failure the run log couldn't take; it must not throw. */
   reportError(error: unknown): void;
 }
@@ -100,11 +108,11 @@ function withinPlan(container: RunContainerStub, scope: string): RunContainer {
 /**
  * The executor's `harnesses` in a run object: Claude Code in the run's container, the
  * Worker's placement, bridge services and container profiles, and the agent's instruction
- * files from the deployed snapshot.
+ * files and working folder from the deployed snapshot.
  *
  * @example
  * harnesses: workerHarnesses({
- *   containerName, container, spend, bridgeServer, bridge, readIndex, reportError,
+ *   containerName, container, spend, bridgeServer, bridge, readIndex, definitions, reportError,
  * }),
  */
 export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions {
@@ -116,7 +124,11 @@ export function workerHarnesses(input: WorkerHarnessesInput): HarnessRunsOptions
       sandbox: runContainerSandbox(input.containerName, input.container, input.spend),
       "this-computer": notOfferedSandbox,
     },
-    harnesses: { "claude-code": workerClaudeCode(instructions) },
+    harnesses: {
+      "claude-code": workerClaudeCode(instructions, (folder) =>
+        readWorkFiles(input.definitions, folder),
+      ),
+    },
     bridges: new LocalBridgeHost({
       // `this-computer` never opens, so its steps never reach a server.
       servers: { sandbox: bridgeServer, "this-computer": bridgeServer },

@@ -11,6 +11,7 @@ import { migrate } from "./migrate.ts";
 import { definitionsBucketFor, type ProvisionStep, provision } from "./provision.ts";
 import { type UploadProgress, uploadAndSwitch } from "./upload.ts";
 import { versionNote } from "./version-note.ts";
+import { checkWorkFiles } from "./work-files-check.ts";
 import { writeWorkspaceSnapshot } from "./write-workspace-snapshot.ts";
 
 /** The variable that pins a Worker version to its snapshot; the same name the runtime reads. */
@@ -109,7 +110,10 @@ export interface DeployDone {
   readonly mode: "deployed";
   readonly commit: string;
   readonly versionId: string;
-  /** Set when something went wrong after traffic switched. The deploy is live. */
+  /**
+   * Set when something went wrong after traffic switched, or when cloud runs leave files of an
+   * agent's working folder out of `/work`. The deploy is live.
+   */
   readonly warnings?: readonly string[];
 }
 
@@ -168,6 +172,7 @@ export async function deploy(
 
   checkAborted();
   const files = await options.source.files(commit);
+  const workWarnings = await checkWorkFiles(files);
   const payload = await options.prepare(commit);
   checkAborted();
 
@@ -227,7 +232,7 @@ export async function deploy(
       });
       // Past the switch the deploy is live, so a lost lock is a warning, not a failure.
       const lost = await lock.lostAfterCommit();
-      const warnings = [...uploadWarnings, ...(lost ? [LOST_AFTER_SWITCH] : [])];
+      const warnings = [...workWarnings, ...uploadWarnings, ...(lost ? [LOST_AFTER_SWITCH] : [])];
       return {
         mode: "deployed" as const,
         commit,

@@ -24,7 +24,9 @@ export type DeployErrorCode =
   | "newest-version-not-deployed"
   | "transfer-failed"
   | "export-refused"
-  | "import-refused";
+  | "import-refused"
+  /** An agent's working folder is over the caps of a cloud run's `/work` copy. */
+  | "work-files-over-cap";
 
 /** A deploy failure with a stable code. The message never holds a token or a secret. */
 export class DeployError extends Error {

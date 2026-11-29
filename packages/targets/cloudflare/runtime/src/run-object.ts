@@ -119,6 +119,7 @@ export class RunObject extends AdapterRunObject {
       bridgeServer: this.#bridges(),
       bridge: () => this.#bridgeServicesOfRun(),
       readIndex: cachedRunDefinitionsIndex(runtime.definitions),
+      definitions: runtime.definitions,
       reportError: (error) =>
         console.error(
           "halonic: a harness bridge failure missed the run log:",

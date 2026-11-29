@@ -1,7 +1,7 @@
 // Claude Code in a run's container (requirement `runtime.worker-executor`). The Worker has no
 // disk, so the program's settings and the run's instruction files are written inside the
 // container, through the session, before the program starts. The container's working folder
-// starts empty apart from them.
+// starts with the agent's working folder from the snapshot (`runtime.worker-work-files`).
 
 import { claudeCodeWebHarness } from "@halonicjs/adapter-harness-claude-code/web";
 import {
@@ -16,6 +16,7 @@ import type {
   WorkerInstructions,
   WorkerOpenInstructions,
 } from "./worker-instructions.ts";
+import { copyWorkFiles, type WorkFileText, workingFolderOf } from "./worker-work-files.ts";
 
 /** The key of an agent's instruction files: its run and its id. */
 function filesKey(runId: string, agentId: string): string {
@@ -33,14 +34,17 @@ function filesKey(runId: string, agentId: string): string {
 export class WorkerInstructionFiles implements HarnessInstructionSource {
   readonly #source: Pick<WorkerInstructions, "open">;
   readonly #files = new Map<string, readonly WorkerInstructionFile[]>();
+  readonly #workingFolders = new Map<string, string>();
 
   constructor(source: Pick<WorkerInstructions, "open">) {
     this.#source = source;
   }
 
   async open(agent: HarnessAgent): Promise<WorkerOpenInstructions | null> {
+    const key = filesKey(agent.runId, agent.agentId);
+    this.#workingFolders.set(key, workingFolderOf(agent));
     const open = await this.#source.open(agent);
-    if (open !== null) this.#files.set(filesKey(agent.runId, agent.agentId), open.files);
+    if (open !== null) this.#files.set(key, open.files);
     return open;
   }
 
@@ -48,7 +52,15 @@ export class WorkerInstructionFiles implements HarnessInstructionSource {
   filesOf(task: Pick<HarnessTask, "runId" | "agentId">): readonly WorkerInstructionFile[] {
     return this.#files.get(filesKey(task.runId, task.agentId)) ?? [];
   }
+
+  /** The working folder of the task's agent, from its kept file; none when the engine opened nothing for it. */
+  workingFolderOf(task: Pick<HarnessTask, "runId" | "agentId">): string | undefined {
+    return this.#workingFolders.get(filesKey(task.runId, task.agentId));
+  }
 }
+
+/** Reads the files of a working folder from the deployed snapshot, as `readWorkFiles` does. */
+export type WorkFilesReader = (workingFolder: string) => Promise<readonly WorkFileText[]>;
 
 /** Nothing on the Worker can ask a program in a container that hasn't started. */
 const containerProbe: ProgramProbe = {
@@ -109,13 +121,17 @@ function copyingFirst(
 /**
  * Claude Code on the Worker: `claudeCodeWebHarness` on POSIX paths, with each step's settings
  * written through `sessionSettingsFolder` in the run's container. Before the program's own
- * settings, the step's instruction files go into its instructions folder. The container is the
- * fence, so Claude Code's own sandbox is never asked for.
+ * settings, the step's instruction files go into its instructions folder, and the agent's
+ * working folder from the snapshot into `/work`, read whole and within its caps before anything
+ * is written. The container is the fence, so Claude Code's own sandbox is never asked for.
  *
  * @example
- * harnesses: { "claude-code": workerClaudeCode(instructions) },
+ * harnesses: { "claude-code": workerClaudeCode(instructions, (folder) => readWorkFiles(definitions, folder)) },
  */
-export function workerClaudeCode(instructions: WorkerInstructionFiles): Harness {
+export function workerClaudeCode(
+  instructions: WorkerInstructionFiles,
+  readWork: WorkFilesReader,
+): Harness {
   const parts = { probe: containerProbe, ownSandbox: async () => false, paths: posixPath };
   const harness = claudeCodeWebHarness({ ...parts, settings: noSessionWriter });
   return {
@@ -123,11 +139,15 @@ export function workerClaudeCode(instructions: WorkerInstructionFiles): Harness 
     start(task, session, bridge) {
       const writer = sessionSettingsFolder(session);
       const settings = copyingFirst(writer, async () => {
+        const workingFolder = instructions.workingFolderOf(task);
+        const work = workingFolder === undefined ? [] : await readWork(workingFolder);
         const folder = task.instructionsFolder;
-        if (folder === undefined) return;
-        for (const file of instructions.filesOf(task)) {
-          await writer.write(posixPath.join(folder, file.name), file.text);
+        if (folder !== undefined) {
+          for (const file of instructions.filesOf(task)) {
+            await writer.write(posixPath.join(folder, file.name), file.text);
+          }
         }
+        await copyWorkFiles(session, work);
       });
       return claudeCodeWebHarness({ ...parts, settings }).start(task, session, bridge);
     },

@@ -210,6 +210,7 @@ verifies("runtime.worker-executor", () => {
             deployment: "acme-cloud",
           }),
           readIndex: async () => ({}),
+          definitions: { list: async () => [], read: async () => null },
           reportError: () => undefined,
         }),
       });
@@ -270,7 +271,7 @@ verifies("runtime.worker-executor", () => {
         prompt: "Reply to support",
       };
 
-      const run = workerClaudeCode(instructions).start(task, session, {
+      const run = workerClaudeCode(instructions, async () => []).start(task, session, {
         url: "http://bridge.halonic.invalid",
         token: "acme-token-not-real",
       });

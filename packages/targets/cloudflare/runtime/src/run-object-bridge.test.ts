@@ -107,6 +107,7 @@ verifies("runtime.run-container-object", () => {
           deployment: "acme-cloud",
         }),
       readIndex: async () => ({}),
+      definitions: { list: async () => [], read: async () => null },
       reportError: () => undefined,
     });
     const profile = {

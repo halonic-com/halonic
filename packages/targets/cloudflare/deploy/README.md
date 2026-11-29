@@ -12,6 +12,14 @@ switches, even when the new version's self-test fails. A `rollback` brings back 
 snapshot only while that snapshot is still in `<worker>-defs`: nothing prunes snapshots today, and any
 future pruning must keep the snapshots of every version that can still be rolled back to.
 
+A cloud run of a Claude Code agent starts with the agent's working folder (by default
+`files/agents/<id>`) copied into its container's `/work`. Only text files are copied, because the
+deploy reads text files from git. Credential files such as `*.pem` or `.npmrc`, and anything in a
+folder whose name starts with `.`, are never copied; the deploy lists them as warnings. A folder
+over 2,000 files, 10 MiB in all or 1 MiB in one file stops the deploy with `work-files-over-cap`,
+naming its largest files. **Don't keep secrets in an agent's working folder; every user of the
+deployment can read them.** The rule is `deploy.work-files-check`.
+
 - **Layer:** targets
 - **Owner:** mateo
 - **Public API:** `@halonicjs/target-cloudflare-deploy`
