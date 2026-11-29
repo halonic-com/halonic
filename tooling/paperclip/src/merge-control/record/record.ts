@@ -52,7 +52,7 @@ function actionWithoutText(action: MergeAction): MergeAction {
   return action;
 }
 
-/** Each signed approval line in the pull requests' comments: who approved which head is kept, the text is not. */
+/** Each signed approval line in the pull requests' comments: the pull request, the time and the head are kept; who approved and the text are not. */
 function approvalsOf(snapshot: MergeSnapshot): NonNullable<PassRecord["approvals"]> {
   return snapshot.pulls.flatMap((pull) =>
     pull.texts.flatMap((text) => {

@@ -34,15 +34,20 @@ const later = (a: string, b: string) => (a > b ? a : b);
 
 /**
  * The stage times of one pull request: ready, then its last push, the
- * final head's first green run, the last approval of that head, its last
+ * final head's first green run started at or after "ready", the last approval of that head, its last
  * queue entry and the merge, each at least the time before it.
  */
 export function pullStages(pull: PullHistory): PullStages {
   const final = pull.heads.at(-1);
   const lastPush = later(pull.readyAt, final?.at ?? pull.readyAt);
+  // A draft's light run is green too; the report's B is the full run, which starts at "ready".
   const green = pull.runs
     .filter(
-      (run) => final !== undefined && sameSha(run.head, final.sha) && run.conclusion === "success",
+      (run) =>
+        final !== undefined &&
+        sameSha(run.head, final.sha) &&
+        run.conclusion === "success" &&
+        run.createdAt >= pull.readyAt,
     )
     .map((run) => run.completedAt ?? run.createdAt)
     .sort()[0];

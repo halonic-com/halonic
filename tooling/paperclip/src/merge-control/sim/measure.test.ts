@@ -75,6 +75,35 @@ verifies("paperclip.merge-control-backtest", () => {
     expect(complete).toBe(true);
   });
 
+  test("a draft's light run is not the green run: B is the full run after ready", () => {
+    const draft: PullHistory = {
+      ...quick,
+      heads: [{ sha: "a".repeat(40), at: `${day}09:50:00Z`, forced: false }],
+      runs: [
+        {
+          head: "a".repeat(40),
+          createdAt: `${day}09:50:00Z`,
+          completedAt: `${day}09:58:00Z`,
+          conclusion: "success",
+          redKinds: [],
+        },
+        {
+          head: "a".repeat(40),
+          createdAt: `${day}10:00:00Z`,
+          completedAt: `${day}10:30:00Z`,
+          conclusion: "success",
+          redKinds: [],
+        },
+      ],
+      approvals: [{ at: `${day}10:35:00Z`, head: "aaaaaaa" }],
+    };
+    expect(pullStages(draft).stages).toMatchObject({
+      readyToLastPush: 0,
+      lastPushToGreen: 30,
+      greenToApproval: 5,
+    });
+  });
+
   test("the headline numbers, the rounds and the queue re-entries", () => {
     const result = measure([quick, slow]);
     expect(result.headline).toMatchObject({

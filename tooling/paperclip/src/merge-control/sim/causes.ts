@@ -20,7 +20,7 @@ const annotationKinds: readonly (readonly [RedKind, RegExp])[] = [
   ["unknown-requirement", /(?:no|unknown) requirement .*verifies/i],
   [
     "malformed-requirement",
-    /\bEARS\b|requirement sentence|requirement file .*(?:malformed|missing)/i,
+    /\bEARS\b|requirement sentence|malformed requirement file|requirement file .*(?:malformed|missing)/i,
   ],
   ["missing-note", /no decision note|needs? a decision note|without a decision note/i],
   ["commit-author", /halonic-dev|commit author|authored (?:as|by)/i],

@@ -1,7 +1,7 @@
 import { fastTrackLabel } from "../../pr-tools/queue-state.ts";
 import type { GitHubGet } from "../../pr-watcher/github.ts";
 import type { GitHubQuery } from "../../snapshot/graphql.ts";
-import { anySignedApproval } from "../signed.ts";
+import { anySignedApproval, anySignedChangeRequest } from "../signed.ts";
 import { type FailedJobText, redKinds } from "./causes.ts";
 import type { HeadFact, HistoryFile, PullHistory, PullRun, QueueEvent } from "./history.ts";
 
@@ -13,7 +13,10 @@ import type { HeadFact, HistoryFile, PullHistory, PullRun, QueueEvent } from "./
  * and never kept.
  */
 
-const changeLine = /^(?:Liam|Julian|Nora): changes requested/im;
+/** The most timeline events one search reads per pull request; a longer timeline is reported. */
+const timelineCap = 250;
+/** The most pages of 100 runs read per 2-hour window; a fuller window is reported. */
+const runPageCap = 10;
 
 export const historyPullsQuery = `query HistoryPulls($q: String!, $after: String) {
   search(query: $q, type: ISSUE, first: 25, after: $after) {
@@ -21,7 +24,8 @@ export const historyPullsQuery = `query HistoryPulls($q: String!, $after: String
     nodes { ... on PullRequest {
       number createdAt mergedAt headRefName headRefOid
       labels(first: 30) { nodes { name } }
-      timelineItems(first: 250, itemTypes: [READY_FOR_REVIEW_EVENT, PULL_REQUEST_COMMIT, HEAD_REF_FORCE_PUSHED_EVENT, ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT, ISSUE_COMMENT, PULL_REQUEST_REVIEW, LABELED_EVENT]) {
+      timelineItems(first: ${timelineCap}, itemTypes: [READY_FOR_REVIEW_EVENT, PULL_REQUEST_COMMIT, HEAD_REF_FORCE_PUSHED_EVENT, ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT, ISSUE_COMMENT, PULL_REQUEST_REVIEW, LABELED_EVENT]) {
+        pageInfo { hasNextPage }
         nodes {
           __typename
           ... on ReadyForReviewEvent { createdAt }
@@ -58,7 +62,10 @@ export interface HistoryNode {
   readonly headRefName: string;
   readonly headRefOid: string;
   readonly labels: { readonly nodes: readonly { readonly name: string }[] };
-  readonly timelineItems: { readonly nodes: readonly TimelineNode[] };
+  readonly timelineItems: {
+    readonly pageInfo?: { readonly hasNextPage: boolean };
+    readonly nodes: readonly TimelineNode[];
+  };
 }
 
 /** A `CI` run of the `pull_request` event, as the REST list gives it. */
@@ -93,9 +100,11 @@ function queueEvents(nodes: readonly TimelineNode[]): QueueEvent[] {
 }
 
 /**
- * The heads in push order: every sha a run tested, every commit still on
- * the branch and every force-push's new head, each at the first time any
- * of them names it.
+ * The heads in push order: every sha a run tested, every force-push's new
+ * head and every commit still on the branch that a run tested or that
+ * merged. A head's time is its first run or force-push, which come after
+ * the push; the commit time, which comes before it, only when neither
+ * exists (Julian's review on #7186).
  */
 function headsOf(node: HistoryNode, runs: readonly PullRun[]): HeadFact[] {
   const first = new Map<string, { at: string; forced: boolean }>();
@@ -107,20 +116,19 @@ function headsOf(node: HistoryNode, runs: readonly PullRun[]): HeadFact[] {
       known.forced = true;
     }
   };
-  const runShas = new Set(runs.map((run) => run.head));
-  for (const item of node.timelineItems.nodes) {
-    if (
-      item.commit !== undefined &&
-      (runShas.has(item.commit.oid) || item.commit.oid === node.headRefOid)
-    ) {
-      see(item.commit.oid, item.commit.committedDate, false);
-    }
+  const items = node.timelineItems.nodes;
+  for (const item of items) {
     if (item.afterCommit != null && item.createdAt !== undefined) {
       see(item.afterCommit.oid, item.createdAt, true);
     }
   }
   for (const run of runs) {
     see(run.head, run.createdAt, false);
+  }
+  for (const item of items) {
+    if (item.commit?.oid === node.headRefOid && !first.has(item.commit.oid)) {
+      see(item.commit.oid, item.commit.committedDate, false);
+    }
   }
   return [...first]
     .map(([sha, { at, forced }]) => ({ sha, at, forced }))
@@ -164,7 +172,9 @@ export function pullHistory(node: HistoryNode, branchRuns: readonly RestRun[]): 
       return signed === null ? [] : [{ at, head: signed.sha }];
     }),
     changeRequests: texts
-      .filter(({ item, body }) => item.state === "CHANGES_REQUESTED" || changeLine.test(body))
+      .filter(
+        ({ item, body }) => item.state === "CHANGES_REQUESTED" || anySignedChangeRequest(body),
+      )
       .map(({ at }) => at),
     queue: queueEvents(items),
   };
@@ -186,17 +196,26 @@ export async function inBatches<T, R>(
 const repoPath = "/repos/halonic-com/halonic";
 
 /** Every `CI` `pull_request` run created in [from, to), in windows small enough for GitHub's 1,000-result cap. */
-async function pullRuns(get: GitHubGet, from: string, to: string): Promise<RestRun[]> {
+async function pullRuns(
+  get: GitHubGet,
+  from: string,
+  to: string,
+  progress: (line: string) => void,
+): Promise<RestRun[]> {
   const runs: RestRun[] = [];
   const hour = 3_600_000;
   for (let start = Date.parse(from); start < Date.parse(to); start += 2 * hour) {
     const window = `${new Date(start).toISOString()}..${new Date(start + 2 * hour - 1000).toISOString()}`;
-    for (let page = 1; page <= 10; page += 1) {
+    for (let page = 1; ; page += 1) {
       const answer = (await get(
         `${repoPath}/actions/runs?event=pull_request&created=${window}&per_page=100&page=${page}`,
       )) as { workflow_runs: RestRun[] };
       runs.push(...answer.workflow_runs.filter((run) => run.name === "CI"));
       if (answer.workflow_runs.length < 100) {
+        break;
+      }
+      if (page === runPageCap) {
+        progress(`${window}: more than ${runPageCap * 100} runs, the rest are not read`);
         break;
       }
     }
@@ -258,7 +277,10 @@ export async function importHistory(
   const inRange = nodes.filter(
     (node) => node.createdAt >= from && node.mergedAt !== null && node.mergedAt < to,
   );
-  const runs = await pullRuns(reader.get, from, to);
+  for (const node of inRange.filter((each) => each.timelineItems.pageInfo?.hasNextPage)) {
+    progress(`#${node.number}: more than ${timelineCap} timeline events, the newest are not read`);
+  }
+  const runs = await pullRuns(reader.get, from, to, progress);
   progress(`${runs.length} CI pull_request runs`);
   const byBranch = Map.groupBy(runs, (run) => run.head_branch);
   const pulls = inRange.flatMap(
