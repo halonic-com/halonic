@@ -138,6 +138,11 @@ verifies("paperclip-client.item-kinds", () => {
       });
       expect(item?.options).toEqual([]);
       expect(item !== undefined && inboxItemFits(item)).toBe(true);
+
+      // Only a connection card is answered in Paperclip; the confirmation card on the same task isn't.
+      const confirmation = items.find((listed) => listed.id === cardId(plainTask, confirmCard));
+      expect(confirmation?.webLink?.link).toBe("https://paperclip.acme.test/ACME/issues/ACME-7");
+      expect(confirmation).not.toHaveProperty("answerElsewhere");
     });
 
     it("gets no link when its task has no https page", () => {
