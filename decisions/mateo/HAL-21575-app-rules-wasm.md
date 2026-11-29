@@ -2,6 +2,7 @@
 
 - Approval: Paperclip task HAL-21575 (row 5c of the plan on HAL-21548), section 2 of the design note `decisions/liam/HAL-21552-app-rules-design.md`; Julian reviews this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Tm2IfWmdxacFQwDYezhenI8ArsiTXH9BJ3z3ALv7u9fpDZ0KLsnxaOk89+XgvEQ5JgdVdG7GuaoHCCCUWZLcCA==
 
 The design note puts the app's rules, the crate `apps/studio/src-tauri/crates/app-rules`, into the agent host as WebAssembly, the same way as the Noise session (`decisions/owen/HAL-12236-e2e-noise.md`, `decisions/owen/HAL-12236-02-e2e-noise-adapter.md`). The new adapter `packages/adapters/app-rules` commits `src/app-rules.wasm`. This pull request changes `ci.yml` in four places and nothing else in it:
 
