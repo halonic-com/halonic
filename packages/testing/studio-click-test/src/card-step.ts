@@ -60,8 +60,8 @@ export interface CardStepSpec {
 /**
  * A card step (HAL-19002): it seeds a copy for each surface the spec has clicks for, answers the
  * Inbox's in the main window and the Messenger's in the seeded agent's chat, and after each answer
- * reads the copy back through the test Paperclip's API. A join request has an Inbox copy alone. Its own seed keeps the cards out of the Inbox until the
- * steps that want it empty are done. A failure names the surface it happened on.
+ * reads the copy back through the test Paperclip's API. A join request has an Inbox copy alone.
+ * Its own seed keeps the cards out of the Inbox until the steps that want it empty are done. A failure names the surface it happened on.
  */
 export function cardStep(spec: CardStepSpec): Step {
   return {
