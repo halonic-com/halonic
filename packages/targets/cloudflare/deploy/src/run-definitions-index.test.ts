@@ -5,7 +5,7 @@ import {
   type SnapshotBucket,
 } from "@halonicjs/adapter-cloudflare-storage";
 import { verifies } from "@halonicjs/testing-spec";
-import { definitionsOf, loadWorkspace } from "@halonicjs/workspace";
+import { definitionsOf, filesOf, loadWorkspace } from "@halonicjs/workspace";
 import { describe, expect, it } from "vitest";
 import type { WorkerBinding } from "./api.ts";
 import { type DeployOptions, deploy } from "./deploy.ts";
@@ -92,12 +92,40 @@ verifies("cloudflare-storage.run-definitions-index", () => {
       const objects: Record<string, string | Uint8Array> = {};
       await writeWorkspaceSnapshot({ put: async (key, value) => (objects[key] = value) }, files);
 
-      const hubs = await readRunDefinitionsIndex(new R2DefinitionSource(textBucket(objects)));
+      const index = await readRunDefinitionsIndex(new R2DefinitionSource(textBucket(objects)));
+      const { hubs } = index;
       const workspace = await loadWorkspace(new FilesSource(files));
       expect(workspace.issues.filter((issue) => issue.severity === "error")).toEqual([]);
       expect(hubs).toEqual({ acme: definitionsOf(workspace, "acme") });
+      expect(index.files).toEqual(
+        workspace.files.filter((file) => file.kind !== "agent" && file.kind !== "workflow"),
+      );
+      expect(index.files.map((file) => file.path)).toEqual([
+        "hubs/acme/hub.yaml",
+        "models.yaml",
+        "providers/mock.yaml",
+        "workspace.yaml",
+      ]);
       expect(hubs["acme"]?.workflows["intake"]?.states["work"]).toMatchObject({ agent: "clerk" });
       expect(hubs["acme"]?.agents["clerk"]?.instructions).toBe("File orders.");
+    });
+
+    it("carries a provider's key reference, and a provider file holding a key not at all", async () => {
+      const pastedKey = "sk-ant-api03-acmeNotRealKeyValue0000000000000000000000000000";
+      const files = {
+        ...acmeFiles("Intake"),
+        "providers/claude.yaml": "id: claude\ntype: anthropic\nsecret: anthropic-key\n",
+        "providers/leaky.yaml": `id: leaky\ntype: anthropic\noptions:\n  apiKey: ${pastedKey}\n`,
+      };
+      const objects: Record<string, string | Uint8Array> = {};
+      await writeWorkspaceSnapshot({ put: async (key, value) => (objects[key] = value) }, files);
+
+      const source = new R2DefinitionSource(textBucket(objects));
+      const { files: indexed } = await readRunDefinitionsIndex(source);
+      const providers = filesOf({ files: indexed }, "provider");
+      expect(providers.map((file) => file.value.id)).toEqual(["claude", "mock"]);
+      expect(providers[0]?.value.secret).toBe("anthropic-key");
+      expect(await source.read("run-definitions.index.json")).not.toContain(pastedKey);
     });
 
     it("leaves out a private file, as the snapshot leaves it out", async () => {
@@ -113,7 +141,7 @@ verifies("cloudflare-storage.run-definitions-index", () => {
 
       const source = new R2DefinitionSource(textBucket(objects));
       expect(await source.list()).not.toContain(privateAgentPath);
-      const hubs = await readRunDefinitionsIndex(source);
+      const { hubs } = await readRunDefinitionsIndex(source);
       const workspace = await loadWorkspace(new FilesSource(files));
       expect(hubs).toEqual({ acme: definitionsOf(workspace, "acme") });
     });
@@ -131,7 +159,7 @@ verifies("cloudflare-storage.run-definitions-index", () => {
       const workflowNameOf = async (versionId: string | undefined) => {
         const upload = Number(versionId?.replace(/^v/, "")) - 1;
         const version = pinnedSnapshot(api.bindings[upload]);
-        const hubs = await readRunDefinitionsIndex(new R2DefinitionSource(bucket, { version }));
+        const { hubs } = await readRunDefinitionsIndex(new R2DefinitionSource(bucket, { version }));
         return hubs["acme"]?.workflows["intake"]?.name;
       };
       const live = async () => (await api.currentDeployment("a1", "w"))?.[0]?.id;

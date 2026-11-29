@@ -84,7 +84,7 @@ function deploy(): Promise<void> {
   deployed ??= writeDefinitionSnapshot(
     configured.DEFINITIONS as unknown as Parameters<typeof writeDefinitionSnapshot>[0],
     {},
-    { routines, runDefinitions: acmeDefinitions },
+    { routines, runDefinitions: { hubs: acmeDefinitions, files: [] } },
   ).then(() => undefined);
   return deployed;
 }

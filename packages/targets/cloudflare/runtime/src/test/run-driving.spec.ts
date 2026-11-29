@@ -61,7 +61,7 @@ describe("the Worker's run object", () => {
     await writeDefinitionSnapshot(
       configured.DEFINITIONS as unknown as Parameters<typeof writeDefinitionSnapshot>[0],
       {},
-      { routines: [], runDefinitions: acmeDefinitions },
+      { routines: [], runDefinitions: { hubs: acmeDefinitions, files: [] } },
     );
     const runtime = await createRuntime(configured);
     const { id: runId } = await workerEngine(runtime).executor.start({

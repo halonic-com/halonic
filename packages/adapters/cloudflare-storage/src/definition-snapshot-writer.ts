@@ -5,7 +5,7 @@ import {
 } from "./definition-snapshot.ts";
 import {
   formatRunDefinitionsIndex,
-  type IndexedHubs,
+  type RunDefinitionsIndexInput,
   runDefinitionsIndexPath,
 } from "./run-definitions-index.ts";
 import { snapshotIndexPaths } from "./snapshot-index-paths.ts";
@@ -16,11 +16,13 @@ export interface SnapshotIndexes {
   /** The placed routines, which the Worker finds webhooks in. */
   readonly routines: readonly IndexedRoutine[];
   /**
-   * Each hub's definitions, which the Worker starts runs from. Left out, the
+   * Each hub's definitions, which the Worker starts runs from, and the loaded
+   * files its bridge services read (only provider, models, hub and workspace
+   * files are written). Left out, the
    * snapshot has no run-definitions index, and a run the Worker starts from
    * it is refused with a message to deploy again.
    */
-  readonly runDefinitions?: IndexedHubs;
+  readonly runDefinitions?: RunDefinitionsIndexInput;
 }
 
 /** The one R2 call the writer makes. */

@@ -104,7 +104,7 @@ class RunObjectTimers implements Scheduler {
 
 /** Stand-ins for the Worker's ports, with the given index in its snapshot. */
 function workerPorts(
-  index: object | null = { format: runDefinitionsIndexFormat, hubs: { acme: acmeHub } },
+  index: object | null = { format: runDefinitionsIndexFormat, hubs: { acme: acmeHub }, files: [] },
 ) {
   const subscribed: string[] = [];
   return {

@@ -57,7 +57,7 @@ export async function writeWorkspaceSnapshot(
   const workspace = await loadWorkspace(new FilesSource(files));
   return writeDefinitionSnapshot(bucket, files, {
     routines: placedRoutines(workspace),
-    runDefinitions: hubDefinitionsOf(workspace),
+    runDefinitions: { hubs: hubDefinitionsOf(workspace), files: workspace.files },
   });
 }
 
