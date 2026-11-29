@@ -11,6 +11,9 @@ import { buttonLabels, screenText, words } from "./words.ts";
 /** The line a chat card says under it when it leaves Request changes to the Inbox. */
 const leavesChanges = words.messengerNeedsNote([buttonLabels.requestChanges.text]);
 
+/** What the Inbox's list says of a sent-back copy that stays listed (`inbox.sent-back-row`). */
+const stillListed = `${screenText.waitingOn.text} the agent`;
+
 verifies("studio-click-test.approval-card-steps", () => {
   describe("the hire approval step", () => {
     it("approves in the Inbox and rejects in the chat, which leaves Request changes out", async () => {
@@ -122,7 +125,7 @@ verifies("studio-click-test.approval-card-steps", () => {
           [buttonLabels.requestChanges.text]: {
             status: "revision_requested",
             result: { decisionNote: changesNote },
-            shows: screenText.whatShouldChange.text,
+            shows: `${screenText.whatShouldChange.text} ${stillListed}`,
           },
         },
         {
@@ -137,8 +140,27 @@ verifies("studio-click-test.approval-card-steps", () => {
       await expect(cardStrategy.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.typed).toEqual([changesNote]);
       expect(studio.shellPresses).toEqual([shellApprove]);
-      // The sent-back card is checked where it was answered; the list waits for HAL-21336.
+      // The sent-back card is checked where it was answered, then its row on the list.
       expect(studio.rowOpens).toBe(1);
+    });
+
+    it("fails as LEFT_INBOX when the sent-back copy's row left the Inbox's list", async () => {
+      const studio = cardStudio(
+        strategyCard,
+        {
+          [buttonLabels.requestChanges.text]: {
+            status: "revision_requested",
+            result: { decisionNote: changesNote },
+            shows: screenText.whatShouldChange.text,
+          },
+        },
+        { [buttonLabels.approve.text]: { status: "approved", confirms: true } },
+        { chatText: leavesChanges },
+      );
+      await expect(cardStrategy.run(studio.context)).resolves.toMatchObject({
+        code: "LEFT_INBOX",
+        note: expect.stringMatching(/^Inbox: No row says "Waiting on"\./),
+      });
     });
 
     it("fails as BUTTONS_AFTER_ANSWER when the sent-back copy still offers an answer", async () => {

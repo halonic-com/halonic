@@ -28,7 +28,7 @@ export const cardWaitMs = 150_000;
 /** How many times, 2 s apart, Paperclip is read for an answer the surface sent. */
 const answerPolls = 15;
 /** How long an open card's Back to Inbox gets to show; without an open card there's none. */
-const backWaitMs = 2_000;
+export const backWaitMs = 2_000;
 /** How long a row opened by its type gets to show the copy's prompt before the next is tried. */
 export const rowOpenMs = 4_000;
 

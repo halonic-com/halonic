@@ -52,6 +52,29 @@ export function bundleAgentItems(newestFirst: readonly AgentItem[]): AgentBundle
   });
 }
 
+/** Whether an item's answer sent it back to whoever asked, as its source says (`inbox.sent-back-row`). */
+export function isSentBack(item: AgentItem): boolean {
+  return item.state.kind === "answered" && item.state.sentBack === true;
+}
+
+/**
+ * The rows the list keeps, newest first: the open items' bundles, and a row of its own for each
+ * item sent back to whoever asked, which stays listed though it no longer waits on the person
+ * (`inbox.sent-back-row`). Each row takes the place of its newest item, so a row keeps its place
+ * when its item is sent back or put again.
+ */
+export function listedBundles(newestFirst: readonly AgentItem[]): AgentBundle[] {
+  const open = bundleAgentItems(newestFirst.filter((item) => item.state.kind === "open"));
+  const sentBack = newestFirst
+    .filter(isSentBack)
+    .map((item) => ({ key: agentItemKey(item), items: [item], work: undefined }));
+  const placeOf = (bundle: AgentBundle) => {
+    const newest = bundle.items.at(-1);
+    return newest === undefined ? -1 : newestFirst.indexOf(newest);
+  };
+  return [...open, ...sentBack].sort((one, other) => placeOf(one) - placeOf(other));
+}
+
 /**
  * The row an open card belongs to: the one it was opened from while that row is there, else the
  * row that now holds one of its items, since a bundle that shrinks to one item, or an item that
