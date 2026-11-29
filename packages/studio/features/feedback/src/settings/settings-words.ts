@@ -25,8 +25,8 @@ export const settingsWords = {
 } as const;
 
 /**
- * "Ctrl+Alt+K is taken by another app. Choose another.", under Send feedback's row and Quick ask's
- * alike, so one refusal reads the same on one screen (HAL-19570).
+ * "Ctrl+Alt+K is taken by another app. Choose another.", under Quick ask's row. Send feedback's
+ * shortcut is heard in Studio's own windows only, so no other app can take it.
  */
 export function takenLine(shortcut: string): string {
   return `${shortcut} is taken by another app. Choose another.`;

@@ -64,20 +64,6 @@ verifies("feedback.settings-shortcut", () => {
     expect(container.textContent).not.toContain("Press the new shortcut");
   });
 
-  it("keeps the old keys and says so when another app holds the new ones", async () => {
-    const announced: string[] = [];
-    const container = showRow(fakeHost("taken"), announced);
-    startRecording(container);
-
-    press({ code: "KeyK", key: "k", ctrlKey: true, altKey: true });
-    await settle();
-
-    const taken = "Ctrl+Alt+K is taken by another app. Choose another.";
-    expect(shownKeys(container)).toBe("Ctrl Alt F");
-    expect(container.querySelector(".text-attention")?.textContent).toBe(taken);
-    expect(announced).toEqual([taken]);
-  });
-
   it("says it couldn't save when the shell couldn't, and keeps the old keys", async () => {
     const host = fakeHost();
     host.setShortcut.mockRejectedValueOnce(new Error("no shell"));

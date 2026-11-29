@@ -12,7 +12,7 @@ a "Not now" button. When the person chooses "Not now" or presses Esc, the window
 ## Examples
 
 - Given Studio on Linux under Wayland,
-  when the person presses Ctrl+Alt+F,
+  when the person presses Ctrl+Shift+F,
   then a small window says "Studio can't take a screenshot for feedback on this system."
 - Given that window,
   when the person chooses "Not now",

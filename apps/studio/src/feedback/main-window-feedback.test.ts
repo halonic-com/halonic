@@ -9,7 +9,11 @@ import type { AgentConnection, AgentConnections } from "@halonicjs/studio-servic
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it, vi } from "vitest";
 import { destinationOf } from "./folder-feedback-sender.ts";
-import { MainWindowFeedback, type MainWindowFeedbackParts } from "./main-window-feedback.ts";
+import {
+  MainWindowFeedback,
+  type MainWindowFeedbackParts,
+  type ShownFolder,
+} from "./main-window-feedback.ts";
 
 function task(title: string): FeedbackTask {
   return { title, description: title, project: "Acme apps", assignee: "Robin", screenshot: null };
@@ -34,18 +38,22 @@ class MemoryStore implements FeedbackStore {
   }
 }
 
-/** Acme's connections, each holding its key while it is in `signedIn`; at first only board. */
+/**
+ * Acme's connections, each holding its key while it is in `signedIn`, at first only board, and
+ * `online` or `offline` as `held` says.
+ */
 function acmeConnections() {
   const listeners = new Set<() => void>();
   const connections = {
     signedIn: ["board"],
+    held: "online" as "online" | "offline",
     list: async () =>
       ["board", "other"].map(
         (id) =>
           ({
             id,
             state: connections.signedIn.includes(id)
-              ? { kind: "online", asOf: "" }
+              ? { kind: connections.held, asOf: "" }
               : { kind: "no-key" },
           }) as AgentConnection,
       ),
@@ -89,6 +97,21 @@ function mainWindow(answer: () => SendOutcome = () => sent("ACME-12")) {
   const window = new EventTarget();
   const stop = feedback.start(window);
   return { feedback, store, connections, toasts, opened, send, senders, window, stop };
+}
+
+/** A main window with no folder shown and nothing to watch; a test sets what it needs. */
+function mainWindowParts(): MainWindowFeedbackParts {
+  const store = new MemoryStore();
+  return {
+    shown: () => undefined,
+    subscribeShown: () => () => undefined,
+    senderFor: () => ({ send: async () => sent("ACME-12") }),
+    store: async () => store,
+    lock: pageOutboxLock(),
+    toasts: { show: () => undefined },
+    openTask: () => undefined,
+    log: () => undefined,
+  };
 }
 
 function sent(taskId: string): SendOutcome {
@@ -191,6 +214,83 @@ verifies("studio.feedback-send", () => {
     expect([...store.entries.values()].map((waiting) => waiting.destination)).toEqual([
       destinationOf("/work/acme", "board"),
     ]);
+  });
+});
+
+verifies("feedback.send-states", () => {
+  it("says the connection is offline while the one that holds its key is, for the dialog's note", async () => {
+    const { feedback, connections } = mainWindow();
+    await settle();
+    expect(feedback.connection()).toBe("online");
+
+    connections.held = "offline";
+    connections.change(["board"]);
+    await settle();
+    expect([feedback.current(), feedback.connection()]).toEqual([true, "offline"]);
+
+    connections.change([]);
+    await settle();
+    expect([feedback.current(), feedback.connection()]).toEqual([false, "not-connected"]);
+  });
+});
+
+/**
+ * The main window showing Acme, whose list of connections hasn't come yet, then Globex, whose
+ * connections are `globexRows`. Gives the feedback and how Acme's list comes or fails.
+ */
+async function acmeThenGlobex(globexRows: readonly AgentConnection[]) {
+  let answerAcme: (rows: readonly AgentConnection[]) => void = () => undefined;
+  let failAcme: (error: Error) => void = () => undefined;
+  const acme = {
+    list: () =>
+      new Promise<readonly AgentConnection[]>((resolve, reject) => {
+        answerAcme = resolve;
+        failAcme = reject;
+      }),
+    subscribe: () => () => undefined,
+  };
+  const globex = { list: async () => globexRows, subscribe: () => () => undefined };
+  let shown: ShownFolder = {
+    location: "/work/acme",
+    connections: acme as unknown as AgentConnections,
+  };
+  let showAnother: () => void = () => undefined;
+  const feedback = new MainWindowFeedback({
+    ...mainWindowParts(),
+    shown: () => shown,
+    subscribeShown: (listener) => {
+      showAnother = listener;
+      return () => undefined;
+    },
+  });
+  feedback.start(new EventTarget());
+
+  shown = { location: "/work/globex", connections: globex as unknown as AgentConnections };
+  showAnother();
+  await settle();
+  return { feedback, answerAcme, failAcme };
+}
+
+const onlineBoard = { id: "board", state: { kind: "online", asOf: "" } } as AgentConnection;
+
+verifies("feedback.connected-only", () => {
+  it("ignores the connections of a folder read after another folder showed", async () => {
+    const { feedback, answerAcme } = await acmeThenGlobex([]);
+
+    answerAcme([onlineBoard]);
+    await settle();
+
+    expect(feedback.current()).toBe(false);
+  });
+
+  it("ignores a folder's connections that couldn't be read after another folder showed", async () => {
+    const { feedback, failAcme } = await acmeThenGlobex([onlineBoard]);
+    expect(feedback.current()).toBe(true);
+
+    failAcme(new Error("The agent host isn't answering."));
+    await settle();
+
+    expect(feedback.current()).toBe(true);
   });
 });
 

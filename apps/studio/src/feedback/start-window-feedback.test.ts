@@ -34,12 +34,28 @@ async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-/** The main window's feedback with Acme shown, whose one Paperclip connection holds its key. */
-function connectedFeedback(): MainWindowFeedback {
-  const connections = {
-    list: async () => [{ id: "board", state: { kind: "online", asOf: "" } } as AgentConnection],
-    subscribe: () => () => undefined,
+/** Acme's one Paperclip connection, holding its key, `online` or `offline` as `kind` says. */
+function acmeConnection(kind: "online" | "offline" = "online") {
+  const listeners = new Set<() => void>();
+  const connection = {
+    kind,
+    list: async () => [
+      { id: "board", state: { kind: connection.kind, asOf: "" } } as AgentConnection,
+    ],
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    turn(next: "online" | "offline") {
+      connection.kind = next;
+      for (const listener of listeners) listener();
+    },
   };
+  return connection;
+}
+
+/** The main window's feedback with Acme shown, whose one Paperclip connection holds its key. */
+function connectedFeedback(connections = acmeConnection()): MainWindowFeedback {
   return new MainWindowFeedback({
     shown: () => ({
       location: "/work/acme",
@@ -119,5 +135,66 @@ verifies("feedback.help-send-feedback", () => {
     await settle();
 
     expect(ipc.invoke).toHaveBeenCalledWith("plugin:feedback|start");
+  });
+});
+
+/** A shell that takes a 200 × 100 still and keeps a 20 × 10 crop of it, its size first. */
+function capturingShell() {
+  const crop = new Uint8Array(8 + 20 * 10 * 4);
+  new DataView(crop.buffer).setUint32(0, 20, true);
+  new DataView(crop.buffer).setUint32(4, 10, true);
+  return {
+    invoke: vi.fn(async (command: string): Promise<unknown> => {
+      if (command === "plugin:feedback|start") return { width: 200, height: 100 };
+      if (command === "plugin:feedback|crop") return crop.buffer;
+      return null;
+    }),
+  };
+}
+
+/** What jsdom lacks for the overlay and the dialog: `<dialog>`'s methods and a working canvas. */
+function stubDialogAndCanvas() {
+  Object.assign(window, { innerWidth: 100, innerHeight: 50 });
+  HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close ??= function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    () =>
+      ({
+        createImageData: (width: number, height: number) => ({
+          data: new Uint8ClampedArray(width * height * 4),
+        }),
+        putImageData: () => undefined,
+        drawImage: () => undefined,
+      }) as unknown as CanvasRenderingContext2D,
+  );
+  vi.stubGlobal("ImageData", class {});
+}
+
+verifies("feedback.send-states", () => {
+  it("says Studio is offline in the dialog while Acme's connection is, and not once it is online", async () => {
+    stubDialogAndCanvas();
+    const connection = acmeConnection("offline");
+    const feedback = connectedFeedback(connection);
+    const ipc = capturingShell();
+    stop = startWindowFeedback({ window }, ipc, "windows", { show: () => undefined }, feedback);
+    await settle();
+
+    pressFeedbackShortcut();
+    // The overlay hears Enter once React has run its effects, which may be after it shows, so
+    // Enter is pressed until the shell is asked to select; the first press it hears ends the wait.
+    await vi.waitFor(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+      expect(ipc.invoke).toHaveBeenCalledWith("plugin:feedback|select", expect.anything());
+    });
+    await vi.waitFor(() => expect(document.body.textContent).toContain("Studio is offline"));
+
+    connection.turn("online");
+    await vi.waitFor(() => expect(document.body.textContent).not.toContain("Studio is offline"));
+    expect(document.querySelector("dialog:not([data-feedback-overlay])")).not.toBeNull();
+    vi.unstubAllGlobals();
   });
 });

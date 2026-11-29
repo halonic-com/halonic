@@ -14,7 +14,7 @@ import {
 } from "../api.ts";
 import { feedbackPrefs } from "../feedback-prefs.ts";
 import { QuickAskRow } from "./quick-ask-row.tsx";
-import { notSavedLine, settingsWords, takenLine } from "./settings-words.ts";
+import { notSavedLine, settingsWords } from "./settings-words.ts";
 import { shortcutKeys, shortcutText } from "./shortcut-keys.ts";
 import { ShortcutRecorder } from "./shortcut-recorder.tsx";
 
@@ -53,7 +53,7 @@ export interface KeyboardViewProps {
  */
 export function KeyboardView({ host, saved, announce, askKeys }: KeyboardViewProps) {
   const [shortcut, setShortcut] = useState(saved);
-  const [problem, setProblem] = useState<{ line: string; taken: boolean }>();
+  const [problem, setProblem] = useState<string>();
   const keys = shortcutKeys(shortcut, host.platform);
   const connected = useConnected(host.connected);
 
@@ -64,11 +64,9 @@ export function KeyboardView({ host, saved, announce, askKeys }: KeyboardViewPro
       setShortcut(next);
       return;
     }
-    const taken = change === "taken";
-    const line = taken
-      ? takenLine(shortcutText(shortcutKeys(next, host.platform), host.platform))
-      : notSavedLine(settingsWords.sendFeedback);
-    setProblem({ line, taken });
+    // The shell hears the shortcut in Studio's own windows only, so no other app can hold it.
+    const line = notSavedLine(settingsWords.sendFeedback);
+    setProblem(line);
     announce(line);
   }
 
@@ -82,11 +80,7 @@ export function KeyboardView({ host, saved, announce, askKeys }: KeyboardViewPro
             spoken={shortcutText(keys, host.platform)}
             onRecord={record}
           />
-          {problem === undefined ? null : (
-            <p className={`text-small ${problem.taken ? "text-attention" : "text-danger"}`}>
-              {problem.line}
-            </p>
-          )}
+          {problem === undefined ? null : <p className="text-small text-danger">{problem}</p>}
         </div>
       ) : null}
       {askKeys === undefined ? null : <QuickAskRow settings={askKeys} announce={announce} />}

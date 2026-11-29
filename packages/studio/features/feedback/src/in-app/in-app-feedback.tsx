@@ -1,6 +1,6 @@
 import type { ToastMessage } from "@halonicjs/studio-kit";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
-import { type ReactNode, StrictMode } from "react";
+import { type ReactNode, StrictMode, useCallback, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { FeedbackConnected } from "../api.ts";
 import { endFeedback, type FeedbackIpc, feedbackCommands } from "../feedback-ipc.ts";
@@ -10,7 +10,12 @@ import type { StillImage } from "../overlay/still.ts";
 import { discardedToast } from "../send/feedback-toast.ts";
 import type { FeedbackDetails, SendOutgoing } from "../send/hand-on.ts";
 import { noPressedWindow, pressedWindowOf } from "../send/pressed-window.ts";
-import { type FeedbackDraft, SendFeedback } from "../send/send-feedback.tsx";
+import {
+  type FeedbackDraft,
+  SendFeedback,
+  type SendFeedbackProps,
+} from "../send/send-feedback.tsx";
+import type { FeedbackConnection } from "../send/send-notice.tsx";
 import { heardShortcut, matchesShortcut } from "../settings/shortcut-keys.ts";
 
 /**
@@ -46,6 +51,12 @@ export interface InAppFeedbackParts {
    * (`feedback.connected-only`). Absent counts as connected.
    */
   readonly connected?: FeedbackConnected;
+  /**
+   * Whether Send sends now or saves the feedback until Studio is online or connected to Paperclip;
+   * the dialog says which (`feedback.send-states`). Read when the dialog shows and each time
+   * `connected` calls its listeners. Absent counts as online.
+   */
+  readonly connection?: () => FeedbackConnection;
 }
 
 /**
@@ -128,7 +139,8 @@ function feedbackFlow(parts: InAppFeedbackParts) {
 
   const showDialog = (text: string, crop?: StillImage) => {
     layer.show(
-      <SendFeedback
+      <WindowSendFeedback
+        parts={parts}
         ipc={ipc}
         send={parts.send}
         details={parts.details()}
@@ -178,6 +190,19 @@ function feedbackFlow(parts: InAppFeedbackParts) {
   }
 
   return { layer, begin, beginOnceDrawn, starting: () => starting };
+}
+
+/** The Send feedback dialog, saying how Send goes as the window's connection changes. */
+function WindowSendFeedback({
+  parts,
+  ...props
+}: Omit<SendFeedbackProps, "connection"> & { readonly parts: InAppFeedbackParts }) {
+  const subscribe = useCallback(
+    (listener: () => void) => parts.connected?.subscribe(listener) ?? (() => undefined),
+    [parts],
+  );
+  const current = useCallback(() => parts.connection?.() ?? "online", [parts]);
+  return <SendFeedback {...props} connection={useSyncExternalStore(subscribe, current)} />;
 }
 
 /**
