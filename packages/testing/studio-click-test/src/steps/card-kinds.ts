@@ -25,8 +25,8 @@ import { lookingAtCheckboxWords } from "./checkbox-words.ts";
 /** The reason the plan card's Reject is sent with, which Paperclip must keep. */
 export const rejectReason = "Click test: the Acme plan needs a date.";
 
-/** The reason an item verdict card's Reject is sent with, which Paperclip must keep with the item. */
-export const verdictReason = "Click test: the Acme teaser needs the launch date.";
+/** The reason an item verdict's Reject is sent with, which Paperclip must keep with the item. */
+export const verdictReason = "Click test: this Acme post needs the launch date.";
 
 /** Clicks the button named `label` in the card, or fails as `NO_BUTTON`. */
 export function press(label: string): AnswerClicks {
@@ -49,9 +49,13 @@ export function answerRadio(question: string, label: string): string {
   return `//fieldset[@data-question=${xpathString(question)}]${radioNamed(label)}`;
 }
 
-/** An XPath, inside a card, for the written field of the question (or verdict item) `question`. */
-export function answerField(question: string): string {
-  return `//fieldset[@data-question=${xpathString(question)}]//textarea`;
+/**
+ * An XPath, inside a card, for the written field named `name` of the question (or verdict item)
+ * `question`. The kit names a note field after its label and the question's words.
+ */
+export function answerField(question: string, name: string): string {
+  const fieldset = `//fieldset[@data-question=${xpathString(question)}]`;
+  return `${fieldset}//textarea[@aria-label=${xpathString(name)}]`;
 }
 
 /** A field inside a card to write `text` in, once a pick before it has shown it. */
@@ -60,7 +64,10 @@ interface Writing {
   readonly text: string;
 }
 
-/** Writes `text` in the field once it shows, or fails as `NO_REASON_FIELD` (`kit.question-form-note`). */
+/**
+ * Writes `text` in the field once it shows, or fails as `NO_REASON_FIELD`
+ * (`kit.question-form-note`).
+ */
 async function write(
   context: StepContext,
   card: string,
@@ -218,9 +225,13 @@ export const cardCheckbox = cardStep({
   },
 });
 
-/** Rejects the verdict item `question` with {@link verdictReason} written in its reason field. */
-function rejectWithVerdictReason(question: string): readonly (string | Writing)[] {
-  return [answerRadio(question, "Reject"), { field: answerField(question), text: verdictReason }];
+/**
+ * Rejects the verdict item `question`, whose words are `label`, with {@link verdictReason}
+ * written in the field "Why are you rejecting this? <label>".
+ */
+function rejectWithVerdictReason(question: string, label: string): readonly (string | Writing)[] {
+  const field = answerField(question, `${screenText.rejectReason.text} ${label}`);
+  return [answerRadio(question, "Reject"), { field, text: verdictReason }];
 }
 
 /** The item `id` rejected with {@link verdictReason}, as Paperclip keeps it. */
@@ -244,10 +255,13 @@ export const cardVerdicts = cardStep({
   ],
   fixture: verdictsCard,
   clicks: {
-    Inbox: pickThenSubmit([...rejectWithVerdictReason("teaser"), answerRadio("recap", "Defer")]),
+    Inbox: pickThenSubmit([
+      ...rejectWithVerdictReason("teaser", "Teaser post"),
+      answerRadio("recap", "Defer"),
+    ]),
     Messenger: pickThenSubmit([
       answerRadio("teaser", "Approve"),
-      ...rejectWithVerdictReason("recap"),
+      ...rejectWithVerdictReason("recap", "Recap post"),
     ]),
   },
   answered: {

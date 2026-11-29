@@ -17,7 +17,7 @@ import {
   cardVerdicts,
   verdictReason,
 } from "./steps/card-kinds.ts";
-import { buttonLabels } from "./words.ts";
+import { buttonLabels, screenText } from "./words.ts";
 
 /** A copy whose `picks` do nothing on their own, and whose Submit leaves `status` and `result`. */
 function submitting(picks: readonly string[], status: string, result: unknown): Answers {
@@ -75,12 +75,24 @@ verifies("studio-click-test.list-card-steps", () => {
     const messengerVerdicts = {
       items: [item("recap", "reject", verdictReason), item("teaser", "approve")],
     };
-    /** Shows the reason field of the item rejected on each surface, as the kit does once Reject is picked. */
-    const showReasonFields = (studio: ReturnType<typeof cardStudio>, shown: readonly Surface[]) => {
-      const rejectedOn: Record<Surface, string> = { Inbox: "teaser", Messenger: "recap" };
-      for (const surface of shown) {
+    const rejectedOn: Record<Surface, { id: string; label: string }> = {
+      Inbox: { id: "teaser", label: "Teaser post" },
+      Messenger: { id: "recap", label: "Recap post" },
+    };
+    /**
+     * Shows the reason field of the item rejected on each surface, as the kit does once Reject
+     * is picked: named after its label and the item's words, or `unnamed`.
+     */
+    const showReasonFields = (
+      studio: ReturnType<typeof cardStudio>,
+      shown: readonly Surface[],
+      unnamed: readonly Surface[] = [],
+    ) => {
+      for (const surface of [...shown, ...unnamed]) {
         const card = cardHolding(surface, promptOn(verdictsCard, surface));
-        studio.elements.set(`${card}${answerField(rejectedOn[surface])}`, 1);
+        const { id, label } = rejectedOn[surface];
+        const name = unnamed.includes(surface) ? "" : `${screenText.rejectReason.text} ${label}`;
+        studio.elements.set(`${card}${answerField(id, name)}`, 1);
       }
     };
 
@@ -99,6 +111,9 @@ verifies("studio-click-test.list-card-steps", () => {
       showReasonFields(studio, ["Inbox", "Messenger"]);
       await expect(cardVerdicts.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.typed).toEqual([verdictReason, verdictReason]);
+      expect(
+        studio.clicks.filter((each) => ["Approve", "Reject", "Defer", "Submit"].includes(each)),
+      ).toEqual(["Reject", "Defer", "Submit", "Approve", "Reject", "Submit"]);
       expect(statusOf(studio, "messenger-verdicts")).toBe("answered");
     });
 
@@ -112,6 +127,19 @@ verifies("studio-click-test.list-card-steps", () => {
       await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({
         code: "NO_REASON_FIELD",
         note: expect.stringMatching(/^Inbox: No .*'teaser'.*textarea/),
+      });
+    });
+
+    it("fails as NO_REASON_FIELD, naming the Inbox, when the field Reject shows has no name", async () => {
+      const studio = cardStudio(
+        verdictsCard,
+        submitting(["Reject", "Defer"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", messengerVerdicts),
+      );
+      showReasonFields(studio, ["Messenger"], ["Inbox"]);
+      await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({
+        code: "NO_REASON_FIELD",
+        note: expect.stringMatching(/^Inbox: No .*'Why are you rejecting this\? Teaser post'/),
       });
     });
 

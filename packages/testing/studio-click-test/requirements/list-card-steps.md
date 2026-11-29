@@ -9,7 +9,7 @@ The click test shall check the checkbox, item verdict and suggested-task card ki
 The kinds it checks:
 
 1. **Checkbox confirmation**, taking one or two of Email, Blog and Social: Email and Blog in the Inbox, Social in the Messenger. Paperclip has each copy `accepted` with those picks.
-2. **Item verdicts**, Approve, Reject and Defer for a teaser post and a recap post: Reject needs a reason by Paperclip's default (`paperclip-client.verdict-reason`), so on each surface one item's Reject is picked and a reason written in the field it shows (`kit.question-form-note`): Reject for the teaser and Defer for the recap in the Inbox, Approve for the teaser and Reject for the recap in the Messenger. Paperclip has each copy `answered` with those verdicts, the rejected item with the reason written.
+2. **Item verdicts**, Approve, Reject and Defer for a teaser post and a recap post: Reject needs a reason by Paperclip's default (`paperclip-client.verdict-reason`), so on each surface one item's Reject is picked and a reason written in the field it shows, named "Why are you rejecting this?" and the item's words (`kit.question-form-note`): Reject for the teaser and Defer for the recap in the Inbox, Approve for the teaser and Reject for the recap in the Messenger. Paperclip has each copy `answered` with those verdicts, the rejected item with the reason written.
 3. **Suggested tasks**, two drafts: the press note in the Inbox, the survey in the Messenger. Paperclip has each copy `accepted`, with the picked draft made and the other skipped.
 
 ## Examples
@@ -19,6 +19,8 @@ The kinds it checks:
 - Given a verdict card whose Recap post has no Defer,
   then the verdict step fails as `NO_OPTION`, noting "Inbox:".
 - Given a verdict card whose Inbox Reject shows no field for its reason,
+  then the verdict step fails as `NO_REASON_FIELD`, noting "Inbox:".
+- Given a verdict card whose Inbox Reject shows a field without that name,
   then the verdict step fails as `NO_REASON_FIELD`, noting "Inbox:".
 - Given a verdict card whose Messenger copy Paperclip records with the Reject but without its reason,
   then the verdict step fails as `WRONG_ANSWER`, noting "Messenger:".
