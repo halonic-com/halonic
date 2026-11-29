@@ -30,7 +30,23 @@ export interface ItemViewProps {
   readonly step?: string;
   /** How many times the page was asked for a `step`, so a page that is open can tell it was asked again. */
   readonly asked?: number;
+  /**
+   * The id of the item open in the page, which the shell keeps for the tab and shares with the
+   * kind's `listColumn` (`shell.rail-frame`), or `undefined` for none. Only a kind with a list
+   * column reads it.
+   */
+  readonly open?: string | undefined;
+  /** Opens an item in the page, or none with `undefined`, and marks it in the kind's list column. */
+  readonly setOpen?: ((id: string | undefined) => void) | undefined;
+  /**
+   * Whether the window's list column shows the kind's `listColumn`, so the page leaves its own
+   * list out: from 900px on the desktop. Absent reads as `false`.
+   */
+  readonly listInFrame?: boolean | undefined;
 }
+
+/** The open item and `listInFrame` the shell gives an item's page; see {@link ItemViewProps}. */
+export type ItemListProps = Pick<ItemViewProps, "open" | "setOpen" | "listInFrame">;
 
 /**
  * The item a tab's place points at, read from its key `kind/hub/id`, the same as a deep link.
@@ -58,6 +74,7 @@ export function ItemView({
   contextFor,
   step,
   asked,
+  list,
 }: {
   readonly kind: ItemKindContribution;
   /** The page's name, for "Loading _page_" while the view loads: the tab's title. */
@@ -72,6 +89,8 @@ export function ItemView({
   readonly step?: string | undefined;
   /** How many times the place was asked for a step, from the tab's place. */
   readonly asked?: number | undefined;
+  /** The tab's open item and whether the window draws the kind's list, for the `open` view. */
+  readonly list?: ItemListProps | undefined;
 }) {
   const Sections = useSectionsComponent(item, sections, contextFor);
   return (
@@ -85,6 +104,7 @@ export function ItemView({
         sections: sections.map(({ id, title }) => ({ id, title })),
         ...(step === undefined ? {} : { step }),
         ...(asked === undefined ? {} : { asked }),
+        ...list,
       }}
     />
   );

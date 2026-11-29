@@ -50,7 +50,7 @@ export interface WindowColumn {
 /**
  * The window's rail and list column (`shell.rail-frame`): the rail with Settings at its bottom,
  * and the sidebar listing the selected entry's places and those no entry holds, or, from 900px,
- * the own list of the place the active tab shows.
+ * the own list of the place, or the item's kind, the active tab shows.
  *
  * @example
  * const column = useWindowColumn({ contributions, workspace, placeOfKind, places, … });
@@ -80,6 +80,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
         places={options.places}
         leftOut={rail.leftOut}
         placeLists={!narrow}
+        itemKinds={contributions.itemKinds}
         views={views}
         selectedView={options.view.selected}
         onSelectView={options.view.select}

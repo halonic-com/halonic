@@ -6,6 +6,8 @@ import { BackLinkSlotProvider } from "../page/back-link-slot.tsx";
 import { PageBackLink } from "../page/page-back-link.tsx";
 import type { PhonePageMemory } from "../phone/page-memory.tsx";
 import { type PlaceContribution, type PlaceSlotProps, placeNames } from "../points/frame.ts";
+import type { ItemKindContribution, ItemRef } from "../points/item-kinds.ts";
+import type { ItemPageSectionContribution } from "../points/layout.ts";
 import type { Registered } from "../points/point-store.ts";
 import { SearchPage } from "../search/search-page.tsx";
 import { searchPageWords } from "../search/search-page-names.ts";
@@ -138,15 +140,15 @@ export function StudioPage({
   const kind = item === undefined ? undefined : contributions.itemKinds.get(item.kind);
   if (item !== undefined && kind !== undefined) {
     const view = (
-      <ItemView
+      <ItemPageView
         kind={kind}
-        name={location.title}
+        location={location}
         item={item}
         context={contextFor(kind.featureId)}
         sections={contributions.itemPage.sectionsFor(kind.kind)}
         contextFor={contextFor}
-        step={location.step}
-        asked={location.asked}
+        tabs={tabs}
+        tabId={tabId}
       />
     );
     if (!backLink || kind.place === undefined) {
@@ -200,6 +202,41 @@ function PlaceView({
         ...(sub === undefined ? {} : { sub }),
         ...(memory === undefined ? {} : { memory }),
       }}
+    />
+  );
+}
+
+/**
+ * An item's page, given the open item the shell keeps for its tab under the item's location key
+ * and `listInFrame`, which only a kind with a list column reads. The window draws that list from
+ * 900px on the desktop, as it does a place's.
+ */
+function ItemPageView({
+  kind,
+  location,
+  tabs,
+  tabId,
+  ...shown
+}: {
+  readonly kind: Registered<ItemKindContribution>;
+  readonly location: TabLocation;
+  readonly item: ItemRef;
+  readonly context: WorkspaceContext;
+  readonly sections: readonly Registered<ItemPageSectionContribution>[];
+  readonly contextFor: (featureId: string) => WorkspaceContext;
+  readonly tabs: TabSet;
+  readonly tabId: string;
+}) {
+  const { open, setOpen } = usePlaceOpenItem(tabs, tabId, location.key);
+  const wide = usePresentation() === "desktop" && !useNarrow();
+  return (
+    <ItemView
+      {...shown}
+      kind={kind}
+      name={location.title}
+      step={location.step}
+      asked={location.asked}
+      list={{ open, setOpen, listInFrame: wide && kind.listColumn !== undefined }}
     />
   );
 }

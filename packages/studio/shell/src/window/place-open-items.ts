@@ -8,9 +8,10 @@ import type { TabSet } from "../tabs/tab-set.ts";
 export const phonePagesTab = "phone";
 
 /**
- * Which item is open in each tab's place (`shell.rail-frame`), so a place's list column in the
- * window and its page agree. It's kept per tab, not per place: two tabs on one place each keep
- * their own, and a tab's are dropped when the tab closes.
+ * Which item is open in each tab's place, or in the page of an item whose kind has a list column
+ * (`shell.rail-frame`), so the list column in the window and the page agree. It's kept per tab
+ * under the place's id or the item's location key: two tabs on one place each keep their own,
+ * and a tab's are dropped when the tab closes.
  */
 export class PlaceOpenItems {
   private readonly open = new Map<string, string>();
@@ -22,14 +23,14 @@ export class PlaceOpenItems {
     tabs.subscribe(() => this.dropClosedTabs());
   }
 
-  /** The item open in `tabId`'s `placeId`, or `undefined` for none. */
-  get(tabId: string, placeId: string): string | undefined {
-    return this.open.get(keyOf(tabId, placeId));
+  /** The item open in `tabId` under `pageKey`, a place's id or an item's location key; `undefined` for none. */
+  get(tabId: string, pageKey: string): string | undefined {
+    return this.open.get(keyOf(tabId, pageKey));
   }
 
-  /** Opens `itemId` in `tabId`'s `placeId`, or closes what's open with `undefined`. */
-  set(tabId: string, placeId: string, itemId: string | undefined): void {
-    const key = keyOf(tabId, placeId);
+  /** Opens `itemId` in `tabId` under `pageKey`, or closes what's open with `undefined`. */
+  set(tabId: string, pageKey: string, itemId: string | undefined): void {
+    const key = keyOf(tabId, pageKey);
     if (this.open.get(key) === itemId) return;
     if (itemId === undefined) this.open.delete(key);
     else this.open.set(key, itemId);
@@ -69,27 +70,30 @@ export function placeOpenItemsOf(tabs: TabSet): PlaceOpenItems {
   return store;
 }
 
-/** A place's open item in one tab, and its setter, following every change. */
+/**
+ * The open item in one tab under `pageKey`, a place's id or an item's location key, and its
+ * setter, following every change.
+ */
 export function usePlaceOpenItem(
   tabs: TabSet,
   tabId: string,
-  placeId: string,
+  pageKey: string,
 ): { readonly open: string | undefined; readonly setOpen: (id: string | undefined) => void } {
   const store = placeOpenItemsOf(tabs);
   const open = useSyncExternalStore(
     useCallback((listener) => store.subscribe(listener), [store]),
-    () => store.get(tabId, placeId),
+    () => store.get(tabId, pageKey),
   );
   const setOpen = useCallback(
-    (id: string | undefined) => store.set(tabId, placeId, id),
-    [store, tabId, placeId],
+    (id: string | undefined) => store.set(tabId, pageKey, id),
+    [store, tabId, pageKey],
   );
   return { open, setOpen };
 }
 
-// A tab id never holds a line break, so the key splits back into the tab and the place.
-function keyOf(tabId: string, placeId: string): string {
-  return `${tabId}\n${placeId}`;
+// A tab id never holds a line break, so the key splits back into the tab and the page.
+function keyOf(tabId: string, pageKey: string): string {
+  return `${tabId}\n${pageKey}`;
 }
 
 function tabOfKey(key: string): string {

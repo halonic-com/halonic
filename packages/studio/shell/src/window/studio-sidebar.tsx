@@ -17,7 +17,7 @@ import { SIDEBAR_DEFAULT_WIDTH } from "../sidebar/sidebar-width.ts";
 import { WorkspaceSwitcher, type WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
 import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
-import { PlaceListColumn, placeWithListAt } from "./place-list-column.tsx";
+import { frameListAt, type ItemKindLookup, PlaceListColumn } from "./place-list-column.tsx";
 import { useShownPlaces } from "./shown-places.ts";
 
 const noViews: readonly Registered<SidebarViewContribution>[] = [];
@@ -37,10 +37,12 @@ export interface StudioSidebarProps {
   readonly leftOut?: ReadonlySet<string> | undefined;
   /**
    * Whether the sidebar shows the place's own list, in place of the places and the views, while
-   * the active tab is on a place that has one (`shell.rail-frame`). The window sets it from 900px;
-   * the Places drawer keeps the places.
+   * the active tab is on a place that has one, or on an item whose kind has one
+   * (`shell.rail-frame`). The window sets it from 900px; the Places drawer keeps the places.
    */
   readonly placeLists?: boolean | undefined;
+  /** The item kinds features added, whose `listColumn` `placeLists` shows: `shell.contributions.itemKinds`. */
+  readonly itemKinds?: ItemKindLookup | undefined;
   readonly tabs: TabSet;
   readonly announcer: Announcer;
   readonly platform: KeyboardPlatform;
@@ -107,7 +109,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
   const places = leftOut === undefined ? shown : shown.filter(({ id }) => !leftOut.has(id));
   const listed =
     props.placeLists === true
-      ? placeWithListAt(props.places, currentLocation(tabs.active).key)
+      ? frameListAt(props.places, props.itemKinds, currentLocation(tabs.active).key)
       : undefined;
 
   return (
@@ -119,7 +121,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
         </div>
         {/* Only the places or the picked view scroll, inside the sidebar; the switcher, Search,
             the Studio | Files switch and the footer stay put (`shell.sidebar-scroll`). A place's
-            own list scrolls itself. */}
+            or item kind's own list scrolls itself. */}
         {listed === undefined ? (
           <SidebarViews
             views={props.views ?? noViews}
@@ -147,7 +149,7 @@ export function StudioSidebar(props: StudioSidebarProps) {
           />
         ) : (
           <PlaceListColumn
-            place={listed}
+            list={listed}
             tabs={tabs}
             tabId={tabs.active.id}
             context={contextFor(listed.featureId)}

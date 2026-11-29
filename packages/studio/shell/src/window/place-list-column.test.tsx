@@ -12,6 +12,7 @@ import { fakeShowModal } from "../test-support/fake-show-modal.ts";
 import { FakeTimers } from "../test-support/fake-timers.ts";
 import { MapTarget } from "../test-support/map-target.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
+import type { ItemViewProps } from "./item-view.tsx";
 import { PlaceOpenItems } from "./place-open-items.ts";
 import type { PlaceListPageProps } from "./studio-page.tsx";
 import { StudioWindow } from "./studio-window.tsx";
@@ -68,15 +69,55 @@ const changesFeature = defineFeature({
   },
 });
 
-/** Draws the window at `width` on Changes, and lets the views load. */
-async function renderOnChanges(width: number) {
+/** The Code page as an item kind's page draws it: its own tree only while the window doesn't. */
+function CodePage(props: ItemViewProps) {
+  return (
+    <section className="code-page" data-in-frame={String(props.listInFrame)}>
+      {props.listInFrame === true ? null : <CodeTree open={props.open} setOpen={props.setOpen} />}
+      <p className="opened">{props.open ?? "none"}</p>
+    </section>
+  );
+}
+
+/** Code's tree, an item kind's list column: one row per file, which opens it. */
+function CodeTree({ open, setOpen }: Pick<ItemViewProps, "open" | "setOpen">) {
+  return (
+    <nav aria-label="Code tree" data-open={open ?? ""}>
+      <button type="button" className="readme" onClick={() => setOpen?.("README.md")}>
+        README.md
+      </button>
+    </nav>
+  );
+}
+
+const codeFeature = defineFeature({
+  id: "code",
+  title: "Code",
+  register(studio) {
+    studio.itemKinds.add({
+      kind: "code",
+      label: "Code",
+      icon: "code",
+      open: { view: "CodePage", load: async () => ({ CodePage }) },
+      listColumn: { view: "CodeTree", load: async () => ({ CodeTree }) },
+    });
+  },
+});
+
+const codeKey = "code/workspace/files";
+
+/** Draws the window at `width` on Changes, or on the page at `key`, and lets the views load. */
+async function renderOnChanges(width: number, key = "changes") {
   media = new FakeMediaQueries(width);
   restoreMedia = media.install();
-  const shell: Shell = createShell({ features: [changesFeature], timers: new FakeTimers() });
+  const shell: Shell = createShell({
+    features: [changesFeature, codeFeature],
+    timers: new FakeTimers(),
+  });
   const services = new MapTarget();
   shell.services.instantiate(services);
   const workspace = new StudioWorkspace({ toasts: shell.toasts, services });
-  workspace.tabs.openHere({ key: "changes", title: "Changes" });
+  workspace.tabs.openHere({ key, title: key === "changes" ? "Changes" : "Code" });
   const container = render(
     <StudioWindow
       shell={shell}
@@ -163,5 +204,25 @@ verifies("shell.rail-frame", () => {
     tabs.close(second);
     expect(open.get(second, "changes")).toBeUndefined();
     expect(open.get(first, "changes")).toBe("skill");
+  });
+
+  it("shows an item kind's own list in the window's list column, and none in its page, from 900px", async () => {
+    const { container } = await renderOnChanges(1200, codeKey);
+    const column = container.querySelector(`[data-place-list="${codeKey}"]`);
+    expect(column?.closest("main")).toBeNull();
+    expect(column?.querySelectorAll('nav[aria-label="Code tree"]').length).toBe(1);
+    expect(container.querySelectorAll('nav[aria-label="Code tree"]').length).toBe(1);
+    expect(container.querySelector('nav[aria-label="Places"]')).toBeNull();
+    expect(container.querySelector(".code-page")?.getAttribute("data-in-frame")).toBe("true");
+    await act(async () => column?.querySelector<HTMLElement>(".readme")?.click());
+    expect(container.querySelector(".opened")?.textContent).toBe("README.md");
+  });
+
+  it("keeps the places under 900px on an item kind's page, which draws its own list", async () => {
+    const { container } = await renderOnChanges(800, codeKey);
+    expect(container.querySelector("[data-place-list]")).toBeNull();
+    expect(container.querySelector('nav[aria-label="Places"]')).not.toBeNull();
+    expect(container.querySelectorAll('main nav[aria-label="Code tree"]').length).toBe(1);
+    expect(container.querySelector(".code-page")?.getAttribute("data-in-frame")).toBe("false");
   });
 });

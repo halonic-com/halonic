@@ -31,12 +31,13 @@ export const codePageFile = {
 } as const;
 
 /**
- * Code's list column, by the "Code" title it holds. Settings' and the Runs page's columns are list
- * columns too, and a tab behind can keep its page in the window.
+ * Code's list column, by the "Code" title it holds, in the window's list column, where a wide
+ * window draws it (`shell.rail-frame`), outside every tab's page. Settings' and the Runs page's
+ * columns are list columns too.
  */
-const list = `//*[@data-pane='list' and .//h1[normalize-space()=${xpathString(codeWords.title.text)}]]`;
-/** The content pane beside it. */
-const pane = `${list}/following-sibling::*[@data-pane='content'][1]`;
+const list = `//*[@data-place-list and .//h1[normalize-space()=${xpathString(codeWords.title.text)}]]`;
+/** The content pane beside it: Code's page in the active tab; earlier tabs' pages stay mounted but hidden. */
+const pane = "//div[@data-tab-page and not(@hidden)]//*[@data-pane='content']";
 const chips = `${list}//*[@role='radiogroup' and @aria-label=${xpathString(codeWords.chipsLabel.text)}]`;
 const chipNamed = (text: string): string => `.//label[normalize-space()=${xpathString(text)}]`;
 const header = `${pane}//header[.//h2[normalize-space()=${xpathString(codePageFile.name)}]]`;
@@ -44,6 +45,11 @@ const header = `${pane}//header[.//h2[normalize-space()=${xpathString(codePageFi
 /** Where the parts of Code's page are, as XPaths, each in its list column or its content pane. */
 export const codePageParts = {
   list,
+  /**
+   * Every file tree on screen: the list column's, the page's own and the sidebar's Files view, but
+   * none in a hidden tab's page. Code shows exactly one, so one list column.
+   */
+  trees: "//*[@role='tree'][not(ancestor::div[@data-tab-page and @hidden])]",
   /** The tree's rows in the list column. */
   rows: `${list}//*[@role='tree']//*[@role='treeitem']`,
   /** The "Show" chips with both All and Problems. */

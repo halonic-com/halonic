@@ -1,17 +1,20 @@
 import { EmptyState, FileIcon, usePresentation } from "@halonicjs/studio-kit";
 import { listColumnClass } from "@halonicjs/studio-kit/list-column";
-import type { ItemViewProps } from "@halonicjs/studio-shell";
+import type { ItemViewProps, PlaceSlotProps } from "@halonicjs/studio-shell";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { paneFile, treeContext } from "../code-page.ts";
+import { fixedPane, paneFile, treeContext } from "../code-page.ts";
 import { fileItem } from "../file-item.ts";
 import { filesWords } from "../files-words.ts";
-import { renameAsks } from "../rename-request.ts";
+import { codeFrameRenameAsks, renameAsks } from "../rename-request.ts";
 import { CodeListColumn } from "./code-list-column.tsx";
 import { type BesideList, FileView } from "./file-view.tsx";
 import { FilesSidebarView } from "./files-sidebar-view.tsx";
 
 /** The list column: the kit's one list-column size, scrolling on its own so the pane stays put. */
 export const codeListColumnClass = `${listColumnClass} flex shrink-0 flex-col overflow-y-auto border-e border-border`;
+
+/** Finds Code's list column while the window draws it (`CodeListFrame`), for **Go to Files**. */
+const frameListQuery = "[data-code-list-frame]";
 
 /** The content pane: the rest of the width, on the pane's surface. */
 export const codePaneClass = "flex min-w-0 flex-1 flex-col bg-surface";
@@ -47,12 +50,23 @@ function NoFilePane() {
  * own rename asks and takes none of the window's, which belong to the sidebar's tree, so a Code
  * page in a tab behind takes nothing meant for the tree in view. A phone shows the tree alone,
  * and a file opens as its own page there.
+ *
+ * The open file is the one the shell keeps for the tab, when it gives one, so it stays when the
+ * window crosses 900px. From there the window draws the tree in its own list column
+ * (`CodeListFrame`, `listInFrame`), and the page is the content pane alone.
  */
-export function CodePage({ context }: ItemViewProps) {
+export function CodePage({ context, open, setOpen, listInFrame = false }: ItemViewProps) {
   const desktop = usePresentation() === "desktop";
-  const [pane] = useState(paneFile);
-  const [asks] = useState(renameAsks);
+  const [ownPane] = useState(paneFile);
+  const [ownAsks] = useState(renameAsks);
+  const asks = listInFrame ? codeFrameRenameAsks : ownAsks;
   const listColumn = useRef<HTMLDivElement>(null);
+  const ownPath = useSyncExternalStore(ownPane.subscribe, ownPane.get);
+  const pane = useMemo(
+    () => (setOpen === undefined ? ownPane : fixedPane(open, setOpen)),
+    [ownPane, open, setOpen],
+  );
+  const path = setOpen === undefined ? ownPath : open;
   const paneContext = useMemo(() => treeContext(context, pane), [context, pane]);
   const list: BesideList = useMemo(
     () => ({
@@ -61,22 +75,28 @@ export function CodePage({ context }: ItemViewProps) {
       // as while Changed names a file the tree doesn't list, the checked chip. Its own query: a
       // selector list finds the first match in the page, and the chips come before the tree.
       focusTree: () => {
-        const column = listColumn.current;
+        const column = listInFrame
+          ? document.querySelector<HTMLElement>(frameListQuery)
+          : listColumn.current;
         const target =
           column?.querySelector<HTMLElement>('[data-path][tabindex="0"], [data-tree-note]') ??
           column?.querySelector<HTMLElement>('[role="radiogroup"] input:checked');
         target?.focus();
       },
     }),
-    [asks],
+    [asks, listInFrame],
   );
-  const path = useSyncExternalStore(pane.subscribe, pane.get);
   if (!desktop) return <FilesSidebarView context={context} title={filesWords.codeTitle} />;
   return (
     <div className="flex h-full min-h-0 w-full">
-      <div ref={listColumn} className={codeListColumnClass} data-pane="list">
-        <CodeListColumn context={context} open={path} setOpen={pane.show} renames={asks} />
-      </div>
+      {listInFrame ? (
+        // The window's list column holds the "Code" title; the page still names itself.
+        <h1 className="sr-only">{filesWords.codeTitle}</h1>
+      ) : (
+        <div ref={listColumn} className={codeListColumnClass} data-pane="list">
+          <CodeListColumn context={context} open={path} setOpen={pane.show} renames={asks} />
+        </div>
+      )}
       {path === undefined ? (
         <NoFilePane />
       ) : (
@@ -92,6 +112,24 @@ export function CodePage({ context }: ItemViewProps) {
           />
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Code's tree in the window's list column, from 900px (`files.code-page`, `shell.rail-frame`): the
+ * list column the page draws itself under 900px, sharing the tab's open file with the page and
+ * taking the rename asks of its pane.
+ */
+export function CodeListFrame({ context, open, setOpen }: PlaceSlotProps) {
+  return (
+    <div data-code-list-frame="" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <CodeListColumn
+        context={context}
+        open={open}
+        setOpen={setOpen}
+        renames={codeFrameRenameAsks}
+      />
     </div>
   );
 }

@@ -45,6 +45,14 @@ export function paneFile(): PaneFile {
   };
 }
 
+/**
+ * A pane that reads a file kept elsewhere, as the shell keeps the open item for the tab: a new one
+ * for each open file, so whoever reads it reads it again.
+ */
+export function fixedPane(open: string | undefined, show: (path: string) => void): PaneFile {
+  return { get: () => open, show, subscribe: () => () => {} };
+}
+
 /** The pane's file as the tree reads the active item: the row it marks as open. */
 function paneAsActiveItem(pane: PaneFile): ActiveItemSource {
   // The same item for the same path, so the tree's reads stay stable between changes.

@@ -17,12 +17,12 @@ const railWaitMs = 10_000;
 const showWaitMs = 30_000;
 
 /**
- * Code's list column, by its "Code" title, and the content pane beside it: `codePageParts.list`,
- * but read with `normalize-space(.)`, so a part under the column is named by its own words, not
- * the title's, as the fake driver names what a step clicks.
+ * Code's list column, by its "Code" title, in the window's list column, and the content pane in
+ * the active tab's page: `codePageParts.list`, but read with `normalize-space(.)`, so a part under
+ * the column is named by its own words, not the title's, as the fake driver names what a step clicks.
  */
-const list = `//*[@data-pane='list' and .//h1[normalize-space(.)=${xpathString(codeWords.title.text)}]]`;
-const pane = `${list}/following-sibling::*[@data-pane='content'][1]`;
+const list = `//*[@data-place-list and .//h1[normalize-space(.)=${xpathString(codeWords.title.text)}]]`;
+const pane = "//div[@data-tab-page and not(@hidden)]//*[@data-pane='content']";
 // The chip's label reads its word, then the count with its name for screen readers.
 const changedChip = `${list}//label[.//input[@type='radio'] and starts-with(normalize-space(), ${xpathString(reviewWords.changedChip.text)})]`;
 const countsOne = `contains(normalize-space(), ${xpathString(reviewWords.oneFileToReview.text)})`;

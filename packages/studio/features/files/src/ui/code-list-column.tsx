@@ -1,7 +1,7 @@
 import { Button, FilterChips } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { useCallback, useMemo, useState } from "react";
-import { type PaneFile, treeContext } from "../code-page.ts";
+import { fixedPane, treeContext } from "../code-page.ts";
 import { filesWords } from "../files-words.ts";
 import type { RenameAsks } from "../rename-request.ts";
 import type { TreeFilter } from "../tree/tree-filter.ts";
@@ -10,9 +10,8 @@ import type { TreeNote } from "./tree-body.tsx";
 import { type FilesToReviewView, useFilesToReview } from "./use-files-to-review.ts";
 
 /**
- * What Code's list column gets: a place's list column's `context`, `open` and `setOpen`, so the
- * window can draw it in its own list column later (HAL-21069), plus Code's rename asks, which the
- * window then has to pass from the page as well.
+ * What Code's list column gets: a list column's `context`, `open` and `setOpen`, plus Code's
+ * rename asks, which the page and the window's list column share (`CodeListFrame`).
  */
 export interface CodeListColumnProps {
   /** The context of the feature that added Code's page. */
@@ -26,11 +25,6 @@ export interface CodeListColumnProps {
    * of the window's, which belong to the sidebar's tree (`files.code-page`).
    */
   readonly renames: RenameAsks;
-}
-
-/** The pane as the tree reads it: a new one for each open file, so the tree reads it again. */
-function paneOf(open: string | undefined, setOpen: (path: string) => void): PaneFile {
-  return { get: () => open, show: setOpen, subscribe: () => () => {} };
 }
 
 const noFiles: ReadonlySet<string> = new Set();
@@ -84,7 +78,7 @@ export function CodeListColumn({ context, open, setOpen, renames }: CodeListColu
   const [filter, setFilter] = useState<TreeFilter>("all");
   const showAll = useCallback(() => setFilter("all"), []);
   const listContext = useMemo(
-    () => treeContext(context, paneOf(open, setOpen)),
+    () => treeContext(context, fixedPane(open, setOpen)),
     [context, open, setOpen],
   );
   const toReview = useFilesToReview(context.services);
