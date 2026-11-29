@@ -12,6 +12,7 @@ import { screenText, words } from "../words.ts";
 import { openAddAccount, signInAnother, unusableCount } from "./add-account.ts";
 import { clickXPath, failure, showConnections, switcherTrigger } from "./connections.ts";
 import {
+  chatMenu,
   chatRow,
   goneWithin,
   inWideMessenger,
@@ -127,7 +128,7 @@ async function pinChats(context: StepContext, names: readonly string[]): Promise
       const note = `The list showed ${rows} rows for ${name}, not only the shown account's.`;
       return { passed: false, code: "NOT_ONE_ACCOUNT", note };
     }
-    const opened = await clickXPathOrWhyNot(context, `${chatRow(name)}//button`, listWaitMs);
+    const opened = await openChat(context, name);
     if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
     const pinned = await pickInChatMenu(context, name, words.messengerPinChat);
     if (pinned !== undefined) return { passed: false, code: "NO_PIN_CHAT", note: pinned };
@@ -144,6 +145,20 @@ async function pinChats(context: StepContext, names: readonly string[]): Promise
   return { passed: true };
 }
 
+/**
+ * Opens `name`'s chat and waits for its own ··· button; says why not when it can't. Run
+ * 46230319155 clicked Scout's row while the list was still moving Ledger under "Pinned", and the
+ * chat that opened wasn't Scout's, so a missed open is clicked once more.
+ */
+async function openChat(context: StepContext, name: string): Promise<string | undefined> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const clicked = await clickXPathOrWhyNot(context, `${chatRow(name)}//button`, listWaitMs);
+    if (clicked !== undefined) return clicked;
+    if (await foundWithin(context, chatMenu(name), listWaitMs)) return undefined;
+  }
+  return `${name}'s chat didn't open: no "${words.messengerMoreActions(name)}".`;
+}
+
 /** How many rows the list shows for `name`, once it shows one, or after `listWaitMs`. */
 async function oneRowWithin(context: StepContext, name: string): Promise<number> {
   let rows = await context.driver.count(chatRow(name));
@@ -156,7 +171,7 @@ async function oneRowWithin(context: StepContext, name: string): Promise<number>
 
 /** With the second account removed, a 4th pin in the first shows "You can pin up to 3 chats.". */
 async function fourthPinRefused(context: StepContext): Promise<StepOutcome> {
-  const opened = await clickXPathOrWhyNot(context, `${chatRow(tally)}//button`, listWaitMs);
+  const opened = await openChat(context, tally);
   if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
   const pinned = await pickInChatMenu(context, tally, words.messengerPinChat);
   if (pinned !== undefined) return { passed: false, code: "NO_PIN_CHAT", note: pinned };

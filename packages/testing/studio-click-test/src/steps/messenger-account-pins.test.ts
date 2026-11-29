@@ -75,7 +75,9 @@ function studioWithAccounts(faults: Faults = {}) {
       for (const chat of chats) {
         studio.elements.set(chatRow(chat), faults.listsBothAccounts ? 2 : 1);
         button(studio, name, chat, () => {
+          studio.elements.delete(chatMenu(state.open));
           state.open = chat;
+          studio.elements.set(chatMenu(chat), 1);
         });
         button(studio, name, chatMenu(chat));
       }
