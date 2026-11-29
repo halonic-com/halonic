@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21389 (the task's last point, the review's [minor] on #7036; the plan is approved on the task)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7Xdo8Tr6f+1RiQXPh/W3Iow8I6yXzt3q2JCphYD7WJOFF2gP6OK1myOInFMxRrAeIjBju3ypuF2lgbC7OnacAQ==
 
 `shell.rail-entries` said the shell keeps the entry of the sub-app the active tab shows while its
 rule no longer holds, so an entry never disappears under the person. A phone keeps its own places:
