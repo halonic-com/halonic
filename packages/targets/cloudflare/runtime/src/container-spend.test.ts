@@ -188,7 +188,7 @@ verifies("runtime.run-container-spend", () => {
       ]);
     });
 
-    it("charges an organisation's run whose row names nobody to the organisation", () => {
+    it("gives an organisation's run whose row names nobody the scope's own id, which its limits don't list", () => {
       expect(containerSpendOf(guardedEnv, "o/acme", null)).toEqual({
         kind: "guarded",
         principal: { actor: "acme", scope: "o/acme" },

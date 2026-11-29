@@ -16,6 +16,7 @@ import {
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
+  runObjectContainerSpend,
   runObjectHarnesses,
 } from "./run-object-bridge.ts";
 import { workerBridgeServices } from "./worker-bridge-services.ts";
@@ -199,5 +200,81 @@ verifies("runtime.worker-bridge-services", () => {
         runsOn: "sandbox",
       }),
     ).rejects.toThrow(/"anthropic-key" .* isn't set on deployment "acme-cloud"/);
+  });
+});
+
+verifies("runtime.run-container-spend", () => {
+  const guardedEnv = { USAGE: {}, RUN_CONTAINER_COST_PER_SECOND: "0.0002" };
+  const ownershipNaming = (startedBy: string) => ({
+    get: async (runId: string) => (runId === "run_1" ? { startedBy } : null),
+  });
+
+  it("reserves an organisation run's container for the member who started it (HAL-21756)", async () => {
+    const principals: unknown[] = [];
+    const container: RunContainerStub = {
+      available: async () => true,
+      begin: async () => {
+        throw new Error("A guarded run must not start its container unreserved.");
+      },
+      beginWithinPlan: async (principal) => {
+        principals.push(principal);
+        return null;
+      },
+      exec: async () => {
+        throw new Error("The test's container runs nothing.");
+      },
+      end: async () => undefined,
+    };
+    const spend = await runObjectContainerSpend({
+      env: guardedEnv,
+      scope: "o/acme",
+      objectName: "o/acme/run_1",
+      namePrefix: "o/acme/",
+      ownership: ownershipNaming("eu_bob"),
+    });
+    const harnesses = await runObjectHarnesses({
+      env: {
+        RUN_CONTAINER: { idFromName: (name: string) => name, get: () => container },
+      } as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
+      runContainers: true,
+      objectName: "o/acme/run_1",
+      spend,
+      bridgeServer: runObjectBridgeServer(memoryStorage(), { get: async () => null }),
+      bridge: async () =>
+        workerBridgeServices({
+          workspace: { files: [] },
+          secrets: new MemorySecrets(),
+          deployment: "acme-cloud",
+        }),
+      readIndex: async () => ({}),
+      reportError: () => undefined,
+    });
+    const profile = {
+      env: {},
+      timeLimitMs: 60_000,
+      network: { bridge: null, allowedSites: [] },
+    } as unknown as SandboxProfile;
+
+    await harnesses?.sandboxes.sandbox.open(profile);
+
+    expect(principals).toEqual([{ actor: "eu_bob", scope: "o/acme" }]);
+  });
+
+  it("reads no run list without USAGE or for an object without a name", async () => {
+    const ownership = {
+      get: async (): Promise<null> => {
+        throw new Error("The run list must not be read here.");
+      },
+    };
+    const base = { scope: "o/acme", namePrefix: "o/acme/", ownership };
+
+    expect(await runObjectContainerSpend({ ...base, env: {}, objectName: "o/acme/run_1" })).toEqual(
+      {
+        kind: "unlimited",
+      },
+    );
+    expect(
+      await runObjectContainerSpend({ ...base, env: guardedEnv, objectName: undefined }),
+    ).toEqual({ kind: "guarded", principal: { actor: "acme", scope: "o/acme" } });
   });
 });

@@ -46,7 +46,7 @@ export interface WorkerHarnessesInput {
   readonly containerName: string;
   /** The run's container object, named as the run object is. */
   readonly container: RunContainerStub;
-  /** How the deployment guards the container's time: `containerSpendOf` the run's scope. */
+  /** How the deployment guards the container's time: the run's scope and the member who started it. */
   readonly spend: ContainerSpend;
   /** The run object's bridge server, the one its `bridge` route answers with. */
   readonly bridgeServer: HarnessBridgeServer;

@@ -63,9 +63,9 @@ export function containerSpendOf(
 
 /**
  * Who a run's container time counts against: the member who started the run, so an
- * organisation's per-member caps cover it (HAL-21756). A run whose row names nobody, as an
- * organisation's run from before starters were recorded, counts against the scope's own id,
- * `acme` in `o/acme`, as every user's run did before.
+ * organisation's per-member caps cover it (HAL-21756). A run whose row names nobody gets the
+ * scope's own id, `acme` in `o/acme`: right for a user's scope, and in an organisation's scope
+ * an id its limits don't list, so the reserve is refused with `plan.member.inactive`.
  */
 function containerActorOf(scope: string, startedBy: string | null): string {
   if (startedBy !== null && startedBy !== "") return startedBy;
