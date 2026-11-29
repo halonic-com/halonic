@@ -9,6 +9,7 @@ import type { SandboxCheck } from "@halonicjs/ports";
 import type {
   AgentSandboxHost,
   SandboxCheckFacts,
+  SandboxDownload,
   SandboxOutcome,
   SandboxRemoved,
   SecurityUpdatesFacts,
@@ -52,6 +53,7 @@ const HELPER_DIDNT_START = "Windows couldn't start Halonic's sandbox helper.";
  */
 export class AgentHostSandboxFacts implements AgentSandboxHost {
   readonly available = true;
+  readonly setupDownloads: boolean;
   /**
    * Whether the Studio's runs start an agent outside its sandbox, as the agent host says
    * (`GET /v1/sandbox/this-computer`): the Harness page's answer too. The cautious `false` until
@@ -113,6 +115,8 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
     this.#now = now;
     this.#elevate = elevate;
     this.#wslSetup = wslSetup;
+    // The WSL setup downloads the sandbox first (HAL-20593); the native one downloads nothing.
+    this.setupDownloads = wslSetup !== undefined;
   }
 
   /** Tells `listener` once the host's answer about `studioStartsUnfenced` is in (HAL-19614). */
@@ -178,8 +182,13 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
     return running === "remove-wsl" ? null : running;
   }
 
-  async setUp(options: { readonly signal?: AbortSignal } = {}): Promise<SandboxOutcome | null> {
-    if (this.#wslSetup !== undefined) return this.#setUpWsl(this.#wslSetup);
+  async setUp(
+    options: {
+      readonly signal?: AbortSignal;
+      readonly onDownload?: (download: SandboxDownload) => void;
+    } = {},
+  ): Promise<SandboxOutcome | null> {
+    if (this.#wslSetup !== undefined) return this.#setUpWsl(this.#wslSetup, options.onDownload);
     if (this.#elevate !== undefined) return this.#setUpThroughShell(await this.#elevate("setup"));
     const started = await this.#setup.startSetUp();
     if (started.running === null) {
@@ -232,8 +241,16 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
    * started the host in the distro, and the section's check reads it; when Windows must restart,
    * the check says Restart needed until it has.
    */
-  async #setUpWsl(wslSetup: WslSetupHelper): Promise<SandboxOutcome | null> {
-    const answer = await wslSetup();
+  async #setUpWsl(
+    wslSetup: WslSetupHelper,
+    onDownload: ((download: SandboxDownload) => void) | undefined,
+  ): Promise<SandboxOutcome | null> {
+    // The shell downloads the image, then the runtime; each part's progress shows on its own.
+    const answer = await wslSetup(
+      onDownload === undefined
+        ? undefined
+        : (download) => onDownload({ received: download.received, size: download.size }),
+    );
     if (answer.outcome === "restart_needed") this.#restartNeeded = true;
     if (answer.outcome === "done") this.#restartNeeded = false;
     return wslSetupOutcome(answer);

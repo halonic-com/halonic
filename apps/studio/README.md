@@ -161,7 +161,13 @@ libraries and of the Rust crates the app links, which the script writes to
 app, through `tauri.runtime.conf.json`; with `-Image <folder>`, the WSL image
 the WSL setup imports (`halonic-wsl.tar.gz`, from `infra/wsl-image/build.sh`,
 checked against its `sizes.json`), through `tauri.image.conf.json`. CI and the
-release always pass both. Only the "Set up the agent sandbox" step asks Windows for
+release always pass both. With `-PinParts` it ships only each part's pin
+(`halonic-wsl.json`, `halonic-runtime.json`), and **Set up the sandbox** first
+downloads the image and the runtime from the release into the profile's
+`parts/` folder, with progress, or ends on **Try again** when it can't. The
+agent host imports the image while it hashes the stream, and unregisters the
+distro when the hash isn't the pin's. The downloaded image is deleted once the
+setup is done (HAL-20593). Only the "Set up the agent sandbox" step asks Windows for
 administrator rights, once, and the uninstaller asks again to remove the sandbox.
 
 The release runs the script in two steps, `-Step build` and `-Step pack`, and

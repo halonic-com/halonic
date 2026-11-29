@@ -3,9 +3,10 @@
 //! it ended as one JSON line (HAL-16770). It has to run from the Windows
 //! side: with no distro, the host in it can't start, so it can't be asked.
 //!
-//! Every argument is the shell's own: the profile folder, the image beside
-//! the app, and the app itself as the command `RunOnce` starts after a
-//! restart. One run at a time; a run still going at its time limit is left
+//! Every argument is the shell's own: the profile folder, the image the
+//! shell found or downloaded by its pin and the pin's SHA-256, which the
+//! setup checks the bytes it imports against (HAL-20593), and the app itself
+//! as the command `RunOnce` starts after a restart. One run at a time; a run still going at its time limit is left
 //! to finish, because stopping it halfway through `wsl --import` could leave
 //! a distro registered with half a disk.
 
@@ -29,12 +30,14 @@ pub const WSL_IMAGE: &str = "halonic-wsl.tar.gz";
 const OUTPUT_LIMIT: u64 = 64 * 1024;
 
 /// The command that runs the setup once with `executable`, the host beside
-/// the shell, for `profile_folder`, from `image`, with `resume_command` for
-/// `RunOnce`. Its standard input is closed: the setup asks nothing.
+/// the shell, for `profile_folder`, from `image`, whose bytes must hash to
+/// `image_sha256`, with `resume_command` for `RunOnce`. Its standard input
+/// is closed: the setup asks nothing.
 pub fn wsl_setup_command(
     executable: &Path,
     profile_folder: &Path,
     image: &Path,
+    image_sha256: &str,
     resume_command: &str,
 ) -> Command {
     let mut command = new_command(executable);
@@ -44,6 +47,8 @@ pub fn wsl_setup_command(
         .arg(profile_folder)
         .arg("--wsl-image")
         .arg(image)
+        .arg("--wsl-image-sha256")
+        .arg(image_sha256)
         .arg("--wsl-resume")
         .arg(resume_command)
         .stdin(Stdio::null())

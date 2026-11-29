@@ -1,8 +1,10 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { release } from "node:os";
 import { join } from "node:path";
+import { pipeline } from "node:stream/promises";
 import type { ProgramResult, WslDistro, WslHost, WslPolicy } from "./host.ts";
+import { importFromStream, type RunWithInput } from "./import-stream.ts";
 import type { WslRemoveHost } from "./remove.ts";
 
 /** The `RunOnce` value Halonic's setup owns. */
@@ -87,6 +89,27 @@ function systemRun(file: string, args: string[]): Promise<ProgramResult> {
 }
 
 /**
+ * Starts `file` with `input` piped into it and waits for it to end, at most 30 minutes, as the
+ * setup's other programs do. Its output is decoded with `decode`.
+ */
+export function spawnWithInput(
+  env: NodeJS.ProcessEnv,
+  decode: (bytes: Buffer) => string,
+): RunWithInput {
+  return (file, args, input) =>
+    new Promise((resolve) => {
+      const child = spawn(file, args, { windowsHide: true, env, timeout: 30 * 60_000 });
+      const output: Buffer[] = [];
+      child.stdout.on("data", (chunk: Buffer) => output.push(chunk));
+      child.stderr.on("data", (chunk: Buffer) => output.push(chunk));
+      // A program that stops reading early closes its input; that error is its exit code's to tell.
+      pipeline(input, child.stdin).catch(() => undefined);
+      child.on("error", (error) => resolve({ code: null, output: error.message }));
+      child.on("close", (code) => resolve({ code, output: decode(Buffer.concat(output)) }));
+    });
+}
+
+/**
  * Reads `wsl --list --verbose`: a header line, then `* halonic  Running  2`
  * per distro. The state is translated and can be more than one word, such as
  * German `Wird ausgeführt`, so it is whatever stands between the name and the version.
@@ -113,7 +136,7 @@ export function parseRegDword(text: string): number | undefined {
 }
 
 /**
- * The real Windows host. `run` is only for tests of this file.
+ * The real Windows host. `run` and `withInput` are only for tests of this file.
  *
  * Elevation goes through PowerShell's `Start-Process -Verb RunAs`, so the
  * administrator prompt is Windows' own and the elevated program's text isn't
@@ -121,9 +144,13 @@ export function parseRegDword(text: string): number | undefined {
  * When `SystemRoot` isn't a folder on a drive, nothing starts: every program
  * ends with `code: null`, so the setup fails closed.
  */
-export function systemWslHost(given: Run = systemRun): WslHost {
+export function systemWslHost(
+  given: Run = systemRun,
+  withInput: RunWithInput = spawnWithInput(programEnv(process.env), decodeWslOutput),
+): WslHost {
   const root = systemRootOf(process.env);
   const run = root === null ? noSystemRoot : given;
+  const runWithInput: RunWithInput = root === null ? noSystemRoot : withInput;
   const system32 = join(root ?? "", "System32");
   const wsl = join(system32, "wsl.exe");
   const reg = join(system32, "reg.exe");
@@ -162,7 +189,8 @@ export function systemWslHost(given: Run = systemRun): WslHost {
     installWsl: () => elevated("--install", "--no-distribution", "--web-download"),
     updateWsl: () => elevated("--update"),
     importDistro: (name, location, rootfs) =>
-      run(wsl, ["--import", name, location, rootfs, "--version", "2"]),
+      importFromStream(runWithInput, wsl, name, location, rootfs),
+    unregisterDistro: (name) => run(wsl, ["--unregister", name]),
     runInDistro: (name, program) => run(wsl, ["-d", name, "--exec", ...program]),
     // Root in the distro goes only through Studio's shell, which checks the
     // archive on Windows first; that link comes with HAL-14644's shell part.

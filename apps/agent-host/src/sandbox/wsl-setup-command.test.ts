@@ -12,6 +12,8 @@ const IMAGE = "Z:\\Halonic\\halonic-wsl.tar.gz"; // leak-guard: allow absolute-p
 const LOCAL_APP_DATA = "Z:\\AppData\\Local"; // leak-guard: allow absolute-path example
 const IMAGE_WITH_PARENT = "Z:\\a\\..\\b.tar.gz"; // leak-guard: allow absolute-path example
 const RESUME = '"Z:\\Halonic\\Halonic.exe"'; // leak-guard: allow absolute-path example
+/** The image's pinned SHA-256, as the shell passes it. */
+const IMAGE_SHA256 = "c0".repeat(32);
 
 let profile = "";
 
@@ -27,7 +29,12 @@ afterEach(async () => {
 function fakeWindows(options: { wslInstalled: boolean }) {
   const calls: string[] = [];
   const distros: Awaited<ReturnType<WslHost["distros"]>> = [];
-  const state = { installed: options.wslInstalled, runOnce: null as string | null };
+  const state = {
+    installed: options.wslInstalled,
+    runOnce: null as string | null,
+    /** The SHA-256 of the bytes the import reads. */
+    imageSha256: IMAGE_SHA256,
+  };
   const ok = (output = "") => ({ code: 0, output });
   const host: WslHost = {
     windowsBuild: async () => 22631,
@@ -47,9 +54,15 @@ function fakeWindows(options: { wslInstalled: boolean }) {
     importDistro: async (name, location, rootfs) => {
       calls.push(`wsl --import ${name} ${location} ${rootfs}`);
       distros.push({ name, state: "Stopped", version: 2, isDefault: false });
+      return { ...ok(), sha256: state.imageSha256 };
+    },
+    unregisterDistro: async (name) => {
+      calls.push(`wsl --unregister ${name}`);
+      distros.splice(0, distros.length, ...distros.filter((distro) => distro.name !== name));
       return ok();
     },
     runInDistro: async (_name, program) => {
+      calls.push(`in distro: ${program.join(" ")}`);
       if (program[0] === "uname") return ok("6.6.87.2-microsoft-standard-WSL2\n");
       if (program[0] === "test") return { code: 1, output: "" };
       return ok('{"current":"","image":"1"}');
@@ -78,7 +91,13 @@ function output(): { io: Pick<HostIo, "write">; lines: string[] } {
   return { io: { write: (text) => void lines.push(text) }, lines };
 }
 
-const setupArgs = () => ["--wsl-setup", "--wsl-image", IMAGE, "--wsl-resume", RESUME];
+/** The shell's flags, with `image` and `resume` in place of the usual ones. */
+const flags = (
+  image: string[],
+  resume: string[],
+  sha256 = ["--wsl-image-sha256", IMAGE_SHA256],
+) => ["--wsl-setup", ...image, ...sha256, ...resume];
+const setupArgs = () => flags(["--wsl-image", IMAGE], ["--wsl-resume", RESUME]);
 
 verifies("agent-host.wsl-setup-command", () => {
   describe("--wsl-setup", () => {
@@ -88,7 +107,7 @@ verifies("agent-host.wsl-setup-command", () => {
 
       expect(await wslSetupCommand(setupArgs(), profile, io, windows.machine)).toBe(0);
 
-      expect(windows.calls).toEqual([
+      expect(windows.calls.filter((call) => !call.startsWith("in distro:"))).toEqual([
         `wsl --import halonic ${LOCAL_APP_DATA}\\Halonic\\wsl\\halonic ${IMAGE}`,
       ]);
       expect(lines).toEqual(['{"outcome":"done","residuals":[],"runtime":"left-to-shell"}\n']);
@@ -97,6 +116,23 @@ verifies("agent-host.wsl-setup-command", () => {
         step: "done",
         importedDistro: { name: "halonic", location: `${LOCAL_APP_DATA}\\Halonic\\wsl\\halonic` },
       });
+    });
+
+    it("refuses an image whose streamed bytes don't hash to the pin, and unregisters the distro before it starts", async () => {
+      const windows = fakeWindows({ wslInstalled: true });
+      windows.state.imageSha256 = "0d".repeat(32);
+      const { io, lines } = output();
+
+      expect(await wslSetupCommand(setupArgs(), profile, io, windows.machine)).toBe(1);
+
+      expect(JSON.parse(lines[0] ?? "")).toMatchObject({
+        outcome: "failed",
+        code: "image-mismatch",
+      });
+      expect(windows.calls).toEqual([
+        `wsl --import halonic ${LOCAL_APP_DATA}\\Halonic\\wsl\\halonic ${IMAGE}`,
+        "wsl --unregister halonic",
+      ]);
     });
 
     it("says a restart is needed, with RunOnce set to the shell's command, and exits with 1", async () => {
@@ -127,38 +163,49 @@ verifies("agent-host.wsl-setup-command", () => {
       ["no profile folder", setupArgs(), false, LOCAL_APP_DATA],
       [
         "a relative image",
-        ["--wsl-setup", "--wsl-image", "image.tar.gz", "--wsl-resume", RESUME],
+        flags(["--wsl-image", "image.tar.gz"], ["--wsl-resume", RESUME]),
         true,
         LOCAL_APP_DATA,
       ],
       [
         "an image with ..",
-        ["--wsl-setup", "--wsl-image", IMAGE_WITH_PARENT, "--wsl-resume", RESUME],
+        flags(["--wsl-image", IMAGE_WITH_PARENT], ["--wsl-resume", RESUME]),
         true,
         LOCAL_APP_DATA,
       ],
-      [
-        "no resume command",
-        ["--wsl-setup", "--wsl-image", IMAGE, "--wsl-resume"],
-        true,
-        LOCAL_APP_DATA,
-      ],
+      ["no resume command", flags(["--wsl-image", IMAGE], ["--wsl-resume"]), true, LOCAL_APP_DATA],
       [
         "a flag in place of the image",
-        ["--wsl-setup", "--wsl-image", "--wsl-resume", RESUME],
+        flags(["--wsl-image"], ["--wsl-resume", RESUME]),
         true,
         LOCAL_APP_DATA,
       ],
       ["a relative LOCALAPPDATA", setupArgs(), true, "AppData"],
       [
+        "no image hash",
+        flags(["--wsl-image", IMAGE], ["--wsl-resume", RESUME], []),
+        true,
+        LOCAL_APP_DATA,
+      ],
+      [
+        "an image hash that isn't 64 lowercase hex digits",
+        flags(
+          ["--wsl-image", IMAGE],
+          ["--wsl-resume", RESUME],
+          ["--wsl-image-sha256", IMAGE_SHA256.toUpperCase()],
+        ),
+        true,
+        LOCAL_APP_DATA,
+      ],
+      [
         "a resume command whose program isn't quoted",
-        ["--wsl-setup", "--wsl-image", IMAGE, "--wsl-resume", "Halonic.exe --resume"],
+        flags(["--wsl-image", IMAGE], ["--wsl-resume", "Halonic.exe --resume"]),
         true,
         LOCAL_APP_DATA,
       ],
       [
         "a resume command whose quoted program isn't on a drive",
-        ["--wsl-setup", "--wsl-image", IMAGE, "--wsl-resume", '"Halonic.exe" --resume'],
+        flags(["--wsl-image", IMAGE], ["--wsl-resume", '"Halonic.exe" --resume']),
         true,
         LOCAL_APP_DATA,
       ],

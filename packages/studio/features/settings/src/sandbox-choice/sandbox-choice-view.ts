@@ -43,17 +43,23 @@ export interface SandboxChoiceView {
  * out, and one that can't run is shown disabled with the reason, and is never the recommended one.
  *
  * @param platform the operating system, as Node's `process.platform` names it
+ * @param online whether the computer has a connection: setting up Sandbox in WSL downloads its
+ *   parts (HAL-20593), so offline its card warns that it needs one; the others work offline
  *
  * @example
  * sandboxChoiceView(choice, "win32").recommended?.name; // "Sandbox in WSL"
  */
-export function sandboxChoiceView(choice: SandboxChoice, platform: string): SandboxChoiceView {
+export function sandboxChoiceView(
+  choice: SandboxChoice,
+  platform: string,
+  online = true,
+): SandboxChoiceView {
   const windows = platform === "win32";
   const recommendedId: SandboxBackendId = windows ? "srt-wsl" : "srt";
   const cards = choice.backends
     .filter((backend) => backend.offered)
     .map((backend) =>
-      cardOf(backend, { platform, windows, recommended: backend.id === recommendedId }),
+      cardOf(backend, { platform, windows, online, recommended: backend.id === recommendedId }),
     );
   // S1 never leads with a backend that can't run; Other options still lists it with its reason.
   const found = cards.find((card) => card.id === recommendedId) ?? null;
@@ -65,6 +71,7 @@ export function sandboxChoiceView(choice: SandboxChoice, platform: string): Sand
 interface Where {
   platform: string;
   windows: boolean;
+  online: boolean;
   recommended: boolean;
 }
 
@@ -130,7 +137,7 @@ function describe(id: SandboxBackendId, where: Where): Described {
         subtitle: where.recommended ? text.WSL_RECOMMENDED_SUBTITLE : text.WSL_SUBTITLE,
         whatHappens: [text.PERMISSION_WINDOWS, text.RESTART_YES, text.SPEED_WSL],
         caveat: null,
-        warning: null,
+        warning: where.online ? null : text.WSL_NEEDS_CONNECTION,
         badge,
       };
     case "srt":

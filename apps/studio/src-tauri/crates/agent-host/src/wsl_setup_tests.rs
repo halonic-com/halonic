@@ -16,7 +16,8 @@ fn sandbox_wsl_setup_command_passes_only_the_shells_own_arguments() {
     let command = wsl_setup_command(
         Path::new("app/halonic-agent-host.exe"),
         Path::new("profile"),
-        Path::new("app/halonic-wsl.tar.gz"),
+        Path::new("profile/parts/halonic-wsl-c0.tar.gz"),
+        "c0c0",
         "\"app/Halonic.exe\"",
     );
     assert_eq!(
@@ -31,7 +32,9 @@ fn sandbox_wsl_setup_command_passes_only_the_shells_own_arguments() {
             "--profile-folder",
             "profile",
             "--wsl-image",
-            "app/halonic-wsl.tar.gz",
+            "profile/parts/halonic-wsl-c0.tar.gz",
+            "--wsl-image-sha256",
+            "c0c0",
             "--wsl-resume",
             "\"app/Halonic.exe\"",
         ]

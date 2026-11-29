@@ -39,6 +39,14 @@ const internalCodes: ReadonlySet<string> = new Set([
 const IMAGE_MISSING =
   "this copy of Halonic is missing the files the sandbox is built from. Install the latest Halonic desktop app, then try again.";
 
+/**
+ * A sandbox part couldn't be downloaded before the setup (HAL-20593), offline among others. Trying
+ * again resumes the download, so it gets **Try again**, never **Copy details**. It goes after
+ * "The sandbox isn't set up: ".
+ */
+const DOWNLOAD_FAILED =
+  "Halonic couldn't download it. Check your internet connection, then try again.";
+
 /** The shell couldn't start the host beside the app (C525-7, HAL-15013). */
 const HOST_DIDNT_START = "Windows couldn't start Halonic's sandbox helper.";
 
@@ -69,6 +77,9 @@ export function wslSetupOutcome(answer: ShellWslSetup): SandboxOutcome | null {
       return failedOutcome(answer);
     case "image_missing":
       return { kind: "setup", how: "failed", reason: IMAGE_MISSING };
+    case "download_failed":
+      console.error(`The sandbox's ${answer.part} didn't download`, answer.details);
+      return { kind: "setup", how: "failed", reason: DOWNLOAD_FAILED };
     case "not_started":
       return { kind: "setup", how: "failed", reason: HOST_DIDNT_START, details: answer.details };
     case "unanswered":

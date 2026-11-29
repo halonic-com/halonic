@@ -14,7 +14,11 @@ import {
   AgentSandboxService,
   SandboxChoiceHostService,
 } from "@halonicjs/studio-feature-settings/api";
-import { type TauriIpc, tauriAgentHostTransport } from "@halonicjs/studio-services";
+import {
+  type TauriIpc,
+  tauriAgentHostTransport,
+  tauriChannelIpc,
+} from "@halonicjs/studio-services";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
 import { AgentHostSandboxFacts } from "./agent-sandbox-host.ts";
 import { observedSandboxStartCheck } from "./observed-sandbox-start-check.ts";
@@ -45,6 +49,7 @@ export async function provideAgentSandbox(
 ): Promise<void> {
   const transport = tauriAgentHostTransport(window);
   if (transport === undefined) return;
+  const channelIpc = tauriChannelIpc(window);
   // The start check only reads: "Check again" on a run page and in the Inbox works whether or not
   // this build offers the section's setup (D44).
   const { check, passes } = observedSandboxStartCheck(
@@ -68,7 +73,8 @@ export async function provideAgentSandbox(
         ipc === undefined ? undefined : await elevateHelperOf(ipc),
         // Not awaited: the host may still be starting, and the folder opens without it (HAL-19599).
         studioStartsUnfencedOn(transport),
-        ipc === undefined ? undefined : await wslSetupOf(ipc),
+        // Through the channel IPC: its progress comes on a channel (HAL-20593).
+        channelIpc === undefined ? undefined : await wslSetupOf(channelIpc),
       ),
     );
 }

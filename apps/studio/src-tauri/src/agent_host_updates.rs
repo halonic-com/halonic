@@ -158,7 +158,9 @@ const RUNTIME_INSTALL_LIMIT: Duration = Duration::from_secs(300);
 
 /// Installs the runtime beside the app in `app_folder` into the distro
 /// behind `wsl`, unless the updater's `status` names it as `current`, and
-/// logs what happened. A build that ships no runtime keeps the distro's.
+/// logs what happened. A build that ships only the runtime's pin takes the
+/// archive the setup downloaded into `parts` (HAL-20593). A build that ships
+/// no runtime keeps the distro's.
 ///
 /// # Errors
 ///
@@ -166,7 +168,11 @@ const RUNTIME_INSTALL_LIMIT: Duration = Duration::from_secs(300);
 /// the distro has none to start. A `status` that couldn't be read doesn't
 /// say the distro has none, so the host starts on whatever it has and the
 /// log says why (HAL-15147).
-pub(super) fn install_bundled_runtime(wsl: &Path, app_folder: &Path) -> Result<(), String> {
+pub(super) fn install_bundled_runtime(
+    wsl: &Path,
+    app_folder: &Path,
+    parts: &Path,
+) -> Result<(), String> {
     let read_current = || {
         runtime_command(wsl, RuntimeStep::Status)
             .and_then(|command| run_runtime_step_within(command, STATUS_LIMIT))
@@ -176,6 +182,7 @@ pub(super) fn install_bundled_runtime(wsl: &Path, app_folder: &Path) -> Result<(
     let known = current.as_ref().ok().and_then(Option::as_deref);
     let update = bundled_runtime(app_folder).and_then(|bundled| {
         bundled
+            .map(|bundled| bundled.or_downloaded(parts))
             .map(|bundled| {
                 update_runtime(wsl, &bundled, known, RUNTIME_INSTALL_LIMIT)
                     .map(|update| (bundled, update))

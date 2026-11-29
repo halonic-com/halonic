@@ -1,4 +1,5 @@
 import { sandboxStartWords } from "@halonicjs/app";
+import { calloutFor } from "./sandbox-callout.ts";
 import * as text from "./sandbox-text.ts";
 import { SETUP_LIMIT_MINUTES } from "./setup-limit.ts";
 
@@ -107,13 +108,21 @@ export interface SandboxRemoved {
  */
 export type SandboxResult = SandboxOutcome | SandboxRemoved;
 
+/** How far the sandbox's download before a setup has got: `received` of `size` bytes of one part. */
+export interface SandboxDownload {
+  readonly received: number;
+  readonly size: number;
+}
+
 /**
  * What runs now: the elevated step, then the check that follows it. `running` is a command the
  * section joined: it may be past the administrator prompt, so no step claims to wait for it.
+ * `download` is set while the setup downloads the sandbox first (HAL-20593).
  */
 export interface SandboxRunning {
   readonly verb: "setup" | "repair" | "remove";
   readonly step: "elevating" | "running" | "checking";
+  readonly download?: SandboxDownload;
 }
 
 export interface SandboxFacts {
@@ -130,6 +139,11 @@ export interface SandboxFacts {
   readonly securityUpdatesOverdue?: boolean;
   /** The host says the sandbox is the person's default WSL distro: one warning line, not blocking. */
   readonly defaultDistro?: boolean;
+  /**
+   * The setup downloads the sandbox and the computer has no connection (HAL-20593): the hint says
+   * the setup needs one. Never set for a setup that downloads nothing, such as the native sandbox.
+   */
+  readonly offlineSetup?: boolean;
 }
 
 export type ChipTone = "attention" | "neutral" | "success" | "warning";
@@ -222,8 +236,10 @@ export function sandboxView(facts: SandboxFacts, now: Date = new Date()): Sandbo
   if (running) return busyView(running, check);
 
   const view = checkedView(check, facts.place === "served", callout, now);
+  const offline = facts.offlineSetup === true && view.primary?.action === "set-up";
   return {
     ...view,
+    hint: offline ? text.SETUP_NEEDS_CONNECTION : view.hint,
     checkBusy: facts.rechecking === true,
     // The Callout's internal error comes first: it is the newer one.
     details: (outcome && "details" in outcome ? outcome.details : undefined) ?? view.details,
@@ -346,19 +362,7 @@ function busyView(running: SandboxRunning, check: SandboxCheckFacts): SandboxVie
     remove: text.STEP_REMOVING,
   }[running.verb];
   const done = repairing ? text.STEP_REPAIRED : text.STEP_SET_UP;
-  const steps: SandboxStep[] =
-    running.step !== "checking"
-      ? [
-          // No prompt to look for where the setup never asks for administrator rights.
-          running.step === "elevating" && adminHint(check) !== null
-            ? { mark: "doing", label: doing, note: text.UAC_WAITING }
-            : { mark: "doing", label: doing },
-          ...(removing ? [] : [{ mark: "waiting", label: text.STEP_CHECKING } as const]),
-        ]
-      : [
-          { mark: "done", label: done },
-          { mark: "doing", label: `${text.STEP_CHECKING}…` },
-        ];
+  const steps = busySteps(running, check, doing, done);
   return {
     ...none,
     chip: removing ? chipOf(check) : { label: "Setting up", tone: "neutral" },
@@ -375,57 +379,41 @@ function busyView(running: SandboxRunning, check: SandboxCheckFacts): SandboxVie
   };
 }
 
+/**
+ * The steps while a command runs: the sandbox's download first when the setup downloads it
+ * (HAL-20593), then the command, then the check that follows it.
+ */
+function busySteps(
+  running: SandboxRunning,
+  check: SandboxCheckFacts,
+  doing: string,
+  done: string,
+): SandboxStep[] {
+  if (running.step === "checking") {
+    return [
+      { mark: "done", label: done },
+      { mark: "doing", label: `${text.STEP_CHECKING}…` },
+    ];
+  }
+  const { download } = running;
+  if (download !== undefined) {
+    const note = text.downloaded(download.received, download.size);
+    return [
+      { mark: "doing", label: text.STEP_DOWNLOADING, note },
+      { mark: "waiting", label: doing },
+    ];
+  }
+  return [
+    // No prompt to look for where the setup never asks for administrator rights.
+    running.step === "elevating" && adminHint(check) !== null
+      ? { mark: "doing", label: doing, note: text.UAC_WAITING }
+      : { mark: "doing", label: doing },
+    ...(running.verb === "remove" ? [] : [{ mark: "waiting", label: text.STEP_CHECKING } as const]),
+  ];
+}
+
 function chipOf(check: SandboxCheckFacts): SandboxView["chip"] {
   return check.state === "ready" ? { label: "Ready", tone: "success" } : null;
-}
-
-/** The line of the Callout an outcome shows, as the section says it once (HAL-15091). */
-export function outcomeLine(outcome: SandboxOutcome): string {
-  return calloutFor(outcome).line;
-}
-
-function calloutFor(outcome: SandboxResult): NonNullable<SandboxView["callout"]> {
-  if (outcome.kind === "remove") {
-    switch (outcome.how) {
-      case "removed":
-        return { line: text.removedLine(outcome.keptAccess), action: null, note: true };
-      case "cancelled":
-        return { line: text.REMOVE_DENIED, action: null };
-      case "timed-out":
-        return { line: text.REMOVE_TOOK_TOO_LONG, action: null };
-      case "still-running":
-        return { line: text.REMOVE_STILL_RUNNING, action: null, note: true };
-      case "failed":
-        return {
-          line: text.removeFailed(outcome.reason),
-          action: outcome.details === undefined ? null : "copy-details",
-        };
-      case "in-use":
-        return { line: text.removeInUse(outcome.runs), action: null };
-    }
-  }
-  switch (outcome.how) {
-    case "cancelled":
-      return { line: text.DENIED, action: "try-again" };
-    case "timed-out":
-      return {
-        line: outcome.repairing ? text.REPAIR_TOOK_TOO_LONG : text.TOOK_TOO_LONG,
-        action: "try-again",
-      };
-    case "still-running":
-      return {
-        line: outcome.repairing ? text.REPAIR_STILL_RUNNING : text.STILL_RUNNING,
-        action: "try-again",
-        note: true,
-      };
-    case "failed":
-      return {
-        line: text.failedSetUp(outcome.reason),
-        action: outcome.details === undefined ? "try-again" : "copy-details",
-      };
-    case "check_failed":
-      return { line: text.failedCheck(outcome.reason), action: "try-again" };
-  }
 }
 
 /** Whether a setup that began at `startedAt` has run past the time limit. */

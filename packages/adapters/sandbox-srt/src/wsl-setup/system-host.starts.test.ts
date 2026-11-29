@@ -1,6 +1,7 @@
 import { basename, dirname, join } from "node:path";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { RunWithInput } from "./import-stream.ts";
 
 // Every program the host starts goes through this fake, so the test sees each
 // one and nothing really runs.
@@ -21,6 +22,13 @@ vi.mock("node:child_process", () => ({
 
 const { systemWslHost } = await import("./system-host.ts");
 
+/** The import's program, which reads the image on its input: recorded like the others. */
+const withInput: RunWithInput = async (file, args, input) => {
+  started.push({ file, args, env: {} });
+  input.resume();
+  return { code: 0, output: "" };
+};
+
 verifies("sandbox-srt.wsl-setup", () => {
   describe("what the WSL host starts", () => {
     beforeEach(() => {
@@ -32,7 +40,7 @@ verifies("sandbox-srt.wsl-setup", () => {
     });
 
     it("is only wsl.exe, reg.exe and powershell.exe from System32, never a shell", async () => {
-      const host = systemWslHost();
+      const host = systemWslHost(undefined, withInput);
       await host.bootedAt();
       await host.policy();
       await host.status();
@@ -43,6 +51,7 @@ verifies("sandbox-srt.wsl-setup", () => {
       await host.runInDistro("halonic", ["true"]);
       await host.setRunOnce("Halonic.exe --resume");
       await host.clearRunOnce();
+      await host.unregisterDistro("halonic");
 
       const names = new Set(started.map((entry) => basename(entry.file).toLowerCase()));
       expect([...names].sort()).toEqual(["powershell.exe", "reg.exe", "wsl.exe"]);

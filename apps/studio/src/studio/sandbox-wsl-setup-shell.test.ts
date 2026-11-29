@@ -13,12 +13,15 @@ function shell(answers: Record<string, unknown>) {
         if (!(command in answers)) throw new Error(`no ${command} here`);
         return answers[command];
       },
+      // The setup's progress channel: each call gets the next id.
+      transformCallback: () => 1,
+      unregisterCallback: () => {},
     },
   };
 }
 
 verifies("studio.sandbox-wsl-setup-through-shell", () => {
-  it("asks the shell for the WSL setup with no argument, where the shell offers it", async () => {
+  it("asks the shell for the WSL setup with only its progress channel, where the shell offers it", async () => {
     const { ipc, asked } = shell({
       sandbox_wsl_setup_offered: true,
       sandbox_wsl_setup: { outcome: "done" },
@@ -27,7 +30,7 @@ verifies("studio.sandbox-wsl-setup-through-shell", () => {
     expect(await setUp?.()).toEqual({ outcome: "done" });
     expect(asked).toEqual([
       { command: "sandbox_wsl_setup_offered" },
-      { command: "sandbox_wsl_setup" },
+      { command: "sandbox_wsl_setup", args: { progress: "__CHANNEL__:1" } },
     ]);
   });
 

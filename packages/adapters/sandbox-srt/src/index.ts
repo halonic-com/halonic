@@ -32,6 +32,7 @@ export {
 } from "./wsl-projects.ts";
 export {
   HALONIC_DISTRO,
+  type ImportResult,
   memoryWslSetupStore,
   removeWslSetup,
   systemWslHost,

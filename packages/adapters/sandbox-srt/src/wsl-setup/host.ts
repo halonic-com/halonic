@@ -20,6 +20,12 @@ export interface ProgramResult {
   output: string;
 }
 
+/** What `wsl --import` ended with, and the SHA-256 of the image it was given. */
+export interface ImportResult extends ProgramResult {
+  /** 64 lowercase hex digits, or `null` when the image wasn't read to its end. */
+  sha256: string | null;
+}
+
 /** The WSL group policy values this setup reads. A value that isn't set is `undefined`. */
 export interface WslPolicy {
   /** `AllowWSL`: 0 turns WSL off for the machine. */
@@ -46,8 +52,15 @@ export interface WslHost {
   installWsl(): Promise<ProgramResult & { cancelled: boolean }>;
   /** `wsl --update`, with an administrator prompt when Windows asks for one. */
   updateWsl(): Promise<ProgramResult & { cancelled: boolean }>;
-  /** `wsl --import <name> <location> <rootfs> --version 2`. No administrator. */
-  importDistro(name: string, location: string, rootfs: string): Promise<ProgramResult>;
+  /**
+   * `wsl --import <name> <location> - --version 2`, no administrator, with the image `rootfs`
+   * streamed from one open handle into standard input (HAL-20593). `sha256` is the SHA-256 of the
+   * bytes read from that handle, so of exactly the bytes imported, or `null` when the file wasn't
+   * read to its end.
+   */
+  importDistro(name: string, location: string, rootfs: string): Promise<ImportResult>;
+  /** `wsl --unregister <name>`: deletes the distro and all its files. */
+  unregisterDistro(name: string): Promise<ProgramResult>;
   /** Runs a program in the distro without a shell (`wsl -d <name> --exec`), as the distro's default user. */
   runInDistro(name: string, program: string[]): Promise<ProgramResult>;
   /**

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { type FakeWsl, fakeWsl } from "./fake-wsl-host.test-helper.ts";
+import { FAKE_IMAGE_SHA256, type FakeWsl, fakeWsl } from "./fake-wsl-host.test-helper.ts";
 import { imageVersion, WSL_IMAGE_MIN } from "./runtime.ts";
 import { WslSetup } from "./setup.ts";
 import { HALONIC_DISTRO, memoryWslSetupStore } from "./state.ts";
@@ -28,6 +28,7 @@ function setupOn(fake: FakeWsl, minImage?: number) {
     }),
     location: "%LOCALAPPDATA%\\Halonic\\wsl",
     rootfs: "image.tar.gz",
+    rootfsSha256: FAKE_IMAGE_SHA256,
     resumeCommand: '"Halonic.exe" --resume-sandbox-setup',
     runtime: { version: "0.1.0+0123456789ab", sha256: "ab".repeat(32), archive: "runtime.tar.gz" },
     ...(minImage === undefined ? {} : { minImage }),
