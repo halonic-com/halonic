@@ -236,7 +236,7 @@ export function AgentItemCard({
         />
         <AnswerControls
           item={item}
-          hidden={stepper || ended !== undefined}
+          hidden={stepper || ended !== undefined || item.answerElsewhere !== undefined}
           unavailable={unavailable}
           busy={busy}
           send={(chosen) => void send(chosen)}
@@ -249,7 +249,10 @@ export function AgentItemCard({
 
 interface AnswerControlsProps {
   readonly item: AgentItem;
-  /** An action request, answered through the stepper or its **Decline**, or it ended elsewhere. */
+  /**
+   * An action request, answered through the stepper or its **Decline**; it ended elsewhere; or its
+   * source takes the answer only on its own page (`inbox.answer-elsewhere`).
+   */
   readonly hidden: boolean;
   readonly unavailable: { readonly reason: string } | undefined;
   readonly busy: (chosen: InboxAnswer) => boolean;
