@@ -3,6 +3,7 @@
 - Task: HAL-20429
 - Approval: follow-up findings from the maintainer's and the security reviewer's reviews of #6768, recorded on HAL-20429 (https://paperclip.halonic.com/HAL/issues/HAL-20429). The provider key wording is Sofia's, as designer, from her check of #6728 on HAL-20436. Team decisions with no board card (HAL-2282 rule).
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:nzRHTY1nDNVdDz/oxwcAlpIdoFl9rv2lmdvV7/m16STp/OxSm66rUY5syBoGsA+IxiMA9sjd+gx/gojHsziEAg==
 
 ## What changes
 
