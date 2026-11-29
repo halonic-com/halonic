@@ -184,7 +184,7 @@ verifies("runtime.worker-executor", () => {
       await engine.close();
     });
 
-    it("fails a step when the deployment gives no container, never starting one", async () => {
+    it("fails a step as sandbox-not-ready when its container isn't available, never starting one", async () => {
       const workerPorts = ports();
       const container = containerObject(false);
       const engine = workerExecutor(workerPorts, {
@@ -211,7 +211,10 @@ verifies("runtime.worker-executor", () => {
       const [timer] = workerPorts.scheduler.timers;
       if (timer !== undefined) await engine.executor.onTimer(timer);
 
-      expect(await workerPorts.runStore.get("run_1")).toMatchObject({ status: "failed" });
+      expect(await workerPorts.runStore.get("run_1")).toMatchObject({
+        status: "failed",
+        reason: "sandbox-not-ready",
+      });
       expect(started.status).toBe("running");
       expect(container.calls).toEqual([]);
       await engine.close();

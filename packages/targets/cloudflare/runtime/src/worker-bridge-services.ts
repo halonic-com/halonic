@@ -20,7 +20,8 @@ import {
 import {
   type BridgeProvider,
   type BridgeProviderAccess,
-  halonicSecretNames,
+  isHalonicSecretName,
+  isPluginSecretName,
   noKeyOrigins,
   type Secrets,
 } from "@halonicjs/ports";
@@ -80,13 +81,15 @@ function keyedOnly(
 }
 
 /**
- * The bridge's secrets without the Worker's own: none is ever read, as if it weren't set. A
- * provider file may name any secret, and its key may go to the address that file names, so a
- * provider file naming the token key gets nothing here, not only by the deployer's care.
+ * The bridge's secrets without the Worker's own or a plugin's: none is ever read, as if it weren't
+ * set. A provider file may name any secret, and its key may go to the address that file names, so
+ * a provider file naming the token key, in any spelling (`token_key`, `Token-Key`), or the admin
+ * key's hash gets nothing here, not only by the deployer's care.
  */
 function withoutWorkerSecrets(secrets: Secrets): Secrets {
   return {
-    get: async (name) => (halonicSecretNames.includes(name) ? null : secrets.get(name)),
+    get: async (name) =>
+      isHalonicSecretName(name) || isPluginSecretName(name) ? null : secrets.get(name),
   };
 }
 

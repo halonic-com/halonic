@@ -5,6 +5,7 @@ import { readRunDefinitionsIndex } from "@halonicjs/adapter-cloudflare-storage";
 import { RunCredentials } from "@halonicjs/adapter-harness-bridge/web";
 import type { DefinitionSource, Secrets } from "@halonicjs/ports";
 import { systemClock } from "@halonicjs/std";
+import type { RuntimeEnv } from "./env.ts";
 import { runContainerTimeCapMs } from "./run-container-limits.ts";
 import {
   DurableRunCredentialStore,
@@ -26,6 +27,31 @@ export function runIdOfObjectName(name: string | undefined, namePrefix: string |
     throw new Error("This run object has no run name, so it serves no bridge.");
   }
   return name.slice(prefix.length);
+}
+
+/**
+ * The run container of a run object: the one named exactly as the object is, so a run's harness
+ * steps never reach another run's container. None when the deployment binds no `RUN_CONTAINER`,
+ * gives no run containers, or the object has no name; the run's harness steps then fail.
+ */
+export function runContainerOfObject<Container>(
+  env: Pick<RuntimeEnv, "RUN_CONTAINER">,
+  runContainers: boolean,
+  name: string | undefined,
+): Container | undefined {
+  const { RUN_CONTAINER } = env;
+  if (!runContainers || RUN_CONTAINER === undefined || name === undefined) {
+    return undefined;
+  }
+  return RUN_CONTAINER.get(RUN_CONTAINER.idFromName(name)) as unknown as Container;
+}
+
+/**
+ * The secrets a run object's bridge server reads: only the bridge's own, those its services
+ * scope to the deployed workspace's provider files, never the Workers secrets themselves.
+ */
+export function bridgeSecretsOf(services: () => Promise<WorkerBridgeServices>): Secrets {
+  return { get: async (name) => (await services()).bridgeSecrets.get(name) };
 }
 
 /** What {@link runObjectBridgeServices} reads. */

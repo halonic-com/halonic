@@ -71,8 +71,9 @@ verifies("publish.worker-bundle", () => {
 
     it("holds no absolute path, no source map and no token", async () => {
       const { script } = await buildWorkerBundle(entryPoint);
-      // A path that starts at its root: not the run container's fixed `/halonic/home/.claude`.
-      expect(script).not.toMatch(/(?<![\w.-])\/(?:home|Users|paperclip|tmp)\//);
+      // Any build-machine path, nested ones such as `/var/home/` or `/private/tmp/` included; only
+      // the run container's fixed `/halonic/home/.claude` is let through.
+      expect(script).not.toMatch(/(?<!\/halonic)\/(?:home|Users|paperclip|tmp)\//);
       // A drive letter on its own, then a name: not the `s:\/` inside the `https:\/\/` of a bundled pattern.
       expect(script).not.toMatch(/(?<![A-Za-z0-9])[A-Za-z]:\\[A-Za-z0-9_.-]/);
       expect(script).not.toContain("sourceMappingURL");

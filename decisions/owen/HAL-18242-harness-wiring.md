@@ -17,9 +17,10 @@ come from the deployer's snapshot's run-definitions index alone, and the bridge 
 a provider file names one. Both only narrow what the bridge may read.
 
 The `publish.worker-bundle` test that no build machine's absolute path reaches the script now
-matches only a path that starts at its root. The bundle now holds the run container's fixed
+lets through one path only: `/halonic/home/`. The bundle now holds the run container's fixed
 settings folder, `/halonic/home/.claude`, a path inside the container, not on the machine that
-built it. A home, user, Paperclip or temp folder path from the build machine still fails it.
+built it. Every other home, user, Paperclip or temp folder path still fails it, nested ones such
+as `/var/home/…` or `/private/tmp/…` included.
 
 ## Covers
 

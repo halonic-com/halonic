@@ -3,8 +3,11 @@ import { type DefinitionSource, harnessBridgeTokenHeader } from "@halonicjs/port
 import { verifies } from "@halonicjs/testing-spec";
 import type { LoadedFile } from "@halonicjs/workspace";
 import { expect, it } from "vitest";
+import type { RuntimeEnv } from "./env.ts";
 import type { CredentialStorage } from "./run-credential-storage.ts";
 import {
+  bridgeSecretsOf,
+  runContainerOfObject,
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
@@ -34,6 +37,30 @@ verifies("runtime.run-container-object", () => {
     expect(() => runIdOfObjectName(undefined, null)).toThrow(/no run name/);
     expect(() => runIdOfObjectName("o/other/run_1", "u/acme/")).toThrow(/no run name/);
     expect(() => runIdOfObjectName("u/acme/", "u/acme/")).toThrow(/no run name/);
+  });
+
+  it("picks the run container named exactly as the run object, and none without a binding", () => {
+    const RUN_CONTAINER = {
+      idFromName: (name: string) => `id:${name}`,
+      get: (id: string) => ({ id }),
+    };
+    const env = { RUN_CONTAINER } as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">;
+
+    expect(runContainerOfObject(env, true, "u/acme/run_1")).toEqual({ id: "id:u/acme/run_1" });
+    expect(runContainerOfObject(env, false, "u/acme/run_1")).toBeUndefined();
+    expect(runContainerOfObject(env, true, undefined)).toBeUndefined();
+    expect(runContainerOfObject({}, true, "u/acme/run_1")).toBeUndefined();
+  });
+
+  it("gives the bridge server only the bridge's scoped secrets, never the Workers secrets", async () => {
+    const workersSecrets = { "token-key": "acme-token-not-real", "anthropic-key": "acme-key" };
+    const scoped = {
+      get: async (name: string) => (name === "anthropic-key" ? workersSecrets[name] : null),
+    };
+    const secrets = bridgeSecretsOf(async () => ({ bridgeSecrets: scoped }) as never);
+
+    expect(await secrets.get("anthropic-key")).toBe("acme-key");
+    expect(await secrets.get("token-key")).toBeNull();
   });
 
   it("answers 401 while no harness step has the run's bridge open", async () => {

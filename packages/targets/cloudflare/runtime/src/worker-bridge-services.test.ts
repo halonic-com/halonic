@@ -100,6 +100,16 @@ verifies("runtime.worker-bridge-services", () => {
     expect(asked).toEqual([]);
   });
 
+  it.each(["token_key", "Token-Key", "admin-key-hash", "plugin__weather__acme-key"])(
+    "never gives the bridge %s, in whatever spelling a provider file names it",
+    async (secret) => {
+      const bridge = servicesOf(indexedFiles({ ...claudeProvider, secret }));
+
+      expect(await bridge.bridgeSecrets.get(secret)).toBeNull();
+      expect(asked).toEqual([]);
+    },
+  );
+
   it("removes a value it gave out from a bridge failure", async () => {
     const bridge = servicesOf(indexedFiles());
     await bridge.services.servicesFor(coder);

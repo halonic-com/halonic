@@ -8,6 +8,8 @@ import type { SchedulerListener } from "@halonicjs/ports";
 import type { RuntimeEnv } from "./env.ts";
 import { cachedRunDefinitionsIndex } from "./indexed-run-definitions.ts";
 import {
+  bridgeSecretsOf,
+  runContainerOfObject,
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
@@ -88,9 +90,10 @@ export class RunObject extends AdapterRunObject {
    * the bridge's own secrets, those the deployed workspace's provider files name.
    */
   #bridges(): WorkerBridgeServer {
-    this.#bridgeServer ??= runObjectBridgeServer(this.ctx.storage, {
-      get: async (name) => (await this.#bridgeServicesOfRun()).bridgeSecrets.get(name),
-    });
+    this.#bridgeServer ??= runObjectBridgeServer(
+      this.ctx.storage,
+      bridgeSecretsOf(() => this.#bridgeServicesOfRun()),
+    );
     return this.#bridgeServer;
   }
 
@@ -107,15 +110,17 @@ export class RunObject extends AdapterRunObject {
 
   /** The harness steps of this object's run: in its container, named as this object is. */
   async #harnessesOf(runtime: Runtime): Promise<HarnessRunsOptions | undefined> {
-    const { RUN_CONTAINER } = this.env as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">;
-    const name = this.ctx.id.name;
-    if (!runtime.runContainers || RUN_CONTAINER === undefined || name === undefined) {
+    const container = runContainerOfObject<RunContainerStub>(
+      this.env as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
+      runtime.runContainers,
+      this.ctx.id.name,
+    );
+    if (container === undefined) {
       return undefined;
     }
-    const container = RUN_CONTAINER.get(RUN_CONTAINER.idFromName(name));
     return workerHarnesses({
       runId: await this.#runIdOfName(),
-      container: container as unknown as RunContainerStub,
+      container,
       bridgeServer: this.#bridges(),
       bridge: await this.#bridgeServicesOfRun(),
       readIndex: cachedRunDefinitionsIndex(runtime.definitions),
