@@ -3,7 +3,7 @@
 - Task: HAL-21350
 - Approval: Liam set this scope on HAL-21075 (his minor and Nora's round-2 minors and nits on #7008); he reviews it and signs this note as the CTO
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:5vlO65zV3npglHJ679h/8mLYww5fny/8nZ/ZvXcr1G6OVRQyccf8YsoM95nxOIQR2F4DLqrWT22IJcjLyU8MCw==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:DG6w3r+ICvoO34Cbiu+TiDUBBPzmVWNWtbogh50ZxzxAjPGT4eP4j5MW+9OEcG6fc6U7UASIUGV9jfZQWvOkBw==
 
 ## What changes
 
