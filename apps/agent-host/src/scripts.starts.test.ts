@@ -56,6 +56,7 @@ vi.mock("node:fs", () => ({
 vi.mock("./build/payload.ts", () => ({
   collectPayload: () => ({ files: [], packages: {} }),
   payloadManifest: () => ({ digest: "0", packages: {}, files: [] }),
+  withHostBundle: () => ({ files: [], packages: {} }),
 }));
 
 const packageDirectory = join(import.meta.dirname, "..");

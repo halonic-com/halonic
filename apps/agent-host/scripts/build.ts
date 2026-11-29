@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { bundleEntry, executableName, seaConfig } from "../src/build/build-sea.ts";
-import { collectPayload, payloadManifest } from "../src/build/payload.ts";
+import { collectPayload, payloadManifest, withHostBundle } from "../src/build/payload.ts";
 import { signatureState, withoutSignature } from "../src/build/pe-signature.ts";
 
 /**
@@ -16,11 +16,19 @@ const { version } = JSON.parse(readFileSync(join(packageDirectory, "package.json
   version: string;
 };
 mkdirSync(dist, { recursive: true });
+const repoRoot = join(packageDirectory, "..", "..");
 // The integration runner is one built file, which no import reaches: `pnpm build:sea` builds it first.
 const runnerFile = "packages/adapters/integration-runner/dist/runner.mjs";
-const payload = collectPayload(packageDirectory, join(packageDirectory, "..", ".."), [runnerFile]);
+// The host and our packages as one file, so a launch loads one module, not thousands
+// (HAL-21483). `pnpm build:sea` bundles it first, with esbuild.config.ts.
+const hostFile = "apps/agent-host/dist/host.mjs";
+const payload = withHostBundle(
+  collectPayload(packageDirectory, repoRoot, [runnerFile]),
+  hostFile,
+  join(repoRoot, hostFile),
+);
 const manifest = payloadManifest(payload, {
-  entry: "apps/agent-host/src/host.ts",
+  entry: hostFile,
   // sandbox-srt starts srt's command line with `process.execPath`, which is this executable,
   // and the plugin backend starts the integration runner the same way.
   programs: ["node_modules/@anthropic-ai/sandbox-runtime/dist/cli.js", runnerFile],

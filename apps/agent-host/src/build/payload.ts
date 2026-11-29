@@ -5,9 +5,10 @@ import type { PayloadManifest } from "../payload-manifest.ts";
 
 /**
  * Collects the files the agent host runs from, for the build to embed in the
- * executable. The host can't be one bundled file: sandbox-runtime finds its
- * own programs (`apply-seccomp`, `srt-win.exe`) next to its code and is
- * started as a separate Node program, so it needs real files on disk.
+ * executable. Our own code is bundled into one file (see `withHostBundle`),
+ * but outside packages can't be: sandbox-runtime finds its own programs
+ * (`apply-seccomp`, `srt-win.exe`) next to its code and is started as a
+ * separate Node program, so it needs real files on disk.
  */
 
 /** One file the build embeds. */
@@ -56,6 +57,32 @@ export function collectPayload(
     collector.addBuiltFile(path, source);
   }
   return collector.payload();
+}
+
+/**
+ * The payload with the workspace packages' code replaced by the host's bundle
+ * (see `esbuild.config.ts`): their TypeScript and `package.json` files go,
+ * since nothing resolves them any more. Outside packages, built files and the
+ * workspace's other files, such as a `.wasm` file the code reads next to
+ * itself, stay where they were.
+ *
+ * @param path - where the bundle goes in the payload
+ * @param source - where the bundle is on this machine, absolute
+ * @throws when the bundle isn't built
+ */
+export function withHostBundle(payload: Payload, path: string, source: string): Payload {
+  if (!existsSync(source))
+    throw new Error(`${path} isn't built. Run node esbuild.config.ts first.`);
+  const manifests = new Set(Object.values(payload.packages).map((at) => `${at}/package.json`));
+  const kept = payload.files.filter(
+    (file) =>
+      file.path.startsWith("node_modules/") ||
+      !(/\.[cm]?tsx?$/.test(file.path) || manifests.has(file.path)),
+  );
+  const files = [...kept, { path, source, executable: false }];
+  // The default sort compares code units, so the order is the same on every machine.
+  files.sort((first, second) => (first.path < second.path ? -1 : Number(first.path > second.path)));
+  return { files, packages: {} };
 }
 
 /** What the executable does with the payload: see {@link PayloadManifest}. */
