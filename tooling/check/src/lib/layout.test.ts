@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isReservedCoreName, placeOf } from "./layout.ts";
 
@@ -39,6 +40,14 @@ describe("isReservedCoreName", () => {
   it.each([
     ["root", true],
     ["host", true],
+    ["adapter", true],
+    ["target", true],
+    ["studio", true],
+    ["testing", true],
+    ["tooling", true],
+    ["halonic", true],
+    ["agent-host", true],
+    ["cli", true],
     ["host-server", true],
     ["target-node", true],
     ["studio-x", true],
@@ -47,5 +56,13 @@ describe("isReservedCoreName", () => {
     ["std", false],
   ])("%s is reserved: %s", (folder, reserved) => {
     expect(isReservedCoreName(folder)).toBe(reserved);
+  });
+
+  it("reserves every app folder name under apps/", () => {
+    const apps = readdirSync(new URL("../../../../apps/", import.meta.url), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    expect(apps.length).toBeGreaterThan(0);
+    expect(apps.filter((name) => !isReservedCoreName(name))).toEqual([]);
   });
 });
