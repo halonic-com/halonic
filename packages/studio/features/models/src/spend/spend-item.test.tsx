@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 
 import {
+  type AllRunsRow,
+  RunsAppView,
   type RunsList,
   RunsListService,
   type SourcedRun,
 } from "@halonicjs/studio-feature-runs/api";
+import { NarrowProvider } from "@halonicjs/studio-kit";
 import {
   createShell,
   defineFeature,
+  engineWordsOf,
   type ItemRef,
   limitedLookup,
   type WorkspaceContext,
@@ -94,6 +98,33 @@ async function show(
   await act(async () => root?.render(<SpendItem context={context} />));
   return element;
 }
+
+/** A run of the Runs page's list, which opens the run `acme/r1`. */
+const runRow: AllRunsRow = {
+  id: "r1",
+  phase: "succeeded",
+  startedAt: "2026-11-05T08:00:00.000Z",
+  lineage: "r1",
+  cost: { kind: "none" },
+  title: "Support reply",
+  line: "Finished",
+  where: "Acme Ops",
+  by: { kind: "workflow" },
+  chip: { word: "Done", tone: "success" },
+  label: "Run r1, Support reply, finished.",
+  notice: { startedByMe: false },
+  item: { kind: "run", hub: "acme", id: "r1" },
+};
+/** A second run of the list, which opens the run `acme/r9`. */
+const otherRunRow: AllRunsRow = {
+  ...runRow,
+  id: "r9",
+  lineage: "r9",
+  label: "Run r9, Support reply, finished.",
+  item: { kind: "run", hub: "acme", id: "r9" },
+};
+/** The parts of the Runs page's feed that the test leaves alone. */
+const quietFeed = { subscribe: () => () => undefined, refresh: async () => undefined };
 
 /** What the item says on the bar, without the tooltip text. */
 const lineOf = (item: HTMLElement) => item.querySelector("button span")?.textContent?.trim() ?? "";
@@ -233,6 +264,96 @@ verifies("models.spend.month-line", () => {
           act(() => root?.unmount());
           element?.remove();
         }
+      });
+
+      /** The Runs page with rows r1 (€0.15) and r9 (€0.40), and the bar under it. */
+      async function showRunsPage(narrow = false) {
+        // The shell's part, the page item as `activeItem`, has its own tests (`shell.page-item`).
+        let inView: ItemRef | null = null;
+        const listeners = new Set<() => void>();
+        const activeItem = {
+          get: () => inView,
+          subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
+          },
+        };
+        const setPageItem = (item: ItemRef | null) => {
+          inView = item;
+          for (const listener of listeners) listener();
+        };
+        const runs = runsOf([
+          ["2026-11-02T08:00:00.000Z", 3.2],
+          month({}),
+          ["2026-11-06T08:00:00.000Z", 0.4, { id: "r9" }],
+        ]);
+        const files = filesOf(budget, cloud);
+        const services = limitedLookup(modelsFeature, {
+          get: () => files,
+          find: (key) => (key === RunsListService ? runs : files),
+        });
+        const context = { services, activeItem } as unknown as WorkspaceContext;
+        element = document.createElement("div");
+        document.body.append(element);
+        root = createRoot(element);
+        await act(async () =>
+          root?.render(
+            <NarrowProvider narrow={narrow}>
+              <RunsAppView
+                feed={{
+                  state: {
+                    rows: [runRow, otherRunRow],
+                    failures: [],
+                    loaded: true,
+                    error: undefined,
+                  },
+                  ...quietFeed,
+                }}
+                engine={engineWordsOf({})}
+                runPane={(item) => <p>{`Run page ${item.id}`}</p>}
+                setPageItem={setPageItem}
+              />
+              <footer>
+                <SpendItem context={context} />
+              </footer>
+            </NarrowProvider>,
+          ),
+        );
+        const page = element;
+        const bar = page.querySelector("footer") as HTMLElement;
+        const open = (id: string) =>
+          act(async () => page.querySelector<HTMLElement>(`[data-row-id="${id}"] td`)?.click());
+        return { page, bar, open };
+      }
+
+      it("follows the run the Runs page opens in its content pane, through setPageItem", async () => {
+        const { bar, open } = await showRunsPage();
+        expect(lineOf(bar)).toBe("Est. €3.75 of €50.00 this month");
+
+        await open("r1");
+
+        expect(lineOf(bar)).toBe("Est. this run €0.15 of €5.00 · €3.75 of €50.00 this month");
+      });
+
+      it("names the newly opened run's cost, not the one opened before it", async () => {
+        const { bar, open } = await showRunsPage();
+        await open("r1");
+
+        await open("r9");
+
+        expect(lineOf(bar)).toBe("Est. this run €0.40 of €5.00 · €3.75 of €50.00 this month");
+      });
+
+      it("drops the run part after Back in one pane, as the pane shows the table again", async () => {
+        const { page, bar, open } = await showRunsPage(true);
+        await open("r1");
+        const back = [...page.querySelectorAll("button")].find(
+          (button) => button.textContent === "Back to Runs",
+        );
+
+        await act(async () => back?.click());
+
+        expect(lineOf(bar)).toBe("Est. €3.75 of €50.00 this month");
       });
     });
 
