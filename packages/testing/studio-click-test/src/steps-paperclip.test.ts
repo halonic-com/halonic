@@ -78,6 +78,8 @@ verifies("studio-click-test.paperclip-steps", () => {
         [screenText.inbox.text]: () => {
           main(studio).text = `Needs you ${screenText.strategyApproval.text}`;
           button(studio, "main", screenText.strategyApproval.text, () => {
+            // A narrow window shows only the open card, so the row leaves the list.
+            studio.elements.delete(cardRowParts.row);
             main(studio).text = `${staleLine}${screenText.strategyApproval.text} ${seedNames.card}`;
             // The seeded approve_ceo_strategy is risky: Approve opens the shell's own confirmation
             // (HAL-21189). A request_board_approval is normal and would open none.
@@ -120,6 +122,23 @@ verifies("studio-click-test.paperclip-steps", () => {
         code: "PLAIN_ROW_FIT",
       });
       expect(studio.clicks).not.toContain(screenText.strategyApproval.text);
+    });
+
+    it("still approves a card whose row is the wrong height, then fails as SIDEBAR_ROW_SIZE", async () => {
+      const studio = studioWithCard();
+      drawRow(studio, cardRowParts, "96px");
+      await expect(inboxAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "SIDEBAR_ROW_SIZE",
+      });
+      expect(studio.clicks).toContain(buttonLabels.approve.text);
+      expect(studio.paperclip.status).toBe("approved");
+    });
+
+    it("measures the row before it clicks it, as a narrow window drops the list after", async () => {
+      // studioWithCard's row leaves the list when clicked, so measuring after the click fails.
+      const studio = studioWithCard();
+      await expect(inboxAnswer.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.elements.has(cardRowParts.row)).toBe(false);
     });
 
     it("fails as NOT_ANSWERED_ON_PAPERCLIP when the click never reached Paperclip", async () => {
@@ -219,6 +238,20 @@ verifies("studio-click-test.paperclip-steps", () => {
       const studio = studioSending(["chat row", "header"]);
       await expect(messengerSend.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.typed).toEqual([messengerProbe]);
+    });
+
+    it("measures the chat row before it clicks it, as a narrow window drops the list after", async () => {
+      const studio = studioSending(["chat row", "header"]);
+      const openChat = () => studio.elements.delete(openRowFillOf.row);
+      Object.assign(studio.context, {
+        openShortcut: async (name: string) => {
+          studio.shortcuts.push(name);
+          const buttons = new Map([[seedNames.agent, openChat]]);
+          studio.windows.set(name, { text: `${seedNames.agent} Chat`, buttons });
+        },
+      });
+      await expect(messengerSend.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.clicks).toContain(seedNames.agent);
     });
 
     it("fails as NO_AGENT_PICTURE when the Messenger shows only the agent's initial", async () => {
