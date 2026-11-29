@@ -1680,6 +1680,10 @@ name = "halonic-command-paths"
 version = "0.1.1"
 
 [[package]]
+name = "halonic-command-waits"
+version = "0.1.1"
+
+[[package]]
 name = "halonic-connect"
 version = "0.1.1"
 dependencies = [
@@ -1944,6 +1948,7 @@ dependencies = [
  "halonic-app-rules",
  "halonic-blob-store",
  "halonic-command-paths",
+ "halonic-command-waits",
  "halonic-connect",
  "halonic-device-keys",
  "halonic-elevate-start",

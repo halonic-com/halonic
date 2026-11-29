@@ -1,0 +1,18 @@
+{
+  "identifier": "desktop-command-wait-note",
+  "description": "On desktop, the app's own page may note that it has waited on a shell command for more than 5 seconds, and that the command then answered, through command_wait_note, so shell.log names the command a stuck window waits on (HAL-20522). The command takes a command's name and a time in milliseconds, refuses anything else, and writes one line with the label of the window that calls it. It reads nothing, and a window may send 30 notes a minute. It is local only, so the Studio the computer serves gets nothing.",
+  "local": true,
+  "windows": [
+    "main",
+    "inbox",
+    "messenger"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "allow-command-wait-note"
+  ]
+}
