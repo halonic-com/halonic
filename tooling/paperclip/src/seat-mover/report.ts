@@ -42,11 +42,17 @@ export function seatName(seats: ReadonlyMap<string, Seat>, connectionId: string 
 export function moveLine(move: Move, seats: ReadonlyMap<string, Seat>): string {
   const from = seatName(seats, move.from);
   const to = `${move.to.name} seat (${usage(move.to)})`;
-  const overflow =
-    move.overflow === true
-      ? " No seat passed the checklist, so it took the emptiest one allowed."
-      : "";
-  return `${move.agent.name}: ${from} (${usage(seats.get(move.from ?? ""))}) → ${to}, because ${reasonWords[move.reason]}.${overflow}`;
+  return `${move.agent.name}: ${from} (${usage(seats.get(move.from ?? ""))}) → ${to}, because ${reasonWords[move.reason]}.${wayOut(move)}`;
+}
+
+/** How a move that no checklist seat took found its seat (HAL-21372). */
+function wayOut(move: Move): string {
+  if (move.overflow === true) {
+    return " No seat passed the checklist, so it took the emptiest one allowed.";
+  }
+  return move.fallback === true
+    ? " Fallback move: no seat passed the checklist, so it took the seat with the most projected 5-hour room."
+    : "";
 }
 
 export function stuckLine(stuck: Stuck, seats: ReadonlyMap<string, Seat>): string {

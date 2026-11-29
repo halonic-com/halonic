@@ -159,11 +159,16 @@ const countsAsHeavy = (agent: AgentPlace, settings: SeatMoverSettings) =>
   isHeavy(agent, settings) && !agent.paused;
 
 /**
- * Item g: a seat a pinned agent sits on is the quiet seat. No heavy agent that
- * runs may sit there; reviewers already can't, because they sit alone.
+ * Item g: a seat a pinned agent that runs sits on is the quiet seat. No heavy
+ * agent that runs may sit there; reviewers already can't, because they sit
+ * alone. A paused agent makes no seat quiet (HAL-21372).
  */
 const isQuietSeat = (seated: readonly AgentPlace[], settings: SeatMoverSettings) =>
-  seated.some((agent) => isPinned(agent, settings));
+  seated.some((agent) => isPinned(agent, settings) && !agent.paused);
+
+/** A reviewer that runs: only it keeps others off its seat (item b). A paused one doesn't (HAL-21372). */
+export const isRunningReviewer = (agent: AgentPlace, settings: SeatMoverSettings) =>
+  isReviewer(agent, settings) && !agent.paused;
 
 export const breaksQuietSeat = (
   agent: AgentPlace,
@@ -174,10 +179,12 @@ export const breaksQuietSeat = (
 /**
  * Item b as the board defined "alone" (26 Nov): a reviewer may share its seat
  * with light agents, but not with another reviewer, a heavy agent that runs,
- * or a pinned agent (whose seat is the quiet seat).
+ * or a pinned agent (whose seat is the quiet seat). A paused agent is no
+ * company (HAL-21372).
  */
 export const crowdsReviewer = (agent: AgentPlace, settings: SeatMoverSettings) =>
-  isReviewer(agent, settings) || countsAsHeavy(agent, settings) || isPinned(agent, settings);
+  !agent.paused &&
+  (isReviewer(agent, settings) || isHeavy(agent, settings) || isPinned(agent, settings));
 
 /** The 5-hour stop that applies to an agent: a reviewer's is lower (HAL-19202). */
 export const sessionStopFor = (agent: AgentPlace, settings: SeatMoverSettings) =>
@@ -265,7 +272,10 @@ export function targetRefusal(
 }
 
 /** Items d and e and the seat's connection: whether anyone may sit on it at all. */
-function unusableRefusal(seat: Seat, settings: SeatMoverSettings): TargetRefusal | undefined {
+export function unusableRefusal(
+  seat: Seat,
+  settings: SeatMoverSettings,
+): TargetRefusal | undefined {
   if (isExcluded(seat, settings)) {
     return "d-admin";
   }
@@ -286,13 +296,13 @@ function unusableRefusal(seat: Seat, settings: SeatMoverSettings): TargetRefusal
  * Nobody joins a reviewer's seat; a reviewer joins only light agents, or
  * anyone but a reviewer in `overflow`.
  */
-function companyRefusal(
+export function companyRefusal(
   agent: AgentPlace,
   others: readonly AgentPlace[],
   settings: SeatMoverSettings,
   overflow: boolean,
 ): TargetRefusal | undefined {
-  if (others.some((other) => isReviewer(other, settings))) {
+  if (others.some((other) => isRunningReviewer(other, settings))) {
     return "b-reviewer-seat";
   }
   const alone = isReviewer(agent, settings) && !overflow;

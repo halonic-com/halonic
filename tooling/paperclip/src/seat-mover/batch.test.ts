@@ -1,7 +1,8 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, test } from "vitest";
 import { type AgentPlace, breaks, type Seat, targetRefusal } from "./checklist.ts";
-import { planMoves } from "./plan.ts";
+import { fallbackRefusal, stayingUse } from "./fallback.ts";
+import { type Move, planMoves } from "./plan.ts";
 import { agent, now, seat, settings } from "./seat-mover.test-helper.ts";
 
 /**
@@ -51,9 +52,25 @@ function scenario(seed: number): { seats: Seat[]; agents: AgentPlace[] } {
   return { seats, agents };
 }
 
+/** Why the move's target refuses its agent, by the rules the plan picked it under (HAL-21372). */
+function refusalOf(
+  move: Move,
+  seats: readonly Seat[],
+  placement: ReadonlyMap<string, string>,
+  agents: readonly AgentPlace[],
+) {
+  if (move.fallback === true) {
+    const from = seats.find((one) => one.connectionId === move.from);
+    const staying = stayingUse(from, settings, now);
+    return fallbackRefusal(move.to, move.agent, placement, agents, settings, now, 0, staying);
+  }
+  const overflow = move.overflow === true;
+  return targetRefusal(move.to, move.agent, placement, agents, settings, now, 0, overflow);
+}
+
 /**
  * The breaks the batch adds on the seats it sends agents to, leaving out a
- * reviewer's company on the seat its overflow move went to (HAL-21372).
+ * reviewer's company on the seat its overflow or fallback move went to (HAL-21372).
  */
 function addedBreaks(
   plan: ReturnType<typeof planMoves>,
@@ -65,7 +82,7 @@ function addedBreaks(
   const bySeat = new Map(seats.map((one) => [one.connectionId, one]));
   const targets = plan.moves.map((move) => move.to.connectionId);
   const overflowTargets = plan.moves
-    .filter((move) => move.overflow)
+    .filter((move) => move.overflow === true || move.fallback === true)
     .map((move) => move.to.connectionId);
   const before = breaks(targets, bySeat, start, agents, settings);
   return breaks(targets, bySeat, placement, agents, settings).filter(
@@ -90,13 +107,10 @@ verifies("paperclip.seat-mover-checklist", () => {
       }
       const start = new Map(placement);
       // Each move, in order, passes the whole checklist against the placement so far; a
-      // reviewer's overflow move passes the overflow rules (HAL-21372).
+      // reviewer's overflow move passes the overflow rules, and a fallback move the fallback
+      // rules (HAL-21372).
       for (const move of plan.moves) {
-        const overflow = move.overflow === true;
-        expect(
-          targetRefusal(move.to, move.agent, placement, agents, settings, now, 0, overflow),
-          `seed ${seed}`,
-        ).toBe(undefined);
+        expect(refusalOf(move, seats, placement, agents), `seed ${seed}`).toBe(undefined);
         placement.set(move.agent.id, move.to.connectionId);
       }
       // Only breaks the seats already had before the batch may remain.

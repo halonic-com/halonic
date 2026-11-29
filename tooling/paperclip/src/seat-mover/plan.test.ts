@@ -323,7 +323,8 @@ verifies("paperclip.seat-mover-spread", () => {
         agent("pip", "Rev"),
       ];
       const plan = planMoves(seats, agents, settings, now);
-      expect(movesOf(plan)).toEqual(["liam → Empty", "kim → Busy", "mara → Rev"]);
+      // Once Liam leaves, Rev holds only the pinned agent, who doesn't count as company (HAL-21372).
+      expect(movesOf(plan)).toEqual(["liam → Empty", "kim → Rev", "mara → Busy"]);
       expect(plan.moves[0]?.reason).toBe("b-reviewer-not-alone");
       expect(plan.stuck).toEqual([]);
     });

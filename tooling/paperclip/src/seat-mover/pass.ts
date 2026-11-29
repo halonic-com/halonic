@@ -7,7 +7,8 @@ import {
   seatedOn,
   targetRefusal,
 } from "./checklist.ts";
-import { planMoves, type SeatPlan } from "./plan.ts";
+import { fallbackRefusal, stayingUse } from "./fallback.ts";
+import { type Move, planMoves, type SeatPlan } from "./plan.ts";
 import { nextHistory, type SeatHistory, withTrends } from "./projection.ts";
 import { buildSeats, parseConnections, parseSeatReadings } from "./readings.ts";
 import { batchComment, moveLine, stuckNote } from "./report.ts";
@@ -252,6 +253,24 @@ async function shadowReport(deps: SeatMoverDeps, plan: SeatPlan, seats: Readonly
   await deps.memory.set({ ...memory, lastShadow: body });
 }
 
+/** Why the move's target may not take its agent now, by the rules the plan picked it under. */
+function recheck(
+  move: Move,
+  seats: ReadonlyMap<string, Seat>,
+  actual: ReadonlyMap<string, string>,
+  agents: readonly AgentPlace[],
+  deps: SeatMoverDeps,
+  arriving: number,
+) {
+  const { settings, now } = deps;
+  if (move.fallback === true) {
+    const staying = stayingUse(seats.get(move.from ?? ""), settings, now);
+    return fallbackRefusal(move.to, move.agent, actual, agents, settings, now, arriving, staying);
+  }
+  const overflow = move.overflow === true;
+  return targetRefusal(move.to, move.agent, actual, agents, settings, now, arriving, overflow);
+}
+
 /**
  * Sends each move; answers agent id → the seat it now sits on, for the moves
  * that went through. Before each move its target is checked again against
@@ -277,18 +296,7 @@ async function applyMoves(
     const arriving = seatedOn(move.to.connectionId, actual, agents).filter(
       (agent) => moved.has(agent.id) || arrivedSinceReading(agent, move.to),
     ).length;
-    const { settings, now } = deps;
-    const overflow = move.overflow === true;
-    const refusal = targetRefusal(
-      move.to,
-      move.agent,
-      actual,
-      agents,
-      settings,
-      now,
-      arriving,
-      overflow,
-    );
+    const refusal = recheck(move, seats, actual, agents, deps, arriving);
     if (refusal !== undefined) {
       deps.logError(`Seat mover: ${move.agent.name} not moved, the target now fails ${refusal}.`, {
         move: moveLine(move, seats),
