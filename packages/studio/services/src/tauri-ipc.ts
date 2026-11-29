@@ -1,3 +1,5 @@
+import { notingWaits } from "./command-waits.ts";
+
 /**
  * Tauri's IPC entry point: the one call a page makes into the shell. The
  * shell's capabilities decide which commands the page may call.
@@ -57,8 +59,11 @@ export function tauriChannelIpc(page: object): (TauriIpc & TauriCallbacks) | und
   ]);
 }
 
-/** The page's `__TAURI_INTERNALS__`, checked for the functions `lookup` uses. */
-function tauriInternals<T>(
+/**
+ * The page's `__TAURI_INTERNALS__`, checked for the functions `lookup` uses.
+ * Its `invoke` also notes a call the page waits long on (`command-waits.ts`).
+ */
+function tauriInternals<T extends TauriIpc>(
   page: object,
   lookup: string,
   functions: readonly string[],
@@ -78,5 +83,5 @@ function tauriInternals<T>(
       `The page has Tauri's ${ipcProperty} but no ${missing} function on it. Tauri has changed it; update ${lookup} in @halonicjs/studio-services.`,
     );
   }
-  return internals as T;
+  return notingWaits(internals as T);
 }

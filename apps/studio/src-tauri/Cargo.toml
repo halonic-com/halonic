@@ -40,6 +40,9 @@ halonic-agent-host = { path = "crates/agent-host" }
 halonic-app-rules = { path = "crates/app-rules" }
 halonic-blob-store = { path = "crates/blob-store" }
 halonic-command-paths = { path = "crates/command-paths" }
+# What shell.log gets when a window has waited on a command for more than
+# a few seconds (HAL-20522): the line, and the cap on a window's notes.
+halonic-command-waits = { path = "crates/command-waits" }
 halonic-connect = { path = "crates/connect" }
 halonic-engine-pipe = { path = "crates/engine-pipe" }
 halonic-engine-supervisor = { path = "crates/engine-supervisor" }

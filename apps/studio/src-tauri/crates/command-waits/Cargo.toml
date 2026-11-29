@@ -1,0 +1,11 @@
+[package]
+name = "halonic-command-waits"
+description = "The shell.log lines for a command a window has waited on for more than a few seconds: what a note may hold, and how many a window may send a minute."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
