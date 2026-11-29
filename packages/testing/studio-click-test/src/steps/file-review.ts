@@ -56,9 +56,9 @@ export async function acceptsFile(context: StepContext, button: string): Promise
 
 async function showsReviewBar(context: StepContext): Promise<StepOutcome> {
   // The switch's click mounts the Files view, which shows a skeleton in the field's place till
-  // its tree has loaded (HAL-21448).
+  // its tree has loaded (HAL-21448). Without the field there is no row to find either.
   if (!(await foundWithin(context, filesTreeParts.search, showWaitMs))) {
-    return failure(context, "NO_SEARCH_FIELD", "The Files view shows no search field.");
+    return failure(context, "NO_FILE_ROW", "The Files view shows no search field.");
   }
   await context.driver.type(filesTreeParts.search, reviewedFile.search);
   const row = filesTreeParts.fileRowsHolding(reviewedFile.name);

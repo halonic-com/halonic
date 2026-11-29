@@ -53,9 +53,10 @@ const opened: readonly Part[] = [
  * the tree in the list column, the All and Problems chips, and "No file open" in the pane. Then it
  * searches for Writer's file, opens it from its row, and reads the file's head in the pane: its
  * name as the heading, its folder under it. The places step opens pages from the
- * Places list; Code is only on the rail, so this step clicks it there. The steps before leave a
- * file's tab open, which Code's entry holds, and a click on the selected entry leaves the tab as
- * it is, so the step opens Library first (HAL-21448).
+ * Places list; Code is only on the rail, so this step clicks it there. A click on the selected
+ * entry leaves the tab as it is, and Code's entry holds file tabs as well as its page, so the step
+ * opens Library first: Code's click then opens Code's page whichever page the steps before leave
+ * in the tab (HAL-21448).
  */
 export const codePage: Step = {
   id: "code-page",

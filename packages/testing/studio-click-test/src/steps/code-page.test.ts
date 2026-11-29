@@ -32,8 +32,9 @@ interface Strays {
 /** What the fake page shows now. */
 interface View {
   /**
-   * Whether the rail has Code selected. The steps before leave a file tab open, which Code's
-   * entry holds, and a click on the selected entry leaves the tab as it is (HAL-21448).
+   * Whether the rail has Code selected. The fake starts with it, as when a step before leaves a
+   * file's tab open, which Code's entry holds; a click on the selected entry leaves the tab as it
+   * is (HAL-21448).
    */
   codeSelected: boolean;
   onCode: boolean;

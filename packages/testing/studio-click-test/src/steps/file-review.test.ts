@@ -76,10 +76,32 @@ verifies("studio-click-test.file-review-steps", () => {
       expect(studio.clicks).not.toContain(fileRow);
     });
 
-    it("fails as NO_SEARCH_FIELD while the tree never loads, having typed nothing, and removes the review", async () => {
+    it("waits for the search field while the Files view still shows its skeleton", async () => {
+      const studio = studioWithReview({ treeLoads: false });
+      let looks = 0;
+      const count = studio.context.driver.count;
+      const driver = {
+        ...studio.context.driver,
+        count: async (xpath: string) => {
+          if (xpath === filesTreeParts.search) looks += 1;
+          return count(xpath);
+        },
+      };
+      // The field shows only once the step has looked and found none.
+      const sleep = async () => {
+        if (looks > 0) studio.elements.set(filesTreeParts.search, 1);
+      };
+      const context = { ...studio.context, driver, sleep };
+      await expect(fileReviewBar.run(context)).resolves.toEqual({ passed: true });
+      expect(looks).toBe(2);
+      expect(studio.typed).toEqual([reviewedFile.search]);
+    });
+
+    it("fails as NO_FILE_ROW while the tree never loads, having typed nothing, and removes the review", async () => {
       const studio = studioWithReview({ treeLoads: false });
       const outcome = await fileReviewBar.run(studio.context);
-      expect(outcome).toMatchObject({ passed: false, code: "NO_SEARCH_FIELD" });
+      expect(outcome).toMatchObject({ passed: false, code: "NO_FILE_ROW" });
+      expect(outcome.note).toContain("The Files view shows no search field.");
       expect(studio.typed).toEqual([]);
       expectSeededThenRemoved(studio);
     });
