@@ -57,11 +57,17 @@ function studioWithOverlay(script: OverlayScript = {}): FakeStudio {
       still: { width: 2560, height: 1600 },
     },
   );
-  button(studio, "main", keys.escape, () => {
-    if (!escapeCloses) return;
+  const closeOverlay = () => {
     studio.elements.set(feedbackOverlay, 0);
     studio.elements.set(frozenBox, 0);
+  };
+  button(studio, "main", keys.escape, () => {
+    if (escapeCloses) closeOverlay();
   });
+  // As in the page: let go over the open overlay, the drag selects its box, which closes it.
+  studio.onRelease = () => {
+    if ((studio.elements.get(feedbackOverlay) ?? 0) > 0) closeOverlay();
+  };
   return studio;
 }
 
@@ -74,7 +80,10 @@ verifies("studio-click-test.feedback-frozen-box-step", () => {
       "feedback-frozen-box",
       "disconnect",
     ]);
-    expect(feedbackFrozenBox.requirements).toEqual(["feedback.overlay"]);
+    expect(feedbackFrozenBox.requirements).toEqual([
+      "feedback.overlay",
+      "studio.src-tauri.feedback-capture",
+    ]);
     expect(feedbackFrozenBox.needs).toEqual(["connect-paperclip"]);
   });
 
@@ -83,6 +92,7 @@ verifies("studio-click-test.feedback-frozen-box-step", () => {
     await expect(frozenBoxOverMenu(studio.context)).resolves.toEqual({ passed: true });
     expect(studio.clicks).toEqual(["Help", shortcut, keys.escape]);
     expect(studio.drags).toEqual([{ from: { x: 16, y: 500 }, to: { x: 256, y: 620 } }]);
+    expect(studio.dragHeld).toBe(false);
     expect(studio.scripts).toEqual([[frozenBox]]);
     expect(studio.scriptBodies[0]).toContain("plugin:feedback|still");
   });
@@ -95,12 +105,16 @@ verifies("studio-click-test.feedback-frozen-box-step", () => {
     const outcome = await frozenBoxOverMenu(studio.context);
     expect(outcome).toMatchObject({ passed: false, code: "NO_FROZEN_BOX" });
     expect(outcome.note).toContain("was refused as not allowed: plugin:feedback|still");
-    // Esc ends the feedback and lets go of the held mouse.
+    // Esc ends the feedback, and the held mouse is let go after it.
     expect(studio.clicks.at(-1)).toBe(keys.escape);
+    expect(studio.dragHeld).toBe(false);
   });
 
-  it("fails as NO_FROZEN_BOX when the page reads a canvas the XPath never found", async () => {
-    const studio = studioWithOverlay({ frozen: false });
+  it("fails as NO_FROZEN_BOX when no box shows, though the page's script reads a canvas", async () => {
+    const studio = studioWithOverlay({
+      frozen: false,
+      sizes: { canvas: { width: 2560, height: 1600 }, still: { width: 2560, height: 1600 } },
+    });
     await expect(frozenBoxOverMenu(studio.context)).resolves.toMatchObject({
       passed: false,
       code: "NO_FROZEN_BOX",
@@ -163,11 +177,14 @@ verifies("studio-click-test.feedback-frozen-box-step", () => {
     });
   });
 
-  it("fails as OVERLAY_STAYED when Esc leaves the overlay open", async () => {
+  it("fails as OVERLAY_STAYED when Esc leaves the overlay open, before the release closes it", async () => {
     const studio = studioWithOverlay({ escapeCloses: false });
     await expect(frozenBoxOverMenu(studio.context)).resolves.toMatchObject({
       passed: false,
       code: "OVERLAY_STAYED",
     });
+    // Let go only after the check, the box was selected, which took the overlay away.
+    expect(studio.dragHeld).toBe(false);
+    expect(studio.elements.get(feedbackOverlay)).toBe(0);
   });
 });

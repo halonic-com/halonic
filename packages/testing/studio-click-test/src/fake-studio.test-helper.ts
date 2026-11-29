@@ -80,6 +80,13 @@ export interface FakeStudio {
   readonly drags: { readonly from: Point; readonly to: Point }[];
   /** What a held drag does to the page, such as drawing a box. */
   onDrag: () => void;
+  /** Whether a held drag's button is still down. */
+  dragHeld: boolean;
+  /**
+   * What letting go of a held drag does to the page, such as selecting the box. A real
+   * `pressKeys` ends in `DELETE /actions`, so it lets go too.
+   */
+  onRelease: () => void;
   readonly context: StepContext;
 }
 
@@ -119,9 +126,23 @@ export function fakeStudio(text = ""): FakeStudio {
     demoWrites: [],
     drags: [],
     onDrag: () => undefined,
+    dragHeld: false,
+    onRelease: () => undefined,
     context: undefined as unknown as StepContext,
   };
   const window = () => studio.windows.get(studio.current) ?? { text: "", buttons: new Map() };
+  const pressShortcut = (keys: readonly string[]) => {
+    const name = keys.join("+");
+    const press = window().buttons.get(name);
+    if (press === undefined) throw new Error(`no shortcut: ${name}`);
+    studio.clicks.push(name);
+    press();
+  };
+  const releaseDrag = () => {
+    if (!studio.dragHeld) return;
+    studio.dragHeld = false;
+    studio.onRelease();
+  };
   const driver: Driver = {
     click: async (xpath) => {
       // A button or an option, named in full or by how it starts, or a row by the text it holds.
@@ -140,14 +161,14 @@ export function fakeStudio(text = ""): FakeStudio {
     },
     // A shortcut works like a button named after its keys, joined with "+".
     pressKeys: async (keys) => {
-      const name = keys.join("+");
-      const press = window().buttons.get(name);
-      if (press === undefined) throw new Error(`no shortcut: ${name}`);
-      studio.clicks.push(name);
-      press();
+      pressShortcut(keys);
+      releaseDrag();
     },
+    pressKeysDuringDrag: async (keys) => pressShortcut(keys),
+    releaseDrag: async () => releaseDrag(),
     holdDrag: async (from, to) => {
       studio.drags.push({ from, to });
+      studio.dragHeld = true;
       studio.onDrag();
     },
     attribute: async (_xpath, name) => studio.rootAttributes.get(name) ?? null,

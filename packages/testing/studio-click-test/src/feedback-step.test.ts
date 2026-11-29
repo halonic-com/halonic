@@ -108,7 +108,7 @@ function studioThroughStep(options: { onWelcome?: boolean; comesBack?: boolean }
 
 verifies("studio-click-test.feedback-step", () => {
   it("comes after the card steps, before Disconnect, and needs Connect Paperclip", () => {
-    // The frozen box's step (HAL-21543) comes between it and Disconnect, as it needs the connection.
+    // The frozen box's step (HAL-21543) comes between it and Disconnect: it needs the connection.
     const ids = clickTestSteps.map((step) => step.id);
     const at = ids.indexOf("feedback-offline");
     expect(ids.slice(at - 1, at + 3)).toEqual([

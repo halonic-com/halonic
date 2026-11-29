@@ -57,9 +57,17 @@ export interface Driver {
   pressKeys(keys: readonly string[]): Promise<void>;
   /**
    * Presses the mouse's main button at `from` and moves it to `to`, and keeps it down, so a step
-   * can read the page while a box is being drawn. The next {@link Driver.pressKeys} lets it go.
+   * can read the page while a box is being drawn. {@link Driver.releaseDrag} or the next
+   * {@link Driver.pressKeys} lets it go.
    */
   holdDrag(from: Point, to: Point): Promise<void>;
+  /**
+   * Presses the keys together and lets them go, as {@link Driver.pressKeys} does, but keeps a held
+   * drag's button down: a step can then check what the keys did before the release lands.
+   */
+  pressKeysDuringDrag(keys: readonly string[]): Promise<void>;
+  /** Lets go of everything still held, such as the button of a {@link Driver.holdDrag}. */
+  releaseDrag(): Promise<void>;
   /** The value of an attribute of the first element the XPath finds, or null when it has none. */
   attribute(xpath: string, name: string): Promise<string | null>;
   /** The computed value of a CSS property of the first element the XPath finds, such as `rgb(…)`. */
@@ -147,11 +155,13 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
       await call("POST", `/element/${await find(xpath)}/value`, { text });
     },
     pressKeys: async (keys) => {
-      const down = keys.map((value) => ({ type: "keyDown", value }));
-      const up = [...keys].reverse().map((value) => ({ type: "keyUp", value }));
-      await call("POST", "/actions", {
-        actions: [{ type: "key", id: "keyboard", actions: [...down, ...up] }],
-      });
+      await call("POST", "/actions", keyActions(keys));
+      await call("DELETE", "/actions");
+    },
+    pressKeysDuringDrag: async (keys) => {
+      await call("POST", "/actions", keyActions(keys));
+    },
+    releaseDrag: async () => {
       await call("DELETE", "/actions");
     },
     holdDrag: async (from, to) => {
@@ -249,6 +259,13 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
 
 /** How long each move of a drag takes, so the page hears it as a drag rather than a jump. */
 const dragStepMs = 100;
+
+/** The keys pressed together and let go in reverse order, as one W3C key action. */
+function keyActions(keys: readonly string[]) {
+  const down = keys.map((value) => ({ type: "keyDown", value }));
+  const up = [...keys].reverse().map((value) => ({ type: "keyUp", value }));
+  return { actions: [{ type: "key", id: "keyboard", actions: [...down, ...up] }] };
+}
 
 /** A W3C pointer move to `point`, which takes whole pixels, from the viewport's top left. */
 function pointerMove(point: Point, duration: number) {

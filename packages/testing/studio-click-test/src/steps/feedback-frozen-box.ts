@@ -30,15 +30,15 @@ export interface FrozenSizes {
  * with Studio's Help menu open, Ctrl+Shift+F shows the overlay, which closes the menu as any modal
  * does, and a box dragged over where the menu was holds a canvas the size of the still. The page
  * falls back to the live window when the still doesn't come, with only a console line, so a
- * missing grant or a failed transfer in the installed app fails here instead. Whether the picture
- * is right stays a judgement of looks; this checks that it arrives. It runs before Disconnect: the
- * window lets the shortcut through unheard while Studio isn't connected to Paperclip (studio-preview
- * run 46247571161).
+ * missing grant or a failed transfer in the installed app fails here instead. Whether the
+ * picture is right stays a judgement of looks; this checks that it arrives. It runs before
+ * Disconnect: the window lets the shortcut through unheard while Studio isn't connected to
+ * Paperclip (studio-preview run 46247571161).
  */
 export const feedbackFrozenBox: Step = {
   id: "feedback-frozen-box",
   title: "The feedback overlay closes the Help menu and its box shows the still",
-  requirements: ["feedback.overlay"],
+  requirements: ["feedback.overlay", "studio.src-tauri.feedback-capture"],
   needs: ["connect-paperclip"],
   run: (context) => inWideWindow(context, () => onDemo(context)),
 };
@@ -70,10 +70,12 @@ export async function frozenBoxOverMenu(context: StepContext): Promise<StepOutco
     return failure(context, "NO_OVERLAY", "Ctrl+Shift+F showed no selection overlay.");
   }
   const outcome = await overMenu(context, menu, where);
-  // Esc ends the feedback, and lets go of the mouse a drag held down.
-  await context.driver.pressKeys([keys.escape]);
-  if (!outcome.passed) return outcome;
-  if (await waitForCount(context, feedbackOverlay, (count) => count === 0)) return outcome;
+  // Esc ends the feedback. The held button goes only once the overlay has been checked: let go
+  // over an overlay Esc left open, it would select the box, which takes the overlay away too.
+  await context.driver.pressKeysDuringDrag([keys.escape]);
+  const gone = await waitForCount(context, feedbackOverlay, (count) => count === 0);
+  await context.driver.releaseDrag();
+  if (!outcome.passed || gone) return outcome;
   return failure(context, "OVERLAY_STAYED", "Esc left the selection overlay open.");
 }
 
@@ -163,7 +165,8 @@ function readSize(value: unknown): { width: number; height: number } | undefined
 }
 
 // Runs in the page. The still's first 8 bytes are its width and height, little-endian u32s
-// (`still.ts`); over Tauri's postMessage IPC the bytes come as a JSON array of numbers.
+// (`readStill` in studio-services' `tauri-feedback-capture.ts`); over Tauri's postMessage IPC the
+// bytes come as a JSON array of numbers.
 const frozenSizesScript = `
 const [canvasXpath, done] = arguments;
 const found = document.evaluate(canvasXpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null);
