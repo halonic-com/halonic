@@ -131,7 +131,10 @@ async function pinChats(context: StepContext, names: readonly string[]): Promise
     const opened = await openChat(context, name);
     if (opened !== undefined) return { passed: false, code: "NO_CHAT", note: opened };
     const pinned = await pickInChatMenu(context, name, words.messengerPinChat);
-    if (pinned !== undefined) return { passed: false, code: "NO_PIN_CHAT", note: pinned };
+    if (pinned !== undefined) {
+      const note = `No "${words.messengerPinChat}" for ${name}. ${await menuEntries(context)} ${pinned}`;
+      return { passed: false, code: "NO_PIN_CHAT", note };
+    }
     // A refused pin shows the note and leaves the row where it was, so the note is read first.
     if ((await context.driver.count(accountPinsParts.pinsFullNote)) > 0) {
       const note = `"${words.messengerPinsFull}" showed for ${name}, with fewer than 3 shown pins.`;
@@ -202,6 +205,19 @@ async function storedPins(context: StepContext): Promise<string> {
       ". Rows: " + rows.join(", ") + ".");`;
   const found = await context.driver.runAsync(script, []).catch((error: unknown) => String(error));
   return typeof found === "string" ? found : "";
+}
+
+/**
+ * The entries of the menus the page shows, and the stored pins. Run 46249345979 opened a chat's
+ * ··· menu with no "Pin chat": this says whether it offered "Unpin chat" instead.
+ */
+async function menuEntries(context: StepContext): Promise<string> {
+  const script = `const done = arguments[arguments.length - 1];
+    const entries = [...document.querySelectorAll("[role='menuitem']")].map((entry) => entry.innerText.trim());
+    done("Menu: " + (entries.join(", ") || "none") + ".");`;
+  const found = await context.driver.runAsync(script, []).catch((error: unknown) => String(error));
+  const entries = typeof found === "string" ? found : "";
+  return `${entries} ${await storedPins(context)}`;
 }
 
 /** Unpins the first account's pinned chats, and reads "Pinned" gone. */
