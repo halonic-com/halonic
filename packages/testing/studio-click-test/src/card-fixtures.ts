@@ -113,6 +113,36 @@ export const oneQuestionCard: CardFixture = {
   }),
 };
 
+/** The words of Paperclip's own option for a custom answer, which the written-answer step picks. */
+export const customAnswerLabel = "Other";
+
+/**
+ * A question card answered in writing, as Paperclip asks for a custom answer (HAL-20648): one
+ * single-select question with `allowOther` and Paperclip's own free-text option. The form shows
+ * that option as the question's one written choice (`kit.question-form-written`).
+ */
+export const writtenAnswerCard: CardFixture = {
+  key: "written-answer",
+  kind: "ask_user_questions",
+  prompt: "Where is the Acme launch party?",
+  payload: (prompt) => ({
+    version: 1,
+    questions: [
+      {
+        id: "venue",
+        prompt,
+        selectionMode: "single",
+        required: true,
+        allowOther: true,
+        options: [
+          { id: "office", label: "The office" },
+          { id: "paperclip_custom_answer", label: customAnswerLabel, freeText: true },
+        ],
+      },
+    ],
+  }),
+};
+
 /**
  * The checkbox card's fourth option, which no step ticks. Its words are wider than the 800px
  * window, so they wrap in the Inbox and in a chat, and the step can read where the box sits

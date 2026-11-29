@@ -1,0 +1,127 @@
+import { verifies } from "@halonicjs/testing-spec";
+import { describe, expect, it } from "vitest";
+import {
+  customAnswerLabel,
+  promptOn,
+  type Surface,
+  surfaces,
+  writtenAnswerCard,
+} from "../card-fixtures.ts";
+import { cardHolding } from "../card-step.ts";
+import { type Answers, cardStudio, statusOf } from "../card-studio.test-helper.ts";
+import type { FakeStudio } from "../fake-studio.test-helper.ts";
+import { buttonLabels, screenText } from "../words.ts";
+import { cardWrittenAnswer, writtenAnswerParts, writtenAnswers } from "./card-written-answer.ts";
+
+/** A copy whose "Other" opens the Your answer field, and whose Submit leaves `answer` on Paperclip. */
+function writing(answer: Readonly<Record<string, unknown>>, opensField = true): Answers {
+  return {
+    [customAnswerLabel]: { status: "pending", shows: opensField ? screenText.yourAnswer.text : "" },
+    [buttonLabels.submit.text]: { status: "answered", result: { answers: [answer] } },
+  };
+}
+
+/** The answer Paperclip keeps for a surface: its custom-answer option and the text written. */
+function kept(surface: Surface): Readonly<Record<string, unknown>> {
+  return {
+    questionId: "venue",
+    optionIds: ["paperclip_custom_answer"],
+    otherText: writtenAnswers[surface],
+  };
+}
+
+/** Draws the question on `surface` with `choices` radios, `others` of them named "Other". */
+function drawQuestion(studio: FakeStudio, surface: Surface, choices = 2, others = 1): void {
+  const parts = writtenAnswerParts(cardHolding(surface, promptOn(writtenAnswerCard, surface)));
+  studio.elements.set(parts.choices, choices);
+  studio.elements.set(parts.others, others);
+}
+
+/** A Studio with the written-answer card on both surfaces, each drawn with its two choices. */
+function writtenStudio(inbox = writing(kept("Inbox")), messenger = writing(kept("Messenger"))) {
+  const studio = cardStudio(writtenAnswerCard, inbox, messenger);
+  for (const surface of surfaces) drawQuestion(studio, surface);
+  return studio;
+}
+
+verifies("studio-click-test.written-answer-card-step", () => {
+  describe("the written-answer card step", () => {
+    it("names the kit's requirement and seeds Paperclip's custom answer as the one free-text option", () => {
+      expect(cardWrittenAnswer.requirements).toContain("kit.question-form-written");
+      expect(writtenAnswerCard.payload("Where?")).toEqual({
+        version: 1,
+        questions: [
+          {
+            id: "venue",
+            prompt: "Where?",
+            selectionMode: "single",
+            required: true,
+            allowOther: true,
+            options: [
+              { id: "office", label: "The office" },
+              { id: "paperclip_custom_answer", label: "Other", freeText: true },
+            ],
+          },
+        ],
+      });
+    });
+
+    it("picks Other, writes each surface's answer, submits, and checks Paperclip has it as otherText", async () => {
+      const studio = writtenStudio();
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.typed).toEqual([writtenAnswers.Inbox, writtenAnswers.Messenger]);
+      const answering = [customAnswerLabel, buttonLabels.submit.text];
+      expect(studio.clicks.filter((each) => answering.includes(each))).toEqual([
+        ...answering,
+        ...answering,
+      ]);
+      expect(statusOf(studio, "messenger-written-answer")).toBe("answered");
+    });
+
+    it("fails as WRONG_CHOICES, naming the Inbox, when the question shows Other twice", async () => {
+      const studio = writtenStudio();
+      drawQuestion(studio, "Inbox", 3, 2);
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "WRONG_CHOICES",
+        note: 'Inbox: The question offers 3 choices, 2 of them "Other", not 2 and 1.',
+      });
+      expect(studio.typed).toEqual([writtenAnswers.Messenger]);
+    });
+
+    it("fails as WRONG_CHOICES when the form adds a choice of its own to Paperclip's Other", async () => {
+      const studio = writtenStudio();
+      drawQuestion(studio, "Messenger", 3, 1);
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "WRONG_CHOICES",
+        note: expect.stringMatching(/^Messenger: The question offers 3 choices, 1 of them/),
+      });
+    });
+
+    it("fails as NO_OTHER, with the screen's words, when the question shows no Other", async () => {
+      const studio = writtenStudio();
+      drawQuestion(studio, "Inbox", 1, 0);
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "NO_OTHER",
+        note: expect.stringContaining(`Inbox: ${promptOn(writtenAnswerCard, "Inbox")}`),
+      });
+    });
+
+    it("fails as NO_ANSWER_FIELD, writing nothing, when Other opens no field", async () => {
+      const studio = writtenStudio(writing(kept("Inbox"), false));
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "NO_ANSWER_FIELD",
+        note: expect.stringMatching(/^Inbox: /),
+      });
+      expect(studio.typed).toEqual([writtenAnswers.Messenger]);
+    });
+
+    it("fails as WRONG_ANSWER, naming the Messenger, when Paperclip has the option without the text", async () => {
+      const lost = { questionId: "venue", optionIds: ["paperclip_custom_answer"] };
+      const studio = writtenStudio(writing(kept("Inbox")), writing(lost));
+      await expect(cardWrittenAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "WRONG_ANSWER",
+        note: expect.stringMatching(/^Messenger: Paperclip has .*not .*the Acme canteen/),
+      });
+    });
+  });
+});
