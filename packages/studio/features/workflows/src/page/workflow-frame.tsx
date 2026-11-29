@@ -104,6 +104,7 @@ export function WorkflowFrame(props: WorkflowFrameProps) {
       end={props.run}
       views={views}
       firstView={view}
+      fullSizeViews={fullSizeViews}
       handle={props.handle}
       onPickView={props.onPickView}
       notice={props.notice}
@@ -119,6 +120,9 @@ export function WorkflowFrame(props: WorkflowFrameProps) {
     </ItemPage>
   );
 }
+
+/** The canvas fills the tab under the header; Configuration and Runs grow the tab's page. */
+const fullSizeViews: readonly WorkflowView[] = ["flow"];
 
 /** Tells the page the view the item page draws, after each draw that changes it. */
 function ShownView(props: {

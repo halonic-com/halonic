@@ -43,7 +43,15 @@ const agentChat: ItemPageChat = {
   ),
 };
 
-function Item({ chat, kind }: { readonly chat: ItemPageChat | undefined; readonly kind: string }) {
+function Item({
+  chat,
+  kind,
+  fullSizeViews,
+}: {
+  readonly chat: ItemPageChat | undefined;
+  readonly kind: string;
+  readonly fullSizeViews?: readonly View[];
+}) {
   return (
     <ItemPage<View>
       icon={<svg />}
@@ -52,6 +60,7 @@ function Item({ chat, kind }: { readonly chat: ItemPageChat | undefined; readonl
       onRename={() => {}}
       views={views}
       chat={chat}
+      fullSizeViews={fullSizeViews}
     >
       {(view) => (
         <>
@@ -249,6 +258,19 @@ verifies("shell.item-page-chat", () => {
     );
     expect(buttons.filter((name) => /Ask about|Close|Chat/.test(name ?? ""))).toEqual([]);
     expectFillsTheTab(container);
+  });
+
+  // jsdom has no layout, so the real window's e2e measures it (HAL-21611); this pins the classes.
+  it("holds a full-size view at the tab's height once the chat closes, and lets others grow the page", () => {
+    const container = render(<Item chat={agentChat} kind="Workflow" fullSizeViews={["flow"]} />);
+    press(container, "Close chat");
+    const page = container.firstElementChild as HTMLElement;
+    expect(page.className.split(" ")).toContain("h-full");
+    const configuration = container.querySelector<HTMLElement>(
+      'header [role="tab"][id$="-tab-configuration"]',
+    );
+    act(() => configuration?.click());
+    expect(page.className.split(" ")).toContain("min-h-full");
   });
 });
 
