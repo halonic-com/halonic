@@ -1,3 +1,4 @@
+import { filesWords } from "@halonicjs/studio-feature-files/api";
 import { useEffect, useState } from "react";
 import type { AgentRef, AgentRoutine, AgentsHost, AgentUser } from "../api.ts";
 import { pageWords } from "./page-words.ts";
@@ -13,7 +14,7 @@ export function renamePlaces(
   const steps = users.flatMap((user) =>
     (user.stepNames ?? user.stepIds).map((step) => pageWords.placeStep(user.name, step)),
   );
-  return [...steps, ...routines.map((routine) => pageWords.placeRoutine(routine.name))];
+  return [...steps, ...routines.map((routine) => filesWords.ownerRoutine(routine.name))];
 }
 
 /**

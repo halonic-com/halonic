@@ -34,6 +34,7 @@ import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
+import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
 import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
 import { overviewRecap, searchTask } from "./steps/search-overview.ts";
@@ -115,6 +116,7 @@ export const clickTestSteps: readonly Step[] = [
   chatComesBack,
   keyHeld,
   harnessModel,
+  renameLine,
   placesOpen,
   focusRingAfterPointer,
   waitCardAnswers,

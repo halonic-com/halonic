@@ -22,7 +22,7 @@ afterEach(() => {
 });
 
 const note =
-  "Also updates 3 places: Inbox flow (Sort mail), Morning digest (routine), Weekly report (Draft)";
+  "Also updates 3 places: Inbox flow (Sort mail), Weekly report (Draft), Morning digest (routine)";
 
 /** "Mail triage" is taken, as another workflow's name would be. */
 const taken = (name: string) =>

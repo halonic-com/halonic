@@ -9,6 +9,7 @@ import {
   errorCodeIn,
   feedbackText,
   kitText,
+  renameLineText,
   screenText,
   words,
 } from "./words.ts";
@@ -60,6 +61,13 @@ verifies("studio-click-test.steps", () => {
 
   describe("configurationText", () => {
     it.each(Object.values(configurationText))("$text is still in $file", async ({ text, file }) => {
+      const source = await readFile(new URL(file, repo), "utf8");
+      expect(source).toContain(text);
+    });
+  });
+
+  describe("renameLineText", () => {
+    it.each(Object.values(renameLineText))("$text is still in $file", async ({ text, file }) => {
       const source = await readFile(new URL(file, repo), "utf8");
       expect(source).toContain(text);
     });

@@ -277,6 +277,23 @@ export const configurationText = {
   testModel: { text: "default", file: "examples/acme/models.yaml" },
 } as const;
 
+/**
+ * Text the rename line step reads (HAL-20298): the agent page's kind, which names Writer's name
+ * field "Agent name" (the shell's `item-header.tsx`), the line's start from the Files
+ * words the agents feature uses for it, and the demo workflow that runs Writer in two steps, named
+ * as their cards are. `words.test.ts` checks each is still in its file.
+ */
+export const renameLineText = {
+  agentKind: { text: "Agent", file: "packages/studio/features/agents/src/page/page-words.ts" },
+  alsoUpdates: {
+    text: "Also updates",
+    file: "packages/studio/features/files/src/files-words.ts",
+  },
+  supportReply: { text: "Support reply", file: supportReplyFile },
+  readStep: { text: "Read the email", file: supportReplyFile },
+  draftStep: { text: "Draft a reply", file: supportReplyFile },
+} as const;
+
 const settingsFolder = "packages/studio/features/settings";
 const appearanceFile = `${settingsFolder}/src/appearance/appearance-text.ts`;
 const sandboxStateFile = `${settingsFolder}/src/agent-sandbox/sandbox-state.ts`;
