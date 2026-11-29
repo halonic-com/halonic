@@ -77,9 +77,12 @@ verifies("kit.list-heading", () => {
     );
     const heading = container.querySelector("h2") as HTMLElement;
     const [name, detail] = Array.from(heading.children) as HTMLElement[];
-    expect(heading.className).toContain("flex items-baseline justify-between gap-2");
-    expect(heading.className).not.toContain("flex-wrap");
-    expect(name?.className).toBe("min-w-0 wrap-break-word");
+    expect(heading.className).toContain(
+      "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1",
+    );
+    // The name keeps at least 60% of the line, so a narrow column moves the chip under the name
+    // instead of breaking the name into one-word lines (HAL-21396).
+    expect(name?.className).toBe("min-w-[60%] flex-1 wrap-break-word");
     expect(name?.className).not.toContain("truncate");
     expect(detail?.className).toBe("shrink-0");
     expect(heading.textContent).not.toContain("·");

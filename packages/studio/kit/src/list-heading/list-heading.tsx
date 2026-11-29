@@ -5,7 +5,8 @@ import type { ReactNode, Ref } from "react";
  * line when the two don't fit; a detail too long even for its own line wraps, and is never cut.
  * `stacked` always puts the name over the detail, for a narrow column. `end` is for a chip, such
  * as a count: the chip stays at the end of the name's line with no "·", and the name wraps rather
- * than push it down or be cut (HAL-20958).
+ * than be cut (HAL-20958). The name keeps at least 60% of the line; when the chip doesn't fit
+ * beside that, it moves to its own line under the name, at the start (HAL-21396).
  */
 export type ListHeadingLayout = "inline" | "stacked" | "end";
 
@@ -61,13 +62,15 @@ const toneClasses: Record<ListHeadingTone | "none", string> = {
 const layoutClasses: Record<ListHeadingLayout, string> = {
   inline: "flex flex-wrap items-baseline gap-x-1",
   stacked: "flex flex-col gap-0.5",
-  end: "flex items-baseline justify-between gap-2",
+  end: "flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1",
 };
 
 const nameClasses: Record<ListHeadingLayout, string> = {
   inline: "min-w-0 truncate",
   stacked: "min-w-0 truncate",
-  end: "min-w-0 wrap-break-word",
+  // At least 60% of the line, so in a narrow column the chip moves under the name rather than
+  // break the name into one-word lines (HAL-21396).
+  end: "min-w-[60%] flex-1 wrap-break-word",
 };
 
 const detailClasses: Record<ListHeadingLayout, string> = {
