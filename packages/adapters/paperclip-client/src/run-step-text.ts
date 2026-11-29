@@ -25,16 +25,33 @@ interface Span {
 
 /**
  * Flags whose next value is hidden whatever its shape: any long flag whose
- * name holds a secret word (`--token`, `--api-key`, `--password=…`), and
- * curl's header and user flags, whose values carry credentials.
+ * name holds a secret word (`--token`, `--api-key`, `--password=…`), `-p`,
+ * and curl's header and user flags, whose values carry credentials. After a
+ * space, a word starting with `-` is the next flag, never a value, so a bare
+ * flag such as curl's `-s` can't swallow the `-H` after it.
  */
-const valueFlag = /(?<=^|\s)(--?[A-Za-z][\w-]*)(=|\s+)("[^"]*"|'[^']*'|[^\s"']+)/g;
+const valueFlag = /(?<=^|\s)(--?[A-Za-z][\w-]*)(?:=|\s+(?!-))("[^"]*"|'[^']*'|[^\s"']+)/g;
 
 /** curl's flags that take a header or a `user:password` pair. */
 const credentialFlags = new Set(["-H", "--header", "-u", "--user", "--oauth2-bearer"]);
 
-/** `NAME=value` assignments, as a command's environment or a shell variable. */
-const assignment = /(?<=^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=("[^"]*"|'[^']*'|[^\s"';&|)]+)/g;
+/**
+ * Short flags whose value is a password, as in `docker login -p` and
+ * `sshpass -p`. `mkdir -p •••` is the accepted cost of hiding them everywhere.
+ */
+const passwordFlags = new Set(["-p"]);
+
+/**
+ * A name that holds a secret word anywhere, such as `PGPASSWORD` or
+ * `NPMTOKEN`. For hiding, matching too much is the safe side (Julian's rule 2).
+ */
+const secretWord = /TOKEN|SECRET|KEY|PASS|AUTH/i;
+
+/**
+ * `NAME=value` assignments, as a command's environment or a shell variable,
+ * also inside quotes (`-e "DB_PASSWORD=…"`) or after a flag's `=` (`--env=API_KEY=…`).
+ */
+const assignment = /(?<=^|[\s;&|("'=])([A-Za-z_][A-Za-z0-9_]*)=("[^"]*"|'[^']*'|[^\s"';&|)]+)/g;
 
 /** A bearer or basic credential after its scheme, in a header written anywhere. */
 const schemeCredential = /\b(?:Bearer|Basic|Token)\s+([^\s"']+)/gi;
@@ -98,19 +115,24 @@ function knownFormatSpans(raw: string): Span[] {
 function shellValueSpans(raw: string): Span[] {
   const spans: Span[] = [];
   for (const match of raw.matchAll(valueFlag)) {
-    const [, flag = "", , value = ""] = match;
+    const [, flag = "", value = ""] = match;
     const name = flag.replace(/^-+/, "");
     if (credentialFlags.has(flag)) hideHeaderValue(spans, match, value);
-    else if (flag.startsWith("--") && isSecretVariableName(name)) pushGroup(spans, match, value);
+    else if (passwordFlags.has(flag)) pushGroup(spans, match, value);
+    else if (flag.startsWith("--") && holdsSecretWord(name)) pushGroup(spans, match, value);
   }
   for (const match of raw.matchAll(assignment)) {
     const [, name = "", value = ""] = match;
-    if (isSecretVariableName(name)) pushGroup(spans, match, value);
+    if (holdsSecretWord(name)) pushGroup(spans, match, value);
   }
   for (const match of raw.matchAll(schemeCredential)) pushGroup(spans, match, match[1] ?? "");
   for (const match of raw.matchAll(urlPassword)) pushAt(spans, match.index, match[0]);
   for (const match of raw.matchAll(mysqlPassword)) pushAt(spans, match.index, match[0]);
   return spans;
+}
+
+function holdsSecretWord(name: string): boolean {
+  return secretWord.test(name) || isSecretVariableName(name);
 }
 
 /**

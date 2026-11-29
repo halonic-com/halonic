@@ -36,8 +36,11 @@ export type TeamRunStep =
       state: TeamRunStepState;
       /** The command, shortened and with known secret formats hidden. */
       command: readonly TeamRunCommandPart[];
-      /** The agent's one-line reason, when it gave one; checked like the command. */
-      reason?: string;
+      /**
+       * The agent's one-line reason, when it gave one, checked like the
+       * command, so a value the check hid stays a hidden part.
+       */
+      reason?: readonly TeamRunCommandPart[];
     }
   | {
       /** A command the source's own check wasn't sure about: shown as "Ran a command". */

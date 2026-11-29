@@ -142,6 +142,22 @@ verifies("paperclip-client.run-steps", () => {
       expect(steps[2]).toEqual({ kind: "thinking", at, text: [{ text: "Done." }] });
     });
 
+    it("drops a cut turn's last word, so a key crossing the cut shows none of its head", () => {
+      const npmToken = `npm_${"Acme1234".repeat(5).slice(0, 36)}`;
+      const filler = "word ".repeat(390);
+      const reader = readAll(line(thought(`${filler}publish with ${npmToken} now`)));
+      const shownText = JSON.stringify(reader.steps());
+      expect(shownText).not.toContain("npm_");
+      expect(shownText).toContain("publish with");
+    });
+
+    it("reads ACPX records only from stdout", () => {
+      const reader = new RunLogSteps();
+      const chunk = JSON.stringify(call("c1", "Terminal"));
+      reader.read(JSON.stringify({ ts: at, stream: "stderr", chunk, seq: 1 }));
+      expect(reader.steps()).toEqual([]);
+    });
+
     it("says an agent that writes no ACPX records can't be read", () => {
       const other = new RunLogSteps();
       other.read(JSON.stringify({ ts: at, stream: "stdout", chunk: "plain output\n" }));

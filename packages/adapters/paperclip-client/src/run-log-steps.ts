@@ -31,6 +31,8 @@ interface ThinkingEntry {
   type: "thinking";
   at: string;
   text: string;
+  /** Whether the turn went on past `keptThinking`, so its last word may be a cut-off value. */
+  cut?: boolean;
 }
 
 type Entry = CallEntry | ThinkingEntry;
@@ -56,7 +58,9 @@ export class RunLogSteps {
     for (const line of content.split("\n")) {
       const envelope = parseObject(line);
       const chunk = envelope === undefined ? undefined : text(envelope, "chunk");
+      // ACPX writes its records to stdout; a stderr line shaped like one isn't a step.
       if (envelope === undefined || chunk === undefined) continue;
+      if (text(envelope, "stream") !== "stdout") continue;
       const at = text(envelope, "ts") ?? "";
       for (const recordLine of chunk.split("\n")) this.#readRecord(recordLine, at);
     }
@@ -114,7 +118,9 @@ export class RunLogSteps {
       this.#thinking = { type: "thinking", at, text: "" };
       this.#entries.push(this.#thinking);
     }
-    this.#thinking.text = (this.#thinking.text + piece).slice(0, keptThinking);
+    const joined = this.#thinking.text + piece;
+    if (joined.length > keptThinking) this.#thinking.cut = true;
+    this.#thinking.text = joined.slice(0, keptThinking);
   }
 
   #readCall(record: JsonRecord, at: string): void {
@@ -151,9 +157,18 @@ function callStep(call: CallEntry): TeamRunStep {
 }
 
 function thinkingStep(entry: ThinkingEntry): TeamRunStep | undefined {
-  const parts = shownParts(entry.text.trim(), shownThinkingCap);
+  // A key crossing the cut keeps only its head, which no shared rule
+  // recognises any more, so a cut turn loses its last word before the check.
+  const kept = entry.cut === true ? entry.text.slice(0, lastSpaceAt(entry.text)) : entry.text;
+  const parts = shownParts(kept.trim(), shownThinkingCap);
   if (parts === undefined || parts.length === 0) return undefined;
   return { kind: "thinking", at: entry.at, text: parts };
+}
+
+/** Where the last word of `text` starts after its whitespace, or 0 when it is one word. */
+function lastSpaceAt(text: string): number {
+  const match = /\s\S*$/.exec(text);
+  return match === null ? 0 : match.index;
 }
 
 /** Tools by the first word of what they worked on, or of their kind. */

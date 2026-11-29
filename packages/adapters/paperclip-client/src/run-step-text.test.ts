@@ -39,6 +39,40 @@ verifies("paperclip-client.run-steps", () => {
       expect(shown(shownParts(`mysql -u acme -p${plainValue} db`))).toBe("mysql -u ••• -p••• db");
     });
 
+    it("never takes the next flag as a bare flag's value", () => {
+      expect(shown(shownParts(`curl -s -H "X-Acme-Key: ${plainValue}" acme.test`))).toBe(
+        'curl -s -H "X-Acme-Key: •••" acme.test',
+      );
+      expect(shown(shownParts(`acme --verbose --api-key ${plainValue}`))).toBe(
+        "acme --verbose --api-key •••",
+      );
+    });
+
+    it("hides a value whose name holds a secret word anywhere", () => {
+      expect(shown(shownParts(`PGPASSWORD=${plainValue} psql`))).toBe("PGPASSWORD=••• psql");
+      expect(shown(shownParts(`SMTP_PASS=${plainValue} go`))).toBe("SMTP_PASS=••• go");
+      expect(shown(shownParts(`NPMTOKEN=${plainValue} go`))).toBe("NPMTOKEN=••• go");
+      expect(shown(shownParts(`acme --pass ${plainValue}`))).toBe("acme --pass •••");
+    });
+
+    it("hides an assignment inside quotes or after a flag's =", () => {
+      expect(shown(shownParts(`docker run -e "DB_PASSWORD=${plainValue}" acme`))).toBe(
+        'docker run -e "DB_PASSWORD=•••" acme',
+      );
+      expect(shown(shownParts(`docker run --env=API_KEY=${plainValue} acme`))).toBe(
+        "docker run --env=API_KEY=••• acme",
+      );
+    });
+
+    it("hides the value after -p", () => {
+      expect(shown(shownParts(`docker login -u acme -p ${plainValue}`))).toBe(
+        "docker login -u ••• -p •••",
+      );
+      expect(shown(shownParts(`sshpass -p ${plainValue} ssh acme.test`))).toBe(
+        "sshpass -p ••• ssh acme.test",
+      );
+    });
+
     it("hides a secret-named assignment's value, and keeps any other", () => {
       expect(shown(shownParts(`ACME_API_TOKEN=${plainValue} NODE_ENV=test pnpm go`))).toBe(
         "ACME_API_TOKEN=••• NODE_ENV=test pnpm go",
