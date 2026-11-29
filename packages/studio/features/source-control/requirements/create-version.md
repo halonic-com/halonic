@@ -8,7 +8,7 @@ When the person presses Create version on the Changes page, or another screen op
 
 What's in it shall be an `h3` under the dialog's title and name its list. Each item's checkbox shall be named by the item and described by what changed in it, "Deleted" or its list of changes (WCAG 1.3.1, a11y check C3 and C4, HAL-12618).
 
-Not covered yet: the tests line, "Share with your team right away", the first-time "Who should versions be from?" and "Ask for review" (HAL-3227).
+Not covered yet: "Share with your team right away", the first-time "Who should versions be from?" and "Ask for review" (HAL-3227).
 
 ## Examples
 

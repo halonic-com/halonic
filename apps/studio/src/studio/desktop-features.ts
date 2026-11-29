@@ -56,6 +56,7 @@ import { sourceControlFeature } from "@halonicjs/studio-feature-source-control";
 import {
   ChangesSourceService,
   ShareChoiceService,
+  VersionTestsService,
 } from "@halonicjs/studio-feature-source-control/api";
 import { teamFeature } from "@halonicjs/studio-feature-team";
 import { workflowsFeature } from "@halonicjs/studio-feature-workflows";
@@ -120,6 +121,7 @@ export const desktopFeatures: Pick<ShellOptions, "features" | "hostServices"> = 
     RunsSourceService,
     ChangesSourceService,
     ShareChoiceService,
+    VersionTestsService,
     AgentsHostService,
     AgentReviewService,
     WorkflowsHostService,

@@ -315,5 +315,30 @@ export const ShareChoiceService: ServiceKey<ShareChoice> = serviceKey<ShareChoic
   "source-control.share-choice",
 );
 
+/** How many of a version's tests passed the last time they ran. */
+export interface TestTally {
+  readonly passed: number;
+  readonly total: number;
+}
+
+/**
+ * The tests of the workflows in a version, for Create version's tests line (checklist part 2,
+ * 2.6, CHECK Tests). Where no one provides it, the dialog shows no tests line.
+ */
+export interface VersionTests {
+  /**
+   * The last known result of the tests of the workflows among `paths`, a workflow's file or its
+   * test file; `undefined` when none of them has a known result. It never starts tests.
+   */
+  readonly lastResult: (paths: readonly string[]) => Promise<TestTally | undefined>;
+  /** Runs those tests again and answers their new result. Absent while the app can't run them. */
+  readonly runAgain?: ((paths: readonly string[]) => Promise<TestTally | undefined>) | undefined;
+}
+
+/** The workspace's workflow tests, when the app provides them. */
+export const VersionTestsService: ServiceKey<VersionTests> = serviceKey<VersionTests>(
+  "source-control.version-tests",
+);
+
 export { ChangesList, ChangesListService } from "./changes-list.ts";
 export type { ChangesListState } from "./changes-list-state.ts";

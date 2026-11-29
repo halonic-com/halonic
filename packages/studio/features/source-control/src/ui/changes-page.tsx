@@ -20,6 +20,8 @@ import {
   DeveloperViewService,
   type ShareChoice,
   ShareChoiceService,
+  type VersionTests,
+  VersionTestsService,
 } from "../api.ts";
 import type { ChangeItem } from "../change-items.ts";
 import { type ChangesList, ChangesListService, type ChangesListState } from "../changes-list.ts";
@@ -65,6 +67,7 @@ export function ChangesPage(props: PlaceListPageProps) {
       list={context.services.get(ChangesListService)}
       developerView={context.services.find(DeveloperViewService)}
       shareChoice={context.services.find(ShareChoiceService)}
+      versionTests={context.services.find(VersionTestsService)}
       openItem={context.openItem}
       phonePages={phonePages}
       slot={props}
@@ -84,6 +87,7 @@ export function ChangesListColumn(props: PlaceSlotProps) {
       list={context.services.get(ChangesListService)}
       developerView={context.services.find(DeveloperViewService)}
       shareChoice={context.services.find(ShareChoiceService)}
+      versionTests={context.services.find(VersionTestsService)}
       openItem={context.openItem}
       slot={props}
       part="list"
@@ -106,6 +110,8 @@ export interface ChangesViewProps {
   readonly phonePages?: ChangesPhonePages | undefined;
   /** Create version's remembered "Share with your team right away"; without it the box starts off. */
   readonly shareChoice?: ShareChoice | undefined;
+  /** The workflows' tests, for Create version's tests line; without them there is no line. */
+  readonly versionTests?: VersionTests | undefined;
   /** Where what's open is kept, when the window keeps it for the tab; without it, the view's own. */
   readonly slot?: PaneSlot | undefined;
   /**
@@ -136,6 +142,7 @@ export function ChangesView({
   openItem,
   phonePages,
   shareChoice,
+  versionTests,
   slot,
   part,
 }: ChangesViewProps) {
@@ -233,6 +240,7 @@ export function ChangesView({
         opener="page"
         canShare={state.hasRemote && !phone}
         shareChoice={shareChoice}
+        tests={versionTests}
         returnFocus={() => heading.current}
         onCreated={focusNewVersion}
       />
