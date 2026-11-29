@@ -147,6 +147,48 @@ verifies("messenger.question-cards", () => {
   });
 });
 
+verifies("kit.question-form-note", () => {
+  it("asks for the reason a Reject needs, and sends it with that item's verdict", async () => {
+    // One item of a verdict card, as the Paperclip provider maps it.
+    const reject = {
+      id: "reject",
+      label: "Reject",
+      noteRequired: true,
+      noteLabel: "Why are you rejecting this?",
+    };
+    const { messaging, card } = chiefAsks(undefined, [
+      {
+        id: "intro",
+        prompt: "Intro page",
+        selection: "single",
+        required: false,
+        options: [{ id: "approve", label: "Approve" }, reject],
+      },
+    ]);
+    const answer = vi.spyOn(messaging, "answer");
+    const page = await openMessenger(messaging);
+    await openChat(page, "Chief");
+
+    await press(option(page, "Reject"));
+    expect(page.querySelector("main form")?.textContent).toContain("Why are you rejecting this?");
+    expect(submit(page)?.getAttribute("aria-disabled")).toBe("true");
+    const field = page.querySelector<HTMLTextAreaElement>("main fieldset textarea");
+    if (field === null) throw new Error("no note field");
+    await act(async () => {
+      const setValue = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      setValue?.call(field, "Add the install step");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await press(submit(page));
+
+    expect(answer).toHaveBeenCalledWith(card.id, {
+      kind: "answers",
+      answers: [{ question: "intro", options: ["reject"], text: "Add the install step" }],
+    });
+    expect(said(page)).toBe("Answered: Reject, Add the install step.");
+  });
+});
+
 verifies("kit.question-form-written", () => {
   it("sends what is written for a free-text option as the answer's text", async () => {
     const [repo] = decisions;

@@ -12,10 +12,12 @@ import {
   type FormQuestion,
   formAnswers,
   missingAnswer,
+  noteOptionOf,
   offersOther,
   otherChoice,
   picksFrom,
   toggledChoice,
+  withChoices,
   writesIn,
 } from "./question-answers.ts";
 
@@ -25,7 +27,10 @@ export const questionFormWords = {
   optional: "(optional)",
   /** Why Submit is off while a required question has no pick. */
   answerEach: "Answer each question to submit.",
-  /** Why Submit is off while every question has its pick but a Your answer field is blank. */
+  /**
+   * Why Submit is off while every question has its pick but a Your answer or note field is
+   * blank.
+   */
   writeAnswer: "Write your answer to submit.",
   answered: (day: string) => `Answered ${day}`,
   /** Takes back the pick on an optional one-pick question. */
@@ -87,6 +92,8 @@ type ReadOnly = { readonly reason: string } | undefined;
  * choice; picking it, or an option with `freeText`, shows a **Your answer** field under the
  * choices, which Submit sends as the answer's `text` and which must not be blank: it is marked
  * required, and while it alone keeps Submit off, the line beside Submit says to write the answer.
+ * An option with `noteRequired`, such as a verdict's Reject, shows that field under its `noteLabel`
+ * instead, and what was written for it is dropped once another option is picked.
  * An optional `single` question's pick can be taken back with **Clear answer**. Once `answered`,
  * the picks stay ticked, every control is off and greyed, and "Answered 24 Nov" takes Submit's
  * place.
@@ -109,8 +116,8 @@ export function QuestionForm({
   const missing = missingAnswer(questions, picks);
   const ready = missing === undefined;
 
-  const pick = (question: string, options: ReadonlySet<string>) => {
-    setPicking((before) => ({ ...before, picked: new Map(before.picked).set(question, options) }));
+  const pick = (question: FormQuestion, options: ReadonlySet<string>) => {
+    setPicking((before) => withChoices(before, question, options));
   };
   const write = (question: string, text: string) => {
     setPicking((before) => ({ ...before, written: new Map(before.written).set(question, text) }));
@@ -125,7 +132,7 @@ export function QuestionForm({
           chosen={picks.picked.get(question.id) ?? new Set()}
           written={picks.written.get(question.id) ?? ""}
           readOnly={readOnly}
-          onPick={(options) => pick(question.id, options)}
+          onPick={(options) => pick(question, options)}
           onWrite={(text) => write(question.id, text)}
         />
       ))}
@@ -231,12 +238,12 @@ function QuestionFieldset({
 }) {
   // Submit needs the field's text while its choice is picked, so it is required until answered.
   const field = writesIn(question, chosen) ? (
-    <Field label={questionFormWords.yourAnswer} required={readOnly === undefined}>
+    <Field label={writtenLabel(question, chosen)} required={readOnly === undefined}>
       <TextArea
         value={written}
         // A card can show several of these fields, so each one's name says which question it
         // answers.
-        aria-label={questionFormWords.yourAnswerName(promptText(question.prompt))}
+        aria-label={writtenName(question, chosen)}
         disabled={readOnly !== undefined}
         {...(readOnly === undefined ? {} : { describedBy: readOnly.reason })}
         onChange={(event) => onWrite(event.target.value)}
@@ -344,6 +351,26 @@ function SingleChoice({
       ) : null}
     </>
   );
+}
+
+/**
+ * The written field's label: the picked option's own note label, such as a Reject's, else
+ * "Your answer".
+ */
+function writtenLabel(question: FormQuestion, chosen: ReadonlySet<string>): string {
+  return noteOptionOf(question, chosen)?.noteLabel ?? questionFormWords.yourAnswer;
+}
+
+/**
+ * What screen readers hear for the written field. A note label is said first, as it shows, then
+ * the question it belongs to, since each item of a verdict card can show the same label.
+ */
+function writtenName(question: FormQuestion, chosen: ReadonlySet<string>): string {
+  const prompt = promptText(question.prompt);
+  const noteLabel = noteOptionOf(question, chosen)?.noteLabel;
+  return noteLabel === undefined
+    ? questionFormWords.yourAnswerName(prompt)
+    : `${noteLabel} ${prompt}`;
 }
 
 /** A question's options, then "Other" when it allows one and no option is answered in writing. */

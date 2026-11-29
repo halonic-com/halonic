@@ -1343,6 +1343,14 @@ can be told apart. While a blank field is all that keeps Submit off, the line be
 written answer, so ticking a second such choice unticks the first (requirement
 `kit.question-form-written`).
 
+An option marked `noteRequired`, such as Reject on a Paperclip verdict card, needs a note written
+with it. While it is picked, the same field shows under the choices, labelled with the option's
+`noteLabel` ("Why are you rejecting this?"), or **Your answer** when it has none; screen readers
+hear the label, then the prompt. Submit stays off while the field is blank and sends the note as
+the answer's `text`. A note belongs to the option it was written for: once the pick changes which
+option needs a note, or leaves none picked, what was written is dropped. Such an option counts as
+the question's one written choice (requirement `kit.question-form-note`).
+
 ## ChatStart and ChatLoading
 
 Two states of a chat's transcript, for an agent's Try it chat and the Assistant.
