@@ -210,7 +210,7 @@ verifies("messenger.framed-list", () => {
   it("reads the chats in a list drawn after the one page that read them has gone", async () => {
     const { messaging } = acme();
     const rows = vi.spyOn(messaging, "listConversations");
-    // Under 900px the page is alone and draws the list itself; nothing is in the window's column.
+    // Only the page is drawn: the window's column draws no list yet.
     const container = wideWindow(new Messenger(messaging), {
       first: true,
       second: false,
@@ -221,7 +221,7 @@ verifies("messenger.framed-list", () => {
 
     act(() => show({ first: false, second: false, list: false }));
     await settle();
-    // The window is wider now, on a place Messenger's entry holds: only the list is drawn.
+    // Then only the list is drawn, as on a place Messenger's entry holds.
     act(() => show({ first: false, second: false, list: true }));
     await settle();
 
