@@ -18,9 +18,10 @@ the route in the pull request below this one).
   sentence on revoking gains this case and an example.
 - `ports.service-sign-in`: `SignInRevoke` gains `key-changed`; the port's
   surface is unchanged.
-- The stepper says so in a new line ("Another sign-in replaced the test key on
-  this computer, so it wasn't revoked. It stops working when it expires."),
-  subject to its copy check.
+- The stepper says so in a new line, as the copy check on HAL-21444 worded
+  it: "Another sign-in replaced the test key on this computer, so it wasn't
+  revoked. Paperclip accepts the test key until it expires; the other sign-in
+  keeps working."
 - `studio.src-tauri.paperclip-sign-in-revoke` (new): the shell sends the
   revoke in the connection's keep turn and deletes the keychain entry as
   Disconnect does, unless the host answers `key-changed`.

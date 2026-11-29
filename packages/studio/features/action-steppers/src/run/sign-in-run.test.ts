@@ -401,7 +401,8 @@ verifies("action-steppers.paperclip-sign-in-run", () => {
       expect(outcomes(run)[3]).toEqual(failed(words));
       // Nothing here revokes it: the replaced test key stops working at its expiry.
       expect(words).toContain("wasn't revoked");
-      expect(words).toContain("stops working when it expires");
+      expect(words).toContain("accepts the test key until it expires");
+      expect(words).toContain("the other sign-in keeps working");
     });
 
     it("can't run where this Studio has no sign-in for steppers", async () => {
