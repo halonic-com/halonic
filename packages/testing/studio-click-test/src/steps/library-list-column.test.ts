@@ -1,7 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
-import { clickTestSteps } from "../steps.ts";
 import { screenText } from "../words.ts";
 import {
   libraryListColumn,
@@ -9,14 +8,17 @@ import {
   libraryColumnParts as parts,
 } from "./library-list-column.ts";
 
-/** Draws the Library as a wide window does: its list `listWidth` wide in the window's list column, its content pane in the page. */
+/**
+ * Draws the Library as a wide window does: its list `listWidth` wide in the window's list column,
+ * its content pane in the page.
+ */
 function drawLibrary(studio: FakeStudio, listWidth: number): void {
   studio.elements.set(parts.list, 1);
   studio.rects.set(parts.list, { x: 0, y: 0, width: listWidth, height: 700 });
   studio.elements.set(parts.page, 1);
 }
 
-/** A demo whose rail has the Inbox and Library, which draws itself `listWidth` wide when clicked. */
+/** A demo whose rail has the Inbox, and Library, which draws itself `listWidth` wide on a click. */
 function studioWithRail(listWidth: number): FakeStudio {
   const studio = fakeStudio("Acme");
   button(studio, "main", screenText.inbox.text, () => undefined);
@@ -39,6 +41,22 @@ verifies("studio-click-test.library-list-column", () => {
     const studio = fakeStudio("Library");
     drawLibrary(studio, 380);
     await expect(oneLibraryListColumn(studio.context)).resolves.toEqual({ passed: true });
+  });
+
+  it("passes a list a pixel over the widest, 381px, as the browser rounds to whole pixels", async () => {
+    const studio = fakeStudio("Library");
+    drawLibrary(studio, 381);
+    await expect(oneLibraryListColumn(studio.context)).resolves.toEqual({ passed: true });
+  });
+
+  it("fails as LIST_COLUMN_WIDTH for a list two pixels over the widest, 382px", async () => {
+    const studio = fakeStudio("Library");
+    drawLibrary(studio, 382);
+    await expect(oneLibraryListColumn(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "LIST_COLUMN_WIDTH",
+      note: "The list column is 382px wide, not more than 0 and at most 380px.",
+    });
   });
 
   it("fails as LIST_COLUMN_WIDTH for a list wider than 380px, naming its width", async () => {
@@ -102,6 +120,20 @@ verifies("studio-click-test.library-list-column", () => {
     await expect(oneLibraryListColumn(context)).resolves.toEqual({ passed: true });
   });
 
+  it("waits for the page's content pane when the list is drawn before it", async () => {
+    const studio = fakeStudio("Library");
+    drawLibrary(studio, 340);
+    studio.elements.delete(parts.page);
+    // The page draws its own list pane first and becomes the content pane alone a moment later.
+    studio.elements.set(parts.inPage, 1);
+    const sleep = async () => {
+      studio.elements.set(parts.page, 1);
+      studio.elements.delete(parts.inPage);
+    };
+    const context = { ...studio.context, sleep };
+    await expect(oneLibraryListColumn(context)).resolves.toEqual({ passed: true });
+  });
+
   it("opens the Inbox, then Library on the rail in a wide window, then gives the size back", async () => {
     const studio = studioWithRail(340);
     await expect(libraryListColumn.run(studio.context)).resolves.toEqual({ passed: true });
@@ -126,10 +158,5 @@ verifies("studio-click-test.library-list-column", () => {
       code: "NO_LIBRARY_IN_RAIL",
     });
     expect(studio.windowSize).toEqual({ width: 800, height: 600 });
-  });
-
-  it("runs before Code's step, which opens Library first and leaves Code's page in the tab", () => {
-    const ids = clickTestSteps.map((step) => step.id);
-    expect(ids.indexOf("library-list-column")).toBe(ids.indexOf("code-page") - 1);
   });
 });

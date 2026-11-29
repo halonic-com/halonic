@@ -12,6 +12,10 @@ When the Library list column step runs, the click test shall make Studio's windo
   then the step passes.
 - Given a 380px list in the window's list column,
   then the step passes.
+- Given a 381px list,
+  then the step passes, as the width is read to within a pixel.
+- Given a 382px list,
+  then the step fails as `LIST_COLUMN_WIDTH`.
 - Given a 1000px list,
   then the step fails as `LIST_COLUMN_WIDTH`.
 - Given a list that reads 0 wide,
@@ -22,6 +26,8 @@ When the Library list column step runs, the click test shall make Studio's windo
   then the step fails as `NO_LIST_PANE`.
 - Given the Library's list in the window's list column and a page with no content pane,
   then the step fails as `NO_LIBRARY_PAGE`.
+- Given a list drawn at once and a page that shows its content pane only after a moment,
+  then the step waits for the content pane before it looks for a list pane in the page, and passes.
 - Given a Library that draws its panes only after a moment,
   then the step waits for them and passes.
 - Given a rail with no Inbox,

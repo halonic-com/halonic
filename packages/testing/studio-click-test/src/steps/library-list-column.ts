@@ -71,7 +71,7 @@ export async function oneLibraryListColumn(context: StepContext): Promise<StepOu
     const note = "The window's list column shows no Library list.";
     return { passed: false, code: "NO_LIST_PANE", note };
   }
-  // The page is a lazy view: a page not drawn yet has no list pane either, so the step waits for it.
+  // The page is a lazy view: one not drawn yet has no list pane either, so the step waits for it.
   if (!(await foundWithin(context, page, showWaitMs))) {
     const note = "The rail's Library opened no Library page beside the window's list column.";
     return { passed: false, code: "NO_LIBRARY_PAGE", note };
