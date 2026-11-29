@@ -137,6 +137,12 @@ verifies("runs.runs-table", () => {
       ).toBeGreaterThan(0);
     });
 
+    it("joins a team run's short id and time with one separator in the narrow form (HAL-21443)", () => {
+      const { root } = showTable([teamRow]);
+      // An empty Started by cell drew "9c · · 17:00" in the stacked row.
+      expect(rowText(root, "team_run_9c")).not.toMatch(/·\s*·/);
+    });
+
     it("gives the dot only to a live run, not to one that waits or is done", () => {
       const { root } = showTable([waitingRow, workspaceRow]);
       expect(root.querySelectorAll(dotSelector)).toHaveLength(0);

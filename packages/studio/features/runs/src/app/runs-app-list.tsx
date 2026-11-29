@@ -112,17 +112,21 @@ function appRow(
   };
 }
 
-/** The row's third line: where it runs, and its cost right-aligned under the time. */
+/**
+ * The row's third line: where it runs, and its cost right-aligned under the time. The cost gets
+ * its whole width while it fits and the place is cut; in a column too narrow for it, such as
+ * "10,080 tokens so far" at 208px, the cost wraps instead of running past the row's edge.
+ */
 function WhereLine({ run }: { readonly run: AppRun }) {
   const cost = rowCostParts(run.cost, isGoing(run));
   return (
     <span
       data-part="where-line"
-      className="flex min-w-0 items-baseline justify-between gap-3 text-small text-fg-muted"
+      className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)] items-baseline gap-3 text-small text-fg-muted"
     >
       <span className="truncate">{run.where}</span>
       {cost === undefined ? null : (
-        <span data-part="cost" className="shrink-0 tabular-nums">
+        <span data-part="cost" className="min-w-0 text-end tabular-nums wrap-anywhere">
           {cost.amount === undefined ? null : <span className="text-fg">{cost.amount}</span>}
           {cost.rest}
         </span>
