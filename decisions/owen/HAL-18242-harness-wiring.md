@@ -2,6 +2,7 @@
 
 - Approval: Paperclip task HAL-18242 (B1b-2 of HAL-18020, design approved on HAL-18239, split approved on HAL-18274); the approver signs this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:oolWo8Hst81aAxa0xXTcrgxRkkGLUVJtuPSID5rjgscJxhGe3/h1RyuJjN+rGMkszc30QFnDXwTXScZA89gOCA==
 
 `runtime.worker-executor` changes. It said a run whose agent names a harness always fails on the
 Worker with `harness-unavailable`. That now holds only for a deployment that doesn't bind
