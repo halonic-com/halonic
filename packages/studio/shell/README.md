@@ -242,11 +242,14 @@ There are no window tabs and no status bar.
   its left; leave it out at the top of a place. The title follows on one line, ending in "…", and
   `actions` go at the right (Search and the Assistant on a place, once they're built). The title
   isn't a heading: the page keeps its own `h1`.
-- `BottomNavigation` is the `nav` named "Places": Home, Inbox and Runs where the features added
-  them, then More, always. Where you are has the filled icon on the halo pill. Inbox's count sits
-  beside the icon, inside the pill, and Runs' still dot at the icon's corner. Each link is named
-  with its signal ("Inbox, 3 waiting"). A tap calls `onSelect` with the place. Pass it only on a place or a list: an opened
-  item leaves the bottom edge to its own bar.
+- `BottomNavigation` is the `nav` named "Places": Home, Messenger, Inbox and Runs, then More,
+  always, each with its name as text under its icon. Home, Inbox and Runs show where the features
+  added them. Messenger is a rail entry: pass the shown entries as `rail`, and its tab shows while
+  the entry is among them and opens Messenger's page (`messengerTabEntry`), so no tab opens
+  nothing. Where you are has the filled icon on the halo pill. Inbox's count sits beside the icon,
+  inside the pill, and Runs' still dot at the icon's corner. Each link is named with its signal
+  ("Inbox, 3 waiting"). A tap calls `onSelect` with the place. Pass it only on a place or a list:
+  an opened item leaves the bottom edge to its own bar.
 
 ```tsx
 <ShellFrame
@@ -815,22 +818,23 @@ and saves nothing.
 
 ## Phone places and Back
 
-On a phone (`shell.place-stacks`) there are no window tabs: the bottom navigation has four places,
-Home, Inbox, Runs and More, and each keeps its own stack of pages. `PlaceStacks` is a plain value,
-the place shown and each stack with its top page first. The functions take one and return the
-next, or the same one when nothing changed:
+On a phone (`shell.place-stacks`) there are no window tabs: the bottom navigation has five places,
+Home, Messenger, Inbox, Runs and More, and each keeps its own stack of pages. `PlaceStacks` is a
+plain value, the place shown and each stack with its top page first. The functions take one and
+return the next, or the same one when nothing changed:
 
 - `switchPhonePlace(stacks, place)` is a tap in the bottom navigation: another place shows where the
   user left it, the place already shown goes back to its top.
 - `openPhonePage(stacks, location, { list })` opens a page in the place shown. A sidebar place
   opens where it lives (`phonePlaceOf`): Inbox and Runs at their top, Agents, Workflows, Routines,
   Library and Changes as lists right above the More page. Settings (`settingsLocation`) opens there
-  too, though it isn't a sidebar place. `list: true` marks a page that is still a
-  list, such as the Library's Skills, so the bottom navigation stays.
+  too, though it isn't a sidebar place. Messenger's page (`phonePlaceTops.messenger`) opens at
+  Messenger's top. `list: true` marks a page that is still a list, such as the Library's Skills, so
+  the bottom navigation stays.
 - `openPhonePageIn(stacks, place, location)` follows a link to another place's page (a waiting run's
   "Review in Inbox"): that place shows with the page on top, and Back from it comes back.
-- `goBackOnPhone(stacks)` is Back: one page up, or to Home from the top of Inbox, Runs or More. At
-  the top of Home it returns `undefined`, and the app leaves.
+- `goBackOnPhone(stacks)` is Back: one page up, or to Home from the top of Messenger, Inbox, Runs or
+  More. At the top of Home it returns `undefined`, and the app leaves.
 - `isAtPlaceTop` says when the top bar has no Back button, `showsBottomNavigation` when the bottom
   navigation shows (on a place or a list, never on an opened item), and `currentPhonePage` gives
   the page whose title the top bar shows.

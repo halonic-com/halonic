@@ -1,15 +1,21 @@
 import { isSidebarPlace, placeNames, type SidebarPlace } from "../points/frame.ts";
 import { homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 
-/** The phone's four places, in the bottom navigation's order (component specs 15.2). */
-export const phonePlaces = ["home", "inbox", "runs", "more"] as const;
+/**
+ * The phone's five places, in the bottom navigation's order (component specs 15.2; Messenger from
+ * the rail flows on HAL-20673, line 43).
+ */
+export const phonePlaces = ["home", "messenger", "inbox", "runs", "more"] as const;
 
-/** One of the phone's four places. */
+/** One of the phone's five places. */
 export type PhonePlace = (typeof phonePlaces)[number];
 
 /** The page at the top of each place's stack: the place itself. */
 export const phonePlaceTops: Readonly<Record<PhonePlace, TabLocation>> = {
   home: homeLocation,
+  // Messenger is a rail entry, not a sidebar place, so the shell names its page here. Its tab
+  // shows only while the entry opens this page (`messengerTabEntry`).
+  messenger: { key: "messenger", title: "Messenger" },
   inbox: { key: "inbox", title: placeNames.inbox.label },
   runs: { key: "runs", title: placeNames.runs.label },
   more: { key: "more", title: "More" },
@@ -61,7 +67,13 @@ export function startPlaceStacks(): PlaceStacks {
   ];
   return {
     place: "home",
-    stacks: { home: top("home"), inbox: top("inbox"), runs: top("runs"), more: top("more") },
+    stacks: {
+      home: top("home"),
+      messenger: top("messenger"),
+      inbox: top("inbox"),
+      runs: top("runs"),
+      more: top("more"),
+    },
   };
 }
 
@@ -106,7 +118,8 @@ export function switchPhonePlace(stacks: PlaceStacks, place: PhonePlace): PlaceS
 /**
  * Opens a page in the place shown, on top of its stack. A sidebar place opens where it lives
  * instead: Inbox and Runs at their top, a list under More (and Settings) right above the More
- * page, so its Back leads to More. Opening the page already shown changes nothing.
+ * page, so its Back leads to More. Messenger's page opens at Messenger's top. Opening the page
+ * already shown changes nothing.
  */
 export function openPhonePage(
   stacks: PlaceStacks,
@@ -121,6 +134,12 @@ export function openPhonePage(
   }
   if (location.key === settingsLocation.key) {
     return openMoreList(stacks, settingsLocation);
+  }
+  if (location.key === phonePlaceTops.messenger.key) {
+    return {
+      place: "messenger",
+      stacks: { ...stacks.stacks, messenger: topOf(stacks, "messenger") },
+    };
   }
   const page: PhonePage = { location, list: options.list ?? false };
   const stack = stacks.stacks[stacks.place];
@@ -167,8 +186,8 @@ export function showPhonePage(
 /**
  * Back, from the top bar or Android's back once the close stack has nothing open (phone layout
  * 2). It goes one page up in the place's stack, or back to the place a link came from. At the top
- * of Inbox, Runs or More it goes to Home; at the top of Home there is nowhere to go, and it
- * returns `undefined`, so the app leaves (in a browser, the browser decides).
+ * of Messenger, Inbox, Runs or More it goes to Home; at the top of Home there is nowhere to go,
+ * and it returns `undefined`, so the app leaves (in a browser, the browser decides).
  */
 export function goBackOnPhone(stacks: PlaceStacks): PlaceStacks | undefined {
   const stack = stacks.stacks[stacks.place];
@@ -206,6 +225,7 @@ export function retitlePhonePages(
   };
   const next = {
     home: retitle(stacks.stacks.home),
+    messenger: retitle(stacks.stacks.messenger),
     inbox: retitle(stacks.stacks.inbox),
     runs: retitle(stacks.stacks.runs),
     more: retitle(stacks.stacks.more),
@@ -247,7 +267,12 @@ function isSibling(page: PhonePage, location: TabLocation): boolean {
   return sub !== undefined && location.key.startsWith(`${place}/`);
 }
 
-/** A sidebar place or Settings, which open where they live rather than on the place shown. */
+/**
+ * A sidebar place, Settings or Messenger's page, which open where they live rather than on the
+ * place shown.
+ */
 function isMoreTopLevel(key: string): boolean {
-  return isSidebarPlace(key) || key === settingsLocation.key;
+  return (
+    isSidebarPlace(key) || key === settingsLocation.key || key === phonePlaceTops.messenger.key
+  );
 }

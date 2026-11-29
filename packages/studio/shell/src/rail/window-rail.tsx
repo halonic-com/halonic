@@ -77,6 +77,8 @@ export interface WindowRailOptions {
 export interface WindowRailParts {
   /** The `IconRail`, for the frame's `rail` slot. */
   readonly element: ReactNode;
+  /** The entries the open folder shows, which the phone's bottom navigation reads too. */
+  readonly entries: readonly RailEntry[];
   /** The places other entries hold, which the list column beside the rail leaves out. */
   readonly leftOut: ReadonlySet<string>;
 }
@@ -103,6 +105,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
         column={column}
       />
     ),
+    entries,
     leftOut: placesOfOtherEntries(every, column.selected),
   };
 }

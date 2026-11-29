@@ -9,8 +9,10 @@ import {
   openPhonePageIn,
   type PlaceStacks,
   phonePlaceOf,
+  phonePlaceTops,
   retitlePhonePages,
   settingsLocation,
+  showPhonePage,
   showsBottomNavigation,
   startPlaceStacks,
   switchPhonePlace,
@@ -60,6 +62,19 @@ verifies("shell.place-stacks", () => {
       expect(shown(stacks)).toBe("home");
       expect(isAtPlaceTop(stacks)).toBe(true);
       expect(showsBottomNavigation(stacks)).toBe(true);
+    });
+
+    it("keeps a stack for Messenger, and opens its page at its top from any place", () => {
+      const stacks = startPlaceStacks();
+      expect(Object.keys(stacks.stacks)).toEqual(["home", "messenger", "inbox", "runs", "more"]);
+      const opened = openPhonePage(on("inbox", card), { key: "messenger", title: "Messenger" });
+      expect(opened.place).toBe("messenger");
+      expect(shown(opened)).toBe("messenger");
+      expect(isAtPlaceTop(opened)).toBe(true);
+      expect(showsBottomNavigation(opened)).toBe(true);
+      expect((goBackOnPhone(opened) as PlaceStacks).place).toBe("home");
+      // Inbox is still where the user left it.
+      expect(shown(switchPhonePlace(opened, "inbox"))).toBe(card.key);
     });
 
     it("shows another place where the user left it", () => {
@@ -161,6 +176,24 @@ verifies("shell.place-stacks", () => {
     it("opens in the place shown when the link stays in it", () => {
       const stacks = openPhonePageIn(on("runs"), "runs", run);
       expect(currentPhonePage(stacks).from).toBeUndefined();
+    });
+
+    it("opens Messenger's page at Messenger's top from a link in another place", () => {
+      const opened = openPhonePageIn(on("inbox", card), "messenger", phonePlaceTops.messenger);
+      expect(opened.place).toBe("messenger");
+      // Not a second page on Messenger's stack with a way back to Inbox: the place's own top.
+      expect(opened.stacks.messenger).toHaveLength(1);
+      expect(currentPhonePage(opened).from).toBeUndefined();
+      expect(isAtPlaceTop(opened)).toBe(true);
+      expect(showsBottomNavigation(opened)).toBe(true);
+    });
+
+    it("shows Messenger's page as the window narrows, with Home left where it was", () => {
+      const home = openPhonePage(startPlaceStacks(), workflow);
+      const narrowed = showPhonePage(home, phonePlaceTops.messenger);
+      expect(narrowed.place).toBe("messenger");
+      expect(isAtPlaceTop(narrowed)).toBe(true);
+      expect(narrowed.stacks.home).toBe(home.stacks.home);
     });
   });
 

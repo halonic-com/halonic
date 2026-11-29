@@ -396,7 +396,7 @@ function StudioWindowBody(props: StudioWindowProps) {
       }
       phoneNavigation={
         phone.navigation === undefined ? undefined : (
-          <BottomNavigation places={shown} {...phone.navigation} />
+          <BottomNavigation places={shown} rail={column.entries} {...phone.navigation} />
         )
       }
     >
