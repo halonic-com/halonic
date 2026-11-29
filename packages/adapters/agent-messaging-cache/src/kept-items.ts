@@ -112,14 +112,21 @@ function keptReach(reach: InboxReach): InboxReach {
   const kept: InboxReach = {};
   if (reach.agent !== undefined) kept.agent = reach.agent;
   if (reach.secret !== undefined) {
-    const { name, settingPath } = reach.secret;
-    kept.secret = settingPath === undefined ? { name } : { name, settingPath };
+    const { name, settingPath, denied } = reach.secret;
+    kept.secret = {
+      name,
+      ...(settingPath === undefined ? {} : { settingPath }),
+      ...(denied === true ? { denied } : {}),
+    };
   }
   if (reach.adapter !== undefined) kept.adapter = reach.adapter;
   if (reach.env !== undefined) {
-    kept.env = reach.env.map(({ name, bindsSecret }) => ({ name, bindsSecret }));
+    kept.env = reach.env.map(({ name, bindsSecret, denied }) =>
+      denied === true ? { name, bindsSecret, denied } : { name, bindsSecret },
+    );
   }
   if (reach.envLeftOut !== undefined) kept.envLeftOut = reach.envLeftOut;
+  if (reach.envUnreadable === true) kept.envUnreadable = true;
   return kept;
 }
 

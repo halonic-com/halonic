@@ -6,4 +6,5 @@ export {
   shippedDefinitions,
   sourceHashOf,
 } from "./catalog.ts";
+export { isDeniedVariable } from "./denied-variables.ts";
 export { shippedKeys } from "./keys.ts";

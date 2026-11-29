@@ -1,6 +1,11 @@
 import type { ServerResponse } from "node:http";
 import { readInboxAnswer } from "@halonicjs/host-server";
-import type { AnswerResult, InboxAnswer, InboxItem } from "@halonicjs/ports";
+import {
+  type AnswerResult,
+  type InboxAnswer,
+  type InboxItem,
+  reachIsDenied,
+} from "@halonicjs/ports";
 import { type Schema, s } from "@halonicjs/schema-kit";
 import { type HostRoute, sendError, sendJson } from "../server/host-server.ts";
 import { readCheckedBody } from "../server/json-body.ts";
@@ -46,7 +51,8 @@ type Outcome =
  *   `digest`; otherwise it is 409 `item_changed` and sends nothing.
  *
  * Both read the item again from the workspace's messaging first; an item it no longer lists is
- * refused with `not-found`, unsent.
+ * refused with `not-found`, unsent. An approve whose reach sets a variable on row C5's deny list
+ * is refused with `bad-answer`, unsent and unasked.
  */
 export function answerRoutes(deps: AnswerRouteDeps): HostRoute[] {
   const route = <T extends { workspace: string; item: string; answer: unknown }>(
@@ -96,6 +102,9 @@ async function answerOnce(
   // An option the item doesn't offer never reaches the shell's dialog, so no page text does.
   const unoffered = answer.kind === "option" && offeredOption(found, answer.option) === undefined;
   if (unoffered && needsConfirmation(found, answer)) return refused("bad-answer");
+  // Row C5: an approve that sets a denied variable is refused, as the stepper refuses the name,
+  // before the shell is asked and whatever digest a send carries (`agent-host.risky-answer-denied`).
+  if (needsConfirmation(found, answer) && reachIsDenied(found.reach)) return refused("bad-answer");
   if (digest !== undefined && digest !== answerDigest(found, answer)) {
     return { status: 409, kind: "item_changed" };
   }

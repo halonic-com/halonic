@@ -1,6 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { inboxReachFits } from "./agent-messaging-reach.ts";
+import { inboxReachFits, reachIsDenied } from "./agent-messaging-reach.ts";
 import { type InboxItem, type InboxReach, inboxItemFits } from "./index.ts";
 
 const hire: InboxItem = {
@@ -79,5 +79,25 @@ verifies("ports.agent-messaging-reach", () => {
     for (const envLeftOut of [0, -1, 1.5]) {
       expect(inboxItemFits(reaching({ env: env(1), envLeftOut }))).toBe(false);
     }
+  });
+});
+
+verifies("ports.agent-messaging-reach-denied", () => {
+  const denied = { name: "NODE_OPTIONS", bindsSecret: false, denied: true } as const;
+
+  it("is denied when a variable, the secret's setting path or unreadable variables say so", () => {
+    expect(reachIsDenied(undefined)).toBe(false);
+    expect(reachIsDenied(hire.reach)).toBe(false);
+    expect(reachIsDenied({ env: [denied] })).toBe(true);
+    const secret = { name: "Acme token", settingPath: "env.NODE_OPTIONS", denied: true } as const;
+    expect(reachIsDenied({ secret })).toBe(true);
+    expect(reachIsDenied({ agent: "Ada", envUnreadable: true })).toBe(true);
+  });
+
+  it("holds the flags only when they are true", () => {
+    expect(inboxItemFits(reaching({ env: [denied], envUnreadable: true }))).toBe(true);
+    const falseFlag = { name: "NODE_OPTIONS", bindsSecret: false, denied: false };
+    expect(inboxItemFits(reaching({ env: [falseFlag] } as unknown as InboxReach))).toBe(false);
+    expect(inboxItemFits(reaching({ envUnreadable: false } as unknown as InboxReach))).toBe(false);
   });
 });
