@@ -22,10 +22,23 @@ const phase: FormQuestion = {
   prompt: "What goes into phase 2?",
   selection: "multiple",
   required: false,
-  allowOther: true,
   options: [
     { id: "docs", label: "Docs" },
     { id: "tests", label: "Tests, namely…", freeText: true },
+    { id: "extra", label: "Something else…", freeText: true },
+  ],
+};
+
+// What Paperclip sends for a question with a custom answer: `allowOther` and a free-text option.
+const custom: FormQuestion = {
+  id: "host",
+  prompt: "Where does it run?",
+  selection: "single",
+  required: false,
+  allowOther: true,
+  options: [
+    { id: "laptop", label: "On a laptop" },
+    { id: "paperclip_custom_answer", label: "Other", freeText: true },
   ],
 };
 
@@ -69,11 +82,60 @@ verifies("kit.question-form-written", () => {
     expect(submit(container).getAttribute("aria-disabled")).toBe("true");
     await type(answerField(container), "  ");
     expect(submit(container).getAttribute("aria-disabled")).toBe("true");
-    await type(answerField(container), "A fork of the app");
+    await type(answerField(container), "  A fork of the app ");
     await click(submit(container));
 
     expect(onSubmit).toHaveBeenCalledWith([
       { question: "repo", options: [], text: "A fork of the app" },
+    ]);
+  });
+
+  it("shows one written choice for a question with Other and a free-text option", async () => {
+    const onSubmit = vi.fn();
+    const { container } = render(<QuestionForm questions={[custom]} onSubmit={onSubmit} />);
+    const named = [...container.querySelectorAll("label")].map((each) => each.textContent);
+    expect(named.filter((each) => each === "Other")).toHaveLength(1);
+
+    await click(labelled(container, "Other"));
+    // The field comes before Clear answer, so Tab reaches it straight after the choice.
+    const clear = [...container.querySelectorAll("button")].find(
+      (each) => each.textContent === "Clear answer",
+    );
+    const field = answerField(container);
+    if (clear === undefined || field === null) throw new Error("no field or no Clear answer");
+    expect(field.compareDocumentPosition(clear) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    await type(field, "In the cloud");
+    await click(submit(container));
+
+    expect(onSubmit).toHaveBeenCalledWith([
+      { question: "host", options: ["paperclip_custom_answer"], text: "In the cloud" },
+    ]);
+  });
+
+  it("once answered with text and no option, ticks the free-text option of such a question", () => {
+    const answered = {
+      answers: [{ question: "host", options: [], text: "In the cloud" }],
+      at: new Date("2026-11-24T10:00:00Z"),
+    };
+    const { container } = render(
+      <QuestionForm questions={[custom]} answered={answered} onSubmit={vi.fn()} />,
+    );
+    expect(labelled(container, "Other").checked).toBe(true);
+    expect(answerField(container)?.value).toBe("In the cloud");
+  });
+
+  it("once answered, shows no Other and no field for a question that takes no written answer", () => {
+    const plain: FormQuestion = { ...repo, allowOther: false };
+    const answered = {
+      answers: [{ question: "repo", options: ["mono"], text: "Its source's own note" }],
+      at: new Date("2026-11-24T10:00:00Z"),
+    };
+    const { container } = render(
+      <QuestionForm questions={[plain]} answered={answered} onSubmit={vi.fn()} />,
+    );
+    expect(container.querySelectorAll("textarea")).toHaveLength(0);
+    expect([...container.querySelectorAll("label")].map((each) => each.textContent)).toEqual([
+      "In the monorepo",
     ]);
   });
 
@@ -82,14 +144,12 @@ verifies("kit.question-form-written", () => {
     const { container } = render(<QuestionForm questions={[repo, phase]} onSubmit={onSubmit} />);
     await click(labelled(container, "In the monorepo"));
     await click(labelled(container, "Docs"));
-    // Both questions offer Other; phase's is its last checkbox.
-    const phaseOther = [...container.querySelectorAll('input[type="checkbox"]')].at(-1);
-    if (!(phaseOther instanceof HTMLInputElement)) throw new Error("no phase Other");
-    await click(phaseOther);
-    expect(phaseOther.checked).toBe(true);
+    const extra = labelled(container, "Something else…");
+    await click(extra);
+    expect(extra.checked).toBe(true);
 
     await click(labelled(container, "Tests, namely…"));
-    expect(phaseOther.checked).toBe(false);
+    expect(extra.checked).toBe(false);
     await type(answerField(container), "Load tests");
     await click(submit(container));
 

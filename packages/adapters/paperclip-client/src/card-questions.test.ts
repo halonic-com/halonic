@@ -241,5 +241,13 @@ verifies("paperclip-client.question-cards", () => {
     expect(paperclip.seen.at(-1)?.body).toEqual({
       answers: [{ questionId: "repo", optionIds: [], otherText: "Both" }],
     });
+    const picked: InboxAnswer = {
+      kind: "answers",
+      answers: [{ question: "repo", options: ["fork"], text: "Both" }],
+    };
+    await client().answer(card(plainTask, writing), picked);
+    expect(paperclip.seen.at(-1)?.body).toEqual({
+      answers: [{ questionId: "repo", optionIds: ["fork"], otherText: "Both" }],
+    });
   });
 });

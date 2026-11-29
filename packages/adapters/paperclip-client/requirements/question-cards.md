@@ -25,4 +25,7 @@ The Paperclip provider shall map an `ask_user_questions` card that asks two or m
   then the item's answer is an `answers` answer naming all of them, with "And a demo" as the second question's text.
 - Given a pending card with one single-select question that has `allowOther: true` and a `freeText` option,
   when the inbox is read and the person answers it with no option and the text "Both",
-  then the item has that one question with `allowOther` and the option's `freeText`, and no options, and Paperclip gets `{ questionId, optionIds: [], otherText: "Both" }`.
+  then the item has that one question with `allowOther` and the option's `freeText`, and no options, and Paperclip gets `{ questionId, optionIds: [], otherText: "Both" }`; answered with that option and "Both", Paperclip gets its ID in `optionIds`.
+- Given that card answered in Paperclip's own card, which sends the text with no option,
+  when the inbox is read,
+  then the item's answer is `{ question, options: [], text }`, which the form shows as the `freeText` option picked.

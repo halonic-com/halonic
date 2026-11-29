@@ -12,6 +12,7 @@ import {
   type FormPicks,
   type FormQuestion,
   formAnswers,
+  offersOther,
   otherChoice,
   picksFrom,
   toggledChoice,
@@ -78,7 +79,7 @@ type ReadOnly = { readonly reason: string } | undefined;
 /**
  * A card's questions as a form: each prompt a `fieldset` and `legend`, its options radios for a
  * `single` question and checkboxes for a `multiple` one, then **Submit**, off until every required
- * question has a pick. A question with `allowOther` adds an **Other** choice; picking it, or an
+ * question has a pick. A question with `allowOther` and no `freeText` option adds an **Other** choice; picking it, or an
  * option with `freeText`, shows a **Your answer** field under the choices, which Submit sends as
  * the answer's `text` and which must not be blank. An optional `single` question's pick can be
  * taken back with **Clear answer**. Once `answered`, the picks stay ticked, every control is off
@@ -202,6 +203,16 @@ function QuestionFieldset({
   readonly onPick: (options: ReadonlySet<string>) => void;
   readonly onWrite: (text: string) => void;
 }) {
+  const field = writesIn(question, chosen) ? (
+    <Field label={questionFormWords.yourAnswer}>
+      <TextArea
+        value={written}
+        disabled={readOnly !== undefined}
+        {...(readOnly === undefined ? {} : { describedBy: readOnly.reason })}
+        onChange={(event) => onWrite(event.target.value)}
+      />
+    </Field>
+  ) : null;
   return (
     // On a phone or touch screen the rows are tall enough on their own, as in the radio stack.
     <fieldset
@@ -215,47 +226,49 @@ function QuestionFieldset({
         )}
       </legend>
       {question.selection === "single" ? (
-        <SingleChoice question={question} chosen={chosen} readOnly={readOnly} onPick={onPick} />
+        <SingleChoice
+          question={question}
+          chosen={chosen}
+          readOnly={readOnly}
+          onPick={onPick}
+          field={field}
+        />
       ) : (
-        choices(question).map((choice) => (
-          <Checkbox
-            key={choice.id}
-            checked={chosen.has(choice.id)}
-            unavailable={readOnly}
-            onChange={(on) => onPick(toggledChoice(question, chosen, choice.id, on))}
-          >
-            {choice.label}
-          </Checkbox>
-        ))
+        <>
+          {choices(question).map((choice) => (
+            <Checkbox
+              key={choice.id}
+              checked={chosen.has(choice.id)}
+              unavailable={readOnly}
+              onChange={(on) => onPick(toggledChoice(question, chosen, choice.id, on))}
+            >
+              {choice.label}
+            </Checkbox>
+          ))}
+          {field}
+        </>
       )}
-      {writesIn(question, chosen) ? (
-        <Field label={questionFormWords.yourAnswer}>
-          <TextArea
-            value={written}
-            disabled={readOnly !== undefined}
-            {...(readOnly === undefined ? {} : { describedBy: readOnly.reason })}
-            onChange={(event) => onWrite(event.target.value)}
-          />
-        </Field>
-      ) : null}
     </fieldset>
   );
 }
 
 /**
  * A `single` question's radios. A radio can't be unpicked, so an optional question with a pick
- * gets a **Clear answer** button under them, until the card is answered.
+ * gets a **Clear answer** button under them, until the card is answered. The Your answer field
+ * sits between the two, so Tab reaches it straight after the choice that opened it.
  */
 function SingleChoice({
   question,
   chosen,
   readOnly,
   onPick,
+  field,
 }: {
   readonly question: FormQuestion;
   readonly chosen: ReadonlySet<string>;
   readonly readOnly: ReadOnly;
   readonly onPick: (options: ReadonlySet<string>) => void;
+  readonly field: ReactNode;
 }) {
   const prompt = promptText(question.prompt);
   const clearable = !question.required && readOnly === undefined && chosen.size > 0;
@@ -279,6 +292,7 @@ function SingleChoice({
                 },
         )}
       />
+      {field}
       {clearable ? (
         <div>
           <Button
@@ -302,11 +316,11 @@ function SingleChoice({
   );
 }
 
-/** A question's options, then "Other" when it allows one. */
+/** A question's options, then "Other" when it allows one and no option is answered in writing. */
 function choices(
   question: FormQuestion,
 ): readonly { readonly id: string; readonly label: string }[] {
-  if (question.allowOther !== true) return question.options;
+  if (!offersOther(question)) return question.options;
   return [...question.options, { id: otherChoice, label: questionFormWords.other }];
 }
 
