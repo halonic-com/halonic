@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-19511; states from Noah's design on HAL-19384, words approved on HAL-19391
 
-While the crop is loading, the Send feedback window shall mark its 220-pixel crop box busy, show
+While the crop is loading, the Send feedback window shall mark its crop box busy, show
 the skeleton fill in it only after 300 ms, and keep the size line's height. If the crop can't be
 loaded, the window shall say "Couldn't load the screenshot." in the crop box with "Send without a
 screenshot", which hands on the text with no screenshot, and with "Select again" when the window

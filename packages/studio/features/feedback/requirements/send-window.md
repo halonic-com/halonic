@@ -7,9 +7,9 @@
 When the shell has kept the crop of the box selected on the overlay, the Feedback feature shall
 show the Send feedback dialog inside the window where the shortcut was pressed, and no other window
 shall open. The dialog shall show the crop from `plugin:feedback|crop`, fitted inside a box 220
-pixels high and never stretched, with the line under it from `feedback.select-again`, the text field
-focused with the placeholder "What did you notice? The first line becomes the title.", and the
-footnote "Goes to {project} as a task in Paperclip for {assignee}, with the app, window, time and
+pixels high, lower in a window under 720 pixels tall but never under 96 pixels, and never
+stretched, with the line under it from `feedback.select-again`, the text field focused with the
+placeholder "What did you notice? The first line becomes the title.", and the footnote "Goes to {project} as a task in Paperclip for {assignee}, with the app, window, time and
 Studio version." When the person presses Send or Ctrl Enter (⌘ ↩) with text, the feature shall hand on
 one feedback, with the crop as a PNG of at most 7 MiB, scaled down when it is larger, and once the
 feedback is taken close the dialog and call `plugin:feedback|end`. When the text holds nothing but
@@ -26,6 +26,9 @@ that isn't taken are in `feedback.send-states`.
 - Given the text "Run list jumps",
   when the person presses Send,
   then one feedback titled "Run list jumps" is handed on with its PNG, and the dialog closes.
+- Given a window 800 × 600 and Studio offline,
+  when the dialog shows,
+  then its crop box is 100 pixels high and the notice, the footnote, Cancel and Send all show without scrolling.
 - Given a 4K crop whose PNG would be 24 MB,
   when the person presses Send,
   then it is sent scaled down to 7 MiB or less, keeping its shape.

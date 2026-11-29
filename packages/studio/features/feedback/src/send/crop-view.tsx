@@ -7,8 +7,12 @@ import type { StillState } from "../overlay/use-still.ts";
 import { type PressedWindow, pressLine } from "./pressed-window.ts";
 import { breathe, useShownAfterWait } from "./show-after.ts";
 
-/** The crop's box in the window: the dialog's 560px less its padding, and 220px high. */
-const cropBox = { width: 512, height: 220 };
+/**
+ * The crop box's height: 220 px in a window 720 px or taller, less in a shorter one, down to 96 px,
+ * so the dialog's notice and footnote stay above its footer (design on HAL-21364). It is the same
+ * with or without the notice, so the dialog doesn't jump when the connection changes.
+ */
+const cropBoxHeight = "clamp(96px, 100dvh - 500px, 220px)";
 
 /** A zero-width space: it gives the size line its height while it has no size to show. */
 const lineHeight = String.fromCharCode(0x200b);
@@ -36,7 +40,7 @@ export function CropView(props: CropViewProps) {
   return (
     <div
       className="order-1 flex shrink-0 items-center justify-center rounded-md bg-surface-subtle"
-      style={{ height: cropBox.height }}
+      style={{ height: cropBoxHeight }}
       aria-busy={still.kind === "loading" || undefined}
       data-feedback-crop=""
     >
@@ -135,11 +139,15 @@ function CropFailed({
   );
 }
 
-/** The crop at its own size in CSS pixels, shrunk to fit its box and never stretched. */
-function fittedSize(crop: StillImage): { width: number; height: number } {
+/**
+ * The crop at most at its own size in CSS pixels, and at most its box's size, never stretched. The
+ * box's height follows the window, so the browser fits the crop: with its width and height left
+ * auto, a canvas keeps the shape of its pixels under both limits.
+ */
+function fittedSize(crop: StillImage): { maxWidth: string; maxHeight: string } {
   const pixelRatio = window.devicePixelRatio || 1;
-  const width = crop.width / pixelRatio;
-  const height = crop.height / pixelRatio;
-  const scale = Math.min(1, cropBox.width / width, cropBox.height / height);
-  return { width: width * scale, height: height * scale };
+  return {
+    maxWidth: `min(100%, ${crop.width / pixelRatio}px)`,
+    maxHeight: `min(100%, ${crop.height / pixelRatio}px)`,
+  };
 }
