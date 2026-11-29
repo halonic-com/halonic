@@ -2441,10 +2441,11 @@ jobs:
           set -o pipefail
           rust=$(sed -n '/^Rust crates$/,/^Vendored files$/p' "$RUNNER_TEMP/notices/THIRD-PARTY-NOTICES.txt")
           # Our own crates print with their path and a repeat with "(*)"; both
-          # are left out. `--color never`: the job sets CARGO_TERM_COLOR, and
-          # a coloured "(*)" wouldn't match ' ('.
+          # are left out, and so is the blank line between the two trees.
+          # `--color never`: the job sets CARGO_TERM_COLOR, and a coloured
+          # "(*)" wouldn't match ' ('.
           crates=$(cargo tree --locked --color never -p halonic-e2e-noise-wasm -p halonic-app-rules \
-            --target wasm32-unknown-unknown -e normal --prefix none --format '{p}' | grep -v ' (' | sort -u)
+            --target wasm32-unknown-unknown -e normal --prefix none --format '{p}' | grep -v -e ' (' -e '^$' | sort -u)
           missing=""
           while read -r name version; do
             grep -qE "^${name} (.*, )?${version#v}(,|$)" <<< "$rust" || missing+=" $name@${version#v}"
