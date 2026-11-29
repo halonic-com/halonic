@@ -219,6 +219,31 @@ verifies("action-steppers.paperclip-sign-in-run", () => {
       expect(origins).toEqual(["http://localhost:3100"]);
     });
 
+    it("(c) opens nothing when the connection file is gone by the approve step", async () => {
+      const { open, opened } = signInRunOf({
+        signIn: (fake) => ({ ...scripted({})(fake), connection: async () => undefined }),
+      });
+      const run = await open();
+      await runStep(run, 1);
+      await runStep(run, 2);
+      expect(opened).toEqual([]);
+      expect(outcomes(run)[1]).toEqual(failed(signInRunWords["no-connection"]));
+    });
+
+    it("(c) opens nothing, and doesn't throw, when the connection's address doesn't parse", async () => {
+      const { open, opened } = signInRunOf({
+        signIn: (fake) => ({
+          ...scripted({})(fake),
+          connection: async () => ({ address: "not an address", company: "acme-company" }),
+        }),
+      });
+      const run = await open();
+      await runStep(run, 1);
+      await runStep(run, 2);
+      expect(opened).toEqual([]);
+      expect(outcomes(run)[1]).toEqual(failed(signInRunWords["other-host"]));
+    });
+
     it("(d) keeps the key, says who signed in, revokes the test key and answers the request", async () => {
       const { open, fake, records, answers } = signInRunOf();
       const run = await open();

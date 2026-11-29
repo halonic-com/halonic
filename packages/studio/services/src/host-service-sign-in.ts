@@ -90,7 +90,7 @@ export class HostServiceSignIn implements ServiceSignIn {
     const { connections, now } = this.#options;
     const row = await this.#row(ref.connection);
     if (row === undefined) return refused("no-connection");
-    if (originOf(row.address) !== `https://${ref.host}`) return refused("other-host");
+    if (!isOwnAddress(row.address, ref.host)) return refused("other-host");
     const kept = await this.#options.keyKept(row.name).then(
       (answer) => answer,
       (error: unknown) => {
@@ -228,7 +228,8 @@ export class HostServiceSignIn implements ServiceSignIn {
 }
 
 /**
- * Whether `url` is the approval page of a sign-in at `address`: `https`, on
+ * Whether `url` is the approval page of a sign-in at `address`: `https` (or plain `http` on a
+ * loopback host), on
  * exactly the address's origin, at `/cli-auth/<id>`. The same rule the agent
  * host's `approvalPageUrl` builds the page by, checked again here because the
  * stepper opens it; that function's package uses Node, so Studio can't load it.
@@ -249,7 +250,7 @@ function approvalPageOf(address: string, url: string): string | undefined {
     return undefined;
   }
   const isPage =
-    page.protocol === "https:" &&
+    (page.protocol === "https:" || loopbackHosts.has(page.hostname)) &&
     page.origin === originOf(address) &&
     page.username === "" &&
     page.password === "" &&
@@ -296,4 +297,22 @@ function refusalOf(
 
 function refused(reason: Extract<SignInStart, { outcome: "refused" }>["reason"]): SignInStart {
   return { outcome: "refused", reason };
+}
+
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Whether `address` is the connection's own Paperclip for a request on `host`: `https://` and the
+ * host, or plain `http://` when the host is loopback, the same rule as the shell's `open_sign_in`.
+ */
+function isOwnAddress(address: string, host: string): boolean {
+  let origin: URL;
+  try {
+    origin = new URL(address);
+  } catch {
+    return false;
+  }
+  if (origin.origin !== `${origin.protocol}//${host}`) return false;
+  if (origin.protocol === "https:") return true;
+  return origin.protocol === "http:" && loopbackHosts.has(origin.hostname);
 }

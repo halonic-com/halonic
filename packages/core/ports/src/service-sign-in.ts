@@ -23,7 +23,7 @@ export interface SignInConnectionRef {
 
 /** What the connection file says, to show before anything is sent. Never a key. */
 export interface SignInConnection {
-  /** The connection file's address: `https://` and the host. */
+  /** The connection file's address: `https://` and the host, or plain `http://` on a loopback host. */
   address: string;
   /** The connection file's company. */
   company: string;
@@ -31,7 +31,8 @@ export interface SignInConnection {
 
 /**
  * Why a sign-in didn't start. `no-connection`: no connection file of that name.
- * `other-host`: the connection file's address isn't `https://` and the request's host.
+ * `other-host`: the connection file's address isn't `https://` and the request's host, nor plain
+ * `http://` and a loopback request host (`localhost`, `127.0.0.1`, `[::1]`) as for a local Paperclip.
  * `already-signed-in`: the sign-in would write over a key: the shell keeps one for this connection
  * name, or the agent host holds one. A test refuses any such key; another sign-in refuses one that
  * Paperclip still takes.
@@ -51,7 +52,10 @@ export type SignInStart =
       signInId: string;
       /** The short code the approval page shows too, for the user to compare. */
       code: string;
-      /** The approval page: `https`, on the connection file's own address, under `/cli-auth/`. */
+      /**
+       * The approval page, on the connection file's own address (`https`, or plain `http` on a
+       * loopback host), under `/cli-auth/`.
+       */
       approvalUrl: string;
       /** When the sign-in ends as `expired`, as an ISO time: at most 10 minutes after the start. */
       expiresAt: string;

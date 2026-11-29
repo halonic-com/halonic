@@ -81,7 +81,7 @@ export class FakeServiceSignIn implements ServiceSignIn {
   start(ref: SignInConnectionRef, options: { test: boolean }): Promise<SignInStart> {
     const file = this.fileOf(ref.connection);
     if (file === undefined) return refused("no-connection");
-    if (file.address !== `https://${ref.host}`) return refused("other-host");
+    if (!isOwnAddress(file.address, ref.host)) return refused("other-host");
     if (this.replacesKey(ref.connection, options.test)) return refused("already-signed-in");
     this.started += 1;
     const signInId = `sign-in-${this.started}`;
@@ -178,3 +178,21 @@ export class FakeServiceSignIn implements ServiceSignIn {
 
 const refused = (reason: Extract<SignInStart, { outcome: "refused" }>["reason"]) =>
   Promise.resolve<SignInStart>({ outcome: "refused", reason });
+
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/**
+ * Whether `address` is the connection's own Paperclip for a request on `host`: `https://` and the
+ * host, or plain `http://` when the host is loopback, the same rule as the shell's `open_sign_in`.
+ */
+function isOwnAddress(address: string, host: string): boolean {
+  let origin: URL;
+  try {
+    origin = new URL(address);
+  } catch {
+    return false;
+  }
+  if (origin.origin !== `${origin.protocol}//${host}`) return false;
+  if (origin.protocol === "https:") return true;
+  return origin.protocol === "http:" && loopbackHosts.has(origin.hostname);
+}

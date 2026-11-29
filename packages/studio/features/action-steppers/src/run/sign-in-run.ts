@@ -179,7 +179,9 @@ export class SignInRun {
     // page is on it means something; a local `http` Paperclip keeps its scheme and port.
     const connection = await this.#service.signIn.connection(this.#ref);
     if (connection === undefined) return this.#fail("approve", signInRunWords["no-connection"]);
-    await this.#service.openPage(live.approvalUrl, new URL(connection.address).origin);
+    const origin = originOf(connection.address);
+    if (origin === undefined) return this.#fail("approve", signInRunWords["other-host"]);
+    await this.#service.openPage(live.approvalUrl, origin);
     this.#done.add("approve");
     return [];
   }
@@ -300,4 +302,13 @@ export function signInRunOf(
     host: String(parameters["host"]),
   } as const;
   return new SignInRun(serviceSignIn, ref, parameters["mode"] === "test", now);
+}
+
+/** The origin of a connection file's address, or nothing when the address doesn't parse. */
+function originOf(address: string): string | undefined {
+  try {
+    return new URL(address).origin;
+  } catch {
+    return undefined;
+  }
 }
