@@ -2,7 +2,6 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21331 (found by the click test's Code step, HAL-21076). Liam approves the change in review on HAL-21331.
 - Kind: user-visible
-- Signature:
 
 ## What changes
 
