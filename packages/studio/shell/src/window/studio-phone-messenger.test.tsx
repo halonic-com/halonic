@@ -1,13 +1,20 @@
 // @vitest-environment jsdom
 
 import { verifies } from "@halonicjs/testing-spec";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { defineFeature } from "../feature.ts";
 import { phonePlaceTops } from "../phone/place-stacks.ts";
-import type { FolderFacts } from "../points/rail.ts";
+import type { FolderFacts, FolderFactsSource } from "../points/rail.ts";
+import { workspaceProjectFacts } from "../rail/window-rail.tsx";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
-import { PHONE_WIDTH, renderPhoneWindow } from "../test-support/phone-window.tsx";
+import {
+  DESKTOP_WIDTH,
+  PHONE_WIDTH,
+  renderPhoneWindow,
+  settle,
+} from "../test-support/phone-window.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 
 let restoreMedia: () => void;
@@ -38,7 +45,7 @@ const inboxFeature = defineFeature({
   },
 });
 
-/** A feature whose Messenger rail entry opens the page the phone's bar reads, shown as `shows` says. */
+/** A feature whose Messenger rail entry opens the page the phone's bar reads, as `shows` says. */
 function messengerFeature(shows: (facts: FolderFacts) => boolean) {
   return defineFeature({
     id: "messenger",
@@ -55,6 +62,24 @@ function messengerFeature(shows: (facts: FolderFacts) => boolean) {
       });
     },
   });
+}
+
+/** The open folder's facts, changed by hand: `set` tells the window, as the app's source does. */
+class HandFacts implements FolderFactsSource {
+  facts: FolderFacts = workspaceProjectFacts;
+  private readonly listeners = new Set<() => void>();
+
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  set(facts: FolderFacts) {
+    this.facts = facts;
+    for (const listener of this.listeners) listener();
+  }
 }
 
 /** The names under the icons of the window's bottom navigation, in its order. */
@@ -80,5 +105,63 @@ verifies("shell.studio-phone", () => {
     const { container } = renderPhoneWindow([inboxFeature]);
 
     expect(placeNames(container)).toEqual(["Home", "Inbox", "More"]);
+  });
+});
+
+verifies("shell.rail-entries", () => {
+  it("keeps Messenger while the phone shows it, when its rule stops holding", () => {
+    // The desktop's active tab stays on Home while the phone moves between its own places, so the
+    // entry to keep is the one the phone's page is in (HAL-21389).
+    const facts = new HandFacts();
+    const window = renderPhoneWindow(
+      [inboxFeature, messengerFeature((folder) => folder.hasItems)],
+      facts,
+    );
+    window.tapPlace("Messenger");
+    expect(window.title()).toBe("Messenger");
+
+    act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
+
+    expect(placeNames(window.container)).toEqual(["Home", "Messenger", "Inbox", "More"]);
+  });
+
+  it("drops Messenger once the phone shows another place, when its rule no longer holds", async () => {
+    const facts = new HandFacts();
+    const window = renderPhoneWindow(
+      [inboxFeature, messengerFeature((folder) => folder.hasItems)],
+      facts,
+    );
+    window.tapPlace("Messenger");
+    act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
+
+    window.tapPlace("Inbox");
+    await settle();
+
+    expect(placeNames(window.container)).toEqual(["Home", "Inbox", "More"]);
+  });
+
+  it("keeps the active tab's entry in the desktop's rail, when its rule stops holding", () => {
+    // The phone's page stays on Home on the desktop, so it must not be the page whose entry is kept.
+    restoreMedia();
+    restoreMedia = new FakeMediaQueries(DESKTOP_WIDTH).install();
+    const facts = new HandFacts();
+    const { container } = renderPhoneWindow(
+      [inboxFeature, messengerFeature((folder) => folder.hasItems)],
+      facts,
+    );
+    const rail = () =>
+      [...container.querySelectorAll('nav[aria-label="Apps"] li [aria-label]')].map((button) =>
+        button.getAttribute("aria-label"),
+      );
+    act(() =>
+      container
+        .querySelector<HTMLElement>('nav[aria-label="Apps"] [aria-label="Messenger"]')
+        ?.click(),
+    );
+    expect(container.querySelector('nav[aria-label="Apps"] [aria-current="page"]')).not.toBeNull();
+
+    act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
+
+    expect(rail()).toContain("Messenger");
   });
 });

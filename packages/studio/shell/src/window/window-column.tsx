@@ -10,6 +10,7 @@ import type { PlaceOfKind } from "../rail/rail-selection.ts";
 import { useWindowRailParts } from "../rail/window-rail.tsx";
 import type { Shell } from "../shell.ts";
 import type { WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
+import type { TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { StudioSidebar } from "./studio-sidebar.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
@@ -19,6 +20,8 @@ export interface WindowColumnOptions {
   readonly contributions: Shell["contributions"];
   readonly workspace: StudioWorkspace;
   readonly placeOfKind: PlaceOfKind;
+  /** The phone's page while the window shows the phone layout, so the rail keeps its entry. */
+  readonly phonePage: TabLocation | undefined;
   /** Home and the places features added: `contributions.places.list()`, the same list each render. */
   readonly places: readonly Registered<PlaceContribution>[];
   readonly announcer: Announcer;
@@ -64,6 +67,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
     source: workspace.folderFacts,
     tabs,
     placeOfKind: options.placeOfKind,
+    phonePage: options.phonePage,
     onSettings: options.onSettings,
   });
   // From 900px the column shows a place's own list; the Places drawer under it keeps the places.
@@ -81,6 +85,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
         leftOut={rail.leftOut}
         placeLists={!narrow}
         itemKinds={contributions.itemKinds}
+        entryPage={contributions.rail.page}
         views={views}
         selectedView={options.view.selected}
         onSelectView={options.view.select}

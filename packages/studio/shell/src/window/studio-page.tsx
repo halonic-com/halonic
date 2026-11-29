@@ -5,7 +5,7 @@ import { HomeView } from "../home/home-view.tsx";
 import { BackLinkSlotProvider } from "../page/back-link-slot.tsx";
 import { PageBackLink } from "../page/page-back-link.tsx";
 import type { PhonePageMemory } from "../phone/page-memory.tsx";
-import { type PlaceContribution, type PlaceSlotProps, placeNames } from "../points/frame.ts";
+import { type PlaceSlotProps, placeNames } from "../points/frame.ts";
 import type { ItemKindContribution, ItemRef } from "../points/item-kinds.ts";
 import type { ItemPageSectionContribution } from "../points/layout.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -13,6 +13,7 @@ import { SearchPage } from "../search/search-page.tsx";
 import { searchPageWords } from "../search/search-page-names.ts";
 import type { Shell } from "../shell.ts";
 import { homeLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
+import type { ViewRef } from "../view.ts";
 import { LoadedView } from "../view-loading.tsx";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { ItemView, itemOfLocationKey } from "./item-view.tsx";
@@ -36,10 +37,10 @@ export interface PlaceViewProps {
 }
 
 /**
- * What the page of a place with its own list column gets (`shell.rail-frame`): the place's props,
- * the open item the shell keeps for the tab, and whether the window draws the list. While it
- * doesn't, under 900px or on a phone, the page draws the feature's own list view, with the same
- * props, one pane at a time.
+ * What the page of a place with its own list column gets (`shell.rail-frame`), and a rail entry's
+ * page too (`shell.rail-entry-page`): the place's props, the open item the shell keeps for the
+ * tab, and whether the window draws the list. While it doesn't, under 900px or on a phone, the
+ * page draws the feature's own list view, with the same props, one pane at a time.
  */
 export interface PlaceListPageProps extends PlaceViewProps, PlaceSlotProps {
   /** Whether the window's list column shows the place's list, so the page leaves it out. */
@@ -64,7 +65,8 @@ export interface StudioPageProps {
 
 /**
  * The page for a tab's place (`shell.studio-window`): Home with the cards features added, a
- * Search page for "Search: <words>", or the view of a place a feature added. The view is imported
+ * Search page for "Search: <words>", the view of a place a feature added, or the page a rail
+ * entry brings for its own key, such as Messenger's (`shell.rail-entry-page`). The view is imported
  * the first time a tab shows the place, with "Loading _page_" while it loads
  * (`shell.view-loading-state`). A view that fails to load is "This page stopped working", from the
  * `PageErrorBoundary` round every tab's page and round the phone's page, whose **Reload page**
@@ -136,6 +138,19 @@ export function StudioPage({
       />
     );
   }
+  const entryPage = contributions.rail.page(location.key);
+  if (entryPage !== undefined) {
+    return (
+      <PlaceView
+        place={entryPage}
+        name={location.title}
+        context={contextFor(entryPage.featureId)}
+        memory={memory}
+        tabs={tabs}
+        tabId={tabId}
+      />
+    );
+  }
   const item = itemOfLocationKey(location.key);
   const kind = item === undefined ? undefined : contributions.itemKinds.get(item.kind);
   if (item !== undefined && kind !== undefined) {
@@ -166,10 +181,13 @@ export function StudioPage({
   return null;
 }
 
+/** A page that keeps an open item and may bring its own list column: a place's or a rail entry's. */
+type ListedPage = ViewRef & { readonly id: string; readonly listColumn?: ViewRef | undefined };
+
 /**
- * A place's page. Every place's view gets the open item the shell keeps for its tab and
- * `listInFrame`, which only a place with a list column reads (`PlaceListPageProps`). The window
- * draws that list from 900px on the desktop, where the frame draws the list column.
+ * A place's page, or a rail entry's. Every such view gets the open item the shell keeps for its
+ * tab and `listInFrame`, which only a page with a list column reads (`PlaceListPageProps`). The
+ * window draws that list from 900px on the desktop, where the frame draws the list column.
  */
 function PlaceView({
   place,
@@ -180,7 +198,7 @@ function PlaceView({
   tabs,
   tabId,
 }: {
-  readonly place: Registered<PlaceContribution>;
+  readonly place: ListedPage;
   readonly name: string;
   readonly context: WorkspaceContext;
   readonly sub?: string;

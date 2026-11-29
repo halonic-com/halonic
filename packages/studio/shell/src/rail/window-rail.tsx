@@ -8,7 +8,7 @@ import {
   type ShownRailEntryId,
 } from "../points/rail.ts";
 import type { RailContributions } from "../points/rail-points.ts";
-import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
+import { currentLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
 import { IconRail } from "./icon-rail.tsx";
 import { type RailColumn, useRailColumn } from "./rail-column.ts";
 import { type PlaceOfKind, selectedRailEntry } from "./rail-selection.ts";
@@ -42,14 +42,16 @@ export interface WindowRail {
 /**
  * The window's rail (`shell.rail-frame`): the entries the open folder's facts show, read again
  * each time the source says they changed, and the selection the rail and the list column share.
- * The entry the active tab is in stays shown even when its rule hides it, so the page you are on
- * never loses its entry.
+ * The entry the page you are on is in stays shown even when its rule hides it, so that page
+ * never loses its entry. That page is the active tab's, or `phonePage` in the phone layout: a phone keeps its own places, so its Messenger tab must not go while it shows Messenger
+ * and the active tab is still on Home.
  */
 export function useWindowRail(
   rail: RailContributions,
   source: FolderFactsSource | undefined,
   tabs: TabSet,
   placeOfKind: PlaceOfKind,
+  phonePage?: TabLocation,
 ): WindowRail {
   const subscribe = useCallback(
     (listener: () => void) => source?.subscribe(listener) ?? noUnsubscribe,
@@ -58,7 +60,7 @@ export function useWindowRail(
   const facts = useSyncExternalStore(subscribe, () => source?.facts ?? workspaceProjectFacts);
   // Every entry asks the rail once per entry, so it is read again only when the facts change.
   const every = useMemo(() => everyEntry(rail, facts), [rail, facts]);
-  const kept = selectedRailEntry(every, currentLocation(tabs.active), placeOfKind);
+  const kept = selectedRailEntry(every, phonePage ?? currentLocation(tabs.active), placeOfKind);
   const entries = rail.shown(facts, kept);
   const column = useRailColumn(entries, tabs, placeOfKind);
   return { entries, every, column, waitingCount: facts.waitingCount };
@@ -71,6 +73,11 @@ export interface WindowRailOptions {
   readonly source: FolderFactsSource | undefined;
   readonly tabs: TabSet;
   readonly placeOfKind: PlaceOfKind;
+  /**
+   * The phone's page while the window shows the phone layout, which isn't the active tab's. Its
+   * entry is the one kept in the shown list. Left out, on the desktop, the active tab's page is.
+   */
+  readonly phonePage?: TabLocation | undefined;
   /** Opens Settings, from the rail's Settings button: the window's `openSettings`. */
   readonly onSettings: () => void;
 }
@@ -101,6 +108,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
     options.source,
     tabs,
     placeOfKind,
+    options.phonePage,
   );
   return {
     element: (

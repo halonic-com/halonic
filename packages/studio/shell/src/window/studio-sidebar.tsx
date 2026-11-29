@@ -9,6 +9,7 @@ import type {
 } from "../points/frame.ts";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
+import type { RailContributions } from "../points/rail-points.ts";
 import { PlacesList } from "../sidebar/places-list.tsx";
 import { SidebarResizeEdge } from "../sidebar/sidebar-resize-edge.tsx";
 import { SidebarSearch } from "../sidebar/sidebar-search.tsx";
@@ -43,6 +44,11 @@ export interface StudioSidebarProps {
   readonly placeLists?: boolean | undefined;
   /** The item kinds features added, whose `listColumn` `placeLists` shows: `shell.contributions.itemKinds`. */
   readonly itemKinds?: ItemKindLookup | undefined;
+  /**
+   * The page a rail entry brings for a tab's key: `shell.contributions.rail.page`. With
+   * `placeLists`, the sidebar shows that page's own list too (`shell.rail-entry-page`).
+   */
+  readonly entryPage?: RailContributions["page"] | undefined;
   readonly tabs: TabSet;
   readonly announcer: Announcer;
   readonly platform: KeyboardPlatform;
@@ -109,7 +115,12 @@ export function StudioSidebar(props: StudioSidebarProps) {
   const places = leftOut === undefined ? shown : shown.filter(({ id }) => !leftOut.has(id));
   const listed =
     props.placeLists === true
-      ? frameListAt(props.places, props.itemKinds, currentLocation(tabs.active).key)
+      ? frameListAt(
+          props.places,
+          props.itemKinds,
+          props.entryPage,
+          currentLocation(tabs.active).key,
+        )
       : undefined;
 
   return (
