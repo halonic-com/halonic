@@ -14,7 +14,7 @@ import { testServer, unusedPort } from "./test-server.ts";
 verifies("server.messaging-needs-session", () => {
   describe("a session in every mode", () => {
     it("answers 401 to a loopback request with no session on a server with no password", async () => {
-      const { server } = messagingServer(unusedPort<AgentMessaging>("messaging"), {
+      const { server, refresh } = messagingServer(unusedPort<AgentMessaging>("messaging"), {
         password: false,
       });
 
@@ -23,9 +23,13 @@ verifies("server.messaging-needs-session", () => {
         body: { item: "i-1", answer: { kind: "option", option: "yes" } },
       });
       const changes = await callMessaging(server, "GET", "changes");
+      const refreshNow = await callMessaging(server, "POST", "refresh-now", { body: {} });
 
-      expect([read.status, write.status, changes.status]).toEqual([401, 401, 401]);
+      expect([read.status, write.status, changes.status, refreshNow.status]).toEqual([
+        401, 401, 401, 401,
+      ]);
       expect(await errorCode(read)).toBe("not_signed_in");
+      expect(refresh.calls).toBe(0);
     });
 
     it("answers 401 to a request with no session on a server with a password", async () => {
@@ -42,7 +46,13 @@ verifies("server.messaging-needs-session", () => {
         passwordHash: null,
         secrets: unusedPort("secrets"),
         config: { allowedHosts: [host] },
-        messaging: { port: unusedPort("messaging"), focus: { report: () => {} } },
+        messaging: {
+          port: unusedPort("messaging"),
+          focus: { report: () => {} },
+          refreshNow: async () => {
+            throw new Error("A many-user server never reads its sources for a client.");
+          },
+        },
         manyUsers: {
           verifier: new StubSessionVerifier({ "alice-token": personalClaims(ids.alice) }),
           cookieName: "acme-session",
@@ -55,8 +65,19 @@ verifies("server.messaging-needs-session", () => {
           headers: { host, authorization: "Bearer alice-token" },
         }),
       );
+      const refreshNow = await server.handle(
+        new Request(`http://${host}/api/messaging/refresh-now`, {
+          method: "POST",
+          headers: {
+            host,
+            authorization: "Bearer alice-token",
+            "content-type": "application/json",
+          },
+          body: "{}",
+        }),
+      );
 
-      expect(response.status).toBe(404);
+      expect([response.status, refreshNow.status]).toEqual([404, 404]);
       expect(await errorCode(response)).toBe("not_found");
     });
   });

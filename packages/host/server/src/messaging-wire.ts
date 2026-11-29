@@ -42,6 +42,7 @@ export const messagingBodies = {
   setMembers: s.object({ channel: id, members, lead: id }).strict(),
   channel: s.object({ channel: id }).strict(),
   focus: s.object({ inFront: s.boolean() }).strict(),
+  refreshNow: s.object({}).strict(),
 } as const;
 
 /** A JSON body checked against its schema, or `null` when it isn't JSON or doesn't fit. A parse error is never described: it could quote the body. */

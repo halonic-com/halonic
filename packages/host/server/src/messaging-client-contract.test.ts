@@ -21,7 +21,7 @@ function ownerServer(port: AgentMessaging): Server {
     clock,
     coordination: new FakeCoordination(clock) as unknown as Coordination,
     passwordHasher: new FakePasswordHasher(),
-    messaging: { port, focus: { report: () => {} } },
+    messaging: { port, focus: { report: () => {} }, refreshNow: async () => {} },
   });
 }
 
