@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21051 (the maintainer's OK on the plan for HAL-21050, which names Home's move; follow-up HAL-21059); one shape for every list on https://paperclip.halonic.com/HAL/issues/HAL-21645 (option 1); the Files case on https://paperclip.halonic.com/HAL/issues/HAL-21641 (option b)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:GJ1IE58GEjhazlVuL+KIj0mrZ0Opr+Yn/oM7uAaNVFmS6HphoGNxA4zl1LZgUR8/VFolJtdFngYuyzTOyfdnAA==
 
 `shell.home-view` changes one line and gains examples. Home drew its feature's list column inside the
 page, beside the window's own list column, so Home showed two list columns from 900px, as Changes did
