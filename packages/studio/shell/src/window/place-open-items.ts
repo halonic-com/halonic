@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
-import type { TabSet } from "../tabs/tab-set.ts";
+import type { ItemRef } from "../points/item-kinds.ts";
+import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 
 /**
  * The tab id the phone's pages use: the phone shows one page at a time, outside the tabs, so it
@@ -7,20 +8,33 @@ import type { TabSet } from "../tabs/tab-set.ts";
  */
 export const phonePagesTab = "phone";
 
+/** The item a tab's place page shows inside it, with the key of the location that page draws. */
+export interface PageItem {
+  /** The key of the location whose page set it, such as `runs`. */
+  readonly locationKey: string;
+  readonly item: ItemRef;
+}
+
 /**
  * Which item is open in each tab's place, or in the page of an item whose kind has a list column
  * (`shell.rail-frame`), so the list column in the window and the page agree. It's kept per tab
  * under the place's id or the item's location key: two tabs on one place each keep their own,
  * and a tab's are dropped when the tab closes.
+ *
+ * Next to it, the item a place's page names as the one it shows (`shell.page-item`), such as the
+ * run the Runs page has open, which `activeItem` gives. Unlike the open item, it is dropped once
+ * the tab shows another location, even if the page never cleared it, so Back to the place doesn't
+ * bring it back. Neither is part of a tab's history.
  */
 export class PlaceOpenItems {
   private readonly open = new Map<string, string>();
+  private readonly pageItems = new Map<string, PageItem>();
   private readonly listeners = new Set<() => void>();
   private readonly tabs: TabSet;
 
   constructor(tabs: TabSet) {
     this.tabs = tabs;
-    tabs.subscribe(() => this.dropClosedTabs());
+    tabs.subscribe(() => this.dropLeft());
   }
 
   /** The item open in `tabId` under `pageKey`, a place's id or an item's location key; `undefined` for none. */
@@ -37,20 +51,49 @@ export class PlaceOpenItems {
     this.notify();
   }
 
-  /** Calls `listener` whenever an open item changes. Returns a function that stops the calls. */
+  /** The item the page of `tabId` set while it draws `locationKey`, if any. */
+  pageItemOf(tabId: string, locationKey: string): ItemRef | undefined {
+    for (const [key, kept] of this.pageItems) {
+      if (tabOfKey(key) === tabId && kept.locationKey === locationKey) return kept.item;
+    }
+    return undefined;
+  }
+
+  /**
+   * Sets, or with `null` clears, the item the page of `placeId` in `tabId`, drawing `locationKey`,
+   * names as the one it shows.
+   */
+  setPageItem(tabId: string, placeId: string, locationKey: string, item: ItemRef | null): void {
+    const key = keyOf(tabId, placeId);
+    const kept = this.pageItems.get(key);
+    if (item === null) {
+      // A page that left its location clears late: keep what the location it moved to set.
+      if (kept === undefined || kept.locationKey !== locationKey) return;
+      this.pageItems.delete(key);
+    } else {
+      this.pageItems.set(key, { locationKey, item });
+    }
+    this.notify();
+  }
+
+  /** Calls `listener` whenever an open item or a page item changes. Returns a function that stops the calls. */
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
-  private dropClosedTabs(): void {
-    const kept = new Set(this.tabs.state.tabs.map((tab) => tab.id));
-    kept.add(phonePagesTab);
-    const before = this.open.size;
+  /** Drops the open items of closed tabs, and the page items of tabs that closed or moved on. */
+  private dropLeft(): void {
+    const shown = new Map(this.tabs.state.tabs.map((tab) => [tab.id, currentLocation(tab).key]));
+    const before = this.open.size + this.pageItems.size;
     for (const key of this.open.keys()) {
-      if (!kept.has(tabOfKey(key))) this.open.delete(key);
+      const tabId = tabOfKey(key);
+      if (tabId !== phonePagesTab && !shown.has(tabId)) this.open.delete(key);
     }
-    if (this.open.size !== before) this.notify();
+    for (const [key, kept] of this.pageItems) {
+      if (shown.get(tabOfKey(key)) !== kept.locationKey) this.pageItems.delete(key);
+    }
+    if (this.open.size + this.pageItems.size !== before) this.notify();
   }
 
   private notify(): void {

@@ -2,19 +2,27 @@ import { useEffect, useMemo, useState } from "react";
 import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import type { ActiveItemSource, ShownTitleSource } from "../workspace-context.ts";
 import { activeItemOf } from "./active-item.ts";
+import { type PlaceOpenItems, placeOpenItemsOf } from "./place-open-items.ts";
 
-/** What the active tab shows, as the window gives it to the desktop's features: its item and name. */
-export function tabReadersOf(tabs: TabSet): {
+/**
+ * What the active tab shows, as the window gives it to the desktop's features: its item, or the
+ * item its place's page set in `openItems`, and its name.
+ */
+export function tabReadersOf(
+  tabs: TabSet,
+  openItems?: PlaceOpenItems,
+): {
   readonly activeItem: ActiveItemSource;
   readonly shownTitle: ShownTitleSource;
 } {
-  return { activeItem: activeItemOf(tabs), shownTitle: shownTitleOf(tabs) };
+  return { activeItem: activeItemOf(tabs, openItems), shownTitle: shownTitleOf(tabs) };
 }
 
 /**
  * What the window gives its features about the page it shows: on the desktop the active tab's
  * item and name, on a phone the name of the phone's own page (`phoneTitle`, as its top bar shows
- * it). The same objects every render, so a feature's subscription stays.
+ * it). The active tab's item follows the item a place's page in a tab sets (`shell.page-item`).
+ * The same objects every render, so a feature's subscription stays.
  */
 export function useShownReaders(
   tabs: TabSet,
@@ -27,7 +35,10 @@ export function useShownReaders(
   // After the render that moved the phone, so a listener reads the new name.
   useEffect(() => phone.show(phoneTitle), [phone, phoneTitle]);
   return useMemo(
-    () => ({ desktop: tabReadersOf(tabs), phone: { shownTitle: phone.source } }),
+    () => ({
+      desktop: tabReadersOf(tabs, placeOpenItemsOf(tabs)),
+      phone: { shownTitle: phone.source },
+    }),
     [tabs, phone],
   );
 }

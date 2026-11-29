@@ -1,7 +1,9 @@
 import { useNarrow, usePresentation } from "@halonicjs/studio-kit";
+import { useContext, useMemo } from "react";
 import type { Announcer } from "../announcer/announcer.ts";
 import { HomePage } from "../home/home-page.tsx";
 import { HomeView } from "../home/home-view.tsx";
+import { TabPageContext } from "../item-page/remembered-view.ts";
 import { BackLinkSlotProvider } from "../page/back-link-slot.tsx";
 import { PageBackLink } from "../page/page-back-link.tsx";
 import type { PhonePageMemory } from "../phone/page-memory.tsx";
@@ -17,7 +19,7 @@ import type { ViewRef } from "../view.ts";
 import { LoadedView } from "../view-loading.tsx";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { ItemView, itemOfLocationKey } from "./item-view.tsx";
-import { phonePagesTab, usePlaceOpenItem } from "./place-open-items.ts";
+import { phonePagesTab, placeOpenItemsOf, usePlaceOpenItem } from "./place-open-items.ts";
 
 /** What a place's view gets: the context of the feature that added the place. */
 export interface PlaceViewProps {
@@ -230,12 +232,13 @@ function PlaceView({
 }) {
   const { open, setOpen } = usePlaceOpenItem(tabs, tabId, place.id);
   const wide = usePresentation() === "desktop" && !useNarrow();
+  const setPageItem = usePageItemSetter(tabs, place.id);
   return (
     <LoadedView<PlaceListPageProps>
       view={place}
       name={name}
       props={{
-        context,
+        context: setPageItem === undefined ? context : { ...context, setPageItem },
         open,
         setOpen,
         listInFrame: wide && !sidebarViewShown && place.listColumn !== undefined,
@@ -279,4 +282,23 @@ function ItemPageView({
       list={{ open, setOpen, listInFrame: wide && kind.listColumn !== undefined }}
     />
   );
+}
+
+/**
+ * The `setPageItem` of a place's view in a desktop tab: it keeps the item in the window's open
+ * items for that tab and place, the same function while both stay. A page outside a tab, such as
+ * the phone's, gets none.
+ */
+function usePageItemSetter(
+  tabs: TabSet,
+  placeId: string,
+): WorkspaceContext["setPageItem"] | undefined {
+  const page = useContext(TabPageContext);
+  const tabId = page?.tabId;
+  const locationKey = page?.locationKey;
+  return useMemo(() => {
+    if (tabId === undefined || locationKey === undefined) return undefined;
+    const openItems = placeOpenItemsOf(tabs);
+    return (item) => openItems.setPageItem(tabId, placeId, locationKey, item);
+  }, [tabs, placeId, tabId, locationKey]);
 }
