@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21625 (Noah's look check of #7000 on HAL-21050, part of the build plan on HAL-20617). Liam approves the change in review on HAL-21625.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:1N89WeacDEdlJiPLq4ZTnZbc7/xVR4U6Tr31Vn94/f5JT6eNabvT/8MwgGYrq1PUKxYKrqT+c6SaXU0TiMbaAw==
 
 ## What changes
 
