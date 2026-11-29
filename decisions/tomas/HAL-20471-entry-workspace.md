@@ -2,7 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21447 (Liam chose option A, and agreed on Julian's minor from HAL-20497)
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:4TurikXivpcHWJDlGv3LiDGl+dmWrscPwC+FUPCLwUA76jryPdGFu2S5gchJxDPdXq7/+ElJ6NacXaOCKtANCg==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:gLnT5jhZVLjlonKoTysDkkrun4dEr+KebdsE46ScYNCt3ETX+lbx4Wc4KaivqVDqgeZasUyIWc0AcDVQGdmQDw==
 
 One keychain entry is kept per connection name (`paperclip-<connection>`).
 It names the workspaces it was signed in from, and two workspaces with the
