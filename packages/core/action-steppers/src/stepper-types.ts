@@ -64,12 +64,15 @@ export interface ScriptStep {
  * One field of a `call` step's body. A `parameter` field takes the request's
  * parameter of the same name, checked by that parameter's own field; a
  * `parameter-list` is one integer parameter the page sends as a one-item
- * list, such as `environment_ids: [environment_id]`; a `constant` is the
- * definition's value, which the shell adds itself.
+ * list, such as `environment_ids: [environment_id]`; a `prefixed-parameter`
+ * is one text or choice parameter the page sends after a fixed prefix, such
+ * as `ref: "refs/tags/" + tag`, since a parameter can't hold a `/`; a
+ * `constant` is the definition's value, which the shell adds itself.
  */
 export type CallBodyField =
   | { name: string; kind: "parameter" }
   | { name: string; kind: "parameter-list"; parameter: string }
+  | { name: string; kind: "prefixed-parameter"; prefix: string; parameter: string }
   | { name: string; kind: "constant"; value: ActionValue };
 
 /**

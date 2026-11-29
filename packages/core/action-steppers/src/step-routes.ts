@@ -67,6 +67,36 @@ function placeholdersOf(template: string, fields: Fields, where: string): Record
   return placeholders;
 }
 
+/** A prefix holds no pattern character, so it goes into the shell's pattern as it is written. */
+const plainPrefix = /^[A-Za-z0-9/_-]{1,64}$/;
+
+/**
+ * A string field whose pattern is the prefix followed by the parameter's own pattern. The
+ * parameter's leading `^` is dropped rather than its whole source unwrapped, so a choice or a
+ * `|` pattern keeps its `(?:…)` group and the prefix can't join only its first branch.
+ */
+function prefixedFieldOf(
+  field: Extract<CallBodyField, { kind: "prefixed-parameter" }>,
+  fields: Fields,
+  where: string,
+): ActionBodyField {
+  assert(
+    plainPrefix.test(field.prefix),
+    `${where}: prefixed field ${field.name} needs a prefix of letters, digits, /, _ or -`,
+  );
+  const parameter = fieldOf(fields, field.parameter, where);
+  assert(
+    parameter.kind !== "integer",
+    `${where}: prefixed field ${field.name} needs a text or choice parameter, and {${field.parameter}} isn't one`,
+  );
+  assert(
+    parameter.optional !== true,
+    `${where}: prefixed field ${field.name} can't take the optional parameter {${field.parameter}}`,
+  );
+  const pattern = `^${field.prefix}${patternOf(field.parameter, parameter).slice(1)}`;
+  return { name: field.name, kind: "string", pattern };
+}
+
 function bodyFieldOf(field: CallBodyField, fields: Fields, where: string): ActionBodyField {
   if (field.kind === "constant") return { name: field.name, kind: "constant", value: field.value };
   if (field.kind === "parameter-list") {
@@ -77,6 +107,7 @@ function bodyFieldOf(field: CallBodyField, fields: Fields, where: string): Actio
     );
     return { name: field.name, kind: "integer-list" };
   }
+  if (field.kind === "prefixed-parameter") return prefixedFieldOf(field, fields, where);
   const parameter = fieldOf(fields, field.name, where);
   if (parameter.kind === "integer") return { name: field.name, kind: "integer" };
   return { name: field.name, kind: "string", pattern: patternOf(field.name, parameter) };
