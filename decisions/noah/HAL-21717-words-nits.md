@@ -3,6 +3,7 @@
 - Task: HAL-21717
 - Approval: HAL-21717, from the words check on HAL-21714: a team decision by the microcopy rules of HAL-751 (Sofia's check, Noah's change); the reviewer of the pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:WbY80tZYzQJrCefirDuJyHyV+Bp71IT/5psVs09jsV8Z/Xb+vOqeazGf2n8O3KuOozs7xvVdU7NQoZq9xdSxCA==
 
 ## What changes
 
