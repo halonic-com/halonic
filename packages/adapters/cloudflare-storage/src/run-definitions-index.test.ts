@@ -107,6 +107,24 @@ verifies("cloudflare-storage.run-definitions-index", () => {
       await expect(readRunDefinitionsIndex(holding(older))).rejects.toThrow("halonic deploy");
     });
 
+    it("fails for an index that isn't JSON, has no format or doesn't fit", async () => {
+      const current = runDefinitionsIndexFormat;
+      await expect(readRunDefinitionsIndex(holding("{"))).rejects.toThrow(DefinitionSnapshotError);
+      await expect(readRunDefinitionsIndex(holding('{"hubs":{}}'))).rejects.toThrow("no format");
+      await expect(
+        readRunDefinitionsIndex(holding(JSON.stringify({ format: current, hubs: { acme: {} } }))),
+      ).rejects.toThrow("expected shape");
+      await expect(
+        readRunDefinitionsIndex(
+          holding(JSON.stringify({ format: current, hubs: { other: acme }, files: [] })),
+        ),
+      ).rejects.toThrow('files hub "acme" under "other"');
+    });
+  });
+});
+
+verifies("cloudflare-storage.run-definitions-index-files", () => {
+  describe("the files the run-definitions index carries", () => {
     it("refuses an index in format 1, which carried no files, with a deploy again", async () => {
       const formatOne = JSON.stringify({ format: 1, hubs: { acme } });
       await expect(readRunDefinitionsIndex(holding(formatOne))).rejects.toThrow(
@@ -136,34 +154,32 @@ verifies("cloudflare-storage.run-definitions-index", () => {
         DefinitionSnapshotError,
       );
       await expect(readRunDefinitionsIndex(holding(indexWith([agent])))).rejects.toThrow(
-        "isn't in the expected shape: files.0.kind",
+        "holds a agent file, which it doesn't carry",
       );
     });
 
     it("keeps a provider's key reference, never a key value", async () => {
       const keyValue = "acme-anthropic-key-not-real-7d21";
+      // The key sits where the writer must drop it: an agent file, and a field of a loaded
+      // provider file other than path, kind, hub and value.
+      const withKey = [
+        { ...providerFile, key: keyValue },
+        ...loadedFiles.slice(1),
+        {
+          path: "hubs/acme/agents/leaky.yaml",
+          kind: "agent",
+          hub: "acme",
+          value: { key: keyValue },
+        },
+      ] as unknown as readonly LoadedFile[];
       const bucket = new MapBucket();
       await writeDefinitionSnapshot(bucket, files, {
         routines: [],
-        runDefinitions: { hubs: { acme }, files: loadedFiles },
+        runDefinitions: { hubs: { acme }, files: withKey },
       });
       const stored = [...bucket.objects.values()].join("\n");
       expect(stored).toContain('"secret":"anthropic-key"');
       expect(stored).not.toContain(keyValue);
-    });
-
-    it("fails for an index that isn't JSON, has no format or doesn't fit", async () => {
-      const current = runDefinitionsIndexFormat;
-      await expect(readRunDefinitionsIndex(holding("{"))).rejects.toThrow(DefinitionSnapshotError);
-      await expect(readRunDefinitionsIndex(holding('{"hubs":{}}'))).rejects.toThrow("no format");
-      await expect(
-        readRunDefinitionsIndex(holding(JSON.stringify({ format: current, hubs: { acme: {} } }))),
-      ).rejects.toThrow("expected shape");
-      await expect(
-        readRunDefinitionsIndex(
-          holding(JSON.stringify({ format: current, hubs: { other: acme }, files: [] })),
-        ),
-      ).rejects.toThrow('files hub "acme" under "other"');
     });
   });
 });

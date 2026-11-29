@@ -23,7 +23,9 @@ export type IndexedHubs = Readonly<Record<string, HubDefinitions>>;
 /**
  * The kinds of file the index carries parsed, for the Worker's bridge services: the providers,
  * the model aliases, and the hub and workspace files they sit under. Only these: a provider file
- * names its key's secret, never the key, so nothing secret reaches the index.
+ * names its key's secret, and the loader refuses one with a key pasted into its options, so a
+ * provider's key itself isn't written (its `baseUrl`, and an alias's `params`, aren't checked
+ * for a key by the loader yet: HAL-21373).
  */
 export const indexedFileKinds = ["provider", "models", "hub", "workspace"] as const;
 
@@ -37,7 +39,7 @@ export type IndexedFile = { [Kind in IndexedFileKind]: LoadedFileOf<Kind> }[Inde
 export interface RunDefinitionsIndex {
   /** Each hub's definitions, which runs start from. */
   readonly hubs: IndexedHubs;
-  /** The parsed provider, models, hub and workspace files, sorted by path as the loader gave them. */
+  /** The parsed provider, models, hub and workspace files, in the order the writer was handed them. */
   readonly files: readonly IndexedFile[];
 }
 
@@ -128,6 +130,7 @@ export async function readRunDefinitionsIndex(
     throw new DefinitionSnapshotError("The snapshot's run-definitions index isn't valid JSON.");
   }
   checkFormat(json);
+  checkFileKinds(json);
   const parsed = parse(indexShape, json);
   if (!parsed.ok) {
     const [first] = parsed.error;
@@ -145,6 +148,25 @@ export async function readRunDefinitionsIndex(
   // The shape above checked the envelope and each file's kind; the values are the deployer's own, as written.
   const { hubs, files } = json as RunDefinitionsIndex;
   return { hubs, files };
+}
+
+/**
+ * Refuses an index holding a file of a kind it doesn't carry, naming the kind, before the
+ * shape's own message, which would only list the kinds it expected.
+ */
+function checkFileKinds(json: unknown): void {
+  const files = (json as { readonly files?: unknown }).files;
+  if (!Array.isArray(files)) {
+    return;
+  }
+  for (const file of files as readonly unknown[]) {
+    const kind = (file as { readonly kind?: unknown } | null)?.kind;
+    if (typeof kind === "string" && !(indexedFileKinds as readonly string[]).includes(kind)) {
+      throw new DefinitionSnapshotError(
+        `The snapshot's run-definitions index holds a ${kind} file, which it doesn't carry. Run \`halonic deploy\` again.`,
+      );
+    }
+  }
 }
 
 /**

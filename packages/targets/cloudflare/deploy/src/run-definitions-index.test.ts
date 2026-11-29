@@ -92,40 +92,12 @@ verifies("cloudflare-storage.run-definitions-index", () => {
       const objects: Record<string, string | Uint8Array> = {};
       await writeWorkspaceSnapshot({ put: async (key, value) => (objects[key] = value) }, files);
 
-      const index = await readRunDefinitionsIndex(new R2DefinitionSource(textBucket(objects)));
-      const { hubs } = index;
+      const { hubs } = await readRunDefinitionsIndex(new R2DefinitionSource(textBucket(objects)));
       const workspace = await loadWorkspace(new FilesSource(files));
       expect(workspace.issues.filter((issue) => issue.severity === "error")).toEqual([]);
       expect(hubs).toEqual({ acme: definitionsOf(workspace, "acme") });
-      expect(index.files).toEqual(
-        workspace.files.filter((file) => file.kind !== "agent" && file.kind !== "workflow"),
-      );
-      expect(index.files.map((file) => file.path)).toEqual([
-        "hubs/acme/hub.yaml",
-        "models.yaml",
-        "providers/mock.yaml",
-        "workspace.yaml",
-      ]);
       expect(hubs["acme"]?.workflows["intake"]?.states["work"]).toMatchObject({ agent: "clerk" });
       expect(hubs["acme"]?.agents["clerk"]?.instructions).toBe("File orders.");
-    });
-
-    it("carries a provider's key reference, and a provider file holding a key not at all", async () => {
-      const pastedKey = "sk-ant-api03-acmeNotRealKeyValue0000000000000000000000000000";
-      const files = {
-        ...acmeFiles("Intake"),
-        "providers/claude.yaml": "id: claude\ntype: anthropic\nsecret: anthropic-key\n",
-        "providers/leaky.yaml": `id: leaky\ntype: anthropic\noptions:\n  apiKey: ${pastedKey}\n`,
-      };
-      const objects: Record<string, string | Uint8Array> = {};
-      await writeWorkspaceSnapshot({ put: async (key, value) => (objects[key] = value) }, files);
-
-      const source = new R2DefinitionSource(textBucket(objects));
-      const { files: indexed } = await readRunDefinitionsIndex(source);
-      const providers = filesOf({ files: indexed }, "provider");
-      expect(providers.map((file) => file.value.id)).toEqual(["claude", "mock"]);
-      expect(providers[0]?.value.secret).toBe("anthropic-key");
-      expect(await source.read("run-definitions.index.json")).not.toContain(pastedKey);
     });
 
     it("leaves out a private file, as the snapshot leaves it out", async () => {
@@ -174,6 +146,46 @@ verifies("cloudflare-storage.run-definitions-index", () => {
       });
       expect(result.mode).toBe("rolled-back");
       expect(await workflowNameOf(await live())).toBe("Intake A");
+    });
+  });
+});
+
+verifies("cloudflare-storage.run-definitions-index-files", () => {
+  describe("the files the run-definitions index a deploy writes carries", () => {
+    it("carries the provider, models, hub and workspace files as the loader parsed them, and no agent", async () => {
+      const files = acmeFiles("Intake");
+      const objects: Record<string, string | Uint8Array> = {};
+      await writeWorkspaceSnapshot({ put: async (key, value) => (objects[key] = value) }, files);
+
+      const index = await readRunDefinitionsIndex(new R2DefinitionSource(textBucket(objects)));
+      const workspace = await loadWorkspace(new FilesSource(files));
+      expect(index.files).toEqual(
+        workspace.files.filter((file) => file.kind !== "agent" && file.kind !== "workflow"),
+      );
+      expect(index.files.map((file) => file.path)).toEqual([
+        "hubs/acme/hub.yaml",
+        "models.yaml",
+        "providers/mock.yaml",
+        "workspace.yaml",
+      ]);
+    });
+
+    it("carries a provider's key reference, and a provider file holding a key not at all", async () => {
+      const pastedKey = "sk-ant-api03-acmeNotRealKeyValue0000000000000000000000000000";
+      const files = {
+        ...acmeFiles("Intake"),
+        "providers/claude.yaml": "id: claude\ntype: anthropic\nsecret: anthropic-key\n",
+        "providers/leaky.yaml": `id: leaky\ntype: anthropic\noptions:\n  apiKey: ${pastedKey}\n`,
+      };
+      const objects: Record<string, string | Uint8Array> = {};
+      await writeWorkspaceSnapshot({ put: async (key, value) => (objects[key] = value) }, files);
+
+      const source = new R2DefinitionSource(textBucket(objects));
+      const { files: indexed } = await readRunDefinitionsIndex(source);
+      const providers = filesOf({ files: indexed }, "provider");
+      expect(providers.map((file) => file.value.id)).toEqual(["claude", "mock"]);
+      expect(providers[0]?.value.secret).toBe("anthropic-key");
+      expect(await source.read("run-definitions.index.json")).not.toContain(pastedKey);
     });
   });
 });

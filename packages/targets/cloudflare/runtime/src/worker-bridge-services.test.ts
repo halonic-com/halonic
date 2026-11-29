@@ -27,7 +27,7 @@ const claudeProvider = {
  * A deployed workspace's parsed files, as plain JSON, the way the Worker reads them from the
  * snapshot's run-definitions index: never parsed from YAML here.
  */
-function filesOf(provider: object = claudeProvider): LoadedFile[] {
+function indexedFiles(provider: object = claudeProvider): LoadedFile[] {
   const json = JSON.stringify([
     {
       path: "hubs/lab/hub.yaml",
@@ -85,7 +85,7 @@ function servicesOf(files: LoadedFile[], secrets: Secrets = workersSecrets) {
 
 verifies("runtime.worker-bridge-services", () => {
   it("gives the bridge only a secret a provider file names", async () => {
-    const bridge = servicesOf(filesOf());
+    const bridge = servicesOf(indexedFiles());
 
     expect(await bridge.bridgeSecrets.get("token-key")).toBeNull();
     expect(asked).toEqual([]);
@@ -93,7 +93,7 @@ verifies("runtime.worker-bridge-services", () => {
   });
 
   it("removes a value it gave out from a bridge failure", async () => {
-    const bridge = servicesOf(filesOf());
+    const bridge = servicesOf(indexedFiles());
     await bridge.services.servicesFor(coder);
 
     const scrubbed = bridge.scrub(`401 from the provider: bad key ${anthropicKey}`);
@@ -103,7 +103,7 @@ verifies("runtime.worker-bridge-services", () => {
   });
 
   it("serves the keyed provider only, with no tools and refused approvals", async () => {
-    const bridge = servicesOf(filesOf());
+    const bridge = servicesOf(indexedFiles());
 
     const services = await bridge.services.servicesFor(coder);
 
@@ -118,13 +118,13 @@ verifies("runtime.worker-bridge-services", () => {
   });
 
   it("never falls back to the program's own sign-in when no provider has a key", async () => {
-    const bridge = servicesOf(filesOf(unkeyedProvider));
+    const bridge = servicesOf(indexedFiles(unkeyedProvider));
 
     await expect(bridge.services.servicesFor(coder)).rejects.toThrow(/acme-cloud/);
   });
 
   it("refuses an agent whose provider's key isn't set, naming the secret", async () => {
-    const bridge = servicesOf(filesOf(), { get: async () => null });
+    const bridge = servicesOf(indexedFiles(), { get: async () => null });
 
     await expect(bridge.services.servicesFor(coder)).rejects.toThrow(
       /"anthropic-key" .* isn't set on deployment "acme-cloud"/,
@@ -134,7 +134,7 @@ verifies("runtime.worker-bridge-services", () => {
 
 verifies("harness-host.many-users-subscription", () => {
   it("refuses a harness agent with no provider key when its run starts, reading no key", async () => {
-    const bridge = servicesOf(filesOf(unkeyedProvider));
+    const bridge = servicesOf(indexedFiles(unkeyedProvider));
 
     const refused = bridge.services.servicesFor(coder);
 
