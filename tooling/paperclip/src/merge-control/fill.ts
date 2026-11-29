@@ -4,6 +4,7 @@ import { capacityShort, jumpCost, noCost } from "./capacity.ts";
 import { liveCloudOf } from "./checks.ts";
 import { commentOnce, logLine, type PassContext } from "./context.ts";
 import { fastTrackVerified, type GateRow } from "./gate.ts";
+import { type Admitted, releaseBatch } from "./release.ts";
 import { texts } from "./texts.ts";
 
 /**
@@ -251,37 +252,27 @@ function jumps(
   return wantsJump;
 }
 
-/**
- * Enqueues candidates in order up to the target. A fast-track pull request
- * isn't held back by the target, so every ready one goes in during the same
- * pass. It jumps only with more than `jumpAhead` entries queued and no
- * fast-track pull request in the queue (HAL-17697); a queued one is never
- * taken out to jump again. A fix under a main-red freeze jumps too, even
- * while runner capacity is short or unknown; no other pull request does (ADR).
- */
-export function fill(
+/** The candidates that may go in this pass, in order, up to the target and past the holds. */
+function admit(
   context: PassContext,
   ordered: readonly GateRow[],
   still: readonly GateRow[],
   fast: ReadonlySet<number>,
   limits: FillLimits,
-): number[] {
+): Admitted[] {
   const { state, settings } = context;
   const target = Math.min(state.fillTarget ?? settings.fillTarget, settings.fillTarget);
   const held = new Map(
     still.flatMap((row) => row.pull.files.map((path) => [path, row.pull.number] as const)),
   );
-  const added: number[] = [];
+  const admitted: Admitted[] = [];
   const waiting: string[] = [];
-  let fastQueued = still.some((row) => fast.has(row.pull.number));
-  const short = capacityShort(context);
-  const queued = still.map((row) => row.pull.number);
   for (const row of ordered) {
     const isFast = fast.has(row.pull.number);
     // Fast-track rows sort first, so every row after the first other one at the target waits.
-    if (!isFast && still.length + added.length >= target) {
+    if (!isFast && still.length + admitted.length >= target) {
       context.waits.set(row.pull.number, {
-        why: `the queue is full (${still.length + added.length} of its target ${target})`,
+        why: `the queue is full (${still.length + admitted.length} of its target ${target})`,
       });
       continue;
     }
@@ -297,17 +288,46 @@ export function fill(
       continue;
     }
     const isFix = limits.freeze !== null && matches(limits.freeze, row);
-    const wantsJump =
-      isFix || (isFast && still.length + added.length > settings.jumpAhead && !fastQueued);
-    enqueue(context, row, jumps(context, row, wantsJump, isFix, short), isFast, queued);
-    fastQueued ||= isFast;
+    admitted.push({ row, exempt: isFast || isFix });
     for (const path of row.pull.files) {
       held.set(path, row.pull.number);
     }
-    added.push(row.pull.number);
   }
   if (waiting.length > 0) {
     logLine(context, "fill", `waiting=${waiting.join(" ")}`);
+  }
+  return admitted;
+}
+
+/**
+ * Enqueues candidates in order up to the target, one release batch at a
+ * time (HAL-17914). A fast-track pull request isn't held back by the target
+ * or the batch, so every ready one goes in during the same pass. It jumps
+ * only with more than `jumpAhead` entries queued and no fast-track pull
+ * request in the queue (HAL-17697); a queued one is never taken out to jump
+ * again. A fix under a main-red freeze jumps too, even while runner
+ * capacity is short or unknown; no other pull request does (ADR).
+ */
+export function fill(
+  context: PassContext,
+  ordered: readonly GateRow[],
+  still: readonly GateRow[],
+  fast: ReadonlySet<number>,
+  limits: FillLimits,
+): number[] {
+  const batch = releaseBatch(context, admit(context, ordered, still, fast, limits));
+  const added: number[] = [];
+  let fastQueued = still.some((row) => fast.has(row.pull.number));
+  const short = capacityShort(context);
+  const queued = still.map((row) => row.pull.number);
+  for (const { row } of batch) {
+    const isFast = fast.has(row.pull.number);
+    const isFix = limits.freeze !== null && matches(limits.freeze, row);
+    const wantsJump =
+      isFix || (isFast && still.length + added.length > context.settings.jumpAhead && !fastQueued);
+    enqueue(context, row, jumps(context, row, wantsJump, isFix, short), isFast, queued);
+    fastQueued ||= isFast;
+    added.push(row.pull.number);
   }
   return added;
 }
