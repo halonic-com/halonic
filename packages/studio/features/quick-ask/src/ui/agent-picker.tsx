@@ -156,8 +156,9 @@ function SearchRow({ children }: { readonly children: ReactNode }) {
 
 /**
  * One agent's row: its picture, its name with "· role" muted when the source has one, and what it's
- * doing on the right, or "Offline" in amber while its source isn't online. It can still be picked:
- * asking then says the question wasn't sent (design HAL-19384).
+ * doing on the right, or "Offline" with a still amber dot while its source isn't online. The word
+ * stays muted like Working and Idle, as amber text is too faint on the row in use (look check
+ * HAL-21545). It can still be picked: asking then says the question wasn't sent (design HAL-19384).
  */
 function AgentRow({ agent }: { readonly agent: AskAgent }) {
   const { name, title, activity } = agent.agent;
@@ -173,7 +174,10 @@ function AgentRow({ agent }: { readonly agent: AskAgent }) {
         )}
       </span>
       {doing === "" ? null : (
-        <span className={`shrink-0 text-caption ${offline ? "text-attention" : "text-fg-muted"}`}>
+        <span className="flex shrink-0 items-center gap-1.5 text-caption text-fg-muted">
+          {offline ? (
+            <span aria-hidden="true" className="size-2 rounded-full bg-attention-fill" />
+          ) : null}
           {doing}
         </span>
       )}

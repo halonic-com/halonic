@@ -33,12 +33,12 @@ is in `quick-ask-words.ts`.
   **Not sent**.
 - **Picking an agent:** Tab or a click on the agent opens "Find an agent", Recent first, then
   each workspace and team ("No longer connected" for an agent whose source is gone). An agent
-  whose source isn't online says "Offline" in amber and can still be picked. Esc closes only the
-  picker.
+  whose source isn't online says "Offline" with a still amber dot and can still be picked. Esc
+  closes only the picker.
 - **Working:** after sending, the question shows at once with "{agent} is working".
 - **Lost the connection:** if the source goes offline before the answer, a still amber dot and
   "Lost the connection to {source}. The answer will still show up in your chat with {agent}." in
-  place of the working line, until the source is back.
+  place of the working line and without the waiting line below, until the source is back.
 - **Waiting:** "You can close this. The answer comes to your chat with {agent}." An earlier
   question's working or lost-connection line turns into this when a newer question goes out.
 - **Answered:** the answer in a polite live region, **Copy** in place of the hints, and "Reply to

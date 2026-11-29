@@ -143,15 +143,20 @@ verifies("quick-ask.offline", () => {
   });
 
   describe("the picker", () => {
-    it("shows Offline in amber for an agent whose source isn't online, and still picks it", async () => {
+    it("shows Offline with an amber dot for an agent whose source isn't online, and still picks it", async () => {
       const { page } = await openBox(new FakeMessenger([workingChief, offline(chat(liam))]));
       const liamRow = await pickerRow(page, "Liam");
       const chiefRow = await pickerRow(page, "Chief");
+      const dot = liamRow?.querySelector(".bg-attention-fill");
 
-      expect(liamRow?.querySelector(".text-attention")?.textContent).toBe("Offline");
+      expect(dot?.parentElement?.textContent).toBe("Offline");
+      expect(dot?.getAttribute("aria-hidden")).toBe("true");
+      // Muted like Working and Idle: amber text is too faint on the row in use (HAL-21545).
+      expect(dot?.parentElement?.className).toContain("text-fg-muted");
+      expect(liamRow?.querySelector(".text-attention")).toBeNull();
       expect(liamRow?.textContent).not.toContain("Idle");
       expect(chiefRow?.textContent).toContain("Working");
-      expect(chiefRow?.querySelector(".text-attention")).toBeNull();
+      expect(chiefRow?.querySelector(".bg-attention-fill")).toBeNull();
       await press(liamRow);
       expect(textBox(page).placeholder).toBe("Ask Liam anything");
       expect(page.querySelector("[data-source-offline]")?.textContent).toBe(
@@ -189,6 +194,11 @@ verifies("quick-ask.offline", () => {
       const dot = line?.querySelector(".bg-attention-fill");
       expect(page.querySelector("[data-working]")).toBeNull();
       expect(line?.textContent).toBe(lost);
+      // The lost line already says where the answer comes, so it stands alone (HAL-21545).
+      expect(page.querySelector("[data-pending]")?.textContent).toBe(lost);
+      // The dot stays on the first line when the words wrap.
+      expect(line?.className).toContain("items-start");
+      expect(dot?.className).toContain("mt-1.5");
       expect(dot?.getAttribute("aria-hidden")).toBe("true");
       expect(callsOn(dot)).toHaveLength(0);
       expect(dot?.className).not.toContain("animate");
@@ -196,6 +206,7 @@ verifies("quick-ask.offline", () => {
       await sourceNow(messenger, [workingChief]);
       expect(page.querySelector("[data-lost-connection]")).toBeNull();
       expect(page.querySelector("[data-working]")?.textContent).toBe("Chief is working");
+      expect(page.querySelector("[data-pending]")?.textContent).toContain("You can close this.");
     });
 
     it("clears the first question's lost connection once a second question goes out", async () => {
