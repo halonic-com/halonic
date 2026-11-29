@@ -1,8 +1,8 @@
 import { Button, Tooltip, UpdateReadyIcon } from "@halonicjs/studio-kit";
+import type { UpdaterHost } from "@halonicjs/studio-services";
 import type { StatusBarItemProps } from "@halonicjs/studio-shell";
 import { UpdaterService } from "../api.ts";
 import * as text from "./restart-text.ts";
-import type { UpdaterHost } from "./updater-host.ts";
 import { useUpdateStatus } from "./use-update-status.ts";
 
 /**

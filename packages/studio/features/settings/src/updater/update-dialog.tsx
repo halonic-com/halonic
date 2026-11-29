@@ -1,4 +1,5 @@
 import { Callout, Dialog } from "@halonicjs/studio-kit";
+import type { UpdaterHost } from "@halonicjs/studio-services";
 import { useId } from "react";
 import type { AgentSandboxHost } from "../api.ts";
 import { DownloadBar } from "./about-section.tsx";
@@ -7,7 +8,6 @@ import { CANCEL_DOWNLOAD, TRY_AGAIN, UPDATER_DIDNT_ANSWER } from "./about-text.t
 import { dialogConfirm, notesFor, offeredUpdate } from "./update-dialog-state.ts";
 import * as text from "./update-dialog-text.ts";
 import { UpdateNotes } from "./update-notes.tsx";
-import type { UpdaterHost } from "./updater-host.ts";
 import { useSandboxSetUp } from "./use-sandbox-set-up.ts";
 import { useUpdater } from "./use-updater.ts";
 

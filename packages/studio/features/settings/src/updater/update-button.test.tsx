@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+
+import type { UpdaterHost } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +8,6 @@ import { click } from "../test-support/controls.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { UpdateButtonView } from "./update-button.tsx";
-import type { UpdaterHost } from "./updater-host.ts";
 import type { UpdateState, UpdateStatus } from "./updater-status.ts";
 
 beforeEach(fakeModal);

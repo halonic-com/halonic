@@ -127,3 +127,16 @@ verifies("settings.updater-interface", () => {
     });
   });
 });
+
+verifies("settings.about-update-track", () => {
+  it("asks the shell's update_set_track command", async () => {
+    const invoke = vi.fn(async () => ({
+      ...status("0.1.1-preview.42"),
+      track: "preview" as const,
+    }));
+    const updater = new TauriUpdater({ invoke, transformCallback: vi.fn(() => 1) } as never);
+
+    expect((await updater.setTrack("preview")).track).toBe("preview");
+    expect(invoke).toHaveBeenCalledWith("update_set_track", { track: "preview" });
+  });
+});

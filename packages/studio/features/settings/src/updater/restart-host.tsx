@@ -5,6 +5,7 @@ import {
   useToastStore,
   useWriteClipboard,
 } from "@halonicjs/studio-kit";
+import type { UpdaterHost } from "@halonicjs/studio-services";
 import { copyDetails, copyDetailsWords, type DialogHostProps } from "@halonicjs/studio-shell";
 import { useEffect, useRef, useState } from "react";
 import { RestartRunsService, UpdaterService } from "../api.ts";
@@ -12,7 +13,6 @@ import { TRY_AGAIN, UPDATER_DIDNT_ANSWER } from "./about-text.ts";
 import { type RestartFlow, RestartFlowService } from "./restart-flow.ts";
 import type { RestartRuns } from "./restart-runs.ts";
 import * as text from "./restart-text.ts";
-import type { UpdaterHost } from "./updater-host.ts";
 import type { JustUpdated, UpdateStatus } from "./updater-status.ts";
 import { useUpdateStatus } from "./use-update-status.ts";
 import { WhatsNewDialog } from "./whats-new-dialog.tsx";

@@ -11,7 +11,7 @@ import {
 } from "@halonicjs/studio-feature-first-run/api";
 import { PluginsHostService } from "@halonicjs/studio-feature-plugins/api";
 import { SampleHintService } from "@halonicjs/studio-feature-runs/api";
-import { type DisplaySettings, TauriUpdater } from "@halonicjs/studio-feature-settings";
+import type { DisplaySettings } from "@halonicjs/studio-feature-settings";
 import {
   DisplaySettingsService,
   HostSettingsService,
@@ -34,6 +34,7 @@ import {
   ShellNotifier,
   type TauriCallbacks,
   type TauriIpc,
+  TauriUpdater,
   tauriAgentHostTransport,
   tauriChannelIpc,
 } from "@halonicjs/studio-services";
