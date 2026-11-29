@@ -106,6 +106,7 @@ export class FakePhoneMessaging {
     search: 10,
     send: 10,
     reactions: 30,
+    messages: 60,
   };
   private readonly changed: ((source: MessagingId) => void)[] = [];
 

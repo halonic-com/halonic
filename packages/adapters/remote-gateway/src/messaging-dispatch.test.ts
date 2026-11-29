@@ -210,6 +210,45 @@ verifies("remote-gateway.messaging-allow-list", () => {
       expect(t.fake.calls).not.toContain("send");
       expect(t.transport.closed).toBe(false);
     });
+
+    it("refuses a messages read over the phone's rate before the provider reads", async () => {
+      const t = await connect();
+      t.fake.left.messages = 0;
+      await t.say(everyAllowedMessage[5]);
+      expect(t.sent.at(-1)).toEqual({ type: "error", replyTo: "r6", code: "rate-limited" });
+      expect(t.fake.calls).not.toContain("listMessages");
+      expect(t.transport.closed).toBe(false);
+    });
+
+    it("refuses a reaction over the phone's sends before it reads the messages", async () => {
+      const fake = new FakePhoneMessaging();
+      const gateway = fake.gateway();
+      const reactions = {
+        list: () => Promise.reject(new Error("not read")),
+        react: () => Promise.reject(new Error("not sent")),
+      };
+      const t = openConnection({ messaging: { ...gateway, view: { ...gateway.view, reactions } } });
+      await t.say({ type: "hello", id: "h1", version: 5 });
+      fake.left.send = 0;
+      await t.say({
+        type: "msg-react",
+        id: "x1",
+        conversation: "conv-1",
+        message: "msg-1",
+        emoji: "👍",
+        on: true,
+      });
+      expect(t.sent.at(-1)).toEqual({ type: "error", replyTo: "x1", code: "rate-limited" });
+      expect(fake.calls).not.toContain("listMessages");
+    });
+
+    it("refuses an answer over the phone's sends before the provider is called", async () => {
+      const t = await connect();
+      t.fake.left.send = 0;
+      await t.say(everyAllowedMessage[7]);
+      expect(t.sent.at(-1)).toEqual({ type: "error", replyTo: "a1", code: "rate-limited" });
+      expect(t.fake.calls).not.toContain("answer");
+    });
   });
 
   describe("pages and pushes", () => {

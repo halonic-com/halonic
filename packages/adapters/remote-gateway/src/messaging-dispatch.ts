@@ -14,13 +14,16 @@ import type { GatewayPolicy } from "./session-source.ts";
 /**
  * What a paired phone may spend on calls that cost the board a Paperclip
  * request each. A reaction is a write, like a message, so it counts as a send.
- * A reactions read has a kind of its own: unlike the other reads it isn't
- * served from the hub's cache, and a phone reads it each time a chat opens.
+ * An answer to an inbox item is a Paperclip write too, so it counts as a send.
+ * A reactions read and a messages read each have a kind of their own: they
+ * reach Paperclip live, and a phone makes them each time a chat opens or
+ * changes (HAL-20260, HAL-20736). A pull request's detail read isn't rated
+ * yet (HAL-20443).
  */
-export type GatewayRateLimited = "search" | "send" | "reactions";
+export type GatewayRateLimited = "search" | "send" | "reactions" | "messages";
 
 /**
- * One paired phone's rate for searches, sends and reactions reads (Julian, HAL-17540). The
+ * One paired phone's rate for searches, sends, reactions reads and messages reads (Julian, HAL-17540). The
  * host keys it by the paired phone, not by the connection, so a reconnect
  * doesn't refill it.
  */
@@ -98,7 +101,7 @@ export function dispatchMessaging(
 }
 
 async function readMessaging(context: Context, message: MessageOf<"msg-read">): Promise<void> {
-  const { view } = context.messaging;
+  const { view, rateLimit } = context.messaging;
   if (message.what === "reactions") return readReactions(context, message);
   if (message.what === "messages") {
     // Only a conversation the view lists, as `msg-send` checks it.
@@ -106,6 +109,8 @@ async function readMessaging(context: Context, message: MessageOf<"msg-read">): 
     if (!conversations.some((candidate) => candidate.id === message.conversation)) {
       return context.replies.refuse(message.id, "not-found");
     }
+    // A live read: each one reaches Paperclip, so it counts (HAL-20736).
+    if (!rateLimit.take("messages")) return context.replies.refuse(message.id, "rate-limited");
     // Oldest first from the port; the phone reads the newest page first.
     const messages = [...(await view.listMessages(message.conversation))].reverse();
     return sendPage(
@@ -165,19 +170,21 @@ async function readReactions(
 
 /**
  * Adds or removes the person's own reaction on a message of a conversation
- * the view lists, read again here; it counts against the phone's sends.
+ * the view lists, read again here; it counts against the phone's sends,
+ * taken before that live read so a phone over its sends costs no Paperclip
+ * call (HAL-20736).
  */
 async function react(context: Context, message: MessageOf<"msg-react">): Promise<void> {
   const { view, rateLimit } = context.messaging;
   if (!(await listsConversation(view, message.conversation))) {
     return context.replies.refuse(message.id, "not-found");
   }
+  if (view.reactions === undefined) return context.replies.refuse(message.id, "not-supported");
+  if (!rateLimit.take("send")) return context.replies.refuse(message.id, "rate-limited");
   const messages = await view.listMessages(message.conversation);
   if (!messages.some((candidate) => candidate.id === message.message)) {
     return context.replies.refuse(message.id, "not-found");
   }
-  if (view.reactions === undefined) return context.replies.refuse(message.id, "not-supported");
-  if (!rateLimit.take("send")) return context.replies.refuse(message.id, "rate-limited");
   return sendResult(
     context,
     message.id,
@@ -214,10 +221,11 @@ async function search(context: Context, message: MessageOf<"msg-search">): Promi
 /**
  * Answers an inbox item. Its risk and its source's state are read again here,
  * from the provider, never from what the phone sent; an offline source is
- * refused before `answer`, so nothing can wait in an outbox.
+ * refused before `answer`, so nothing can wait in an outbox. An answer is a
+ * Paperclip write, so it counts against the phone's sends (HAL-20736).
  */
 async function answer(context: Context, message: MessageOf<"msg-answer">): Promise<void> {
-  const { view } = context.messaging;
+  const { view, rateLimit } = context.messaging;
   const items = await inboxOrLineDown(view);
   if (typeof items === "string") return context.replies.refuse(message.id, items);
   const item = items.find((candidate) => candidate.id === message.item);
@@ -230,6 +238,7 @@ async function answer(context: Context, message: MessageOf<"msg-answer">): Promi
   const source = (await view.listSources()).find((candidate) => candidate.id === item.source);
   if (source === undefined) return context.replies.refuse(message.id, "not-found");
   if (source.state.kind !== "online") return context.replies.refuse(message.id, source.state.kind);
+  if (!rateLimit.take("send")) return context.replies.refuse(message.id, "rate-limited");
   return sendResult(context, message.id, await view.answer(item.id, message.answer));
 }
 
