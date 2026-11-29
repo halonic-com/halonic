@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-20735 (plan for HAL-20648, approved by Liam)
 - Kind: user-visible
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:5JDa6K31UY/nTOpT17lxq2cJqHNGxAvxUryKkRDF7MSd7rRpIThRtRvaqodxz/XBljGZhM1az/djg6zM0cfODA==
 
 Paperclip asks questions with `allowOther: true` (an extra "Other" choice)
 or options with `freeText: true`, and takes the written answer back as one
