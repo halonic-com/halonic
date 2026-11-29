@@ -1,0 +1,773 @@
+{
+  "//": "Files that still break the renderer-free rule, which only shrinks: remove a use (and the entry) once the file no longer has it. Adding an entry is a guard change Liam reviews. See docs/guides/checks.md (renderer-free).",
+  "exceptions": {
+    "packages/studio/features/account-menu/src/ui/usage-banner.tsx": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/action-steppers/src/ui/use-connected-paperclips.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/action-steppers/src/ui/use-stepper-run.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/chat/use-budget-reached.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/chat/use-model-key.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/chat/use-saved-try-it.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useMemo, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/chat/use-try-it-chat.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/configuration/configuration-errors.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useMemo) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/configuration/use-alias-summary.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/configuration/use-configuration-loads.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useMemo) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/configuration/use-harness-check.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/configuration/use-narrow-panel.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/configuration/use-placement.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createContext, createElement, ReactNode, useCallback and more) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/confirm-again/use-on-hold-agents.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/agent-screen-props.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (ComponentType) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/use-agent-cards.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/use-agent-view.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/use-load.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/use-rename-places.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/use-taken-names.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/agents/src/page/view-opening.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (ComponentType) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/assistant/src/api.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (ReactNode) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/assistant/src/panel/send-gate.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/check-computer/src/ui/use-check.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/connections/src/connect/sign-in-flow.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/connections/src/engine/pair-flow.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/feedback/src/overlay/overlay-colours.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (CSSProperties) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/feedback/src/overlay/top-layer.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, SyntheticEvent, useLayoutEffect) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/feedback/src/overlay/use-still.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/feedback/src/send/hand-on.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/feedback/src/send/show-after.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/feedback/src/use-escape-ends.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/files/src/problems/problem-count.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/files/src/ui/use-file-gone.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/files/src/ui/use-files-to-review.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/files/src/ui/use-tree-search.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useMemo, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/first-run/src/first-run-setup.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/first-run/src/you-did-it.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/google-setup/src/google-setup-source.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/feature.ts": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/notices/use-notices.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/request/use-offered.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/sandbox/on-hold-setup-source.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/sandbox/sandbox-setup-source.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/decision-guard.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (KeyboardEvent, PointerEvent, useCallback, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/list-motion.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useState, flushSync) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/project-line-fit.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useLayoutEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-action-checks.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useReducer, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-item-steps.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-open-item.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-proposal-decisions.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useId, useRef and more) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-read-marks.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (createElement, useEffect, useReducer) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-run-facts.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-run-review.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-see-usage.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-sent-request-card.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-settle-left-over.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-start-input.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/use-undo-steps.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/inbox/src/ui/workspace-trust.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/library/src/ui/use-blocked-connectors.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/library/src/ui/use-record-edits.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/feature.ts": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/activity-toggle.tsx": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-activity.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-chat-opens.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-chat-pins.tsx": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-left.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-members.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-reactions.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/messenger/src/ui/use-shown-chat.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/models/src/aliases/use-draft.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/models/src/aliases/use-models.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/models/src/settings/use-problems.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/overview/src/feature.ts": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/plugins/src/trust/off-here.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/plugins/src/trust/programs-run.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/plugins/src/trust/setting-values.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/plugins/src/trust/unfenced-status.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/quick-ask/src/feature.ts": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/quick-ask/src/ui/use-ask-box.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (Dispatch, SetStateAction, useCallback, useEffect and more) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/keep-awake/use-keep-awake.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/pairing/pairing-flow.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/phone/chat-drafts.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useMemo, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/phone/inbox/use-phone-inbox.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/phone/use-nearby.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/phone/use-phone-reactions.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/remote/src/remote-state.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/page/run-now-gate.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useId, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/page/use-routine.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/page/use-trigger-focus.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/runs/use-routine-runs.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/starts/use-targets.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/triggers/use-trigger-rows.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/when/use-mailboxes.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/routines/src/when/use-next-times.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/list/run-model-path.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/list/use-filter-announcement.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/run-view/has-versions.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/run-view/run-again.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/run-view/run-end.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/run-view/use-run-changes.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/runs/src/sandbox-cant-run/use-sandbox-start.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/agent-sandbox/use-agent-sandbox.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/agent-sandbox/use-studio-starts-unfenced.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/assistant/use-host-setting.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/updater/use-sandbox-set-up.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/updater/use-update-status.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/updater/use-updater.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/updater/whats-new-seen.ts": {
+      "uses": [
+        "local-storage"
+      ],
+      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/settings/src/use-display-setting.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/phone-pages.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useMemo, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/use-focus-new-version.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/use-go-back.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/use-open-item.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/use-pane-selection.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (RefObject, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/use-restore-item.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/source-control/src/ui/use-undo-item.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/team/src/ui/keep-focus.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (FocusEvent, RefObject, useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/run-gate.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useId) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/use-asked-for-run-form.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/use-asked-for-tests.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/use-load.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/use-open-problems.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/use-outline.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useMemo, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/page/use-workflow.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useMemo, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/runs/use-runs.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useMemo) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    },
+    "packages/studio/features/workflows/src/start/run-announcement.ts": {
+      "uses": [
+        "react"
+      ],
+      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
+    }
+  }
+}

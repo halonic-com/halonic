@@ -108,6 +108,7 @@ export function writeFixtureRepo(
   writeTreeRewriteLists(write, options);
   // Empty, because the real list names files that a fixture repo doesn't have.
   write("tooling/check/process-starters.json", JSON.stringify({ starters: {} }));
+  write("tooling/check/renderer-free-exceptions.json", JSON.stringify({ exceptions: {} }));
   write(
     "package.json",
     JSON.stringify(manifestFor("@halonicjs/root", "tooling", { exports: undefined })),

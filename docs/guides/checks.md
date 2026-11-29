@@ -79,6 +79,7 @@ queue.
 | `readme-examples` | a package's `examples/` file has no block in its README, or the block (the first `ts` block after the line linking to `examples/<file>`) differs from the file. Only the `../src/index.ts` import may differ: the README names the package. Fix by copying the file into the block |
 | `process-starts` | a product file imports `child_process`, `worker_threads`, `cluster` or `vm` (with or without `node:`), or loads a module the check can't follow, without an entry in `tooling/check/process-starters.json`, or an entry's file no longer starts a process, or an entry has no reason or names no existing test, or a listed file starts a program without `windowsHide: true`. An entry whose file doesn't exist yet is a warning. See [process-starts](#process-starts) |
 | `webview-apis` | code that Studio's page loads (the Studio app and every workspace package in its `dependencies`, `peerDependencies` or `optionalDependencies`, directly or through others) uses a web API that Studio's oldest webviews lack: `URL.parse`, which came with Safari 18 and Chromium 126, where the oldest are WebKitGTK 2.44 (Safari 17.5) and Chromium 123 (see `packages/studio/kit/README.md`). Write `new URL(…)` in a `try` instead. Tests, their `*.test-helper.ts` helpers and tool config files are exempt. The list is `tooNew` in `tooling/check/src/rules/webview-apis.ts` |
+| `renderer-free` | a Studio feature's non-test `.ts` file imports `react` or `react-dom`, or a Studio package other than `@halonicjs/studio-services` imports `@tauri-apps/*` or reads `localStorage`, without an entry in `tooling/check/renderer-free-exceptions.json`, or an entry names a use its file no longer has. See [renderer-free](#renderer-free) |
 | `api-specs` | a public API's `spec/<name>.schema.json` breaks its newest copy in `spec/released/` but its `$id` still names the same API version; bump the version or keep the change additive |
 
 ### The DCO sign-off
@@ -177,6 +178,51 @@ below), so a new entry merges first, in a pull request of its own, and its
 code follows. Until the code lands, an entry whose file doesn't exist is
 only a warning, and its `scriptsTest` isn't checked yet. Remove an entry
 whose code is gone for good.
+
+### renderer-free
+
+The Studio is getting a second renderer (web, phone) next to the desktop
+app (HAL-21548). Feature logic can only move to it when it doesn't depend on
+React or on the desktop shell, so `renderer-free` keeps new code that way:
+
+- In a Studio feature (layer `studio`, name starting
+  `@halonicjs/studio-feature-`), a `.ts` file may not import `react`,
+  `react-dom` or a subpath of either. Keep the logic plain TypeScript and
+  put what needs React (hooks, context, components) in a `.tsx` file next
+  to it.
+- Outside `@halonicjs/studio-services`, no Studio package may import
+  `@tauri-apps/*` or read the global `localStorage` (as `localStorage`,
+  `window.localStorage`, `globalThis["localStorage"]` or destructured).
+  Add or use a service in `studio-services` and take it through the
+  feature's ports.
+
+The rule finds packages by `halonic.layer` and `name` in `package.json`,
+not by folder, so it keeps working when packages move. Tests, their
+helpers (`*.test-helper.ts` and `test-support/` folders), end-to-end tests
+(`e2e/`) and tool config files are exempt. Comments, strings, object keys
+and another object's `localStorage` property don't count.
+
+The files that broke the rule when it landed are listed in
+`tooling/check/renderer-free-exceptions.json`, one entry per file with the
+uses it still has and a reason:
+
+```json
+{
+  "exceptions": {
+    "packages/studio/features/<name>/src/use-thing.ts": {
+      "uses": ["react"],
+      "reason": "Imports React (useEffect, useState) in a feature .ts file."
+    }
+  }
+}
+```
+
+The uses are `react`, `tauri` and `local-storage`. The list only shrinks:
+an entry for a use its file no longer has (or for a file that no longer
+exists) fails the rule, so remove the use, and the entry once none are left,
+in the pull request that fixes the file. When a listed file moves, move its
+entry with it. Never add an entry for new code: fix the code instead. Adding
+an entry is a guard change that Liam reviews.
 
 ## `trace`: requirements and their tests
 
