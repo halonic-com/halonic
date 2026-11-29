@@ -28,9 +28,9 @@ export function readStill(answer: unknown): StillImage {
 }
 
 /**
- * The answer's bytes. Over Tauri's custom protocol they come as an `ArrayBuffer`; over its
- * postMessage IPC, which the desktop windows use while their policy has no `connect-src ipc:`,
- * as a JSON array of numbers (HAL-19757).
+ * The answer's bytes. Over Tauri's IPC protocol, which the windows' policy allows
+ * (`studio.page-ipc`), they come as an `ArrayBuffer`; over its postMessage IPC, which Tauri falls
+ * back to when that protocol fails, as a JSON array of numbers (HAL-19757).
  */
 function bytesOf(answer: unknown): Uint8Array {
   if (answer instanceof ArrayBuffer) return new Uint8Array(answer);
