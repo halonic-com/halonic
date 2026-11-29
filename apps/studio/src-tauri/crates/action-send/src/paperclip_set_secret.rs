@@ -369,6 +369,8 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
 }
 
 /// Whether `host` is the host of `origin`, the connection's own address.
+/// The port isn't compared. That is harmless: the call goes to `origin`
+/// from the keychain, port included, never to an address the step names.
 fn names_host(origin: &str, host: &str) -> bool {
     url::Url::parse(origin)
         .ok()

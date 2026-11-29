@@ -160,27 +160,29 @@ impl RouteList {
                 step: route.step,
             };
             let named = format!("{}@{} step {}", key.definition, key.version, key.step);
-            let duplicate = match route.kind.as_str() {
-                "call" => list
-                    .calls
-                    .insert(key, call_route(route).map_err(|e| format!("{named}: {e}"))?)
-                    .is_some(),
-                "operation" => list
-                    .operations
-                    .insert(
-                        key,
-                        operation_route(route).map_err(|e| format!("{named}: {e}"))?,
-                    )
-                    .is_some(),
+            // Across the three kinds: the shell sends a step by one of them
+            // only, so a step under two would hide the other.
+            let listed = list.calls.contains_key(&key)
+                || list.operations.contains_key(&key)
+                || list.guided.contains_key(&key);
+            if listed {
+                return Err(format!("{named} is listed twice"));
+            }
+            match route.kind.as_str() {
+                "call" => {
+                    let call = call_route(route).map_err(|e| format!("{named}: {e}"))?;
+                    list.calls.insert(key, call);
+                }
+                "operation" => {
+                    let operation = operation_route(route).map_err(|e| format!("{named}: {e}"))?;
+                    list.operations.insert(key, operation);
+                }
                 "guided" => {
                     let guided = guided_route(route, &list.web_origins)
                         .map_err(|e| format!("{named}: {e}"))?;
-                    list.guided.insert(key, guided).is_some()
+                    list.guided.insert(key, guided);
                 }
                 other => return Err(format!("{named}: `{other}` isn't a route kind")),
-            };
-            if duplicate {
-                return Err(format!("{named} is listed twice"));
             }
         }
         Ok(list)
