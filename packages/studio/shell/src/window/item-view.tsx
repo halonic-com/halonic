@@ -40,7 +40,8 @@ export interface ItemViewProps {
   readonly setOpen?: ((id: string | undefined) => void) | undefined;
   /**
    * Whether the window's list column shows the kind's `listColumn`, so the page leaves its own
-   * list out: from 900px on the desktop. Absent reads as `false`.
+   * list out: from 900px on the desktop, while the sidebar's switch shows Studio. Absent reads as
+   * `false`.
    */
   readonly listInFrame?: boolean | undefined;
 }

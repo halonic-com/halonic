@@ -1,3 +1,4 @@
+import type { MenuEntry } from "@halonicjs/studio-kit";
 import { useCallback } from "react";
 import type { Announcer } from "../announcer/announcer.ts";
 import {
@@ -36,6 +37,12 @@ export interface FrameList {
    * list, which only shows on its own items.
    */
   readonly page?: TabLocation | undefined;
+  /**
+   * Whether the list sits under the sidebar's Studio | Files switch, as a place's, Home's and an
+   * item kind's do (`shell.rail-frame`). The list of a rail entry's page takes the whole column
+   * instead (`shell.rail-entry-page`).
+   */
+  readonly underSwitch: boolean;
 }
 
 /** Looks up an item kind, as `shell.contributions.itemKinds` does. */
@@ -62,7 +69,13 @@ export function frameListAt(
   for (const place of places) {
     const listColumn = place.listColumn;
     if (isAt(locationKey, place.id) && listColumn !== undefined) {
-      return { key: place.id, featureId: place.featureId, listColumn, page: pageOfPlace(place.id) };
+      return {
+        key: place.id,
+        featureId: place.featureId,
+        listColumn,
+        page: pageOfPlace(place.id),
+        underSwitch: true,
+      };
     }
   }
   const page = entryPage?.(locationKey);
@@ -73,12 +86,18 @@ export function frameListAt(
       featureId: page.featureId,
       listColumn: page.listColumn,
       page: { key: page.id, title: page.title },
+      underSwitch: false,
     };
   }
   const item = itemOfLocationKey(locationKey);
   const kind = item === undefined ? undefined : kinds?.get(item.kind);
   if (kind?.listColumn !== undefined) {
-    return { key: locationKey, featureId: kind.featureId, listColumn: kind.listColumn };
+    return {
+      key: locationKey,
+      featureId: kind.featureId,
+      listColumn: kind.listColumn,
+      underSwitch: true,
+    };
   }
   const placeKey = locationKey.split("/")[0] ?? locationKey;
   const owner = listOwners?.get(placeKey);
@@ -96,8 +115,9 @@ function pageOfPlace(id: string): TabLocation | undefined {
  * Home's list for the window's list column (`shell.home-view`), while the page at `locationKey` is
  * Home and a feature set Home's view. Home is a place, so the column shows it as it shows a place's
  * own list, under the Studio | Files switch. `undefined` while the rail leaves Home out
- * (`leftOut`): the person picked another entry that opened no page, so the column keeps that entry's places
- * while the tab stays on Home (`shell.rail-frame`), and Home's page draws the list itself.
+ * (`leftOut`): the person picked another entry that opened no page, so the column keeps that
+ * entry's places while the tab stays on Home (`shell.rail-frame`), and Home's page draws the list
+ * itself.
  */
 export function homeListAt(
   view: Registered<HomeViewContribution> | undefined,
@@ -106,7 +126,12 @@ export function homeListAt(
 ): FrameList | undefined {
   if (view === undefined || locationKey !== homeLocation.key) return undefined;
   if (leftOut?.has(homeLocation.key) === true) return undefined;
-  return { key: homeLocation.key, featureId: view.featureId, listColumn: view.listColumn };
+  return {
+    key: homeLocation.key,
+    featureId: view.featureId,
+    listColumn: view.listColumn,
+    underSwitch: true,
+  };
 }
 
 /** Whether the page at `locationKey` is the page at `key` or one of its sub-pages. */
@@ -122,15 +147,29 @@ export interface PlaceListColumnProps {
   readonly tabId: string;
   /** The context of the feature that added the place, the rail entry or the kind. */
   readonly context: WorkspaceContext;
-  /** The places the list lists below its own, such as Pull requests below Changes. */
+  /** The rows below the list: the places it lists, such as Pull requests below Changes, and Help. */
   readonly sections?: ListSections | undefined;
 }
 
-/** The places a list column lists below its own, and the announcer their rows speak through. */
+/**
+ * The rows a list column shows below its list: the places it lists as sections, then Help and
+ * Settings, as the Places list ends (`shell.help-menu`), and the announcer the rows speak through.
+ */
 export interface ListSections {
   readonly places: readonly ShownPlace[];
   /** The window's announcer, for "Opened … in a new tab." after a Ctrl-click on a row. */
   readonly announcer: Announcer;
+  /** The Help menu's entries, from `helpMenuEntries`. Without any, there's no Help row. */
+  readonly help?: readonly MenuEntry[] | undefined;
+  /** Opens Settings. Without it, there's no Settings row. */
+  readonly onSettings?: (() => void) | undefined;
+}
+
+/** Whether a list column has any row to show below its list. */
+function hasRows(sections: ListSections | undefined): sections is ListSections {
+  if (sections === undefined) return false;
+  const help = sections.help?.length ?? 0;
+  return sections.places.length > 0 || help > 0 || sections.onSettings !== undefined;
 }
 
 /**
@@ -144,7 +183,9 @@ export interface ListSections {
  * Below the list, a row for each place it lists as a section, with its signal
  * (`shell.list-column-sections`). While the tab shows one of those, no item of the list is marked
  * open, and a row picked in the list opens the list's own page with it: the place's, or the rail
- * entry's.
+ * entry's. Then the Help row, just above Settings where the column has one, so Help stays one
+ * click away beside every list (`shell.help-menu`). The line above the rows is their divider; a
+ * second one shows only between the section rows and Help.
  */
 export function PlaceListColumn(props: PlaceListColumnProps) {
   const { list, tabs, tabId, context, sections } = props;
@@ -166,11 +207,18 @@ export function PlaceListColumn(props: PlaceListColumnProps) {
           props={{ context, open: onPage ? open : undefined, setOpen: pick }}
         />
       </div>
-      {sections === undefined || sections.places.length === 0 ? null : (
+      {hasRows(sections) ? (
         <div data-place-sections="" className="shrink-0 border-t border-border p-2">
-          <PlacesList places={sections.places} tabs={tabs} announcer={sections.announcer} />
+          <PlacesList
+            places={sections.places}
+            tabs={tabs}
+            announcer={sections.announcer}
+            help={sections.help}
+            onSettings={sections.onSettings}
+            divider="below-places"
+          />
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

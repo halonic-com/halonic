@@ -30,6 +30,12 @@ export interface PlacesListProps {
   readonly onSettings?: (() => void) | undefined;
   /** The Help menu's entries, from `helpMenuEntries`. Without any, the list has no Help row. */
   readonly help?: readonly MenuEntry[] | undefined;
+  /**
+   * When the divider above Help and Settings shows: `always`, the default, or `below-places`, only
+   * while a place is listed above it. A list column draws its own line above these rows, so with
+   * no place between the two the list's divider would show twice.
+   */
+  readonly divider?: "always" | "below-places" | undefined;
 }
 
 /**
@@ -60,6 +66,7 @@ export function PlacesList({
   parentsOf,
   onSettings,
   help = noHelp,
+  divider = "always",
 }: PlacesListProps) {
   // One `subscribe` per tab set, so React doesn't subscribe again on every render.
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
@@ -110,7 +117,8 @@ export function PlacesList({
           </PlaceGroupSection>
         ),
       )}
-      {onSettings === undefined && help.length === 0 ? null : (
+      {(onSettings === undefined && help.length === 0) ||
+      (divider === "below-places" && places.length === 0) ? null : (
         // 1px `border`, 8px above and below (component specs 24.4).
         <hr className="my-2 border-border" />
       )}

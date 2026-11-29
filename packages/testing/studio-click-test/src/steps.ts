@@ -11,6 +11,7 @@ import {
   cardYesNo,
 } from "./steps/card-kinds.ts";
 import { cardWrittenAnswer } from "./steps/card-written-answer.ts";
+import { changesHelpRow } from "./steps/changes-help-row.ts";
 import { changesPlainLists } from "./steps/changes-plain-lists.ts";
 import { changesPullRequests } from "./steps/changes-pull-requests.ts";
 import { closeWorkspace } from "./steps/close-workspace.ts";
@@ -149,6 +150,7 @@ export const clickTestSteps: readonly Step[] = [
   railCurrent,
   changesPlainLists,
   changesPullRequests,
+  changesHelpRow,
   codePage,
   codeChangedChip,
   fileReviewBar,

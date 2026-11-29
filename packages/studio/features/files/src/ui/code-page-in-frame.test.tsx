@@ -49,6 +49,24 @@ verifies("files.code-page", () => {
     expect(opened).toEqual([]);
   });
 
+  it("draws its own tree beside the pane while the window's list column shows the Files view", async () => {
+    // The window gives the page no `listInFrame` while Files is picked on the sidebar's switch.
+    const { page, sidebar } = await showCodePage({ withSidebar: true });
+
+    expect(sidebar?.querySelectorAll('[role="tree"]')).toHaveLength(1);
+    expect(page.querySelector("aside")).toBeNull();
+    expect(page.querySelectorAll('[role="tree"]')).toHaveLength(1);
+    expect(codePane(page, "list")?.querySelector('[role="tree"]')).not.toBeNull();
+    expect(codePane(page, "list")?.querySelector("h1")?.textContent).toBe("Code");
+
+    const list = codePane(page, "list") as HTMLElement;
+    act(() => rowNamed(list, "README.md").click());
+    await settled();
+
+    expect(codePane(page, "content")?.querySelector("h2")?.textContent).toBe("README.md");
+    expect(rowNamed(list, "README.md").getAttribute("aria-selected")).toBe("true");
+  });
+
   it("edits the pane's file name in the window's list column on F2", async () => {
     const { page } = await showCodePage({ listInFrame: true });
     act(() => rowNamed(frameOf(page), "README.md").click());
