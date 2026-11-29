@@ -76,9 +76,27 @@ export const reservedCorePrefixes = [
 
 /**
  * Whole names a core package may not take: `@halonicjs/root` is the repo
- * root, and `@halonicjs/host` would read as the host layer.
+ * root, the layer and group words would read as a whole layer, the app
+ * folder names (`apps/*`) would read as an app, and `halonic` is the CLI's
+ * package name. `app` stays free: `packages/core/app` is the app services
+ * package.
  */
-export const reservedCoreNames = ["root", "host"];
+export const reservedCoreNames = [
+  "root",
+  "core",
+  "adapters",
+  "host",
+  "targets",
+  "apps",
+  "adapter",
+  "target",
+  "studio",
+  "testing",
+  "tooling",
+  "agent-host",
+  "cli",
+  cliPackageName,
+];
 
 /** True when a core folder name collides with another layer's names. */
 export function isReservedCoreName(folder: string): boolean {

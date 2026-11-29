@@ -1,3 +1,4 @@
+import { existsSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { isReservedCoreName, placeOf } from "./layout.ts";
 
@@ -38,7 +39,19 @@ describe("placeOf", () => {
 describe("isReservedCoreName", () => {
   it.each([
     ["root", true],
+    ["core", true],
+    ["adapters", true],
     ["host", true],
+    ["targets", true],
+    ["apps", true],
+    ["adapter", true],
+    ["target", true],
+    ["studio", true],
+    ["testing", true],
+    ["tooling", true],
+    ["halonic", true],
+    ["agent-host", true],
+    ["cli", true],
     ["host-server", true],
     ["target-node", true],
     ["studio-x", true],
@@ -47,5 +60,16 @@ describe("isReservedCoreName", () => {
     ["std", false],
   ])("%s is reserved: %s", (folder, reserved) => {
     expect(isReservedCoreName(folder)).toBe(reserved);
+  });
+
+  it("reserves every app folder name under apps/", () => {
+    const appsFolder = new URL("../../../../apps/", import.meta.url);
+    // Only folders with a package.json, so a stray local folder doesn't fail the test.
+    const apps = readdirSync(appsFolder, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .filter((name) => existsSync(new URL(`${name}/package.json`, appsFolder)));
+    expect(apps.length).toBeGreaterThan(0);
+    expect(apps.filter((name) => !isReservedCoreName(name))).toEqual([]);
   });
 });

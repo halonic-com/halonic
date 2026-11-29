@@ -60,7 +60,7 @@ function checkIdentity(context: CheckContext, pkg: WorkspacePackage, report: Rep
   if (place.layer === "core" && isReservedCoreName(folder)) {
     report.error(
       file,
-      `Core package folders may not be named ${reservedCoreNames.join(" or ")}, or start with ${reservedCorePrefixes.join(", ")}: those names belong to other layers.`,
+      `Core package folders may not be named ${reservedCoreNames.join(", ")}, or start with ${reservedCorePrefixes.join(", ")}: those names belong to other layers.`,
     );
   }
   checkRuntime(pkg, place.layer, report);
