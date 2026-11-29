@@ -4126,6 +4126,9 @@ jobs:
       - name: Send feedback dialog in a short window
         working-directory: packages/studio/features/feedback
         run: pnpm e2e
+      - name: Kit parts' real sizes
+        working-directory: packages/studio/kit
+        run: pnpm e2e
       # The report and traces of a failed run, to step through the failure.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -4136,6 +4139,7 @@ jobs:
             packages/studio/features/plugins/test-results
             packages/studio/features/quick-ask/test-results
             packages/studio/features/feedback/test-results
+            packages/studio/kit/test-results
           if-no-files-found: ignore
           retention-days: 7
       # The screenshots of Studio's screens, for a reviewer without a browser

@@ -44,8 +44,11 @@ export interface PhoneTabBarProps<Id extends string = string> {
 
 /**
  * A phone screen's own views in a bar at the bottom (HAL-17514 p02a): a `nav` with a `border` line
- * on top, at least 56px plus the home bar's inset, its tabs sharing the width equally, each a 20px
- * icon over its label, and the whole tab the target. The picked tab is `aria-current="page"`: the
+ * on top, at least 56px plus the home bar's inset, each tab a 20px icon over its label, and the
+ * whole tab the target. A tab is as wide as its 56px pill, or its name when that is longer, and the
+ * tabs share the room that's left equally: names that fit the pill give equal tabs, and five names
+ * with "Messenger" among them show whole at 320px (HAL-21386). In a narrower window the tabs give
+ * way together and the longest name is cut first. The picked tab is `aria-current="page"`: the
  * filled icon in `accent` on a 56×28px halo pill and the label in `fg`, as the shell's bottom
  * navigation. A count sits beside the icon inside the pill, the running dot at the icon's corner,
  * and a screen reader hears its words after the name.
@@ -92,8 +95,10 @@ export function PhoneTabBar<Id extends string>({
           "aria-controls": controls,
           // The signal is drawn as a mark, so the name says it: "Inbox, 3 waiting".
           "aria-label": signal === undefined ? tab.label : `${tab.label}, ${signal.name}`,
+          // `flex-auto`, not `flex-1`: the tab starts from its content's width, the pill or a
+          // longer name, before the free room is shared.
           className:
-            "group flex min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 focus-ring-inset",
+            "group flex min-w-0 flex-auto flex-col items-center justify-center gap-1 py-1 focus-ring-inset",
           onClick: select,
         };
         return tab.href === undefined ? (
@@ -150,13 +155,15 @@ function TabPill({
     : "text-fg-muted group-active:bg-surface-muted forced-colors:border forced-colors:border-[CanvasText]";
   // A count sits beside the icon, so the icon keeps room for it at its end and the pair is centred:
   // 6px, icon 20px, ring 2px, count 20px, ring 2px, 6px (HAL-19399 G13, Noah's check HAL-20644).
-  const room = signal?.kind === "count" ? " me-6" : "";
+  const room = signal?.kind === "count" ? "me-6" : "";
   return (
     <span
       className={`flex h-7 w-14 max-w-full shrink-0 items-center justify-center rounded-full ${fill}`}
     >
-      <span className={`relative size-icon-md *:size-full${room}`}>
-        {children}
+      <span className={`relative size-icon-md ${room}`}>
+        {/* Only the drawing takes the icon's 20px. The signal beside it has its own size: sized
+            here too, the 6px running dot grew to 20px and hid the icon (HAL-21386). */}
+        <span className="block size-full *:size-full">{children}</span>
         {signal === undefined ? null : <IconSignal signal={signal} />}
       </span>
     </span>
@@ -187,7 +194,7 @@ function IconSignal({ signal }: { readonly signal: TabSignal }) {
   return (
     <span
       aria-hidden="true"
-      className="absolute -end-5.5 top-0 flex rounded-full bg-surface ring-2 ring-surface"
+      className="absolute -end-5.5 top-0 flex size-full rounded-full bg-surface ring-2 ring-surface"
     >
       <StatusChip tone={problems ? "attention" : "accent"} shape="count" name={signal.name}>
         {problems ? (

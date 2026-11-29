@@ -1,0 +1,12 @@
+/*
+ * The e2e page's CSS entry. It builds the kit's real classes from theme.css, the same way the app
+ * does (see the README), with Inter, so a part is laid out and its words are as wide as in Studio.
+ */
+
+@import "tailwindcss";
+@import "../../src/theme.css";
+@import "../../src/theme-font.css";
+
+@source "../../src";
+@source ".";
+@source not "../../**/*.md";
