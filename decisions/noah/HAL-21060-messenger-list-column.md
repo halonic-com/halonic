@@ -36,7 +36,7 @@ and their tests, which use made-up entries, are unchanged; but the app no longer
 the examples now speak of a feature's entry that opens no page, without calling it today's
 Messenger.
 
-Nothing is weakened: every earlier example and test stays as it was, and the Messenger's own
+Nothing is weakened: every earlier example and test keeps its outcome, and the Messenger's own
 window is unchanged. The app's walk through every place (`studio.entry`) opens Overview and Spend
 and seats as before, through their rows below Messenger's list.
 

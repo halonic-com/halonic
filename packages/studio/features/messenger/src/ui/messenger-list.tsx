@@ -121,8 +121,9 @@ export interface MessengerListProps {
 
 /**
  * The Messenger's list of chats on its own, for the Studio window's list column
- * (`messenger.framed-list`). It shows the chats the page beside it read, with the page's pins, and
- * a row or "Needs you" picked here opens in that page. The page says what a pin did.
+ * (`messenger.framed-list`). Beside the Messenger's page it shows the chats that page read, with
+ * the page's pins; while no tab shows that page, as on a place the Messenger's entry holds, it
+ * reads them itself. A row or "Needs you" picked here opens in the page, which says what a pin did.
  */
 export function MessengerList({
   messenger,

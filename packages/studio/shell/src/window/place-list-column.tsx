@@ -123,7 +123,8 @@ export interface ListSections {
  *
  * Below the list, a row for each place it lists as a section, with its signal
  * (`shell.list-column-sections`). While the tab shows one of those, no item of the list is marked
- * open, and a row picked in the list opens the place's page with it.
+ * open, and a row picked in the list opens the list's own page with it: the place's, or the rail
+ * entry's.
  */
 export function PlaceListColumn(props: PlaceListColumnProps) {
   const { list, tabs, tabId, context, sections } = props;

@@ -23,7 +23,10 @@ interface FakePicture {
 
 const drawn: FakePicture[] = [];
 
-/** The picture decoder and canvas jsdom lacks. A closed picture refuses to be drawn, as a browser's does. */
+/**
+ * The picture decoder and canvas jsdom lacks. A closed picture refuses to be drawn, as a browser's
+ * does.
+ */
 beforeEach(() => {
   vi.stubGlobal("createImageBitmap", () => {
     const picture: FakePicture = {
@@ -69,20 +72,25 @@ function acme() {
   return { messaging, maraChat };
 }
 
-/** What a test changes in {@link TwoTabs}: which of the second tab's page and the list are drawn. */
+/** What a test changes in {@link TwoTabs}: which of the two tabs' pages and the list are drawn. */
 interface Shown {
+  readonly first: boolean;
   readonly second: boolean;
   readonly list: boolean;
 }
+
+/** The first tab on Messenger's page, with the window's list column beside it. */
+const pageAndList: Shown = { first: true, second: false, list: true };
 
 let show: (shown: Shown) => void = () => {};
 
 /**
  * Messenger in two tabs of one Studio window 1280px wide: each tab's page stays mounted while its
- * tab shows Messenger, and the window's one list column draws the list for the active tab.
+ * tab shows Messenger, and the window's one list column draws the list for the active tab. On a
+ * place Messenger's entry holds, the tab's page is gone and the list stays.
  */
-function TwoTabs({ messenger }: { readonly messenger: Messenger }) {
-  const [shown, setShown] = useState<Shown>({ second: false, list: true });
+function TwoTabs({ messenger, start }: { readonly messenger: Messenger; readonly start: Shown }) {
+  const [shown, setShown] = useState<Shown>(start);
   const [open, setOpen] = useState<string | undefined>(undefined);
   show = setShown;
   const slot = { open, setOpen };
@@ -97,7 +105,7 @@ function TwoTabs({ messenger }: { readonly messenger: Messenger }) {
           <MessengerList messenger={messenger} slot={slot} preferences={preferences} />
         ) : null}
       </aside>
-      <section data-tab="first">{page}</section>
+      {shown.first ? <section data-tab="first">{page}</section> : null}
       {shown.second ? <section data-tab="second">{page}</section> : null}
     </>
   );
@@ -106,6 +114,17 @@ function TwoTabs({ messenger }: { readonly messenger: Messenger }) {
 /** The avatar of the row that holds `name`, in the window's list column. */
 function rowAvatar(container: HTMLElement, name: string): Element | null | undefined {
   return byText(container, "[data-window-column] nav li button", name)?.firstElementChild;
+}
+
+/** {@link TwoTabs} for `messenger`, as a Studio window 1280px wide draws it. */
+function wideWindow(messenger: Messenger, start: Shown = pageAndList): HTMLElement {
+  return render(
+    <FormatLocaleProvider locale="en-GB">
+      <NarrowProvider narrow={false}>
+        <TwoTabs messenger={messenger} start={start} />
+      </NarrowProvider>
+    </FormatLocaleProvider>,
+  );
 }
 
 /** Hand-overs as the shell gives them, counting what the page asks of them. */
@@ -127,25 +146,19 @@ function handOvers(waiting: MessagingId) {
 verifies("messenger.framed-list", () => {
   it("never draws a picture a page that has gone read, with Messenger in two tabs", async () => {
     const messenger = new Messenger(acme().messaging);
-    const container = render(
-      <FormatLocaleProvider locale="en-GB">
-        <NarrowProvider narrow={false}>
-          <TwoTabs messenger={messenger} />
-        </NarrowProvider>
-      </FormatLocaleProvider>,
-    );
+    const container = wideWindow(messenger);
     await settle();
     // The second tab opens Messenger: its page reads its own pictures and hands over last.
-    act(() => show({ second: true, list: true }));
+    act(() => show({ first: true, second: true, list: true }));
     await settle();
     expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
 
     // In the second tab the person goes to Library: its page goes, and so does the list.
-    act(() => show({ second: false, list: false }));
+    act(() => show({ first: true, second: false, list: false }));
     await settle();
     const before = drawn.length;
     // Back on the first tab, whose page stayed: the column draws the list again.
-    act(() => show({ second: false, list: true }));
+    act(() => show(pageAndList));
     await settle();
 
     expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
@@ -173,6 +186,48 @@ verifies("messenger.framed-list", () => {
     expect(rowNames(column)).toEqual(["Mara", "Chief"]);
     expect(rows).toHaveBeenCalledTimes(1);
     expect(byText(column, "nav li button", "Mara")?.querySelector("canvas")).not.toBeNull();
+  });
+
+  it("starts reading the chats when its page goes, on the way to a place its entry holds", async () => {
+    const { messaging } = acme();
+    const rows = vi.spyOn(messaging, "listConversations");
+    const container = wideWindow(new Messenger(messaging));
+    await settle();
+    expect(rows).toHaveBeenCalledTimes(1);
+    const before = drawn.length;
+
+    // Overview's row, below the chats: the page goes with its pictures, and the list stays.
+    act(() => show({ first: false, second: false, list: true }));
+    await settle();
+
+    expect(rows).toHaveBeenCalledTimes(2);
+    expect(rowNames(container)).toEqual(["Mara", "Chief"]);
+    expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
+    expect(drawn.length).toBeGreaterThan(before);
+    expect(drawn.slice(before).every((picture) => !picture.closed)).toBe(true);
+  });
+
+  it("reads the chats in a list drawn after the one page that read them has gone", async () => {
+    const { messaging } = acme();
+    const rows = vi.spyOn(messaging, "listConversations");
+    // Under 900px the page is alone and draws the list itself; nothing is in the window's column.
+    const container = wideWindow(new Messenger(messaging), {
+      first: true,
+      second: false,
+      list: false,
+    });
+    await settle();
+    expect(rows).toHaveBeenCalledTimes(1);
+
+    act(() => show({ first: false, second: false, list: false }));
+    await settle();
+    // The window is wider now, on a place Messenger's entry holds: only the list is drawn.
+    act(() => show({ first: false, second: false, list: true }));
+    await settle();
+
+    expect(rows).toHaveBeenCalledTimes(2);
+    expect(rowNames(container)).toEqual(["Mara", "Chief"]);
+    expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
   });
 
   it("draws the list itself in a Studio window under 900px, one pane at a time", async () => {
