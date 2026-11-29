@@ -221,6 +221,7 @@ function stepViews(
       // A check that confirms a step done by hand; a definition's own `check` step is a step of its
       // own that runs like any other. No definition has a by-hand check yet (HAL-17491 7.8).
       hasCheck: false,
+      needsServiceRead: step.kind === "check" && step.changedAfterStart !== undefined,
       outcome: { kind: "pending" },
     };
   });

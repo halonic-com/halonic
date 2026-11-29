@@ -45,6 +45,7 @@ function step(
       check: "The run's page shows the new state",
     },
     hasCheck: number !== 3,
+    needsServiceRead: false,
     outcome: toDo,
   };
 }

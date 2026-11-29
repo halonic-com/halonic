@@ -50,11 +50,13 @@ export interface StepByHandProps {
 /**
  * A step's **Do it by hand** (`action-steppers.by-hand`): its manual form, open by itself when the
  * step failed, and **Mark done by hand**, which runs the step's check where
- * it has one and otherwise records it as not checked (HAL-17491 7.8).
+ * it has one and otherwise records it as not checked (HAL-17491 7.8). A step only Halonic's read
+ * on the service can finish has none (`action-steppers.changed-check-gate`): marking it could
+ * only fail.
  */
 export function StepByHand({ view, number, actions, waits }: StepByHandProps) {
   const step = view.steps.find((candidate) => candidate.number === number);
-  if (step === undefined || isDone(step)) return null;
+  if (step === undefined || isDone(step) || step.needsServiceRead) return null;
   const openFirst = showsManualFirst(step);
   // Any step running, not only this one: steps run one at a time (`action-steppers.run`).
   const running = isRunning(view);

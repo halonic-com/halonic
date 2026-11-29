@@ -105,6 +105,11 @@ export interface StepView {
   readonly manual: ManualForm;
   /** Whether the step has a check that can confirm it was done, by the stepper or by hand. */
   readonly hasCheck: boolean;
+  /**
+   * Whether only Halonic's own read on the service can finish the step, such as a check that
+   * names `changedAfterStart`: it gets no **Do it by hand** (`action-steppers.changed-check-gate`).
+   */
+  readonly needsServiceRead: boolean;
   readonly outcome: StepOutcome;
 }
 
