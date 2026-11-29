@@ -150,15 +150,22 @@ verifies("agent-host.paperclip-polling", () => {
     expect(dueIn()).toBe(10_000);
   });
 
-  it("keeps the 2-minute wait with the window closed, even right after a send", async () => {
-    const { sync, scheduler, dueIn } = await startSync({
+  it("polls every 5 seconds after a send with no window open, then every 2 minutes once none waits", async () => {
+    let waiting = true;
+    const { sync, scheduler, dueIn, polls } = await startSync({
       windowOpen: false,
-      waiting: async () => true,
+      waiting: async () => waiting,
     });
     await scheduler.pass(0);
 
     await sync.expectReply();
+    expect(dueIn()).toBe(5_000);
+    await scheduler.pass(5_000);
+    expect(polls()).toBe(2);
+    expect(dueIn()).toBe(5_000);
 
+    waiting = false;
+    await scheduler.pass(5_000);
     expect(dueIn()).toBe(2 * 60_000);
   });
 
