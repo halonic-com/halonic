@@ -44,7 +44,10 @@ const markBox = "inline-grid size-3 shrink-0 place-items-center";
 export interface FilterChipProps {
   /** The chip's words: "All", "acme", "+2". They end in an ellipsis at 160px. */
   readonly label: string;
-  /** Its name for screen readers when the words alone don't say enough: "All projects" for "All". */
+  /**
+   * Its name for screen readers when the words alone don't say enough: "All projects" for "All".
+   * A count's name is read after it: "All projects, 7 waiting".
+   */
   readonly name?: string;
   /**
    * On or off, for a chip that toggles: the chip gets `aria-pressed` and, when on, the on look.
@@ -94,13 +97,18 @@ export function FilterChip(props: FilterChipProps) {
     props.trailing === undefined ? "pr-3" : "pr-2",
     props.narrows === true ? "min-w-0" : "shrink-0",
   ].join(" ");
+  // A name replaces what the button holds, the count's name too, so the count's name goes into it.
+  const name =
+    props.name === undefined || props.count === undefined
+      ? props.name
+      : `${props.name}, ${props.count.name}`;
   return (
     // A count's soft fill is see-through, so on the on chip's accent-soft or the hover fill it
     // takes the opaque over-surface fill, as it does on a one-of chip.
     <button
       type="button"
       {...props.menu}
-      aria-label={props.name}
+      aria-label={name}
       aria-pressed={props.pressed}
       data-fill={on ? "muted" : undefined}
       data-hover-fill={on ? undefined : "muted"}

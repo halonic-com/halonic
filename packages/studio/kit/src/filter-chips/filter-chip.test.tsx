@@ -139,6 +139,16 @@ verifies("kit.filter-chip", () => {
     expect(off.getAttribute("data-hover-fill")).toBe("muted");
   });
 
+  it("reads the count's name after its own name when it has both", () => {
+    const chip = chipOf({
+      label: "All",
+      name: "All projects",
+      pressed: true,
+      count: { value: 7, name: "7 waiting" },
+    });
+    expect(chip.getAttribute("aria-label")).toBe("All projects, 7 waiting");
+  });
+
   it("opens a Menu when it takes the menu's trigger props, with the off look and no aria-pressed", async () => {
     const { container } = render(
       <Menu

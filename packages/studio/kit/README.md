@@ -2161,7 +2161,7 @@ rows do the job; a hand-drawn chip is never the answer.
 | Prop | What it is |
 | --- | --- |
 | `label` | The chip's words. They end in an ellipsis at 160px. |
-| `name` | Its name for screen readers when the words alone don't say enough: "All projects" for "All". |
+| `name` | Its name for screen readers when the words alone don't say enough: "All projects" for "All". A count's name is read after it: "All projects, 7 waiting". |
 | `pressed` | On or off, for a chip that toggles: it gets `aria-pressed` and, when on, the on look. Leave it out for a chip that opens a menu, which always has the off look. |
 | `onClick` | Called when the user presses the chip. |
 | `leading` | A mark before the words that says what the chip stands for: a project's 8px colour dot. It sits in a 12px box and isn't read. |
