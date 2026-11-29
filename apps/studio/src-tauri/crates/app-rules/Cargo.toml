@@ -16,5 +16,13 @@ serde_json = { version = "1", default-features = false, features = ["std"] }
 # allowed by Liam on HAL-2652, pinned to the version in Cargo.lock.
 sha2 = { version = "=0.10.9", default-features = false }
 
-[lints]
-workspace = true
+# The workspace's lints, but unsafe code is denied instead of forbidden: the
+# WebAssembly exports need `#[unsafe(no_mangle)]`. It is allowed only in
+# src/exports.rs, which holds nothing else, as in `halonic-e2e-noise-wasm`
+# (HAL-21575, design note HAL-21552).
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+print_stderr = "deny"

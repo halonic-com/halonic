@@ -1,0 +1,30 @@
+{
+  "name": "@halonicjs/adapter-app-rules",
+  "private": true,
+  "type": "module",
+  "description": "The app's trust and answer rules (halonic-app-rules) built to WebAssembly: plain data in, plain data out.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
+    "lint": "biome check .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@halonicjs/testing-spec": "workspace:*",
+    "@halonicjs/tooling-config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "halonic": {
+    "layer": "adapters",
+    "owner": "mateo",
+    "coverage": {
+      "lines": 100,
+      "branches": 95
+    },
+    "runtime": "node"
+  }
+}

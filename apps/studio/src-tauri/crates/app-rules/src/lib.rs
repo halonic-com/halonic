@@ -11,12 +11,19 @@
 //! rules. The desktop calls them natively: `halonic-trust-grant`,
 //! `halonic-trust-store` and `halonic-agent-host` do the I/O and re-export
 //! what they used to define here.
+//!
+//! Since HAL-21575 the WebAssembly build answers the rules as JSON
+//! ([`json_call`]) through a few plain exports in `exports.rs`, the only
+//! module that may use unsafe code; `@halonicjs/adapter-app-rules` loads it.
 
 mod engine_routes;
+#[cfg(target_arch = "wasm32")]
+mod exports;
 mod grant_decision;
 mod instruction_pin;
 mod instruction_question;
 mod instruction_record;
+pub mod json_call;
 mod place;
 mod question;
 pub mod record_file;

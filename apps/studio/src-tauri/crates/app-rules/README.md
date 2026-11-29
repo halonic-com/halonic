@@ -16,7 +16,17 @@ The callers do the I/O: `halonic-trust-grant` (the opened folders, picked folder
 
 The requirements stay with the behaviour they describe: `trust-grants` and `instruction-trust-grants` in `crates/trust-grant/requirements/`, and `risky-answer-confirm` in `apps/agent-host/requirements/`. The tests keep their names, which start with the requirement's.
 
+## WebAssembly
+
+Since HAL-21575 the crate also builds to `app-rules.wasm`, which `@halonicjs/adapter-app-rules` commits and loads in Node. No `wasm-bindgen`: `src/exports.rs`, the only module that may use unsafe code, exports four plain functions. The host writes a request into the input buffer, and `rules_call` answers with the length of the answer it left at `rules_output`. `src/json_call.rs` reads the request, `{"rule": "<name>", "args": {…}}`, and answers `{"ok": …}` or `{"refused": {"kind", "message", …}}`. A malformed request gets a `bad_request` refusal. The rule names follow the functions above (`check_workspace_name`, `grant_decision`, `engine_path`, `risky_answer` and the others in `src/json_call/`).
+
+`tests/vectors.json` holds the crate's test cases as requests and their answers. `tests/json_call.rs` checks them natively and the adapter checks them against the `.wasm`, so both builds answer the same. When a rule changes, add its cases there.
+
+The `tauri` CI job builds the file with the `app-rules-wasm` profile and remapped paths, uploads it as the `app-rules-wasm` artifact and fails when the committed file differs. After a change to the crate, commit that artifact as `packages/adapters/app-rules/src/app-rules.wasm`.
+
 ```sh
 cargo test -p halonic-app-rules
 cargo clippy -p halonic-app-rules --target wasm32-unknown-unknown
+cargo rustc -p halonic-app-rules --profile app-rules-wasm --locked \
+  --target wasm32-unknown-unknown --crate-type cdylib
 ```
