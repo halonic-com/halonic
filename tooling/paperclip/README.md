@@ -1317,7 +1317,9 @@ seat with the most 5-hour room, and nobody joins them; (c) at
 most two heavy agents a seat; (d) never an excluded seat (Admin, and the board
 adds its own); (e) never the paid API; (f) never a seat at its 5-hour stop, counting 10% of the window
 (`seatMover.targetHeadroomPercent`) for the agent and each one the pass already
-sends there, so the next reading doesn't move them off again, or
+sends there, so the next reading doesn't move them off again (the moving agent
+counts at its own rate from `seatMover.burnPerHour`, such as `nora=84`, over the
+30 minutes to the next reading when that is more), or
 one with runs parked waiting for it or a fresh `provider_quota` failure;
 (g) for a running heavy agent, never the quiet seat (a seat an agent on
 `seatMover.pinned`, the seat starter or a timer agent, sits on), and for a

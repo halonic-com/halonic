@@ -240,6 +240,10 @@ export function arrivedSinceReading(agent: AgentPlace, seat: Seat): boolean {
  * The seat's use counts where its trend takes it by the next reading, not
  * only the reading: at 04:56 CET on 29 Nov a seat read 74% while two agents
  * burned ~31%/h on it, took one more and was at 92% 40 minutes later.
+ *
+ * The moving agent itself counts at its own burn until the next reading when
+ * that is more than the headroom (finding 7, 29 Nov): Nora at ~84%/h fills a
+ * fresh seat in about an hour, so a seat at 40% is no place for her.
  */
 export function sessionHasRoom(
   seat: Seat & { readonly reading: SeatReading },
@@ -248,8 +252,19 @@ export function sessionHasRoom(
   arriving: number,
   now: Date,
 ): boolean {
-  const used = sessionUse(seat, now);
-  return used + settings.targetHeadroomPercent * (arriving + 1) < sessionStopFor(agent, settings);
+  const used = sessionUse(seat, now) + settings.targetHeadroomPercent * arriving;
+  return used + arrivalUse(agent, settings) < sessionStopFor(agent, settings);
+}
+
+/** Readings come every 30 minutes; the next one shows what a moved agent burns. */
+const burnHorizonMinutes = 30;
+
+/** What a moved agent adds to a seat's 5-hour use before the next reading shows it. */
+function arrivalUse(agent: AgentPlace, settings: SeatMoverSettings): number {
+  const perHour = Object.hasOwn(settings.burnPerHour, agent.key)
+    ? (settings.burnPerHour[agent.key] ?? 0)
+    : 0;
+  return Math.max(settings.targetHeadroomPercent, (perHour * burnHorizonMinutes) / 60);
 }
 
 /** The seat's 5-hour use now: its reading, or its projection when that is higher. */

@@ -85,5 +85,15 @@ verifies("paperclip.seat-mover-checklist", () => {
       ]);
       expect(plan.refused).toEqual([]);
     });
+
+    test("a fast-burning reviewer takes only a seat with room for its own burn (finding 7)", () => {
+      // Nora at ~84%/h adds ~42% before the next reading: a seat at 40% would pass her stop.
+      const reviewers = { ...morning, reviewers: ["nora"], burnPerHour: { nora: 84 } };
+      const seats = [seat("Owen", 85, 20), seat("Nina", 40, 20), seat("Fresh", 20, 30)];
+      const agents = [agent("nora", "Owen"), agent("sofia", "Fresh")];
+      expect(movesOf(planMoves(seats, agents, reviewers, now))).toEqual(["nora → Fresh"]);
+      const slow = { ...reviewers, burnPerHour: {} };
+      expect(movesOf(planMoves(seats, agents, slow, now))).toEqual(["nora → Nina"]);
+    });
   });
 });
