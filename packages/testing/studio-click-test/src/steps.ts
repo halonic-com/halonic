@@ -31,6 +31,7 @@ import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
+import { libraryListColumn } from "./steps/library-list-column.ts";
 import { librarySections } from "./steps/library-sections.ts";
 import { messengerAccountPins } from "./steps/messenger-account-pins.ts";
 import { messengerEmpty } from "./steps/messenger-empty.ts";
@@ -81,7 +82,7 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
  * (HAL-20944), then Changes' plain rows (HAL-21397), late because it turns on the demo's history,
- * then Code's page from the rail
+ * then the Library's list column in a wide window (HAL-21710), then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
  * which each seed a change to review and accept it, then a routine's failed run in Notices
  * (HAL-20794), last because it closes the demo and leaves a notice in the Inbox. The Paperclip
@@ -153,6 +154,7 @@ export const clickTestSteps: readonly Step[] = [
   changesPullRequests,
   changesHelpRow,
   librarySections,
+  libraryListColumn,
   codePage,
   codeChangedChip,
   fileReviewBar,
