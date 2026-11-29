@@ -2,16 +2,17 @@ import type {
   InboxAnswer,
   InboxClosedReason,
   InboxItem,
-  InboxItemKind,
   InboxItemOption,
   InboxItemState,
   InboxQuestion,
+  InboxWebLink,
   MessagingId,
 } from "@halonicjs/ports";
 import { approvalRisk } from "./approval-risk.ts";
 import { approvalQuestion, asksToRunTool, confirmationQuestion } from "./approval-text.ts";
 import { approvalWords } from "./approval-words.ts";
 import { budgetOverrideType } from "./budget-amount.ts";
+import { answerElsewhereOf, itemKindOf } from "./card-item-kind.ts";
 import {
   listCardAnswerOf,
   listCardAnswerRequest,
@@ -48,26 +49,6 @@ const closedReasons: ReadonlyMap<string, InboxClosedReason> = new Map([
   ["failed", "cancelled"],
   ["expired", "expired"],
 ]);
-
-/**
- * The badge each card kind gets (requirement `paperclip-client.item-kinds`, HAL-19491). A card
- * that pins a stepper becomes an `action` once it is served (`steppers.ts`); a kind not listed
- * here gets no kind, so apps work it out from its fields.
- */
-const cardItemKinds: ReadonlyMap<string, InboxItemKind> = new Map([
-  ["request_confirmation", "approval"],
-  ["request_item_verdicts", "approval"],
-  ["ask_user_questions", "question"],
-  ["request_checkbox_confirmation", "question"],
-  ["suggest_tasks", "question"],
-  ["connection_intent", "elsewhere"],
-]);
-
-/** `{ kind }` for a card kind with a badge, else nothing. */
-function itemKindOf(kind: string): Pick<InboxItem, "kind"> {
-  const itemKind = cardItemKinds.get(kind);
-  return itemKind === undefined ? {} : { kind: itemKind };
-}
 
 /** The one question of an `ask_user_questions` card, when it has exactly one. */
 function onlyQuestion(payload: JsonRecord | undefined): JsonRecord | undefined {
@@ -211,12 +192,14 @@ function cardState(
 
 /**
  * A card on task `task` as an inbox item, or `undefined` when it isn't the person's to answer:
- * addressed to an agent, or in a status Halonic doesn't know.
+ * addressed to an agent, or in a status Halonic doesn't know. `webLink` is the task's page in
+ * Paperclip, where a card Halonic can't answer is answered.
  */
 export function cardToItem(
   context: MapContext,
   task: string,
   record: JsonRecord,
+  webLink?: InboxWebLink,
 ): InboxItem | undefined {
   const id = text(record, "id");
   const kind = text(record, "kind") ?? "";
@@ -242,6 +225,7 @@ export function cardToItem(
     options: questions === undefined ? optionsOf(kind, payload) : [],
     ...(questions === undefined ? {} : { questions }),
     ...itemKindOf(kind),
+    ...answerElsewhereOf(kind, webLink),
     work: context.ids.make("task", task),
     // A card asks a question in words and changes no one's rights, unless it lets an agent run a
     // tool or its Accept approves a secret proposal (`paperclip-client.risky-reach`).
