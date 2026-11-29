@@ -157,19 +157,19 @@ export const catalogEntries = {
   },
   "paperclip/add-project-repository": {
     definition: paperclipAddProjectRepository,
-    sourceHash: "946c0ae77439c22afbd20a1cad81511f556ba77d436755ba13bb313812da59ba",
+    sourceHash: "8d972d09488a06a0b872fcbd2eecf2793ee45247025a561b118e207191181aac",
   },
   "paperclip/bind-secret": {
     definition: paperclipBindSecret,
-    sourceHash: "5807df62afef435f60df4ab3e3da2945ff69310e2602d3ee6db905993845a09b",
+    sourceHash: "fcf8a3139261e23611c52b1e86c681437f42be55e3441953c5632698570f8e5e",
   },
   "paperclip/connect-and-test": {
     definition: paperclipConnectAndTest,
-    sourceHash: "4d82f26a1ff4a2c44b6689c5797d9ac6c2895f6230e8712c0afb3713c93d66de",
+    sourceHash: "d98a82944c6e3aa952b864aeacabbc7dcd93e0e8a4456ab0c4e950c337a57c21",
   },
   "paperclip/set-secret": {
     definition: paperclipSetSecret,
-    sourceHash: "2e73efdc94faed8c5d9fd5ce90fb2147f597264e665db44090a75d67f1db7556",
+    sourceHash: "63a13a6ed2e69bc4da8f42f8eeac7b84001cf49f57d9ef77e12fb4d67e9b520b",
   },
   "play/fill-data-safety": {
     definition: playFillDataSafety,

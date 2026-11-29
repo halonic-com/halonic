@@ -149,12 +149,55 @@ verifies("action-catalog.paperclip-bind-variable", () => {
         "GITHUB_TOKEN",
         "PATHFINDER_KEY",
         "HOSTNAME_KEY",
-        "ENVIRONMENT_NAME",
+        "ENVIRONMENT_KEY",
         "HOME_ASSISTANT_TOKEN",
         "EDITOR_KEY",
       ]) {
         expect(parse(definition.parameters, { ...parameters, variable }).ok).toBe(true);
       }
+    });
+
+    for (const variable of [
+      "STRIPE_KEY",
+      "AWS_ACCESS_KEY_ID",
+      "SLACK_TOKEN",
+      "WEBHOOK_SECRET",
+      "DATABASE_PASSWORD",
+      "GITHUB_PAT",
+    ]) {
+      it(`takes ${variable}, a name with an allowed ending`, () => {
+        expect(parse(definition.parameters, { ...parameters, variable }).ok).toBe(true);
+      });
+    }
+
+    for (const variable of [
+      "OPENCODE_CONFIG",
+      "OPENCODE_CONFIG_CONTENT",
+      "AZURE_API_BASE",
+      "RUSTFLAGS",
+      "GOFLAGS",
+      "RUSTC_WRAPPER",
+      "MY_TOKEN_FILE",
+    ]) {
+      it(`refuses ${variable}, a name without an allowed ending`, () => {
+        expect(parse(definition.parameters, { ...parameters, variable }).ok).toBe(false);
+      });
+    }
+
+    it("refuses a bare ending, since a name starts with a letter", () => {
+      expect(parse(definition.parameters, { ...parameters, variable: "_KEY" }).ok).toBe(false);
+    });
+
+    it("still refuses a denied name that has an allowed ending", () => {
+      expect(parse(definition.parameters, { ...parameters, variable: "GIT_TOKEN" }).ok).toBe(false);
+    });
+
+    it("keeps the length cap of 64 for an allowed name", () => {
+      const longest = `A${"B".repeat(59)}_KEY`;
+      expect(parse(definition.parameters, { ...parameters, variable: longest }).ok).toBe(true);
+      expect(parse(definition.parameters, { ...parameters, variable: `${longest}X_KEY` }).ok).toBe(
+        false,
+      );
     });
 
     it("refuses those names as the variable only, not as the secret's own name", () => {
