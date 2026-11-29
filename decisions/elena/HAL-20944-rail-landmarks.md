@@ -6,7 +6,7 @@
 
 ## What changes
 
-`shell.rail`: the selected entry stays `aria-current="page"` while it holds the active tab's page; an entry picked that opened no page, such as Messenger, is `aria-current="true"` (`shell.rail-current`). The rail's name "Apps" comes from #6913 (HAL-20676), which this pull request is stacked on.
+`shell.rail`: the selected entry stays `aria-current="page"` while it holds the active tab's page; an entry picked that opened no page, such as Messenger, is `aria-current="true"` (`shell.rail-current`). The rail's name "Apps" comes from #6913 (HAL-20676), which landed first.
 
 `kit.rail-button`: the selected button is `aria-current="page"`, or `aria-current="true"` when it is given the new optional `current="true"`, with the same look. A new example covers it.
 

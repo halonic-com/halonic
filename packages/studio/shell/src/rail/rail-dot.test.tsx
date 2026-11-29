@@ -104,7 +104,10 @@ function renderRail(entries = [settings, home, library, inbox]) {
   return { container, tabs, dot, ring, go, at };
 }
 
-/** The rail as the window shows it, with the list column's selection, so a pick with no page selects. */
+/**
+ * The rail as the window shows it, with the list column's selection, so a pick with no page
+ * selects.
+ */
 function RailWithColumn({ entries, tabs }: { entries: Registered<RailEntry>[]; tabs: TabSet }) {
   const column = useRailColumn(entries, tabs, () => undefined);
   return <IconRail entries={entries} tabs={tabs} placeOfKind={() => undefined} column={column} />;

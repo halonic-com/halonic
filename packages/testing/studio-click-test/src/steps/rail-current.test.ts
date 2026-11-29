@@ -40,7 +40,8 @@ verifies("studio-click-test.rail-current-step", () => {
       button(studio, "main", messenger, () => {
         studio.elements.set(railPages, 1);
       });
-      // Only a wait after the click turns Messenger current; the workspace's own wait comes before it.
+      // Only a wait after the click turns Messenger current;
+      // the workspace's own wait comes before it.
       const context = {
         ...studio.context,
         sleep: async () => {

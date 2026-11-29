@@ -149,8 +149,8 @@ Steps 54 to 56 check the kit's Menu, Toast, Dialog and Tooltip on the installed 
 `requirements/kit-steps.md`). Steps 54 and 55 use the sidebar's Files view too: Code's own entry in
 the rail shows only for a workspace with a code folder inside (`studio.folder-facts`), which the
 demo has through its `examples/` folder.
-Step 57 checks the rail in the wide window (HAL-20944), and clicks Home again so the window is left
-as it found it.
+Step 57 checks the rail in the wide window (HAL-20944). It always ends on Home, with Home's places
+in the sidebar, at the window's earlier size.
 Step 58 measures Changes' plain rows (HAL-21397). It turns on the demo's history, so it comes after
 the other places' steps; the steps after it don't change the demo's history, and the file tree
 leaves out `.git`.
