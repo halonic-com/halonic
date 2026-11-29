@@ -155,12 +155,12 @@ function TabPill({
     : "text-fg-muted group-active:bg-surface-muted forced-colors:border forced-colors:border-[CanvasText]";
   // A count sits beside the icon, so the icon keeps room for it at its end and the pair is centred:
   // 6px, icon 20px, ring 2px, count 20px, ring 2px, 6px (HAL-19399 G13, Noah's check HAL-20644).
-  const room = signal?.kind === "count" ? " me-6" : "";
+  const room = signal?.kind === "count" ? "me-6" : "";
   return (
     <span
       className={`flex h-7 w-14 max-w-full shrink-0 items-center justify-center rounded-full ${fill}`}
     >
-      <span className={`relative size-icon-md${room}`}>
+      <span className={`relative size-icon-md ${room}`}>
         {/* Only the drawing takes the icon's 20px. The signal beside it has its own size: sized
             here too, the 6px running dot grew to 20px and hid the icon (HAL-21386). */}
         <span className="block size-full *:size-full">{children}</span>
