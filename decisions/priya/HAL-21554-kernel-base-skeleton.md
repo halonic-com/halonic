@@ -4,6 +4,7 @@
 - Approval: it changes `tooling/check/policy.json`, a trust root, so both guardians sign: Liam, then Julian
 - Kind: user-visible
 - Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:bHhmpR3axkYV4WbuYkAuwrk3P9jSGnN3IOv4r357o5aoIa6hrz/Em2qZe3DU8W4D6OJeu3OYcYQZ7dKP4JwQBg==
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:hlaESnUrqsaCp0CF4rxrJtQtMy+lOZEb4ZKVVQBN4NrkG2SZdrjLJ8DXUzYkIfaIOpZGL4dRzIlb08JsdUH9Bw==
 
 ## What changes
 
