@@ -10,13 +10,13 @@ import { readYaml } from "@halonicjs/yaml";
 export const tokensFileName = "tokens.yaml";
 
 /** Days between reviews when a token names no `next_review`. */
-export const defaultReviewDays = 90;
+const defaultReviewDays = 90;
 /** Days between reviews for a token marked `broad`, one that can do much. */
-export const broadReviewDays = 30;
+const broadReviewDays = 30;
 /** Days ahead a due date gets a notice. */
-export const noticeDays = 30;
+const noticeDays = 30;
 /** Days ahead a due date needs a review. */
-export const reviewDays = 7;
+const reviewDays = 7;
 
 /** One token as `tokens.yaml` lists it. Dates are `YYYY-MM-DD`. */
 export interface TokenEntry {

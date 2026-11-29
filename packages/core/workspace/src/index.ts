@@ -111,11 +111,7 @@ export {
 export { skillFileOf } from "./skill-file.ts";
 export { snapshotInputOf } from "./snapshot-input.ts";
 export {
-  broadReviewDays,
-  defaultReviewDays,
-  noticeDays,
   readTokens,
-  reviewDays,
   type TokenDue,
   type TokenDueLevel,
   type TokenEntry,
