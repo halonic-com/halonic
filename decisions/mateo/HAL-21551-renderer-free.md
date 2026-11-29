@@ -3,6 +3,7 @@
 - Task: HAL-21551 (renderer prep row 0b of the plan on HAL-21548)
 - Approval: HAL-21551, Liam reviews the pull request and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:DAAYxGngoS7rEdVC2vU0S0HOdPavqrlUyoBceBRFvC9Q+uTnun19dh1oyf22xXP+UFuhL3P8WhYiWCqyG1qICg==
 
 ## What changes
 
