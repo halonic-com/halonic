@@ -3,6 +3,7 @@
 - Task: HAL-21336
 - Approval: the board's acceptance item 7 on HAL-19002 (an approval sent back for changes stays in the Inbox); plan approved by Liam on HAL-21506; the row's words decided by the team on HAL-21336
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:MaF2uKcAcf/JbV22Z/aJkQg0lhhZkKYg5zpbfcPTp3GNNQJ5lOPKDJkLj1XW/vpvMD1C3PhtW89JWb6aqyAWCQ==
 
 ## What changes
 
