@@ -26,6 +26,10 @@ async function listing(items: readonly InboxItem[]) {
   const workspace = await started.messaging.of(started.workspace);
   if (workspace === undefined) throw new Error("The helper's workspace isn't served.");
   const list = vi.spyOn(workspace.messaging, "listInboxItems").mockResolvedValue(items);
+  // The read after the source's fresh read skips the cache; here it lists what the stub lists.
+  vi.spyOn(workspace, "freshInboxItem").mockImplementation(async (id) =>
+    (await workspace.messaging.listInboxItems()).find((each) => each.id === id),
+  );
   const answer = vi.spyOn(workspace.messaging, "answer").mockResolvedValue(answered);
   // The page names only its own answer route; the confirmed one is the shell's.
   const send = (route: AnswerRoute, item: string, sent: InboxAnswer, digest?: string) => {

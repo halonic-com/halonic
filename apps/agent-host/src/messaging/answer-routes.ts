@@ -115,19 +115,17 @@ async function answerOnce(
  * copy holds as anything but `normal`, the host first reads the item's source again with a read
  * that starts now, and the person confirms, and the source gets, what the source holds now. When
  * that read fails it throws, so the route answers 502 and sends nothing rather than trust the copy.
+ * The item after that read comes from the sources, not the cache, which can still hold the old copy.
  */
 async function freshItem(
   messaging: WorkspaceMessaging,
   item: string,
   confirmed: boolean,
 ): Promise<InboxItem | undefined> {
-  const find = async () =>
-    (await messaging.messaging.listInboxItems()).find((each) => each.id === item);
-  const stored = await find();
+  const stored = (await messaging.messaging.listInboxItems()).find((each) => each.id === item);
   const normal = stored !== undefined && (stored.risk === undefined || stored.risk === "normal");
   if (!confirmed && (stored === undefined || normal)) return stored;
-  await messaging.refreshSourceOf(item);
-  return find();
+  return messaging.freshInboxItem(item);
 }
 
 function refused(reason: "bad-answer" | "not-found"): Outcome {
