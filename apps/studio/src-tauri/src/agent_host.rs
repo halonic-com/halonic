@@ -37,6 +37,10 @@ pub use choice::{host_runs_beside_shell, host_runs_in_distro};
 mod start;
 use start::running_host;
 
+#[path = "agent_host_start_checks.rs"]
+mod start_checks;
+use start_checks::StartChecks;
+
 #[path = "agent_host_messaging.rs"]
 mod messaging;
 
@@ -144,9 +148,9 @@ pub struct AgentHostState {
     /// The streams pages have open on the host, with no limit per page.
     streams: PageStreams,
     client: Mutex<Option<reqwest::Client>>,
-    /// The distro's start checks as read when the host there started, or
-    /// `None` for a host beside the shell.
-    start_checks: Mutex<Option<DistroStartChecks>>,
+    /// The distro's start checks as read after the host there started, or
+    /// none for a host beside the shell.
+    start_checks: StartChecks,
     /// The sandbox parts downloading now (`agent_host_runtime.rs`).
     part_locks: PartLocks,
     /// How far Studio's start has got, for `start_status`.

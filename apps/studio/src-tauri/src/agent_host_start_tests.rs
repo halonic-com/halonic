@@ -111,3 +111,59 @@ fn start_status_says_wsl_failed_when_wsl_exe_does_not_list_in_time() {
         "gave up after {elapsed:?}"
     );
 }
+
+/// A distro that notes each step it is asked for.
+#[derive(Default)]
+struct NotedSteps {
+    asked: std::cell::RefCell<Vec<&'static str>>,
+}
+
+impl super::DistroSteps for NotedSteps {
+    type Host = ();
+
+    fn clean_mounts(&self) {
+        self.asked.borrow_mut().push("mounts");
+    }
+
+    fn install_runtime(&self) -> Result<(), super::HostRefusal> {
+        self.asked.borrow_mut().push("runtime");
+        Ok(())
+    }
+
+    fn copy_choice(&self) -> Result<(), super::HostRefusal> {
+        self.asked.borrow_mut().push("copy");
+        Ok(())
+    }
+
+    fn start(&self) -> Result<(), super::HostRefusal> {
+        self.asked.borrow_mut().push("start");
+        Ok(())
+    }
+}
+
+/// Requirement `open-timings` (HAL-21484): the start in the distro times
+/// `mounts`, `runtime`, `copy` and `start`, in that order, and neither the
+/// security updates nor the checks: they run once the host has started.
+#[test]
+fn open_timings_name_no_security_update_or_checks_in_the_distro_start() {
+    use std::time::Instant;
+
+    use super::start_in_distro_timed;
+    use crate::open_timings::StepTimes;
+
+    let steps = NotedSteps::default();
+    let mut times = StepTimes::starting_at(Instant::now());
+    start_in_distro_timed(&steps, &mut times).expect("the host starts");
+    assert_eq!(
+        *steps.asked.borrow(),
+        ["mounts", "runtime", "copy", "start"]
+    );
+    let line = times.line("the agent host started in the distro");
+    assert!(!line.contains("security update"), "{line}");
+    assert!(!line.contains("checks"), "{line}");
+    let at = [": mounts ", ", runtime ", ", copy ", ", start "].map(|step| {
+        line.find(step)
+            .unwrap_or_else(|| panic!("{step} in {line}"))
+    });
+    assert!(at.is_sorted(), "{line}");
+}
