@@ -47,7 +47,7 @@ const opened: readonly Part[] = [
 ];
 
 /**
- * Step 45 (HAL-21076): Code's page from the rail. In a 1280 × 800 window, the size of
+ * Step 46 (HAL-21076): Code's page from the rail. In a 1280 × 800 window, the size of
  * `files.code-page`'s example, it clicks Code on the rail and reads the page: the "Code" title over
  * the tree in the list column, the All and Problems chips, and "No file open" in the pane. Then it
  * searches for Writer's file, opens it from its row, and reads the file's head in the pane: its

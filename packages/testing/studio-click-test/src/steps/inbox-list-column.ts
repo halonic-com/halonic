@@ -1,13 +1,19 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
+import { foundWithin } from "../screen.ts";
 import { screenText } from "../words.ts";
 import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
 import { inWideWindow } from "./wide-window.ts";
 
-/** The Inbox's list pane, and the page it sits on, its parent. */
-export const listColumnParts = {
-  list: "//*[@data-pane='list']",
-  page: "//*[@data-pane='list']/..",
-} as const;
+/**
+ * The Inbox's list pane in the active tab's page, and the page it sits on, its parent. Library,
+ * Changes and Code draw a `data-pane="list"` too, and the window keeps earlier tabs' pages mounted
+ * but hidden, where a pane reads 0 × 0, so the XPath leaves those out.
+ */
+const activeList = "//div[@data-tab-page and not(@hidden)]//*[@data-pane='list']";
+export const listColumnParts = { list: activeList, page: `${activeList}/..` } as const;
+
+/** How long the Inbox, a lazy view, may take to draw its list pane on its first show. */
+const listWaitMs = 30_000;
 
 /** The list column's share of the page beside the open item. */
 const listShare = 0.34;
@@ -41,18 +47,19 @@ async function opensInboxColumn(context: StepContext): Promise<StepOutcome> {
 
 /**
  * Reads the Inbox list pane's width and its page's, and passes when the list is 34 % of the page,
- * at most 380px, to a pixel. A missing list pane fails as `NO_LIST_PANE`; another width as
- * `LIST_COLUMN_WIDTH`, naming both widths and the expected one.
+ * at most 380px, to a pixel. A list pane that doesn't show within 30 seconds fails as
+ * `NO_LIST_PANE`; another width, or a page that reads 0 wide, as `LIST_COLUMN_WIDTH`, naming both
+ * widths and the expected one.
  */
 export async function listColumnWidth(context: StepContext): Promise<StepOutcome> {
-  // Reading a missing element throws, so the pane is counted first.
-  if ((await context.driver.count(listColumnParts.list)) === 0) {
+  // Reading a missing element throws, so the step waits for the pane first.
+  if (!(await foundWithin(context, listColumnParts.list, listWaitMs))) {
     return { passed: false, code: "NO_LIST_PANE", note: "The Inbox shows no list pane." };
   }
   const list = await context.driver.rect(listColumnParts.list);
   const page = await context.driver.rect(listColumnParts.page);
   const expected = Math.min(page.width * listShare, listMaxPx);
-  if (Math.abs(list.width - expected) <= tolerancePx) return { passed: true };
+  if (page.width > 0 && Math.abs(list.width - expected) <= tolerancePx) return { passed: true };
   const want = `${Math.round(expected)}px (34 % of the page, at most ${listMaxPx}px)`;
   return {
     passed: false,

@@ -100,7 +100,7 @@ async function readNotice(context: StepContext): Promise<StepOutcome> {
 }
 
 /**
- * Step 39 (HAL-20794): a routine's failed run leads its Notices row with the bell. No click makes
+ * Step 47 (HAL-20794): a routine's failed run leads its Notices row with the bell. No click makes
  * a run fail, so the step puts a reply that fails the model call first in the Reporter's replies in
  * the demo's test model script, opens the demo again so it reads it, and presses Weekly report's
  * Run now (Routines reached through Library on the rail). The Inbox then lists "Weekly report
