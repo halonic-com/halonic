@@ -165,9 +165,10 @@ export interface GatewayMessageReactions {
  * The refusals version 4 adds, which leave the connection open. The ports'
  * refusals map one to one onto `offline`, `signed-out`, `not-found` and
  * `not-supported`. The other two are the host's own: `not-allowed-from-phone`
- * for what the phone may never do, and `rate-limited` for a search or a send
- * over the paired phone's rate (Julian, HAL-17540), which the phone may try
- * again later (UX rows G2-12 and G2-13 on HAL-17997).
+ * for what the phone may never do, and `rate-limited` for a search, a send, a
+ * reactions read, a messages read, an answer, a reaction or a pull request
+ * detail read over the paired phone's rate (Julian, HAL-17540), which the
+ * phone may try again later (UX rows G2-12 and G2-13 on HAL-17997).
  */
 export const gatewayMessagingRefusalCodes = [
   "not-allowed-from-phone",

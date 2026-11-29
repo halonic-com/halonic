@@ -17,8 +17,9 @@ import type { GatewayPolicy } from "./session-source.ts";
  * An answer to an inbox item is a Paperclip write too, so it counts as a send.
  * A reactions read and a messages read each have a kind of their own: they
  * reach Paperclip live, and a phone makes them each time a chat opens or
- * changes (HAL-20260, HAL-20736). A pull request's detail read isn't rated
- * yet (HAL-20443).
+ * changes (HAL-20260, HAL-20736).
+ * A pull request's detail read reaches Paperclip live too, so it counts
+ * against the reactions kind (HAL-20443).
  */
 export type GatewayRateLimited = "search" | "send" | "reactions" | "messages";
 
@@ -302,6 +303,9 @@ async function readTeam(context: Context, message: MessageOf<"team-read">): Prom
   const { team } = context.messaging.view;
   const page = { type: "team-data", replyTo: message.id, what: message.what, items: [] } as const;
   if (message.what === "pull-request") {
+    if (!context.messaging.rateLimit.take("reactions")) {
+      return context.replies.refuse(message.id, "rate-limited");
+    }
     const detail = await team.pullRequest(message.pullRequest);
     if (detail === undefined) return context.replies.refuse(message.id, "not-found");
     return sendPage(context, page, [detail], undefined);

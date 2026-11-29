@@ -3,9 +3,10 @@ import type { Clock } from "@halonicjs/ports";
 import { deviceId } from "../remote/phone-records.ts";
 
 /**
- * How many searches, sends (answers and reactions included), reactions reads and messages
- * reads one paired phone may make in a minute (proposed on HAL-18874,
- * HAL-20260 and HAL-20736 for Julian's sign-off;
+ * How many searches, sends (answers and reactions included), reactions reads
+ * (pull request detail reads included) and messages reads one paired phone may
+ * make in a minute (proposed on HAL-18874, HAL-20260 and HAL-20736 for
+ * Julian's sign-off; HAL-20443 adds pull request reads to reactions reads;
  * HAL-17540 asks for a rate but names no number). A person reading and
  * replying stays well under it; a stolen phone can't turn the board key into
  * a burst of Paperclip calls. Reactions reads get more, because the phone
