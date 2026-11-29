@@ -25,7 +25,7 @@ export function sidebarTab(name: string): string {
   return `${sidebarSwitchList}${tabNamed(name)}`;
 }
 
-/** The first file row of the sidebar's Files tree, inside the switch's own panel (step 35's parts). */
+/** The first file row of the sidebar's Files tree, inside the switch's own panel (step 42's parts). */
 export const firstFileRow = `(${filesTreeParts.fileRows})[1]`;
 
 const moreActions = `starts-with(@aria-label, ${xpathString(kitText.moreActions.text)})`;

@@ -25,7 +25,7 @@ const searchWaitMs = 10_000;
 export const filesSearches = ["writer", "agents/"] as const;
 
 /**
- * Step 35 (HAL-20764): the file tree's search and rows. It switches the sidebar to Files, types in
+ * Step 42 (HAL-20764): the file tree's search and rows. It switches the sidebar to Files, types in
  * "Search files" and reads the count under the field against the file rows the tree shows, reads
  * how a row is drawn while the search holds the folders open, and presses Escape, which must show
  * the whole tree again. It runs in a wide window, where the sidebar is docked and Escape can't be

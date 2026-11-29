@@ -70,6 +70,7 @@ verifies("studio-click-test.affected-steps", () => {
         "card-cannot-run",
         "places-open",
         "wait-card",
+        "inbox-list-column",
         "notice-bell",
       ]);
       expect(idsRun(["packages/adapters/paperclip-client/src/cards.ts"])).toEqual(
