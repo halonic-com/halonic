@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-21433 (plan for HAL-20500 part A, approved by Liam with four additions)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:qnJI5fAhyUVq5MIwh3T8Hs424bkg+0Gi73UDp/RM+dobENrmkJlgnwIW461VJlvQG0IoVewoVsffH96JWDdTAQ==
 
 `agent-host.risky-answer-confirm` reads an item's source again before a risky
 item's ask and every confirmed send. On a paired server that read reached only
