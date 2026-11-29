@@ -33,12 +33,12 @@ export interface RunsAppListProps {
 
 /**
  * The Runs app's list column (`runs.app-list`): "Runs" with how many are
- * running, the summary line with **Costs ›**, then the runs grouped Needs
- * you, Failed, Running, then by day, in the Messenger and Inbox list look.
- * Each row leads with what ran as a tile with its state's corner dot, then
- * three lines (HAL-18594 rev 3): what ran and the time, the run's line, and
- * where it runs with its cost under the time. ↑ ↓ pass over the rows; a
- * click or Enter opens one.
+ * running, the summary line, with **Costs ›** when `onCosts` is given, then
+ * the runs grouped Needs you, Failed, Running, then by day, in the Messenger
+ * and Inbox list look. Each row leads with what ran as a tile with its
+ * state's corner dot, then three lines (HAL-18594 rev 3): what ran and the
+ * time, the run's line, and where it runs with its cost under the time. ↑ ↓
+ * pass over the rows; a click or Enter opens one.
  */
 export function RunsAppList({
   runs,
