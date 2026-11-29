@@ -15,7 +15,8 @@ user picks in it, which the paragraph's last sentence and the third new example 
 weakened or removed: four tests now draw the place through a harness that keeps the tab's open item,
 as the shell does. The app's `studio.entry` test of every place's page finds the Library by its own
 list (`library`), as it finds the Inbox since HAL-21061, in place of a "Library" row in the places,
-and now also names Agents, a row below that list.
+and now also names Agents, a row below that list. It checks the Library's page first, while the tab
+still shows it, and then opens the rows.
 
 ## Covers
 

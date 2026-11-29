@@ -9,9 +9,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { libraryFeature } from "../feature.ts";
 import { type LibraryItemsHost, LibraryItemsHostService } from "../library-items-host.ts";
 import { LibraryTabMemoryService } from "../library-tab-memory.ts";
+import { requestLibraryTab } from "../library-tab-request.ts";
+import { requestNewConnector } from "../new-connector-request.ts";
 import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
-import { LibraryListColumn } from "./library-place.tsx";
+import { LibraryListColumn, LibraryPlace } from "./library-place.tsx";
 
 afterEach(unmountAll);
 
@@ -183,4 +185,45 @@ verifies("library.list-column", () => {
     act(() => chip(root, "Knowledge")?.click());
     expect(setOpen).toHaveBeenCalledWith("knowledge");
   });
+
+  // The window draws its list column before the tab's page, so the list takes a request first:
+  // the page naming the tab's kind after it put the remembered kind back (review of #7142).
+  it("opens both on the kind a command asked for before the Library drew, not the one remembered", async () => {
+    requestLibraryTab("connector");
+    const { context, remembered } = contextOf("skill");
+    const root = await show(context, true);
+    expect(chip(windowColumn(root), "Connectors")?.checked).toBe(true);
+    expect(tabPage(root)?.querySelector("h2")?.textContent).toBe("Connectors");
+    expect(remembered).toHaveBeenCalledWith("connector");
+  });
+
+  it("opens both on Connectors for a new connector asked for before the Library drew", async () => {
+    requestNewConnector({});
+    const root = await show(contextOf("skill").context, true);
+    expect(chip(windowColumn(root), "Connectors")?.checked).toBe(true);
+    expect(tabPage(root)?.querySelector("h2")?.textContent).toBe("Connectors");
+  });
+
+  // A tab that names no kind keeps the one it opened on, whatever another tab picks later.
+  it.each([
+    ["beside the window's list column", true],
+    ["drawing its own list", false],
+  ])(
+    "names the remembered kind for a tab that names none, the page %s",
+    async (_where, listInFrame) => {
+      const setOpen = vi.fn();
+      render(
+        <PresentationProvider presentation="desktop">
+          <LibraryPlace
+            context={contextOf("collection").context}
+            open={undefined}
+            setOpen={setOpen}
+            listInFrame={listInFrame}
+          />
+        </PresentationProvider>,
+      );
+      await settled();
+      expect(setOpen).toHaveBeenCalledWith("collection");
+    },
+  );
 });

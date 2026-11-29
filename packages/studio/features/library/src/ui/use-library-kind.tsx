@@ -1,6 +1,6 @@
 import type { LibraryItemKind } from "@halonicjs/app";
 import type { PlaceSlotProps } from "@halonicjs/studio-shell";
-import { useCallback, useEffect } from "react";
+import { useCallback, useLayoutEffect } from "react";
 import type { LibraryTabMemory } from "../library-tab-memory.ts";
 import { libraryKinds } from "../library-words.ts";
 
@@ -32,7 +32,10 @@ export function useNamedKind(
   isPage = true,
 ): void {
   const kind = shownKind(open, memory);
-  useEffect(() => {
+  // A layout effect, so it comes before the list's effects: the window draws its list column
+  // before the page, and a kind the list takes from a command (Alt+7, New connector) in the same
+  // commit must not be named over with the remembered one.
+  useLayoutEffect(() => {
     if (isPage && open === undefined) setOpen(kind);
   }, [isPage, open, setOpen, kind]);
 }
