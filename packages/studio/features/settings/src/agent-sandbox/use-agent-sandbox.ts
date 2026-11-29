@@ -18,7 +18,7 @@ import {
   sandboxView,
 } from "./sandbox-state.ts";
 import * as text from "./sandbox-text.ts";
-import { useOnline } from "./use-online.ts";
+import { useOnline } from "./use-online.tsx";
 
 /** The last check each host answered, so reopening Settings shows it at once while a new check runs. */
 const lastChecks = new WeakMap<AgentSandboxHost, SandboxCheckFacts>();
