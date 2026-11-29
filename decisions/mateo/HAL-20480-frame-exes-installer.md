@@ -2,7 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-20468 (the board's fast-track request; this task is HAL-20480)
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:w0719kNs9KdmW21ijQ89RaCBnBUTiAeJcUl52z+FGOi+96OL/74NH5MP/UGr6W0NNt1lfzforH672FH/1Y6UDg==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Cs2YqD78vhHB+2zzTJjPlgVRduwpXSO7+QysZ9FWFgEHBhydpdcLgMKTWoIwBOfmLERQqCwv24DMS6onwyFTBA==
 
 The installer now makes the frames of PR #6799 next to `Halonic.exe` as `Halonic Inbox.exe` and
 `Halonic Messenger.exe`: hard links to `Halonic.exe`, which runs only the app's frame when started
