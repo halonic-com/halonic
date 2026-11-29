@@ -13,7 +13,7 @@ While Studio runs as the desktop app, the stepper shall send a step only after e
   then the removal is not sent, the stepper says "The runner is still online. Stop it first.", and the request ends as failed.
 - Given the same request, before its check has run,
   when the user runs step 2,
-  then nothing is sent, and the card says "Run the check before this step first."
+  then nothing is sent, and the card says "Run the check above this step first."
 - Given the same request, when the user marks the check done by hand,
   then the removal is not sent, the stepper says `The check didn't read "status".`, and the request ends as failed.
 - Given the same request, when the check reads `status` `offline`,

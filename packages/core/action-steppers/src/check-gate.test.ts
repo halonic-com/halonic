@@ -97,7 +97,7 @@ verifies("action-steppers.check-gate", () => {
         check: 1,
         cause: "not-checked",
         changes: [],
-        message: "Run the check before this step first.",
+        message: "Run the check above this step first.",
       });
     });
 
