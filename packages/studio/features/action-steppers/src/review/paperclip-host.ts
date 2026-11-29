@@ -26,16 +26,24 @@ export interface ConnectedPaperclip {
 }
 
 /**
- * The connections as this window has read them: not yet, the Paperclips they list, or a read that
- * failed. Until the first read finishes, a Paperclip request with a host neither runs nor is refused.
+ * The connections as this window has read them: not yet, the Paperclips they list, a read that
+ * failed, or none to read because Studio has no connections here, as in a browser. Until the first
+ * read finishes, a Paperclip request with a host neither runs nor is refused.
  */
 export type ConnectionsRead =
   | { readonly kind: "loading" }
   | { readonly kind: "read"; readonly paperclips: readonly ConnectedPaperclip[] }
-  | { readonly kind: "failed" };
+  | { readonly kind: "failed" }
+  | { readonly kind: "desktop-only" };
 
-/** No connections, as in a browser: a Paperclip request with a host runs nowhere. */
+/** No connections listed: a Paperclip request with a host runs nowhere. */
 export const noConnections: ConnectionsRead = { kind: "read", paperclips: [] };
+
+/**
+ * No connections to read, as in a browser: the user may have connected the host in the desktop
+ * app, so the reason says where the request runs rather than that the host isn't connected.
+ */
+export const desktopOnly: ConnectionsRead = { kind: "desktop-only" };
 
 /**
  * Whether a Paperclip request may run on the host it names: yes, not yet because the connections
@@ -81,6 +89,9 @@ export function bindPaperclipHost(
   if (connections.kind === "loading") return { kind: "waits" };
   if (connections.kind === "failed") {
     return refused("Halonic couldn't read your connections in Settings › Connections");
+  }
+  if (connections.kind === "desktop-only") {
+    return refused("Paperclip requests run only in the Halonic desktop app");
   }
   const paperclip = connections.paperclips.find((connected) => connected.host === String(host));
   if (paperclip === undefined) {

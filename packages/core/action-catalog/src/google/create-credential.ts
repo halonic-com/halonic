@@ -16,7 +16,7 @@ export const definition: StepperDefinition<Record<string, string | number>> = {
   service: "google",
   title: "Create a Google Cloud API key",
   summary:
-    "You create a restricted API key in a Google Cloud project and copy it for the next step.",
+    "You create a restricted API key in a Google Cloud project and copy it to store in Paperclip Secrets.",
   // A new key can use, and spend on, the project's APIs.
   risk: "admin",
   parameters: strictParameters({ projectId: cloudProjectId, keyName }),

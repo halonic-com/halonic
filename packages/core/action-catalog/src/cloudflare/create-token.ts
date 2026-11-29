@@ -15,7 +15,7 @@ export const definition: StepperDefinition<Record<string, string | number>> = {
   service: "cloudflare",
   title: "Create a Cloudflare API token",
   summary:
-    "You create an API token for one zone on the Cloudflare dashboard and copy it for the next step.",
+    "You create an API token for one zone on the Cloudflare dashboard and copy it to store in Paperclip Secrets.",
   // The token can change the zone it is scoped to.
   risk: "admin",
   parameters: strictParameters({

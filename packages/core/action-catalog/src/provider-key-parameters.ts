@@ -16,8 +16,8 @@ export const keyName: TextParameter = {
 
 /**
  * The last instruction of every provider key step. The key is shown once; it
- * goes only where the stepper's next step says, which today is Paperclip's own
- * Secrets page (`paperclip.set-secret@1`), never Halonic's page or a chat.
+ * goes only into Paperclip's own Secrets, which a separate request stores it in
+ * (`paperclip.set-secret@1`), never Halonic's page or a chat.
  */
 export const keepTheKeyLine =
-  "Copy the key now: the page shows it only once. Paste it only where the next step of this stepper tells you, never into a chat, a task or a request.";
+  "Copy the key now: the page shows it only once. Paste it only into Paperclip Secrets when you store it there, never into a chat, a task or a request.";

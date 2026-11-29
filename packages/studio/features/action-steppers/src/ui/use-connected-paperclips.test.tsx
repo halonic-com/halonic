@@ -79,8 +79,8 @@ verifies("action-steppers.paperclip-host", () => {
       expect(container.textContent).toBe("failed");
     });
 
-    it("has none without connections, as in a browser", () => {
-      expect(render(<Hosts connections={undefined} />).textContent).toBe("none");
+    it("is desktop-only without connections, as in a browser", () => {
+      expect(render(<Hosts connections={undefined} />).textContent).toBe("desktop-only");
     });
   });
 });
