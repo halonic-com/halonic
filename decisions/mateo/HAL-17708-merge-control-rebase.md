@@ -3,6 +3,7 @@
 - Task: HAL-17708
 - Approval: the merge-control ADR (HAL-17700, board item 7) plans the proactive rebase with the branch credential; Julian reviews the new write path and Liam signs this note as the CTO
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:evEg4M31yDl53Y7IzytcOZj5tOg7u+qExVqYbEkWQ/upAyOo/7v8Qm87mplS14Hq0mFCwj2YgS44ZeV+QSp/AA==
 
 ## What changes
 
