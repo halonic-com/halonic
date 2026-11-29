@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The risky answer's question and confirmed body (HAL-21568).
+halonic-app-rules = { path = "../app-rules" }
 # Answers the host's requests for its own secrets (`host_secrets.rs`).
 halonic-secrets = { path = "../secrets" }
 # Writes the host's stderr into the shell's log.

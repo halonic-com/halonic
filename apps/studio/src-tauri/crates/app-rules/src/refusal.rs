@@ -1,9 +1,8 @@
-use halonic_trust_store::TrustError;
 use serde::Serialize;
 
-/// Why a trust command was refused: a stable `kind`, one of
-/// `trustRefusalKinds` in `packages/adapters/fs-tauri`, and a message for
-/// the log. An `unreadable` refusal also names the record's location, when
+/// Why a trust command was refused: a stable `kind`, one of the
+/// `trustRefusalKinds` the page's shell file adapter reads, and a message
+/// for the log. An `unreadable` refusal also names the record's location, when
 /// the store can tell it, and its file. A `name_invalid` refusal also gives
 /// the stable `reason` the name was refused for.
 #[derive(Debug, Serialize)]
@@ -54,15 +53,15 @@ impl TrustRefusal {
     pub fn reason(&self) -> Option<&'static str> {
         self.reason
     }
-}
 
-impl From<TrustError> for TrustRefusal {
-    fn from(error: TrustError) -> Self {
-        let mut refusal = TrustRefusal::new(error.kind(), error.to_string());
-        if let TrustError::Unreadable { location, file } = error {
-            refusal.location = location;
-            refusal.file = Some(file.display().to_string());
+    /// The refusal, also naming the record it is about: its location, when
+    /// the store can tell it, and its file. The trust store gives them for
+    /// an `unreadable` record.
+    pub fn naming_record(self, location: Option<String>, file: String) -> Self {
+        Self {
+            location,
+            file: Some(file),
+            ..self
         }
-        refusal
     }
 }

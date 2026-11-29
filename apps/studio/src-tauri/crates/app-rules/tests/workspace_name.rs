@@ -2,7 +2,7 @@
 //! name that works on Linux, macOS and Windows alike. Requirement
 //! `trust-grants`.
 
-use halonic_trust_grant::check_workspace_name;
+use halonic_app_rules::check_workspace_name;
 
 fn reason(name: &str) -> Option<&'static str> {
     check_workspace_name(name).err().and_then(|refusal| {

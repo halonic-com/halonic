@@ -2320,6 +2320,12 @@ jobs:
       - name: Engine stderr never logs a broker secret
         timeout-minutes: 5
         run: cargo test --locked -p halonic-engine-supervisor --test engine_stderr -- --ignored
+      # The app's rules hold no I/O, so a second renderer can build them to
+      # WebAssembly (HAL-21568): clippy for that target keeps it so.
+      - name: App rules in WebAssembly
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo clippy --locked -p halonic-app-rules --target wasm32-unknown-unknown -- -D warnings
       # The agent host's Noise session in WebAssembly (HAL-12236): clippy
       # for the target, since the exports only compile there, and the build
       # @halonicjs/adapter-e2e-noise ships. Paths are remapped so the file

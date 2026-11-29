@@ -8,6 +8,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# The instruction pin and the refusal a store error turns into (HAL-21568).
+halonic-app-rules = { path = "../app-rules" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 # Not on the plan's list (section 7), allowed by Liam on HAL-2652 because the

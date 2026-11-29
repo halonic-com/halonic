@@ -24,7 +24,7 @@ impl FolderPlace {
     /// Refuses a folder that would be opened as a workspace:
     /// `profile_inside`, naming the variable, when it holds a moved profile,
     /// `workspace_inside_profile` when it is inside the profile.
-    pub(crate) fn check_open(self, folder: &Path) -> Result<(), TrustRefusal> {
+    pub fn check_open(self, folder: &Path) -> Result<(), TrustRefusal> {
         match self {
             FolderPlace::Apart => Ok(()),
             FolderPlace::HoldsProfile(moved_by) => Err(holds_profile(folder, moved_by)),
@@ -38,7 +38,7 @@ impl FolderPlace {
     /// Refuses a folder New workspace would make or open: `profile_inside`
     /// as for opening, and `parent_private` when it is inside the profile,
     /// the shell's own folder.
-    pub(crate) fn check_new(self, folder: &Path) -> Result<(), TrustRefusal> {
+    pub fn check_new(self, folder: &Path) -> Result<(), TrustRefusal> {
         match self {
             FolderPlace::Apart => Ok(()),
             FolderPlace::HoldsProfile(moved_by) => Err(holds_profile(folder, moved_by)),

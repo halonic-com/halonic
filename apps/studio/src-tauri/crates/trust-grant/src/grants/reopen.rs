@@ -8,8 +8,8 @@ use halonic_git_guard::{OpenedFolders, plain_path};
 
 use super::{TrustState, same_folder};
 use crate::picked::{FolderIdentity, PickedFolder, PickedFolders, folder_identity};
-use crate::place::FolderPlace;
-use crate::refusal::TrustRefusal;
+use halonic_app_rules::FolderPlace;
+use halonic_app_rules::TrustRefusal;
 
 impl TrustState {
     /// Opens a folder the person picked before, as a pick does, without the

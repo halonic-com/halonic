@@ -10,10 +10,10 @@ use serde::Serialize;
 
 use super::{TrustState, canonical_folder, remember_picked, same_folder};
 use crate::picked::{PickedFolders, folder_identity};
-use crate::place::FolderPlace;
-use crate::question::question_text;
-use crate::refusal::TrustRefusal;
-use crate::workspace_name::check_workspace_name;
+use halonic_app_rules::FolderPlace;
+use halonic_app_rules::TrustRefusal;
+use halonic_app_rules::check_workspace_name;
+use halonic_app_rules::question_text;
 
 /// How many parent folders the shell keeps from the person's choices in one
 /// session; a tenth drops the oldest.

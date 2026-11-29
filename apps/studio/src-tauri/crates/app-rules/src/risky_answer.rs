@@ -4,7 +4,7 @@
 //! and its own copy of the item. The shell builds its question from that
 //! copy only, never from the page, and after a yes sends
 //! `POST /v1/messaging/answer-confirmed` with the copy's digest, on a route
-//! no page can name ([`crate::ANSWER_CONFIRMED`]).
+//! no page can name (`halonic_agent_host::ANSWER_CONFIRMED`).
 
 use serde_json::{Map, Value};
 
