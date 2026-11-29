@@ -274,6 +274,13 @@ verifies("studio-click-test.paperclip-steps", () => {
         seedNames.agent,
         ...seedNames.otherAgents,
       ]);
+      // They post nothing, so the card agent's file stays its own.
+      for (const other of agents.slice(1)) {
+        expect(JSON.parse(other.body).adapterConfig).toEqual({
+          command: process.execPath,
+          args: ["-e", ""],
+        });
+      }
       const sent = paperclip.requests.map((request) => `${request.method} ${request.url}`);
       expect(sent.filter((each) => each.includes("/chats/"))).toHaveLength(4);
       expect(sent[0]).toBe("PATCH /api/instance/settings/experimental");

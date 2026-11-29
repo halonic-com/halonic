@@ -26,6 +26,10 @@ interface Faults {
   readonly listsBothAccounts?: boolean;
   /** The list keeps the first account's chats after the switcher picks the second. */
   readonly listStaysOnFirst?: boolean;
+  /** A removed account's pin still counts toward the shown account's 3. */
+  readonly countsRemovedPins?: boolean;
+  /** Reading the listed rows' sources fails from the start, or once the second account is in. */
+  readonly readFails?: "always" | "afterAdd";
 }
 
 /**
@@ -46,7 +50,8 @@ function studioWithAccounts(faults: Faults = {}) {
     if (pins[state.shown].size > 0) studio.elements.set(messengerListParts.pinnedGroup, 1);
   };
   const pin = (name: string) => {
-    if (pins[state.shown].size >= (faults.limit ?? 3)) {
+    const removed = faults.countsRemovedPins && !state.secondConnected ? pins.second.size : 0;
+    if (pins[state.shown].size + removed >= (faults.limit ?? 3)) {
       studio.elements.set(accountPinsParts.pinsFullNote, 1);
       return;
     }
@@ -63,6 +68,10 @@ function studioWithAccounts(faults: Faults = {}) {
   const answer = studio.context.driver.runAsync;
   studio.context.driver.runAsync = async (script, args) => {
     if (!script.includes("new Set(sources)")) return answer(script, args);
+    const failing = faults.readFails === "afterAdd" ? state.secondConnected : faults.readFails;
+    if (failing) {
+      throw new Error("javascript error");
+    }
     const listed = faults.listStaysOnFirst ? "first" : state.shown;
     return JSON.stringify([`paperclip:acme-${listed}`]);
   };
@@ -140,12 +149,44 @@ verifies("studio-click-test.messenger-account-pins", () => {
       });
     });
 
-    it("fails as PINS_NOT_FULL when a 4th pin finds room", async () => {
-      const { studio } = studioWithAccounts({ limit: 4 });
+    it("fails as PINS_NOT_FULL when a 4th pin finds room, and unpins all four", async () => {
+      const { studio, pins } = studioWithAccounts({ limit: 4 });
       await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
         passed: false,
         code: "PINS_NOT_FULL",
       });
+      expect([...pins.first]).toEqual([]);
+    });
+
+    it("fails as REMOVED_PIN_COUNTS when a removed account's pin still counts", async () => {
+      const { studio, pins } = studioWithAccounts({ countsRemovedPins: true });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "REMOVED_PIN_COUNTS",
+        note: expect.stringContaining(seedNames.otherAgents[2]),
+      });
+      expect([...pins.first]).toEqual([]);
+    });
+
+    it("fails as NOT_SWITCHED, pinning nothing, when the sources can't be read", async () => {
+      const { studio, pins } = studioWithAccounts({ readFails: "afterAdd" });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NOT_SWITCHED",
+        note: expect.stringContaining("the read failed"),
+      });
+      // A failed read never reads as the second account shown.
+      expect([...pins.second]).toEqual([]);
+    });
+
+    it("fails as NOT_ONE_SOURCE, adding no account, when the first source can't be read", async () => {
+      const { studio, disconnects } = studioWithAccounts({ readFails: "always" });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NOT_ONE_SOURCE",
+        note: expect.stringContaining("the read failed"),
+      });
+      expect(disconnects).toEqual([]);
     });
 
     it("fails as NOT_ONE_ACCOUNT when the list holds both accounts' chats", async () => {

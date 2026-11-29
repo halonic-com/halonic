@@ -162,6 +162,21 @@ export async function inWideMessenger(
   if (!window.opened) {
     return { passed: false, code: "NO_CHAT", note: `Messenger: ${lastWords(window.text)}` };
   }
-  // openAppWindow left the session on the Messenger's window.
-  return inWideWindow(context, step, async () => undefined);
+  // openAppWindow left the session on the Messenger's window. Once it's wide, the list shows
+  // beside the open chat, and the seeded chat has to be listed (`studio-click-test.messenger-list`).
+  return inWideWindow(
+    context,
+    () => withSeededChatListed(context, step),
+    async () => undefined,
+  );
+}
+
+/** Runs `step` once the seeded chat's row shows, or fails as `NO_CHAT` with the window's words. */
+async function withSeededChatListed(
+  context: StepContext,
+  step: () => Promise<StepOutcome>,
+): Promise<StepOutcome> {
+  if (await foundWithin(context, chatRow(seedNames.agent), listWaitMs)) return step();
+  const text = await context.driver.pageText().catch(() => "");
+  return { passed: false, code: "NO_CHAT", note: `Messenger: ${lastWords(text)}` };
 }

@@ -58,10 +58,22 @@ export interface TestPaperclip {
 }
 
 /**
+ * The other agents' adapter config: Node runs an empty script, so a wake posts nothing. They only
+ * need a chat for the pins step (HAL-21348), and `card-agent.ts` empties the cards file in
+ * whichever run reads it, so it stays the seeded agent's alone.
+ */
+const quietAgentConfig: Readonly<Record<string, unknown>> = {
+  command: process.execPath,
+  args: ["-e", ""],
+};
+
+/**
  * Seeds the throwaway Paperclip at `target` (loopback, `local_trusted`, so no
  * key) with a company, a task, a board card on that task and a chat with an
- * agent, and a chat with each of three more agents. Agent Chat is an experimental setting, so the seed turns it on. The agent's command
- * posts the cards the card steps ask for in `cardsFile`, none yet.
+ * agent, and a chat with each of three more agents. Agent Chat is an
+ * experimental setting, so the seed turns it on. The agent's command posts the
+ * cards the card steps ask for in `cardsFile`, none yet; the other three's
+ * commands post nothing.
  */
 export async function seedPaperclip(target: string, cardsFile: string): Promise<Seeded> {
   await writeFile(cardsFile, "[]");
@@ -88,7 +100,7 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
     const other = await call("POST", `${companyPath}/agents`, {
       name,
       adapterType: "process",
-      adapterConfig: cardAgentConfig(cardsFile),
+      adapterConfig: quietAgentConfig,
     });
     await call("POST", `${companyPath}/chats/${idOf(other)}`);
   }
