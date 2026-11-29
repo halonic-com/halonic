@@ -19,12 +19,28 @@ export interface SandboxFixedNotice {
   readonly title: string;
 }
 
+/**
+ * A token in the workspace's `tokens.yaml` due for a notice or a review, or the file refused, as
+ * the daily tokens check reported it (requirement `studio.inbox-token-notices`). It has no run to
+ * open and keeps its ×.
+ */
+export interface TokenNotice {
+  readonly kind: "token-due";
+  /** `token-due:<token name>:<due date>`, or `token-due:refused:<day>`. Holds no secret. */
+  readonly key: string;
+  /** ISO time of the check's day. */
+  readonly at: string;
+  /** The sentence the row shows. */
+  readonly title: string;
+}
+
 /** A row of the Inbox's Notices. */
 export type InboxNotice =
   | FailedRunNotice
   | SandboxFixedNotice
   | RunBudgetNotice
-  | MonthBudgetNotice;
+  | MonthBudgetNotice
+  | TokenNotice;
 
 /**
  * The notices the Inbox shows under Needs you. The app provides them for each open workspace: it

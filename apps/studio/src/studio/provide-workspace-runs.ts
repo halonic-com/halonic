@@ -23,6 +23,7 @@ import {
 } from "@halonicjs/studio-feature-runs/api";
 import type { TauriIpc } from "@halonicjs/studio-services";
 import type { LateEngine } from "../engine/late-engine.ts";
+import { TokenReports } from "../inbox/token-reports.ts";
 import { WorkspaceNotices } from "../inbox/workspace-notices.ts";
 import { WorkspaceSandboxRefusals } from "../inbox/workspace-sandbox-refusals.ts";
 import {
@@ -37,7 +38,8 @@ import type { WorkspaceTrust } from "./workspace-trust.ts";
 
 /**
  * Gives the workspace in `location` its runs, read through the shell, as both the Runs
- * feature's and the Inbox's source, and the files its runs saved.
+ * feature's and the Inbox's source, and the files its runs saved. Returns where the folder's
+ * engine saves the daily tokens check's reports, which the Inbox's notices read.
  */
 export function provideWorkspaceRuns(
   services: ServiceRegistry,
@@ -58,7 +60,7 @@ export function provideWorkspaceRuns(
     trust: WorkspaceTrust;
   },
   location: string,
-): void {
+): TokenReports {
   const trusted = () => trust.mayStartNow();
   const store = new TauriRunStore(ipc, location);
   const runs = new WorkspaceRuns({
@@ -98,6 +100,7 @@ export function provideWorkspaceRuns(
   services.provide(RunFileSaveService, shellFileSave(ipc, location));
   services.provide(InboxRunsService, runs);
   services.provide(SandboxRefusalsService, new WorkspaceSandboxRefusals(runs));
+  const tokenReports = new TokenReports(storageOf(window), location);
   services.provide(
     InboxNoticesService,
     new WorkspaceNotices({
@@ -105,6 +108,8 @@ export function provideWorkspaceRuns(
       storage: storageOf(window),
       location,
       now: () => new Date(),
+      tokens: tokenReports,
     }),
   );
+  return tokenReports;
 }

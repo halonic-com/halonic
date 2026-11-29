@@ -1,5 +1,6 @@
 import type { EngineLockLostKind } from "@halonicjs/adapter-fs-tauri";
 import type { SetTimer } from "@halonicjs/adapter-scheduler-node";
+import type { TokensReport } from "@halonicjs/app";
 import type { assembleEngine, ListedToolApprovalStore } from "@halonicjs/engine";
 import type {
   Clock,
@@ -83,6 +84,8 @@ export interface EngineServiceOptions {
   readonly newToken: () => string;
   /** Hears each error the engine handles itself, such as a timer that will be retried. */
   reportError(error: unknown): void;
+  /** Hears the daily tokens check's report (HAL-21509), for the Inbox; left out, the check doesn't run. */
+  reportTokens?(report: TokensReport): void;
   /**
    * Hears once when the lock was lost, and which kind of loss, so the window can say this one
    * stopped.

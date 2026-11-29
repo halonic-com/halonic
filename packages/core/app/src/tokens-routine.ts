@@ -38,8 +38,10 @@ export interface TokensRoutineOptions {
  * of a day reads `tokens.yaml`, later ticks that day do nothing, on this host
  * or another. A workspace without the file, or whose tokens are all fine,
  * gets no report. The day is kept in `Coordination` only once the read and
- * the report are done, so if either throws the next tick tries again. Two
- * hosts ticking at the same moment may both report; only one marks the day.
+ * the report are done, so if either throws the next tick tries again. A tick
+ * that comes while this routine's last one still runs does nothing, so one
+ * host never reports twice; two hosts ticking at the same moment may both
+ * report, and only one marks the day.
  *
  * @example
  * const tokens = new TokensRoutine({ workspaceId, readFile, clock, coordination, report: toInbox });
@@ -47,13 +49,24 @@ export interface TokensRoutineOptions {
  */
 export class TokensRoutine {
   readonly #options: TokensRoutineOptions;
+  #running = false;
 
   constructor(options: TokensRoutineOptions) {
     this.#options = options;
   }
 
-  /** Runs the check if it hasn't run on the clock's UTC day yet. */
+  /** Runs the check if it hasn't run on the clock's UTC day yet and no tick of this routine still runs. */
   async onTick(): Promise<void> {
+    if (this.#running) return;
+    this.#running = true;
+    try {
+      await this.#checkOnce();
+    } finally {
+      this.#running = false;
+    }
+  }
+
+  async #checkOnce(): Promise<void> {
     const { clock, coordination, workspaceId } = this.#options;
     const day = clock.now().toISOString().slice(0, 10);
     const key = tokensCheckedKey(workspaceId);

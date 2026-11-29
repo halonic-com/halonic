@@ -7,6 +7,7 @@ import {
   newestNoticeFirst,
 } from "@halonicjs/studio-feature-inbox/api";
 import { type RoutineRunNames, routineRunName } from "./routine-run-name.ts";
+import { type TokenReports, tokenNotices } from "./token-reports.ts";
 
 /** The part of `Storage` that remembers the dismissed notices. */
 export interface DismissalStorage {
@@ -35,12 +36,14 @@ export interface WorkspaceNoticesParts {
   readonly location: string;
   /** The time the notices are worded against ("at 06:00", "today"). */
   readonly now: () => Date;
+  /** The daily tokens check's latest report, which the page's engine saves; without it, no token notices. */
+  readonly tokens?: Pick<TokenReports, "latest" | "subscribe"> | undefined;
 }
 
 /**
  * The Inbox's Notices for one open workspace (requirement `studio.inbox-notices`): the failed
  * routine runs in its run logs, as {@link failedRunNotices} makes them, the budget stops
- * ({@link budgetNotices}), without the ones you dismissed. A dismissal is kept on this device as the notice's key and nothing else, so it
+ * ({@link budgetNotices}), the tokens due in the latest tokens check ({@link tokenNotices}), without the ones you dismissed. A dismissal is kept on this device as the notice's key and nothing else, so it
  * survives a restart and doesn't reach another device. Storage that can't be read or written
  * leaves the dismissals as they are in this session.
  *
@@ -71,6 +74,7 @@ export class WorkspaceNotices implements InboxNotices {
         workflowName: (run) => routineRunName(runs, run),
         now: now(),
       }),
+      ...tokenNotices(this.#parts.tokens?.latest(), now().toISOString().slice(0, 10)),
     ].sort(newestNoticeFirst);
     this.#reload();
     this.#forget(new Set(notices.map((notice) => notice.key)));
@@ -82,10 +86,13 @@ export class WorkspaceNotices implements InboxNotices {
 
   subscribe(listener: () => void): () => void {
     this.#listeners.add(listener);
-    const stop = this.#parts.runs.subscribe(listener);
+    const stops = [
+      this.#parts.runs.subscribe(listener),
+      this.#parts.tokens?.subscribe(listener) ?? (() => {}),
+    ];
     return () => {
       this.#listeners.delete(listener);
-      stop();
+      for (const stop of stops) stop();
     };
   }
 

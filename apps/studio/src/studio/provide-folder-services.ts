@@ -195,7 +195,8 @@ export function provideFolderServices(
       itemPath,
       listener,
     );
-  provideWorkspaceRuns(services, { ipc, files, window, engine, transport, trust }, location);
+  const runsParts = { ipc, files, window, engine, transport, trust };
+  const tokenReports = provideWorkspaceRuns(services, runsParts, location);
   // One service for both ends: the run page saves a person's trust, and the engine checks it.
   const instructionTrust = new InstructionTrustService({
     store: new TauriInstructionTrustStore(ipc),
@@ -225,6 +226,7 @@ export function provideFolderServices(
       transport,
       refusals,
       onEngineLockLost,
+      tokenReports,
     }),
   );
   provideEngineAutoOpen(services, { ipc, files, trust, location, scope, engine, window });

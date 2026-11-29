@@ -25,6 +25,7 @@ import { EngineService, type EngineServiceOptions } from "../engine/engine-servi
 import { windowKeyOriginPrompt } from "../engine/key-origin-prompt.ts";
 import { PageVersions } from "../engine/page-versions.ts";
 import { openStudioHarnessHost } from "../engine/studio-harness-host.ts";
+import type { TokenReports } from "../inbox/token-reports.ts";
 import { openStudioRunConnectors } from "./open-run-connectors.ts";
 import type { WorkspaceTrust } from "./workspace-trust.ts";
 
@@ -44,6 +45,8 @@ export interface FolderEngineParts {
   readonly refusals: RefusalsFeed;
   /** Hears when the workspace's engine lock was lost, and which kind of loss. */
   readonly onEngineLockLost?: ((kind: EngineLockLostKind) => void) | undefined;
+  /** Where the daily tokens check's reports go, for the Inbox's notices. */
+  readonly tokenReports: TokenReports;
 }
 
 /** The engine of the folder in `location`, run in the page. */
@@ -79,6 +82,7 @@ export function folderEngine(services: ServiceRegistry, parts: FolderEngineParts
     },
     newToken: () => crypto.randomUUID(),
     reportError: (error) => console.error("The engine", error),
+    reportTokens: (report) => parts.tokenReports.save(report),
     ...(onEngineLockLost === undefined ? {} : { onLockLost: onEngineLockLost }),
     ...(transport === undefined
       ? {}
