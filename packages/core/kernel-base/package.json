@@ -1,0 +1,29 @@
+{
+  "name": "@halonicjs/kernel-base",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "The yaml-free base of the app kernel that the engine loads: model text fencing, listed-tool rules, spend and connector factories. @halonicjs/app re-exports it.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
+    "lint": "biome check .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@halonicjs/tooling-config": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "halonic": {
+    "layer": "core",
+    "owner": "priya",
+    "coverage": {
+      "lines": 90,
+      "branches": 85
+    }
+  }
+}

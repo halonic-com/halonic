@@ -16,6 +16,7 @@
     "@halonicjs/routines",
     "@halonicjs/workspace",
     "@halonicjs/plugin-build",
+    "@halonicjs/kernel-base",
     "@halonicjs/app",
     "@halonicjs/engine",
     "@halonicjs/oauth-sign-in",
