@@ -81,6 +81,8 @@ switch. `rail.add` throws a
 A rail entry that holds more places than the place it opens lists them as rows below that page's
 list, with their signals, and its list stays in the column while the tab shows one of them: Changes
 holds Pull requests, so Pull requests is a section of Changes' list (`shell.list-column-sections`).
+While Files is picked on the switch, the column shows Files there too, and Changes' list comes back
+once Studio is picked.
 
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order
