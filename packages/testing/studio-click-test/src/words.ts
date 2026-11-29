@@ -58,6 +58,7 @@ export const buttonLabels = {
     file: "packages/studio/features/workspace/src/trust/trust-check-dialog.tsx",
   },
   settings: { text: "Settings", file: "packages/studio/shell/src/sidebar/places-list.tsx" },
+  help: { text: "Help", file: "packages/studio/shell/src/sidebar/places-list.tsx" },
   newTab: { text: "New tab", file: "packages/studio/shell/src/tabs/window-tab-strip.tsx" },
   closeWorkspace: {
     text: "Close workspace",
