@@ -40,6 +40,8 @@ verifies("paperclip.routine-review", () => {
     ["packages/core/app/src/a.test.ts", "touches packages/core/app/src/a.test.ts"],
     ["packages/host/server/src/a.ts", "touches packages/host/server/src/a.ts"],
     ["packages/testing/spec/src/a.ts", "touches packages/testing/spec/src/a.ts"],
+    ["packages/testing/cloudflare-live/x.ts", "touches packages/testing/cloudflare-live/x.ts"],
+    ["packages/adapters/e2e-noise/x.ts", "touches packages/adapters/e2e-noise/x.ts"],
     [
       "packages/studio/features/inbox/src/index.ts",
       "changes a public interface (packages/studio/features/inbox/src/index.ts)",

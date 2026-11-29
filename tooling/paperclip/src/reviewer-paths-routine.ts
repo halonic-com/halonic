@@ -16,6 +16,10 @@ export const routineExcludedFolders: readonly string[] = [
   "packages/core/",
   "packages/host/",
   "packages/testing/spec/",
+  // Their AGENTS.md ask for Julian's review (HAL-6701; B1, HAL-12236), so the routine reviewer
+  // doesn't approve them alone (HAL-21600).
+  "packages/testing/cloudflare-live/",
+  "packages/adapters/e2e-noise/",
   "tooling/config/",
   "tooling/paperclip/src/merge-control/",
   // The review-verdict recorder and the carry-over the gates will read (HAL-19585), tests included.
