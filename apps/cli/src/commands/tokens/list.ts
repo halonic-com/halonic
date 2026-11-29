@@ -44,12 +44,11 @@ export async function checkTokens(
 }
 
 function dueLine(due: TokenDue): Phrase {
-  const reason = due.reason === "expires" ? "expires" : "review";
   return tokensMessages.token(
     printable(due.token.name),
     printable(due.token.provider),
     due.dueOn,
-    reason,
+    due.reason === "expires" ? "expires" : "review",
     due.level,
   ).phrase;
 }

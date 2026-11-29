@@ -1,4 +1,5 @@
 import type { TokenDueLevel } from "@halonicjs/workspace";
+import { dayAndMonth } from "./dates.ts";
 import { defineMessages } from "./define.ts";
 import { markPart, phrase } from "./phrase.ts";
 
@@ -16,9 +17,15 @@ export const tokensMessages = defineMessages("tokens", {
 
   noTokens: () => phrase`No tokens are listed in tokens.yaml.`,
   nothingDue: () => phrase`${markPart("done")} No token is due in the next 30 days.`,
-  /** One token: its name, provider, due date and why, and how near. */
-  token: (name: string, provider: string, dueOn: string, reason: string, level: TokenDueLevel) =>
-    phrase`${levelMark(level)} ${name} (${provider}): ${reason} ${dueOn}${levelWords(level)}`,
+  /** One token: its name, provider, why and when it's due, and how near: "review due 3 Dec 2026". */
+  token: (
+    name: string,
+    provider: string,
+    dueOn: string,
+    reason: TokenDueReason,
+    level: TokenDueLevel,
+  ) =>
+    phrase`${levelMark(level)} ${name} (${provider}): ${reasonWords(reason)} ${dateInWords(dueOn)}${levelWords(level)}`,
 
   secretShaped: (line: number, shape: string) =>
     phrase`tokens.yaml holds what looks like a secret (${shape}) on line ${String(line)}.`,
@@ -31,6 +38,18 @@ export const tokensMessages = defineMessages("tokens", {
       : phrase`tokens.yaml can't be read on line ${String(line)}: ${message}.`,
   fixFile: () => phrase`Fix tokens.yaml, then run the command again.`,
 });
+
+/** Why a token is due: it expires, or its scheduled review comes up. */
+export type TokenDueReason = "expires" | "review";
+
+function reasonWords(reason: TokenDueReason): string {
+  return reason === "expires" ? "expires" : "review due";
+}
+
+/** "3 Dec 2026": the year too, since a due date can be next year. */
+function dateInWords(isoDate: string): string {
+  return `${dayAndMonth(isoDate)} ${isoDate.slice(0, 4)}`;
+}
 
 function levelMark(level: TokenDueLevel) {
   if (level === "review") return markPart("failed");

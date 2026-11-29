@@ -26,7 +26,9 @@ verifies("cli.commands.tokens.check", () => {
   it("lists the acme token due within 7 days as needing review", async () => {
     const result = await tokens(["check", "--dir", acme]);
     expect(result.code).toBe(exitCode.failed);
-    expect(result.out).toContain("support-mailbox (Acme Mail): review 2026-12-01, needs review");
+    expect(result.out).toContain(
+      "support-mailbox (Acme Mail): review due 1 Dec 2026, needs review",
+    );
     expect(result.out).not.toContain("reports-publisher");
   });
 
