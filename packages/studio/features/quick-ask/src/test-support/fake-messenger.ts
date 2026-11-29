@@ -125,8 +125,15 @@ export class FakeMessenger implements AskMessenger {
     return this.messagesOf.get(conversation) ?? [];
   }
 
-  async sendText(conversation: MessagingId, body: string): Promise<DraftOutcome> {
+  /** Refuses as Messenger does: from `refuse`, or from the row's source when it isn't online. */
+  async sendText(
+    conversation: MessagingId,
+    body: string,
+    row?: ConversationRow,
+  ): Promise<DraftOutcome> {
     if (body.trim() === "") return { outcome: "kept", reason: "blank" };
+    const state = row?.source?.state.kind ?? "online";
+    if (state !== "online") return { outcome: "kept", reason: state };
     await this.sendHeld?.promise;
     if (this.refuse !== undefined) return { outcome: "kept", reason: this.refuse };
     const sent = message(conversation, body, this.sentAt);

@@ -42,9 +42,9 @@ export const quickAskWords = {
     paused: "Paused",
     other: "",
   } satisfies Record<AgentActivity, string>,
-  /** In place of what the agent is doing, on a picker row whose source isn't online (design HAL-19384). */
+  /** In place of what the agent is doing, on a picker row whose source isn't online (HAL-19384). */
   offline: "Offline",
-  /** On the right of the hint row while the picked agent's source isn't online (design HAL-19384). */
+  /** On the right of the hint row while the picked agent's source isn't online (HAL-19384). */
   sourceOffline: (source: string) => `${source} is offline`,
   /** The working line while the agent works on the question. */
   working: (agent: string) => `${agent} is working`,

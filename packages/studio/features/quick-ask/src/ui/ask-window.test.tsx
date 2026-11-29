@@ -30,7 +30,8 @@ verifies("quick-ask.box", () => {
     const messenger = new FakeMessenger([chat(agent("Chief"))]);
     const page = await openWindow(messenger);
     await ask(page, "Where are we?");
-    expect(messenger.listeners.size).toBe(1);
+    // One for the agents, read again on changes (HAL-19522), and one for the answer.
+    expect(messenger.listeners.size).toBe(2);
 
     await fire("blur");
     expect(page.querySelector('[role="dialog"]')).toBeNull();

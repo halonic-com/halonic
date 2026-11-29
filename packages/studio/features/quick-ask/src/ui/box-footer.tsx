@@ -26,6 +26,8 @@ export interface BoxFooterProps {
   readonly lastAnswer: LastAnswer | undefined;
   /** The picked agent's source label while it isn't online, said on the right of the hint row. */
   readonly offlineSource?: string | undefined;
+  /** The id of "{source} is offline", so the text box can say it with the keys. */
+  readonly offlineId?: string;
   /** Opens `conversation` in Messenger. */
   readonly onOpenChat: (conversation: MessagingId) => void;
   /** Opens the last answer's chat, and forgets it. */
@@ -43,6 +45,7 @@ export function BoxFooter({
   hintId,
   lastAnswer,
   offlineSource,
+  offlineId,
   onOpenChat,
   onOpenLastAnswer,
 }: BoxFooterProps) {
@@ -51,7 +54,9 @@ export function BoxFooter({
       {answer === undefined ? (
         <>
           <Hints id={hintId} />
-          {offlineSource === undefined ? null : <SourceOffline source={offlineSource} />}
+          {offlineSource === undefined ? null : (
+            <SourceOffline id={offlineId} source={offlineSource} />
+          )}
           {lastAnswer === undefined ? null : (
             <LastAnswerLink
               lastAnswer={lastAnswer}
@@ -91,16 +96,22 @@ function Hints({ id }: { readonly id: string | undefined }) {
  * "{source} is offline" with a still amber dot, pushed to the right end. Typing and **Ask** still
  * work; asking anyway shows the question as not sent.
  */
-function SourceOffline({ source }: { readonly source: string }) {
+function SourceOffline({
+  id,
+  source,
+}: {
+  readonly id: string | undefined;
+  readonly source: string;
+}) {
   return (
-    <p data-source-offline="" className="ms-auto flex items-center gap-1.5 text-fg">
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warning" />
+    <p id={id} data-source-offline="" className="ms-auto flex items-center gap-1.5 text-fg">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention-fill" />
       {quickAskWords.sourceOffline(source)}
     </p>
   );
 }
 
-/** **Last answer ›**, at the right end, or after "{source} is offline" when that takes the end. */
+/** **Last answer ›**, at the right end, or after "{source} is offline" when that takes it. */
 function LastAnswerLink({
   lastAnswer,
   onOpen,

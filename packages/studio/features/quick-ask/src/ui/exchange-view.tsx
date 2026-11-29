@@ -239,7 +239,7 @@ function WorkingLine({ agent }: { readonly agent: string }) {
 function LostConnection({ source, agent }: { readonly source: string; readonly agent: string }) {
   return (
     <p data-lost-connection="" className="flex items-center gap-2 text-small text-fg">
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-warning" />
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-attention-fill" />
       {quickAskWords.lostConnection(source, agent)}
     </p>
   );

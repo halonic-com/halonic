@@ -6,8 +6,8 @@ import type { InboxItem, Message, MessagingAgent, MessagingSource } from "@halon
  * - `working`: the agent is working; the box shows the breathing working line.
  * - `answer`: the agent's messages since the question, oldest first.
  * - `card`: the agent asks the person to choose; the box sends them to Messenger to answer.
- * - `offline`: no answer yet and the agent's source, labelled `source`, went offline, so the box
- *   says the connection was lost; once the source is back, the state is `waiting` or `working` again.
+ * - `offline`: no answer yet and the agent's source, labelled `source`, isn't online, so the box
+ *   says the connection was lost; once the source is back, the state is `waiting` or `working`.
  */
 export type AnswerState =
   | { readonly kind: "waiting" }

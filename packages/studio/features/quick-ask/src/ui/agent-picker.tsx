@@ -173,7 +173,7 @@ function AgentRow({ agent }: { readonly agent: AskAgent }) {
         )}
       </span>
       {doing === "" ? null : (
-        <span className={`shrink-0 text-caption ${offline ? "text-warning" : "text-fg-muted"}`}>
+        <span className={`shrink-0 text-caption ${offline ? "text-attention" : "text-fg-muted"}`}>
           {doing}
         </span>
       )}

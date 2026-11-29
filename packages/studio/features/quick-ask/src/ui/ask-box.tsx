@@ -142,11 +142,16 @@ function Ready({
   const text = useRef<HTMLTextAreaElement>(null);
   const ask = useRef<HTMLButtonElement>(null);
   const hintId = useId();
+  const offlineId = useId();
   if (model.state.kind !== "ready" && model.state.kind !== "opening") return null;
   const ready = model.state.kind === "ready" ? model.state : undefined;
   const exchanges = ready?.exchanges ?? [];
   const name = ready?.agent.agent.name;
   const answer = newestAnswer(exchanges.at(-1));
+  const offline = ready === undefined ? undefined : offlineSource(ready.agent.row.source);
+  // While the hint row shows, the text box says its keys and, when it shows, that the source is
+  // offline, since the hints are hidden from screen readers.
+  const footerIds = offline === undefined ? hintId : `${hintId} ${offlineId}`;
 
   const closePicker = (exit: PickerExit) => {
     setPicking(false);
@@ -170,7 +175,7 @@ function Ready({
         onAgent={() => setPicking((open) => !open)}
         text={text}
         ask={ask}
-        keysId={answer === undefined ? hintId : undefined}
+        keysId={answer === undefined ? footerIds : undefined}
       />
       {picking && ready !== undefined ? (
         <AgentPicker
@@ -190,7 +195,8 @@ function Ready({
         answer={answer}
         hintId={hintId}
         lastAnswer={ready?.lastAnswer}
-        offlineSource={ready === undefined ? undefined : offlineSource(ready.agent.row.source)}
+        offlineSource={offline}
+        offlineId={offlineId}
         onOpenChat={onOpenChat}
         onOpenLastAnswer={(opened) => {
           model.forgetLastAnswer();
@@ -212,7 +218,10 @@ interface QuestionRowProps {
   readonly onAgent: () => void;
   readonly text: RefObject<HTMLTextAreaElement | null>;
   readonly ask: RefObject<HTMLButtonElement | null>;
-  /** The hint row's id while it shows, so the text box says its keys; none once Copy replaces it. */
+  /**
+   * The hint row's ids while it shows, so the text box says its keys and "{source} is offline";
+   * none once Copy replaces it.
+   */
   readonly keysId: string | undefined;
 }
 
