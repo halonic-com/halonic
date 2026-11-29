@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-20958 (follow-up to the look check of #6910 on HAL-20951, part of the build plan on HAL-20617). Liam approves the change in review on HAL-20958.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:aa0oRb7VMlnCR17UkUysKJk3Uwlx1U+cAEsqy+FdKuaIHM+++NSk+6spDIQLFljRdyvQ58a7JOyPRbl/wwhsAg==
 
 ## What changes
 
