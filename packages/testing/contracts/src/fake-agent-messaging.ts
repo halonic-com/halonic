@@ -398,7 +398,8 @@ export class FakeAgentMessaging implements AgentMessaging {
     );
   }
 
-  private settleElsewhere(item: MessagingId, state: InboxItemState): void {
+  /** The item takes `state` elsewhere, such as answered and sent back, or put again as `open`. */
+  settleElsewhere(item: MessagingId, state: InboxItemState): void {
     const found = this.live.inbox.find((each) => each.id === item);
     if (found === undefined) throw new Error(`no inbox item has the id ${item}`);
     found.state = state;

@@ -9,6 +9,7 @@ import {
   type InboxAnswer,
   type InboxItem,
   type InboxItemOption,
+  type InboxItemState,
   type Message,
   type MessageSendOptions,
   type MessageWork,
@@ -210,5 +211,51 @@ verifies("ports.agent-messaging-option-note", () => {
     expect(plain.noteLabel).toBeUndefined();
     expect(noted).toMatchObject({ noteRequired: true, noteLabel: "What should change?" });
     expect(answer).toMatchObject({ option: "request-changes", note: "Lower the budget" });
+  });
+});
+
+verifies("ports.agent-messaging-sent-back", () => {
+  type Answered = Extract<InboxItemState, { kind: "answered" }>;
+
+  typeTest("lets only an answered state say it was sent back, optionally", () => {
+    expectTypeOf<Answered["sentBack"]>().toEqualTypeOf<true | undefined>();
+    // @ts-expect-error an open item was not sent back
+    const open: InboxItemState = { kind: "open", sentBack: true };
+    const closed: InboxItemState = {
+      kind: "closed",
+      reason: "cancelled",
+      closedAt: "2026-11-29T10:00:00.000Z",
+      // @ts-expect-error an item that closed was not sent back
+      sentBack: true,
+    };
+    expectTypeOf(open).toEqualTypeOf<InboxItemState>();
+    expectTypeOf(closed).toEqualTypeOf<InboxItemState>();
+  });
+
+  it("takes an answered state with and without `sentBack`", () => {
+    const settled: Answered = {
+      kind: "answered",
+      by: { kind: "me" },
+      answer: { kind: "option", option: "approve" },
+      answeredAt: "2026-11-29T10:00:00.000Z",
+    };
+    const sentBack: Answered = {
+      ...settled,
+      answer: { kind: "option", option: "request-changes", note: "Lower the budget" },
+      sentBack: true,
+    };
+    expect(settled.sentBack).toBeUndefined();
+    expect(sentBack.sentBack).toBe(true);
+  });
+
+  typeTest("lets only an answered result say its answer sent the item back", () => {
+    type Result<Outcome extends AnswerResult["outcome"]> = Extract<
+      AnswerResult,
+      { outcome: Outcome }
+    >;
+    expectTypeOf<Result<"answered">["sentBack"]>().toEqualTypeOf<true | undefined>();
+    expectTypeOf<Result<"already-answered">>().not.toHaveProperty("sentBack");
+    expectTypeOf<Result<"closed">>().not.toHaveProperty("sentBack");
+    expectTypeOf<Result<"refused">>().not.toHaveProperty("sentBack");
   });
 });

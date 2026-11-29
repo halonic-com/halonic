@@ -406,3 +406,33 @@ reason (HAL-19496, from a board report on HAL-10).
 A new state breaks every exhaustive `switch` on `InboxItemState` and
 `AnswerResult`, so this is a version bump. A local copy made with version 5
 reads as missing and is read again.
+
+## Version 7: an answered item sent back to its asker (29 Nov 2026)
+
+A Paperclip approval sent back with Request changes is answered, but not
+settled: it waits on the agent that asked, which may put it again. Version 6
+could say only `answered`, the same as an approval that was approved, so the
+Inbox let its row go like any answered one, though the board asked that it stay
+(HAL-21336, acceptance item 7 on HAL-19002). `agentMessagingVersion` is 7
+(`ports.agent-messaging-sent-back`, `contracts.agent-messaging-sent-back`).
+
+- **`sentBack` on the `answered` state**, set by the provider only, and only
+  `true`: the answer sent the item back to whoever asked. Apps keep listing
+  it, answered, with no answer controls. No other state has it.
+- **`sentBack` on the `answered` result of `answer`**, when that answer sent
+  the item back. A copy kept from the result, such as the server's stored
+  copy, lists the item as sent back at once, not as settled until the next
+  read, so its row never leaves and comes back.
+- **Put again**, the item comes back as `open` under the same id, with no
+  `sentBack`. **Ended**, it has its final state, `answered` or `closed`, with
+  no `sentBack`.
+- **On every list**: a provider lists a `sentBack` item each time until it is
+  open again or ends, not once as it does an item that ended elsewhere, or
+  the row would go on the next read.
+- **Apps read only `sentBack`**, never an option's id, to tell such an item
+  from a settled one.
+
+It adds an optional field, as versions 2 to 6 added theirs, so the bump follows
+the same practice. An app made with version 6 ignores the field and shows the
+item as answered, as it does today; there is no compatibility layer. A local
+copy made with version 6 reads as missing and is read again.

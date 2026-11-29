@@ -98,9 +98,11 @@ export class StoredAgentMessaging implements AgentMessaging {
     const result = await this.#live.answer(item, answer);
     if (result.outcome === "answered") {
       const { answeredAt } = result;
+      // Sent back, the row stays listed; without the mark it would go until the next sync.
+      const sentBack = result.sentBack === true ? { sentBack: true as const } : {};
       await this.#store.inbox.update(item, (kept) => ({
         ...kept,
-        state: { kind: "answered", by: { kind: "me" }, answer, answeredAt },
+        state: { kind: "answered", by: { kind: "me" }, answer, answeredAt, ...sentBack },
       }));
       this.#feed.push(this.#source);
     }

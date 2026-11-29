@@ -96,6 +96,16 @@ function acmeSource() {
   return { fake, source: source.id, chat, card };
 }
 
+/** The fake as a provider whose every answer sends its item back, as Request changes does. */
+function sendingBack(fake: FakeAgentMessaging): AgentMessaging {
+  const live: AgentMessaging = Object.create(fake);
+  live.answer = async (item, answer) => {
+    const result = await fake.answer(item, answer);
+    return result.outcome === "answered" ? { ...result, sentBack: true } : result;
+  };
+  return live;
+}
+
 /** Counts every read the fake answers, so a test can show the store asked it nothing. */
 function counted(fake: FakeAgentMessaging): { live: AgentMessaging; reads: string[] } {
   const reads: string[] = [];
@@ -195,6 +205,84 @@ verifies("agent-host.paperclip-sync", () => {
 
       expect(await stored.listInboxItems()).toEqual([]);
       expect(sync.asked.at(-2)).toEqual({ kind: "since", asOf: "2026-11-26T08:00:00.000Z" });
+    });
+  });
+
+  describe("a sent-back item", () => {
+    const requestChanges = {
+      kind: "option",
+      option: "request-changes",
+      note: "Lower the budget",
+    } as const;
+
+    const sentBack = {
+      kind: "answered",
+      by: { kind: "person", name: "Ada" },
+      answer: { kind: "option", option: "request-changes", note: "Lower the budget" },
+      answeredAt: "2026-11-26T08:30:00.000Z",
+      sentBack: true,
+    } as const;
+
+    it("keeps `sentBack` in the local copy and after a restart, on every list", async () => {
+      const { fake, source, card } = acmeSource();
+      const persistence = new MemoryPersistence();
+      const { stored } = storedOver(fake, source, persistence);
+      fake.settleElsewhere(card.id, sentBack);
+      await stored.refresh();
+
+      expect((await stored.listInboxItems())[0]?.state).toEqual(sentBack);
+      expect((await stored.listInboxItems())[0]?.state).toEqual(sentBack);
+      const again = storedOver(fake, source, persistence).stored;
+      expect((await again.listInboxItems())[0]?.state).toEqual(sentBack);
+    });
+
+    it("keeps `sentBack` from the answer's result, before the next sync", async () => {
+      const { fake, source, card } = acmeSource();
+      const live = sendingBack(fake);
+      const { stored } = storedOver(live, source);
+      await stored.refresh();
+
+      const result = await stored.answer(card.id, requestChanges);
+
+      expect(result).toMatchObject({ outcome: "answered", sentBack: true });
+      expect((await stored.listInboxItems())[0]?.state).toEqual({
+        kind: "answered",
+        by: { kind: "me" },
+        answer: requestChanges,
+        answeredAt: result.outcome === "answered" ? result.answeredAt : undefined,
+        sentBack: true,
+      });
+    });
+
+    it("stores an answer that settles without `sentBack`", async () => {
+      const { fake, source, card } = acmeSource();
+      const { stored } = storedOver(fake, source);
+      await stored.refresh();
+
+      await stored.answer(card.id, { kind: "option", option: "approve" });
+
+      const [listed] = await stored.listInboxItems();
+      expect(listed?.state.kind).toBe("answered");
+      expect(listed?.state).not.toHaveProperty("sentBack");
+    });
+
+    it("is replaced by a later open or final state, with no `sentBack`", async () => {
+      const { fake, source, card } = acmeSource();
+      const { stored } = storedOver(fake, source);
+      fake.settleElsewhere(card.id, sentBack);
+      await stored.refresh();
+
+      fake.settleElsewhere(card.id, { kind: "open" });
+      await stored.refresh();
+      expect((await stored.listInboxItems())[0]).toMatchObject({
+        id: card.id,
+        state: { kind: "open" },
+      });
+
+      fake.closeElsewhere(card.id, "cancelled");
+      await stored.refresh();
+      expect((await stored.listInboxItems())[0]?.state).not.toHaveProperty("sentBack");
+      expect((await stored.listInboxItems())[0]?.state.kind).toBe("closed");
     });
   });
 

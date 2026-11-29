@@ -157,7 +157,7 @@ export function answeredState(
   context: MapContext,
   record: JsonRecord,
   answer: InboxAnswer,
-): InboxItemState {
+): Extract<InboxItemState, { kind: "answered" }> {
   return {
     kind: "answered",
     by: authorOf(
@@ -384,6 +384,9 @@ const decidedOptions: ReadonlyMap<string, string> = new Map([
   ["revision_requested", "request-changes"],
 ]);
 
+/** The option of an approval that was sent back to the agent that asked, not settled. */
+const sentBackOption = "request-changes";
+
 /** A Paperclip approval as an inbox item; `work` is the first task it is linked to. */
 export function approvalToItem(
   context: MapContext,
@@ -437,7 +440,9 @@ function approvalState(
       option: decided,
       ...(note === undefined ? {} : { note }),
     };
-    return answeredState(context, record, answer);
+    const state = answeredState(context, record, answer);
+    // Sent back, it waits on the agent that asked, so apps keep listing it (`sentBack`).
+    return decided === sentBackOption ? { ...state, sentBack: true } : state;
   }
   return closed === undefined ? { kind: "open" } : closedState(context, record, closed);
 }
