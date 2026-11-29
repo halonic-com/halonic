@@ -2,11 +2,11 @@ import { type InboxItem, inboxItemFits } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import {
+  acmeData,
   agentAda,
   agentBo,
   approvalId,
   confirmCard,
-  acmeData,
   plainTask,
   questionCard,
 } from "./acme-data.test-helper.ts";
