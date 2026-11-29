@@ -12,9 +12,9 @@ import { type NewCollectionHost, NewCollectionHostService } from "../new-collect
 import { type NewConnectorHost, NewConnectorHostService } from "../new-connector-host.ts";
 import { requestNewConnector } from "../new-connector-request.ts";
 import { type NewSkillHost, NewSkillHostService } from "../new-skill-host.ts";
+import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { fakeModal } from "../test-support/modal.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
-import { LibraryPlace } from "./library-place.tsx";
 
 afterEach(unmountAll);
 
@@ -83,7 +83,7 @@ async function show(
 ): Promise<HTMLElement> {
   const page = render(
     <PresentationProvider presentation={presentation}>
-      <LibraryPlace context={context} {...(sub === undefined ? {} : { sub })} />
+      <LibraryPlaceInTab context={context} {...(sub === undefined ? {} : { sub })} />
     </PresentationProvider>,
   );
   await settled();

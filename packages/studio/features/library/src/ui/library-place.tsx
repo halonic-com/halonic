@@ -1,7 +1,12 @@
 import type { LibraryItemKind } from "@halonicjs/app";
 import { brokenFileActions, requestFilesReveal } from "@halonicjs/studio-feature-files/api";
 import { type ToastStore, usePresentation, useToastStore } from "@halonicjs/studio-kit";
-import { FilesWithErrorsService, type PlaceViewProps } from "@halonicjs/studio-shell";
+import {
+  FilesWithErrorsService,
+  type PlaceListPageProps,
+  type PlaceSlotProps,
+  type PlaceViewProps,
+} from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useState } from "react";
 import type { CollectionRef } from "../collection-host.ts";
 import { requestConnectorTitleFocus } from "../connector-focus-request.ts";
@@ -19,7 +24,7 @@ import { NewSkillHostService } from "../new-skill-host.ts";
 import { sharedHubKey } from "../shared-hub-key.ts";
 import { requestSkillInstructionsFocus } from "../skill-focus-request.ts";
 import type { SkillRef } from "../skill-host.ts";
-import { LibraryColumns } from "./library-columns.tsx";
+import { LibraryColumns, LibraryPane } from "./library-columns.tsx";
 import { LibraryKindList } from "./library-kind-list.tsx";
 import { LibraryPage, type LibraryPageProps } from "./library-page.tsx";
 import { NewCollectionDialog } from "./new-collection-dialog.tsx";
@@ -27,6 +32,7 @@ import { NewConnectorDialog } from "./new-connector-dialog.tsx";
 import { NewSkillDialog } from "./new-skill-dialog.tsx";
 import { OpenAsFileSheet, type OpenedFile } from "./open-as-file-sheet.tsx";
 import { useBlockedConnectors } from "./use-blocked-connectors.ts";
+import { type KindSlot, shownKind, useLibraryKind } from "./use-library-kind.tsx";
 
 export { sharedHubKey };
 
@@ -125,9 +131,10 @@ function useKindCounts(
 
 /**
  * The Library place's page (see {@link LibraryKindView} for the tabs): on a phone, the list of
- * kinds at the place's top and a kind's list as a page pushed above it (flow-library 8).
+ * kinds at the place's top and a kind's list as a page pushed above it (flow-library 8). While the
+ * window draws the list in its list column (`listInFrame`), the page is the content pane alone.
  */
-export function LibraryPlace(props: PlaceViewProps) {
+export function LibraryPlace(props: PlaceListPageProps) {
   const { context, sub } = props;
   const phone = usePresentation() === "phone";
   const onList = phone && !libraryKinds.some((kind) => kind === sub);
@@ -159,7 +166,24 @@ export function LibraryPlace(props: PlaceViewProps) {
       />
     );
   }
+  if (props.listInFrame) {
+    const memory = context.services.get(LibraryTabMemoryService);
+    return <LibraryPane kind={shownKind(props.open, memory)} />;
+  }
   return <LibraryKindView {...props} />;
+}
+
+/**
+ * The Library's list in the window's list column (`library.list-column`): the title, the kinds'
+ * chips and the selected kind's items. The page beside it names the kind.
+ */
+export function LibraryListColumn(props: PlaceSlotProps) {
+  return <LibraryKindView {...props} part="list" />;
+}
+
+/** The list's title: an `h2` in the window's list column, as the page beside it has the `h1`. */
+function titleLevelOf(part: "list" | undefined): 1 | 2 {
+  return part === "list" ? 2 : 1;
 }
 
 /**
@@ -167,10 +191,15 @@ export function LibraryPlace(props: PlaceViewProps) {
  * tab the workspace was last on (Skills the first time), shows the tab an Alt+4 to Alt+7 command
  * asks for, and remembers the tab it ends on.
  */
-function LibraryKindView({ context, sub }: PlaceViewProps) {
+function LibraryKindView({
+  context,
+  sub,
+  part,
+  ...slot
+}: PlaceViewProps & KindSlot & { readonly part?: "list" }) {
   const host = context.services.get(LibraryItemsHostService);
   const memory = context.services.get(LibraryTabMemoryService);
-  const [chosen, setKind] = useState<LibraryItemKind>(() => memory.get() ?? "skill");
+  const { kind: chosen, setKind } = useLibraryKind(slot, memory);
   const desktop = usePresentation() === "desktop";
   const toasts = useToastStore();
   // A phone shows the list of kinds, and a kind's list as a page of its own (flow-library 8).
@@ -180,10 +209,9 @@ function LibraryKindView({ context, sub }: PlaceViewProps) {
   const show = useCallback(
     (next: LibraryItemKind) => {
       setKind(next);
-      memory.set(next);
       if (!desktop) openPlaceList?.("library", next, tabLabel(next));
     },
-    [memory, desktop, openPlaceList],
+    [setKind, desktop, openPlaceList],
   );
   useEffect(() => takeLibraryTabRequests(show), [show]);
   const newSkillHost = context.services.find(NewSkillHostService);
@@ -243,6 +271,7 @@ function LibraryKindView({ context, sub }: PlaceViewProps) {
       host={host}
       kind={kind}
       onKindChange={show}
+      titleLevel={titleLevelOf(part)}
       announceState={(key, text) => context.announcer.announceState(key, text)}
       onOpen={(each, entry) => openItem?.(refOf(each, entry))}
       onOpenInNewTab={(each, entry) => openItemInNewTab?.(refOf(each, entry))}
@@ -254,7 +283,9 @@ function LibraryKindView({ context, sub }: PlaceViewProps) {
   );
   return (
     <>
-      <LibraryColumns kind={kind}>{list}</LibraryColumns>
+      <LibraryColumns kind={kind} part={part}>
+        {list}
+      </LibraryColumns>
       {openedFile !== undefined && (
         <OpenAsFileSheet
           host={host}

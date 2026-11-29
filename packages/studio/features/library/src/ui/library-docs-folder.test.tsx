@@ -7,8 +7,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import { type LibraryItemsHost, LibraryItemsHostService } from "../library-items-host.ts";
 import { LibraryTabMemoryService } from "../library-tab-memory.ts";
 import { requestFilesReveal } from "../test-support/files-reveal.spec.ts";
+import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
-import { LibraryPlace } from "./library-place.tsx";
 
 afterEach(() => {
   unmountAll();
@@ -47,7 +47,7 @@ async function show(
 ): Promise<HTMLElement> {
   const page = render(
     <PresentationProvider presentation={presentation}>
-      <LibraryPlace context={context} {...(sub === undefined ? {} : { sub })} />
+      <LibraryPlaceInTab context={context} {...(sub === undefined ? {} : { sub })} />
     </PresentationProvider>,
   );
   await settled();
@@ -78,7 +78,7 @@ verifies("library.open-docs-folder", () => {
     const { context } = contextOf({ showSidebarView: vi.fn() });
     const page = render(
       <ToastStoreProvider store={toasts}>
-        <LibraryPlace context={context} />
+        <LibraryPlaceInTab context={context} />
       </ToastStoreProvider>,
     );
     await settled();

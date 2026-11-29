@@ -79,6 +79,7 @@ export const libraryFeature = defineFeature({
       id: "library",
       view: "LibraryPlace",
       load: () => import("./ui/library-place.tsx"),
+      listColumn: { view: "LibraryListColumn", load: () => import("./ui/library-place.tsx") },
     });
     libraryKinds.forEach((kind, index) => {
       const command = `library.${kind}`;

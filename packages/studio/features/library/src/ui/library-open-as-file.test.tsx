@@ -13,10 +13,10 @@ import {
 } from "../library-items-host.ts";
 import { LibraryTabMemoryService } from "../library-tab-memory.ts";
 import { type SkillHost, SkillHostService } from "../skill-host.ts";
+import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { installFakePopover } from "../test-support/popover.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { LibraryPage } from "./library-page.tsx";
-import { LibraryPlace } from "./library-place.tsx";
 import { OpenAsFileSheet } from "./open-as-file-sheet.tsx";
 import { SkillPage } from "./skill-page.tsx";
 
@@ -289,7 +289,7 @@ verifies("library.library-open-as-file", () => {
     const page = render(
       <PresentationProvider presentation="phone">
         <ToastStoreProvider store={createToastStore()}>
-          <LibraryPlace context={context} sub="skill" />
+          <LibraryPlaceInTab context={context} sub="skill" />
         </ToastStoreProvider>
       </PresentationProvider>,
     );
