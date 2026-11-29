@@ -1,6 +1,6 @@
 import type { DisplayPrefs } from "./display-prefs.ts";
 
-/** The part of browser storage the display settings use: `window.localStorage` has it. */
+/** The part of the page's browser storage the display settings use, which the app gives them. */
 export interface DisplayStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -15,7 +15,7 @@ const keyPrefix = "halonic.settings.";
  * the window's `storage` event.
  *
  * @example
- * const prefs = new BrowserDisplayPrefs(window.localStorage, window);
+ * const prefs = new BrowserDisplayPrefs(pageStorage, window);
  * const settings = new DisplaySettings(prefs);
  */
 export class BrowserDisplayPrefs implements DisplayPrefs {
@@ -23,7 +23,7 @@ export class BrowserDisplayPrefs implements DisplayPrefs {
   private readonly events: EventTarget;
 
   /**
-   * @param storage where the values are kept, normally `window.localStorage`
+   * @param storage where the values are kept, normally the page's browser storage
    * @param events where the browser fires `storage` events for `storage`, normally `window`
    */
   constructor(storage: DisplayStorage, events: EventTarget) {

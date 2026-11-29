@@ -1,7 +1,8 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import type { UsageWarning } from "./api.ts";
 
-/** The part of the page's `localStorage` the memory uses. */
-export type BannerStorage = Pick<Storage, "getItem" | "setItem">;
+/** The part of the device's preferences the memory uses. */
+export type BannerStorage = Pick<PreferenceStore, "getItem" | "setItem">;
 
 /** The prefix of each closed banner's key; the rest is `unit:resetsAt`. */
 const keyPrefix = "halonic.account-menu.usage-banner-closed.";

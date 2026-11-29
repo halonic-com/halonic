@@ -6,13 +6,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A device's storage that keeps its keys in a map, as `localStorage` does. */
-function deviceStorage(): ReadMarkStorage & { readonly kept: Map<string, string> } {
+/** The device's preferences, kept in a map; `changedElsewhere` is another window's change. */
+function deviceStorage(): ReadMarkStorage & {
+  readonly kept: Map<string, string>;
+  changedElsewhere(key: string | null): void;
+} {
   const kept = new Map<string, string>();
+  const listeners = new Set<(key: string | null) => void>();
   return {
     kept,
     getItem: (key) => kept.get(key) ?? null,
     setItem: (key, value) => void kept.set(key, value),
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    changedElsewhere: (key) => {
+      for (const listener of [...listeners]) listener(key);
+    },
   };
 }
 
@@ -58,6 +69,7 @@ verifies("inbox.read-marks", () => {
       setItem: () => {
         throw new Error("QuotaExceededError");
       },
+      subscribe: () => () => {},
     };
     const marks = new StoredReadMarks(full);
     marks.markRead(["r1:call-1"]);
@@ -70,34 +82,28 @@ verifies("inbox.read-marks", () => {
 });
 
 verifies("inbox.sidebar-new", () => {
-  /** What the browser fires in this window when another window changes `storageArea`. */
-  const storageEvent = (key: string | null, storageArea: unknown) =>
-    Object.assign(new Event("storage"), { key, storageArea });
-
   it("tells its listeners when another window changes the marks, and reads them again", () => {
     const storage = deviceStorage();
-    const studioWindow = new EventTarget();
-    const studio = new StoredReadMarks(storage, undefined, studioWindow);
+    const studio = new StoredReadMarks(storage);
     const inboxWindow = new StoredReadMarks(storage);
     const listener = vi.fn();
     const stop = studio.subscribe(listener);
     expect(studio.isRead("r1:call-1")).toBe(false);
 
     inboxWindow.markRead(["r1:call-1"]);
-    studioWindow.dispatchEvent(storageEvent("halonic.inbox.read", storage));
+    storage.changedElsewhere("halonic.inbox.read");
     expect(listener).toHaveBeenCalledOnce();
     expect(studio.isRead("r1:call-1")).toBe(true);
 
     // Another window cleared the whole storage.
     storage.kept.clear();
-    studioWindow.dispatchEvent(storageEvent(null, storage));
+    storage.changedElsewhere(null);
     expect(listener).toHaveBeenCalledTimes(2);
     expect(studio.isRead("r1:call-1")).toBe(false);
 
-    studioWindow.dispatchEvent(storageEvent("other.key", storage));
-    studioWindow.dispatchEvent(storageEvent("halonic.inbox.read", deviceStorage()));
+    storage.changedElsewhere("other.key");
     stop();
-    studioWindow.dispatchEvent(storageEvent("halonic.inbox.read", storage));
+    storage.changedElsewhere("halonic.inbox.read");
     expect(listener).toHaveBeenCalledTimes(2);
   });
 });

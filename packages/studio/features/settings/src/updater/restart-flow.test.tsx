@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { preferenceStoreKey } from "@halonicjs/app";
 import {
   ClipboardProvider,
   createToastStore,
@@ -6,6 +7,7 @@ import {
   type ToastStore,
   ToastStoreProvider,
 } from "@halonicjs/studio-kit";
+import { PagePreferences } from "@halonicjs/studio-services";
 import { limitedLookup, type WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act, type ReactNode } from "react";
@@ -86,6 +88,8 @@ function setup(
     [UpdaterService.name, updater.host],
     [RestartFlowService.name, flow],
     [RestartRunsService.name, { count }],
+    // jsdom's storage, as the app's page gives it.
+    [preferenceStoreKey.name, new PagePreferences(localStorage, window)],
   ]);
   const context = {
     services: limitedLookup(settingsFeature, {

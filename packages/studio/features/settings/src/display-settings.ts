@@ -23,7 +23,7 @@ export type SaveOutcome<Value> =
  * (`settings.failed-save`). Settings says it in the dialog, never in a toast.
  *
  * @example
- * const settings = new DisplaySettings(new BrowserDisplayPrefs(window.localStorage, window));
+ * const settings = new DisplaySettings(new BrowserDisplayPrefs(pageStorage, window));
  * const outcome = await settings.set(theme, "dark");
  * if (!outcome.saved && !outcome.superseded) announce(`Couldn't save the theme on this computer. Theme is back to ${outcome.back}.`);
  */

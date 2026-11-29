@@ -1,7 +1,8 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
 
-/** The part of the page's `localStorage` the read marks use. */
-export type ReadMarkStorage = Pick<Storage, "getItem" | "setItem">;
+/** The part of the device's preferences the read marks use. */
+export type ReadMarkStorage = Pick<PreferenceStore, "getItem" | "setItem">;
 
 /** The prefix of each source's key; the rest is the source's id. */
 const keyPrefix = "halonic.messenger.read.";
@@ -27,7 +28,7 @@ export interface ReadMarks {
  * they last as long as this page; a failed write is logged.
  *
  * @example
- * const marks = new StoredReadMarks(globalThis.localStorage ?? null);
+ * const marks = new StoredReadMarks(services.find(preferenceStoreKey) ?? null);
  * marks.set(chat.source, chat.id, message.sentAt);
  */
 export class StoredReadMarks implements ReadMarks {

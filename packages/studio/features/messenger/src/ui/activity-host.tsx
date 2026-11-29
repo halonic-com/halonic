@@ -1,3 +1,4 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
 import { swap } from "@halonicjs/studio-kit";
 import type { EngineWords } from "@halonicjs/studio-shell";
@@ -51,16 +52,19 @@ export function ActivityHost({
   row,
   words,
   width,
+  preferences,
   children,
 }: {
   readonly messenger: Messenger;
   readonly row: ConversationRow;
   readonly words: EngineWords;
   readonly width: ActivityWidth;
+  /** Where the panel's open or closed is kept on a wide window. */
+  readonly preferences: PreferenceStore | undefined;
   /** The chat's pane. */
   readonly children: ReactNode;
 }) {
-  const [open, toggle] = useActivityOpen(width);
+  const [open, toggle] = useActivityOpen(width, preferences);
   const shown = useShownAgent(messenger, row, open);
   const name = chatAgent(row)?.name ?? row.conversation.title;
   const working = shown.working;
@@ -290,11 +294,13 @@ export function WithActivity({
   messenger,
   row,
   words,
+  preferences,
   children,
 }: {
   readonly messenger: Messenger;
   readonly row: ConversationRow | undefined;
   readonly words: EngineWords;
+  readonly preferences: PreferenceStore | undefined;
   readonly children: ReactNode;
 }) {
   const width = useActivityWidth();
@@ -308,6 +314,7 @@ export function WithActivity({
       row={row}
       words={words}
       width={width}
+      preferences={preferences}
     >
       {children}
     </ActivityHost>

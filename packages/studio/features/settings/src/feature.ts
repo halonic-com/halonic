@@ -1,4 +1,4 @@
-import { sandboxStartCheckKey } from "@halonicjs/app";
+import { preferenceStoreKey, sandboxStartCheckKey } from "@halonicjs/app";
 import { defineFeature, type SettingsSectionContribution } from "@halonicjs/studio-shell";
 import { sandboxCommands } from "./agent-sandbox/sandbox-commands.ts";
 import { createSandboxFlow, SandboxFlowService } from "./agent-sandbox/sandbox-flow.ts";
@@ -195,6 +195,8 @@ export function createSettingsFeature(showUnfinished = showUnfinishedSettings) {
       LoginItemService,
       // Says why the sandbox can't start, under Settings › Agent sandbox's Not available.
       sandboxStartCheckKey,
+      // Where the Updated to dialog notes the version it showed, so a reload doesn't repeat it.
+      preferenceStoreKey,
     ],
     register(studio) {
       studio.services.provide(RestartFlowService, createRestartFlow);

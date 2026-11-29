@@ -1,3 +1,4 @@
+import { preferenceStoreKey } from "@halonicjs/app";
 import { defineFeature } from "@halonicjs/studio-shell";
 import { AccountMenuHostService } from "./api.ts";
 
@@ -13,7 +14,8 @@ import { AccountMenuHostService } from "./api.ts";
 export const accountMenuFeature = defineFeature({
   id: "account-menu",
   title: "Account menu",
-  wants: [AccountMenuHostService],
+  // Without the device's preferences, a closed usage banner stays closed for this page only.
+  wants: [AccountMenuHostService, preferenceStoreKey],
   register(studio) {
     studio.titleBar.add({
       id: "account-menu.menu",

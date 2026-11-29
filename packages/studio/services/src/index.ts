@@ -90,6 +90,7 @@ export {
   type OpenItemWindow,
   openMessagingItem,
 } from "./open-messaging-item.ts";
+export { PagePreferences, type PageStorage, providePagePreferences } from "./page-preferences.ts";
 export { type RestoreTrust, restoreWhenMayStart } from "./paperclip-restore.ts";
 export {
   isQuiet,

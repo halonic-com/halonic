@@ -1,3 +1,4 @@
+import { preferenceStoreKey } from "@halonicjs/app";
 import { describe, expect, it } from "vitest";
 import { AccountMenuHostService } from "./api.ts";
 import { accountMenuFeature } from "./feature.ts";
@@ -7,8 +8,8 @@ describe("accountMenuFeature", () => {
     expect(accountMenuFeature.id).toBe("account-menu");
   });
 
-  it("only wants the host, so the desktop app, which has none, still starts", () => {
+  it("only wants the host and the device's preferences, so the desktop app, which has no host, still starts", () => {
     expect(accountMenuFeature.needs).toEqual([]);
-    expect(accountMenuFeature.wants).toEqual([AccountMenuHostService]);
+    expect(accountMenuFeature.wants).toEqual([AccountMenuHostService, preferenceStoreKey]);
   });
 });

@@ -1,7 +1,8 @@
+import { preferenceStoreKey } from "@halonicjs/app";
 import { MessengerService } from "@halonicjs/studio-feature-messenger/api";
 import { defineFeature } from "@halonicjs/studio-shell";
 import { AskSessionService, AskWindowService } from "./api.ts";
-import { AskMemory, type AskStorage, memoryStorage } from "./ask-memory.ts";
+import { AskMemory, memoryStorage } from "./ask-memory.ts";
 import { AskSession } from "./ask-session.ts";
 import { quickAskWords } from "./quick-ask-words.ts";
 
@@ -14,13 +15,18 @@ import { quickAskWords } from "./quick-ask-words.ts";
 export const quickAskFeature = defineFeature({
   id: "quick-ask",
   title: "Quick Ask",
-  // Wanted, not needed: a Studio without the Messenger or the box's window still opens.
-  wants: [MessengerService, AskWindowService],
+  // Wanted, not needed: a Studio without the Messenger or the box's window still opens. Without
+  // the device's preferences, the box remembers for this session only.
+  wants: [MessengerService, AskWindowService, preferenceStoreKey],
   provides: [AskSessionService],
   register(studio) {
     studio.services.provide(
       AskSessionService,
-      (services) => new AskSession(services.get(MessengerService), new AskMemory(pageStorage())),
+      (services) =>
+        new AskSession(
+          services.get(MessengerService),
+          new AskMemory(services.find(preferenceStoreKey) ?? memoryStorage()),
+        ),
     );
     studio.focusedApps.add({
       id: "ask",
@@ -31,8 +37,3 @@ export const quickAskFeature = defineFeature({
     });
   },
 });
-
-/** The page's `localStorage`, shared by every window, or storage for this session where there is none. */
-function pageStorage(): AskStorage {
-  return globalThis.localStorage ?? memoryStorage();
-}

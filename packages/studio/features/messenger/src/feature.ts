@@ -1,3 +1,4 @@
+import { preferenceStoreKey } from "@halonicjs/app";
 import {
   AgentActivityService,
   AgentMessagingService,
@@ -22,7 +23,15 @@ export const messengerFeature = defineFeature({
   // Wanted, not needed: until the engine serves AgentMessaging, Studio still opens. Without
   // AgentActivity the Messenger offers no activity panel. Without the shell's chat hand-overs, as in
   // a browser, quick ask opens no chat here. Without MessageReactions, messages show no reactions.
-  wants: [AgentMessagingService, AgentActivityService, MessageReactionsService, ChatOpensService],
+  // Without the device's preferences, read marks, pins and the activity panel's choice last for
+  // this page only.
+  wants: [
+    AgentMessagingService,
+    AgentActivityService,
+    MessageReactionsService,
+    ChatOpensService,
+    preferenceStoreKey,
+  ],
   provides: [MessengerService],
   register(studio) {
     studio.rail.add(messengerRailEntry);
@@ -34,7 +43,7 @@ export const messengerFeature = defineFeature({
           undefined,
           services.find(AgentActivityService),
           // On this device, shared by every window; without storage, for this page only.
-          new StoredReadMarks(globalThis.localStorage ?? null),
+          new StoredReadMarks(services.find(preferenceStoreKey) ?? null),
           services.find(MessageReactionsService),
         ),
     );

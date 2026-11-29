@@ -145,6 +145,7 @@ verifies("inbox.read-marks", () => {
     const storage = {
       getItem: (key: string) => kept.get(key) ?? null,
       setItem: (key: string, value: string) => void kept.set(key, value),
+      subscribe: () => () => {},
     };
     const first = await openInbox(inboxOf(fakeRuns([notes]).runs, new StoredReadMarks(storage)));
     await press(cell(first, "create_note"));

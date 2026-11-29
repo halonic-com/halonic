@@ -1,12 +1,6 @@
 {
   "//": "Files that still break the renderer-free rule, which only shrinks: remove a use (and the entry) once the file no longer has it. Adding an entry is a guard change Liam reviews. See docs/guides/checks.md (renderer-free).",
   "exceptions": {
-    "packages/studio/features/account-menu/src/ui/usage-banner.tsx": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/action-steppers/src/ui/use-connected-paperclips.ts": {
       "uses": [
         "react"
@@ -235,12 +229,6 @@
       ],
       "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/inbox/src/feature.ts": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/inbox/src/notices/use-notices.ts": {
       "uses": [
         "react"
@@ -373,18 +361,6 @@
       ],
       "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/messenger/src/feature.ts": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/activity-toggle.tsx": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/messenger/src/ui/use-activity.ts": {
       "uses": [
         "react"
@@ -396,12 +372,6 @@
         "react"
       ],
       "reason": "Imports React (RefObject, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/use-chat-pins.tsx": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
     "packages/studio/features/messenger/src/ui/use-left.ts": {
       "uses": [
@@ -445,12 +415,6 @@
       ],
       "reason": "Imports React (useCallback, useEffect, useState, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/overview/src/feature.ts": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/plugins/src/trust/off-here.ts": {
       "uses": [
         "react"
@@ -474,12 +438,6 @@
         "react"
       ],
       "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/quick-ask/src/feature.ts": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
     "packages/studio/features/quick-ask/src/ui/use-ask-box.ts": {
       "uses": [
@@ -654,12 +612,6 @@
         "react"
       ],
       "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/settings/src/updater/whats-new-seen.ts": {
-      "uses": [
-        "local-storage"
-      ],
-      "reason": "Reads the page's localStorage directly. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
     "packages/studio/features/settings/src/use-display-setting.ts": {
       "uses": [

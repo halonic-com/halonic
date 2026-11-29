@@ -461,6 +461,7 @@ export {
   pluginTrustSections,
   pluginTrustToolsIntro,
 } from "./plugin-trust-sections.ts";
+export { type PreferenceStore, preferenceStoreKey } from "./preference-store.ts";
 export {
   ProgramCopies,
   type ProgramCopyLease,

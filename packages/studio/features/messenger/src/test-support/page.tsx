@@ -14,7 +14,7 @@ import {
   ToastStoreProvider,
 } from "@halonicjs/studio-kit";
 import { SettleMotionProvider } from "@halonicjs/studio-kit/settle";
-import type { AgentActivity } from "@halonicjs/studio-services";
+import { type AgentActivity, PagePreferences } from "@halonicjs/studio-services";
 import { act, StrictMode } from "react";
 import { Messenger } from "../messenger.ts";
 import { MessengerPage } from "../ui/messenger-page.tsx";
@@ -50,6 +50,8 @@ export async function openMessenger(
 ): Promise<HTMLElement> {
   const messenger = new Messenger(messaging, now, activity, undefined, reactions);
   const toasts = createToastStore();
+  // jsdom's storage, as the app's page gives it.
+  const preferences = new PagePreferences(localStorage, window);
   // A fixed format, so a row's time reads the same on every machine.
   const rendered = render(
     <StrictMode>
@@ -58,10 +60,10 @@ export async function openMessenger(
           <OpenExternalProvider openExternal={async (address) => void opened.push(await address)}>
             <ToastStoreProvider store={toasts}>
               {out === undefined ? (
-                <MessengerPage messenger={messenger} />
+                <MessengerPage messenger={messenger} preferences={preferences} />
               ) : (
                 <SettleMotionProvider out={out}>
-                  <MessengerPage messenger={messenger} />
+                  <MessengerPage messenger={messenger} preferences={preferences} />
                 </SettleMotionProvider>
               )}
               <ToastRegion store={toasts} />

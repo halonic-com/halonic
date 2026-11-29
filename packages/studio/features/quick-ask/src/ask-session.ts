@@ -64,7 +64,7 @@ export type AskOutcome =
  * It keeps nothing in memory between opens; {@link AskMemory} keeps it in the page's storage.
  *
  * @example
- * const session = new AskSession(messenger, new AskMemory(window.localStorage));
+ * const session = new AskSession(messenger, new AskMemory(memoryStorage()));
  * const opening = await session.open();
  * if (opening.kind === "ready") {
  *   const outcome = await session.ask(opening.agent, "Where are we with the release?");

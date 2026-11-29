@@ -1,3 +1,4 @@
+import { preferenceStoreKey } from "@halonicjs/app";
 // The React-free entry point, so the feature boots without screens.
 import { defineFeature } from "@halonicjs/studio-shell/feature";
 import { OverviewMessagingService, OverviewService, RecapService } from "./api.ts";
@@ -17,7 +18,8 @@ export const overviewFeature = defineFeature({
   id: "overview",
   title: "Overview",
   // Until studio/services provides AgentMessaging, nothing reads OverviewService, so the app still starts.
-  wants: [OverviewMessagingService],
+  // Without the device's preferences, the recap's mark lasts for this page only.
+  wants: [OverviewMessagingService, preferenceStoreKey],
   provides: [OverviewService, RecapService],
   register(studio) {
     studio.services.provide(
@@ -25,10 +27,8 @@ export const overviewFeature = defineFeature({
       (services) => new OverviewStore(services.get(OverviewMessagingService)),
     );
     studio.services.provide(RecapService, (services) => {
-      const mark =
-        globalThis.localStorage === undefined
-          ? memoryRecapMark()
-          : storageRecapMark(globalThis.localStorage);
+      const preferences = services.find(preferenceStoreKey);
+      const mark = preferences === undefined ? memoryRecapMark() : storageRecapMark(preferences);
       return new RecapStore(services.get(OverviewMessagingService), mark);
     });
     studio.places.add({

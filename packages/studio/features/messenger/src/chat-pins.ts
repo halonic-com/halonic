@@ -1,7 +1,8 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
 
-/** The part of the page's `localStorage` the pins use. */
-export type ChatPinStorage = Pick<Storage, "getItem" | "setItem">;
+/** The part of the device's preferences the pins use. */
+export type ChatPinStorage = Pick<PreferenceStore, "getItem" | "setItem">;
 
 /** How many chats the person can pin (Sofia's flows on HAL-20673, line 22, her option A). */
 export const pinLimit = 3;
@@ -54,7 +55,7 @@ export interface ChatPins {
  * that throws, they last as long as this page; a failed read or write is logged.
  *
  * @example
- * const pins = new StoredChatPins(globalThis.localStorage ?? null);
+ * const pins = new StoredChatPins(services.find(preferenceStoreKey) ?? null);
  * pins.pin({ source: chat.source, conversation: chat.id });
  */
 export class StoredChatPins implements ChatPins {

@@ -1,3 +1,4 @@
+import { type PreferenceStore, preferenceStoreKey } from "@halonicjs/app";
 import {
   Dialog,
   type ToastStore,
@@ -32,6 +33,7 @@ export function RestartHost({ context }: DialogHostProps) {
       host={host}
       flow={flow}
       runs={context.services.find(RestartRunsService)}
+      preferences={context.services.find(preferenceStoreKey)}
       announce={(line, politeness) => context.announcer.announce(line, politeness)}
     />
   );
@@ -41,6 +43,7 @@ interface RestartHostViewProps {
   readonly host: UpdaterHost;
   readonly flow: RestartFlow;
   readonly runs: { count(): Promise<RestartRuns> } | undefined;
+  readonly preferences: PreferenceStore | undefined;
   readonly announce: (line: string, politeness?: "polite" | "assertive") => void;
 }
 
@@ -50,7 +53,7 @@ const toastsShown = new WeakMap<UpdaterHost, Set<string>>();
 /** The versions already announced as out under Scoop, so a window that remounts doesn't say it again. */
 const toldManaged = new WeakMap<UpdaterHost, Set<string>>();
 
-function RestartHostView({ host, flow, runs, announce }: RestartHostViewProps) {
+function RestartHostView({ host, flow, runs, preferences, announce }: RestartHostViewProps) {
   const toasts = useToastStore();
   const openExternal = useOpenExternal();
   const writeClipboard = useWriteClipboard();
@@ -105,7 +108,7 @@ function RestartHostView({ host, flow, runs, announce }: RestartHostViewProps) {
     announceDownload(before.current, state, announce);
     before.current = state.kind;
     announceManagedOnce(host, status, announce);
-    const updated = whatsNewOf(host, status);
+    const updated = whatsNewOf(host, status, preferences);
     if (updated !== null) setWhatsNew(updated);
     if (toasts !== null) showStartToasts(host, status, toasts, openExternal, writeClipboard);
     // Each status is handled once; the callbacks it reads are the page's own.
@@ -172,9 +175,13 @@ function readyVersion(status: UpdateStatus | null): string | null {
 }
 
 /** The update to show the "Updated to" dialog for: once for this page, and once across reloads. */
-function whatsNewOf(host: UpdaterHost, { justUpdated }: UpdateStatus): JustUpdated | null {
+function whatsNewOf(
+  host: UpdaterHost,
+  { justUpdated }: UpdateStatus,
+  preferences: PreferenceStore | undefined,
+): JustUpdated | null {
   if (justUpdated === null || !once(host, `updated:${justUpdated.to}`)) return null;
-  return whatsNewDue(justUpdated.to) ? justUpdated : null;
+  return whatsNewDue(justUpdated.to, preferences ?? null) ? justUpdated : null;
 }
 
 /** True the first time `key` is asked for this page's updater, so a window that remounts doesn't repeat it. */

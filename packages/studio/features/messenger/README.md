@@ -3,10 +3,10 @@
 The Messenger feature of the Studio: one conversation per agent, read from the engine's
 `AgentMessaging` (ADR `docs/adr/2026-11-24-agent-messaging.md`), in one list. Each row counts the
 agent's messages the person hasn't read, and a violet dot after its name marks a card or question
-waiting. What was read is kept on the device per source (`ReadMarks`, in `localStorage`, not in the
+waiting. What was read is kept on the device per source (`ReadMarks`, in the app's `PreferenceStore`, not in the
 port), so it outlives a restart; a row offers Mark as read or Mark as unread on hover, and the open
 chat's ··· menu offers Mark as unread and Pin chat. Up to 3 pinned chats show first, under
-"Pinned", kept on the device too (`ChatPins`, in `localStorage`). A pin whose source isn't shown
+"Pinned", kept on the device too (`ChatPins`, in the `PreferenceStore`). A pin whose source isn't shown
 (another account's, or a connection removed from Connections) is kept but takes none of the 3
 places, so each account keeps its own 3; past 30 pins in all, the oldest such pin goes first. An
 agent's bubbles are tinted in its own colour, one of six from the kit's theme

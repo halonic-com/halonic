@@ -10,6 +10,7 @@ import {
   RecentWorkspaces,
 } from "@halonicjs/studio-feature-workspace";
 import {
+  providePagePreferences,
   provideShellHostSettings,
   type TauriIpc,
   tauriAgentHostTransport,
@@ -106,6 +107,8 @@ async function openAskBox(
   const services = new ServiceRegistry();
   try {
     provideShellHostSettings(services, window);
+    // The box's memory is shared with every window through the device's preferences.
+    providePagePreferences(services, window);
     // The active account picks the sources the box offers, as in every other window.
     services.provide(HostSettingsService, await hostSettingsOf(services, window));
     provideAgentMessagingReaders(services, tauriAgentHostTransport(window), location);
