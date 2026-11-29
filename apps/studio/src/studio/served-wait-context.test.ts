@@ -165,8 +165,12 @@ verifies("studio.served-wait-context", () => {
             ? shown('nav[aria-label="Places"] a', /Inbox/)
             : shown('nav[aria-label="Apps"] li button[aria-label^="Inbox"]', /.*/);
         (await inbox).click();
-        // Home stays drawn behind the Inbox, so its Needs you row is left out.
-        const inboxRow = 'main table:not([aria-label="Needs you"]) [role=gridcell]';
+        // Home stays drawn behind the Inbox, so its Needs you row is left out. A desktop window
+        // draws the Inbox's list in its list column, beside the page (`inbox.list-column`).
+        const inboxRow =
+          host.name === "phone"
+            ? 'main table:not([aria-label="Needs you"]) [role=gridcell]'
+            : '[data-place-list="inbox"] [role=gridcell]';
         (await shown(inboxRow, /Support reply · Sample answers · run/)).click();
         await shown("main section h2", /^Approve this reply\?$/);
         expectContext();

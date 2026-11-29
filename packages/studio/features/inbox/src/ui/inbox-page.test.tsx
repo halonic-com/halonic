@@ -378,7 +378,9 @@ verifies("inbox.budget-notices", () => {
     shell.services.instantiate(workspace);
     const runCommand = vi.fn();
     const context = { ...shell.services.contextFor("inbox", workspace), runCommand };
-    const root = render(<InboxPage context={context} />);
+    const root = render(
+      <InboxPage context={context} open={undefined} setOpen={() => {}} listInFrame={false} />,
+    );
     await settled();
 
     await click(button(root, "Change budget"));

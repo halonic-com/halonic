@@ -141,6 +141,11 @@ async function openPlace(label: string) {
     () => expect(element.querySelector('a[aria-current="page"]')?.textContent).toBe(label),
     { timeout: 4_000 },
   );
+  await pageDraws(label);
+}
+
+/** Checks the open page, named `label` in a failure, draws without stopping. */
+async function pageDraws(label: string) {
   // Pages load on demand: wait out the import, then until the page drew its heading or
   // stopped, and tell which. Only the import gets the wider limit.
   await vi.waitFor(() => expect(loading(element), `${label} still loading`).toBe(false), {
@@ -183,8 +188,15 @@ verifies("studio.entry", () => {
         visited.add(label);
         await openPlace(label);
       }
+      // A place with a list of its own, as the Inbox, shows it in place of the places
+      // (`shell.rail-frame`): the rail's entry opened its page, which must draw too.
+      const own = element.querySelector("[data-place-list]")?.getAttribute("data-place-list");
+      if (typeof own === "string" && !visited.has(own)) {
+        visited.add(own);
+        await pageDraws(own);
+      }
     }
-    expect([...visited]).toEqual(expect.arrayContaining(["Home", "Inbox", "Library"]));
+    expect([...visited]).toEqual(expect.arrayContaining(["Home", "inbox", "Library"]));
     // Room for every place to use its import limit.
   }, 120_000);
 });

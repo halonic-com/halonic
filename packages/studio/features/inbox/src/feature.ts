@@ -116,6 +116,8 @@ export const inboxFeature = defineFeature({
       id: "inbox",
       view: "InboxPage",
       load: () => import("./ui/inbox-page.tsx"),
+      // From 900px the window draws the list in its list column, so it has one (inbox.list-column).
+      listColumn: { view: "InboxListColumn", load: () => import("./ui/inbox-page.tsx") },
       // The new items, not all that wait: Home's Needs you keeps that count (inbox.sidebar-new).
       signal: (context) => {
         const inbox = context.services.get(InboxService);

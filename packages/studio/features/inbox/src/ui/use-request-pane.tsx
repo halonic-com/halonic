@@ -18,6 +18,7 @@ import {
 } from "../request/inbox-requests.ts";
 import { type NotStarted, notStartedOf } from "../request/not-started.ts";
 import { useOffered } from "../request/use-offered.ts";
+import { listRows, shownMessageField } from "./open-slot.ts";
 import { QuietLine } from "./quiet-line.tsx";
 import { emptyDraft, RequestForm } from "./request-form.tsx";
 import { RequestSheet } from "./request-sheet.tsx";
@@ -123,6 +124,11 @@ export function useRequestPane(options: {
   readonly focusCard?: (() => void) | undefined;
   /** The workspace's runs: a phone's sheet also stops waiting when the run it started ends. */
   readonly runs?: RunsList | undefined;
+  /**
+   * Whether this view shows the form. The list in the window's list column doesn't: its **New
+   * request** puts focus on the form in the page beside it, which takes what other pages ask for.
+   */
+  readonly hasForm?: boolean | undefined;
 }): RequestPane {
   const {
     inbox,
@@ -138,6 +144,7 @@ export function useRequestPane(options: {
     cardOpen,
     focusCard,
     runs,
+    hasForm = true,
   } = options;
   const { list: offered, failed, retry } = useOffered(requests);
   const [draft, setDraft] = useState(emptyDraft);
@@ -196,6 +203,7 @@ export function useRequestPane(options: {
   const closeLatest = useRef(closeItem);
   closeLatest.current = closeItem;
   useEffect(() => {
+    if (!hasForm) return;
     const take = () => {
       if (!inbox.takeNewRequest()) return;
       const text = inbox.takeNewRequestText();
@@ -208,7 +216,7 @@ export function useRequestPane(options: {
     };
     take();
     return inbox.subscribe(take);
-  }, [inbox]);
+  }, [inbox, hasForm]);
   // Focus goes to Message once the form is in the pane, which may be after the offered list loads.
   // Without requests there will be no form, so an ask doesn't wait for one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `asks` and `offered` say the form may have appeared.
@@ -253,7 +261,7 @@ export function useRequestPane(options: {
     }
     // The form is in the pane once the card has closed, so Message can take focus.
     flushSync(closeItem);
-    message.current?.focus();
+    shownMessageField(message.current)?.focus();
   };
   // Closing while the card is on its way leaves the run going; the text was sent, so it goes.
   const closeSheet = () => {
@@ -262,7 +270,8 @@ export function useRequestPane(options: {
     setWaiting(false);
     setDraft((d) => ({ ...d, message: "" }));
   };
-  const onEscape = () => list.current?.querySelector<HTMLElement>('[role="gridcell"]')?.focus();
+  const onEscape = () =>
+    listRows(list.current)?.querySelector<HTMLElement>('[role="gridcell"]')?.focus();
   return {
     newRequest: phone ? (
       <button ref={newRequestRow} type="button" className={newRequestRowClasses} onClick={showForm}>

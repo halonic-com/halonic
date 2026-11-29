@@ -6,14 +6,7 @@ import type {
 } from "@halonicjs/ports";
 import { actionItemOf, answersPerBlock } from "@halonicjs/studio-feature-action-steppers/api";
 import { Button, type ListRow, waitingFor } from "@halonicjs/studio-kit";
-import {
-  type ReactNode,
-  useCallback,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { type ReactNode, useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import {
   type AgentBundle,
   bundleAgentItems,
@@ -35,6 +28,7 @@ import { ActionItemCard } from "./action-item-card.tsx";
 import { AgentItemCard, type AgentItemCardProps } from "./agent-item-card.tsx";
 import { lineEndingInWait, WaitTime, wholeLine } from "./inbox-row.tsx";
 import type { ItemHeading } from "./item-header.tsx";
+import type { Opened, SharedAgentOpen } from "./open-slot.ts";
 import { ProjectTag } from "./project-tag.tsx";
 import { agentMark } from "./row-marks.tsx";
 import { sentBackRow } from "./sent-back-row.tsx";
@@ -136,28 +130,29 @@ export function useAgentItems(
   messaging: AgentMessaging | undefined,
   checks: ActionChecks,
   settle: Omit<SettlingRowsOptions, "saidHere">,
+  shared: SharedAgentOpen,
 ): AgentItems {
-  const inbox = useMemo(
-    () => (messaging === undefined ? undefined : new AgentInbox(messaging)),
+  const { opened } = shared;
+  const setOpened = (next: Opened | undefined) => shared.setOpened(next);
+  const session = useMemo(
+    () => (messaging === undefined ? undefined : agentSessionOf(messaging)),
     [messaging],
   );
+  const inbox = session?.inbox;
   const subscribe = useCallback(
     (listener: () => void) => inbox?.subscribe(listener) ?? (() => {}),
     [inbox],
   );
   const state = useSyncExternalStore(subscribe, () => inbox?.state ?? nothing);
   const pictureOf = useAskerPictures(inbox, state);
-  const [opened, setOpened] = useState<Opened | undefined>(undefined);
   const waiting = state.items.filter((item) => item.state.kind === "open");
   const bundles = bundleAgentItems(waiting);
   // With the items sent back to whoever asked: listed, but not waiting on the person.
   const listed = listedBundles(state.items);
   // The items whose card here said how they ended already, so they aren't read out again.
-  const saidHere = useRef(new Set<string>());
-  const ended = useSettlingRows(listed, state.items, {
-    ...settle,
-    saidHere: saidHere.current,
-  });
+  const ownSaidHere = useRef(new Set<string>());
+  const saidHere = session?.saidHere ?? ownSaidHere.current;
+  const ended = useSettlingRows(listed, state.items, { ...settle, saidHere });
   const endedKeys = new Set(ended.bundles.map((bundle) => bundle.key));
   const sourceOf = (item: AgentItem) => state.sources.find((source) => source.id === item.source);
   const workOf = (item: AgentItem) => state.work.find((work) => work.id === item.work);
@@ -166,8 +161,9 @@ export function useAgentItems(
     const found = state.items.find((item) => item.id === id);
     return found === undefined ? [] : [found];
   });
-  // Stable, so the page can close the card from an effect when its own item opens.
-  const close = useCallback(() => setOpened(undefined), []);
+  const close = () => {
+    if (opened !== undefined) setOpened(undefined);
+  };
 
   return {
     waiting: waiting.length,
@@ -226,8 +222,9 @@ export function useAgentItems(
     },
     open: (key) => {
       const found = listed.find((bundle) => bundle.key === key);
-      setOpened(found === undefined ? undefined : { key, ids: found.items.map((item) => item.id) });
-      return found !== undefined;
+      if (found === undefined) return false;
+      setOpened({ kind: "agent", key, ids: found.items.map((item) => item.id) });
+      return true;
     },
     close,
     card: (now, otherwise) =>
@@ -245,10 +242,10 @@ export function useAgentItems(
               agents={state.agents}
               now={now}
               answer={(answer) => {
-                saidHere.current.add(item.id);
+                saidHere.add(item.id);
                 return inbox.answer(item.id, answer);
               }}
-              onEndedRead={() => saidHere.current.add(item.id)}
+              onEndedRead={() => saidHere.add(item.id)}
               readAttachment={(attachment) => inbox.readAttachment(attachment)}
               focusOnOpen={index === 0}
             />
@@ -259,10 +256,25 @@ export function useAgentItems(
   };
 }
 
-/** The row that is open: its key, and the items it held when opened, oldest first. */
-interface Opened {
-  readonly key: string;
-  readonly ids: readonly string[];
+/** What the views on one `AgentMessaging` share: its items, and which endings a card has said. */
+interface AgentSession {
+  readonly inbox: AgentInbox;
+  /** The items whose open card said how they ended already: the list doesn't read them again. */
+  readonly saidHere: Set<string>;
+}
+
+/**
+ * One session for each `AgentMessaging`, made the first time a view asks: the list in the window's
+ * list column and the page beside it read the same items, and the list knows what a card said.
+ */
+const sessions = new WeakMap<AgentMessaging, AgentSession>();
+
+function agentSessionOf(messaging: AgentMessaging): AgentSession {
+  const known = sessions.get(messaging);
+  if (known !== undefined) return known;
+  const session = { inbox: new AgentInbox(messaging), saidHere: new Set<string>() };
+  sessions.set(messaging, session);
+  return session;
 }
 
 /**

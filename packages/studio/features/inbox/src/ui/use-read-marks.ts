@@ -54,6 +54,8 @@ export function useReadMarks(
   agentKeys: readonly string[],
 ): InboxReading {
   const [, redraw] = useReducer((count: number) => count + 1, 0);
+  // A mark changed by another view on these marks, as the page beside the window's list column.
+  useEffect(() => marks.subscribe(redraw), [marks]);
   const openKeys = own === null ? agentKeys : [readKey(own)];
   // One string, so a new array with the same keys on each render doesn't mark them again.
   const opened = openKeys.join("\n");
