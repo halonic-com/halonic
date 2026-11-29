@@ -27,7 +27,7 @@ Once you approve, the sign-in closes in every open window: the Inbox, the
 Messenger and Studio's band. You only sign in once.
 
 If you cancel, the approval page expires or Paperclip refuses, the row says
-"That sign-in didn't finish. Try again." Press **Sign in** again.
+"That sign-in didn't finish. Sign in again." Press **Sign in** again.
 
 ## If it says "Couldn't check your sign-ins."
 

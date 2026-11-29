@@ -107,7 +107,7 @@ verifies("kit.sign-in-prompt", () => {
       "Approve the sign-in in your browser. Check that it shows: blue-otter",
     );
     expect(dialog.querySelector('[role="alert"]')?.textContent).toBe(
-      "That sign-in didn't finish. Try again.",
+      "That sign-in didn't finish. Sign in again.",
     );
   });
 

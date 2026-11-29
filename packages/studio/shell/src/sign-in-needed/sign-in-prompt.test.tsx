@@ -240,7 +240,7 @@ verifies("shell.sign-in-needed", () => {
     await act(async () => element.querySelector<HTMLButtonElement>("dialog button")?.click());
     await vi.waitFor(() =>
       expect(element.querySelector('[role="alert"]')?.textContent).toBe(
-        "That sign-in didn't finish. Try again.",
+        "That sign-in didn't finish. Sign in again.",
       ),
     );
     const button = element.querySelector("dialog button");
