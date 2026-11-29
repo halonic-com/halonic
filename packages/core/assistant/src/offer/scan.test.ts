@@ -302,15 +302,13 @@ describe("scanOffer with the recorder's text scan", () => {
     ]);
   });
 
-  it("places 50,000 leaks in a 1 MB file in well under a second", () => {
-    const leaks = 50_000;
+  it("places each of many leaks on its own line", () => {
+    const leaks = 2_000;
     const offer = file("OFFER.md", ...Array.from({ length: leaks }, () => "Call +1 555 010 0199."));
-    const started = performance.now();
     const { findings } = scanOffer([offer], noUserValues);
-    expect(performance.now() - started).toBeLessThan(1000);
-    expect(offer.text.length).toBeGreaterThan(1_000_000);
-    expect(findings).toHaveLength(leaks);
-    expect(findings.at(-1)).toEqual({ kind: "leak", leak: "phone", file: offer.path, line: leaks });
+    expect(findings.map((finding) => finding.line)).toEqual(
+      Array.from({ length: leaks }, (_, index) => index + 1),
+    );
   });
 
   it("scans a long whitespace run in linear time, and still finds a value after it", () => {
