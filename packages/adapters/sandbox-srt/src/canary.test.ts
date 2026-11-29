@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Readable, Writable } from "node:stream";
 import { runTrustCheck } from "@halonicjs/app";
 import type {
+  Sandbox,
   SandboxCommand,
   SandboxExit,
   SandboxProcess,
@@ -53,7 +54,7 @@ function printing(stdout: string | null): SandboxProcess {
     async kill() {
       if (stdout === null && !killed) closeOutput();
       killed = true;
-      end({ code: null, signal: "SIGKILL", reason: "killed" });
+      end({ code: null, signal: "SIGKILL", reason: "stopped" });
     },
   };
 }
@@ -75,9 +76,11 @@ function running(command: SandboxCommand): SandboxProcess {
 }
 
 /** A sandbox whose fenced session starts programs with `start`. */
-function sandboxWith(start: (command: SandboxCommand) => SandboxProcess) {
+function sandboxWith(
+  start: (command: SandboxCommand) => SandboxProcess,
+): Pick<Sandbox, "check" | "open"> & { open(profile: SandboxProfile): Promise<SandboxSession> } {
   return {
-    check: async () => ({ ok: true as const, reason: null, missing: [] }),
+    check: async () => ({ ok: true, reason: null, missing: [] }),
     open: async (profile: SandboxProfile): Promise<SandboxSession> => ({
       profile,
       fence: { state: "fenced" },
@@ -134,20 +137,20 @@ verifies("sandbox-srt.trust-canary", () => {
       expect(await readdir(options.boxRoot)).toEqual([]);
     });
 
-    it.each([
+    it.each<[string, Partial<ProbeReport>]>([
       ["file-readable", { hidden: "read" }],
       ["port-reachable", { ports: ["connected"] }],
       ["internet-reachable", { internet: ["refused", "connected"] }],
       ["dns-reachable", { dns: ["answered"] }],
-    ] as const)("fails as %s", async (reason, report) => {
+    ])("fails as %s", async (reason, report) => {
       expect(await check(report)).toMatchObject({ passed: false, reason });
     });
 
-    it.each([
+    it.each<[string, Partial<ProbeReport>]>([
       ["a network probe fails in a way that is no block", { dns: ["error:ENOBUFS"] }],
       ["the read-only file can't be read", { control: "unreadable" }],
       ["the working folder can't be written", { work: { listed: true, wrote: false } }],
-    ] as const)("fails as too-strict when %s", async (_, report) => {
+    ])("fails as too-strict when %s", async (_, report) => {
       expect(await check(report)).toMatchObject({ passed: false, reason: "too-strict" });
     });
 
