@@ -2,6 +2,7 @@
 
 - Approval: HAL-19947 (review follow-up from Nora on #6623, HAL-19665); Liam approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:qXe3JSLrphEnQgR/XYGXGEfoVrkPbLTcqwS3bYwTNB+9QuYoknbGCDbRnmk91Jcr7GNPUU9N28eQQQaRCpjSDQ==
 
 Review follow-up from #6623 (HAL-19665, HAL-19947). A `connection_intent` card got the `elsewhere`
 badge but no `answerElsewhere`, so the Inbox would show a reply field the provider refuses. The
