@@ -119,13 +119,14 @@ verifies("app.integration-request-log", () => {
       expect(lines.at(-1)).toMatchObject({ path: "/{…}".repeat(64) });
     });
 
-    it("masks 200 slow paths with distinct segments in one write against 2 MB of code quickly", async () => {
+    it("masks 200 slow paths with distinct segments in one write against 400 KB of code quickly", async () => {
       // Every segment differs, so no scan is shared and only the write's 64-scan budget keeps
-      // the 12,800 segments from reading all the code each: about a minute (Julian, HAL-19291).
-      // The time covers the write's code index too, so the code is half the size above.
+      // the 12,800 segments from reading all the code each: over 4 s on a fast machine, and
+      // five times that in CI (Julian, HAL-19291). The time covers the write's code index and
+      // its file too, so the code is smaller than above to keep CI well under the limit.
       const { held, release, writing } = heldWrites(requestLogFilesIn(profile));
       const store = new RequestLogStore(held);
-      const code = "e ".repeat(1_000_000);
+      const code = "e ".repeat(200_000);
       const segments = (n: number) =>
         Array.from({ length: 64 }, (_, i) => `/e.e${n * 64 + i}`).join("");
       const slow = (n: number) => ({ ...refused, path: `/${n}${segments(n)}` });
