@@ -312,16 +312,21 @@ describe("tooling/check: adapter runtime", () => {
 });
 
 describe("tooling/check: reserved core names", () => {
-  it.each(["root", "host", "host-x", "target-node", "studio", "cli", "agent-host", "testing"])(
-    "refuses packages/core/%s",
-    (folder) => {
-      const core = pkg(`packages/core/${folder}`, `@halonicjs/${folder}`, "core");
-      const found = runChecks([core], { coreOrder: [`@halonicjs/${folder}`] });
-      expect(found.some((problem) => problem.message.includes("belong to other layers"))).toBe(
-        true,
-      );
-    },
-  );
+  it.each([
+    "root",
+    "host",
+    "host-x",
+    "target-node",
+    "studio",
+    "cli",
+    "agent-host",
+    "testing",
+    "adapters",
+  ])("refuses packages/core/%s", (folder) => {
+    const core = pkg(`packages/core/${folder}`, `@halonicjs/${folder}`, "core");
+    const found = runChecks([core], { coreOrder: [`@halonicjs/${folder}`] });
+    expect(found.some((problem) => problem.message.includes("belong to other layers"))).toBe(true);
+  });
 });
 
 describe("tooling/check: contract suite", () => {

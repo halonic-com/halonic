@@ -759,8 +759,9 @@ types packages, listed under `apiTypes` in `policy.json`, use only each other an
 ([decision](../adr/2026-11-09-api-types-stand-alone.md)). The tooling packages listed under
 `toolingUsesCore` in `policy.json` may also use core packages. It exists for the Agent tools plugin
 (`@halonicjs/tooling-paperclip`), whose workflow host runs on our own engine (HAL-18009). A core package
-may not be named `root`, `host`, a group word (`adapter`, `target`, `studio`, `testing`, `tooling`,
-`halonic`) or an app folder name (`agent-host`, `cli`, `studio`), or start with another layer's prefix
+may not be named `root`, a layer word (`core`, `adapters`, `host`, `targets`, `apps`), a group word
+(`adapter`, `target`, `studio`, `testing`, `tooling`), an app folder name (`agent-host`, `cli`,
+`studio`) or the CLI's package name (`halonic`), or start with another layer's prefix
 (`app-`, `adapter-`, `host-`, `target-`, `studio-`, `testing-`, `tooling-`).
 
 Contract-suite `src/` files (`packages/testing/contracts`, except tests) run on every
