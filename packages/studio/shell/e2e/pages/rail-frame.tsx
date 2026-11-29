@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { defineFeature } from "../../src/feature.ts";
 import type { PlaceSlotProps } from "../../src/points/frame.ts";
+import type { HomeContentPaneProps, HomeListColumnProps } from "../../src/points/home.ts";
 import { createShell } from "../../src/shell.ts";
 import { MapTarget } from "../../src/test-support/map-target.ts";
 import type { PlaceListPageProps } from "../../src/window/studio-page.tsx";
@@ -12,7 +13,9 @@ import { StudioWorkspace } from "../../src/window/studio-workspace.ts";
  * The real Studio window with a few rail entries besides the shell's Home and Settings, so the
  * rail's spacing and the title bar's mark can be measured against the approved mockup (v26 on
  * HAL-20617, HAL-20946). jsdom draws nothing, so a real browser measures the boxes.
- * `?place=changes` opens on a place with its own list column (HAL-21050).
+ * `?place=changes` opens on a place with its own list column (HAL-21050); `?home=chats` gives Home
+ * a feature's view, whose list the window draws in that column too (HAL-21059); `&chats=many` gives
+ * it more chats than the column is tall.
  */
 const placesFeature = defineFeature({
   id: "acme-places",
@@ -87,11 +90,52 @@ function ChangesPage(props: PlaceListPageProps) {
   );
 }
 
-const shell = createShell({ features: [placesFeature] });
+/** Home's list as a feature draws it: a few chats, one row each. */
+function ChatsList({ setOpen }: HomeListColumnProps) {
+  return (
+    <nav aria-label="Chats" data-chats-list="" className="flex flex-col">
+      {chatNames.map((name) => (
+        <button
+          key={name}
+          type="button"
+          className="h-8 shrink-0 text-start"
+          onClick={() => setOpen(name)}
+        >
+          {name}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** Home's content pane as a feature draws it: the open chat, else Home's sections. */
+function ChatsPane({ open, sections }: HomeContentPaneProps) {
+  return <div data-chats-pane="">{open === undefined ? sections : <h1>{open}</h1>}</div>;
+}
+
+const homeViewFeature = defineFeature({
+  id: "acme-home",
+  title: "Acme home",
+  register(studio) {
+    studio.home.setView({
+      listColumn: { view: "ChatsList", load: async () => ({ ChatsList }) },
+      contentPane: { view: "ChatsPane", load: async () => ({ ChatsPane }) },
+    });
+  },
+});
+
+const asked = new URLSearchParams(location.search);
+const chatNames =
+  asked.get("chats") === "many"
+    ? Array.from({ length: 60 }, (_, index) => `Chat ${index + 1}`)
+    : ["Triage", "Digest"];
+const shell = createShell({
+  features: asked.get("home") === "chats" ? [placesFeature, homeViewFeature] : [placesFeature],
+});
 const services = new MapTarget();
 shell.services.instantiate(services);
 const workspace = new StudioWorkspace({ toasts: shell.toasts, services, name: "Acme" });
-if (new URLSearchParams(location.search).get("place") === "changes") {
+if (asked.get("place") === "changes") {
   workspace.tabs.openHere({ key: "changes", title: "Changes" });
 }
 

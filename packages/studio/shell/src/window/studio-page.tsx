@@ -67,6 +67,11 @@ export interface StudioPageProps {
    * that view, so a place's page draws its own list (`shell.rail-frame`).
    */
   readonly sidebarViewShown?: boolean | undefined;
+  /**
+   * Whether the list column leaves Home out for another rail entry's places (the window's
+   * `useWindowColumn().homeLeftOut`). Home's page then draws its view's list itself too.
+   */
+  readonly homeLeftOut?: boolean | undefined;
 }
 
 /**
@@ -94,6 +99,7 @@ export function StudioPage({
   memory,
   tabId = phonePagesTab,
   sidebarViewShown = false,
+  homeLeftOut = false,
 }: StudioPageProps) {
   const { contributions } = shell;
   if (location.key === homeLocation.key) {
@@ -108,6 +114,9 @@ export function StudioPage({
         context={contextFor(view.featureId)}
         sections={sections}
         name={location.title}
+        tabs={tabs}
+        tabId={tabId}
+        listInPage={sidebarViewShown || homeLeftOut}
       />
     );
   }

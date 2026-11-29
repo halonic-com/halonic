@@ -7,11 +7,12 @@ import {
   placeNames,
   type ShownPlace,
 } from "../points/frame.ts";
+import type { HomeViewContribution } from "../points/home.ts";
 import type { ItemKindContribution } from "../points/item-kinds.ts";
 import type { Registered } from "../points/point-store.ts";
 import type { RailContributions } from "../points/rail-points.ts";
 import { PlacesList } from "../sidebar/places-list.tsx";
-import { currentLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
+import { currentLocation, homeLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
 import type { ViewRef } from "../view.ts";
 import { LoadedView } from "../view-loading.tsx";
 import type { WorkspaceContext } from "../workspace-context.ts";
@@ -91,6 +92,23 @@ function pageOfPlace(id: string): TabLocation | undefined {
   return isSidebarPlace(id) ? { key: id, title: placeNames[id].label } : undefined;
 }
 
+/**
+ * Home's list for the window's list column (`shell.home-view`), while the page at `locationKey` is
+ * Home and a feature set Home's view. Home is a place, so the column shows it as it shows a place's
+ * own list, under the Studio | Files switch. `undefined` while the rail leaves Home out (`leftOut`):
+ * the person picked another entry that opened no page, so the column keeps that entry's places
+ * while the tab stays on Home (`shell.rail-frame`), and Home's page draws the list itself.
+ */
+export function homeListAt(
+  view: Registered<HomeViewContribution> | undefined,
+  locationKey: string,
+  leftOut: ReadonlySet<string> | undefined,
+): FrameList | undefined {
+  if (view === undefined || locationKey !== homeLocation.key) return undefined;
+  if (leftOut?.has(homeLocation.key) === true) return undefined;
+  return { key: homeLocation.key, featureId: view.featureId, listColumn: view.listColumn };
+}
+
 /** Whether the page at `locationKey` is the page at `key` or one of its sub-pages. */
 function isAt(locationKey: string, key: string): boolean {
   return locationKey === key || locationKey.startsWith(`${key}/`);
@@ -117,9 +135,11 @@ export interface ListSections {
 
 /**
  * A place's or an item kind's own list in the window's list column (`shell.rail-frame`), in place
- * of the places, or the list of a rail entry's page (`shell.rail-entry-page`). It shares the active
- * tab's open item with the page, so a row picked here opens there. It says nothing while it loads:
- * the page beside it names itself.
+ * of the places, or the list of a rail entry's page (`shell.rail-entry-page`), or, on Home, the
+ * list of Home's view (`shell.home-view`). It shares the active tab's open item with the page, so a
+ * row picked here opens there. The list is its own scroll area, so one longer than the column
+ * scrolls and the rows below it stay put. It says nothing while it loads: the page beside it names
+ * itself.
  *
  * Below the list, a row for each place it lists as a section, with its signal
  * (`shell.list-column-sections`). While the tab shows one of those, no item of the list is marked
@@ -138,11 +158,13 @@ export function PlaceListColumn(props: PlaceListColumnProps) {
   );
   return (
     <div data-place-list={list.key} className="flex min-h-0 flex-1 flex-col">
-      <LoadedView<PlaceSlotProps>
-        key={list.key}
-        view={list.listColumn}
-        props={{ context, open: onPage ? open : undefined, setOpen: pick }}
-      />
+      <div data-place-list-scroll="" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <LoadedView<PlaceSlotProps>
+          key={list.key}
+          view={list.listColumn}
+          props={{ context, open: onPage ? open : undefined, setOpen: pick }}
+        />
+      </div>
       {sections === undefined || sections.places.length === 0 ? null : (
         <div data-place-sections="" className="shrink-0 border-t border-border p-2">
           <PlacesList places={sections.places} tabs={tabs} announcer={sections.announcer} />

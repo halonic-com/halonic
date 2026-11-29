@@ -28,6 +28,7 @@ import { fileMenuToast, newFileDialog } from "./steps/files-kit.ts";
 import { filesTreeSearch } from "./steps/files-tree.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
+import { homeListColumn } from "./steps/home-list-column.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
 import { messengerAccountPins } from "./steps/messenger-account-pins.ts";
@@ -69,7 +70,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * puts Writer's name back, then the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
- * window (HAL-20772), then the file tree (HAL-20764), which
+ * window (HAL-20772), then Home's one list column in a wide window (HAL-21059), which leaves the
+ * tab on Home, so the Files view's steps open it from there, then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then Changes' plain rows
  * (HAL-21397), late because it turns on the demo's history, then Code's page from the rail
@@ -132,6 +134,7 @@ export const clickTestSteps: readonly Step[] = [
   waitCardAnswers,
   inboxListColumn,
   railWaitingCount,
+  homeListColumn,
   filesTreeSearch,
   fileMenuToast,
   newFileDialog,

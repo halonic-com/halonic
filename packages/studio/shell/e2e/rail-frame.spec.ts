@@ -245,3 +245,62 @@ test("at 1280px on a place with its own list, one list column sits between the r
   expect(panel.width).toBeGreaterThanOrEqual(780);
   expect(await box(lists.first())).toMatchObject({ x: column.x });
 });
+
+test("at 1280px on Home with a feature's view, one list column sits between the rail and the panel", async ({
+  page,
+}) => {
+  await page.setViewportSize(wide);
+  await page.goto("/rail-frame.html?home=chats");
+  const lists = page.locator("[data-chats-list]");
+  await expect(lists.first()).toBeVisible();
+  await expect(lists).toHaveCount(1);
+  await expect(page.locator('nav[aria-label="Places"]')).toHaveCount(0);
+  const column = await box(page.locator('[data-place-list="home"]'));
+  const panels = page.locator("[data-framed-panel]");
+  // The page is the content pane alone: no framed panel of Home's own inside the window's.
+  await expect(panels).toHaveCount(1);
+  const panel = await box(panels);
+  expect(column.x).toBeGreaterThanOrEqual(64);
+  expect(column.width).toBeLessThanOrEqual(380);
+  expect(panel.x).toBeGreaterThanOrEqual(column.x + column.width);
+  const pane = await box(page.locator("[data-chats-pane]"));
+  expect(pane.x).toBeGreaterThanOrEqual(panel.x);
+  expect(pane.width).toBeGreaterThanOrEqual(780);
+  expect(await box(lists.first())).toMatchObject({ x: column.x });
+});
+
+test("on Home the open item stays when the window crosses 900px and back", async ({ page }) => {
+  await page.setViewportSize(wide);
+  await page.goto("/rail-frame.html?home=chats");
+  await page.locator("[data-chats-list]").getByRole("button", { name: "Digest" }).click();
+  const opened = page.locator("[data-chats-pane] h1");
+  await expect(opened).toHaveText("Digest");
+  await page.setViewportSize({ width: 800, height: 800 });
+  await expect(page.getByRole("button", { name: "Back to Home" })).toBeVisible();
+  await expect(opened).toHaveText("Digest");
+  await page.setViewportSize(wide);
+  await expect(page.locator('[data-place-list="home"] [data-chats-list]')).toBeVisible();
+  await expect(opened).toHaveText("Digest");
+});
+
+test("on Home a list with more chats than fit scrolls inside the window's list column", async ({
+  page,
+}) => {
+  await page.setViewportSize(wide);
+  await page.goto("/rail-frame.html?home=chats&chats=many");
+  const column = page.locator('[data-place-list="home"]');
+  const last = column.getByRole("button", { name: "Chat 60", exact: true });
+  await expect(last).toBeAttached();
+  const sizes = await column.locator("[data-place-list-scroll]").evaluate((element) => ({
+    content: element.scrollHeight,
+    shown: element.clientHeight,
+  }));
+  expect(sizes.content).toBeGreaterThan(sizes.shown);
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  const columnBox = await box(column);
+  const lastBox = await box(last);
+  expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(columnBox.y + columnBox.height);
+  // The window itself never scrolls for a long list.
+  expect(await page.evaluate(() => document.scrollingElement?.scrollTop ?? 0)).toBe(0);
+});
