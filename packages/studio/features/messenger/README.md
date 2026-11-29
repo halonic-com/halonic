@@ -30,6 +30,18 @@ the person adds and removes agents and picks the lead, and **Leave channel**, wh
 Before an agent is added to a channel with messages, the Messenger says the agent will read them,
 and changes nothing until the person confirms.
 
+The Messenger shows in two places. Halonic Messenger, its own window, draws the list beside the
+chat on one framed panel. In the Studio window its rail entry opens the page at `messenger`, on
+the desktop and on a phone (`messenger.rail-entry`): from 900px the window draws the chats in its
+one list column (`MessengerListColumn`) and the page is the chat alone (`MessengerTabPage`); under
+900px and on a phone the page draws its own list, one pane at a time. The list and the page are
+two views with no parent of their own, so the chats as the page read them, the pins and the tab's
+open chat are shared (`ui/shared-state.ts`, and the shell's open item for the tab): nothing is read
+twice, and the page says what a pin or Leave did (`messenger.framed-list`). Beside Overview and
+Spend and seats, which the entry holds, the window keeps the chats in its list column with no
+Messenger page drawn; the list reads the chats itself then, and a row opens Messenger's page. The
+Studio tab takes no chat quick ask hands over: those belong to the Messenger's own window.
+
 - **Layer:** studio
 - **Owner:** elena
 - **Public API:** `@halonicjs/studio-feature-messenger` (the feature) and `@halonicjs/studio-feature-messenger/api` (`MessengerService`)

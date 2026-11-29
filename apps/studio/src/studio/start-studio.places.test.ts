@@ -183,17 +183,18 @@ verifies("studio.entry", () => {
       await vi.waitFor(() => expect(entry?.getAttribute("aria-current")).toBe("page"), {
         timeout: 4_000,
       });
-      const labels = placeLinks(element).map((link) => link.textContent ?? "");
-      for (const label of labels.filter((unseen) => !visited.has(unseen))) {
-        visited.add(label);
-        await openPlace(label);
-      }
       // A place with a list of its own, as the Inbox, shows it in place of the places
-      // (`shell.rail-frame`): the rail's entry opened its page, which must draw too.
+      // (`shell.rail-frame`): the rail's entry opened its page, which must draw too. It is checked
+      // first, while the tab still shows it: the rows below the list open other pages.
       const own = element.querySelector("[data-place-list]")?.getAttribute("data-place-list");
       if (typeof own === "string" && !visited.has(own)) {
         visited.add(own);
         await pageDraws(own);
+      }
+      const labels = placeLinks(element).map((link) => link.textContent ?? "");
+      for (const label of labels.filter((unseen) => !visited.has(unseen))) {
+        visited.add(label);
+        await openPlace(label);
       }
     }
     expect([...visited]).toEqual(expect.arrayContaining(["Home", "inbox", "Library"]));

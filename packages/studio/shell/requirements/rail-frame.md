@@ -11,10 +11,10 @@ The Studio window shall show the icon rail on the desktop at the window's left e
 - Given Library holds Agents and Inbox holds the Inbox,
   when the active tab shows Agents,
   then the column keeps Agents and leaves out the Inbox.
-- Given Messenger holds Team and has no page yet,
-  when the person clicks Messenger while the active tab shows Home,
-  then the tab still shows Home, Messenger is selected and the column keeps Team.
-- Given the person clicked Messenger,
+- Given a feature's entry that holds Team and opens no page yet,
+  when the person clicks it while the active tab shows Home,
+  then the tab still shows Home, that entry is selected and the column keeps Team.
+- Given the person clicked that entry,
   when the active tab moves to the Inbox,
   then Inbox is selected.
 - Given Runs shows only while runs are recorded,

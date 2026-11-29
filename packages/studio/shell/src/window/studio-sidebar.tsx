@@ -61,9 +61,10 @@ export interface StudioSidebarProps {
    */
   readonly leftOut?: ReadonlySet<string> | undefined;
   /**
-   * Each place another place's list column lists as a section, to that place, such as
-   * `pull-requests` to `changes`: the window's `useWindowRailParts().listOwners`
-   * (`shell.list-column-sections`). Without it, a place's list shows only on its own pages.
+   * Each place another list column lists as a section, to the place or the rail entry's page that
+   * owns that list, such as `pull-requests` to `changes` and `overview` to `messenger`: the
+   * window's `useWindowRailParts().listOwners` (`shell.list-column-sections`). Without it, a list
+   * shows only on its own pages.
    */
   readonly listOwners?: ReadonlyMap<string, string> | undefined;
   /**

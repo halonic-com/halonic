@@ -23,7 +23,7 @@ The icon rail shall show its entries in a `nav` named "Apps", apart from the sid
 - Given the active tab shows the agent Sorter,
   when the person clicks Library,
   then the tab still shows Sorter.
-- Given Messenger has no page yet,
+- Given a feature's entry that opens no page yet,
   when the person clicks it,
   then the active tab stays as it was.
 - Given _inbox_ and _mail_ both hold `inbox`,

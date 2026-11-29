@@ -1,6 +1,6 @@
 import type { MessagingId } from "@halonicjs/ports";
 import type { EngineWords } from "@halonicjs/studio-shell";
-import { type ReactNode, useCallback, useEffect, useReducer, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useReducer } from "react";
 import { pinnedFirst } from "../chat-pins.ts";
 import type { FoundChat } from "../chat-search.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
@@ -11,49 +11,75 @@ import { ListHeader, useChatSearch } from "./chat-search.tsx";
 import { ConversationList, type RowMarks } from "./conversation-list.tsx";
 import { ChatsLoad } from "./load-states.tsx";
 import { NeedsYouEntry } from "./needs-you.tsx";
+import { type SharedState, sharedOf } from "./shared-state.ts";
 import { useChatPins } from "./use-chat-pins.tsx";
+import { useShared } from "./use-shared-state.tsx";
+
+/** What the last read of the chats gave. */
+interface ChatsRead {
+  /** Undefined until the first read lands, so the page shows its skeleton, not "No chats yet". */
+  readonly rows: readonly ConversationRow[] | undefined;
+  /** The listed sources' ids, so pins of another account or a removed connection stay hidden. */
+  readonly sources: readonly MessagingId[] | undefined;
+  /** Unknown until the first read lands, so the page never flashes "No connections". */
+  readonly connected: boolean | undefined;
+  /** The last read's failure; a read that lands clears it. */
+  readonly failure: unknown;
+  /** Grows on each change a source reports, so the list and the open conversation read again. */
+  readonly changed: number;
+}
+
+/** Before the first read. */
+const noRead: ChatsRead = {
+  rows: undefined,
+  sources: undefined,
+  connected: undefined,
+  failure: undefined,
+  changed: 0,
+};
+
+/** Each Messenger's chats as last read, for its list and its page alike. */
+const chatsRead = new WeakMap<object, SharedState<ChatsRead>>();
 
 /**
  * The chats the Messenger lists, read when it opens and whenever a source says it changed, whether
  * anything is connected and which sources, and the last read's failure.
+ *
+ * The page reads them. The list in the window's list column (`reads` false) shows what the page
+ * read, so the two never differ and each change is read once; its `readAgain` makes the page read.
  */
-export function useChats(messenger: Messenger) {
-  // Undefined until the first read lands, so the page shows its skeleton, not "No chats yet".
-  const [rows, setRows] = useState<readonly ConversationRow[] | undefined>(undefined);
-  // Unknown until the first read lands, so the page never flashes "No connections".
-  const [connected, setConnected] = useState<boolean | undefined>(undefined);
-  // The last read's failure; a read that lands clears it.
-  const [failure, setFailure] = useState<unknown>(undefined);
-  // The listed sources' ids, so pins of another account or a removed connection stay hidden.
-  const [sources, setSources] = useState<readonly MessagingId[] | undefined>(undefined);
-  // Grows on each change a source reports, so the list and the open conversation read again.
-  const [changed, setChanged] = useState(0);
+export function useChats(messenger: Messenger, reads = true) {
+  const [read, setRead] = useShared(sharedOf(chatsRead, messenger, () => noRead));
+  const { changed } = read;
 
-  useEffect(() => messenger.watch(() => setChanged((count) => count + 1)), [messenger]);
+  // The same function on every render, so the page's pins (`useChatPinning`) keep theirs.
+  const readAgain = useCallback(
+    () => setRead((last) => ({ ...last, changed: last.changed + 1 })),
+    [setRead],
+  );
+
+  useEffect(() => (reads ? messenger.watch(readAgain) : undefined), [messenger, reads, readAgain]);
 
   useEffect(() => {
+    if (!reads) return;
     let current = true;
     Promise.all([messenger.rows(), messenger.sourceIds()]).then(
-      ([read, sourceIds]) => {
+      ([rows, sources]) => {
         if (!current) return;
-        setRows(read);
-        setSources(sourceIds);
-        setConnected(sourceIds.length > 0);
-        setFailure(undefined);
+        const connected = sources.length > 0;
+        setRead((last) => ({ ...last, rows, sources, connected, failure: undefined }));
       },
-      (error: unknown) => {
-        console.error("The Messenger couldn't read its chats:", error);
-        if (current) setFailure(error);
+      (failure: unknown) => {
+        console.error("The Messenger couldn't read its chats:", failure);
+        if (current) setRead((last) => ({ ...last, failure }));
       },
     );
     return () => {
       current = false;
     };
-  }, [messenger, changed]);
+  }, [messenger, changed, reads, setRead]);
 
-  // The same function on every render, so the page's pins (`useChatPinning`) keep theirs.
-  const readAgain = useCallback(() => setChanged((count) => count + 1), []);
-  return { rows, sources, connected, failure, changed, readAgain };
+  return { ...read, readAgain };
 }
 
 /**

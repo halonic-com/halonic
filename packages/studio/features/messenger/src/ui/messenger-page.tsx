@@ -1,7 +1,6 @@
 import { type PreferenceStore, preferenceStoreKey } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
 import { Button, useNarrow, useToastStore } from "@halonicjs/studio-kit";
-import { listColumnClass } from "@halonicjs/studio-kit/list-column";
 import type { ChatOpens } from "@halonicjs/studio-services";
 import {
   connectFrom,
@@ -10,6 +9,7 @@ import {
   engineWordsOf,
   focusedPanelClass,
   NoConnections,
+  type PlaceListPageProps,
   type PlaceViewProps,
 } from "@halonicjs/studio-shell";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
@@ -19,15 +19,16 @@ import { type ChatPins, type PinnedChat, pinnedFirst } from "../chat-pins.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
 import { messengerWords } from "../messenger-words.ts";
 import { WithActivity } from "./activity-host.tsx";
-import { type AgentPictures, pictureOfAgent, useAgentPictures } from "./agent-pictures.ts";
-import { ChatsColumn, useChats } from "./chats-column.tsx";
+import { type AgentPictures, pictureOfAgent } from "./agent-pictures.ts";
 import { ConversationView } from "./conversation-view.tsx";
 import { useFadeIn } from "./load-states.tsx";
-import { NeedsYouPanel, useWaiting } from "./needs-you.tsx";
-import { NewMenu } from "./new-menu.tsx";
+import { ChatsList, type ChatsListPlace, chatsListOf } from "./messenger-list.tsx";
+import { NeedsYouPanel } from "./needs-you.tsx";
 import { useChatOpens } from "./use-chat-opens.ts";
-import { type ChatPinning, ChatPinsProvider, useChatPinning } from "./use-chat-pins.tsx";
+import { type ChatPinning, ChatPinsProvider } from "./use-chat-pins.tsx";
 import { useLeft } from "./use-left.ts";
+import { useListedChats } from "./use-listed-chats.ts";
+import { type OpenChatSlot, useOpenChat } from "./use-open-chat.tsx";
 import { useShownChat } from "./use-shown-chat.ts";
 
 /** The props of {@link MessengerPage}. */
@@ -43,6 +44,13 @@ export interface MessengerPageProps {
   readonly words?: EngineWords;
   /** The chats quick ask's box hands over, each opened with the focus in its box. */
   readonly opens?: ChatOpens | undefined;
+  /** Where the Studio window keeps the tab's open chat; without it, the page keeps it itself. */
+  readonly slot?: OpenChatSlot | undefined;
+  /**
+   * The Studio window draws the list in its list column (`MessengerList`), so the page is the
+   * content pane alone.
+   */
+  readonly listInFrame?: boolean | undefined;
 }
 
 /**
@@ -63,6 +71,10 @@ export interface MessengerPageProps {
  * place in the list (`useLeft`, HAL-18835).
  *
  * A chat quick ask's box hands over opens with the focus in its box (`useChatOpens`, HAL-19097).
+ *
+ * In the Studio window, from 900px, the window draws the list in its one list column
+ * (`listInFrame`, `MessengerList`) and the page is the content pane alone. The two share the chats
+ * as the page read them, the pins and the tab's open chat (`slot`).
  */
 export function MessengerPage({
   messenger,
@@ -71,56 +83,37 @@ export function MessengerPage({
   opens,
   pins,
   preferences,
+  slot,
+  listInFrame = false,
 }: MessengerPageProps) {
-  const { rows, sources, connected, failure, changed, readAgain } = useChats(messenger);
-  const [selected, setSelected] = useState<MessagingId | undefined>(undefined);
-  // The "Needs you" panel shows in the chat's place (`messenger.needs-you`).
-  const [needsYou, setNeedsYou] = useState(false);
+  const listed = useListedChats(messenger, pins, preferences, true);
+  const { rows, connected, changed, readAgain, pictures, waiting, pinning } = listed;
+  // One chat or the "Needs you" panel shows in the content pane (`messenger.needs-you`).
+  const { selected, needsYou, setSelected, openNeedsYou } = useOpenChat(slot);
 
-  const pictures = useAgentPictures(messenger, rows ?? []);
   const open = rows?.find((row) => row.conversation.id === selected);
   const onePaneState = useOnePane(selected, setSelected);
   const { onePane, list, chat } = onePaneState;
+  // A chat handed over or picked here wins over the chat the window kept (`messenger.window-chat`).
   const select = (conversation: MessagingId) => {
     messenger.shown.choose();
-    setNeedsYou(false);
     onePaneState.select(conversation);
   };
-  const back = () => {
-    setNeedsYou(false);
-    onePaneState.back();
-  };
-  const openNeedsYou = () => {
-    messenger.shown.choose();
-    setSelected(undefined);
-    setNeedsYou(true);
-  };
   useFadeIn(chat, needsYou ? "needs-you" : open?.conversation.id);
-  // A chat handed over or picked here wins over the chat the window kept (`messenger.window-chat`).
-  useChatOpens(
-    opens,
-    (conversation) => {
-      messenger.shown.choose();
-      setNeedsYou(false);
-      setSelected(conversation);
-    },
-    open?.conversation.id,
-    chat,
-  );
-  useShownChat(messenger, open?.conversation.id, (conversation) => {
-    setNeedsYou(false);
+  const openHandedOver = (conversation: MessagingId) => {
+    messenger.shown.choose();
     setSelected(conversation);
-  });
-  const waiting = useWaiting(messenger, rows);
-  // In one pane, nothing connected shows the panel, so a narrow window still offers Connect.
-  const panelFirst = open !== undefined || needsYou || connected === false;
-  // A channel made or joined is read into the list, then opened.
-  const openChannel = (channel: MessagingId) => {
-    readAgain();
-    select(channel);
   };
-  const pinning = useChatPinning(pins, preferences, rows, sources, readAgain);
-  const toasted = usePinsFullToast(pinning.fullCount, onePane && panelFirst);
+  useChatOpens(opens, openHandedOver, open?.conversation.id, chat);
+  useShownChat(messenger, open?.conversation.id, setSelected);
+  // In one pane, nothing connected shows the panel, so a narrow window still offers Connect.
+  const somethingOpen = open !== undefined || needsYou;
+  const panelFirst = somethingOpen || connected === false;
+  const listHidden = onePane && panelFirst;
+  // The Studio window has the frame and the `main` landmark already; the page fills its panel.
+  const inStudio = slot !== undefined;
+  const listPlace = ownListPlace(onePane, listHidden, listInFrame);
+  const toasted = usePinsFullToast(pinning.fullCount, listHidden);
   // Leaving finds the row that takes the channel's place in the order the list shows it.
   const { said, leave } = useLeft(list, shownOrder(rows, pinning.pinned));
   const left = () => {
@@ -132,50 +125,39 @@ export function MessengerPage({
   // back to its row, now with its count (`messenger.read-marks`).
   const markUnread = () => {
     if (open !== undefined) messenger.markUnread(open);
-    back();
+    onePaneState.back();
   };
   return (
     <ChatPinsProvider value={pinning}>
-      <div className={pageClass}>
+      <div className={inStudio ? studioPageClass : pageClass}>
         {/* The page's heading and status come first, so they read before the list, and stay while
           one pane shows the chat; both are out of the flow, so they take no room. */}
         <h1 className="sr-only">{messengerWords.title}</h1>
-        <PageStatus
-          said={said}
-          pinning={pinning}
-          silent={onePane && panelFirst}
-          toasted={toasted}
-        />
-        {onePane && panelFirst ? null : (
-          <ListColumn listRef={list} onePane={onePane} connected={connected}>
-            <ChatsColumn
-              messenger={messenger}
-              rows={rows}
-              connected={connected}
-              failure={failure}
-              words={words}
-              onRetry={readAgain}
-              selected={selected}
-              onSelect={select}
-              pictures={pictures}
-              waiting={waiting?.waiting}
-              needsYou={needsYou}
-              onNeedsYou={openNeedsYou}
-              newMenu={<NewMenu messenger={messenger} onOpen={openChannel} />}
-            />
-          </ListColumn>
+        <PageStatus said={said} pinning={pinning} silent={listHidden} toasted={toasted} />
+        {listPlace === undefined ? null : (
+          <ChatsList
+            messenger={messenger}
+            listed={listed}
+            place={listPlace}
+            words={words}
+            selected={selected}
+            needsYou={needsYou}
+            onSelect={select}
+            onNeedsYou={() => {
+              messenger.shown.choose();
+              openNeedsYou();
+            }}
+            listRef={list}
+          />
         )}
 
         {onePane && !panelFirst ? null : (
           <WithActivity messenger={messenger} row={open} words={words} preferences={preferences}>
-            <main ref={chat} data-part="content-pane" className={contentPaneClass}>
-              {onePane && (open !== undefined || needsYou) ? (
-                <div className="px-2 pt-2">
-                  <Button variant="ghost" size="sm" onClick={back}>
-                    {messengerWords.backToChats}
-                  </Button>
-                </div>
-              ) : null}
+            <ContentPane
+              paneRef={chat}
+              landmark={!inStudio}
+              onBack={onePane && somethingOpen ? onePaneState.back : undefined}
+            >
               {needsYou ? (
                 <NeedsYouPanel
                   messenger={messenger}
@@ -199,12 +181,26 @@ export function MessengerPage({
                   onMarkUnread={markUnread}
                 />
               )}
-            </main>
+            </ContentPane>
           </WithActivity>
         )}
       </div>
     </ChatPinsProvider>
   );
+}
+
+/**
+ * Where the page draws its own list of chats: beside the chat, or as its one pane under 900px.
+ * None while one pane shows the chat (`hidden`), or while the Studio window draws the list in its
+ * list column (`inFrame`).
+ */
+function ownListPlace(
+  onePane: boolean,
+  hidden: boolean,
+  inFrame: boolean,
+): ChatsListPlace | undefined {
+  if (hidden || inFrame) return undefined;
+  return onePane ? "one-pane" : "beside";
 }
 
 /**
@@ -275,48 +271,55 @@ function shownOrder(
 }
 
 /**
- * The list column beside the chat in the new design (`messenger.framed-list`): the kit's one
- * list-column size (`kit.list-column`), past a 1px line from the chat.
- */
-const desktopListColumnClass = `${listColumnClass} flex shrink-0 flex-col border-e border-border`;
-
-/**
  * The page: the window's one framed panel, rounded corners and a 1px line on the frame, that holds
  * the list column and the chat (`messenger.framed-list`, `shell.focused-apps`).
  */
 const pageClass = `flex h-full min-h-0 min-w-0 flex-1 ${focusedPanelClass}`;
 
+/**
+ * The page in the Studio window: it fills the window's own framed panel, with no frame of its own
+ * (`messenger.framed-list`).
+ */
+const studioPageClass = "flex h-full min-h-0 min-w-0 flex-1";
+
 /** The content pane that holds the open chat: the rest of the width, on the panel colour. */
 const contentPaneClass = "flex min-h-0 min-w-0 flex-1 flex-col bg-app-panel";
 
 /**
- * The list's column, the page's Messenger landmark. With nothing connected the panel's No
- * connections is the one message, never an empty landmark (HAL-18316 MS12): the column is left
- * out, so the message centres in the one panel (`messenger.framed-list`). One pane at a time
- * shows the panel instead of the list then, so this runs only side by side.
+ * The content pane: the open chat, "Needs you" or the panel's one message, under **Back to chats**
+ * while one pane shows at a time. It is the window's `main` landmark in the Messenger's own window;
+ * the Studio window's page is that landmark already, so there it is a plain `div`.
  */
-function ListColumn({
-  listRef,
-  onePane,
-  connected,
+function ContentPane({
+  paneRef,
+  landmark,
+  onBack,
   children,
 }: {
-  readonly listRef: RefObject<HTMLElement | null>;
-  readonly onePane: boolean;
-  readonly connected: boolean | undefined;
+  readonly paneRef: RefObject<HTMLElement | null>;
+  readonly landmark: boolean;
+  /** Goes back to the list; without it, there is no Back button. */
+  readonly onBack: (() => void) | undefined;
   readonly children: ReactNode;
 }) {
-  const className = onePane ? "flex min-w-0 flex-1 flex-col" : desktopListColumnClass;
-  if (connected === false) return null;
+  const Pane = landmark ? "main" : "div";
   return (
-    <nav
-      ref={listRef}
-      aria-label={messengerWords.title}
-      data-part="list-column"
-      className={className}
+    <Pane
+      ref={(element: HTMLElement | null) => {
+        paneRef.current = element;
+      }}
+      data-part="content-pane"
+      className={contentPaneClass}
     >
+      {onBack === undefined ? null : (
+        <div className="px-2 pt-2">
+          <Button variant="ghost" size="sm" onClick={onBack}>
+            {messengerWords.backToChats}
+          </Button>
+        </div>
+      )}
       {children}
-    </nav>
+    </Pane>
   );
 }
 
@@ -388,7 +391,7 @@ function useOnePane(
   const back = () => {
     flushSync(() => setSelected(undefined));
     // The kit's plain row carries the chat's id; its first button is the row itself.
-    const chats = list.current?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [];
+    const chats = chatsListOf(list)?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [];
     const row = [...chats].find((each) => each.getAttribute("data-row-id") === selected);
     row?.querySelector<HTMLElement>("button")?.focus();
   };
@@ -407,6 +410,29 @@ export function MessengerWindow({ context }: PlaceViewProps) {
       words={engineWordsOf(context)}
       opens={context.services.find(ChatOpensService)}
       preferences={context.services.find(preferenceStoreKey)}
+      {...(onConnect === undefined ? {} : { onConnect })}
+    />
+  );
+}
+
+/**
+ * Messenger's page in the Studio window (`shell.rail-entry-page`, `messenger.rail-entry`), on the
+ * desktop and on a phone. From a window 900px wide the window draws the chats in its one list
+ * column (`MessengerListColumn`) and this page is the chat alone; under 900px and on a phone it
+ * draws its own list, one pane at a time.
+ *
+ * It takes no `ChatOpensService`: a chat quick ask hands over belongs to Halonic Messenger's own
+ * window (`messenger.open-from-quick-ask`), and the shell refuses a take from any other.
+ */
+export function MessengerTabPage({ context, open, setOpen, listInFrame }: PlaceListPageProps) {
+  const onConnect = connectFrom(context);
+  return (
+    <MessengerPage
+      messenger={context.services.get(MessengerService)}
+      words={engineWordsOf(context)}
+      preferences={context.services.find(preferenceStoreKey)}
+      slot={{ open, setOpen }}
+      listInFrame={listInFrame}
       {...(onConnect === undefined ? {} : { onConnect })}
     />
   );
