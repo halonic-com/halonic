@@ -1,6 +1,6 @@
 # services.command-wait-notes
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-20522 (major finding 1 of the review of #6801, HAL-20489); the maintainer's choice on HAL-21549; the shell's side in `studio.src-tauri.command-wait-note`
 
