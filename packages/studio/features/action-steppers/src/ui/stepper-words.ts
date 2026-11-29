@@ -79,7 +79,7 @@ export function actionLine(action: Exclude<StepAction, { readonly kind: "call" }
     case "script":
       return `Runs the reviewed script ${action.script}`;
     case "operation":
-      return `Runs the desktop app's built-in step ${action.operation}; you type the value into the app's secure field`;
+      return operationLines[action.operation] ?? unknownOperationLine;
     case "sign-in":
       return signInLines[action.phase];
     case "input":
@@ -88,6 +88,16 @@ export function actionLine(action: Exclude<StepAction, { readonly kind: "call" }
         : `You type “${action.label}”`;
   }
 }
+
+/** What each of the desktop app's own operations does, in "Show the request", without its id. */
+const operationLines: Readonly<Record<string, string>> = {
+  "paperclip.set-secret":
+    "Studio saves the secret in Paperclip; you type the value into Studio's secure field",
+};
+
+/** The line for an operation this Studio has no words for yet. */
+const unknownOperationLine =
+  "Studio runs one of its own steps; you type the value into Studio's secure field";
 
 /** What each part of a sign-in does, in "Show the request". */
 const signInLines = {

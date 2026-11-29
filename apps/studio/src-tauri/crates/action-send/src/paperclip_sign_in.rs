@@ -43,12 +43,11 @@ const MAX_WAIT_SECONDS: u64 = 10 * 60;
 const MAX_ID_CHARS: usize = 128;
 
 const NOT_CONNECTED: &str =
-    "Connect this Paperclip in Studio first, over https or on this computer.";
+    "Connect this Paperclip in Studio first, over HTTPS or on this computer.";
 const NOT_STARTED: &str = "Paperclip didn't start the sign-in. Try again in a moment.";
 const UNREACHABLE: &str = "Halonic couldn't reach Paperclip. Check your connection and try again.";
 const EXPIRED: &str = "Nobody approved the sign-in in time. Start it again.";
-const WRONG_COMPANY: &str =
-    "The approved key can't reach this company. Approve it as a board member of the company.";
+const WRONG_COMPANY: &str = "The approved key can't reach this team. Approve the sign-in as one of the team's board members.";
 const NOT_STORED: &str = "Halonic couldn't save the sign-in in your keychain.";
 
 /// Where the shell opens the approval page: the user's browser.
