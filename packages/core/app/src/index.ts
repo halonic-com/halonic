@@ -507,6 +507,7 @@ export {
   type SkillParts,
   type SkillTextError,
 } from "./skill-text.ts";
+export { type TokensReport, TokensRoutine, type TokensRoutineOptions } from "./tokens-routine.ts";
 export { checkToolCall, type ToolCallCheck } from "./tool-call-check.ts";
 export {
   type FencedTextsRequest,
