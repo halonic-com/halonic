@@ -47,8 +47,8 @@ async function firstChange(
 /**
  * The contract every `AgentMessaging` passes, whatever carries it
  * (requirements `contracts.agent-messaging`, `contracts.agent-messaging-questions`,
- * `contracts.agent-messaging-closed` and `contracts.agent-messaging-ids`): each call of the port gives what
- * the fake behind it holds, refusals keep their reason, files keep their
+ * `contracts.agent-messaging-closed`, `contracts.agent-messaging-ids` and
+ * `contracts.agent-messaging-sent-back`): each call of the port gives what the fake behind it holds, refusals keep their reason, files keep their
  * bytes, and `changes` names the source that changed.
  */
 export function agentMessagingContract(name: string, make: MakeAgentMessaging): void {
@@ -256,6 +256,57 @@ export function agentMessagingContract(name: string, make: MakeAgentMessaging): 
         await port.send(chat.id, "Here it is", [file], { to: [chief.id] });
 
         expect(await offPatternMessagingIds(port)).toEqual([]);
+      });
+    });
+  });
+
+  verifies("contracts.agent-messaging-sent-back", () => {
+    describe(`AgentMessaging contract, sent-back items: ${name}`, () => {
+      const ada = { kind: "person", name: "Ada" } as const;
+      const answeredAt = "2026-11-24T10:00:00.000Z";
+      const sentBack = {
+        kind: "answered",
+        by: ada,
+        answer: { kind: "option", option: "request-changes", note: "Lower the budget" },
+        answeredAt,
+        sentBack: true,
+      } as const;
+      const stateOf = async (port: AgentMessaging, id: string) =>
+        (await port.listInboxItems()).find((each) => each.id === id)?.state;
+
+      it("lists a sent-back item as answered with `sentBack`, on every list", async () => {
+        const { fake, port, item } = await setUp();
+
+        fake.settleElsewhere(item.id, sentBack);
+
+        expect(await stateOf(port, item.id)).toEqual(sentBack);
+        expect(await stateOf(port, item.id)).toEqual(sentBack);
+      });
+
+      it("lists it as open under the same id, without `sentBack`, once it is put again", async () => {
+        const { fake, port, item } = await setUp();
+
+        fake.settleElsewhere(item.id, sentBack);
+        await stateOf(port, item.id);
+        fake.settleElsewhere(item.id, { kind: "open" });
+
+        expect(await stateOf(port, item.id)).toEqual({ kind: "open" });
+      });
+
+      it("lists its final state without `sentBack` once it ends", async () => {
+        const { fake, port, item } = await setUp();
+        const approve = { kind: "option", option: "approve" } as const;
+
+        fake.settleElsewhere(item.id, sentBack);
+        await stateOf(port, item.id);
+        fake.answerElsewhere(item.id, ada, approve);
+
+        expect(await stateOf(port, item.id)).toEqual({
+          kind: "answered",
+          by: ada,
+          answer: approve,
+          answeredAt,
+        });
       });
     });
   });

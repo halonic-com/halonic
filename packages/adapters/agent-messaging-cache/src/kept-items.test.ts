@@ -164,6 +164,7 @@ const answered = {
   by: me,
   answer: actionResult,
   answeredAt: "2026-11-26T09:00:00.000Z",
+  sentBack: true,
 } satisfies Required<Extract<InboxItemState, { kind: "answered" }>>;
 
 const open = { kind: "open" } satisfies Required<Extract<InboxItemState, { kind: "open" }>>;
@@ -291,6 +292,13 @@ verifies("agent-host.agent-messaging-cache", () => {
     it("keeps an open item's state", () => {
       const openItem = { ...item, state: open };
       expect(keptInboxItem(openItem)).toEqual(openItem);
+    });
+
+    it("keeps `sentBack` on a sent-back item's state, and adds none to a settled one", () => {
+      const { sentBack: _sentBack, ...settled } = answered;
+      const settledItem = { ...item, state: settled };
+      expect(keptInboxItem(item).state).toMatchObject({ sentBack: true });
+      expect(keptInboxItem(settledItem)).toEqual(settledItem);
     });
 
     it("keeps every field of a closed item's state, and none it doesn't have", () => {

@@ -12,8 +12,9 @@ import type { InboxStepperRequest } from "./agent-messaging-steppers.ts";
  * channels: conversations with several agents (ADR 2026-11-24, agent messaging, "Version 4").
  * Version 5 adds items that ask several questions and the `answers` answer (same ADR, "Version 5").
  * Version 6 adds items closed unanswered: the `closed` state and answer outcome (same ADR, "Version 6").
+ * Version 7 adds `sentBack` on an answered item its answer sent back to its asker (same ADR, "Version 7").
  */
-export const agentMessagingVersion = 6;
+export const agentMessagingVersion = 7;
 
 /**
  * An item's ID, opaque to apps: only the provider that made it reads it. It
@@ -236,10 +237,22 @@ export type InboxClosedReason = "cancelled" | "expired";
  * Whether an inbox item still waits, and if not, who answered it and how, or why it closed
  * unanswered (requirement `contracts.agent-messaging-closed`). A closed item names `by` only when
  * the source says who closed it.
+ *
+ * `sentBack` is set by the provider only, and only on an answered item whose answer sent it back
+ * to whoever asked instead of settling it, such as Paperclip's Request changes: it waits on the
+ * asker, so apps keep listing it, answered, with no answer controls. Put again, it is `open` under
+ * the same id; ended, it has its final state; neither has `sentBack`
+ * (requirement `ports.agent-messaging-sent-back`).
  */
 export type InboxItemState =
   | { kind: "open" }
-  | { kind: "answered"; by: MessagingAuthor; answer: InboxAnswer; answeredAt: string }
+  | {
+      kind: "answered";
+      by: MessagingAuthor;
+      answer: InboxAnswer;
+      answeredAt: string;
+      sentBack?: true;
+    }
   | { kind: "closed"; reason: InboxClosedReason; closedAt: string; by?: MessagingAuthor };
 
 /** A project in a source, such as a Paperclip project. Apps filter the Inbox by it. */

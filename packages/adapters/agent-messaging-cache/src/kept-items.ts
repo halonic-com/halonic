@@ -167,6 +167,7 @@ function keptState(state: InboxItemState): InboxItemState {
     by: keptAuthor(state.by),
     answer: keptAnswer(state.answer),
     answeredAt: state.answeredAt,
+    ...(state.sentBack === true && { sentBack: true }),
   };
 }
 

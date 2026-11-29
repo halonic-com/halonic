@@ -198,6 +198,48 @@ verifies("agent-host.paperclip-sync", () => {
     });
   });
 
+  describe("a sent-back item", () => {
+    const sentBack = {
+      kind: "answered",
+      by: { kind: "person", name: "Ada" },
+      answer: { kind: "option", option: "request-changes", note: "Lower the budget" },
+      answeredAt: "2026-11-26T08:30:00.000Z",
+      sentBack: true,
+    } as const;
+
+    it("keeps `sentBack` in the local copy and after a restart, on every list", async () => {
+      const { fake, source, card } = acmeSource();
+      const persistence = new MemoryPersistence();
+      const { stored } = storedOver(fake, source, persistence);
+      fake.settleElsewhere(card.id, sentBack);
+      await stored.refresh();
+
+      expect((await stored.listInboxItems())[0]?.state).toEqual(sentBack);
+      expect((await stored.listInboxItems())[0]?.state).toEqual(sentBack);
+      const again = storedOver(fake, source, persistence).stored;
+      expect((await again.listInboxItems())[0]?.state).toEqual(sentBack);
+    });
+
+    it("is replaced by a later open or final state, with no `sentBack`", async () => {
+      const { fake, source, card } = acmeSource();
+      const { stored } = storedOver(fake, source);
+      fake.settleElsewhere(card.id, sentBack);
+      await stored.refresh();
+
+      fake.settleElsewhere(card.id, { kind: "open" });
+      await stored.refresh();
+      expect((await stored.listInboxItems())[0]).toMatchObject({
+        id: card.id,
+        state: { kind: "open" },
+      });
+
+      fake.closeElsewhere(card.id, "cancelled");
+      await stored.refresh();
+      expect((await stored.listInboxItems())[0]?.state).not.toHaveProperty("sentBack");
+      expect((await stored.listInboxItems())[0]?.state.kind).toBe("closed");
+    });
+  });
+
   describe("a sync in flight", () => {
     it("keeps an answer accepted while a sync that read the card before it was still reading", async () => {
       const { fake, source, card } = acmeSource();
