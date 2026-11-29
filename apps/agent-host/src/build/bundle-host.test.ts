@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { anchorImportMeta, bundleHost, computedImports } from "../../esbuild.config.ts";
 
@@ -59,7 +59,9 @@ describe("bundleHost", () => {
     const bundle = await bundleHost(entry, join(folder, "apps/host/dist/host.mjs"));
 
     const loaded = (await import(pathToFileURL(bundle.path).href)) as { here: string };
-    expect(loaded.here).toBe(pathToFileURL(nested).href);
+    // Compare paths, not URLs: on Windows `pathToFileURL` writes the `~` of a
+    // short folder name as `%7E` and `new URL` leaves it, for the same file.
+    expect(fileURLToPath(loaded.here)).toBe(nested);
   });
 
   it("leaves outside packages and Node's modules for Node to load", async () => {
