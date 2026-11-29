@@ -29,7 +29,8 @@ export { AppLogo, type AppLogoProps } from "./app-logo/app-logo.tsx";
 export { type AgentTint, agentTint } from "./avatar/agent-tint.ts";
 export { AuthorLine, type AuthorLineProps } from "./avatar/author-line.tsx";
 export { Avatar, type AvatarProps, type AvatarSize } from "./avatar/avatar.tsx";
-export { type PictureRead, type Pictures, usePictures } from "./avatar/use-pictures.ts";
+export { type PictureRead, PictureStore, type Pictures } from "./avatar/picture-store.ts";
+export { usePictures, usePicturesFrom } from "./avatar/use-pictures.ts";
 export {
   Button,
   type ButtonProps,

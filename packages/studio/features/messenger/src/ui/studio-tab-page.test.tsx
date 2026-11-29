@@ -69,7 +69,7 @@ function acme() {
   messaging.addMessage(chiefChat.id, { body: "Chief here." });
   const maraChat = messaging.addConversation(mara.id);
   messaging.addMessage(maraChat.id, { body: "Mara here." });
-  return { messaging, maraChat };
+  return { messaging, source, mara, maraChat };
 }
 
 /** What a test changes in {@link TwoTabs}: which of the two tabs' pages and the list are drawn. */
@@ -116,6 +116,11 @@ function rowAvatar(container: HTMLElement, name: string): Element | null | undef
   return byText(container, "[data-window-column] nav li button", name)?.firstElementChild;
 }
 
+/** What the Needs you entry in the window's list column says, its count included. */
+function needsYouEntry(container: HTMLElement): string | null | undefined {
+  return container.querySelector("[data-window-column] [data-needs-you-entry]")?.textContent;
+}
+
 /** {@link TwoTabs} for `messenger`, as a Studio window 1280px wide draws it. */
 function wideWindow(messenger: Messenger, start: Shown = pageAndList): HTMLElement {
   return render(
@@ -148,7 +153,7 @@ verifies("messenger.framed-list", () => {
     const messenger = new Messenger(acme().messaging);
     const container = wideWindow(messenger);
     await settle();
-    // The second tab opens Messenger: its page reads its own pictures and hands over last.
+    // The second tab opens Messenger: a second page, on the same pictures.
     act(() => show({ first: true, second: true, list: true }));
     await settle();
     expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
@@ -196,15 +201,16 @@ verifies("messenger.framed-list", () => {
     expect(rows).toHaveBeenCalledTimes(1);
     const before = drawn.length;
 
-    // Overview's row, below the chats: the page goes with its pictures, and the list stays.
+    // Overview's row, below the chats: the page goes; the list stays, and so do its pictures.
     act(() => show({ first: false, second: false, list: true }));
     await settle();
 
     expect(rows).toHaveBeenCalledTimes(2);
     expect(rowNames(container)).toEqual(["Mara", "Chief"]);
     expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
-    expect(drawn.length).toBeGreaterThan(before);
-    expect(drawn.slice(before).every((picture) => !picture.closed)).toBe(true);
+    // The picture drawn before is still the one on screen: none closed, none drawn a second time.
+    expect(drawn.length).toBe(before);
+    expect(drawn.every((picture) => !picture.closed)).toBe(true);
   });
 
   it("reads the chats in a list drawn after the one page that read them has gone", async () => {
@@ -260,6 +266,47 @@ verifies("messenger.framed-list", () => {
     await press(byText(page, "button", "Back to chats"));
     expect(page.querySelector('[data-part="content-pane"]')).toBeNull();
     expect(document.activeElement).toBe(byText(page, "nav li button", "Mara"));
+  });
+});
+
+verifies("messenger.agent-pictures", () => {
+  it("keeps the list's pictures and Needs you count, from one read, while its page goes and comes back", async () => {
+    const { messaging, source, mara } = acme();
+    messaging.addInboxItem(source.id, {
+      question: "Ship the Acme page?",
+      createdAt: "2026-11-28T08:00:00.000Z",
+      from: { kind: "agent", agent: mara.id, name: "Mara" },
+      options: [{ id: "yes", label: "Yes" }],
+    });
+    const reads = vi.spyOn(messaging, "readAttachment");
+    const container = wideWindow(new Messenger(messaging));
+    /** Mara's row shows her picture and Needs you its count: now, not once a read has landed. */
+    const listIsWhole = () => {
+      expect(rowAvatar(container, "Mara")?.querySelector("canvas")).not.toBeNull();
+      expect(needsYouEntry(container)).toContain("1");
+    };
+    await settle();
+    listIsWhole();
+
+    // Overview's row, below the chats: the page goes and the list stays.
+    act(() => show({ first: false, second: false, list: true }));
+    listIsWhole();
+    await settle();
+    listIsWhole();
+
+    // A chat picked on Overview: the page comes back.
+    act(() => show(pageAndList));
+    listIsWhole();
+    await settle();
+    listIsWhole();
+
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.every((picture) => !picture.closed)).toBe(true);
+
+    // The last Messenger view goes: only then are the pictures closed.
+    act(() => show({ first: false, second: false, list: false }));
+    expect(drawn.every((picture) => picture.closed)).toBe(true);
   });
 });
 

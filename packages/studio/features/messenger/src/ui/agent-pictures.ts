@@ -1,5 +1,5 @@
 import type { MessagingAgent, MessagingId } from "@halonicjs/ports";
-import { type Pictures, usePictures } from "@halonicjs/studio-kit";
+import { PictureStore, type Pictures, usePicturesFrom } from "@halonicjs/studio-kit";
 import { isChannel, pictureMembers } from "../channel.ts";
 import { chatAgent } from "../chat-name.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
@@ -49,18 +49,33 @@ function shownAgents(row: ConversationRow): readonly MessagingAgent[] {
   return members.behind === undefined ? [members.front] : [members.front, members.behind];
 }
 
+/** Each Messenger's pictures, one store for all its views. */
+const stores = new WeakMap<Messenger, PictureStore>();
+
+/** The store of `messenger`'s pictures; made the first time it's asked for. */
+function picturesOf(messenger: Messenger): PictureStore {
+  const known = stores.get(messenger);
+  if (known !== undefined) return known;
+  const made = new PictureStore((avatar) => messenger.readAttachment(avatar));
+  stores.set(messenger, made);
+  return made;
+}
+
 /**
  * Reads each chat agent's picture, and those of the two members a channel's picture shows
  * (`messenger.channel-picture`), once while the Messenger is open (`messenger.agent-pictures`),
- * through the kit's `usePictures`: one that was refused or didn't decode keeps its
- * initial until the Messenger opens again. The pictures are closed when the Messenger closes.
+ * through the kit's `PictureStore`: one that was refused or didn't decode keeps its initial until
+ * the Messenger opens again. The Messenger's views share one store, so the list in the window's
+ * list column keeps its pictures while its page goes and comes back (`messenger.framed-list`), and
+ * nothing is read twice. The pictures are closed when the Messenger closes: once its last view
+ * has gone.
  */
 export function useAgentPictures(
   messenger: Messenger,
   rows: readonly ConversationRow[],
 ): AgentPictures {
-  return usePictures(
-    (avatar) => messenger.readAttachment(avatar),
+  return usePicturesFrom(
+    picturesOf(messenger),
     rows.flatMap((row) => shownAgents(row).flatMap((agent) => agent.avatar ?? [])),
   );
 }
