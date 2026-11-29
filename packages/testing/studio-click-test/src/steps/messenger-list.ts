@@ -163,7 +163,8 @@ export async function inWideMessenger(
     return { passed: false, code: "NO_CHAT", note: `Messenger: ${lastWords(window.text)}` };
   }
   // openAppWindow left the session on the Messenger's window. Once it's wide, the list shows
-  // beside the open chat, and the seeded chat has to be listed (`studio-click-test.messenger-list`).
+  // beside the open chat, and the seeded chat has to be listed
+  // (`studio-click-test.messenger-list`).
   return inWideWindow(
     context,
     () => withSeededChatListed(context, step),

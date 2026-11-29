@@ -1,6 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
+import { button as addButton, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { seedNames } from "../test-paperclip.ts";
 import { words } from "../words.ts";
 import { switcherTrigger } from "./connections.ts";
@@ -30,6 +30,20 @@ interface Faults {
   readonly countsRemovedPins?: boolean;
   /** Reading the listed rows' sources fails from the start, or once the second account is in. */
   readonly readFails?: "always" | "afterAdd";
+  /** A button the fake Studio leaves out: its name, or its XPath for the switcher's rows. */
+  readonly without?: string;
+  /** Pin chat leaves the row where it was, with no note. */
+  readonly ignoresPins?: boolean;
+  /** "Pinned" stays once its last row is unpinned. */
+  readonly keepsPinnedGroup?: boolean;
+  /** The seeded chat no longer opens once the second account is gone and the first unpinned. */
+  readonly seededChatStuck?: boolean;
+  /** How many chat-row clicks open another chat instead. */
+  readonly wrongOpens?: number;
+  /** A chat whose first two row counts read 2 before the list settles on 1. */
+  readonly doubleRowsFor?: string;
+  /** After each pick, the first source read still names the account shown before it. */
+  readonly sourcesLag?: boolean;
 }
 
 /**
@@ -41,13 +55,18 @@ function studioWithAccounts(faults: Faults = {}) {
   const studio: FakeStudio = fakeStudio(`Acme\n${connectedRow}\n${unusableRow}`);
   const pins = { first: new Set<string>(), second: new Set<string>() };
   const state = { shown: "first" as "first" | "second", secondConnected: false, open: "" };
+  const lag = { before: "first" as "first" | "second", reads: 0 };
+  let wrongOpens = faults.wrongOpens ?? 0;
+  let doubleRowReads = faults.doubleRowsFor === undefined ? 0 : 2;
   const disconnects: string[] = [];
   const main = studio.windows.get("main");
   const draw = () => {
     for (const name of chats) studio.elements.delete(pinnedRow(name));
     studio.elements.delete(messengerListParts.pinnedGroup);
     for (const name of pins[state.shown]) studio.elements.set(pinnedRow(name), 1);
-    if (pins[state.shown].size > 0) studio.elements.set(messengerListParts.pinnedGroup, 1);
+    if (pins[state.shown].size > 0 || faults.keepsPinnedGroup) {
+      studio.elements.set(messengerListParts.pinnedGroup, 1);
+    }
   };
   const pin = (name: string) => {
     const removed = faults.countsRemovedPins && !state.secondConnected ? pins.second.size : 0;
@@ -55,11 +74,14 @@ function studioWithAccounts(faults: Faults = {}) {
       studio.elements.set(accountPinsParts.pinsFullNote, 1);
       return;
     }
+    if (faults.ignoresPins) return;
     if (faults.dropsOtherPins) pins[state.shown === "first" ? "second" : "first"].clear();
     pins[state.shown].add(name);
     draw();
   };
   const pick = (account: "first" | "second") => () => {
+    lag.before = state.shown;
+    lag.reads = faults.sourcesLag ? 1 : 0;
     state.shown = account === "second" && !state.secondConnected ? "first" : account;
     studio.elements.delete(accountPinsParts.pinsFullNote);
     draw();
@@ -72,14 +94,41 @@ function studioWithAccounts(faults: Faults = {}) {
     if (failing) {
       throw new Error("javascript error");
     }
-    const listed = faults.listStaysOnFirst ? "first" : state.shown;
+    let listed = faults.listStaysOnFirst ? "first" : state.shown;
+    if (lag.reads > 0) {
+      lag.reads -= 1;
+      listed = lag.before;
+    }
     return JSON.stringify([`paperclip:acme-${listed}`]);
   };
-  button(studio, "main", words.connectionsSection);
-  button(studio, "main", words.addAccount, () => {
+  // The chat's rows read 2 twice, as a list still holding both accounts' rows; only that chat's,
+  // since the wait for the list to open counts the seeded chat's.
+  const count = studio.context.driver.count;
+  studio.context.driver.count = async (xpath) => {
+    const rows = await count(xpath);
+    if (rows !== 1 || doubleRowReads === 0 || xpath !== chatRow(faults.doubleRowsFor ?? "")) {
+      return rows;
+    }
+    doubleRowReads -= 1;
+    return 2;
+  };
+  const button = (window: string, name: string, press?: () => void) => {
+    if (name !== faults.without) addButton(studio, window, name, press);
+  };
+  const open = (chat: string) => {
+    studio.elements.delete(chatMenu(state.open));
+    const stuck = faults.seededChatStuck && !state.secondConnected && pins.first.size === 0;
+    if (stuck && chat === seedNames.agent && disconnects.length > 0) return;
+    const next = chats.find((name) => name !== chat) ?? chat;
+    state.open = wrongOpens > 0 ? next : chat;
+    wrongOpens = Math.max(0, wrongOpens - 1);
+    studio.elements.set(chatMenu(state.open), 1);
+  };
+  button("main", words.connectionsSection);
+  button("main", words.addAccount, () => {
     if (main) main.text = `Acme\n${words.addAccountLead}`;
   });
-  button(studio, "main", words.continueLabel, () => {
+  button("main", words.continueLabel, () => {
     if (main) main.text = `Acme\n${words.openApproval}`;
   });
   Object.assign(studio.context, {
@@ -92,29 +141,25 @@ function studioWithAccounts(faults: Faults = {}) {
       studio.windows.set(name, { text: `${chats.join("\n")} Chats`, buttons: new Map() });
       for (const chat of chats) {
         studio.elements.set(chatRow(chat), faults.listsBothAccounts ? 2 : 1);
-        button(studio, name, chat, () => {
-          studio.elements.delete(chatMenu(state.open));
-          state.open = chat;
-          studio.elements.set(chatMenu(chat), 1);
-        });
-        button(studio, name, chatMenu(chat));
+        button(name, chat, () => open(chat));
+        button(name, chatMenu(chat));
       }
-      button(studio, name, words.messengerPinChat, () => pin(state.open));
-      button(studio, name, words.messengerUnpinChat, () => {
+      button(name, words.messengerPinChat, () => pin(state.open));
+      button(name, words.messengerUnpinChat, () => {
         pins[state.shown].delete(state.open);
         draw();
       });
     },
   });
-  button(studio, "main", words.disconnect, () => {
+  button("main", words.disconnect, () => {
     disconnects.push(state.shown);
     if (disconnects.length < 2 || faults.keepsConnection) return;
     state.secondConnected = false;
     if (main) main.text = `Acme\n${connectedRow}\n${unusableRow}\n${unusableRow}`;
   });
-  if (!faults.noSwitcher) button(studio, "main", switcherTrigger);
-  button(studio, "main", accountPinsParts.firstAccount, pick("first"));
-  button(studio, "main", accountPinsParts.secondAccount, pick("second"));
+  if (!faults.noSwitcher) button("main", switcherTrigger);
+  button("main", accountPinsParts.firstAccount, pick("first"));
+  button("main", accountPinsParts.secondAccount, pick("second"));
   return { studio, pins, disconnects, state };
 }
 
@@ -224,6 +269,54 @@ verifies("studio-click-test.messenger-account-pins", () => {
         code: "NO_SWITCHER",
       });
     });
+
+    it("clicks a chat's row again when the first click opens another chat", async () => {
+      const { studio, state } = studioWithAccounts({ wrongOpens: 1 });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(state.open).toBe(seedNames.agent);
+    });
+
+    it("waits for the list to settle from 2 rows for a chat to 1 before pinning", async () => {
+      const { studio, pins } = studioWithAccounts({ doubleRowsFor: seedNames.otherAgents[0] });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toEqual({ passed: true });
+      expect([...pins.first]).toEqual([]);
+    });
+
+    it("waits for the list to show the picked account's source after a pick", async () => {
+      const { studio, pins } = studioWithAccounts({ sourcesLag: true });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toEqual({ passed: true });
+      expect([...pins.second]).toEqual([seedNames.agent]);
+    });
+
+    it("fails as NO_SETTINGS, signing in no account, when Settings doesn't open", async () => {
+      const { studio, state } = studioWithAccounts({ without: words.connectionsSection });
+      await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NO_SETTINGS",
+      });
+      // The sign-in's NO_SETTINGS, not the disconnect's: no second account was added.
+      expect(state.secondConnected).toBe(false);
+    });
+
+    it.each([
+      ["NO_ACCOUNT", { without: accountPinsParts.secondAccount }],
+      ["NO_DISCONNECT", { without: words.disconnect }],
+      ["NO_PIN_CHAT", { without: words.messengerPinChat }],
+      ["NO_UNPIN_CHAT", { without: words.messengerUnpinChat }],
+      ["NOT_PINNED", { ignoresPins: true }],
+      ["PINNED_STAYED", { keepsPinnedGroup: true }],
+      ["NO_CHAT", { seededChatStuck: true }],
+      ["NO_CHAT", { wrongOpens: 2 }],
+    ] satisfies [string, Faults][])(
+      "fails as %s when the fake Studio is %o",
+      async (code, faults) => {
+        const { studio } = studioWithAccounts(faults);
+        await expect(messengerAccountPins.run(studio.context)).resolves.toMatchObject({
+          passed: false,
+          code,
+        });
+      },
+    );
 
     it("picks the switcher's first and last accounts, and the last Disconnect", () => {
       const { firstAccount, secondAccount, lastDisconnect } = accountPinsParts;
