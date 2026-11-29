@@ -45,10 +45,7 @@ import { RoutinesHostService } from "@halonicjs/studio-feature-routines/api";
 import { InstructionTrustHostService, RunsSourceService } from "@halonicjs/studio-feature-runs/api";
 import { HostSettingsService } from "@halonicjs/studio-feature-settings/api";
 import { VersionDialogService } from "@halonicjs/studio-feature-source-control/api";
-import {
-  WorkflowReviewService,
-  WorkflowsHostService,
-} from "@halonicjs/studio-feature-workflows/api";
+import { WorkflowsHostService } from "@halonicjs/studio-feature-workflows/api";
 import {
   ShellHttpClient,
   shellKeychain,
@@ -98,7 +95,7 @@ import { WorkspaceProviderCheck } from "../models/workspace-provider-check.ts";
 import { providePlugins } from "../plugins/provide-plugins.ts";
 import { WorkspaceRoutines } from "../routines/workspace-routines.ts";
 import { provideAllRuns } from "../runs/all-runs-sources.ts";
-import { WorkspaceWorkflowReview } from "../workflows/workspace-workflow-review.ts";
+import { provideWorkflowItemServices } from "../workflows/provide-workflow-item-services.ts";
 import { WorkspaceWorkflows } from "../workflows/workspace-workflows.ts";
 import { folderEngine } from "./folder-engine.ts";
 import { focusOf, storageOf } from "./page-window.ts";
@@ -341,14 +338,7 @@ export function provideFolderServices(
     tryItChanges,
   });
   services.provide(WorkflowsHostService, workflows);
-  // The assistant's changes to a workflow, for its page's item bar and marks (AI changes 1.2).
-  services.provide(
-    WorkflowReviewService,
-    new WorkspaceWorkflowReview({
-      review: services.get(reviewServiceKey),
-      pathOf: (ref) => workflows.filePath(ref),
-    }),
-  );
+  provideWorkflowItemServices(services, workflows);
   services.provide(
     RoutinesHostService,
     new WorkspaceRoutines({

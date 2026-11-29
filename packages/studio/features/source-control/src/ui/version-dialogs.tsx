@@ -1,4 +1,4 @@
-import type { ShareChoice } from "../api.ts";
+import type { ShareChoice, VersionTests } from "../api.ts";
 import type { ChangesList, ChangesListState, VersionOpener } from "../changes-list.ts";
 import { CreateVersionDialog } from "./create-version-dialog.tsx";
 import { IdentityDialog } from "./identity-dialog.tsx";
@@ -20,6 +20,8 @@ export interface VersionDialogsProps {
   readonly canShare?: boolean;
   /** The remembered "Share with your team right away"; without it the box starts off. */
   readonly shareChoice?: ShareChoice | undefined;
+  /** The workflows' tests, for Create version's tests line; without them there is no line. */
+  readonly tests?: VersionTests | undefined;
 }
 
 /**
@@ -36,6 +38,7 @@ export function VersionDialogs({
   onCreated,
   canShare = false,
   shareChoice,
+  tests,
 }: VersionDialogsProps) {
   if (state.version?.opener !== opener) return null;
   // Another feature may open it before the first read: the offered name needs the files.
@@ -55,6 +58,7 @@ export function VersionDialogs({
       onCreated={onCreated}
       canShare={canShare}
       shareChoice={shareChoice}
+      tests={tests}
     />
   );
 }

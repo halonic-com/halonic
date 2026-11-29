@@ -8,12 +8,13 @@ import {
   useToastStore,
 } from "@halonicjs/studio-kit";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
-import type { ShareChoice } from "../api.ts";
+import type { ShareChoice, VersionTests } from "../api.ts";
 import { groupIntoItems } from "../change-items.ts";
 import type { ChangedFile, ChangesList } from "../changes-list.ts";
 import { versionWords } from "../changes-words.ts";
 import { suggestedVersionName } from "../version-name.ts";
 import { type ShareToastWords, shareAndSay } from "./share-toasts.ts";
+import { TestsLine } from "./tests-line.tsx";
 import { WhatsInIt } from "./whats-in-it.tsx";
 
 /** Props for {@link CreateVersionDialog}. */
@@ -36,6 +37,8 @@ export interface CreateVersionDialogProps {
   readonly canShare?: boolean;
   /** The workspace's remembered "Share with your team right away"; without it the box starts off. */
   readonly shareChoice?: ShareChoice | undefined;
+  /** The workflows' tests, for the tests line; without them there is no line. */
+  readonly tests?: VersionTests | undefined;
 }
 
 /**
@@ -46,9 +49,10 @@ export interface CreateVersionDialogProps {
  * With a share address set, "Share with your team right away" shares the version once it is
  * made, and the box keeps the person's last choice. Opened by "Review and make live", it says
  * which routine or agent the version makes live, and once it is made the toast says that is live
- * and names the version on its second line, instead of "Created version" (HAL-15368).
+ * and names the version on its second line, instead of "Created version" (HAL-15368). The tests
+ * line under What's in it says how the version's workflow tests last ended (HAL-14881).
  *
- * Not here yet: the tests line and "Ask for review".
+ * Not here yet: "Ask for review".
  */
 export function CreateVersionDialog({
   list,
@@ -59,6 +63,7 @@ export function CreateVersionDialog({
   onCreated,
   canShare = false,
   shareChoice,
+  tests,
 }: CreateVersionDialogProps) {
   const toasts = useToastStore();
   const makesLiveId = useId();
@@ -165,6 +170,7 @@ export function CreateVersionDialog({
           />
         </Field>
         <WhatsInIt items={items} first={first} ticked={ticked} onTick={tick} />
+        <TestsLine tests={tests} paths={filesOf(ticked).map((file) => file.path)} />
         {canShare ? (
           <ShareRightAway
             checked={shareRightAway}

@@ -216,6 +216,11 @@ export const versionWords = {
   shareRightAway: "Share with your team right away",
   shareRightAwayCaption:
     "Your team can get it straight away. Sharing can't be taken back, but you can share a newer version.",
+  /** The tests line's last known result (2.6): "3/3 tests pass", or in danger text "1 of 3 tests fail". */
+  testsPass: (passed: number, total: number) => `${passed}/${total} tests pass`,
+  testsFail: (failed: number, total: number) =>
+    `${failed} of ${total} ${total === 1 ? "test fails" : "tests fail"}`,
+  runAgain: "Run again",
   createdAndShared: (name: string) => `Created and shared version "${name}"`,
   /** After "Couldn't share" and the reason, when the version was created but not shared. */
   savedHere: "Your version is saved here.",

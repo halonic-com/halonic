@@ -4,6 +4,7 @@ import {
   DeveloperViewService,
   ShareChoiceService,
   VersionDialogService,
+  VersionTestsService,
 } from "./api.ts";
 import { ChangesList, ChangesListService } from "./changes-list.ts";
 import { changesRailEntry } from "./rail-entry.ts";
@@ -19,7 +20,7 @@ export const sourceControlFeature = defineFeature({
   id: "source-control",
   title: "Changes",
   needs: [ChangesSourceService],
-  wants: [DeveloperViewService, ShareChoiceService],
+  wants: [DeveloperViewService, ShareChoiceService, VersionTestsService],
   provides: [ChangesListService, VersionDialogService],
   register(studio) {
     studio.rail.add(changesRailEntry);

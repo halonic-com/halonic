@@ -1,5 +1,6 @@
 import type { DialogHostProps } from "@halonicjs/studio-shell";
 import { useCallback, useSyncExternalStore } from "react";
+import { VersionTestsService } from "../api.ts";
 import { ChangesListService } from "../changes-list.ts";
 import { VersionDialogs } from "./version-dialogs.tsx";
 
@@ -20,6 +21,7 @@ export function VersionDialogHost({ context }: DialogHostProps) {
       opener="elsewhere"
       returnFocus={() => null}
       onCreated={() => undefined}
+      tests={context.services.find(VersionTestsService)}
     />
   );
 }
