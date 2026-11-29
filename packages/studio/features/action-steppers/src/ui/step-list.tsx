@@ -35,8 +35,9 @@ export interface StepListProps {
  * does in plain words, a browser step's page and instructions, and, once it has started, how it
  * went. A failure names the service and its status, with the service's own message behind
  * **Copy details**; the stepper's status region reads each result out as it arrives. While the
- * request is ready, each step not done has **Do it by hand**, and the next browser step has its
- * own controls.
+ * request is ready, each step not done has **Do it by hand**, except a check only Halonic's own
+ * read on the service can finish (`action-steppers.changed-check-gate`), and the next browser step
+ * has its own controls.
  */
 export function StepList({ view, actions, active, reviewOnly = false, runningId }: StepListProps) {
   const headingId = useId();

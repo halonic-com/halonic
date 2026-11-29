@@ -1,7 +1,7 @@
 # Decision: no "Do it by hand" on a check Halonic has to read on the service
 
 - Task: HAL-20325
-- Approval: HAL-20325, the follow-up from the security review of #6723: a team decision for a detail on an approved screen (Noah, with Sofia's check on a child task of HAL-20325); the reviewer of the pull request signs this note
+- Approval: HAL-20325, the follow-up from the security review of #6723: a team decision for a detail on an approved screen (Noah, with Sofia's agreement on HAL-21335); the reviewer of the pull request signs this note
 - Kind: user-visible
 
 ## What changes

@@ -1,8 +1,8 @@
 /**
- * An invented request for the stepper run's tests: the user saves a setting on GitHub's page, a
- * check reads when it was last saved, and only then a call publishes it. No shipped definition
- * has a step after a `changedAfterStart` check yet (HAL-20325). It uses the `acme` organisation
- * on GitHub, never a real workspace.
+ * Two invented requests for the stepper run's tests: the user saves a setting on GitHub's page, a
+ * check reads when it was last saved, and only then a call publishes it, or a second page opens.
+ * The shipped `github.create-repository@1` has pages after such checks too; these keep the gate's
+ * tests small (HAL-20325). They use the `acme` organisation on GitHub, never a real workspace.
  */
 import {
   routesOf,
@@ -61,6 +61,28 @@ export const guidedCheckCall: StepperDefinition<Values> = {
   preview: () => ["Opens the settings page.", "Checks the setting was saved.", "Publishes it."],
 };
 
+/** The page the second guided step of `acme.guided-check-page@1` opens for `acme/app`. */
+export const accessPage = "https://github.com/acme/app/settings/access";
+
+/** A guided step, the same check, then a second guided step, as a user meets the gate on screen. */
+export const guidedCheckPage: StepperDefinition<Values> = {
+  ...guidedCheckCall,
+  id: "acme.guided-check-page",
+  title: "Save a setting, then set who has access",
+  summary:
+    "You save a setting on GitHub's own page; Halonic checks it was saved, then you set access.",
+  steps: [
+    ...guidedCheckCall.steps.slice(0, 2),
+    {
+      kind: "guided",
+      address: "https://github.com/{owner}/{repo}/settings/access",
+      instructions: ["Choose who has access and click **Save**."],
+      checkedOn: "2026-11-27",
+    },
+  ],
+  preview: () => ["Opens the settings page.", "Checks the setting was saved.", "Opens access."],
+};
+
 /** Save and publish the setting of `acme/app`. */
 export const guidedCheckCallRequest: InboxActionRequest = {
   definition: "acme.guided-check-call",
@@ -69,13 +91,21 @@ export const guidedCheckCallRequest: InboxActionRequest = {
   expires: "2026-11-27T12:00:00.000Z",
 };
 
-/** The routes the shell would compile for the definition. */
-export const guidedCheckCallRoutes = routesOf(guidedCheckCall);
+/** Save the setting of `acme/app`, then set who has access. */
+export const guidedCheckPageRequest: InboxActionRequest = {
+  ...guidedCheckCallRequest,
+  definition: "acme.guided-check-page",
+};
 
-/** A catalog with only that definition and its routes. */
+const definitions = [guidedCheckCall, guidedCheckPage];
+
+/** The routes the shell would compile for the two definitions. */
+export const guidedCheckCallRoutes = definitions.flatMap((definition) => routesOf(definition));
+
+/** A catalog with only those two definitions and their routes. */
 export const guidedCheckCallCatalog: StepperCatalog = {
   definition: (id, version) =>
-    id === guidedCheckCall.id && version === guidedCheckCall.version ? guidedCheckCall : undefined,
+    definitions.find((definition) => definition.id === id && definition.version === version),
   stepType: () => undefined,
   browserOrigins: [],
   route: (id, version, step) =>

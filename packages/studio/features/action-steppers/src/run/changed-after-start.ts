@@ -16,7 +16,10 @@ export const noStartMessage = "Open the page from this stepper first, then check
 export const byHandMessage =
   "Halonic has to read this on the service, so it can't be marked done by hand. Run the check instead.";
 
-/** Shown on a step asked to run before the `changedAfterStart` check before it has read the service. */
+/**
+ * Shown on a step after a `changedAfterStart` check whose last run isn't a read that succeeded:
+ * core's `notCheckedYet` sentence (`check-gate.ts`), so the two stay the same.
+ */
 export const notJudgedMessage = "Run the check before this step first.";
 
 /**

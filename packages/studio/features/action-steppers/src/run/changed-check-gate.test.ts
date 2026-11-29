@@ -6,9 +6,11 @@ import { describe, expect, it } from "vitest";
 import { reviewActionItem } from "../review/action-item-review.ts";
 import { acmeSource, actionItem } from "../test-support/acme-catalog.test-helper.ts";
 import {
+  accessPage,
   guidedCheckCallCatalog as catalog,
   guidedCheckCallRequest,
   guidedCheckCallRoutes,
+  guidedCheckPageRequest,
   settingsPage,
 } from "../test-support/acme-guided-check-call.test-helper.ts";
 import { allowsAcme } from "../test-support/acme-run.test-helper.ts";
@@ -21,8 +23,8 @@ const savedBefore = "2026-11-26T18:30:05Z";
 const savedAfter = "2026-11-27T09:03:41Z";
 const unchanged = "It hasn't changed since this stepper opened.";
 
-/** A signed-in stepper for `acme.guided-check-call@1`, whose check reads `saved.at` from GitHub. */
-async function runOf(savedAt: string) {
+/** A signed-in stepper for `request`, whose check reads `saved.at` from GitHub. */
+async function runOf(savedAt: string, request = guidedCheckCallRequest) {
   let clock = pageOpenedAt;
   const saved = { at: savedAt };
   const fake = new FakeActionSender({
@@ -43,7 +45,7 @@ async function runOf(savedAt: string) {
     answers.push(sent);
     return Promise.resolve({ outcome: "answered", answeredAt: clock.toISOString() });
   };
-  const item = actionItem(guidedCheckCallRequest);
+  const item = actionItem(request);
   /** Opens the request in a new stepper over the same record, as a later window does. */
   const open = async (): Promise<StepperRun> => {
     const review = reviewActionItem(item, acmeSource, { catalog, policy: allowsAcme, now: clock });
@@ -136,6 +138,28 @@ verifies("action-steppers.changed-check-gate", () => {
       await runStep(again, 3);
       expect(methods(fake.sent)).toEqual(["GET"]);
       expect(String(again.failure)).toContain(unchanged);
+    });
+  });
+});
+
+verifies("action-steppers.changed-check-gate", () => {
+  describe("a guided step after a check that names changedAfterStart", () => {
+    it("doesn't open its page from Do it by hand while the check is unchanged", async () => {
+      const { fake, run, saved, save } = await runOf(savedBefore, guidedCheckPageRequest);
+      await save();
+      await runStep(run, 2);
+      run.actions.openPage(accessPage);
+      await run.idle();
+      expect(fake.opened).toEqual([settingsPage]);
+      expect(String(run.failure)).toContain(unchanged);
+      expect(run.current().steps[2]?.outcome).toEqual({ kind: "pending" });
+
+      saved.at = savedAfter;
+      await runStep(run, 2);
+      run.actions.openPage(accessPage);
+      await run.idle();
+      expect(fake.opened).toEqual([settingsPage, accessPage]);
+      expect(run.failure).toBeUndefined();
     });
   });
 });
