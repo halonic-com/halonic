@@ -23,8 +23,7 @@
     "@halonicjs/adapter-secrets-tauri": "workspace:*",
     "@halonicjs/app": "workspace:*",
     "@halonicjs/events": "workspace:*",
-    "@halonicjs/ports": "workspace:*",
-    "@halonicjs/studio-shell": "workspace:*"
+    "@halonicjs/ports": "workspace:*"
   },
   "devDependencies": {
     "@halonicjs/testing-contracts": "workspace:*",

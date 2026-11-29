@@ -1,5 +1,5 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { MessageReactions } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /**
  * How the Messenger reads and toggles reactions on a conversation's messages

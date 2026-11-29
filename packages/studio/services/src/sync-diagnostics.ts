@@ -1,5 +1,5 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { SyncDiagnostics } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /** Reads the engine's sync counts and timings (requirement `agent-host.sync-diagnostics`). */
 export interface SyncDiagnosticsReader {

@@ -1,4 +1,4 @@
-import type { ServiceKey } from "./service-key.ts";
+import type { ServiceKey } from "@halonicjs/app";
 import { ShellError } from "./shell-error.ts";
 import type { Studio } from "./studio.ts";
 

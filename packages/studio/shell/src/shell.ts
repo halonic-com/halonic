@@ -1,3 +1,4 @@
+import type { ServiceKey } from "@halonicjs/app";
 import { createToastStore, type ToastStore } from "@halonicjs/studio-kit";
 import { type Announcer, createAnnouncer } from "./announcer/announcer.ts";
 import { type AnnouncerTimers, systemTimers } from "./announcer/timers.ts";
@@ -12,7 +13,6 @@ import { type FrameContributions, FrameStores } from "./points/frame-points.ts";
 import type { KeyboardPlatform } from "./points/keybindings.ts";
 import { type LayoutContributions, LayoutStores } from "./points/layout-points.ts";
 import { lookupFor, ServiceCatalog, type ServiceTarget } from "./service-catalog.ts";
-import type { ServiceKey } from "./service-key.ts";
 import { ShellError } from "./shell-error.ts";
 import { type SignInContributions, SignInStores } from "./sign-in-needed/sign-ins.ts";
 import type { Studio } from "./studio.ts";

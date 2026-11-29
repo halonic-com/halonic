@@ -1,5 +1,5 @@
+import type { ServiceKey } from "@halonicjs/app";
 import type { Feature } from "./feature.ts";
-import type { ServiceKey } from "./service-key.ts";
 import { ShellError } from "./shell-error.ts";
 
 /** Who provides a service: a feature id, or `null` for the app itself. */

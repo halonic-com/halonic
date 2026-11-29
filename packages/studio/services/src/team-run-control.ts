@@ -1,3 +1,4 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type {
   RunAgainBlock,
   RunAgainCheck,
@@ -6,7 +7,6 @@ import type {
   StopRunResult,
   TeamRunControl,
 } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /**
  * How Studio's Runs app stops a team agent's run and runs it again: the

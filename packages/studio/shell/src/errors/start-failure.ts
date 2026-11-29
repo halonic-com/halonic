@@ -1,5 +1,5 @@
+import { EngineNotAnswering } from "@halonicjs/app";
 import { errorKindOf } from "@halonicjs/std";
-import { EngineNotAnswering } from "../engine/engine-not-answering.ts";
 import { isFolderNotOpen } from "../engine/folder-not-open.ts";
 import { rawDetailsOf } from "./copy-details-words.ts";
 import { errorReasonFor, unexplainedReason } from "./error-message.ts";

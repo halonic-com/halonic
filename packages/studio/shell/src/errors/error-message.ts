@@ -1,5 +1,5 @@
+import { EngineNotAnswering } from "@halonicjs/app";
 import { assertNever, type ErrorKind, errorKindOf } from "@halonicjs/std";
-import { EngineNotAnswering } from "../engine/engine-not-answering.ts";
 import { copyDetailsWords } from "./copy-details-words.ts";
 
 /**

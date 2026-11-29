@@ -1,4 +1,4 @@
-import { type ServiceKey, serviceKey } from "../service-key.ts";
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 
 /** The kinds of file the workspace's problem lists show, in the order they list them. */
 export const fileWithErrorsKinds = ["agent", "workflow", "routine", "connector"] as const;

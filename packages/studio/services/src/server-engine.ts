@@ -8,7 +8,7 @@ import {
   type ServerPairStart,
   type ServerPairState,
 } from "@halonicjs/adapter-agent-host-client";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 
 export type { ServerAccessSaved, ServerEngineLeft, ServerPairStart, ServerPairState };
 
