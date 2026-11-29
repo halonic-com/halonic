@@ -3,6 +3,7 @@
 - Task: HAL-21742
 - Approval: the board asked for the root-cause fix of the repeated stalls on 29 Nov (HAL-18422, the board supervisor's line); Chief planned it as HAL-21742 and handed it to the board supervisor (https://paperclip.halonic.com/HAL/issues/HAL-21742). A team process change with no board card (HAL-2282 rule).
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:pC3/qjrUFdmvN17bDrYS1wMaFu/bLn0TUyqRsAROm/vDh2eQHM4xygPvfEm1S+1Bd7yJnclPm6V3g1d/DqGiBg==
 
 ## What changes
 
