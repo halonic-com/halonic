@@ -64,11 +64,10 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then Changes' plain rows
  * (HAL-21397), late because it turns on the demo's history, then Code's page from the rail
- * (HAL-21076), then Code's Changed chip (HAL-21371), which seeds a change to review and accepts
- * it, then the file tab's review bar (HAL-21350), which seeds a change to review and accepts it, then a
- * routine's failed run in Notices (HAL-20794), last because it closes the demo and leaves a
- * notice in the Inbox. The
- * Paperclip steps come straight after Connect Paperclip because a restart after a failing step
+ * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
+ * which each seed a change to review and accept it, then a routine's failed run in Notices
+ * (HAL-20794), last because it closes the demo and leaves a notice in the Inbox. The Paperclip
+ * steps come straight after Connect Paperclip because a restart after a failing step
  * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
  * between would fail them too; the restart step now checks that this no longer happens.
  */
