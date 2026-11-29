@@ -111,7 +111,7 @@ verifies("services.service-sign-in", () => {
       expect(host.requests).toEqual([]);
     });
 
-    it("accepts an approval page only as https, on the same origin, at /cli-auth/<id>", () => {
+    it("accepts an approval page only as https or loopback http, on the same origin, at /cli-auth/<id>", () => {
       expect(isApprovalPage(address, `${address}/cli-auth/abc_1?token=t`)).toBe(true);
       expect(isApprovalPage(address, `${address}:8443/cli-auth/abc`)).toBe(false);
       expect(isApprovalPage(address, `${address}/cli-auth/../admin`)).toBe(false);
@@ -119,6 +119,11 @@ verifies("services.service-sign-in", () => {
         false,
       );
       expect(isApprovalPage(address, "not a page")).toBe(false);
+      expect(isApprovalPage("not an address", `${address}/cli-auth/abc`)).toBe(false);
+      const local = "http://127.0.0.1:3100";
+      expect(isApprovalPage(local, `${local}/cli-auth/abc`)).toBe(true);
+      const lan = "http://paperclip.acme.lan";
+      expect(isApprovalPage(lan, `${lan}/cli-auth/abc`)).toBe(false);
     });
 
     it("caps the countdown at 10 minutes after the start, whatever the host answers", async () => {
