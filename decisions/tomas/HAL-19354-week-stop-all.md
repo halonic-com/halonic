@@ -3,6 +3,7 @@
 - Task: HAL-19354
 - Approval: the board supervisor's audit of the live seat mover on HAL-19354 (29 Nov, 09:40 CET), finding 8: "The weekly stop should apply to every agent on the seat." Liam approves the change in review on HAL-19354.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7HIsBcAxtySHQn6QqwXwy8l37CEloFshVHT9RwiKCXEwBNBVqa8ZWal1ibz+PGJCyLRB1Pnnx3z1TFHzMJrNCA==
 
 ## What changes
 
