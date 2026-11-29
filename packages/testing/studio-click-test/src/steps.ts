@@ -31,6 +31,7 @@ import { messengerSend } from "./steps/messenger-send.ts";
 import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
+import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
 import { overviewRecap, searchTask } from "./steps/search-overview.ts";
 import { settingsFormats, settingsTheme } from "./steps/settings-display.ts";
@@ -110,6 +111,7 @@ export const clickTestSteps: readonly Step[] = [
   focusRingAfterPointer,
   waitCardAnswers,
   inboxListColumn,
+  railWaitingCount,
   filesTreeSearch,
   fileMenuToast,
   newFileDialog,

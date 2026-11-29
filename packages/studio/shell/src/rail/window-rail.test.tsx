@@ -197,6 +197,41 @@ verifies("shell.rail-frame", () => {
   });
 });
 
+verifies("shell.rail-count", () => {
+  /** Each entry's button text, which holds only its count badge: the name is its tooltip. */
+  const badges = (container: ParentNode) =>
+    Object.fromEntries(
+      [...container.querySelectorAll("nav li [aria-label]")].map((button) => [
+        button.getAttribute("aria-label")?.split(",")[0],
+        button.textContent,
+      ]),
+    );
+
+  describe("the waiting count", () => {
+    it("shows the facts' waiting count on Inbox alone and names it", () => {
+      const window = renderWindowRail(new HandFacts({ ...workspaceProjectFacts, waitingCount: 2 }));
+      expect(window.shown()).toEqual(["Home", "Library", "Messenger", "Inbox, 2 waiting"]);
+      expect(badges(document)).toEqual({ Home: "", Library: "", Messenger: "", Inbox: "2" });
+    });
+
+    it("shows no count while nothing waits", () => {
+      const window = renderWindowRail(new HandFacts({ ...workspaceProjectFacts, waitingCount: 0 }));
+      expect(window.shown()).toEqual(["Home", "Library", "Messenger", "Inbox"]);
+      expect(badges(document)).toEqual({ Home: "", Library: "", Messenger: "", Inbox: "" });
+    });
+
+    it("follows the facts as the count changes", () => {
+      const source = new HandFacts(workspaceProjectFacts);
+      const window = renderWindowRail(source);
+      act(() => source.set({ ...workspaceProjectFacts, waitingCount: 3 }));
+      expect(window.shown()).toContain("Inbox, 3 waiting");
+      act(() => source.set(workspaceProjectFacts));
+      expect(window.shown()).toContain("Inbox");
+      expect(window.shown()).not.toContain("Inbox, 3 waiting");
+    });
+  });
+});
+
 function asEntry(fields: { readonly id: "runs" | "home"; readonly holds: readonly string[] }) {
   return {
     ...fields,

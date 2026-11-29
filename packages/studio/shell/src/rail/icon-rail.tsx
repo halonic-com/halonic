@@ -1,4 +1,10 @@
-import { DashedRingIcon, PlaceIcon, RailButton, SettingsIcon } from "@halonicjs/studio-kit";
+import {
+  DashedRingIcon,
+  PlaceIcon,
+  RailButton,
+  type RailButtonProps,
+  SettingsIcon,
+} from "@halonicjs/studio-kit";
 import { useCallback, useSyncExternalStore } from "react";
 import type { Registered } from "../points/point-store.ts";
 import type { RailEntry } from "../points/rail.ts";
@@ -28,6 +34,11 @@ export interface IconRailProps {
    * alone says which entry is selected.
    */
   readonly column?: RailColumn | undefined;
+  /**
+   * How many Inbox items wait, the folder facts' `waitingCount`: Inbox's entry shows it as its
+   * count. Left out, no entry shows one.
+   */
+  readonly waitingCount?: number | undefined;
 }
 
 /**
@@ -47,7 +58,8 @@ export interface IconRailProps {
  * <IconRail entries={shell.contributions.rail.shown(facts)} tabs={workspace.tabs}
  *   placeOfKind={(kind) => contributions.itemKinds.get(kind)?.place} onSettings={openSettings} />
  */
-export function IconRail({ entries, tabs, placeOfKind, onSettings, column }: IconRailProps) {
+export function IconRail(props: IconRailProps) {
+  const { entries, tabs, placeOfKind, onSettings, column, waitingCount } = props;
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
   useSyncExternalStore(subscribe, () => tabs.state);
   const focusNewPage = usePageHeadingFocus();
@@ -78,6 +90,7 @@ export function IconRail({ entries, tabs, placeOfKind, onSettings, column }: Ico
               icon={(isSelected) => <RailIcon name={entry.icon} selected={isSelected} />}
               selected={entry.id === selected}
               onSelect={() => open(entry)}
+              {...countOf(entry, waitingCount)}
             />
           </li>
         ))}
@@ -95,6 +108,19 @@ export function IconRail({ entries, tabs, placeOfKind, onSettings, column }: Ico
       <RailDot selected={selected} layout={apps.map((entry) => entry.id).join(" ")} />
     </nav>
   );
+}
+
+/**
+ * The count an entry shows (HAL-20673 rail flows, line 36): Inbox's the waiting items, named
+ * "Inbox, 3 waiting" for screen readers. The facts' one count is the Inbox's, so Home shows none
+ * (line 28), and the kit's button hides a count of 0.
+ */
+function countOf(
+  entry: RailEntry,
+  waitingCount: number | undefined,
+): Pick<RailButtonProps, "count"> {
+  if (entry.id !== "inbox" || waitingCount === undefined) return {};
+  return { count: { value: waitingCount, name: `${waitingCount} waiting` } };
 }
 
 /**
