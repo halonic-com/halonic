@@ -16,7 +16,7 @@ afterEach(() => {
   restoreModal();
 });
 
-const workflowPath = "hubs/support/workflows/answer-mail.yaml";
+const workflowPath = "hubs/support/workflows/answer-mail.workflow.yaml";
 const earlier: Version = { id: "a1", name: "Earlier", notes: "", author: "Ana", at: 0, files: [] };
 
 /** Tests that answer `last` as the last known result and `next` after Run again. */
@@ -24,7 +24,9 @@ function fakeTests(
   last: TestTally | undefined,
   { next, canRun = true }: { readonly next?: TestTally; readonly canRun?: boolean } = {},
 ) {
-  const lastResult = vi.fn(async (_paths: readonly string[]) => last);
+  const lastResult = vi.fn(async (paths: readonly string[]) =>
+    paths.includes(workflowPath) ? last : undefined,
+  );
   const runAgain = vi.fn(async (_paths: readonly string[]) => next);
   const tests: VersionTests = canRun ? { lastResult, runAgain } : { lastResult };
   return { tests, lastResult, runAgain };
@@ -95,6 +97,16 @@ verifies("source-control.create-version-tests", () => {
       });
       expect(runAgain).toHaveBeenCalledWith([workflowPath]);
       expect(dialogText()).toContain("3/3 tests pass");
+    });
+
+    it("follows the ticked items", async () => {
+      await openDialog(fakeTests({ passed: 3, total: 3 }).tests);
+      expect(dialogText()).toContain("3/3 tests pass");
+      await act(async () => {
+        document.querySelector<HTMLInputElement>("dialog input[type=checkbox]")?.click();
+        await settle();
+      });
+      expect(dialogText()).not.toMatch(/tests? (pass|fail)/);
     });
 
     it("has no Run again while the app can't run the tests", async () => {

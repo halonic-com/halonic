@@ -1,5 +1,5 @@
 import { Button } from "@halonicjs/studio-kit";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TestTally, VersionTests } from "../api.ts";
 import { versionWords } from "../changes-words.ts";
 
@@ -20,6 +20,9 @@ export function TestsLine({ tests, paths }: TestsLineProps) {
   const key = paths.join("\n");
   const [tally, setTally] = useState<TestTally>();
   const [running, setRunning] = useState(false);
+  // The ticked items now, so a Run again that ends after they changed drops its result.
+  const currentKey = useRef(key);
+  currentKey.current = key;
 
   useEffect(() => {
     if (tests === undefined) return;
@@ -42,7 +45,8 @@ export function TestsLine({ tests, paths }: TestsLineProps) {
     if (runAgain === undefined || running) return;
     setRunning(true);
     try {
-      setTally((await runAgain(paths)) ?? tally);
+      const result = await runAgain(paths);
+      if (currentKey.current === key) setTally(result ?? tally);
     } catch {
       // The last known result still stands.
     } finally {
@@ -53,11 +57,13 @@ export function TestsLine({ tests, paths }: TestsLineProps) {
   const failed = tally.total - tally.passed;
   return (
     <p className="flex items-center gap-2">
-      {failed === 0 ? (
-        <span>{versionWords.testsPass(tally.passed, tally.total)}</span>
-      ) : (
-        <span className="text-danger">{versionWords.testsFail(failed, tally.total)}</span>
-      )}
+      <span role="status">
+        {failed === 0 ? (
+          <span>{versionWords.testsPass(tally.passed, tally.total)}</span>
+        ) : (
+          <span className="text-danger">{versionWords.testsFail(failed, tally.total)}</span>
+        )}
+      </span>
       {runAgain === undefined ? null : (
         <>
           <span aria-hidden="true">·</span>

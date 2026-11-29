@@ -4,11 +4,11 @@ import type {
   WorkflowsHost,
   WorkflowTests,
 } from "@halonicjs/studio-feature-workflows/api";
+import { testFile, workflowFolder, workflowSuffix } from "./workflow-files.ts";
 
-/** What {@link workflowVersionTests} needs: the workflows host and where a workflow's file is. */
+/** What {@link workflowVersionTests} needs: the workflows host. */
 export interface WorkflowVersionTestsParts {
   readonly host: Pick<WorkflowsHost, "list" | "tests" | "runTests">;
-  readonly pathOf: (ref: WorkflowRef) => Promise<string>;
 }
 
 /**
@@ -17,17 +17,14 @@ export interface WorkflowVersionTestsParts {
  * last ended. Run again is there only while the host can run tests.
  *
  * @example
- * services.provide(VersionTestsService, workflowVersionTests({ host: workflows, pathOf: (ref) => workflows.filePath(ref) }));
+ * services.provide(VersionTestsService, workflowVersionTests({ host: workflows }));
  */
-export function workflowVersionTests({ host, pathOf }: WorkflowVersionTestsParts): VersionTests {
+export function workflowVersionTests({ host }: WorkflowVersionTestsParts): VersionTests {
+  /** The listed workflows whose file or test file is among the paths, without reading any file. */
   async function workflowsIn(paths: readonly string[]): Promise<readonly WorkflowRef[]> {
     const wanted = new Set(paths);
     const listed = await host.list();
-    const files = await Promise.all(listed.map((ref) => pathOf(ref).catch(() => undefined)));
-    return listed.filter((_, index) => {
-      const file = files[index];
-      return file !== undefined && (wanted.has(file) || wanted.has(testFileOf(file)));
-    });
+    return listed.filter((ref) => wanted.has(workflowFileOf(ref)) || wanted.has(testFile(ref)));
   }
 
   const runTests = host.runTests?.bind(host);
@@ -46,9 +43,9 @@ export function workflowVersionTests({ host, pathOf }: WorkflowVersionTestsParts
   };
 }
 
-/** The test file beside a workflow's file: `answer-mail.yaml` → `answer-mail.test.yaml`. */
-function testFileOf(path: string): string {
-  return path.replace(/\.ya?ml$/, ".test$&");
+/** Where a workflow's file is by its name: `hubs/support/workflows/answer-mail.workflow.yaml`. */
+function workflowFileOf({ hubId, id }: WorkflowRef): string {
+  return `${workflowFolder(hubId)}/${id}${workflowSuffix}`;
 }
 
 /** How the cases with a result ended, together; `undefined` when none has run. */

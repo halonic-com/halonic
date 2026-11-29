@@ -34,8 +34,7 @@ function parts(tests: Record<string, WorkflowTests>, rerun?: Record<string, Work
     tests: testsOf,
     ...(rerun === undefined ? {} : { runTests }),
   };
-  const pathOf = async (ref: WorkflowRef) => `hubs/${ref.hubId}/workflows/${ref.id}.yaml`;
-  return { tests: workflowVersionTests({ host, pathOf }), runTests, testsOf };
+  return { tests: workflowVersionTests({ host }), runTests, testsOf };
 }
 
 verifies("source-control.create-version-tests", () => {
@@ -45,7 +44,7 @@ verifies("source-control.create-version-tests", () => {
         "answer-mail": ran(true, false, true),
         "weekly-report": ran(true),
       });
-      expect(await tests.lastResult(["hubs/support/workflows/answer-mail.yaml"])).toEqual({
+      expect(await tests.lastResult(["hubs/support/workflows/answer-mail.workflow.yaml"])).toEqual({
         passed: 2,
         total: 3,
       });
@@ -61,7 +60,9 @@ verifies("source-control.create-version-tests", () => {
 
     it("has no result when no case has run, or no workflow is in the version", async () => {
       const { tests, testsOf } = parts({ "answer-mail": never });
-      expect(await tests.lastResult(["hubs/support/workflows/answer-mail.yaml"])).toBeUndefined();
+      expect(
+        await tests.lastResult(["hubs/support/workflows/answer-mail.workflow.yaml"]),
+      ).toBeUndefined();
       expect(await tests.lastResult(["README.md"])).toBeUndefined();
       expect(testsOf).toHaveBeenCalledTimes(1);
     });
@@ -71,7 +72,7 @@ verifies("source-control.create-version-tests", () => {
         { "answer-mail": ran(false) },
         { "answer-mail": ran(true), "weekly-report": ran(false) },
       );
-      expect(await tests.runAgain?.(["hubs/support/workflows/answer-mail.yaml"])).toEqual({
+      expect(await tests.runAgain?.(["hubs/support/workflows/answer-mail.workflow.yaml"])).toEqual({
         passed: 1,
         total: 1,
       });

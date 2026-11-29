@@ -1,6 +1,6 @@
 import { reviewServiceKey, type ServiceRegistry } from "@halonicjs/app";
 import { VersionTestsService } from "@halonicjs/studio-feature-source-control/api";
-import { WorkflowReviewService } from "@halonicjs/studio-feature-workflows/api";
+import { type WorkflowRef, WorkflowReviewService } from "@halonicjs/studio-feature-workflows/api";
 import { workflowVersionTests } from "./workflow-version-tests.ts";
 import { WorkspaceWorkflowReview } from "./workspace-workflow-review.ts";
 import type { WorkspaceWorkflows } from "./workspace-workflows.ts";
@@ -14,10 +14,10 @@ export function provideWorkflowItemServices(
   services: ServiceRegistry,
   workflows: WorkspaceWorkflows,
 ): void {
-  const pathOf = (ref: Parameters<WorkspaceWorkflows["filePath"]>[0]) => workflows.filePath(ref);
+  const pathOf = (ref: WorkflowRef) => workflows.filePath(ref);
   services.provide(
     WorkflowReviewService,
     new WorkspaceWorkflowReview({ review: services.get(reviewServiceKey), pathOf }),
   );
-  services.provide(VersionTestsService, workflowVersionTests({ host: workflows, pathOf }));
+  services.provide(VersionTestsService, workflowVersionTests({ host: workflows }));
 }
