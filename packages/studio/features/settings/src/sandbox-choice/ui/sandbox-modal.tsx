@@ -1,5 +1,20 @@
 import { Button, CloseIcon } from "@halonicjs/studio-kit";
-import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
+/**
+ * The id a layer around the cards gives each card's title, so the layer can name itself with
+ * `aria-labelledby` after whichever card is on screen. Without it every card makes its own id.
+ */
+export const SandboxTitleId = createContext<string | null>(null);
 
 /** Props for {@link SandboxModal}. */
 export interface SandboxModalProps {
@@ -32,7 +47,8 @@ export function SandboxModal({
   footer,
   onClose,
 }: SandboxModalProps) {
-  const titleId = useId();
+  const ownTitleId = useId();
+  const titleId = useContext(SandboxTitleId) ?? ownTitleId;
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (focusTitle) titleRef.current?.focus();

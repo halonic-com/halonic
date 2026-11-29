@@ -80,6 +80,11 @@ verifies("source-control.create-version-tests", () => {
       expect(dialogText()).toContain("The test passes");
     });
 
+    it("says the test fails when there is only one and it fails", async () => {
+      await openDialog(fakeTests({ passed: 0, total: 1 }).tests);
+      expect(document.querySelector("dialog .text-danger")?.textContent).toBe("The test fails");
+    });
+
     it("says failing tests in danger text and still creates the version", async () => {
       const { fake } = await openDialog(fakeTests({ passed: 2, total: 3 }).tests);
       expect(document.querySelector("dialog .text-danger")?.textContent).toBe("1 of 3 tests fail");
