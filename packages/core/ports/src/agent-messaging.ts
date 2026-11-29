@@ -297,8 +297,8 @@ export interface InboxItem {
   questions?: readonly InboxQuestion[];
   /**
    * Set when the source can't take an answer to this item here: it takes no answer,
-   * and apps show the link instead of options or a reply field
-   * (requirement `ports.agent-messaging-answer-elsewhere`).
+   * and apps show the link instead of options or a reply field. Such an item has no `questions`,
+   * `action` or `stepper` (requirement `ports.agent-messaging-answer-elsewhere`).
    */
   answerElsewhere?: InboxAnswerElsewhere;
   /** The item's page in its source, when it has one (requirement `ports.agent-messaging-web-link`). */

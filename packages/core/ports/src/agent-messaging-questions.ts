@@ -146,7 +146,8 @@ export function optionAnswerFits(
 /**
  * Whether a source's item holds together (requirement
  * `ports.agent-messaging-answer-elsewhere`): an `answerElsewhere` says where, with a link that is an
- * `https:` address, a `site` of 1 to 80 characters, or both, so is a `webLink`'s link, whose `site` names its place in 1 to 80
+ * `https:` address, a `site` of 1 to 80 characters, or both, on an item with no `questions`,
+ * `action` or `stepper`, so is a `webLink`'s link, whose `site` names its place in 1 to 80
  * characters (requirement `ports.agent-messaging-web-link`), and each question's `preselected` options are ones it
  * offers, each once, at most one for a single-select question, and its `kind` agrees with
  * its fields (requirement `ports.agent-messaging-item-kind`), and its `reach` holds together
@@ -158,7 +159,7 @@ export function optionAnswerFits(
  */
 export function inboxItemFits(item: InboxItem): boolean {
   if (!inboxItemKindFits(item) || !inboxReachFits(item)) return false;
-  if (item.answerElsewhere !== undefined && !answerElsewhereFits(item.answerElsewhere))
+  if (item.answerElsewhere !== undefined && !answerElsewhereFits(item, item.answerElsewhere))
     return false;
   if (item.webLink !== undefined && !webLinkFits(item.webLink)) return false;
   return (item.questions ?? []).every((question) => {
@@ -182,8 +183,13 @@ function siteFits(site: string): boolean {
   return site.trim() !== "" && site.length <= webLinkSiteMax;
 }
 
-/** A link when given is `https:`, a site when given is a name, and one of the two is given. */
-function answerElsewhereFits({ link, site }: InboxAnswerElsewhere): boolean {
+/**
+ * A link when given is `https:`, a site when given is a name, and one of the two is given. The
+ * item asks nothing an app would answer here: no questions, no action and no stepper.
+ */
+function answerElsewhereFits(item: InboxItem, { link, site }: InboxAnswerElsewhere): boolean {
+  if (item.questions !== undefined || item.action !== undefined || item.stepper !== undefined)
+    return false;
   if (link === undefined && site === undefined) return false;
   return (link === undefined || isHttps(link)) && (site === undefined || siteFits(site));
 }

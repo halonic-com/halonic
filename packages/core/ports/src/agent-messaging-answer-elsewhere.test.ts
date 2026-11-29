@@ -1,6 +1,15 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { answerFitsItem, type InboxAnswer, type InboxItem, inboxItemFits } from "./index.ts";
+import {
+  answerFitsItem,
+  type InboxActionRequest,
+  type InboxAnswer,
+  type InboxItem,
+  type InboxQuestion,
+  type InboxStepperRequest,
+  inboxItemFits,
+  inboxStepperFormat,
+} from "./index.ts";
 
 const elsewhere: InboxItem = {
   id: "acme:item:7",
@@ -66,5 +75,39 @@ verifies("ports.agent-messaging-answer-elsewhere", () => {
 
   it("doesn't hold an answerElsewhere that says nowhere", () => {
     expect(inboxItemFits({ ...elsewhere, answerElsewhere: {} })).toBe(false);
+  });
+
+  it("doesn't hold an item that also asks questions, an action or a stepper", () => {
+    const question: InboxQuestion = {
+      id: "date",
+      prompt: "Which date?",
+      selection: "single",
+      options: [{ id: "monday", label: "Monday" }],
+      required: true,
+    };
+    const action: InboxActionRequest = {
+      definition: "acme.publish",
+      version: 1,
+      parameters: {},
+      expires: "2026-11-26T10:00:00Z",
+    };
+    const stepper: InboxStepperRequest = {
+      format: inboxStepperFormat,
+      document: "{}",
+      revision: "1",
+      touches: [],
+      changed: false,
+    };
+
+    expect(inboxItemFits(elsewhere)).toBe(true);
+    expect(inboxItemFits({ ...elsewhere, questions: [question] })).toBe(false);
+    expect(inboxItemFits({ ...elsewhere, questions: [] })).toBe(false);
+    expect(inboxItemFits({ ...elsewhere, action })).toBe(false);
+    expect(inboxItemFits({ ...elsewhere, stepper })).toBe(false);
+    // Each holds together without `answerElsewhere`, so the rule above is what refuses it.
+    const { answerElsewhere: _where, ...here } = elsewhere;
+    expect(inboxItemFits({ ...here, questions: [question] })).toBe(true);
+    expect(inboxItemFits({ ...here, action })).toBe(true);
+    expect(inboxItemFits({ ...here, stepper })).toBe(true);
   });
 });

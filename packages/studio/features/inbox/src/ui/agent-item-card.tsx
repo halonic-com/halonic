@@ -149,7 +149,9 @@ export function AgentItemCard({
 
   const ended = endedElsewhere(item, sent.kind === "answered");
   const decided = ended === undefined ? decidedLine(item, sent) : null;
-  const down = decided === null && ended === undefined ? sourceDownLine(source, now()) : null;
+  // A card answered only in its source sends nothing, so its source being down changes nothing on it.
+  const takesAnswer = decided === null && ended === undefined && item.answerElsewhere === undefined;
+  const down = takesAnswer ? sourceDownLine(source, now()) : null;
   const reason = ended ?? decided ?? down;
   const unavailable = reason === null ? undefined : { reason: reasonId };
   const busy = (chosen: InboxAnswer) => sent.kind === "sending" && sameChoice(sent.answer, chosen);
