@@ -67,7 +67,7 @@ verifies("kit.list-heading", () => {
     expect(spokenText(heading)).toBe("Acme, Workspace settings");
   });
 
-  it("keeps a chip at the end of the name's line with no dot, wrapping the name, in the end layout", () => {
+  it("ends the name's line with a chip and no dot in the end layout, keeping 60% for the wrapping name", () => {
     const { container } = render(
       <ListHeading
         name="Since your last version"

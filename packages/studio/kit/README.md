@@ -973,14 +973,16 @@ alone for a list the kit doesn't draw, such as the shell's Settings nav.
 | `detail` | Says which group: "Workspace settings". Never cut |
 | `headingLevel` | 2 by default; 3 or 4 where the list sits under a panel's own headings |
 | `id` | So the list it names can point `aria-labelledby` at it |
-| `layout` | `inline` (the default): name · detail. `stacked`: the name over the detail. `end`: for a chip, such as a count; the chip at the end of the name's line, no "·" |
+| `layout` | `inline` (the default): name · detail. `stacked`: the name over the detail. `end`: for a chip, such as a count; the chip at the end of the name's line, no "·"; the name keeps at least 60% of the line, and a chip that doesn't fit beside it moves under the name, at the start |
 
 `text-label` in capitals, `fg-muted`, padded 16px on top and 4px below, and 16px in a bordered or
 flush List, 12px in a plain one, so its text starts where the rows' content does. The "·" is hidden from screen readers, which hear a comma instead:
 "Acme, Workspace settings". When the detail doesn't fit after the name (at 320px and 200% text),
 it moves onto its own line, and a detail too long even for that wraps. Use `stacked` in a narrow
 column, such as the Settings list column. Use `end` for a chip, as Changes' "Since your last version"
-count: the chip stays at the end of the heading's line and the name wraps beside it rather than be cut.
+count: the chip sits at the end of the heading's line and the name wraps beside it rather than be cut.
+The name keeps at least 60% of the line; a chip that doesn't fit beside that moves under the name, at
+the start.
 
 ## Disclosure
 

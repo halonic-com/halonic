@@ -134,7 +134,8 @@ export function ChangeList({
   const itemRows = shown.filter(isItem).map((item) => rowOf(item, openMore));
   const otherRows = shown.filter((item) => !isItem(item)).map((item) => rowOf(item, openMore));
   const hidden = items.length - shown.length;
-  // The count is a chip at the end of the heading's line, and a long name wraps (HAL-20958).
+  // The count is a chip at the end of the heading's line, or under it in a narrow column, and a
+  // long name wraps (HAL-20958, HAL-21396).
   const sinceHeading = {
     name: versionWords.sinceLastVersion,
     detail: countChip(items.length),

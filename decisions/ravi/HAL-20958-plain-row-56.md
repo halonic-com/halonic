@@ -10,7 +10,7 @@
 
 `kit.plain-row-fit` (unreleased): its 72px rule now says "rows with an avatar", following the change above; its example's row has an avatar.
 
-`kit.list-heading` (released in 0.1.0): a new `end` layout, for a chip such as a count: the chip stays at the end of the name's line with no "·" (a comma for screen readers), and the name wraps rather than being cut. `inline` and `stacked` stay as they were. A new example covers it.
+`kit.list-heading` (released in 0.1.0): a new `end` layout, for a chip such as a count: the chip sits at the end of the name's line with no "·" (a comma for screen readers), and the name wraps rather than being cut. The name keeps at least 60% of the line; when the chip doesn't fit beside that, it moves to its own line under the name, at the start (Noah's look check, HAL-21396). `inline` and `stacked` stay as they were. Two new examples cover it.
 
 Tests changed to follow:
 - `list-plain-fit.test.tsx`: its row gets a sidebar `Avatar`, so the test still checks the 72px row it was written for. No assertion was removed or loosened.
