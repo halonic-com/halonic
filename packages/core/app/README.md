@@ -4,9 +4,8 @@ The headless app kernel: command bus, event bus, service registry, workspace-wid
 
 - **Layer:** core
 - **Owner:** liam
-- **Public API:** `@halonicjs/app`, and `@halonicjs/app/listed-tools` for the tools a server
-  lists: `readListedTool`, the fingerprint and rules, review and approval, and
-  `checkConnectorTools`
+- **Public API:** `@halonicjs/app`. It re-exports `@halonicjs/kernel-base`, the yaml-free part
+  the engine loads (model text fencing, listed tools, spend, connector factories)
 
 Everything belongs to **one open workspace** (`WorkspaceScope`) and is
 disposed with it, because one window can hold several workspaces.
@@ -156,7 +155,7 @@ Device-wide settings such as the theme live outside any scope.
 | `RunnerStartGate.allow(reason)` | saves the user's yes only when `reason` is why code runs without the sandbox at that moment, and answers it; `null` and nothing saved for any other reason or a computer in the sandbox. A host saves a yes only through this | `app.runner-start-gate-status` |
 | `ReviewService` | the assistant's file changes kept for review in the profile, never in the workspace: `propose`, `proposeDelete`, `accept` and `reject` by file, part or all, `restore` for Undo, `changesIn`, `itemsWithChangesToReview` (sorted by path, each with its card), `tryItSource`, and `check` on open and when files change outside Halonic. It refuses any path inside `.git/` or `.halonic/`, and in an untrusted workspace anything but Halonic item files; what it writes then is marked untrusted until the record goes. `proposalRefusal` and `isNeverWritten` give that rule, so the Build chat's read tools keep to it too | `app.review-record`, `app.review-items-to-review`, `app.review-on-open`, `app.assistant-no-git-or-halonic`, `app.assistant-untrusted-items-only`, `app.untrusted-changes-held` |
 | `pinnedRunnerArgs` | the arguments to start a pinned package runner with: each value of `-p`, `--package`, `--from`, `--with` or `--spec` that names the pin's package is set to the pin's version, and nothing else is changed | `app.pinned-runner-args` |
-| `reviewListedTools` | (from `@halonicjs/app/listed-tools`) one review of a source's listed tools for Studio and the CLI to format: tools with an approval ("Changed") before those without ("Not approved"), the refused tools with why, and tools their server keeps changing, shown but not asked about | `app.listed-tool-review` |
+| `reviewListedTools` | one review of a source's listed tools for Studio and the CLI to format: tools with an approval ("Changed") before those without ("Not approved"), the refused tools with why, and tools their server keeps changing, shown but not asked about | `app.listed-tool-review` |
 
 ## Example
 

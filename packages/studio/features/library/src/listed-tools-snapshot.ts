@@ -1,4 +1,4 @@
-import type { ListedToolReview, ReviewedTool } from "@halonicjs/app/listed-tools";
+import type { ListedToolReview, ReviewedTool } from "@halonicjs/app";
 import type {
   ListedToolArgument,
   ListedToolRow,

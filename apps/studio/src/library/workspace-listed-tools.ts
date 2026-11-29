@@ -1,14 +1,14 @@
 import { ConnectorFailedError } from "@halonicjs/adapter-agent-host-client";
-import { connectorConfigOf } from "@halonicjs/app";
 import {
   allowedToolsCheck,
   approveNamedTool,
   checkConnectorTools,
+  connectorConfigOf,
   type ListedToolApprovalCheck,
   type NamedToolApproval,
   reviewListedTools,
   revokeNamedTool,
-} from "@halonicjs/app/listed-tools";
+} from "@halonicjs/app";
 import { asksBeforeEachUse, type Connector } from "@halonicjs/format";
 import type {
   Clock,

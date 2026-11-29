@@ -1,5 +1,4 @@
-import { refusalStatusLine } from "@halonicjs/app";
-import { escapeListedText } from "@halonicjs/app/listed-tools";
+import { escapeListedText, refusalStatusLine } from "@halonicjs/app";
 import type { ChatTurnRefusal } from "@halonicjs/ports";
 
 /** One part of a refusal's line: plain text, or a tool's name, which the view sets in code type. */

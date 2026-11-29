@@ -3,8 +3,8 @@
 // gate asks it for calls from chat. Sending is off unless a person switched
 // it on for that connector.
 
+import { escapeListedText } from "@halonicjs/kernel-base";
 import type { Clock, ConnectionKey, ConnectionSettingsStore } from "@halonicjs/ports";
-import { escapeListedText } from "./listed-tool-rules.ts";
 
 /** Whether a connector may run its tools labelled `send`. */
 export type SendingCheck =

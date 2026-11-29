@@ -1,4 +1,4 @@
-import { reviewListedTools } from "@halonicjs/app/listed-tools";
+import { reviewListedTools } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { plainText } from "../../messages/phrase.ts";

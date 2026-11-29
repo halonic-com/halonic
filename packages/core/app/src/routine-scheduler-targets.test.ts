@@ -1,6 +1,6 @@
+import { shortHash, skipsKeyByHash } from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { shortHash, skipsKeyByHash } from "./routine-ids.ts";
 import { addSkips, SkipRecords, type TargetUnavailableWhy } from "./routine-skips.ts";
 import { TestCoordination } from "./testing/memory-coordination.ts";
 import { setUp, workspace } from "./testing/routine-scheduler-harness.ts";

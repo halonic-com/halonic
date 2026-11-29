@@ -1,11 +1,11 @@
-import type { Coordination } from "@halonicjs/ports";
 import {
   lastRunIndexKey,
   lastRunKey,
   lastRunKeyByHash,
   shortHash,
   utf8Length,
-} from "./routine-ids.ts";
+} from "@halonicjs/kernel-base";
+import type { Coordination } from "@halonicjs/ports";
 
 /** The due time of a routine's last started run, as read from `Coordination`. */
 export interface StoredLastRun {

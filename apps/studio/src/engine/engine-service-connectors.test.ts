@@ -3,7 +3,7 @@
 import { webCryptoDigest } from "@halonicjs/adapter-fs-tauri";
 import { MemoryToolApprovalStore } from "@halonicjs/adapter-memory";
 import type { SetTimer } from "@halonicjs/adapter-scheduler-node";
-import { approveAllShown, checkConnectorTools } from "@halonicjs/app/listed-tools";
+import { approveAllShown, checkConnectorTools } from "@halonicjs/app";
 import type { AssembledEngine, ConnectorsRun } from "@halonicjs/engine";
 import type { ChatTurnWaiting, ConnectorClient } from "@halonicjs/ports";
 import { RefusalsFeed } from "@halonicjs/studio-feature-library/api";

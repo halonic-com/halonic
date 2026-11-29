@@ -4,10 +4,10 @@
 // a served Studio can't reach a connector past the checks a run applies.
 
 import { type Connector, needsApproval } from "@halonicjs/format/connector";
+import type { OfferedTool } from "@halonicjs/kernel-base";
+import { checkToolCall } from "@halonicjs/kernel-base";
 import type { ConnectionKey } from "@halonicjs/ports";
 import type { SendingSettings } from "./connection-settings.ts";
-import { checkToolCall } from "./tool-call-check.ts";
-import type { OfferedTool } from "./tool-listing.ts";
 
 /** One connector call from outside a run. */
 export interface OutsideRunCall {

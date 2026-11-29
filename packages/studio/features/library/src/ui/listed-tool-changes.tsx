@@ -1,4 +1,4 @@
-import { type ListedToolChangeLabel, listedToolChangeLabel } from "@halonicjs/app/listed-tools";
+import { type ListedToolChangeLabel, listedToolChangeLabel } from "@halonicjs/app";
 import { WarningIcon } from "@halonicjs/studio-kit";
 import { type WordPiece, wordDiff } from "../listed-tool-word-diff.ts";
 import type { ListedToolDifference } from "../listed-tools-host.ts";

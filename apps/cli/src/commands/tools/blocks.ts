@@ -9,7 +9,7 @@ import {
   type ListedToolChange,
   listedToolChangeLabel,
   type ReviewedTool,
-} from "@halonicjs/app/listed-tools";
+} from "@halonicjs/app";
 import { asksBeforeEachUse } from "@halonicjs/format";
 import type { Message } from "../../messages/define.ts";
 import { bold, dim, markPart, type Phrase, phrase, plainText } from "../../messages/phrase.ts";

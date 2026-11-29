@@ -4,10 +4,10 @@ import {
 } from "@halonicjs/adapter-agent-host-client";
 import {
   ConnectorFactories,
+  connectorToolServer,
   ProgramCopyUnavailableError,
   type SendingSettings,
 } from "@halonicjs/app";
-import { connectorToolServer } from "@halonicjs/app/listed-tools";
 import {
   type ConnectorToolAddress,
   FolderRunConnectors,

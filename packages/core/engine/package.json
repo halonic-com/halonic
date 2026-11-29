@@ -16,6 +16,7 @@
   "dependencies": {
     "@halonicjs/action-steppers": "workspace:*",
     "@halonicjs/app": "workspace:*",
+    "@halonicjs/kernel-base": "workspace:*",
     "@halonicjs/events": "workspace:*",
     "@halonicjs/format": "workspace:*",
     "@halonicjs/ports": "workspace:*",

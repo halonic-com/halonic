@@ -1,9 +1,8 @@
+import { readToolListing, type ToolListingInput, toolForModel } from "@halonicjs/kernel-base";
 import type { ConnectorTool } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { refusalStatusLine } from "./refusal-status.ts";
-import { toolForModel } from "./tool-for-model.ts";
-import { readToolListing, type ToolListingInput } from "./tool-listing.ts";
 
 /** The right-to-left override, named so it isn't hidden in the source. */
 const rightToLeft = String.fromCodePoint(0x202e);

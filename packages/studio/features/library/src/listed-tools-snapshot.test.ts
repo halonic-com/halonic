@@ -1,4 +1,4 @@
-import type { ListedToolReview, ReviewedTool } from "@halonicjs/app/listed-tools";
+import type { ListedToolReview, ReviewedTool } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { listedToolsSnapshot } from "./listed-tools-snapshot.ts";

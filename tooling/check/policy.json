@@ -88,17 +88,13 @@
       "./node"
     ],
     "@halonicjs/app": [
-      "./connector-factories",
       "./failed-call",
-      "./listed-tools",
       "./model-choice",
       "./model-choice-service",
-      "./model-text",
       "./outside-run",
       "./routines",
       "./run-failure",
-      "./saved-local-only",
-      "./spend"
+      "./saved-local-only"
     ],
     "@halonicjs/engine": [
       "./testing"

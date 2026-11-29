@@ -1,4 +1,4 @@
-import type { HiddenChange } from "@halonicjs/app/listed-tools";
+import type { HiddenChange } from "@halonicjs/app";
 import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /** One argument of a listed tool, as a line "Arguments: id (string): the note's id". */

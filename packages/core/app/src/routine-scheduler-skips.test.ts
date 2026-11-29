@@ -1,8 +1,8 @@
 import { parseFile } from "@halonicjs/format";
+import { queueKey } from "@halonicjs/kernel-base";
 import type { PlacedRoutine } from "@halonicjs/routines";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { queueKey } from "./routine-ids.ts";
 import { TestCoordination } from "./testing/memory-coordination.ts";
 import { ids, setUp, workspace } from "./testing/routine-scheduler-harness.ts";
 import { TestExecutor } from "./testing/test-executor.ts";

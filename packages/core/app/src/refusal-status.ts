@@ -3,8 +3,8 @@
 // and escapes the text a server wrote in a refusal's name and reason, so
 // this only puts the parts together into one line.
 
-import { escapeListedText } from "./listed-tool-rules.ts";
-import type { ToolRefusal } from "./tool-listing.ts";
+import type { ToolRefusal } from "@halonicjs/kernel-base";
+import { escapeListedText } from "@halonicjs/kernel-base";
 
 /** What the status says the host did, for each kind of refusal. */
 const whatWasRefused: Record<Exclude<ToolRefusal["refused"], "keyword">, string> = {

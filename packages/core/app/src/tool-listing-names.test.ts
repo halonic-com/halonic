@@ -1,10 +1,10 @@
 // The final names `readToolListing` gives listed tools: the source's id,
 // `__`, then the name the server listed.
 
+import { listedToolName, readToolListing, type ToolListingInput } from "@halonicjs/kernel-base";
 import type { ConnectorTool, IntegrationTool, TrustGrant } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { listedToolName, readToolListing, type ToolListingInput } from "./tool-listing.ts";
 
 function tool(name: string): ConnectorTool {
   return { name, description: `Runs ${name}.`, parameters: { type: "object" } };

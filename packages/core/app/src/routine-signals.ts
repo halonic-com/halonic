@@ -3,6 +3,7 @@
 // scheduler so that file stays short.
 
 import type { RunSummary } from "@halonicjs/events";
+import { routineRunPrefix, signalRunId, signalsKey } from "@halonicjs/kernel-base";
 import type { Coordination, RunExecutor, RunStore } from "@halonicjs/ports";
 import {
   type PlacedRoutine,
@@ -14,7 +15,6 @@ import {
   signalsDue,
   type TickPolicy,
 } from "@halonicjs/routines";
-import { routineRunPrefix, signalRunId, signalsKey } from "./routine-ids.ts";
 import { LastRuns } from "./routine-last-runs.ts";
 import { applyOverlap } from "./routine-overlap.ts";
 import type { RoutineStart } from "./routine-scheduler.ts";

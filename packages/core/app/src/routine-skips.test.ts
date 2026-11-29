@@ -1,6 +1,6 @@
+import { shortHash, skipsKeyByHash } from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { shortHash, skipsKeyByHash } from "./routine-ids.ts";
 import {
   addSkips,
   MAX_SKIP_RECORDS,

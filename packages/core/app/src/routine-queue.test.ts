@@ -1,6 +1,6 @@
+import { queueKey } from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { queueKey } from "./routine-ids.ts";
 import { MAX_QUEUED } from "./routine-overlap.ts";
 import { setUp, workspace } from "./testing/routine-scheduler-harness.ts";
 

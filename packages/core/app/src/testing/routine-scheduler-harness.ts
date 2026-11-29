@@ -1,5 +1,5 @@
+import { lastTickKey } from "@halonicjs/kernel-base";
 import { EventBus } from "../event-bus.ts";
-import { lastTickKey } from "../routine-ids.ts";
 import type { RoutineOverlap } from "../routine-overlap.ts";
 import {
   type DueFunction,
