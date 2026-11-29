@@ -1,5 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { act } from "./act.ts";
 import {
   actionsOf,
   ago,
@@ -16,6 +17,7 @@ import {
   stateWith,
 } from "./merge-control.test-helper.ts";
 import type { CiOkRun, RunFact } from "./snapshot.ts";
+import { queueWriteClient } from "./write-client.ts";
 
 const cancelledOk = [...greenChecks().slice(1), check("ci-ok", "CI", { conclusion: "cancelled" })];
 const redOk = [...greenChecks().slice(1), check("ci-ok", "CI", { conclusion: "failure" })];
@@ -63,23 +65,25 @@ verifies("paperclip.merge-control-cancelled-reruns", () => {
   });
 });
 
+/** A fast-track pull request whose `ci-ok` failed, with `run` as its CI run. */
+function flaky(run: Partial<CiOkRun>, changes: Parameters<typeof pull>[1] = {}) {
+  return pull(1, {
+    labels: ["built-on:paperclip", "fast-track"],
+    fastTrackBy: boardLogin,
+    checks: redOk,
+    ciOkRun: {
+      runId: 555,
+      headSha: headOf(1),
+      ciOkJobId: 1,
+      ciOkLog: "",
+      failedJobs: [{ id: 1, name: "ci-ok", url: "", failedSteps: ["Check"] }],
+      ...run,
+    },
+    ...changes,
+  });
+}
+
 verifies("paperclip.merge-control-flake-reruns", () => {
-  function flaky(run: Partial<CiOkRun>, changes: Parameters<typeof pull>[1] = {}) {
-    return pull(1, {
-      labels: ["built-on:paperclip", "fast-track"],
-      fastTrackBy: boardLogin,
-      checks: redOk,
-      ciOkRun: {
-        runId: 555,
-        headSha: headOf(1),
-        ciOkJobId: 1,
-        ciOkLog: "",
-        failedJobs: [{ id: 1, name: "ci-ok", url: "", failedSteps: ["Check"] }],
-        ...run,
-      },
-      ...changes,
-    });
-  }
   const failedJobs = (steps: string[]) => [
     { id: 1, name: "ci-ok", url: "", failedSteps: ["Check"] },
     { id: 2, name: "Test", url: "", failedSteps: steps },
@@ -119,6 +123,31 @@ verifies("paperclip.merge-control-flake-reruns", () => {
         "rerun-failed-jobs",
       ),
     ).toEqual([]);
+  });
+});
+
+verifies("paperclip.merge-control-reader-rules", () => {
+  test("flake re-run uses the REST rerun call", async () => {
+    const decision = pass(
+      snapshot({ pulls: [flaky({ ciOkLog: "The merge base's tests job ended as cancelled" })] }),
+    );
+    const fetch = vi.fn(async (_url: string, _init: { method: string }) => ({
+      ok: true,
+      status: 201,
+      json: async () => ({}),
+    }));
+    const client = queueWriteClient({
+      fetch,
+      token: async () => "placeholder-queue-token",
+      repos: ["halonic-com/halonic"],
+    });
+    const flakes = actionsOf(decision, "rerun-failed-jobs");
+    const results = await act(flakes, { repo: "halonic-com/halonic", client });
+    expect(results.map((each) => each.outcome)).toEqual(["sent"]);
+    // One REST POST on the queue token's write client; nothing through GraphQL or a GET.
+    expect(fetch.mock.calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      "POST https://api.github.com/repos/halonic-com/halonic/actions/runs/555/rerun-failed-jobs",
+    ]);
   });
 });
 

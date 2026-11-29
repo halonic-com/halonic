@@ -48,7 +48,8 @@ function byRun(a: CheckFact, b: CheckFact): number {
  * start: GitHub goes by the newest run, not the newest attempt (#4340).
  * While any CI job on the head still runs it is pending: GitHub refuses with
  * "ci-ok is expected" then, and also when a label-only run was created after
- * the green one (`label-noop`): GitHub reads that newer run, which has no `ci-ok`.
+ * the green one, or in the same second (`label-noop`, HAL-18029): GitHub reads
+ * that run, which has no `ci-ok`.
  */
 export function ciOkOf(pull: GatePull): CiOk {
   const checks = pull.checks.filter(fromPull);
@@ -69,7 +70,7 @@ export function ciOkOf(pull: GatePull): CiOk {
     return { state: "pending", url: unfinished.url };
   }
   const noop = checks.find(
-    (check) => check.name === labelNoopCheck && check.runCreatedAt > last.runCreatedAt,
+    (check) => check.name === labelNoopCheck && check.runCreatedAt >= last.runCreatedAt,
   );
   if (last.conclusion === "success" && noop !== undefined) {
     return { state: "label-noop", url: noop.url, why: labelNoopWhy };

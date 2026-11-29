@@ -15,7 +15,9 @@ import {
   statusUrl,
 } from "./facts.test-helper.ts";
 import { type FactsCaches, factsCaches, readMergeFacts } from "./facts.ts";
+import { boundedCache } from "./facts-cache.ts";
 import { factsPageSize } from "./facts-query.ts";
+import { cachedGet, type GetCache } from "./facts-requests.ts";
 import { headOf, now } from "./merge-control.test-helper.ts";
 
 /** 30 open pull requests, all green and approved, answered a page at a time. */
@@ -160,5 +162,21 @@ verifies("paperclip.merge-control-api-budget", () => {
     const later = passBudget(write.stored, { read: quiet, write: quiet }, defaultBudget, nextHour);
     expect(later.degraded).toBe(false);
     expect(later.stored.write.calls).toBe(1);
+  });
+});
+
+verifies("paperclip.merge-control-reader-rules", () => {
+  test("GitHub GET cached for 90 s", async () => {
+    const cache: GetCache = boundedCache();
+    const paths: string[] = [];
+    const get = async (path: string) => {
+      paths.push(path);
+      return paths.length;
+    };
+    const at = (seconds: number) => cachedGet(get, cache, new Date(now.getTime() + seconds * 1000));
+    expect(await at(0)("/repos/acme/app/actions/runs")).toBe(1);
+    expect(await at(89)("/repos/acme/app/actions/runs")).toBe(1);
+    expect(await at(90)("/repos/acme/app/actions/runs")).toBe(2);
+    expect(paths).toHaveLength(2);
   });
 });

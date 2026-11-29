@@ -3,6 +3,7 @@ import { queuePrio } from "../rules/queue-prio.ts";
 import { capacityShort, jumpCost, noCost } from "./capacity.ts";
 import { liveCloudOf } from "./checks.ts";
 import { commentOnce, logLine, type PassContext } from "./context.ts";
+import { checksSeen } from "./enqueue-refused.ts";
 import { fastTrackVerified, type GateRow } from "./gate.ts";
 import { type Admitted, releaseBatch } from "./release.ts";
 import { texts } from "./texts.ts";
@@ -119,6 +120,26 @@ export interface Wait {
   readonly noted?: string;
 }
 
+/**
+ * A head GitHub refused to enqueue waits until its checks change (HAL-18029);
+ * once they have, the entry stays for the alert-once rule and it may go in.
+ */
+function refusedWait(context: PassContext, row: GateRow): Wait | undefined {
+  const key = String(row.pull.number);
+  const refused = context.state.refusedEnqueues[key];
+  if (refused === undefined || refused.head !== row.pull.head || refused.checks === null) {
+    return undefined;
+  }
+  if (refused.checks === checksSeen(row.pull)) {
+    return {
+      why: `GitHub refused its enqueue at ${refused.at.slice(11, 16)} (${refused.why}); waits for its checks to change or a new head`,
+    };
+  }
+  context.state.refusedEnqueues[key] = { ...refused, checks: null };
+  logLine(context, "fill", `enqueueRetry=#${key} (checks changed since GitHub refused it)`);
+  return undefined;
+}
+
 /** What holds a candidate back this pass, or undefined when it may go in. */
 function waitReason(
   context: PassContext,
@@ -146,6 +167,10 @@ function waitReason(
       };
     }
     delete state.cooldown[key];
+  }
+  const refused = refusedWait(context, row);
+  if (refused !== undefined) {
+    return refused;
   }
   // GitHub refuses to queue it; the Merger leaves it out too and only posts the blocked note (HAL-16399).
   if (row.pull.mergeStateStatus === "BLOCKED") {

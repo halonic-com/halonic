@@ -98,6 +98,21 @@ verifies("paperclip.merge-control-label-noop", () => {
   });
 });
 
+verifies("paperclip.merge-control-reader-rules", () => {
+  test("label no-op run in the same second is not ready", () => {
+    // 31% of heads get both runs in the same second; GitHub refused #5837, #5849 and #5856.
+    const same = pull(1, {
+      checks: [...greenChecks(), check(labelNoopCheck, "CI", { runCreatedAt: ago(50) })],
+    });
+    expect(ciOkOf(same).state).toBe("label-noop");
+    expect(enqueued(pass(snapshot({ pulls: [same] })))).toEqual([]);
+    const earlier = pull(1, {
+      checks: [...greenChecks(), check(labelNoopCheck, "CI", { runCreatedAt: ago(51) })],
+    });
+    expect(ciOkOf(earlier).state).toBe("success");
+  });
+});
+
 verifies("paperclip.merge-control-required-workflows", () => {
   test("required workflow runs in the same second all count", () => {
     const at = ago(40);
