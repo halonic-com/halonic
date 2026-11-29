@@ -32,6 +32,7 @@ import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
 import { messengerAccountPins } from "./steps/messenger-account-pins.ts";
 import { messengerEmpty } from "./steps/messenger-empty.ts";
+import { messengerInStudio } from "./steps/messenger-in-studio.ts";
 import { messengerFramedList, messengerPins } from "./steps/messenger-list.ts";
 import { messengerSend } from "./steps/messenger-send.ts";
 import { noticeBell } from "./steps/notice-bell.ts";
@@ -132,6 +133,7 @@ export const clickTestSteps: readonly Step[] = [
   waitCardAnswers,
   inboxListColumn,
   railWaitingCount,
+  messengerInStudio,
   filesTreeSearch,
   fileMenuToast,
   newFileDialog,

@@ -14,8 +14,9 @@ import { StoredReadMarks } from "./read-marks.ts";
 /**
  * The Messenger feature (requirement `messenger.conversations`). It offers
  * the open workspace's {@link Messenger} as `MessengerService`, built on the
- * engine's `AgentMessaging`; it never sees a provider's own types. The
- * Messenger's window, which shows `MessengerPage`, comes in its own change.
+ * engine's `AgentMessaging`; it never sees a provider's own types. Its rail
+ * entry opens its page in the Studio window (`messenger.rail-entry`), and
+ * Halonic Messenger, its focused app, shows the same page in a window of its own.
  */
 export const messengerFeature = defineFeature({
   id: "messenger",

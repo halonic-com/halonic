@@ -1,8 +1,10 @@
 import type { PreferenceStore } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
-import { createContext, type ReactNode, use, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useMemo } from "react";
 import { type ChatPins, isRowOf, type PinnedChat, StoredChatPins } from "../chat-pins.ts";
 import type { ConversationRow } from "../messenger.ts";
+import { type SharedState, sharedOf } from "./shared-state.ts";
+import { useShared } from "./use-shared-state.tsx";
 
 /** The Messenger page's pins, shared by its list and its open chat's menu. */
 export interface ChatPinning {
@@ -29,29 +31,68 @@ export function useChatPins(): ChatPinning | undefined {
   return use(PinsContext);
 }
 
+/** What the page's list and its open chat's menu both know about the pins. */
+interface PinsState {
+  /** The pins without storage: they last as long as the page, for its list and its chat alike. */
+  readonly unstored: ChatPins;
+  /** The pinned chats after the last pin or unpin; before the first, as the pins list them. */
+  readonly pinned: readonly PinnedChat[] | undefined;
+  readonly full: { readonly shown: boolean; readonly count: number };
+  readonly done: { readonly what: ChatPinning["done"]; readonly count: number };
+}
+
+/** Each Messenger's pins, for its list and its page alike. */
+const pinsState = new WeakMap<object, SharedState<PinsState>>();
+
+/**
+ * One set of stored pins for each device's preferences. A write the storage refused is kept in
+ * memory, and the list and the page have to see the same one.
+ */
+const storedPins = new WeakMap<PreferenceStore, ChatPins>();
+
+function storedIn(preferences: PreferenceStore): ChatPins {
+  const known = storedPins.get(preferences);
+  if (known !== undefined) return known;
+  const made = new StoredChatPins(preferences);
+  storedPins.set(preferences, made);
+  return made;
+}
+
+/** Before the first pin. */
+function noPinYet(): PinsState {
+  return {
+    unstored: new StoredChatPins(null),
+    pinned: undefined,
+    full: { shown: false, count: 0 },
+    done: { what: undefined, count: 0 },
+  };
+}
+
 /**
  * The Messenger page's pins (`messenger.pinned-chats`), kept in the device's `preferences`, or for
  * this page only without them; `given` stands in for both in tests. A gone pin ({@link isGoneFrom}) or a hidden one
  * ({@link isHiddenFrom}) doesn't count toward the limit. A row whose source the read doesn't list
  * is never pinned or unpinned: `readAgain` reads the chats again instead.
+ *
+ * The list in the window's list column and the page share them through `owner`, the Messenger they
+ * show: a pin made in the list shows in the open chat's menu, and the page's status says it.
  */
 export function useChatPinning(
+  owner: object,
   given: ChatPins | undefined,
   preferences: PreferenceStore | undefined,
   rows: readonly ConversationRow[] | undefined,
   sources: readonly MessagingId[] | undefined,
   readAgain: () => void,
 ): ChatPinning {
+  const [state, setState] = useShared(sharedOf(pinsState, owner, noPinYet));
+  const { unstored, full, done } = state;
   const pins = useMemo(
-    () => given ?? new StoredChatPins(preferences ?? null),
-    [given, preferences],
+    () => given ?? (preferences === undefined ? unstored : storedIn(preferences)),
+    [given, preferences, unstored],
   );
-  const [pinned, setPinned] = useState(() => pins.list());
-  const [full, setFull] = useState({ shown: false, count: 0 });
-  const [done, setDone] = useState<{ what: ChatPinning["done"]; count: number }>({
-    what: undefined,
-    count: 0,
-  });
+  const listed = useMemo(() => pins.list(), [pins]);
+  const pinned = state.pinned ?? listed;
   return useMemo<ChatPinning>(() => {
     const isPinned = (row: ConversationRow) => pinned.some((pin) => isRowOf(row, pin));
     const isGone = (pin: PinnedChat) => isGoneFrom(rows ?? [], pin);
@@ -67,13 +108,13 @@ export function useChatPinning(
       const wasPinned = isPinned(row);
       const wasFull = !wasPinned && pins.pin(chat, isGone, isHidden) === "full";
       if (wasPinned) pins.unpin(chat);
-      setFull((last) => ({ shown: wasFull, count: last.count + (wasFull ? 1 : 0) }));
       const what = wasPinned ? "unpinned" : "pinned";
-      setDone((last) => ({
-        what: wasFull ? undefined : what,
-        count: last.count + (wasFull ? 0 : 1),
+      setState((last) => ({
+        unstored: last.unstored,
+        pinned: pins.list(),
+        full: { shown: wasFull, count: last.full.count + (wasFull ? 1 : 0) },
+        done: { what: wasFull ? undefined : what, count: last.done.count + (wasFull ? 0 : 1) },
       }));
-      setPinned(pins.list());
     };
     return {
       pinned,
@@ -84,7 +125,7 @@ export function useChatPinning(
       done: done.what,
       doneCount: done.count,
     };
-  }, [pins, pinned, full, done, rows, sources, readAgain]);
+  }, [pins, pinned, full, done, rows, sources, readAgain, setState]);
 }
 
 /** Gives the page's list and open chat the pins {@link useChatPinning} keeps. */

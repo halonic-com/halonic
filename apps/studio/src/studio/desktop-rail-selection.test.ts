@@ -68,15 +68,24 @@ verifies("studio.desktop-rail-selection", () => {
     expect(entryFor("search:invoices")).toBeUndefined();
   });
 
-  it("opens only pages a desktop feature or the shell adds as a place, or a feature as an item kind", () => {
+  it("opens only pages a desktop feature or the shell adds as a place, a feature as an item kind, or the entry brings itself", () => {
     const places = new Set<string>(shell.contributions.places.list().map((place) => place.id));
+    // A page an entry brings for its own key (`shell.rail-entry-page`), as Messenger's.
+    const brought = (key: string) => shell.contributions.rail.page(key) !== undefined;
     const opened = entries.flatMap((entry) => (entry.opens === undefined ? [] : [entry.opens]));
     expect(opened.length).toBeGreaterThan(0);
     for (const key of opened) {
       const kind = itemKindOf(key);
-      if (kind === undefined) expect(places).toContain(key);
-      else expect(shell.contributions.itemKinds.get(kind)).toBeDefined();
+      if (kind !== undefined) expect(shell.contributions.itemKinds.get(kind)).toBeDefined();
+      else if (!brought(key)) expect(places).toContain(key);
     }
+  });
+
+  it("opens Messenger's page, which its entry brings with its list column, from the Messenger entry", () => {
+    expect(entries.find((entry) => entry.id === "messenger")?.opens).toBe("messenger");
+    expect(shell.contributions.places.list().map((place) => place.id)).not.toContain("messenger");
+    expect(shell.contributions.rail.page("messenger")?.listColumn).toBeDefined();
+    expect(entryFor("messenger")).toBe("messenger");
   });
 
   it("opens Code's page, an item kind Files adds, from the Code entry", () => {

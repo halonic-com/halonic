@@ -44,8 +44,9 @@ export interface WindowRail {
  * The window's rail (`shell.rail-frame`): the entries the open folder's facts show, read again
  * each time the source says they changed, and the selection the rail and the list column share.
  * The entry the page you are on is in stays shown even when its rule hides it, so that page
- * never loses its entry. That page is the active tab's, or `phonePage` in the phone layout: a phone keeps its own places, so its Messenger tab must not go while it shows Messenger
- * and the active tab is still on Home.
+ * never loses its entry. That page is the active tab's, or `phonePage` in the phone layout: a
+ * phone keeps its own places, so its Messenger tab must not go while it shows Messenger and the
+ * active tab is still on Home.
  */
 export function useWindowRail(
   rail: RailContributions,

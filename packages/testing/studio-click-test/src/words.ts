@@ -164,6 +164,8 @@ export const screenText = {
   // The name of Library's button on the icon rail, which the Try it step clicks (HAL-21300).
   library: { text: "Library", file: "packages/studio/features/library/src/rail-entry.ts" },
   inbox: { text: "Inbox", file: "packages/studio/shell/src/points/frame.ts" },
+  // The rail's Messenger button, which opens Messenger's page in Studio's window (HAL-21060).
+  messenger: { text: "Messenger", file: "packages/studio/features/messenger/src/rail-entry.ts" },
   // What the rail's Inbox button adds to its name while items wait, "Inbox, 2 waiting" (HAL-21413).
   railWaiting: { text: " waiting", file: "packages/studio/shell/src/rail/icon-rail.tsx" },
   // The Inbox row names a Paperclip approval by its type in words (paperclip-client.approval-fields).

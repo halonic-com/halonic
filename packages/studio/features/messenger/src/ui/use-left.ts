@@ -2,6 +2,7 @@ import type { MessagingId } from "@halonicjs/ports";
 import { type RefObject, useEffect, useState } from "react";
 import { channelAdminWords } from "../channel-admin-words.ts";
 import type { ConversationRow } from "../messenger.ts";
+import { chatsListOf } from "./messenger-list.tsx";
 
 /** The channel the person left, and where its row was in the list. */
 interface Gone {
@@ -27,10 +28,12 @@ export function useLeft(
     if (gone === undefined || rows === undefined) return;
     if (rows.some((row) => row.conversation.id === gone.id)) return;
     // Each kit plain row's first button is the row itself.
+    // The page's own list, or the one in the window's list column.
+    const shown = chatsListOf(list);
     const chats = [
-      ...(list.current?.querySelectorAll<HTMLElement>("[data-row-id] > button:first-child") ?? []),
+      ...(shown?.querySelectorAll<HTMLElement>("[data-row-id] > button:first-child") ?? []),
     ];
-    const first = list.current?.querySelector<HTMLElement>("button");
+    const first = shown?.querySelector<HTMLElement>("button");
     (chats[gone.index] ?? chats.at(-1) ?? first)?.focus();
     setGone(undefined);
   }, [rows, gone, list]);

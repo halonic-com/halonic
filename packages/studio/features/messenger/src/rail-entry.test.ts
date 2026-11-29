@@ -1,6 +1,7 @@
-import { type FolderFacts, phonePlaceTops } from "@halonicjs/studio-shell";
+import { createShell, type FolderFacts, phonePlaceTops } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
+import { messengerFeature } from "./feature.ts";
 import { messengerRailEntry } from "./rail-entry.ts";
 
 const workspaceProject: FolderFacts = {
@@ -27,10 +28,28 @@ verifies("messenger.rail-entry", () => {
     expect(messengerRailEntry.shows({ ...workspaceProject, kind: "code-folder" })).toBe(true);
   });
 
-  it("opens no page yet, or the page the phone's Messenger tab reads", () => {
+  it("opens Messenger's page, the one the phone's Messenger tab reads", () => {
     // The phone's bottom navigation shows Messenger's tab only while the entry opens this page
     // (`shell.phone-bars`). An entry that opened any other page would leave the phone without its
     // Messenger tab while every shell test stayed green, so this is where it fails.
-    expect([undefined, phonePlaceTops.messenger.key]).toContain(messengerRailEntry.opens);
+    expect(messengerRailEntry.opens).toBe(phonePlaceTops.messenger.key);
+  });
+
+  it("brings that page and its list of chats for the window's list column", async () => {
+    const { page } = messengerRailEntry;
+
+    expect(Object.keys(await (page?.load() ?? Promise.resolve({})))).toContain(page?.view);
+    const list = page?.listColumn;
+    expect(Object.keys(await (list?.load() ?? Promise.resolve({})))).toContain(list?.view);
+  });
+
+  it("draws its page in the Studio window at the key it opens", () => {
+    const shell = createShell({ features: [messengerFeature] });
+
+    expect(shell.contributions.rail.page("messenger")).toMatchObject({
+      view: "MessengerTabPage",
+      featureId: "messenger",
+      listColumn: { view: "MessengerListColumn" },
+    });
   });
 });
