@@ -3,6 +3,7 @@
 - Task: HAL-21554 (plan row 1a on HAL-21548; Liam chose this route on HAL-21554 and approved the interface change there)
 - Approval: it changes `tooling/check/policy.json`, a trust root, so both guardians sign: Liam, then Julian
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:bHhmpR3axkYV4WbuYkAuwrk3P9jSGnN3IOv4r357o5aoIa6hrz/Em2qZe3DU8W4D6OJeu3OYcYQZ7dKP4JwQBg==
 
 ## What changes
 
