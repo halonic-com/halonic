@@ -10,9 +10,15 @@
 // scheduled. On and Off come from the saved files, read again on every tick,
 // so turning a routine off counts by the next one. With history off,
 // everything comes from the saved files. Each start goes through the page's
-// own checks first, as Run does, on the version its run records.
+// own checks first, as Run does, on the version its run records. The daily tokens check
+// (`TokensRoutine`, HAL-21509) runs on the same tick and hands its reports to the Inbox.
 
-import { LiveRoutines, workspaceRoutineScheduler } from "@halonicjs/app";
+import {
+  LiveRoutines,
+  type TokensReport,
+  TokensRoutine,
+  workspaceRoutineScheduler,
+} from "@halonicjs/app";
 import { type RoutineTickResult, type SkipRecord, SkipRecords } from "@halonicjs/app/routines";
 import type { AssembledEngine, RoutineEngine, RoutineTicks } from "@halonicjs/engine";
 import type { DefinitionSource, RunExecutor, StartRunRequest } from "@halonicjs/ports";
@@ -34,6 +40,8 @@ export interface PageRoutinesOptions {
   reportError(error: unknown): void;
   /** Hears that a tick added to a routine's skip records, as a refused start does, which starts no run. */
   onSkipsSaved?(): void;
+  /** Hears the daily tokens check's report, for the Inbox; left out, the check doesn't run. */
+  reportTokens?(report: TokensReport): void;
 }
 
 /** The routines on the engine's tick, and the tick that catches up as soon as the engine opens. */
@@ -77,8 +85,12 @@ export function pageRoutines(
         runVersion: () => live.runVersion(),
         policy: { ...DEFAULT_TICK_POLICY, timeZone: options.timeZone },
       });
+      const tokens = tokensRoutine(workspace, options, engine);
       tick = async () => {
+        // Its own failure is reported and never holds the routines back.
+        const checked = tokens?.onTick().catch(options.reportError);
         const result = await scheduler.tick();
+        await checked;
         reportFailures(result, options.reportError);
         if (result.skipsSaved.length > 0) options.onSkipsSaved?.();
       };
@@ -95,6 +107,23 @@ export function pageRoutines(
       return catchingUp;
     },
   };
+}
+
+/** The daily tokens check of the workspace, on the engine's clock and coordination, when someone hears its reports. */
+function tokensRoutine(
+  workspace: LoadedWorkspace,
+  options: PageRoutinesOptions,
+  engine: RoutineEngine,
+): TokensRoutine | undefined {
+  const { reportTokens } = options;
+  if (reportTokens === undefined) return undefined;
+  return new TokensRoutine({
+    workspaceId: workspaceIdOf(workspace, options.location),
+    readFile: (name) => options.definitions.read(name),
+    clock: engine.clock,
+    coordination: engine.coordination,
+    report: (report) => reportTokens(report),
+  });
 }
 
 /** The engine's executor, as the scheduler starts runs on it, with the page's checks before a workflow starts. */

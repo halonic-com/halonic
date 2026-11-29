@@ -43,7 +43,12 @@ export {
   type RunBudgetNotice,
 } from "./notices/budget-notices.ts";
 export { type FailedRunNotice, failedRunNotices } from "./notices/failed-run-notices.ts";
-export type { InboxNotice, InboxNotices, SandboxFixedNotice } from "./notices/inbox-notices.ts";
+export type {
+  InboxNotice,
+  InboxNotices,
+  SandboxFixedNotice,
+  TokenNotice,
+} from "./notices/inbox-notices.ts";
 export { newestFirst as newestNoticeFirst } from "./notices/merge-notices.ts";
 export {
   type ProposalCompare,

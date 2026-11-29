@@ -123,3 +123,21 @@ verifies("app.tokens-routine", () => {
     expect(reports[0]?.kind).toBe("refused");
   });
 });
+
+verifies("app.tokens-routine-overlap", () => {
+  it("does nothing on a tick that comes while the last one still runs", async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const reports: TokensReport[] = [];
+    const { routine } = routineOver({ "tokens.yaml": tokensYaml }, undefined, async (report) => {
+      await held;
+      reports.push(report);
+    });
+    const ticks = [routine.onTick(), routine.onTick()];
+    release();
+    await Promise.all(ticks);
+    expect(reports).toHaveLength(1);
+  });
+});
