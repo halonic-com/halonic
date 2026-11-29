@@ -128,6 +128,21 @@ verifies("studio-click-test.messenger-list", () => {
       });
       expect(studio.resizes).toEqual([]);
     });
+
+    it("goes on when the Messenger opens on another seeded chat, in one pane", async () => {
+      // Run 46245409707: the window kept Acme Scout's chat open, so the list wasn't drawn.
+      const studio = studioWithMessenger(false);
+      Object.assign(studio.context, {
+        openShortcut: async (name: string) => {
+          const text = `Back to chats ${seedNames.otherAgents[1]} Ask for an update`;
+          studio.windows.set(name, { text, buttons: new Map() });
+        },
+      });
+      await expect(messengerFramedList.run(studio.context)).resolves.not.toMatchObject({
+        code: "NO_CHAT",
+      });
+      expect(studio.resizes).not.toEqual([]);
+    });
   });
 
   describe("the Messenger pins step", () => {

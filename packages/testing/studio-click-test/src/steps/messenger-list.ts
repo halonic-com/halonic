@@ -153,8 +153,11 @@ export async function inWideMessenger(
 ): Promise<StepOutcome> {
   const workspace = await onWorkspace(context);
   if (!workspace.passed) return workspace;
+  // Any seeded chat will do: a window in one pane may keep another chat open, with the list
+  // behind "Back to chats" until `inWideWindow` widens it (run 46245409707).
+  const seeded = [seedNames.agent, ...seedNames.otherAgents];
   const window = await openAppWindow(context, "Halonic Messenger", (text) =>
-    text.includes(seedNames.agent),
+    seeded.some((name) => text.includes(name)),
   );
   if (!window.opened) {
     return { passed: false, code: "NO_CHAT", note: `Messenger: ${lastWords(window.text)}` };
