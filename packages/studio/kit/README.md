@@ -984,6 +984,10 @@ count: the chip sits at the end of the heading's line and the name wraps beside 
 The name keeps at least 60% of the line; a chip that doesn't fit beside that moves under the name, at
 the start.
 
+`InsetListHeading` is the same heading with its `inset` chosen: `default` (16px) or `plain`
+(12px). Use it with `plain` for a heading drawn outside a plain List but over its rows, so it
+lines up with them, as Changes' "Since your last version" when only other files changed.
+
 ## Disclosure
 
 A row that opens more in place: "How the budget works". It's a native `<details>`, so the

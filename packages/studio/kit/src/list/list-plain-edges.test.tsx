@@ -3,6 +3,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Avatar } from "../avatar/avatar.tsx";
+import { InsetListHeading } from "../list-heading/list-heading.tsx";
 import { PlainList, PlainRow } from "../plain-list/plain-list.tsx";
 import { render, unmountAll } from "../test/render.tsx";
 import { List } from "./list.tsx";
@@ -82,6 +83,19 @@ verifies("kit.list-plain-edges", () => {
       expect(classesOf(headingNamed(name))).not.toContain("px-4");
     }
     expect(classesOf(headingNamed("Notices"))).toContain("px-4");
+  });
+
+  it("starts a heading drawn beside a plain List at its 12px with the plain inset", () => {
+    const { container } = render(
+      <>
+        <InsetListHeading name="Since your last version" inset="plain" />
+        <InsetListHeading name="Agents" inset="default" />
+      </>,
+    );
+    const [plain, bordered] = Array.from(container.querySelectorAll("h2"));
+    expect(classesOf(plain)).toContain("px-3");
+    expect(classesOf(plain)).not.toContain("px-4");
+    expect(classesOf(bordered)).toContain("px-4");
   });
 
   it("pads a plain List's loading heading and rows by 12px, rows 4px apart, so nothing moves when the rows arrive", () => {

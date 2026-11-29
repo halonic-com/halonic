@@ -70,6 +70,22 @@ verifies("source-control.plain-lists", () => {
     expect(classesOf(heading?.firstElementChild)).not.toContain("truncate");
   });
 
+  it("starts the heading at the plain rows' 12px inset when only Other files changed", async () => {
+    const fake = fakeSource({
+      kind: "ready",
+      changes: [{ path: "README.md", status: "modified", staged: false }],
+    });
+    const root = render(<ChangesView list={new ChangesList(fake.source)} />);
+    await act(settle);
+    const heading = [...root.querySelectorAll("h2")].find((element) =>
+      element.textContent?.startsWith("Since your last version"),
+    );
+    expect(heading?.textContent).toBe("Since your last version, 1 item");
+    expect(classesOf(heading)).toContain("px-3");
+    expect(classesOf(heading)).not.toContain("px-4");
+    expect(classesOf(cellsOf(root, ["README.md"])[0]?.firstElementChild)).toContain("px-3");
+  });
+
   it("draws History's versions as plain rows", async () => {
     const root = await openPage();
     expectPlainRows(cellsOf(root, ["Version 3", "Version 1"]));

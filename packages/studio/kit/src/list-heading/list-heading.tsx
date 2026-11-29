@@ -92,7 +92,8 @@ export function ListHeading(props: ListHeadingProps) {
 
 /**
  * `ListHeading` at a chosen inset. The List draws its own headings with it, so a `plain` List's
- * line up with its rows; it isn't in the kit's index.
+ * line up with its rows. A heading drawn beside a plain List, such as Changes' "Since your last
+ * version" when the List drops that group for having no rows, uses it with `inset="plain"`.
  */
 export function InsetListHeading({
   name,

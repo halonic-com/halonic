@@ -264,7 +264,9 @@ export {
   STILL_LOADING_AFTER_MS,
 } from "./list/list-skeleton.tsx";
 export {
+  InsetListHeading,
   ListHeading,
+  type ListHeadingInset,
   type ListHeadingLayout,
   type ListHeadingProps,
   type ListHeadingTone,

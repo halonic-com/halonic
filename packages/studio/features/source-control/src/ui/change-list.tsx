@@ -2,8 +2,8 @@ import {
   Button,
   ContextMenu,
   type ContextMenuTarget,
+  InsetListHeading,
   List,
-  ListHeading,
   type ListRow,
   type MenuEntry,
 } from "@halonicjs/studio-kit";
@@ -174,8 +174,10 @@ export function ChangeList({
           {mergeWords.finishFirst}
         </span>
       ) : null}
-      {/* The List drops a group with no rows, heading and count with it; with only Other files changed, this heading stands in. */}
-      {itemRows.length === 0 ? <ListHeading {...sinceHeading} headingLevel={2} /> : null}
+      {/* The List drops a group with no rows, heading and count with it; with only Other files changed, this heading stands in, at the plain rows' 12px inset (HAL-21397). */}
+      {itemRows.length === 0 ? (
+        <InsetListHeading {...sinceHeading} headingLevel={2} inset="plain" />
+      ) : null}
       <List
         label={versionWords.sinceLastVersion}
         groupHeadingLevel={2}
