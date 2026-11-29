@@ -60,6 +60,7 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant is unmaintained: it moved into zbus 6. tauri-plugin-opener pulls it in through zbus 5, which is only used on Linux desktop; we don't release Linux installers and Windows and Android builds don't contain it. Waiting for a tauri-plugin-opener release on zbus 6. Expires 2027-02-05." },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names is unmaintained: it moved into zbus 6. tauri-plugin-opener pulls it in through zbus 5, which is only used on Linux desktop; we don't release Linux installers and Windows and Android builds don't contain it. Waiting for a tauri-plugin-opener release on zbus 6. Expires 2027-02-05." },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive is unmaintained: it moved into zbus 6. tauri-plugin-opener pulls it in through zbus 5, which is only used on Linux desktop; we don't release Linux installers and Windows and Android builds don't contain it. Waiting for a tauri-plugin-opener release on zbus 6. Expires 2027-02-05." },
+  { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 (through snow, for the phone tunnel's Noise X25519) is fixed only in 5.1.0, and snow 0.10.0, its newest release, needs 4.x. The bug is in the AVX-512 backend, which 4.1.3 only selects when built with nightly Rust; we build with the pinned stable toolchain, so it uses the serial or AVX2 backend. X25519 (x-only multiplication) is unaffected in any case. Waiting for a snow release on curve25519-dalek 5.1. Expires 2027-02-26." },
 ]
 
 [bans]
