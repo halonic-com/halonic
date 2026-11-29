@@ -2,6 +2,7 @@ import type {
   SettleOutcome,
   UsageAmounts,
   UsageAnswer,
+  UsagePrincipal,
   UsageRefusal,
 } from "@halonicjs/adapter-cloudflare-durable";
 import type { RunContainerSetup } from "@halonicjs/adapter-sandbox-cloudflare-container";
@@ -11,6 +12,7 @@ import { RunContainerObject } from "./run-container-object.ts";
 import type { UsageObjectCalls } from "./usage-meter.ts";
 
 const refusal: UsageRefusal = { code: "plan.none" };
+const acme: UsagePrincipal = { actor: "acme", scope: "u/acme" };
 
 /** The scope's `UsageObject` behind a `USAGE` namespace, keeping what it was asked. */
 function usageNamespace(answer: UsageRefusal | null) {
@@ -89,7 +91,7 @@ verifies("runtime.run-container-spend", () => {
     const object = new RunContainerObject(ctx, env as never);
 
     await expect(object.begin(setup)).rejects.toThrow(/only within a plan/);
-    expect(await object.beginWithinPlan("u/acme", setup)).toBeNull();
+    expect(await object.beginWithinPlan(acme, setup)).toBeNull();
     await expect(object.end("run_2")).rejects.toThrow(/another run/);
     await object.end("u/acme/run_1");
     await object.alarm();
@@ -108,7 +110,7 @@ verifies("runtime.run-container-spend", () => {
     const env = { RUN, USAGE: usage.USAGE, RUN_CONTAINER_COST_PER_SECOND: "0.0002" };
     const object = new RunContainerObject(ctx, env as never);
 
-    expect(await object.beginWithinPlan("u/acme", setup)).toEqual(refusal);
+    expect(await object.beginWithinPlan(acme, setup)).toEqual(refusal);
 
     expect(container.started).toBe(0);
     expect(usage.asked).toEqual(["reserve u/acme container:run_1"]);
@@ -120,7 +122,7 @@ verifies("runtime.run-container-spend", () => {
     const env = { RUN, USAGE: usage.USAGE, RUN_CONTAINER_COST_PER_SECOND: "0.0002" };
     const object = new RunContainerObject(ctx, env as never);
 
-    await object.beginWithinPlan("u/acme", setup);
+    await object.beginWithinPlan(acme, setup);
     await object.alarm();
 
     expect(container.destroyed).toBe(1);

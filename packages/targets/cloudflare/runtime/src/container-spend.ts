@@ -31,16 +31,19 @@ export interface ContainerSpendEnv {
 /** How a deployment guards its run containers' time. */
 export type ContainerSpend =
   | { readonly kind: "unlimited" }
-  | { readonly kind: "guarded"; readonly scope: string }
+  | { readonly kind: "guarded"; readonly principal: UsagePrincipal }
   | { readonly kind: "misconfigured"; readonly missing: string };
 
 /**
  * The guard of a run object's container: none without `USAGE`, refused when the rate can't be
- * read or the run has no scope to charge, else the run's scope.
+ * read or the run has no scope to charge, else the run's scope and the member who started it.
+ *
+ * @param startedBy - the run's starter from the scope's run list, or `null` when it names nobody
  */
 export function containerSpendOf(
   env: ContainerSpendEnv,
   scope: string | undefined,
+  startedBy: string | null,
 ): ContainerSpend {
   if (env.USAGE === undefined) return { kind: "unlimited" };
   if (containerRateOf(env) === null) {
@@ -55,7 +58,18 @@ export function containerSpendOf(
       missing: "This run has no scope to charge its container time to.",
     };
   }
-  return { kind: "guarded", scope };
+  return { kind: "guarded", principal: { actor: containerActorOf(scope, startedBy), scope } };
+}
+
+/**
+ * Who a run's container time counts against: the member who started the run, so an
+ * organisation's per-member caps cover it (HAL-21756). A run whose row names nobody, as an
+ * organisation's run from before starters were recorded, counts against the scope's own id,
+ * `acme` in `o/acme`, as every user's run did before.
+ */
+function containerActorOf(scope: string, startedBy: string | null): string {
+  if (startedBy !== null && startedBy !== "") return startedBy;
+  return scope.slice(scope.indexOf("/") + 1);
 }
 
 /** A second's price in millionths of the plan's currency, or `null` when it is missing, unreadable or 0. */
@@ -113,7 +127,7 @@ export class ContainerSpendGuard {
   }
 
   /**
-   * Reserves the container's full time cap for `scope`, then calls `begin`. A refusal is
+   * Reserves the container's full time cap for `principal`, then calls `begin`. A refusal is
    * returned, and `begin` is never called. A `begin` that throws settles the record with the
    * time so far, so a container that never started costs at most its first second; one that
    * throws an `AggregateError` (it couldn't stop the container either) settles nothing.
@@ -121,7 +135,7 @@ export class ContainerSpendGuard {
    * @throws Error when the rate can't be read: no container starts unguarded
    */
   async beginWithinPlan(
-    scope: string,
+    principal: UsagePrincipal,
     setup: RunContainerSetup,
     begin: () => Promise<void>,
   ): Promise<UsageRefusal | null> {
@@ -141,7 +155,8 @@ export class ContainerSpendGuard {
       );
     }
     await this.#parts.storage.put(reservationKey, pendingClaim);
-    const { runId, principal } = usageOwnerOf(scope, setup.runId);
+    const { scope } = principal;
+    const runId = runIdOfContainer(scope, setup.runId);
     const id = `container:${runId}`;
     const answer = await this.#parts.usageOf(scope).reserve(principal, {
       id,
@@ -189,22 +204,17 @@ export class ContainerSpendGuard {
 }
 
 /**
- * The run and principal the scope's `UsageObject` keeps the container's record under. The
- * container object is named as its run object, the scope's prefix and the run id, such as
- * `u/acme/run_1` (HAL-21409), but the object takes only ids without `/`: the record goes under
- * the bare run id, and the actor is the scope's own id, `acme`, as a model call's actor is in a
- * user's scope.
+ * The run the scope's `UsageObject` keeps the container's record under. The container object is
+ * named as its run object, the scope's prefix and the run id, such as `u/acme/run_1`
+ * (HAL-21409), but the object takes only ids without `/`: the record goes under the bare run id.
  *
  * @throws Error when the container's name isn't a run id under the scope's prefix
  */
-export function usageOwnerOf(
-  scope: string,
-  containerName: string,
-): { readonly runId: string; readonly principal: UsagePrincipal } {
+function runIdOfContainer(scope: string, containerName: string): string {
   const prefix = `${scope}/`;
   const runId = containerName.startsWith(prefix) ? containerName.slice(prefix.length) : "";
   if (runId === "" || runId.includes("/")) {
     throw new Error(`The container ${containerName} isn't a run of the scope ${scope}.`);
   }
-  return { runId, principal: { actor: scope.slice(scope.indexOf("/") + 1), scope } };
+  return runId;
 }
