@@ -72,7 +72,8 @@ export interface ListRow<Id extends string = string> extends ListRowBase<Id> {
   /**
    * The meta line wraps onto a second line, then is cut with an ellipsis, as the Inbox's "Support
    * reply · run 891b5a · a person step · Waiting 1 h", whose end is what the row is for (HAL-15126).
-   * A `plain` List keeps it on one line, so the row stays 72px: give the end as `metaEnd` there.
+   * A `plain` List's row with an avatar keeps it on one line, so the row stays 72px: give the end
+   * as `metaEnd` there. A plain row without one, as Changes' icon rows, wraps and grows.
    */
   readonly wrapMeta?: boolean;
   /**

@@ -218,6 +218,7 @@ export function ChangesView({
         phone={phone}
         selection={phone ? undefined : selection}
         focusHeading={() => heading.current?.focus()}
+        inColumn={part === "list"}
       />
       {addingAddress ? (
         <AddShareAddressDialog
@@ -330,6 +331,7 @@ function PageBody({
   phone,
   selection,
   focusHeading,
+  inColumn,
 }: {
   readonly list: ChangesList;
   readonly state: ChangesListState;
@@ -341,6 +343,8 @@ function PageBody({
   /** On the desktop, what the content pane shows; rows and versions open there. */
   readonly selection: PaneSelection | undefined;
   readonly focusHeading: () => void;
+  /** Whether the page is the list alone in the window's list column. */
+  readonly inColumn: boolean;
 }) {
   const retry = () => void list.refresh();
   const { read } = state;
@@ -363,6 +367,7 @@ function PageBody({
         phone={phone}
         selection={selection}
         focusHeading={focusHeading}
+        inColumn={inColumn}
       />
     </>
   );
@@ -380,6 +385,7 @@ function ReadBody({
   phone,
   selection,
   focusHeading,
+  inColumn,
 }: {
   readonly list: ChangesList;
   readonly state: ChangesListState;
@@ -391,11 +397,14 @@ function ReadBody({
   readonly phone: boolean;
   readonly selection: PaneSelection | undefined;
   readonly focusHeading: () => void;
+  readonly inColumn: boolean;
 }) {
   if (read.kind === "not-a-repository") {
-    return <TurnOnHistory list={list} state={state} focusHeading={focusHeading} />;
+    return (
+      <TurnOnHistory list={list} state={state} focusHeading={focusHeading} inColumn={inColumn} />
+    );
   }
-  if (read.kind === "no-git") return <NoGit list={list} phone={phone} />;
+  if (read.kind === "no-git") return <NoGit list={list} phone={phone} inColumn={inColumn} />;
   if (read.kind === "nested-repository") return <NestedRepository phone={phone} />;
   return (
     <>

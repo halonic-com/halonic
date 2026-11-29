@@ -1,5 +1,5 @@
 import { Callout, EmptyState, ExternalLink, List } from "@halonicjs/studio-kit";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { ChangesList, ChangesListState } from "../changes-list.ts";
 import { pageWords, phoneWords, stateWords } from "../changes-words.ts";
 import { loadFailureReason } from "../load-failure.ts";
@@ -71,15 +71,35 @@ export function Loading({ retry }: { readonly retry: () => void }) {
   );
 }
 
-/** The folder has no git history yet: one button makes it one. */
+/**
+ * A state's parts, one after another. In the window's list column the Empty state takes its own
+ * height (`*:min-h-0`) rather than its parent's: the column's would push the lines under it, such as
+ * why Turn on history failed, below the window (HAL-21625).
+ */
+function StateParts({
+  inColumn,
+  children,
+}: {
+  readonly inColumn: boolean;
+  readonly children: ReactNode;
+}) {
+  return inColumn ? <div className="flex flex-col gap-4 *:min-h-0">{children}</div> : children;
+}
+
+/**
+ * The folder has no git history yet: one button makes it one. In the window's list column
+ * (`inColumn`) it is the kit's plain Empty state, with no wash beside the content pane's.
+ */
 export function TurnOnHistory({
   list,
   state,
   focusHeading,
+  inColumn,
 }: {
   readonly list: ChangesList;
   readonly state: ChangesListState;
   readonly focusHeading: () => void;
+  readonly inColumn: boolean;
 }) {
   const turnOn = async () => {
     await list.turnOnHistory();
@@ -87,10 +107,11 @@ export function TurnOnHistory({
     if (list.state.turnOnError === undefined) focusHeading();
   };
   return (
-    <>
+    <StateParts inColumn={inColumn}>
       <EmptyState
         title={stateWords.notARepositoryTitle}
         description={stateWords.notARepositoryBody}
+        plain={inColumn}
         action={{
           label: stateWords.turnOnHistory,
           onClick: () => void turnOn(),
@@ -104,12 +125,23 @@ export function TurnOnHistory({
           {stateWords.turnOnFailed}. {loadFailureReason(state.turnOnError)}
         </p>
       )}
-    </>
+    </StateParts>
   );
 }
 
-/** git isn't installed: a way to get it, and Check again for when the person has. */
-export function NoGit({ list, phone }: { readonly list: ChangesList; readonly phone: boolean }) {
+/**
+ * git isn't installed: a way to get it, and Check again for when the person has. In the window's
+ * list column (`inColumn`) it is the kit's plain Empty state, as {@link TurnOnHistory}.
+ */
+export function NoGit({
+  list,
+  phone,
+  inColumn,
+}: {
+  readonly list: ChangesList;
+  readonly phone: boolean;
+  readonly inColumn: boolean;
+}) {
   const [stillMissing, setStillMissing] = useState(false);
   const [busy, check] = useBusy(async () => {
     setStillMissing(false);
@@ -117,12 +149,13 @@ export function NoGit({ list, phone }: { readonly list: ChangesList; readonly ph
     setStillMissing(list.state.read?.kind === "no-git" && list.state.error === undefined);
   });
   return (
-    <>
+    <StateParts inColumn={inColumn}>
       <EmptyState
         title={phone ? phoneWords.noGitTitle : stateWords.noGitTitle}
         description={
           <ExternalLink href={stateWords.installGitAddress}>{stateWords.installGit}</ExternalLink>
         }
+        plain={inColumn}
         action={{
           label: stateWords.checkAgain,
           onClick: check,
@@ -133,7 +166,7 @@ export function NoGit({ list, phone }: { readonly list: ChangesList; readonly ph
       <p role="status" className="text-small text-fg-muted empty:hidden">
         {stillMissing ? stateWords.stillNoGit : null}
       </p>
-    </>
+    </StateParts>
   );
 }
 

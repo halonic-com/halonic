@@ -22,13 +22,14 @@ export function showsError(row: AnyListRow): boolean {
 /**
  * How the meta line fits: an error's reason wraps; any other line fits as the row's other lines,
  * or, with `wrapMeta`, on up to two lines and then cut, so a long line keeps its end. A `plain`
- * List's line stays on one line, so its row stays 72px (HAL-20018): its end is a `metaEnd` there.
+ * List's row with an avatar keeps its line on one line, so it stays 72px (HAL-20018): its end is
+ * a `metaEnd` there. A plain row without one grows from 56px, so it wraps too (HAL-21625).
  */
 function metaFit(row: AnyListRow, plain: boolean): string {
   if (showsError(row)) {
     return "wrap-break-word";
   }
-  if (row.wrap !== true && row.wrapMeta === true && !plain) {
+  if (row.wrap !== true && row.wrapMeta === true && (!plain || row.avatar === undefined)) {
     return "line-clamp-2 wrap-break-word";
   }
   return lineFit(row);

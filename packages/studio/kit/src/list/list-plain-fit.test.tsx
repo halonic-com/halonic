@@ -65,6 +65,22 @@ verifies("kit.plain-row-fit", () => {
     );
   });
 
+  it("wraps a plain icon row's meta line onto two lines, and lets the row grow from 56px", () => {
+    const triage: ListRow = {
+      id: "triage",
+      title: "Triage",
+      meta: "Agent · Instructions edited: 1 sentence changed",
+      icon: <span>A</span>,
+      wrapMeta: true,
+    };
+    const { inside, title, meta } = rowParts(triage, true);
+    expect(classesOf(meta)).toEqual(expect.arrayContaining(["line-clamp-2", "wrap-break-word"]));
+    expect(classesOf(meta)).not.toContain("truncate");
+    expect(classesOf(title)).toContain("truncate");
+    expect(classesOf(inside)).toEqual(expect.arrayContaining(["min-h-14", "py-1.5"]));
+    expect(classesOf(inside)).not.toContain("h-row");
+  });
+
   it("lets a row that isn't plain wrap as before", () => {
     const { title, meta } = rowParts(refund, false);
     expect(classesOf(title)).toContain("wrap-break-word");

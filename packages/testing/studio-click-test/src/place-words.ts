@@ -19,17 +19,24 @@ export interface PlacePage {
   readonly wide?: TextInFile;
   /**
    * The `h2` the page's content pane shows with nothing open, which a wide window must show too,
-   * unless the page shows one of its `onePage` states, which have no content pane.
+   * unless the page shows one of its `onePage` states. Under 900px, where step `places-open` reads
+   * them, those states fill the page with no content pane.
    */
   readonly paneHeading?: TextInFile;
-  /** The states the page shows over its whole width, with no content pane to look for. */
+  /**
+   * The states the page shows over its whole width under 900px, where step `places-open` reads
+   * them, with no content pane to look for. From 900px they sit in the window's list column.
+   */
   readonly onePage?: readonly TextInFile[];
 }
 
 const placeNames = "packages/studio/shell/src/points/frame.ts";
 const changesWords = "packages/studio/features/source-control/src/changes-words.ts";
 
-/** The Changes states shown over the page's whole width, with no content pane. */
+/**
+ * The Changes states shown over the page's whole width under 900px, where step `places-open` reads
+ * them, with no content pane; from 900px they sit in the window's list column.
+ */
 const changesOnePage: readonly TextInFile[] = [
   { text: "Keep a history of your work", file: changesWords },
   { text: "Halonic needs git to keep versions.", file: changesWords },
@@ -86,7 +93,9 @@ export const placePages: readonly PlacePage[] = [
   {
     // Whether the demo's folder keeps a history depends on the install, so each state passes. In
     // a wide window, a folder with history shows the content pane's "Changes" beside the list
-    // (`source-control.list-column`); without history or git, the page has no content pane.
+    // (`source-control.list-column`). Under 900px, where step `places-open` reads them, the
+    // states without history or git fill the page with no content pane; from 900px they sit in
+    // the window's list column, and the content pane shows "Changes" alone.
     place: { text: "Changes", file: placeNames },
     shows: [
       { text: "Since your last version", file: changesWords },

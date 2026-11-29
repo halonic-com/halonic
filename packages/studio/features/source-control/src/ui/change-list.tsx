@@ -54,7 +54,11 @@ export interface ChangeListProps {
 /** Whether a kind places the entry; otherwise it is one of the "Other files". */
 const isItem = (item: ChangeItem) => item.kind !== undefined;
 
-/** What a list of rows needs to say about each item: its icon, name, and kind with one sentence, and its ⋮. */
+/**
+ * What a list of rows needs to say about each item: its icon, name, and kind with one sentence, and
+ * its ⋮. The kind and sentence take up to two lines, so a narrow list column cuts less of them
+ * (HAL-21625); the name stays on one.
+ */
 function rowOf(item: ChangeItem, openMore: (id: string) => MoreHandler): ListRow {
   const meta =
     item.kind === undefined
@@ -65,6 +69,7 @@ function rowOf(item: ChangeItem, openMore: (id: string) => MoreHandler): ListRow
     title: item.name,
     meta,
     icon: <ItemIcon kind={item.kind} />,
+    wrapMeta: true,
     more: { label: itemWords.moreActionsFor(item.name), onClick: openMore(item.id) },
   };
 }
