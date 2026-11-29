@@ -39,6 +39,14 @@ export interface StepContext {
   ) => Promise<string | undefined>;
   /** The throwaway Paperclip's seeded records, read through its API to check a click landed. */
   readonly paperclip: TestPaperclip;
+  /** The files of the demo Open demo made, so a step can seed what no click brings about. */
+  readonly demoFiles: DemoFiles;
+}
+
+/** Reads and writes a file of the demo's folder, by its path in the demo, such as `providers/mock.yaml`. */
+export interface DemoFiles {
+  read(path: string): Promise<string>;
+  write(path: string, text: string): Promise<void>;
 }
 
 /** One step of the click test, as a person would do it. */

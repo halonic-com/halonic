@@ -1,8 +1,15 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { button, drawStyles, type FakeStudio, fakeStudio } from "./fake-studio.test-helper.ts";
+import {
+  button,
+  drawFilterChip,
+  drawStyles,
+  type FakeStudio,
+  fakeStudio,
+} from "./fake-studio.test-helper.ts";
 import { ownBubbleWith } from "./steps/conversation-look.ts";
 import { probeMessage } from "./steps/engine-answers.ts";
+import { firstFilterChip } from "./steps/filter-chip-look.ts";
 import { chatComesBack, keyHeld, keyMessage, openPlacesButton, writerBox } from "./steps/try-it.ts";
 import { clickTestSteps } from "./steps.ts";
 import { keys } from "./webdriver.ts";
@@ -23,9 +30,10 @@ function showWriter(studio: FakeStudio, text: string, onAgents: () => void) {
   button(studio, "main", agents.text, onAgents);
 }
 
-/** Shows the Agents list, whose Writer row opens Writer's chat with `saved`. */
+/** Shows the Agents list, with its Hub chips, whose Writer row opens Writer's chat with `saved`. */
 function showAgents(studio: FakeStudio, saved: string) {
   main(studio).text = "Agents Writer";
+  drawFilterChip(studio, firstFilterChip);
   main(studio).buttons.delete(writerBox);
   main(studio).buttons.delete(agents.text);
   button(studio, "main", writer.text, () => showWriter(studio, saved, () => undefined));
@@ -191,6 +199,21 @@ verifies("studio-click-test.try-it-steps", () => {
       });
       await expect(keyHeld.run(studio.context)).resolves.toMatchObject({ code: "NOT_SENT" });
     });
+  });
+});
+
+verifies("studio-click-test.chips-bell-look", () => {
+  it("reads the Agents list's Hub chips before it opens Writer", async () => {
+    const studio = fakeStudio("");
+    showWriter(studio, probeMessage, () => {
+      showAgents(studio, probeMessage);
+      studio.styles.set(`${firstFilterChip.chip} min-height`, "28px");
+    });
+    await expect(chatComesBack.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "FILTER_CHIP_LOOK",
+    });
+    expect(studio.clicks).toEqual([agents.text]);
   });
 });
 
