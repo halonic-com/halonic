@@ -43,6 +43,8 @@ await messaging.refresh(); // the engine's poll; `changes()` then names the sour
 - Writes while offline: `refused` with `offline`, never queued.
 - A message to a task that isn't one of the person's chats: it checks the chat list first and sends
   nothing.
+- An answer to an item answered in Paperclip (a task, a mention or a connection card): `refused` with
+  `bad-answer`, and nothing is written.
 - A key with a character a header can't carry (a line break, a control character): refused when the
   client is made, so it never reads as `offline`.
 
