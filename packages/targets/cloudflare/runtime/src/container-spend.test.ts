@@ -42,8 +42,12 @@ const costRefusal: UsageRefusal = {
   resetsAt: Date.parse("2026-12-01T00:00:00.000Z"),
 };
 
+const acme: UsagePrincipal = { actor: "acme", scope: "u/acme" };
+
 /** A scope's `UsageObject` that keeps one record per id, as the real one does. */
-function usageObject(refusal: UsageRefusal | null = null) {
+function usageObject(
+  refusal: UsageRefusal | null | ((actor: string) => UsageRefusal | null) = null,
+) {
   const reserved: { principal: UsagePrincipal; step: StepReservation }[] = [];
   const records = new Map<string, UsageAmounts>();
   const calls: UsageObjectCalls = {
@@ -54,7 +58,8 @@ function usageObject(refusal: UsageRefusal | null = null) {
         if (!/^[A-Za-z0-9_.:-]{1,128}$/.test(value)) throw new RangeError(`${value} isn't an id.`);
       }
       reserved.push({ principal, step });
-      if (refusal !== null) return { allowed: false, refusal };
+      const refused = typeof refusal === "function" ? refusal(principal.actor) : refusal;
+      if (refused !== null) return { allowed: false, refusal: refused };
       records.set(step.id, step.max);
       return { allowed: true };
     },
@@ -123,13 +128,13 @@ verifies("runtime.run-container-spend", () => {
       const { guard } = guardOf(guardedEnv, usage.calls);
       const begun: string[] = [];
 
-      const refusal = await guard.beginWithinPlan("u/acme", setup, async () => {
+      const refusal = await guard.beginWithinPlan(acme, setup, async () => {
         begun.push("begin");
       });
       const container = containerObject(refusal);
       const sandbox = runContainerSandbox("u/acme/run_1", container, {
         kind: "guarded",
-        scope: "u/acme",
+        principal: acme,
       });
       const opened = sandbox.open(profile);
 
@@ -153,6 +158,43 @@ verifies("runtime.run-container-spend", () => {
       ]);
     });
 
+    it("charges an organisation's run to the member who started it, so a member at their cap is refused", async () => {
+      // HAL-21756: eu_bob has used their share of the organisation's plan; eu_ann hasn't.
+      const memberRefusal: UsageRefusal = { ...costRefusal, code: "plan.member.cost" };
+      const usage = usageObject((actor) => (actor === "eu_bob" ? memberRefusal : null));
+      const spendOf = (startedBy: string) => containerSpendOf(guardedEnv, "o/acme", startedBy);
+      const bobsRun = { ...setup, runId: "o/acme/run_1" };
+      const annsRun = { ...setup, runId: "o/acme/run_2" };
+
+      const bob = spendOf("eu_bob");
+      const ann = spendOf("eu_ann");
+      if (bob.kind !== "guarded" || ann.kind !== "guarded") throw new Error("Not guarded.");
+      const refused = await guardOf(guardedEnv, usage.calls).guard.beginWithinPlan(
+        bob.principal,
+        bobsRun,
+        async () => undefined,
+      );
+      const allowed = await guardOf(guardedEnv, usage.calls).guard.beginWithinPlan(
+        ann.principal,
+        annsRun,
+        async () => undefined,
+      );
+
+      expect(refused).toEqual(memberRefusal);
+      expect(allowed).toBeNull();
+      expect(usage.reserved.map(({ principal }) => principal)).toEqual([
+        { actor: "eu_bob", scope: "o/acme" },
+        { actor: "eu_ann", scope: "o/acme" },
+      ]);
+    });
+
+    it("gives an organisation's run whose row names nobody the scope's own id, which its limits don't list", () => {
+      expect(containerSpendOf(guardedEnv, "o/acme", null)).toEqual({
+        kind: "guarded",
+        principal: { actor: "acme", scope: "o/acme" },
+      });
+    });
+
     it.each([
       ["no rate", { USAGE: {} }],
       ["a rate that isn't a decimal", { USAGE: {}, RUN_CONTAINER_COST_PER_SECOND: "cheap" }],
@@ -162,14 +204,14 @@ verifies("runtime.run-container-spend", () => {
       const sandbox = runContainerSandbox(
         "u/acme/run_1",
         container,
-        containerSpendOf(env, "u/acme"),
+        containerSpendOf(env, "u/acme", null),
       );
 
       expect(await sandbox.check()).toMatchObject({ ok: false, reason: "not-offered" });
       expect(container.calls).toEqual([]);
       const usage = usageObject();
       await expect(
-        guardOf(env, usage.calls).guard.beginWithinPlan("u/acme", setup, async () => undefined),
+        guardOf(env, usage.calls).guard.beginWithinPlan(acme, setup, async () => undefined),
       ).rejects.toThrow(/no price/);
       expect(usage.reserved).toEqual([]);
     });
@@ -177,7 +219,7 @@ verifies("runtime.run-container-spend", () => {
     it("keeps one record for the run, settled at its end with the time it ran; two alarms after change nothing", async () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);
-      await guard.beginWithinPlan("u/acme", setup, async () => undefined);
+      await guard.beginWithinPlan(acme, setup, async () => undefined);
 
       clock.advance(125_400);
       await guard.settle();
@@ -192,7 +234,7 @@ verifies("runtime.run-container-spend", () => {
     });
 
     it("runs without limits and reserves nothing where USAGE isn't bound", async () => {
-      const spend = containerSpendOf({}, "u/acme");
+      const spend = containerSpendOf({}, "u/acme", null);
       const container = containerObject(null);
       const sandbox = runContainerSandbox("u/acme/run_1", container, spend);
 
@@ -203,15 +245,17 @@ verifies("runtime.run-container-spend", () => {
     });
 
     it("refuses a run with no scope to charge where USAGE is bound", () => {
-      expect(containerSpendOf(guardedEnv, undefined)).toMatchObject({ kind: "misconfigured" });
-      expect(containerSpendOf(guardedEnv, "")).toMatchObject({ kind: "misconfigured" });
+      expect(containerSpendOf(guardedEnv, undefined, null)).toMatchObject({
+        kind: "misconfigured",
+      });
+      expect(containerSpendOf(guardedEnv, "", null)).toMatchObject({ kind: "misconfigured" });
     });
 
     it("settles nothing when the start and the stop after it both failed: the container may run", async () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);
 
-      const start = guard.beginWithinPlan("u/acme", setup, async () => {
+      const start = guard.beginWithinPlan(acme, setup, async () => {
         clock.advance(2_000);
         throw new AggregateError([new Error("start"), new Error("stop")], "failed both");
       });
@@ -226,10 +270,10 @@ verifies("runtime.run-container-spend", () => {
     it("refuses a second start while the first one's reservation is held, and keeps that one", async () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);
-      await guard.beginWithinPlan("u/acme", setup, async () => undefined);
+      await guard.beginWithinPlan(acme, setup, async () => undefined);
       clock.advance(300_000);
 
-      const again = guard.beginWithinPlan("u/acme", setup, async () => {
+      const again = guard.beginWithinPlan(acme, setup, async () => {
         throw new Error("The container of run run_1 was started before.");
       });
 
@@ -263,10 +307,10 @@ verifies("runtime.run-container-spend", () => {
       };
       const { guard, clock } = guardOf(guardedEnv, calls);
 
-      const first = guard.beginWithinPlan("u/acme", setup, async () => undefined);
+      const first = guard.beginWithinPlan(acme, setup, async () => undefined);
       // The object's input gate lets the second start in only once the first awaits `reserve`.
       await expect.poll(() => reserving).toBe(true);
-      const second = guard.beginWithinPlan("u/acme", setup, async () => {
+      const second = guard.beginWithinPlan(acme, setup, async () => {
         throw new Error("The container of run run_1 was started before.");
       });
 
@@ -284,7 +328,7 @@ verifies("runtime.run-container-spend", () => {
       const { guard } = guardOf(guardedEnv, usage.calls);
       const tooLate = { ...setup, deadlineMs: setup.deadlineMs + 1 };
 
-      await expect(guard.beginWithinPlan("u/acme", tooLate, async () => undefined)).rejects.toThrow(
+      await expect(guard.beginWithinPlan(acme, tooLate, async () => undefined)).rejects.toThrow(
         /past its container's time cap/,
       );
       expect(usage.reserved).toEqual([]);
@@ -299,7 +343,7 @@ verifies("runtime.run-container-spend", () => {
       const { guard } = guardOf(guardedEnv, usage.calls);
       const begun: string[] = [];
 
-      const started = guard.beginWithinPlan("u/acme", { ...setup, runId }, async () => {
+      const started = guard.beginWithinPlan(acme, { ...setup, runId }, async () => {
         begun.push("begin");
       });
 
@@ -312,7 +356,7 @@ verifies("runtime.run-container-spend", () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);
 
-      const started = guard.beginWithinPlan("u/acme", setup, async () => {
+      const started = guard.beginWithinPlan(acme, setup, async () => {
         clock.advance(2_500);
         throw new Error("the container didn't start");
       });

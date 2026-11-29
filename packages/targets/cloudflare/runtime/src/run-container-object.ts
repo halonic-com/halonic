@@ -1,6 +1,7 @@
 import {
   RunContainerObject as AdapterRunContainerObject,
   type ContainerOutboundProps,
+  type UsagePrincipal,
   type UsageRefusal,
 } from "@halonicjs/adapter-cloudflare-durable";
 import type { RunContainerSetup } from "@halonicjs/adapter-sandbox-cloudflare-container";
@@ -41,10 +42,13 @@ export class RunContainerObject extends AdapterRunContainerObject {
   });
 
   /**
-   * Starts the run's container once `scope`'s plan has reserved its time, or answers the
-   * plan's refusal and starts nothing.
+   * Starts the run's container once the plan of `principal`'s scope has reserved its time for
+   * that member, or answers the plan's refusal and starts nothing.
    */
-  beginWithinPlan(scope: string, setup: RunContainerSetup): Promise<UsageRefusal | null> {
+  beginWithinPlan(
+    principal: UsagePrincipal,
+    setup: RunContainerSetup,
+  ): Promise<UsageRefusal | null> {
     // Checked before the guard writes its claim and reserves: another run's setup must leave
     // this object's claim free and the plan untouched.
     if (setup.runId !== this.ctx.id.name) {
@@ -52,7 +56,7 @@ export class RunContainerObject extends AdapterRunContainerObject {
         new Error(`This container belongs to another run than ${setup.runId}.`),
       );
     }
-    return this.#spend.beginWithinPlan(scope, setup, () => super.begin(setup));
+    return this.#spend.beginWithinPlan(principal, setup, () => super.begin(setup));
   }
 
   /** @throws Error where the deployment binds `USAGE`: a container starts there only within the plan */

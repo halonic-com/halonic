@@ -5,7 +5,7 @@ import {
 import { D1RunList } from "@halonicjs/adapter-cloudflare-storage";
 import type { AssembledEngine, HarnessRunsOptions, LocalExecutor } from "@halonicjs/engine";
 import type { SchedulerListener } from "@halonicjs/ports";
-import { type ContainerSpendEnv, containerSpendOf } from "./container-spend.ts";
+import type { ContainerSpendEnv } from "./container-spend.ts";
 import type { RuntimeEnv } from "./env.ts";
 import { cachedRunDefinitionsIndex } from "./indexed-run-definitions.ts";
 import {
@@ -13,6 +13,7 @@ import {
   runIdOfObjectName,
   runObjectBridgeServer,
   runObjectBridgeServices,
+  runObjectContainerSpend,
   runObjectHarnesses,
 } from "./run-object-bridge.ts";
 import {
@@ -115,7 +116,13 @@ export class RunObject extends AdapterRunObject {
       env: this.env as unknown as Pick<RuntimeEnv, "RUN_CONTAINER">,
       runContainers: runtime.runContainers,
       objectName: this.ctx.id.name,
-      spend: containerSpendOf(this.env as unknown as ContainerSpendEnv, scope),
+      spend: await runObjectContainerSpend({
+        env: this.env as unknown as ContainerSpendEnv,
+        scope,
+        objectName: this.ctx.id.name,
+        namePrefix: await this.namePrefix(),
+        ownership: runtime.ownership,
+      }),
       bridgeServer: this.#bridges(),
       bridge: () => this.#bridgeServicesOfRun(),
       readIndex: cachedRunDefinitionsIndex(runtime.definitions),

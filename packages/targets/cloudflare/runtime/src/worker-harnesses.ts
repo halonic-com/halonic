@@ -2,7 +2,7 @@
 // its run's container, from its run object's alarm, with the bridge that object serves. Only a
 // deployment that binds `RUN_CONTAINER` gets them; elsewhere a harness step fails as before.
 
-import type { UsageRefusal } from "@halonicjs/adapter-cloudflare-durable";
+import type { UsagePrincipal, UsageRefusal } from "@halonicjs/adapter-cloudflare-durable";
 import {
   ContainerSandbox,
   type RunContainer,
@@ -30,8 +30,11 @@ import { readWorkFiles } from "./worker-work-files.ts";
 export interface RunContainerStub extends RunContainer {
   /** Whether the deployment gives the class a container. */
   available(): boolean | Promise<boolean>;
-  /** Starts the container once `scope`'s plan reserved its time; answers the plan's refusal otherwise. */
-  beginWithinPlan(scope: string, setup: RunContainerSetup): Promise<UsageRefusal | null>;
+  /** Starts the container once the plan of `principal`'s scope reserved its time for that member; answers the plan's refusal otherwise. */
+  beginWithinPlan(
+    principal: UsagePrincipal,
+    setup: RunContainerSetup,
+  ): Promise<UsageRefusal | null>;
 }
 
 /** What {@link workerHarnesses} builds a run object's harness steps on. */
@@ -43,7 +46,7 @@ export interface WorkerHarnessesInput {
   readonly containerName: string;
   /** The run's container object, named as the run object is. */
   readonly container: RunContainerStub;
-  /** How the deployment guards the container's time: `containerSpendOf` the run's scope. */
+  /** How the deployment guards the container's time: the run's scope and the member who started it. */
   readonly spend: ContainerSpend;
   /** The run object's bridge server, the one its `bridge` route answers with. */
   readonly bridgeServer: HarnessBridgeServer;
@@ -79,7 +82,8 @@ export function runContainerSandbox(
 ): Sandbox {
   const sandbox = new ContainerSandbox({
     runId: containerName,
-    containerFor: () => (spend.kind === "guarded" ? withinPlan(container, spend.scope) : container),
+    containerFor: () =>
+      spend.kind === "guarded" ? withinPlan(container, spend.principal) : container,
   });
   return {
     check: async () => {
@@ -93,11 +97,11 @@ export function runContainerSandbox(
   };
 }
 
-/** The container, started only once `scope`'s plan reserved its time. */
-function withinPlan(container: RunContainerStub, scope: string): RunContainer {
+/** The container, started only once the plan of `principal`'s scope reserved its time. */
+function withinPlan(container: RunContainerStub, principal: UsagePrincipal): RunContainer {
   return {
     begin: async (setup) => {
-      const refusal = await container.beginWithinPlan(scope, setup);
+      const refusal = await container.beginWithinPlan(principal, setup);
       if (refusal !== null) throw new SandboxPlanRefusedError(stopOfRefusal(refusal, "reserve"));
     },
     exec: (runId, command) => container.exec(runId, command),

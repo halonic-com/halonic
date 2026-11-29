@@ -6,6 +6,11 @@ import { RunCredentials } from "@halonicjs/adapter-harness-bridge/web";
 import type { HarnessRunsOptions } from "@halonicjs/engine";
 import type { DefinitionSource, Secrets } from "@halonicjs/ports";
 import { systemClock } from "@halonicjs/std";
+import {
+  type ContainerSpend,
+  type ContainerSpendEnv,
+  containerSpendOf,
+} from "./container-spend.ts";
 import type { RuntimeEnv } from "./env.ts";
 import { runContainerTimeCapMs } from "./run-container-limits.ts";
 import {
@@ -106,6 +111,35 @@ export function runObjectBridgeServer(
     secrets,
     fetch: (input, init) => fetch(input, init),
   });
+}
+
+/** What {@link runObjectContainerSpend} reads a run's container guard from. */
+export interface RunObjectContainerSpendInput {
+  readonly env: ContainerSpendEnv;
+  /** The run's scope, such as `o/acme`, when it has one. */
+  readonly scope: string | undefined;
+  /** The run object's full name, the scope's prefix and the run id. */
+  readonly objectName: string | undefined;
+  /** The scope's prefix of the object's name, or `null` for an unscoped run. */
+  readonly namePrefix: string | null;
+  /** The scope's run list, which names the member who started each run. */
+  readonly ownership: { get(runId: string): Promise<{ readonly startedBy: string } | null> };
+}
+
+/**
+ * The guard of a run object's container, charged to the member who started the run
+ * (HAL-21756). The run list is read only where `USAGE` is bound and the object has a name, so
+ * an unguarded deployment or a nameless object never fails here.
+ */
+export async function runObjectContainerSpend(
+  input: RunObjectContainerSpendInput,
+): Promise<ContainerSpend> {
+  const { env, scope, objectName, namePrefix, ownership } = input;
+  if (env.USAGE === undefined || objectName === undefined) {
+    return containerSpendOf(env, scope, null);
+  }
+  const owner = await ownership.get(runIdOfObjectName(objectName, namePrefix));
+  return containerSpendOf(env, scope, owner?.startedBy ?? null);
 }
 
 /** What {@link runObjectHarnesses} builds a run object's harness steps from. */
