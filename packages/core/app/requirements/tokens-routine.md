@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-21428 (scope of HAL-3191, plan OK'd on HAL-21499): the tokens check runs once a day and reports tokens due for a notice or a review
 
-On a tick, `TokensRoutine` shall take the day as the UTC date of its `Clock`. If `Coordination` doesn't hold that day as the workspace's last checked day, it shall read `tokens.yaml` at the workspace root and report each token due for a notice (30 days) or a review (7 days), passed dates included, the soonest first, or report the file's problem when it is refused. It shall report nothing when the file is missing or no token is due. Only after the read and the report succeed shall it keep the day in `Coordination`, so a later tick that day, on any host or after a restart, does nothing, and a tick after a failure tries again.
+When `TokensRoutine` ticks and `Coordination` doesn't hold the UTC date of its `Clock` as the workspace's last checked day, the routine shall read `tokens.yaml` at the workspace root and report each token due for a notice (30 days) or a review (7 days), passed dates included, the soonest first, or report the file's problem when it is refused. It shall report nothing when the file is missing or no token is due. Only after the read and the report succeed shall it keep the day in `Coordination`, so a later tick that day, on any host or after a restart, does nothing, and a tick after a failure tries again.
 
 ## Examples
 
