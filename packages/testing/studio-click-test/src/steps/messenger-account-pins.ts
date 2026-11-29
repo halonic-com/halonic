@@ -184,8 +184,24 @@ async function fourthPinRefused(context: StepContext): Promise<StepOutcome> {
     if ((await context.driver.count(pinnedRow(name))) > 0) shownPins.push(name);
   }
   const text = await context.driver.pageText().catch(() => "");
-  const note = `No "${words.messengerPinsFull}" for a 4th pin once the second account was removed. Pinned: ${shownPins.join(", ") || "none"}. ${lastWords(text)}`;
+  const stored = await storedPins(context);
+  const note = `No "${words.messengerPinsFull}" for a 4th pin once the second account was removed. Pinned: ${shownPins.join(", ") || "none"}. ${stored} ${lastWords(text)}`;
   return { passed: false, code: "PINS_NOT_FULL", note };
+}
+
+/**
+ * The pins the page keeps on the device and the rows it lists, each with its source. Run
+ * 46233833473 pinned Ledger and Scout in the first account, yet they stopped counting once the
+ * second account went: this says which account's source they were kept under.
+ */
+async function storedPins(context: StepContext): Promise<string> {
+  const script = `const done = arguments[arguments.length - 1];
+    const rows = [...document.querySelectorAll("li[data-row-id]")].map(
+      (row) => row.getAttribute("data-row-id") + "=" + row.innerText.split("\\n")[0]);
+    done("Stored pins: " + (localStorage.getItem("halonic.messenger.pins") ?? "none") +
+      ". Rows: " + rows.join(", ") + ".");`;
+  const found = await context.driver.runAsync(script, []).catch((error: unknown) => String(error));
+  return typeof found === "string" ? found : "";
 }
 
 /** Unpins the first account's pinned chats, and reads "Pinned" gone. */
