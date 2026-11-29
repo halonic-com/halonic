@@ -34,10 +34,10 @@ the app root's own. The engine's `value-imports.spec.ts` check passes unchanged.
 `@halonicjs/kernel-base`'s import-list test now also checks that its source imports only the
 packages on that list.
 
-## Covers
+The guard doesn't follow renames, so it counts each moved test file as deleted. Covers lists
+them by their old paths; each one moved unchanged to `packages/core/kernel-base/src/`.
 
-The guard doesn't follow renames, so it counts each moved test file as deleted; they are listed
-here by their old paths. Each one moved unchanged to `packages/core/kernel-base/src/`.
+## Covers
 
 - tooling/check/policy.json
 - packages/core/app/src/approve-listed-tools.test.ts
