@@ -1,8 +1,9 @@
 # Decision: the acme example gains `tokens.yaml`, so the `init --example` golden lists it
 
 - Task: HAL-17826
-- Approval: pending, asked of Liam on HAL-17826.
+- Approval: Liam approved on HAL-21410 as the CTO; it covers only the init example golden
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:vCqOdL2LxjiS6dPt4IqIXTPwhYYdzd3pmihFSjBZPqODHBXl+7FGYgk2UhdxVEE2QcHw+TEFipm55K3SNKE3Bw==
 
 ## What changes
 
