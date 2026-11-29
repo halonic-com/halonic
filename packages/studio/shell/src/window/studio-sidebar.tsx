@@ -83,7 +83,9 @@ export interface StudioSidebarProps {
   /**
    * Home's view, when a feature set one: `shell.contributions.home.view()`. With `placeLists`, the
    * sidebar shows its list column while the active tab is on Home, as it shows a place's own list
-   * (`shell.home-view`). Without it, Home keeps the places.
+   * (`shell.home-view`), unless the rail leaves Home out (`leftOut` holds `home`): the column then
+   * keeps the picked entry's places, and Home's page draws the list. Without it, Home keeps the
+   * places.
    */
   readonly homeView?: Registered<HomeViewContribution> | undefined;
   readonly tabs: TabSet;
@@ -226,7 +228,10 @@ export function StudioSidebar(props: StudioSidebarProps) {
   );
 }
 
-/** The list the active tab's page brings to the column: Home's view's on Home, else `frameListAt`'s. */
+/**
+ * The list the active tab's page brings to the column: Home's view's on Home, unless the rail
+ * leaves Home out, else `frameListAt`'s.
+ */
 function listedAt(
   props: StudioSidebarProps,
   listOwners: ReadonlyMap<string, string>,

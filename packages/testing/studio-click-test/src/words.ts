@@ -164,8 +164,6 @@ export const screenText = {
   // The name of Library's button on the icon rail, which the Try it step clicks (HAL-21300).
   library: { text: "Library", file: "packages/studio/features/library/src/rail-entry.ts" },
   inbox: { text: "Inbox", file: "packages/studio/shell/src/points/frame.ts" },
-  // Home's name on the icon rail and in Places, which the Home list column step clicks (HAL-21059).
-  home: { text: "Home", file: "packages/studio/shell/src/tabs/tab-set.ts" },
   // What the rail's Inbox button adds to its name while items wait, "Inbox, 2 waiting" (HAL-21413).
   railWaiting: { text: " waiting", file: "packages/studio/shell/src/rail/icon-rail.tsx" },
   // The Inbox row names a Paperclip approval by its type in words (paperclip-client.approval-fields).

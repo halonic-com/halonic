@@ -19,15 +19,18 @@ beside the content pane, so the list is never missing. Under 900px and on a phon
 The list is its own scroll area in the window's list column (`data-place-list-scroll`), for every
 list drawn there, so a list longer than the column scrolls and the section rows below it stay put.
 No other requirement's text changes. An item kind's list, such as Code's, keeps the whole column as
-HAL-21629 left it; this change doesn't touch it.
+HAL-21629 left it, and no Help row shows below a list: both follow on HAL-21703, as decided on
+https://paperclip.halonic.com/HAL/issues/HAL-21702 (option 1).
+
+The desktop app doesn't register Home's feature yet, so nothing a user sees changes until it does;
+the changeset and the click step come with the pull request that registers it.
 
 One test changed with the line: "draws the list column beside the content pane" checked the 34% and
 380px classes on a column inside the page; it now checks that the list is in the window's list column,
 that the window has one such list and that the page holds the content pane. New tests check the
 switch above Home's list, the page's own list while Files is picked (with the open item kept), the
 page's own list while another rail entry's places show, the scroll area, and the open item across
-900px. A new click step, `home-list-column`, names `shell.home-view` in the 1280 × 800 window. No
-test was removed.
+900px. No test was removed.
 
 ## Covers
 

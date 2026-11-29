@@ -56,9 +56,9 @@ export interface HomeViewProps {
 
 /**
  * Home's page with a feature's view (`shell.home-view`). From 900px the window's list column draws
- * the view's list (`PlaceListColumn`), so the page is the content pane alone; while that column shows
- * Files or another entry's places (`listInPage`), the page draws the list beside the pane, on the
- * framed sidebar, so the list is never missing. The shell keeps which
+ * the view's list (`PlaceListColumn`), so the page is the content pane alone; while that column
+ * shows Files or another entry's places (`listInPage`), the page draws the list beside the pane,
+ * on the framed sidebar, so the list is never missing. The shell keeps which
  * item is open for the tab, as it does for a place, so the two slots load apart and still agree,
  * and the open item stays when the window crosses 900px. A window under 900px shows one pane at a
  * time in the page: the list, or the open item under "Back to Home". A phone shows Home's sections
@@ -77,7 +77,8 @@ export function HomeView(props: HomeViewProps) {
       props={{ ...slot, sections }}
     />
   );
-  // The pane names the page while it loads; the column says nothing, so "Loading Home" is said once.
+  // The pane names the page while it loads; the column says nothing, so "Loading Home" is said
+  // once.
   const column = <LoadedView<HomeListColumnProps> view={view.listColumn} props={slot} />;
   if (!narrow && props.listInPage) {
     // The page already sits in the shell's `main`, so the pane is a plain framed panel.

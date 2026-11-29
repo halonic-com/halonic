@@ -95,8 +95,8 @@ function pageOfPlace(id: string): TabLocation | undefined {
 /**
  * Home's list for the window's list column (`shell.home-view`), while the page at `locationKey` is
  * Home and a feature set Home's view. Home is a place, so the column shows it as it shows a place's
- * own list, under the Studio | Files switch. `undefined` while the rail leaves Home out (`leftOut`):
- * the person picked another entry that opened no page, so the column keeps that entry's places
+ * own list, under the Studio | Files switch. `undefined` while the rail leaves Home out
+ * (`leftOut`): the person picked another entry that opened no page, so the column keeps that entry's places
  * while the tab stays on Home (`shell.rail-frame`), and Home's page draws the list itself.
  */
 export function homeListAt(

@@ -230,7 +230,7 @@ verifies("shell.home-view", () => {
     expect(container.querySelector("[data-place-list]")).toBeNull();
     expect(container.querySelector('nav[aria-label="Places"]')).not.toBeNull();
     expect(container.querySelector("main .chats-pane")).not.toBeNull();
-    // The column shows Messenger's places, so the page draws Home's list itself: it's never missing.
+    // The column shows Messenger's places, so the page draws Home's list itself: never missing.
     await settle();
     expect(chatListsIn(container.querySelector("main"))).toBe(1);
     expect(chatListsIn(container)).toBe(1);
