@@ -2,6 +2,7 @@
 
 - Approval: /HAL/issues/HAL-20488 (Liam's OK on the port's wording)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:nsoOYHwHOjXNw1mnfEuTIOjIN9gv3w4GQhtK+kGHHlYtnLgSrKWtA+TUU2wLD0RaOcqAe1ptgrpF1SHfAbB0BA==
 
 The shell deleted a request's record 90 days after its first
 `action.finished`. A record that never got one (Studio closed mid-stepper, a
