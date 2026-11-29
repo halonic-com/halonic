@@ -59,7 +59,10 @@ function open(shell: FakeShell) {
   const reported: unknown[] = [];
   const connections = new HostAgentConnections({
     signIn: shell.signIn,
-    host: { disconnect: async () => ({ revoked: true }) },
+    host: {
+      disconnect: async () => ({ revoked: true }),
+      revokeSignIn: async () => ({ outcome: "revoked" }),
+    },
     restoreKeys: shell.restoreKeys,
     workspace: "/links/acme",
     wait: async () => {},

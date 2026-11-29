@@ -241,20 +241,34 @@ verifies("services.service-sign-in", () => {
     it("says when a test key may still work, or the host couldn't be asked", async () => {
       const notRevoked = standIn();
       const first = await signedIn(notRevoked);
-      notRevoked.host.disconnectGoes = "not-revoked";
+      notRevoked.host.revokeGoes = "not-revoked";
       expect(await notRevoked.signIn.revokeTest(first)).toEqual({ outcome: "still-works" });
       const unreachable = standIn();
       const second = await signedIn(unreachable);
-      unreachable.host.disconnectGoes = "fails";
+      unreachable.host.revokeGoes = "fails";
       expect(await unreachable.signIn.revokeTest(second)).toEqual({ outcome: "unreachable" });
       expect(unreachable.reported).toHaveLength(1);
       expect(unreachable.host.keychain.size).toBe(0);
     });
 
+    it("leaves a sign-in that replaced the test key working, and says the key changed", async () => {
+      const stand = standIn();
+      const signInId = await signedIn(stand);
+      // Settings › Connections signs in again between the test's keep and its revoke.
+      stand.host.signInElsewhere("acme");
+
+      expect(await stand.signIn.revokeTest(signInId)).toEqual({ outcome: "key-changed" });
+
+      expect(stand.host.me("acme")).toBe(200);
+      expect(stand.host.hasKey("acme")).toBe(true);
+      expect(stand.host.requests).not.toContain(revokeCurrent);
+      expect(stand.reported).toEqual([]);
+    });
+
     it("says the test key may still be kept when the keychain refused its delete", async () => {
       const stand = standIn();
       const signInId = await signedIn(stand);
-      stand.host.disconnectGoes = "keychain";
+      stand.host.revokeGoes = "keychain";
       expect(await stand.signIn.revokeTest(signInId)).toEqual({ outcome: "still-works" });
       expect(stand.reported).toHaveLength(1);
       expect(stand.reported[0]).toMatchObject({

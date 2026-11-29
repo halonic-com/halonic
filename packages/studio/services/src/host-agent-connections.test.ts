@@ -61,11 +61,12 @@ class FakeSignIn {
   }
 }
 
-function setUp(options: { revoked?: boolean } = {}) {
+function setUp(options: { revoked?: boolean; revokeOutcome?: "revoked" | "key-changed" } = {}) {
   const signIn = new FakeSignIn();
   /** The restores the page asked the shell for; a sign-in or Disconnect asks none. */
   const read: string[] = [];
   const disconnected: PaperclipConnectionRef[] = [];
+  const revokes: (PaperclipConnectionRef & { signInId: string })[] = [];
   const reported: unknown[] = [];
   let now = startedAt;
   const connections = new HostAgentConnections({
@@ -74,6 +75,10 @@ function setUp(options: { revoked?: boolean } = {}) {
       disconnect: async (ref) => {
         disconnected.push(ref);
         return { revoked: options.revoked ?? true };
+      },
+      revokeSignIn: async (ref) => {
+        revokes.push(ref);
+        return { outcome: options.revokeOutcome ?? "revoked" };
       },
     },
     restoreKeys: async (workspace) => {
@@ -91,6 +96,7 @@ function setUp(options: { revoked?: boolean } = {}) {
     signIn,
     read,
     disconnected,
+    revokes,
     reported,
     connections,
     advance: (ms: number) => (now += ms),
@@ -232,6 +238,40 @@ verifies("services.host-agent-connections", () => {
       signIn.rows = [acmeRow];
       await connections.list();
       expect(await connections.disconnect("paperclip:acme")).toEqual({ revoked: true });
+    });
+
+    it("revokes only the key its own sign-in made, by the host's ID of that sign-in", async () => {
+      for (const outcome of ["revoked", "key-changed"] as const) {
+        const { signIn, connections, revokes } = setUp({ revokeOutcome: outcome });
+        signIn.rows = [acmeRow];
+        await connections.list();
+        let heard = 0;
+        connections.subscribe(() => heard++);
+        const start = await connections.signIn({ address });
+        if (start.outcome !== "started") throw new Error("expected a started sign-in");
+
+        expect(await connections.revokeSignIn("paperclip:acme", start.challenge)).toBe(outcome);
+        expect(revokes).toEqual([
+          { workspace: "/work/acme", connection: "acme", signInId: "sign-in-1" },
+        ]);
+        // A key that changed is a later sign-in's: nothing changed here to show.
+        expect(heard).toBe(outcome === "revoked" ? 1 : 0);
+        await start.challenge.cancel();
+      }
+    });
+
+    it("refuses to revoke for a connection it doesn't list or a sign-in it didn't start", async () => {
+      const { signIn, connections, revokes } = setUp();
+      signIn.rows = [acmeRow];
+      await connections.list();
+      const start = await connections.signIn({ address });
+      if (start.outcome !== "started") throw new Error("expected a started sign-in");
+      const foreign = { ...start.challenge };
+
+      await expect(connections.revokeSignIn("paperclip:globex", start.challenge)).rejects.toThrow();
+      await expect(connections.revokeSignIn("paperclip:acme", foreign)).rejects.toThrow();
+      expect(revokes).toEqual([]);
+      await start.challenge.cancel();
     });
 
     it("waits between polls", () => {

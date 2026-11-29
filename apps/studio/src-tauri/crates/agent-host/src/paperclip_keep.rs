@@ -145,6 +145,35 @@ pub fn forget_paperclip_key(
     keychain.delete(&SecretName::paperclip_key(connection)?)
 }
 
+/// Sends a test sign-in's revoke (`POST /v1/paperclip/sign-in/revoke`) with
+/// `send`, in the connection's turn, then deletes the connection's keychain
+/// entry, as Disconnect does, also when the host refused or couldn't be
+/// asked (requirement `paperclip-sign-in-revoke`, HAL-20471). Only when
+/// `outcome_of` reads `key-changed` from the answer does the entry stay: it
+/// holds the key of a sign-in that came after. Holding the turn keeps that
+/// later sign-in's keep from writing its entry between the host's answer and
+/// the delete.
+///
+/// # Errors
+///
+/// The keychain's error when it refuses the delete; the answer is then lost,
+/// and the page gets a `keychain` refusal, as for Disconnect.
+pub fn revoke_sign_in<T>(
+    keychain: &dyn SecretBackend,
+    turns: &KeepTurns,
+    connection: &str,
+    send: impl FnOnce() -> T,
+    outcome_of: impl FnOnce(&T) -> Option<String>,
+) -> Result<T, SecretError> {
+    let turn = turns.of(connection);
+    let _turn = turn.lock().unwrap_or_else(PoisonError::into_inner);
+    let answer = send();
+    if outcome_of(&answer).as_deref() != Some("key-changed") {
+        forget_paperclip_key(keychain, connection)?;
+    }
+    Ok(answer)
+}
+
 /// Writes the key's entry and confirms the sign-in, and answers whether both
 /// happened. When either fails, the entry held before comes back and the
 /// sign-in is cancelled, so the host revokes the new key and the connection
@@ -335,3 +364,7 @@ mod tests;
 #[cfg(test)]
 #[path = "paperclip_keep/keychain_tests.rs"]
 mod keychain_tests;
+
+#[cfg(test)]
+#[path = "paperclip_keep/revoke_tests.rs"]
+mod revoke_tests;

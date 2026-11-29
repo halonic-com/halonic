@@ -1,7 +1,7 @@
 import type {
+  AgentHostPaperclipKey,
   AgentHostPaperclipSignIn,
   PaperclipConnectionList,
-  PaperclipConnectionRef,
   PaperclipSignInState,
 } from "@halonicjs/adapter-agent-host-client";
 import type { MessagingId } from "@halonicjs/ports";
@@ -9,6 +9,7 @@ import type {
   AgentConnection,
   AgentConnections,
   DisconnectResult,
+  SignInChallenge,
   SignInResult,
   SignInStart,
 } from "./agent-connections.ts";
@@ -20,10 +21,11 @@ export const signInPollMs = 2000;
 export interface HostAgentConnectionsOptions {
   /** The agent host's sign-in and connection list for the open workspace. */
   readonly signIn: Pick<AgentHostPaperclipSignIn, "listed" | "start" | "poll" | "cancel">;
-  /** The agent host's Disconnect, which revokes the key and forgets it. */
-  readonly host: {
-    disconnect(ref: PaperclipConnectionRef): Promise<{ revoked: boolean }>;
-  };
+  /**
+   * The agent host's Disconnect, which revokes the key and forgets it, and its revoke of the key
+   * one sign-in made: an `AgentHostPaperclipKey`.
+   */
+  readonly host: Pick<AgentHostPaperclipKey, "disconnect" | "revokeSignIn">;
   /**
    * The Studio shell's restore of the kept keys of `workspace`
    * (`agent_host_paperclip_restore`, `studio.src-tauri.paperclip-key-keep`):
@@ -61,6 +63,8 @@ export class HostAgentConnections implements AgentConnections {
   readonly #listeners = new Set<() => void>();
   /** Each listed connection's file name, by its ID, for Sign in again and Disconnect. */
   readonly #names = new Map<MessagingId, string>();
+  /** The host's ID of each sign-in this class started, which a revoke of only its key names. */
+  readonly #signInIds = new WeakMap<SignInChallenge, string>();
   /** Whether {@link restore} was asked for and no listing has succeeded for it yet. */
   #restorePending = false;
   /** The restore attempt running now, if any. */
@@ -174,7 +178,32 @@ export class HostAgentConnections implements AgentConnections {
     };
     const result = this.#follow(started.signInId, Date.parse(started.expiresAt), () => ended);
     const { phrase, approvalUrl, expiresAt } = started;
-    return { outcome: "started", challenge: { phrase, approvalUrl, expiresAt, result, cancel } };
+    const challenge = { phrase, approvalUrl, expiresAt, result, cancel };
+    this.#signInIds.set(challenge, started.signInId);
+    return { outcome: "started", challenge };
+  }
+
+  /**
+   * Revokes the key the sign-in of `challenge` made for `connection`, and only that key
+   * (`agent-host.paperclip-sign-in-revoke`); the shell deletes the keychain entry unless the
+   * answer is `key-changed`, as the key then is a later sign-in's.
+   *
+   * @throws Error when the connection isn't listed or this class didn't start the sign-in
+   * @throws {@link AgentHostError} when the host refuses, can't be reached, or the keychain refused the delete
+   */
+  async revokeSignIn(
+    connection: MessagingId,
+    challenge: SignInChallenge,
+  ): Promise<"revoked" | "not-revoked" | "key-changed"> {
+    const name = this.#names.get(connection);
+    const signInId = this.#signInIds.get(challenge);
+    if (name === undefined || signInId === undefined) {
+      throw new Error("No such connection is listed, or no such sign-in was started here.");
+    }
+    const { host, workspace } = this.#options;
+    const { outcome } = await host.revokeSignIn({ workspace, connection: name, signInId });
+    if (outcome !== "key-changed") this.#changed();
+    return outcome;
   }
 
   async disconnect(connection: MessagingId): Promise<DisconnectResult> {

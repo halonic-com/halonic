@@ -411,6 +411,26 @@ verifies("action-steppers.paperclip-sign-in-run", () => {
       }
     });
 
+    it("says when another sign-in replaced the test key, which then just expires", async () => {
+      const { open, fake } = signInRunOf({
+        signIn: scripted({ revoke: { outcome: "key-changed" } }),
+      });
+      const run = await open();
+      await runStep(run, 1);
+      await runStep(run, 2);
+      run.actions.runStep(3);
+      fake.approve("sign-in-1");
+      await run.idle();
+      await runStep(run, 4);
+
+      const words = signInRunWords.revokeLeft["key-changed"];
+      expect(outcomes(run)[3]).toEqual(failed(words));
+      // Nothing here revokes it: the replaced test key stops working at its expiry.
+      expect(words).toContain("wasn't revoked");
+      expect(words).toContain("accepts the test key until it expires");
+      expect(words).toContain("the other sign-in keeps working");
+    });
+
     it("can't run where this Studio has no sign-in for steppers", async () => {
       const { open } = signInRunOf({ canSignIn: false });
       const run = await open();

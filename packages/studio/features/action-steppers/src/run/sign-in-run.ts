@@ -44,6 +44,8 @@ export const signInRunWords = {
   notSignedIn: "Paperclip doesn't accept this connection's key.",
   revoked: "The test key is revoked, and this computer no longer keeps it.",
   revokeLeft: {
+    "key-changed":
+      "Another sign-in replaced the test key on this computer, so it wasn't revoked. Paperclip accepts the test key until it expires; the other sign-in keeps working.",
     "not-a-test":
       "Only a test sign-in made in this window can be revoked here. Use Disconnect in Settings › Connections.",
     "still-works":
