@@ -1,8 +1,10 @@
 /*
  * Ported from halonic-com/integrations at d04a951713eedbccef3b6ce1a3a0fa7b4722eebe,
  * `tooling/record/src/scrub/patterns.ts`: only the parts the secret-field
- * check and the text scan (`find-leaks.ts`) use, unchanged. `looksRandom`
- * stays behind: only the scrubber uses it. The recorder and the offer scan
+ * check and the text scan (`find-leaks.ts`) use. `looksRandom` stays
+ * behind: only the scrubber uses it. One change: the auth-scheme shape in
+ * `TOKEN_SHAPES` starts with a lookahead, so it runs in linear time on long
+ * whitespace; it matches the same values (HAL-21779). The recorder and the offer scan
  * must agree on what a stand-in, a token and a phone number look like:
  * change both.
  */
@@ -21,7 +23,10 @@ export const TOKEN_SHAPES: readonly RegExp[] = [
   // JSON Web Tokens: header and payload are base64url JSON, so both start with "eyJ".
   /eyJ[\w-]{5,}\.eyJ[\w-]{5,}\.[\w-]*/g,
   // The value after an auth scheme, wherever it appears in text, in any case.
-  /(?<=\b(?:Bearer|Basic|Token)\s+)[\w.~+/=-]{8,}/gi,
+  // The lookahead comes first, so the lookbehind only reads back across
+  // whitespace where a value starts, not from inside a long whitespace run:
+  // that took quadratic time.
+  /(?=[\w.~+/=-])(?<=\b(?:Bearer|Basic|Token)\s+)[\w.~+/=-]{8,}/gi,
   // OpenAI, Anthropic and others: sk-..., sk-ant-...
   /\bsk-[\w-]{16,}/g,
   // GitHub

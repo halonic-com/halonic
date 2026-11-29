@@ -82,8 +82,11 @@ export const secretRules: readonly SecretRule[] = [
   {
     name: "aws-secret-key",
     label: "an AWS secret access key",
+    // The lookahead comes first, so the lookbehind only reads back across
+    // whitespace where a value starts, not from inside a long whitespace
+    // run: that took quadratic time.
     pattern:
-      /(?<=\baws_?secret_?access_?key["']?\s*[:=]\s*["']?)[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+])/gi,
+      /(?=[A-Za-z0-9/+])(?<=\baws_?secret_?access_?key["']?\s*[:=]\s*["']?)[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+])/gi,
   },
   {
     name: "github-token",
