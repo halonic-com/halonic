@@ -250,7 +250,8 @@ function approvalPageOf(address: string, url: string): string | undefined {
     return undefined;
   }
   const isPage =
-    (page.protocol === "https:" || loopbackHosts.has(page.hostname)) &&
+    (page.protocol === "https:" ||
+      (page.protocol === "http:" && loopbackHosts.has(page.hostname))) &&
     page.origin === originOf(address) &&
     page.username === "" &&
     page.password === "" &&

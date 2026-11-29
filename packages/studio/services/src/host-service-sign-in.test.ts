@@ -124,6 +124,8 @@ verifies("services.service-sign-in", () => {
       expect(isApprovalPage(local, `${local}/cli-auth/abc`)).toBe(true);
       const lan = "http://paperclip.acme.lan";
       expect(isApprovalPage(lan, `${lan}/cli-auth/abc`)).toBe(false);
+      const file = "file://localhost";
+      expect(isApprovalPage(file, `${file}/cli-auth/abc`)).toBe(false);
     });
 
     it("caps the countdown at 10 minutes after the start, whatever the host answers", async () => {

@@ -179,6 +179,7 @@ export class FakeServiceSignIn implements ServiceSignIn {
 const refused = (reason: Extract<SignInStart, { outcome: "refused" }>["reason"]) =>
   Promise.resolve<SignInStart>({ outcome: "refused", reason });
 
+// Must match `isOwnAddress` in `studio/services/src/host-service-sign-in.ts`.
 const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
