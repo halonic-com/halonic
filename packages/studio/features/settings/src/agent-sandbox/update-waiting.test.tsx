@@ -14,10 +14,11 @@ afterEach(() => {
   restoreModal();
 });
 
-const RUNNING_LINE = "Sandbox update waiting. Agents run on the current sandbox until it updates.";
-const STOPPED_LINE = "Sandbox update waiting. Agents can't run until the sandbox updates.";
+const RUNNING_LINE =
+  "The sandbox hasn't updated yet. Agents run on its current version until it does.";
+const STOPPED_LINE = "The sandbox hasn't updated yet. Agents can't run until it does.";
 
-/** A ready host whose runtime update says `update`, and whose **Retry** answers `retries` in turn. */
+/** A ready host whose runtime update says `update`, and whose **Try again** answers `retries` in turn. */
 function hostWith(update: RuntimeUpdateFacts | null, ...retries: (RuntimeUpdateFacts | Error)[]) {
   const checks = vi.fn(async () => ({ state: "ready", checkedAt: "2026-11-09T09:12:00" }) as const);
   const retryRuntimeUpdate = vi.fn(async () => {
@@ -46,18 +47,18 @@ async function section(host: AgentSandboxHost, announce: (line: string) => void 
 
 function retryButton(view: HTMLElement): HTMLButtonElement {
   const button = [...view.querySelectorAll("button")].find((each) =>
-    each.textContent?.startsWith("Retry"),
+    each.textContent?.startsWith("Try again"),
   );
-  if (button === undefined) throw new Error(`No Retry in: ${view.textContent}`);
+  if (button === undefined) throw new Error(`No Try again in: ${view.textContent}`);
   return button;
 }
 
 verifies("settings.agent-sandbox-update-waiting", () => {
   it("shows nothing when the update doesn't wait, or the host can't say", async () => {
     const { host } = hostWith({ waiting: false, hostStopped: false });
-    expect((await section(host)).textContent).not.toContain("Sandbox update waiting");
+    expect((await section(host)).textContent).not.toContain("hasn't updated yet");
     const { host: none } = hostWith(null);
-    expect((await section(none)).textContent).not.toContain("Sandbox update waiting");
+    expect((await section(none)).textContent).not.toContain("hasn't updated yet");
   });
 
   it("says agents still run when the sandbox started on its current runtime", async () => {
@@ -72,7 +73,7 @@ verifies("settings.agent-sandbox-update-waiting", () => {
     expect((await section(host)).textContent).toContain(STOPPED_LINE);
   });
 
-  it("runs the update again on Retry, then checks the sandbox again once it updated", async () => {
+  it("runs the update again on Try again, then checks the sandbox again once it updated", async () => {
     const { host, checks, retryRuntimeUpdate } = hostWith(
       { waiting: true, hostStopped: true },
       { waiting: false, hostStopped: false },
@@ -83,12 +84,12 @@ verifies("settings.agent-sandbox-update-waiting", () => {
     await click(retryButton(view));
     await act(async () => {});
     expect(retryRuntimeUpdate).toHaveBeenCalledTimes(1);
-    expect(view.textContent).not.toContain("Sandbox update waiting");
+    expect(view.textContent).not.toContain("hasn't updated yet");
     expect(lines).toContain("Sandbox updated.");
     expect(checks.mock.calls.length).toBeGreaterThan(checksBefore);
   });
 
-  it("keeps the Callout and its line when Retry still waits or fails", async () => {
+  it("keeps the Callout and its line when Try again still waits or fails", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { host } = hostWith(
       { waiting: true, hostStopped: true },
@@ -103,7 +104,10 @@ verifies("settings.agent-sandbox-update-waiting", () => {
     await click(retryButton(view));
     await act(async () => {});
     expect(view.textContent).toContain(STOPPED_LINE);
-    expect(lines).toEqual(["Sandbox update still waiting.", "Sandbox update still waiting."]);
+    expect(lines).toEqual([
+      "The sandbox still hasn't updated.",
+      "The sandbox still hasn't updated.",
+    ]);
     expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
