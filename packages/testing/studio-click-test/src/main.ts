@@ -19,13 +19,20 @@ import { fileURLToPath } from "node:url";
 import { chooseSteps } from "./affected.ts";
 import { findMainWindow } from "./main-window.ts";
 import { startPaperclipBoard } from "./paperclip-board.ts";
-import { powershell } from "./powershell.ts";
+import { powershell, runPowershell } from "./powershell.ts";
 import { requirementFiles } from "./requirement-files.ts";
 import { allPassed, type LeftOut, resultsMarkdown } from "./results.ts";
 import { type DemoFiles, runSteps, type StepContext } from "./runner.ts";
 import { pressShellDialog } from "./shell-dialog.ts";
 import { clickTestSteps } from "./steps.ts";
 import { seedPaperclip, testPaperclip } from "./test-paperclip.ts";
+import {
+  type KeyboardFocus,
+  keyboardFocusScript,
+  parseKeyboardFocus,
+  parseTopLevelWindows,
+  topLevelWindowsScript,
+} from "./top-level-windows.ts";
 import { type Driver, openSession } from "./webdriver.ts";
 
 const environment = process.env;
@@ -114,6 +121,8 @@ async function contextFor(current: Driver): Promise<StepContext> {
     sleep,
     shellLog,
     openShortcut,
+    topLevelWindows,
+    keyboardFocus,
     mainWindow,
     approveSignIn: () => board.approveSignIn(30_000, sleep),
     pressShellDialog,
@@ -193,4 +202,26 @@ async function openShortcut(name: string, args: readonly string[] = []): Promise
     "$target = (New-Object -ComObject WScript.Shell).CreateShortcut($env:CLICK_TEST_SHORTCUT).TargetPath; Start-Process -FilePath $target -ArgumentList $env:CLICK_TEST_ARGS",
     { CLICK_TEST_SHORTCUT: shortcut, CLICK_TEST_ARGS: args.join(" ") },
   );
+}
+
+/** The process images of the visible top-level windows whose image is named `exe`. */
+async function topLevelWindows(exe: string): Promise<string[]> {
+  return parseTopLevelWindows(
+    await powershellOutput(topLevelWindowsScript, { CLICK_TEST_EXE: exe }),
+  );
+}
+
+/** Where typing goes now: the foreground window's image and whether its page has the focus. */
+async function keyboardFocus(): Promise<KeyboardFocus> {
+  return parseKeyboardFocus(await powershellOutput(keyboardFocusScript));
+}
+
+/** Runs one PowerShell script and gives back what it printed; throws unless it exits 0. */
+async function powershellOutput(
+  script: string,
+  values: Record<string, string> = {},
+): Promise<string> {
+  const { code, output } = await runPowershell(script, values);
+  if (code !== 0) throw new Error(`${script} exited ${code}: ${output.trim()}`);
+  return output;
 }
