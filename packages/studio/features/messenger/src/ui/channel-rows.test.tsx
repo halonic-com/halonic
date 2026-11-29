@@ -70,6 +70,13 @@ async function typeInBox(box: HTMLTextAreaElement, text: string): Promise<void> 
   await settle();
 }
 
+async function keyInBox(box: HTMLTextAreaElement, key: string): Promise<void> {
+  await act(async () => {
+    box.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  });
+  await settle();
+}
+
 verifies("messenger.channel-waiting", () => {
   describe("a channel's row and what waits for the person", () => {
     it("shows the channel's size and who is working", async () => {
@@ -266,7 +273,7 @@ verifies("messenger.channel-picker-add", () => {
     expect(notMember?.textContent).toBe(
       "Writer isn't in this channel.Add WriterOnly members can be named here.",
     );
-    expect(page.querySelector("[data-chat-picker]")).toBeNull();
+    expect(notMember?.closest("[data-chat-picker]")).not.toBeNull();
 
     await press(button("Add Writer", notMember ?? document));
     expect(openDialog()?.querySelector("[data-history-notice]")?.textContent).toBe(
@@ -286,10 +293,9 @@ verifies("messenger.channel-picker-add", () => {
     const page = await openMessenger(messaging);
     const box = await openChat(page, "Engineering");
     await typeInBox(box, "@Wri");
-    const spoken = [...page.querySelectorAll('main [role="status"] .sr-only')].map(
-      (each) => each.textContent,
-    );
-    expect(spoken).toContain("Writer isn't in this channel. Only members can be named here.");
+    // The picker's status reads the note out, as it appears in the frame.
+    const status = page.querySelector('[data-chat-picker] [role="status"]');
+    expect(status?.querySelector("[data-not-member]")).not.toBeNull();
 
     await press(button("Add Writer", page.querySelector("[data-not-member]") ?? document));
     await press(button("Add Writer", openDialog() ?? document));
@@ -318,6 +324,17 @@ verifies("messenger.channel-picker-add", () => {
     await press(add);
     expect(openDialog()).toBeFalsy();
     expect(setMembers).not.toHaveBeenCalled();
+  });
+
+  it("closes the note with the picker on Esc", async () => {
+    const { messaging } = engineering();
+    const page = await openMessenger(messaging);
+    const box = await openChat(page, "Engineering");
+    await typeInBox(box, "@Wri");
+    expect(page.querySelector("[data-chat-picker] [data-not-member]")).not.toBeNull();
+    await keyInBox(box, "Escape");
+    expect(page.querySelector("[data-not-member]")).toBeNull();
+    expect(page.querySelector("[data-chat-picker]")).toBeNull();
   });
 
   it("takes the note away once the text goes past the name", async () => {
