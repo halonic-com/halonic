@@ -83,13 +83,14 @@ function endActions(
 function Step({ step, place }: { readonly step: ReplyStep; readonly place: CardPlace }) {
   if (step.kind === "text") return <ChatText>{step.text}</ChatText>;
   if (step.kind === "proposal") {
-    const { callId, path, content, why, afterReading } = step;
+    const { callId, path, content, why, afterReading, afterRequestLog } = step;
     const proposal = { chatId: place.chatId, callId, path, content };
     return (
       <ProposalCard
         proposal={proposal}
         why={why}
         afterReading={afterReading}
+        afterRequestLog={afterRequestLog}
         context={place.context}
       />
     );

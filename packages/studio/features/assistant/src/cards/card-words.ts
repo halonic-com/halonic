@@ -16,6 +16,8 @@ export const cardWords = {
   more: "more",
   /** New (HAL-18399): the change was written after the assistant read docs pages from these sites. */
   writtenAfterReading: (sites: readonly string[]) => `Written after reading ${sites.join(", ")}`,
+  /** New (HAL-19477): named last in Written after reading once the integration's request log was read. */
+  requestLog: "the request log",
   showDiff: "Show the diff",
   wholeFileDeleted: "The whole file is deleted.",
   review: "Review",

@@ -1,5 +1,5 @@
 import type { RunFailure } from "@halonicjs/app/run-failure";
-import { pageSiteOf, toolTexts } from "@halonicjs/assistant";
+import { pageSiteOf, requestLogLinesIn, toolTexts, type UntrustedRead } from "@halonicjs/assistant";
 import type { ChatMessage, ToolCall } from "@halonicjs/ports";
 import { chatFailureLine } from "@halonicjs/studio-feature-runs/api";
 import type { ChatToolState } from "@halonicjs/studio-kit";
@@ -27,6 +27,8 @@ export type ReplyStep =
       readonly content: string | null;
       /** The sites of the docs pages loaded in the chat before it was written (`assistant.build.loaded-page`). */
       readonly afterReading: readonly string[];
+      /** Whether the integration's request log was read in the chat before it was written (HAL-19477). */
+      readonly afterRequestLog: boolean;
     };
 
 /** How a reply ended, when it ended other than by answering. */
@@ -55,7 +57,7 @@ export interface Turn {
  * The chat's turns from its messages, oldest first. A tool call shows as running until its result
  * arrives, and as failed when the result is the chat service's "Error: …". A call that got no
  * result and isn't running any more did nothing, so it isn't shown. `ends` holds how each turn
- * ended, by its place. A card names the sites of the docs pages read before it.
+ * ended, by its place. A card names the sites of the docs pages and the request log read before it.
  */
 export function turnsOf(
   messages: readonly ChatMessage[],
@@ -65,6 +67,7 @@ export function turnsOf(
   const turns: { message: string; steps: ReplyStep[] }[] = [];
   const calls = new Map<string, ToolCall>();
   const sitesRead = new Set<string>();
+  let requestLogRead = false;
   for (const message of messages) {
     for (const call of message.role === "assistant" ? (message.toolCalls ?? []) : []) {
       calls.set(call.id, call);
@@ -74,8 +77,11 @@ export function turnsOf(
       continue;
     }
     const steps = turns.at(-1)?.steps;
-    if (steps !== undefined) addStep(steps, message, calls, [...sitesRead]);
+    if (steps !== undefined) {
+      addStep(steps, message, calls, { sites: [...sitesRead], requestLog: requestLogRead });
+    }
     addPageSite(sitesRead, message, calls);
+    requestLogRead ||= isRequestLogRead(message, calls);
   }
   return turns.map((turn, index) => {
     const live = answering && index === turns.length - 1;
@@ -94,7 +100,7 @@ function addStep(
   steps: ReplyStep[],
   message: ChatMessage,
   calls: ReadonlyMap<string, ToolCall>,
-  afterReading: readonly string[],
+  read: UntrustedRead,
 ): void {
   if (message.role === "assistant") {
     if (message.content.trim() !== "") steps.push({ kind: "text", text: message.content });
@@ -111,7 +117,7 @@ function addStep(
   const step = steps[index];
   if (step?.kind !== "tool") return;
   const call = calls.get(step.callId);
-  const card = call === undefined ? undefined : proposalOf(call, message.content, afterReading);
+  const card = call === undefined ? undefined : proposalOf(call, message.content, read);
   const shown = state === "done" && call?.name === "show" ? shownBy(call) : undefined;
   steps[index] = card ?? (shown === undefined ? { ...step, state } : { ...step, state, shown });
 }
@@ -128,6 +134,13 @@ function addPageSite(
   if (site !== undefined) sitesRead.add(site);
 }
 
+/** Whether `message` is a `read_request_log` result that holds the log's lines. */
+function isRequestLogRead(message: ChatMessage, calls: ReadonlyMap<string, ToolCall>): boolean {
+  if (message.role !== "tool") return false;
+  const call = calls.get(message.toolCallId);
+  return call !== undefined && requestLogLinesIn(call, message.content);
+}
+
 /** The item a `show` call names, when it names its kind and id. */
 function shownBy(call: ToolCall): { kind: string; id: string } | undefined {
   const { kind, id } = call.arguments;
@@ -136,17 +149,20 @@ function shownBy(call: ToolCall): { kind: string; id: string } | undefined {
 
 /**
  * The card of a write the tool made, told by its result; `undefined` for any other call.
- * `afterReading` is the sites of the docs pages loaded before it.
+ * `read` is the untrusted text loaded before it.
  */
-function proposalOf(
-  call: ToolCall,
-  result: string,
-  afterReading: readonly string[],
-): ReplyStep | undefined {
+function proposalOf(call: ToolCall, result: string, read: UntrustedRead): ReplyStep | undefined {
   const { path, why, content } = call.arguments;
   if (typeof path !== "string") return undefined;
   const said = typeof why === "string" ? why : "";
-  const written = { kind: "proposal", callId: call.id, path, why: said, afterReading } as const;
+  const written = {
+    kind: "proposal",
+    callId: call.id,
+    path,
+    why: said,
+    afterReading: read.sites,
+    afterRequestLog: read.requestLog,
+  } as const;
   if (call.name === "propose_file" && result === toolTexts.changed(path)) {
     return typeof content === "string" ? { ...written, content } : undefined;
   }

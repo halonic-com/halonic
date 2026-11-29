@@ -72,6 +72,7 @@ function card(
   host: ReturnType<typeof reviewHost>,
   content: string | null = "id: triage\n",
   afterReading: readonly string[] = [],
+  afterRequestLog = false,
 ) {
   const toasts = createToastStore();
   const openItem = vi.fn();
@@ -87,6 +88,7 @@ function card(
         proposal={proposal}
         why="Pages on-call"
         afterReading={afterReading}
+        afterRequestLog={afterRequestLog}
         context={context}
       />
     </ToastStoreProvider>
@@ -271,6 +273,22 @@ verifies("assistant.build.loaded-page", () => {
     const page = await show(card(reviewHost(reviewOf(1)), undefined, ["docs.example.com"]).node);
     expect(page.querySelector("article")?.textContent).toContain(
       "Written after reading docs.example.com",
+    );
+  });
+
+  it("names the request log last once it was read", async () => {
+    const page = await show(
+      card(reviewHost(reviewOf(1)), undefined, ["docs.example.com"], true).node,
+    );
+    expect(page.querySelector("article")?.textContent).toContain(
+      "Written after reading docs.example.com, the request log",
+    );
+  });
+
+  it("says a change written after reading only the request log names it", async () => {
+    const page = await show(card(reviewHost(reviewOf(1)), undefined, [], true).node);
+    expect(page.querySelector("article")?.textContent).toContain(
+      "Written after reading the request log",
     );
   });
 

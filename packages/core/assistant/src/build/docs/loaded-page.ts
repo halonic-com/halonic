@@ -45,34 +45,13 @@ export function toolsWhileUntrustedLoaded(
 
 /** Whether untrusted text is loaded in `messages`: a docs page, or a request log's lines. */
 export function untrustedTextLoaded(messages: readonly ChatMessage[]): boolean {
-  return sitesRead(messages).length > 0 || requestLogRead(messages);
-}
-
-/**
- * Whether a `read_request_log` result with the log's lines is in `messages`. Its answers without
- * lines, such as for an untrusted workspace or an empty log, hold no fence and don't count.
- */
-function requestLogRead(messages: readonly ChatMessage[]): boolean {
-  const logCalls = new Set(
-    messages
-      .flatMap((message) =>
-        message.role === "assistant"
-          ? (message.toolCalls ?? []).filter((call) => call.name === "read_request_log")
-          : [],
-      )
-      .map((call) => call.id),
-  );
-  return messages.some(
-    (message) =>
-      message.role === "tool" &&
-      logCalls.has(message.toolCallId) &&
-      message.content.includes(fenceStart),
-  );
+  const read = readBefore(messages, undefined);
+  return read.sites.length > 0 || read.requestLog;
 }
 
 /** The sites of the pages loaded in `messages`, each once, in the order they were first read. */
 export function sitesRead(messages: readonly ChatMessage[]): readonly string[] {
-  return sitesReadBefore(messages, undefined);
+  return readBefore(messages, undefined).sites;
 }
 
 /**
@@ -84,8 +63,43 @@ export function sitesReadBefore(
   messages: readonly ChatMessage[],
   callId: string | undefined,
 ): readonly string[] {
-  const calls = new Map<string, ToolCall>();
+  return readBefore(messages, callId).sites;
+}
+
+/** The untrusted text a chat loaded before a tool call's result. */
+export interface UntrustedRead {
+  /** The sites of the docs pages, each once, in the order they were first read. */
+  readonly sites: readonly string[];
+  /** Whether a `read_request_log` result with the log's lines was loaded (HAL-19477). */
+  readonly requestLog: boolean;
+}
+
+/**
+ * The untrusted text loaded in `messages` before the result of the tool call `callId`, such as a
+ * proposal's: its card says it was written after reading it. Everything in `messages` when
+ * `callId` is `undefined` or has no result.
+ */
+export function readBefore(
+  messages: readonly ChatMessage[],
+  callId: string | undefined,
+): UntrustedRead {
   const sites = new Set<string>();
+  let requestLog = false;
+  for (const { call, result } of resultsBefore(messages, callId)) {
+    const site = pageSiteOf(call, result);
+    if (site !== undefined) sites.add(site);
+    if (requestLogLinesIn(call, result)) requestLog = true;
+  }
+  return { sites: [...sites], requestLog };
+}
+
+/** Each tool result in `messages` before the result of `callId`, with the call it answers. */
+function resultsBefore(
+  messages: readonly ChatMessage[],
+  callId: string | undefined,
+): readonly { call: ToolCall; result: string }[] {
+  const calls = new Map<string, ToolCall>();
+  const results: { call: ToolCall; result: string }[] = [];
   for (const message of messages) {
     if (message.role === "assistant") {
       for (const call of message.toolCalls ?? []) calls.set(call.id, call);
@@ -93,10 +107,17 @@ export function sitesReadBefore(
     if (message.role !== "tool") continue;
     if (message.toolCallId === callId) break;
     const call = calls.get(message.toolCallId);
-    const site = call === undefined ? undefined : pageSiteOf(call, message.content);
-    if (site !== undefined) sites.add(site);
+    if (call !== undefined) results.push({ call, result: message.content });
   }
-  return [...sites];
+  return results;
+}
+
+/**
+ * Whether a `read_request_log` result holds the log's lines. Its answers without lines, such as
+ * for an untrusted workspace or an empty log, hold no fence and don't count.
+ */
+export function requestLogLinesIn(call: ToolCall, result: string): boolean {
+  return call.name === "read_request_log" && result.includes(fenceStart);
 }
 
 /**

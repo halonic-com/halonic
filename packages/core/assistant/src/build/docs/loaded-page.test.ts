@@ -14,7 +14,12 @@ import { buildChatTools } from "../build-tools.ts";
 import { toolTexts } from "../tool-texts.ts";
 import { type DocsOptions, MemoryDocsSites } from "./docs-sites.ts";
 import { docsTexts } from "./docs-texts.ts";
-import { builderToolNames, sitesReadBefore, toolsWhileUntrustedLoaded } from "./loaded-page.ts";
+import {
+  builderToolNames,
+  readBefore,
+  sitesReadBefore,
+  toolsWhileUntrustedLoaded,
+} from "./loaded-page.ts";
 
 const request =
   "Build an integration for my notes service at api.notes.example.com. I have an API key.";
@@ -193,6 +198,22 @@ verifies("assistant.build.loaded-page", () => {
 
       expect(sitesReadBefore(chat.kept, "p1")).toEqual([]);
       expect(sitesReadBefore(chat.kept, "p2")).toEqual(["docs.example.com"]);
+    });
+
+    it("says a proposal made after the request log was read was written after reading it", async () => {
+      const chat = buildChat(request, namingOther, [logged]);
+      await chat.answer([proposeSheet("p1", notesSheet)]);
+      await chat.answer([readLog("l1")], [proposeSheet("p2", notesSheet)]);
+
+      expect(readBefore(chat.kept, "p1")).toEqual({ sites: [], requestLog: false });
+      expect(readBefore(chat.kept, "p2")).toEqual({ sites: [], requestLog: true });
+    });
+
+    it("doesn't mark a proposal after a request log read that held no lines", async () => {
+      const chat = buildChat(request, namingOther, []);
+      await chat.answer([readLog("l1")], [proposeSheet("p1", notesSheet)]);
+
+      expect(readBefore(chat.kept, "p1").requestLog).toBe(false);
     });
 
     it("refuses a proposal naming a host only the page has, at the named-hosts gate", async () => {
