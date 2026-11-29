@@ -109,15 +109,21 @@ for (const scheme of schemes) {
     await page.screenshot({ path: `test-results/screenshots/workflow-window-${scheme}.png` });
 
     // The canvas fits the steps to its size when it opens, so the window is sized to give it
-    // 600 × 420 and the page opened again.
+    // 600 × 420 and the page opened again. The canvas doesn't grow pixel for pixel with the window
+    // (the columns beside it take a share), so each try steps by how much the last one moved it.
     const size = { width: 960, height: 620 };
-    for (let tries = 0; tries < 3; tries++) {
+    let last: { readonly window: number; readonly canvas: number } | undefined;
+    for (let tries = 0; tries < 6; tries++) {
       await page.setViewportSize(size);
       await open();
       const box = await canvas.boundingBox();
       if (box === null) throw new Error("The canvas has no box.");
-      if (Math.round(box.width) === 600 && Math.round(box.height) === 420) break;
-      size.width += 600 - Math.round(box.width);
+      const width = Math.round(box.width);
+      if (width === 600 && Math.round(box.height) === 420) break;
+      const moved = last === undefined ? 0 : (width - last.canvas) / (size.width - last.window);
+      const share = Number.isFinite(moved) && moved > 0 ? moved : 1;
+      last = { window: size.width, canvas: width };
+      size.width += Math.round((600 - width) / share);
       size.height += 420 - Math.round(box.height);
     }
     const box = await canvas.boundingBox();
