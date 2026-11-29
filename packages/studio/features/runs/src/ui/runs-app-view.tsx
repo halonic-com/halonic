@@ -11,20 +11,19 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import type { AllRunsFeed, AllRunsFeedState } from "../app/all-runs-feed.ts";
-import {
-  type AppFilters,
-  appFilterChangeText,
-  filterAppRuns,
-  isFiltered,
-  noAppFilters,
-  noMatch,
-} from "../app/app-filters.ts";
-import { listScrollAttribute, NoMatchLine, RunsAppFilters } from "../app/runs-app-filters.tsx";
+import { appListWords } from "../app/app-run.ts";
+import { listScrollAttribute } from "../app/runs-app-filters.tsx";
 import { type ListFilter, RunsAppList } from "../app/runs-app-list.tsx";
-import { type PaneWays, type RunItem, rowActions, runsPanes } from "../app/runs-panes.ts";
-import { useAnnounceWhenFiltersChange } from "../list/use-filter-announcement.ts";
+import {
+  type PaneWays,
+  type RowActions,
+  type RunItem,
+  rowActions,
+  runsPanes,
+} from "../app/runs-panes.ts";
 import { RefreshFailedLine } from "../load-failure.tsx";
 import { RunsTable, type TableFilter } from "./runs-table.tsx";
+import { type AnnounceState, useAppFilters } from "./use-app-filters.tsx";
 
 /** The lines over the list when a source couldn't be read (decided by the team on HAL-18749). */
 export const allRunsWords = {
@@ -40,66 +39,64 @@ export const runPaneWords = {
   back: "Back to Runs",
 } as const;
 
-/** Props for {@link RunsAppView}. */
-export interface RunsAppViewProps {
+/** What the list column and the page both get. */
+interface RunsFeedProps {
   readonly feed: AllRunsFeed;
   readonly engine: EngineWords;
-  /** Draws an open run's page in the content pane; without it the pane stays on the runs table. */
-  readonly runPane?: (item: RunItem, ways: PaneWays) => ReactNode;
   /** Opens a run's page in a new tab, for a Ctrl-click, Cmd-click or middle click on its row. */
   readonly openInNewTab?: (item: RunItem) => void;
-  /**
-   * Tells the shell the run the content pane shows, or `null` once it shows none, so the status
-   * bar follows it (`shell.page-item`): the context's `setPageItem`.
-   */
-  readonly setPageItem?: (item: RunItem | null) => void;
   /** The clock for the day headings and today's summary; tests pass a fixed one. */
   readonly now?: () => Date;
   /** The user's IANA time zone; the system's by default. */
   readonly timeZone?: string;
+}
+
+/** Props for {@link RunsAppView}. */
+export interface RunsAppViewProps extends RunsFeedProps {
+  /** Draws an open run's page in the content pane; without it the pane stays on the runs table. */
+  readonly runPane?: (item: RunItem, ways: PaneWays) => ReactNode;
+  /**
+   * The open run the window keeps for the tab (`PlaceSlotProps.open`), with `setOpen`. Without
+   * `setOpen` the page keeps its own, as a page drawn outside a window does.
+   */
+  readonly open?: RunItem | undefined;
+  readonly setOpen?: (item: RunItem | undefined) => void;
+  /** Whether the window's list column shows the list, so the page draws the content pane alone. */
+  readonly listInFrame?: boolean;
   /**
    * Reads how many runs a filter change left (`announcer.announceState`); absent in tests that
    * don't listen.
    */
-  readonly announceState?: (key: string, text: string) => void;
+  readonly announceState?: AnnounceState;
 }
 
 /**
- * The Runs page in the two-column layout (`runs.list-column`): the list column of every
- * workspace's and team's runs from `AllRunsService`, with one line per source that couldn't be
- * read over the list, and beside it, past a 1px line, the content pane: every run in a table
- * (`runs.runs-table`) until a row opens a run, then that run.
- * In one pane, a phone or a narrow window, the list shows until a run opens, then the run with
- * "Back to Runs", and the focus moves with them.
- * One set of filters (`runs.app-filters`) drives the list column and the table, and stays while
- * runs open and close.
+ * The Runs page in the two-column layout (`runs.list-column`): the list column of the runs from
+ * `runsFeedOf`, with one line per source that couldn't be read over the list, and beside it, past
+ * a 1px line, the content pane: every run in a table (`runs.runs-table`) until a row opens a run,
+ * then that run. From 900px the window draws the list column (`listInFrame`), so the page is the
+ * content pane alone. In one pane, a phone or a narrow window, the list shows until a run opens,
+ * then the run with "Back to Runs", and the focus moves with them.
+ * One set of filters (`runs.app-filters`) drives the list and the table, wherever the list is
+ * drawn, and stays while runs open and close.
  */
-export function RunsAppView({
-  feed,
-  engine,
-  runPane,
-  openInNewTab,
-  setPageItem,
-  now = () => new Date(),
-  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-  announceState,
-}: RunsAppViewProps) {
-  const subscribe = useCallback((listener: () => void) => feed.subscribe(listener), [feed]);
-  const state = useSyncExternalStore(subscribe, () => feed.state);
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const { onePane, open, listColumn, pane, show, close } = useRunsPanes();
+export function RunsAppView(props: RunsAppViewProps) {
+  const { feed, engine, runPane, openInNewTab, listInFrame = false, announceState } = props;
+  const { now = () => new Date(), timeZone = systemTimeZone() } = props;
+  const state = useFeedState(feed);
+  const [open, setOpen] = useOpenRun(props);
+  const { opened, markOpened } = useOpenedRuns(open);
+  const { onePane, listColumn, pane, show, close } = useRunsPanes(open, setOpen, listInFrame);
   const panes = runsPanes(onePane, open);
-  useShownRun(open, runPane !== undefined, setPageItem);
-  const filtering = useAppFilters(state, announceState);
+  const filtering = useAppFilters(feed, state, announceState);
   const actions = rowActions(state.rows, {
-    // A run the user has opened leaves Failed (`runs.run-groups`).
-    markOpened: (id) => setOpened((current) => new Set(current).add(id)),
+    markOpened,
     show,
     ...(openInNewTab === undefined ? {} : { openInNewTab }),
   });
   return (
     <div className="flex h-full min-h-0 w-full">
-      {panes.list ? (
+      {panes.list && !listInFrame ? (
         <div
           ref={listColumn}
           data-part="list-column"
@@ -112,28 +109,14 @@ export function RunsAppView({
               : `@container ${listColumnClass} flex shrink-0 flex-col gap-2 overflow-y-auto border-e border-border px-2`
           }
         >
-          {state.error === undefined ? null : (
-            <RefreshFailedLine
-              what={allRunsWords.sourcesFailed}
-              error={state.error}
-              engine={engine}
-            />
-          )}
-          {state.failures.map((failure) => (
-            <RefreshFailedLine
-              key={failure.source.id}
-              what={allRunsWords.sourceFailed(failure.source.name)}
-              error={failure.error}
-              engine={engine}
-            />
-          ))}
-          <RunsAppList
-            runs={state.rows}
+          <RunsListBody
+            state={state}
+            engine={engine}
             opened={opened}
+            open={open}
+            actions={actions}
             now={now()}
             timeZone={timeZone}
-            selected={open?.id}
-            {...actions}
             {...filtering.listProps}
           />
         </div>
@@ -152,16 +135,13 @@ export function RunsAppView({
             </div>
           ) : null}
           {open === undefined || runPane === undefined ? (
-            <RunsTable
-              {...filtering.tableProps}
+            <PaneTable
+              table={filtering.tableProps}
+              state={state}
+              actions={actions}
               now={now()}
               timeZone={timeZone}
-              loaded={state.loaded}
-              failed={readFailed(state)}
-              onOpen={actions.onOpen}
-              {...(actions.onOpenInNewTab === undefined
-                ? {}
-                : { onOpenInNewTab: actions.onOpenInNewTab })}
+              listInFrame={listInFrame}
             />
           ) : (
             runPane(open, { show, close })
@@ -172,18 +152,172 @@ export function RunsAppView({
   );
 }
 
+/** The content pane's runs table while no run is open. */
+function PaneTable({
+  table,
+  state,
+  actions,
+  now,
+  timeZone,
+  listInFrame,
+}: {
+  /** The runs the filters let through, and what the table says while a filter is on. */
+  readonly table: {
+    readonly rows: AllRunsFeedState["rows"];
+    readonly filtered?: TableFilter;
+  };
+  readonly state: AllRunsFeedState;
+  readonly actions: RowActions;
+  readonly now: Date;
+  readonly timeZone: string;
+  readonly listInFrame: boolean;
+}) {
+  return (
+    <>
+      {/* The list's heading sits in the window's column, outside the page's `main`, so the page
+          keeps the one `h1` for screen readers, as the Inbox's pane does. */}
+      {listInFrame ? <h1 className="sr-only">{appListWords.title}</h1> : null}
+      <RunsTable
+        {...table}
+        now={now}
+        timeZone={timeZone}
+        loaded={state.loaded}
+        failed={readFailed(state)}
+        onOpen={actions.onOpen}
+        {...(actions.onOpenInNewTab === undefined
+          ? {}
+          : { onOpenInNewTab: actions.onOpenInNewTab })}
+      />
+    </>
+  );
+}
+
+/** Props for {@link RunsListColumnView}. */
+export interface RunsListColumnViewProps extends RunsFeedProps {
+  /** The open run the window keeps for the tab, which the page beside the column shows. */
+  readonly open: RunItem | undefined;
+  readonly setOpen: (item: RunItem | undefined) => void;
+}
+
 /**
- * Names the open run to the shell while the content pane draws it (`drawn`), so the status bar
- * follows it (`shell.page-item`), and `null` whenever it draws none, a fresh page too. No clear on
- * unmount: the shell drops the item when the tab leaves the place or closes.
+ * The Runs page's list in the window's list column (`runs.list-column`): what a row opens shows in
+ * the page beside it, which shares the open run through the window, and the filters through
+ * `sharedFiltersOf`. The list is its own scroll area in the column, so the filters' head sticks
+ * at its top and its hairline follows the list's scroll; the page reads the filter changes out.
  */
-function useShownRun(
-  open: RunItem | undefined,
-  drawn: boolean,
-  setPageItem: RunsAppViewProps["setPageItem"],
-) {
-  const shown = drawn ? open : undefined;
-  useEffect(() => setPageItem?.(shown ?? null), [shown, setPageItem]);
+export function RunsListColumnView(props: RunsListColumnViewProps) {
+  const { feed, engine, open, setOpen, openInNewTab } = props;
+  const { now = () => new Date(), timeZone = systemTimeZone() } = props;
+  const state = useFeedState(feed);
+  const { opened, markOpened } = useOpenedRuns(open);
+  const filtering = useAppFilters(feed, state, undefined);
+  const actions = rowActions(state.rows, {
+    markOpened,
+    show: setOpen,
+    ...(openInNewTab === undefined ? {} : { openInNewTab }),
+  });
+  return (
+    <div
+      data-part="runs-list"
+      {...{ [listScrollAttribute]: "" }}
+      className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto px-2"
+    >
+      <RunsListBody
+        state={state}
+        engine={engine}
+        opened={opened}
+        open={open}
+        actions={actions}
+        now={now()}
+        timeZone={timeZone}
+        {...filtering.listProps}
+      />
+    </div>
+  );
+}
+
+/** The list column's lines for what couldn't be read, then the runs. */
+function RunsListBody({
+  state,
+  engine,
+  opened,
+  open,
+  actions,
+  now,
+  timeZone,
+  filter,
+}: {
+  readonly state: AllRunsFeedState;
+  readonly engine: EngineWords;
+  readonly opened: ReadonlySet<string>;
+  readonly open: RunItem | undefined;
+  readonly actions: RowActions;
+  readonly now: Date;
+  readonly timeZone: string;
+  /** The filters' head and the runs they let through; none once there are no runs at all. */
+  readonly filter?: ListFilter;
+}) {
+  return (
+    <>
+      {state.error === undefined ? null : (
+        <RefreshFailedLine what={allRunsWords.sourcesFailed} error={state.error} engine={engine} />
+      )}
+      {state.failures.map((failure) => (
+        <RefreshFailedLine
+          key={failure.source.id}
+          what={allRunsWords.sourceFailed(failure.source.name)}
+          error={failure.error}
+          engine={engine}
+        />
+      ))}
+      <RunsAppList
+        runs={state.rows}
+        opened={opened}
+        now={now}
+        timeZone={timeZone}
+        selected={open?.id}
+        {...actions}
+        {...(filter === undefined ? {} : { filter })}
+      />
+    </>
+  );
+}
+
+/** The system's IANA time zone. */
+function systemTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** The feed's state, drawn again after each read. */
+function useFeedState(feed: AllRunsFeed): AllRunsFeedState {
+  const subscribe = useCallback((listener: () => void) => feed.subscribe(listener), [feed]);
+  return useSyncExternalStore(subscribe, () => feed.state);
+}
+
+/** The window's open run where it keeps one for the page, else the page's own. */
+function useOpenRun(
+  props: RunsAppViewProps,
+): readonly [RunItem | undefined, (item: RunItem | undefined) => void] {
+  const [own, setOwn] = useState<RunItem | undefined>(undefined);
+  return props.setOpen === undefined ? [own, setOwn] : [props.open, props.setOpen];
+}
+
+/**
+ * The rows the person has opened, which leave Failed (`runs.run-groups`): those a click marks,
+ * an agent's run too, and every run that opens in the pane, from the list, the table or the run
+ * page, wherever the list is drawn.
+ */
+function useOpenedRuns(open: RunItem | undefined) {
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const markOpened = useCallback(
+    (id: string) => setOpened((current) => (current.has(id) ? current : new Set(current).add(id))),
+    [],
+  );
+  const openId = open?.id;
+  useEffect(() => {
+    if (openId !== undefined) markOpened(openId);
+  }, [openId, markOpened]);
+  return { opened, markOpened };
 }
 
 /** Whether listing the sources, or a source's last read, failed. */
@@ -192,61 +326,21 @@ function readFailed(state: AllRunsFeedState): boolean {
 }
 
 /**
- * The page's one set of filters (`runs.app-filters`): the runs they let through, the head and
- * what the list column shows under it, and what the table says. No head shows once every source
- * has answered with no run at all. **Clear filters** turns every filter off and puts the focus in
- * the text filter. A filter change is read once it settles.
+ * The panes' focus. In one pane the list and the run replace each other, so the focused row or
+ * button would go with them: the focus moves to "Back to Runs" when a run opens, as the
+ * Messenger's one pane does, and to the run page's first button when a row of the runs table
+ * opens it, as the table goes. When a run closes, by Back or by **Go to Runs** on its page, the
+ * pressed button goes with it in either layout, so the focus moves to the list, the page's own or
+ * the window's: to the run's row while it's listed, else to the first row. While the window draws
+ * the list, the page is never one pane.
  */
-function useAppFilters(
-  state: AllRunsFeedState,
-  announceState: ((key: string, text: string) => void) | undefined,
+function useRunsPanes(
+  open: RunItem | undefined,
+  setOpen: (item: RunItem | undefined) => void,
+  listInFrame: boolean,
 ) {
-  const [filters, setFilters] = useState<AppFilters>(noAppFilters);
-  const textRef = useRef<HTMLInputElement>(null);
-  useAnnounceWhenFiltersChange(
-    JSON.stringify(filters),
-    state.loaded ? appFilterChangeText(state.rows, filters) : undefined,
-    announceState,
-  );
-  const shown = filterAppRuns(state.rows, filters);
-  if (state.loaded && state.rows.length === 0) {
-    return { listProps: {}, tableProps: { rows: shown } };
-  }
-  const onClear = () => {
-    flushSync(() => setFilters(noAppFilters));
-    textRef.current?.focus();
-  };
-  const nothing = noMatch(state.rows, filters);
-  const head = (
-    <RunsAppFilters rows={state.rows} filters={filters} onChange={setFilters} textRef={textRef} />
-  );
-  const listFilter: ListFilter = {
-    head,
-    shown,
-    byDay: filters.status !== "all",
-    noMatch:
-      nothing === undefined ? undefined : <NoMatchLine noMatch={nothing} onClear={onClear} />,
-  };
-  const tableFilter: TableFilter = { total: state.rows.length, noMatch: nothing, onClear };
-  return {
-    // Spread onto the list and the table, so the page draws them without a branch each.
-    listProps: { filter: listFilter },
-    tableProps: isFiltered(filters) ? { rows: shown, filtered: tableFilter } : { rows: shown },
-  };
-}
-
-/**
- * The open run and the panes' focus. In one pane the list and the run replace each other, so the
- * focused row or button would go with them: the focus moves to "Back to Runs" when a run opens,
- * as the Messenger's one pane does, and to the run page's first button when a row of the runs
- * table opens it, as the table goes. When a run closes, by Back or by **Go to Runs** on its page,
- * the pressed button goes with it in either layout, so the focus moves to the list: to the run's
- * row while it's listed, else to the first row.
- */
-function useRunsPanes() {
   // The shell says a phone is narrow too.
-  const onePane = useNarrow();
-  const [open, setOpen] = useState<RunItem | undefined>(undefined);
+  const onePane = useNarrow() && !listInFrame;
   const listColumn = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const show = (item: RunItem) => {
@@ -261,9 +355,10 @@ function useRunsPanes() {
   const close = () => {
     const closed = open?.id;
     flushSync(() => setOpen(undefined));
-    const rows = [...(listColumn.current?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [])];
+    const list = listColumn.current ?? document.querySelector('[data-part="runs-list"]');
+    const rows = [...(list?.querySelectorAll<HTMLElement>("[data-row-id]") ?? [])];
     const row = rows.find((each) => each.getAttribute("data-row-id") === closed) ?? rows[0];
     row?.querySelector<HTMLElement>('[role="gridcell"]')?.focus();
   };
-  return { onePane, open, listColumn, pane, show, close };
+  return { onePane, listColumn, pane, show, close };
 }

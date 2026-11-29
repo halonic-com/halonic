@@ -43,6 +43,12 @@ function drawRuns(studio: FakeStudio, runs: FakeRuns = {}) {
 }
 
 verifies("studio-click-test.runs-filters", () => {
+  it("reads the filters in the window's list column, where a wide window draws the Runs list", () => {
+    for (const xpath of Object.values(runsFilterParts)) {
+      expect(xpath.startsWith("//*[@data-place-list]//*[@data-part='runs-list']")).toBe(true);
+    }
+  });
+
   describe("filterAndClear", () => {
     it("passes when unknown text leaves no run and Clear filters brings them back", async () => {
       const studio = fakeStudio("Runs");

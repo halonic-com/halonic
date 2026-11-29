@@ -1,6 +1,6 @@
 # runs.list
 
-- Status: active
+- Status: retired
 - Since: unreleased
 - Source: HAL-1301 (T8); ux-checklists-t8-t9 (HAL-1360) revision 10, 1.1 to 1.4; states (HAL-5896) R1 to R6, R10 to R12, R17 and R18; microcopy revision 94, 15.1 (HAL-751); HAL-12225; ux-check L14 (HAL-12363), microcopy revision 109 (HAL-751), HAL-12371
 

@@ -1,7 +1,7 @@
 import type { PlaceViewProps } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it, vi } from "vitest";
-import { paneContext, rowActions, runsPanes } from "./runs-panes.ts";
+import { paneContext, rowActions, runOfOpenKey, runOpenKey, runsPanes } from "./runs-panes.ts";
 import type { AllRunsRow } from "./source-rows.ts";
 
 function row(id: string, item?: AllRunsRow["item"]): AllRunsRow {
@@ -39,6 +39,19 @@ verifies("runs.list-column", () => {
     it("shows the list alone in one pane until a run opens, then the run alone", () => {
       expect(runsPanes(true, undefined)).toEqual({ list: true, run: false });
       expect(runsPanes(true, workflowRun)).toEqual({ list: false, run: true });
+    });
+  });
+
+  describe("runOpenKey", () => {
+    it("keeps the open run for the tab as a key that reads back, slashes in its hub too", () => {
+      const run = { kind: "run", hub: "acme/ops", id: "run_a_7k2m9p" } as const;
+      expect(runOpenKey(run)).toBe("acme%2Fops/run_a_7k2m9p");
+      expect(runOfOpenKey(runOpenKey(run))).toEqual(run);
+    });
+
+    it("reads no run from no key, or from a key that isn't a run's", () => {
+      expect(runOfOpenKey(undefined)).toBeUndefined();
+      expect(runOfOpenKey("run_a_7k2m9p")).toBeUndefined();
     });
   });
 

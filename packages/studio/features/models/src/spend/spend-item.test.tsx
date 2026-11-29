@@ -17,7 +17,7 @@ import {
   type WorkspaceContext,
 } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
-import { act } from "react";
+import { act, type ComponentProps, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type ModelsFiles, ModelsFilesService } from "../api.ts";
@@ -127,6 +127,24 @@ const otherRunRow: AllRunsRow = {
 const quietFeed = { subscribe: () => () => undefined, refresh: async () => undefined };
 
 /** What the item says on the bar, without the tooltip text. */
+/** The run open in a Runs page's content pane. */
+type OpenRun = ComponentProps<typeof RunsAppView>["open"];
+
+/**
+ * The Runs page as the Studio's window draws it: the window keeps the open run for the tab, and
+ * the page names it to the shell with `setPageItem` (`shell.page-item`).
+ */
+function RunsPageNaming({
+  setPageItem,
+  ...view
+}: Omit<ComponentProps<typeof RunsAppView>, "open" | "setOpen"> & {
+  readonly setPageItem: (item: ItemRef | null) => void;
+}) {
+  const [open, setOpen] = useState<OpenRun>(undefined);
+  useEffect(() => setPageItem(open ?? null), [open, setPageItem]);
+  return <RunsAppView {...view} open={open} setOpen={setOpen} />;
+}
+
 const lineOf = (item: HTMLElement) => item.querySelector("button span")?.textContent?.trim() ?? "";
 
 verifies("models.spend.month-line", () => {
@@ -299,7 +317,7 @@ verifies("models.spend.month-line", () => {
         await act(async () =>
           root?.render(
             <NarrowProvider narrow={narrow}>
-              <RunsAppView
+              <RunsPageNaming
                 feed={{
                   state: {
                     rows: [runRow, otherRunRow],

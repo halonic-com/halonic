@@ -11,6 +11,7 @@ import {
   SampleHintService,
   VersionHistoryHostService,
 } from "./api.ts";
+import { folderName, WorkspaceRunsService, workspaceRunsFeed } from "./app/workspace-runs.ts";
 import { searchWords } from "./home-words.ts";
 import { listRows } from "./list/list-rows.ts";
 import { findRuns } from "./list/run-search.ts";
@@ -45,17 +46,23 @@ export const runsFeature = defineFeature({
     sandboxStartCheckKey,
     VersionHistoryHostService,
   ],
-  provides: [RunsListService],
+  provides: [RunsListService, WorkspaceRunsService],
   register(studio) {
     studio.rail.add(runsRailEntry);
     studio.services.provide(
       RunsListService,
       (services) => new RunsList(services.get(RunsSourceService)),
     );
+    // The Runs page's list where the app provides no runs of its own (`runs.list-column`).
+    studio.services.provide(WorkspaceRunsService, (services) => {
+      const source = services.get(RunsSourceService);
+      return workspaceRunsFeed(source, folderName(source.folder));
+    });
     studio.places.add({
       id: "runs",
       view: "RunsPage",
       load: () => import("./ui/runs-page.tsx"),
+      listColumn: { view: "RunsListColumn", load: () => import("./ui/runs-page.tsx") },
       signal: (context) => context.services.get(RunsListService).signal(),
       subscribeSignal: (context, listener) =>
         context.services.get(RunsListService).subscribe(listener),

@@ -3,10 +3,9 @@ import type { AgentMessaging, MessagingAgent, TeamRuns } from "@halonicjs/ports"
 import {
   type AllRunsRow,
   AllRunsService,
-  type RunsSource,
   RunsSourceService,
   teamAppRun,
-  workflowAppRun,
+  workspaceRunSource,
 } from "@halonicjs/studio-feature-runs/api";
 import {
   type AgentActivity,
@@ -29,8 +28,8 @@ export const teamsListName = "your teams";
 /**
  * Provides the Runs app's runs (`AllRunsService`, HAL-18749) for the open
  * workspace and every team its agent host connects: the workspace's own runs
- * and each team's runs of the last 30 days. Without an agent host nothing is
- * provided, and the Runs page shows the workspace's own list.
+ * and each team's runs of the last 30 days. Without an agent host they are
+ * the workspace's own runs alone (`runs.list-column`).
  *
  * @param name - the workspace's name, which its rows say they run in
  */
@@ -39,47 +38,25 @@ export function provideAllRuns(
   name: string,
   now: () => Date = () => new Date(),
 ): void {
-  if (!services.has(AgentActivityService) || !services.has(AgentMessagingService)) return;
   const runs = services.get(RunsSourceService);
-  const activity = services.get(AgentActivityService);
-  const messaging = services.get(AgentMessagingService);
   const workspace = workspaceRunSource(runs, name, now);
-  const all = new AllRuns<AllRunsRow>(async () => [
-    workspace,
-    ...(await teamRunSources(messaging, activity, now)),
-  ]);
+  const teams = teamsOf(services, now);
+  const all = new AllRuns<AllRunsRow>(async () => [workspace, ...(await teams())]);
   services.provide(AllRunsService, all);
   services.provide(allRunsWatchKey, { dispose: runs.subscribe(() => void all.refresh()) });
 }
 
-/** The open workspace's runs, as the Runs page reads them, without its test runs. */
-export function workspaceRunSource(
-  runs: RunsSource,
-  name: string,
+/** The teams' sources where an agent host serves them; none without one. */
+function teamsOf(
+  services: ServiceRegistry,
   now: () => Date,
-): RunSource<AllRunsRow> {
-  return {
-    id: `workspace:${runs.folder ?? name}`,
-    name,
-    read: async () => {
-      const currency = runs.currency();
-      const at = now();
-      return (await runs.list()).flatMap((run) => {
-        const routineId = run.summary.trigger?.routineId;
-        const row = workflowAppRun(
-          run,
-          {
-            workflow: runs.workflow(run.summary.hubId, run.summary.workflowId),
-            routine: routineId === undefined ? undefined : runs.routine(routineId),
-            currency,
-            now: at,
-          },
-          name,
-        );
-        return row === undefined ? [] : [row];
-      });
-    },
-  };
+): () => Promise<RunSource<AllRunsRow>[]> {
+  if (!services.has(AgentActivityService) || !services.has(AgentMessagingService)) {
+    return async () => [];
+  }
+  const activity = services.get(AgentActivityService);
+  const messaging = services.get(AgentMessagingService);
+  return () => teamRunSources(messaging, activity, now);
 }
 
 /**

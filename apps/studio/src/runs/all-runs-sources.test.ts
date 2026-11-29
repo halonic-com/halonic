@@ -197,12 +197,23 @@ verifies("services.all-runs", () => {
       await services.dispose();
     });
 
-    it("provides nothing without an agent host, so the Runs page keeps the workspace's own list", () => {
+    it("provides the workspace's runs alone without an agent host", async () => {
       const services = new ServiceRegistry();
-      services.provide(RunsSourceService, runsSource([]));
-      provideAllRuns(services, "Acme Ops");
-      expect(services.has(AllRunsService)).toBe(false);
-      expect(services.has(allRunsWatchKey)).toBe(false);
+      services.provide(
+        RunsSourceService,
+        runsSource([
+          summary("w1", "2026-11-25T09:00:00Z"),
+          summary("t1", "2026-11-25T14:00:00Z", { kind: "test" }),
+        ]),
+      );
+      provideAllRuns(services, "Acme Ops", () => now);
+      const all = services.get(AllRunsService);
+      await all.refresh();
+
+      expect(all.state.rows.map((row) => [row.id, row.where])).toEqual([["w1", "Acme Ops"]]);
+      expect(all.state.failures).toEqual([]);
+      expect(services.has(allRunsWatchKey)).toBe(true);
+      await services.dispose();
     });
   });
 });

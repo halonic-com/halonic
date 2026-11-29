@@ -26,34 +26,28 @@ A row's line is never empty and says what the What column of `halonic runs` says
 
 ## The Runs list
 
-The feature keeps one `RunsList` per open workspace, from `RunsSourceService`. The Runs place's page and the sidebar's running dot ("Runs, 1 running") read it, so they change together (requirement `runs.list`). A refresh swaps the rows in place and never shows a skeleton again; when a later load fails the rows stay, under "Couldn't refresh runs." and why. Only a host that says the engine can't be reached (`EngineNotAnswering`) gets "isn't answering", in that host's words (`engineWordsOf`); any other failure gives its own reason, or "Halonic ran into a problem it can't explain yet." with Copy details (`load-failure.tsx`).
+The feature keeps one `RunsList` per open workspace, from `RunsSourceService`. Home's Recent runs, Ctrl K's run rows and the sidebar's running dot ("Runs, 1 running") read it, so they change together. A refresh swaps the rows in place and never shows a skeleton again; when a later load fails the rows stay, under "Couldn't refresh runs." and why. Only a host that says the engine can't be reached (`EngineNotAnswering`) gets "isn't answering", in that host's words (`engineWordsOf`); any other failure gives its own reason, or "Halonic ran into a problem it can't explain yet." with Copy details (`load-failure.tsx`).
 
-What the list shows is worked out in `list/runs-filter.ts`, so the page only draws it:
+The Runs place's page lists the Runs app's rows (requirement `runs.list-column`): the app's `AllRunsService`, every workspace's and team's runs, where it provides it, else the feature's own feed of the open workspace's runs (`app/workspace-runs.ts`). Both build a workspace's rows with `workspaceRunSource`, so the app passes only its teams' sources besides:
 
 ```ts
-import { dayGroups, emptyList, filterRuns, startFilters } from "./list/runs-filter.ts";
+import { runsFeedOf, workspaceRunsFeed } from "./app/workspace-runs.ts";
 
-const filters = { ...startFilters, status: "failed" }; // Failed takes every Stopped run too
-filterRuns(rows, filters); // a finished test run stays hidden until Test runs is on
-emptyList(rows, filters); // { kind: "status", line: "No failed runs." }, or undefined with rows
-dayGroups(filterRuns(rows, filters), new Date()); // [{ day: "Today", rows }, { day: "Yesterday", rows }]
+const feed = workspaceRunsFeed(source, "acme-ops"); // the workspace's runs, without its test runs
+runsFeedOf(context.services); // the app's AllRunsService, else the feature's own feed
 ```
 
-The page draws them as one kit List with `groups` and `columns`: an `h3` for each day, which ↑ ↓ pass over, and in each row the status chip, the short id, what ran with its line and Test tag, what started the run, and the start time over how long the run took. When a row's main cell is under 800px wide, the kit stacks the columns. Screen readers hear the row's `label` instead: "Run 01jd8q, Support reply, needs you, waiting for 2 approvals. Started by you, in the terminal, 10:40.".
+From a window 900px wide the place's `listColumn`, `RunsListColumn`, draws the list in the window's list column, and the page, `RunsPage`, is the content pane alone (`listInFrame`). They share the open run through the window, which keeps it for the tab as a key (`runOpenKey`, `app/runs-panes.ts`), and the page names it to the shell, so the status bar says "Est. this run …" for it (`shell.page-item`). Under 900px, and while the sidebar shows Files, the page draws the list itself.
 
 The Started by column reads the run's trigger: "You, with Run", "You, in the Inbox" for a request from the Inbox's form, "Weekly report routine, with Run now" for Run now on a routine ("A routine, with Run now", with its key in the tooltip, once the routine is gone), "A message arrived", "A signal arrived", "Schedule · weekdays at 08:00" with the routine's name in a tooltip (from the source's `routine`), "Caught up after sleep" for a catch-up run, and `Test “<case>”` for a test run. A run without a trigger was started in the terminal, "You, in the terminal", and a child run names its parent, "Run 7k2m9p". Until the run log records which test case started a test run, the source has no `testCase` and the column says "A test case". The row's sentence has its own words after "Started by", which read on from it: "a message", "the schedule, weekdays at 08:00", "a catch-up after sleep" (`rowLabelWords.startedBy`). A trigger this Studio doesn't know, from a newer Halonic's run log, reads as "You, with Run".
 
-A run that waits or is done whose every model call went to the built-in test model carries the outline "Sample answers" chip where a test run has its Test tag, and its sentence ends ", on Sample answers." (requirement `runs.sample-chip`). `runModelPath(source, runId)` reads it from the run's own log, so the chip stays right after the model is changed: `sample`, `local` or `cloud`, with a test model told by the source's optional `isTestModel` (the provider file's `type: mock`, whatever its id). It keeps the answer for an ended run, per source; the Inbox's wait card reads it through `useRunModelPath` and shows the chip above its title.
+A run that waits or is done whose every model call went to the built-in test model carries the outline "Sample answers" chip on its Inbox wait card (requirement `runs.sample-chip`). `runModelPath(source, runId)` reads it from the run's own log, so the chip stays right after the model is changed: `sample`, `local` or `cloud`, with a test model told by the source's optional `isTestModel` (the provider file's `type: mock`, whatever its id). It keeps the answer for an ended run, per source; the Inbox's wait card reads it through `useRunModelPath` and shows the chip above its title.
 
 ```ts
 import { runModelPath } from "@halonicjs/studio-feature-runs/api";
 
 await runModelPath(source, "run_mfx3k2a1_01jd8q"); // "sample", "local", "cloud", or undefined with no model call
 ```
-
-A change of the filters is read once the list has settled, under the key `runs-filter`: "2 runs.", "1 run.", or the filter's own line when it shows none ("No failed runs."). A row that changes status isn't read: Needs you's own announcement says what needs the person (requirement `runs.list-announcements`).
-
-Not on the list yet: the spend line (it needs T4's spend function), opening a run in a new tab, the text and hub filters, and the row's ⋮.
 
 The run page says under its title what the run ran, from the version its run.started records:
 
@@ -108,7 +102,7 @@ const [install] = blockedSites(events, { limit: entrySiteLimit });
 
 ## The run page
 
-A run is its own item kind, `run`, one run per tab. A row of the Runs list, or a child run's **Open run**, opens it in the active tab through the shell's `openItem`. Where the app provides `AllRunsService`, the Runs page has two columns instead (requirement `runs.list-column`, `app/runs-panes.ts`): a row's click shows the run page in the content pane beside the list, a Ctrl-click opens it in a new tab, and a run the pane's page opens shows in the pane. While no run is open, the content pane shows a runs table (requirement `runs.runs-table`). A head at the top of the list column filters the list and the table together: the text filter, the status chips All, Needs you, Failed and Running, and a "Runs in" chip for the hub or team while there's more than one (requirement `runs.app-filters`, `app/app-filters.ts`). It has no Test runs chip, as the list leaves test runs out. The run page reads the same `RunsList`, so it moves on with the run (requirement `runs.run-page`). A run's tab stays open when the run leaves the workspace (the kind's `tab.exists` is always true): the page says so itself. What it shows is worked out in `run-view/run-page-model.ts`:
+A run is its own item kind, `run`, one run per tab. A child run's **Open run** opens it in the active tab through the shell's `openItem`. On the Runs page (requirement `runs.list-column`, `app/runs-panes.ts`) a row's click shows the run page in the content pane beside the list, a Ctrl-click opens it in a new tab, and a run the pane's page opens shows in the pane. While no run is open, the content pane shows a runs table (requirement `runs.runs-table`). A head at the top of the list filters the list and the table together: the text filter, the status chips All, Needs you, Failed and Running, and a "Runs in" chip for the hub or team while there's more than one (requirement `runs.app-filters`, `app/app-filters.ts`). It has no Test runs chip, as the list leaves test runs out. While the window draws the list in its list column, the list and the page are two views, so they share the filters through `app/shared-filters.ts`, kept for the runs feed they both show. The run page reads the same `RunsList`, so it moves on with the run (requirement `runs.run-page`). A run's tab stays open when the run leaves the workspace (the kind's `tab.exists` is always true): the page says so itself. What it shows is worked out in `run-view/run-page-model.ts`:
 
 ```ts
 import { runBanner, runHeader } from "./run-view/run-page-model.ts";

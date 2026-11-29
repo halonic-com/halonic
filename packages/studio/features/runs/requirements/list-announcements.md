@@ -1,6 +1,6 @@
 # runs.list-announcements
 
-- Status: active
+- Status: retired
 - Since: unreleased
 - Source: keyboard and screen-reader check (HAL-12426) A4; microcopy 19.3 revision 115 (HAL-751); shell `shell.announcer`
 

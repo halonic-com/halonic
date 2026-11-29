@@ -38,7 +38,7 @@ export const changedChipParts = {
 } as const;
 
 /**
- * Step 66 (HAL-21371): Code's Changed chip. Step 65 leaves Code's page open, read before any
+ * Step 67 (HAL-21371): Code's Changed chip. Step 66 leaves Code's page open, read before any
  * record existed, and a click on the selected Code entry does nothing, so the step opens Library
  * first. With a review record for Writer's file then seeded through the shell, Code on the rail
  * opens its page again and shows the Changed chip with "1 file to review"; Changed on and a search
