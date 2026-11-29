@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useMemo, useSyncExternalStore } from "react";
+import { isSidebarPlace } from "../points/frame.ts";
 import type { Registered } from "../points/point-store.ts";
 import {
   type FolderFacts,
@@ -90,6 +91,8 @@ export interface WindowRailParts {
   readonly entries: readonly RailEntry[];
   /** The places other entries hold, which the list column beside the rail leaves out. */
   readonly leftOut: ReadonlySet<string>;
+  /** Each place an entry holds besides the one it opens, to that one: `pull-requests` to `changes`. */
+  readonly listOwners: ReadonlyMap<string, string>;
 }
 
 /**
@@ -110,6 +113,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
     placeOfKind,
     options.phonePage,
   );
+  const listOwners = useMemo(() => listOwnersOf(every), [every]);
   return {
     element: (
       <IconRail
@@ -123,7 +127,26 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
     ),
     entries,
     leftOut: placesOfOtherEntries(every, column.selected),
+    listOwners,
   };
+}
+
+/**
+ * Each place an entry holds besides the page it opens, to that page (`shell.list-column-sections`):
+ * Changes holds Pull requests, so `pull-requests` maps to `changes`, whose list lists it. Only
+ * places: an item kind an entry holds, as `file` in Code's, brings its own list or none, and its
+ * tabs never show the entry's page list.
+ */
+export function listOwnersOf(every: readonly RailEntry[]): ReadonlyMap<string, string> {
+  const owners = new Map<string, string>();
+  for (const entry of every) {
+    const opens = entry.opens;
+    if (opens === undefined) continue;
+    for (const held of entry.holds) {
+      if (held !== opens && isSidebarPlace(held)) owners.set(held, opens);
+    }
+  }
+  return owners;
 }
 
 function noUnsubscribe() {}

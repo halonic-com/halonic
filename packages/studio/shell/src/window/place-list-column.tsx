@@ -1,8 +1,17 @@
-import type { PlaceContribution, PlaceSlotProps } from "../points/frame.ts";
+import { useCallback } from "react";
+import type { Announcer } from "../announcer/announcer.ts";
+import {
+  isSidebarPlace,
+  type PlaceContribution,
+  type PlaceSlotProps,
+  placeNames,
+  type ShownPlace,
+} from "../points/frame.ts";
 import type { ItemKindContribution } from "../points/item-kinds.ts";
 import type { Registered } from "../points/point-store.ts";
 import type { RailContributions } from "../points/rail-points.ts";
-import type { TabSet } from "../tabs/tab-set.ts";
+import { PlacesList } from "../sidebar/places-list.tsx";
+import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import type { ViewRef } from "../view.ts";
 import { LoadedView } from "../view-loading.tsx";
 import type { WorkspaceContext } from "../workspace-context.ts";
@@ -32,18 +41,20 @@ export interface ItemKindLookup {
  * place's own page (`changes`) or one of its sub-pages (`changes/…`), or its item kind's, for an
  * item (`kind/hub/id`), or the one a rail entry's page brings for that key
  * (`shell.rail-entry-page`). The order is `StudioPage`'s: places, then entry pages, then items.
- * `undefined` for any other page, or a place, entry page or kind without one.
+ * Else the list of the place whose list lists the page's place as a section (`pull-requests` in
+ * `listOwners` lists in `changes`, `shell.list-column-sections`). `undefined` for any other page,
+ * or a place, entry page or kind without one.
  */
 export function frameListAt(
   places: readonly Registered<PlaceContribution>[],
   kinds: ItemKindLookup | undefined,
   entryPage: RailContributions["page"] | undefined,
   locationKey: string,
+  listOwners?: ReadonlyMap<string, string>,
 ): FrameList | undefined {
   for (const place of places) {
     const listColumn = place.listColumn;
-    const at = locationKey === place.id || locationKey.startsWith(`${place.id}/`);
-    if (at && listColumn !== undefined) {
+    if (isAt(locationKey, place.id) && listColumn !== undefined) {
       return { key: place.id, featureId: place.featureId, listColumn };
     }
   }
@@ -54,8 +65,21 @@ export function frameListAt(
   }
   const item = itemOfLocationKey(locationKey);
   const kind = item === undefined ? undefined : kinds?.get(item.kind);
-  if (kind?.listColumn === undefined) return undefined;
-  return { key: locationKey, featureId: kind.featureId, listColumn: kind.listColumn };
+  if (kind?.listColumn !== undefined) {
+    return { key: locationKey, featureId: kind.featureId, listColumn: kind.listColumn };
+  }
+  const placeKey = locationKey.split("/")[0] ?? locationKey;
+  const owner = listOwners?.get(placeKey);
+  // Only a place's list lists sections for now: an entry's page has no name to open it by. And no
+  // owners the second time, so an owner that is itself listed elsewhere can't loop.
+  return owner === undefined || !isSidebarPlace(owner)
+    ? undefined
+    : frameListAt(places, undefined, undefined, owner);
+}
+
+/** Whether the page at `locationKey` is the page at `key` or one of its sub-pages. */
+function isAt(locationKey: string, key: string): boolean {
+  return locationKey === key || locationKey.startsWith(`${key}/`);
 }
 
 /** Props for {@link PlaceListColumn}. */
@@ -64,8 +88,17 @@ export interface PlaceListColumnProps {
   readonly tabs: TabSet;
   /** The active tab, whose open item the list shares with the page. */
   readonly tabId: string;
-  /** The context of the feature that added the place or the kind. */
+  /** The context of the feature that added the place, the rail entry or the kind. */
   readonly context: WorkspaceContext;
+  /** The places the list lists below its own, such as Pull requests below Changes. */
+  readonly sections?: ListSections | undefined;
+}
+
+/** The places a list column lists below its own, and the announcer their rows speak through. */
+export interface ListSections {
+  readonly places: readonly ShownPlace[];
+  /** The window's announcer, for "Opened … in a new tab." after a Ctrl-click on a row. */
+  readonly announcer: Announcer;
 }
 
 /**
@@ -73,16 +106,36 @@ export interface PlaceListColumnProps {
  * of the places, or the list of a rail entry's page (`shell.rail-entry-page`). It shares the active
  * tab's open item with the page, so a row picked here opens there. It says nothing while it loads:
  * the page beside it names itself.
+ *
+ * Below the list, a row for each place it lists as a section, with its signal
+ * (`shell.list-column-sections`). While the tab shows one of those, no item of the list is marked
+ * open, and a row picked in the list opens the place's page with it.
  */
-export function PlaceListColumn({ list, tabs, tabId, context }: PlaceListColumnProps) {
+export function PlaceListColumn(props: PlaceListColumnProps) {
+  const { list, tabs, tabId, context, sections } = props;
   const { open, setOpen } = usePlaceOpenItem(tabs, tabId, list.key);
+  const onPage = isAt(currentLocation(tabs.active).key, list.key);
+  const pick = useCallback(
+    (id: string | undefined) => {
+      if (!onPage && isSidebarPlace(list.key)) {
+        tabs.openHere({ key: list.key, title: placeNames[list.key].label });
+      }
+      setOpen(id);
+    },
+    [onPage, tabs, list.key, setOpen],
+  );
   return (
     <div data-place-list={list.key} className="flex min-h-0 flex-1 flex-col">
       <LoadedView<PlaceSlotProps>
         key={list.key}
         view={list.listColumn}
-        props={{ context, open, setOpen }}
+        props={{ context, open: onPage ? open : undefined, setOpen: pick }}
       />
+      {sections === undefined || sections.places.length === 0 ? null : (
+        <div data-place-sections="" className="shrink-0 border-t border-border p-2">
+          <PlacesList places={sections.places} tabs={tabs} announcer={sections.announcer} />
+        </div>
+      )}
     </div>
   );
 }

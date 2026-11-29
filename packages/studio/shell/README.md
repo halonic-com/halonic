@@ -76,6 +76,10 @@ phone (`shell.rail-entry-page`). The page's view gets `PlaceListPageProps` too, 
 give its own `listColumn`, which the window draws as it does a place's. `rail.add` throws a
 `ShellError` for a page without `opens`, a page at a sidebar place or under one, and two pages at one key.
 
+A rail entry that holds more places than the place it opens lists them as rows below that page's
+list, with their signals, and its list stays in the column while the tab shows one of them: Changes
+holds Pull requests, so Pull requests is a section of Changes' list (`shell.list-column-sections`).
+
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order
 under the `h1` "Home", each a region named by its heading from `homeSectionTitles`, and leaves out a
