@@ -39,7 +39,7 @@ verifies("studio-click-test.run-card-steps", () => {
       });
     });
 
-    it("fails as NO_DETAILS when a copy doesn't name the tool", async () => {
+    it("fails as NO_DETAILS when only Paperclip's own lines name the tool", async () => {
       const studio = cardStudio(
         toolCard,
         { [toolOptionLabels.approve]: toolRan },
@@ -48,7 +48,7 @@ verifies("studio-click-test.run-card-steps", () => {
       );
       await expect(cardTool.run(studio.context)).resolves.toMatchObject({
         code: "NO_DETAILS",
-        note: expect.stringMatching(/^Inbox: No Remote fixture echo\./),
+        note: expect.stringMatching(/^Inbox: No Tool: Remote fixture echo\./),
       });
     });
 
@@ -76,7 +76,7 @@ verifies("studio-click-test.run-card-steps", () => {
       expect(statusOf(studio, "messenger-secret")).toBe("rejected");
     });
 
-    it("finds the Inbox copy in the agent's bundled row, which has no task (run 46207616901)", async () => {
+    it("finds the Inbox copy in the agent's bundled row, as its chat isn't listed (run 46207616901)", async () => {
       const studio = cardStudio(
         secretCard,
         { [buttonLabels.approve.text]: { status: "approved", confirms: true } },

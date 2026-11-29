@@ -62,6 +62,22 @@ verifies("studio-click-test.card-steps", () => {
       });
     });
 
+    it("fails as NOT_SEEDED, naming the surface, when the seed gave it no copy", async () => {
+      const studio = cardStudio(yesNoCard, accept, reject);
+      const seedCard = studio.context.paperclip.seedCard;
+      Object.assign(studio.context.paperclip, {
+        seedCard: async (fixture: typeof yesNoCard) => {
+          const { Inbox } = await seedCard(fixture);
+          return { Inbox };
+        },
+      });
+      await expect(cardYesNo.run(studio.context)).resolves.toEqual({
+        passed: false,
+        code: "NOT_SEEDED",
+        note: "Messenger: No copy for this surface.",
+      });
+    });
+
     it("fails as NOT_ANSWERED_ON_PAPERCLIP, naming the Inbox, when Accept never lands", async () => {
       const studio = cardStudio(yesNoCard, { Accept: { status: "pending" } }, reject);
       await expect(cardYesNo.run(studio.context)).resolves.toMatchObject({

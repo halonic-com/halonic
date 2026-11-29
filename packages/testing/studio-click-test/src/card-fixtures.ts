@@ -1,6 +1,6 @@
 import type { JoinFixture, SecretFixture, ToolFixture } from "./run-fixtures.ts";
 
-/** Where a seeded card is answered: the Inbox of the main window, or a chat in Halonic Messenger. */
+/** Where a seeded card is answered: the main window's Inbox, or a chat in Halonic Messenger. */
 export type Surface = "Inbox" | "Messenger";
 
 /** Both surfaces, in the order a card step answers them. */

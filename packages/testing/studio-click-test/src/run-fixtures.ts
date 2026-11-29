@@ -46,7 +46,9 @@ export const toolCard: ToolFixture = {
   record: "tool",
   tool: "mcp-remote-fixture:echo",
   prompt: "Say hello to Acme",
-  details: ["Remote fixture echo"],
+  // Halonic's own line: Paperclip's prompt ("Approve Remote fixture echo?") and its details
+  // ("Tool: mcp-remote-fixture:echo") hold the name too, so only this one fails without Halonic's.
+  details: ["Tool: Remote fixture echo"],
 };
 
 /** A new secret for the Acme newsletter, with a placeholder value. */

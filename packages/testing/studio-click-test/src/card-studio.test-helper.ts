@@ -67,7 +67,7 @@ export function drawWrappingOption(
  * checkbox card's wrapping option is drawn as the kit draws it; `drawWrappingOption` redraws it.
  * A row that doesn't show the prompt (`inboxRowOf`), such as an approval's type, is one of two, and
  * the first `otherRows` rows tried open another title. Each copy shows the fixture's details
- * (`detailsOf`), unless `withoutDetails`.
+ * (`detailsOf`), unless `withoutDetails`, after the lines Paperclip itself gives the kind.
  */
 export function cardStudio(
   fixture: SeedFixture,
@@ -78,7 +78,7 @@ export function cardStudio(
   const studio = Object.assign(fakeStudio("Acme"), { rowOpens: 0 });
   if (fixture === checkboxCard) for (const surface of surfaces) drawWrappingOption(studio, surface);
   const inboxPrompt = promptOn(fixture, "Inbox");
-  const details = withoutDetails ? "" : detailsOf(fixture).join(" ");
+  const details = `${paperclipLines(fixture)} ${withoutDetails ? "" : detailsOf(fixture).join(" ")}`;
   const main = () => studio.windows.get("main") ?? { text: "", buttons: new Map() };
   const answer = (copy: string, window: () => { text: string }, answers: Answers) => {
     for (const [label, { status, result = {}, shows = "", confirms }] of Object.entries(answers)) {
@@ -133,9 +133,9 @@ export function cardStudio(
 
 /**
  * The kinds the app's Inbox bundles into one row per asking agent, "2 cards from Acme Clicky",
- * because Paperclip keeps them on no task (runs 46154356446 and 46207616901). Written out here
- * rather than taken from the step, so the fake shows the rows the app does whatever the step
- * looks for.
+ * because Paperclip keeps them on no task or on the agent's chat, which the Inbox's task list
+ * leaves out (runs 46154356446 and 46207616901). Written out here rather than taken from the step,
+ * so the fake shows the rows the app does whatever the step looks for.
  */
 const bundledByAgent: ReadonlySet<SeedFixture["record"]> = new Set([
   "decision",
@@ -151,4 +151,13 @@ function rowOf(fixture: SeedFixture): string {
 /** The status the fake Paperclip has for the copy `id`, such as `inbox-yes-no`. */
 export function statusOf(studio: FakeStudio, id: string): string | undefined {
   return studio.cards?.get(id)?.status;
+}
+
+/**
+ * The lines Paperclip 2026.1117.0 itself gives a copy, which the app shows whatever Halonic adds:
+ * an "ask first" call's prompt and details name the tool and hold its arguments.
+ */
+function paperclipLines(fixture: SeedFixture): string {
+  if (fixture.record !== "tool") return "";
+  return "Approve Remote fixture echo? Tool: mcp-remote-fixture:echo Arguments reviewed for execution:";
 }

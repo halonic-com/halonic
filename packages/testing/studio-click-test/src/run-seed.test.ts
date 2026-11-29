@@ -73,6 +73,30 @@ verifies("studio-click-test.run-card-steps", () => {
   });
 
   describe("seedSecretProposal", () => {
+    it("writes the batch again before a later wake, once a run emptied the file", async () => {
+      const seeded = await setup();
+      const atEachWake: string[] = [];
+      let reads = 0;
+      const call: Call = async (method, path) => {
+        if (method === "POST") {
+          expect(path).toBe("/api/issues/chat-1/comments");
+          atEachWake.push(await readFile(seeded.cardsFile, "utf8"));
+          return {};
+        }
+        // The run that reads the file empties it (card-agent.ts), whatever it then posts.
+        await writeFile(seeded.cardsFile, "[]");
+        reads += 1;
+        if (reads <= 20) return [];
+        return [
+          { id: "s2", justification: `${secretCard.prompt} (Messenger)` },
+          { id: "s1", justification: `${secretCard.prompt} (Inbox)` },
+        ];
+      };
+      await seedSecretProposal(call, seeded, secretCard, noWait);
+      expect(atEachWake).toHaveLength(2);
+      for (const batch of atEachWake) expect(JSON.parse(batch)).toHaveLength(2);
+    });
+
     it("has the agent propose a secret per copy, found by its reason", async () => {
       const seeded = await setup();
       let asked: unknown;

@@ -2,11 +2,11 @@
 // it, and in that run it makes every post in CARDS_FILE as the agent: a card on the chat, a
 // decision, a secret proposal, or a tool call Paperclip holds for approval. Paperclip takes each
 // only from one of the agent's runs, and the Messenger shows only the chat agent's own cards. The
-// seed writes the file before it wakes the agent, and empties it once the posts came. A post
+// seed writes the file before each wake, and the run that reads it empties it. A post
 // Paperclip refuses goes to the run log, and the step that waits for it says it never came; the
 // run still ends well, since an agent whose run failed wakes no more, which would fail every later
 // card step too.
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 
 const { CARDS_FILE, PAPERCLIP_API_URL, PAPERCLIP_API_KEY, PAPERCLIP_RUN_ID } = process.env;
 if (
@@ -31,6 +31,10 @@ const asAgent = {
  */
 type Post = { path: string; body: unknown } | { tool: string; parameters: unknown };
 const posts: Post[] = JSON.parse(await readFile(CARDS_FILE, "utf8"));
+// Emptied at once, so one run makes each batch: a run woken by an earlier step's answer (an
+// answered tool call wakes the chat's assignee, a resolved proposal comments on the chat) would
+// otherwise post it again beside the seed's own, and tool calls and proposals carry no key.
+await writeFile(CARDS_FILE, "[]");
 /** The run's tool gateway session token, made at the first tool call. */
 let gatewayToken: string | undefined;
 

@@ -58,9 +58,9 @@ export interface CardStepSpec {
 }
 
 /**
- * A card step (HAL-19002): it seeds the kind's two copies, answers the Inbox's in the main
- * window and the Messenger's in the seeded agent's chat, and after each answer reads the copy
- * back through the test Paperclip's API. Its own seed keeps the cards out of the Inbox until the
+ * A card step (HAL-19002): it seeds a copy for each surface the spec has clicks for, answers the
+ * Inbox's in the main window and the Messenger's in the seeded agent's chat, and after each answer
+ * reads the copy back through the test Paperclip's API. A join request has an Inbox copy alone. Its own seed keeps the cards out of the Inbox until the
  * steps that want it empty are done. A failure names the surface it happened on.
  */
 export function cardStep(spec: CardStepSpec): Step {
@@ -100,8 +100,11 @@ async function answerOn(
 ): Promise<StepOutcome> {
   const clicks = spec.clicks[surface];
   const answered = spec.answered[surface];
-  if (ref === undefined || clicks === undefined || answered === undefined) {
+  if (ref === undefined) {
     return { passed: false, code: "NOT_SEEDED", note: "No copy for this surface." };
+  }
+  if (clicks === undefined || answered === undefined) {
+    return { passed: false, code: "NO_ANSWER_CHECK", note: "No answer check for this surface." };
   }
   const prompt = promptOn(spec.fixture, surface);
   const shown =
@@ -161,18 +164,19 @@ export async function openInInbox(
 
 /**
  * What the Inbox rows that may hold the copy say, when its row doesn't show its prompt. An
- * approval's row says its type. A decision, a tool call and a secret proposal have no task, so the
- * Inbox bundles an agent's open ones into one row, "2 cards from Acme Clicky" (runs 46154356446 and
- * 46207616901), and a lone one's row names the agent as the one asking too.
+ * approval's row says its type. The Inbox bundles an agent's open decisions, tool calls and secret
+ * proposals into one row, "2 cards from Acme Clicky" (runs 46154356446 and 46207616901): a
+ * decision has no task, and the others sit on the agent's chat, which the Inbox's task list leaves
+ * out, so the row names the agent. A lone one's row names the agent as the one asking too.
  */
 export function inboxRowOf(fixture: SeedFixture): string | undefined {
   if ("inboxRow" in fixture) return fixture.inboxRow;
-  if (tasklessRecords.has(fixture.record)) return seedNames.agent;
+  if (agentBundledRecords.has(fixture.record)) return seedNames.agent;
   return undefined;
 }
 
-/** The kinds Paperclip keeps on no task, which the Inbox bundles by the agent that asks. */
-export const tasklessRecords: ReadonlySet<SeedFixture["record"]> = new Set([
+/** The kinds the Inbox bundles by the agent that asks: on no task, or on the agent's chat. */
+export const agentBundledRecords: ReadonlySet<SeedFixture["record"]> = new Set([
   "decision",
   "tool",
   "secret-proposal",

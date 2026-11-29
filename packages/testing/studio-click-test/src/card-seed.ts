@@ -94,10 +94,11 @@ export async function seedCard(
 }
 
 /**
- * Has the agent make `ask.posts` in a run: writes them to its cards file, wakes it with a message
- * on its chat, and waits until `found` gives what they made, which it returns. The file holds
- * only what is awaited and is emptied after: a later wake, such as step 10's message, posts
- * nothing, since Paperclip refuses a key it has from another run. Throws when it never came.
+ * Has the agent make `ask.posts` in a run: writes them to its cards file before each wake, wakes
+ * it with a message on its chat, and waits until `found` gives what they made, which it returns.
+ * The run that reads the file empties it (`card-agent.ts`), so one run makes each batch, and it is
+ * emptied after too: a later wake, such as step 10's message or one an answer brings, posts
+ * nothing. Throws when it never came.
  */
 export async function askAgent<T>(
   call: Call,
@@ -106,10 +107,10 @@ export async function askAgent<T>(
   found: () => Promise<T | undefined>,
   wait: (milliseconds: number) => Promise<void>,
 ): Promise<T> {
-  await writeFile(setup.cardsFile, JSON.stringify(ask.posts));
   try {
     for (let poll = 0; poll < agentPolls; poll += 1) {
       if (poll % wakeAgainAt === 0) {
+        await writeFile(setup.cardsFile, JSON.stringify(ask.posts));
         await call("POST", `/api/issues/${setup.chatId}/comments`, {
           body: `Click test: post the ${ask.label}.`,
           clientRequestId: crypto.randomUUID(),
