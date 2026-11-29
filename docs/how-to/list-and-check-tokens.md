@@ -61,7 +61,7 @@ For the `acme` example on 2026-11-29, `halonic tokens check --dir examples/acme`
 prints a line like this and exits 1:
 
 ```text
-✕ support-mailbox (Acme Mail): review 2026-12-01, needs review
+✕ support-mailbox (Acme Mail): review due 1 Dec 2026, needs review
 ```
 
 If nothing is due, it says "No token is due in the next 30 days."
@@ -74,7 +74,7 @@ in a script or a scheduled routine.
 
 **A token needs review (exit 1).** Review the token: check its scopes and rotate it
 if you need to. A token is due on whichever comes first, its `expires` day or
-its review day, and the line says which (`expires` or `review`). For a review, set a new
+its review day, and the line says which (`expires` or `review due`). For a review, set a new
 `next_review` in `tokens.yaml`. For an `expires` day, replace the token first,
 then set the new `expires`. Then run `halonic tokens check` again.
 
