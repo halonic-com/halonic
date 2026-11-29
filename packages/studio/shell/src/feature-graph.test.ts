@@ -1,7 +1,7 @@
+import { serviceKey } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { defineFeature, type Feature } from "./feature.ts";
-import { serviceKey } from "./service-key.ts";
 import { createShell } from "./shell.ts";
 import { ShellError } from "./shell-error.ts";
 

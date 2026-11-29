@@ -1,4 +1,6 @@
 // The public API of @halonicjs/studio-shell. Everything else in src/ is internal.
+
+export { EngineNotAnswering, type ServiceKey, serviceKey } from "@halonicjs/app";
 export {
   type AnnounceOptions,
   type Announcer,
@@ -65,7 +67,6 @@ export {
   type JustUpdated,
 } from "./engine/engine-failed-window.tsx";
 export { EngineLine, type EngineLineProps } from "./engine/engine-line.tsx";
-export { EngineNotAnswering } from "./engine/engine-not-answering.ts";
 export {
   type EngineRestartOptions,
   stoppedRunsText,
@@ -349,7 +350,6 @@ export {
   type ServiceLookup,
   type ServiceTarget,
 } from "./service-catalog.ts";
-export { type ServiceKey, serviceKey } from "./service-key.ts";
 export { focusSectionHeading, sectionHeading, sectionHeadingLevel } from "./settings/headings.ts";
 export {
   SettingsDialog,

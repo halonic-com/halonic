@@ -1,5 +1,5 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { TeamStatus } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /**
  * How Studio's Team screens read spend, seat use, pull requests and the merge

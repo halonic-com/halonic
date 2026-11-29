@@ -1,5 +1,5 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { TeamStatus } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /**
  * What the Messenger's activity panel reads: each connected source's runs

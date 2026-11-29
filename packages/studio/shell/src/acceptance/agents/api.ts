@@ -1,5 +1,5 @@
 // The public interface of the stub agents feature: what other features may import.
-import { serviceKey } from "../../service-key.ts";
+import { serviceKey } from "@halonicjs/app";
 
 /** Lists the agents of the open workspace. */
 export interface AgentsApi {

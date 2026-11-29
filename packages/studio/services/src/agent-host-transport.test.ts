@@ -1,5 +1,5 @@
 import { AgentHostError } from "@halonicjs/adapter-agent-host-client";
-import { EngineNotAnswering } from "@halonicjs/studio-shell";
+import { EngineNotAnswering } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { AgentHostNotAnswering } from "./agent-host-not-answering.ts";

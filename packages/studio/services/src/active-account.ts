@@ -1,6 +1,5 @@
-import { HostSettings, hostSetting } from "@halonicjs/app";
+import { HostSettings, hostSetting, type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { HostSettingsStore, MessagingId } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /**
  * Which linked account the Inbox and Messenger show, one at a time. The choice is kept where every

@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
+import { serviceKey } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DialogHostProps } from "../dialogs/feature-dialogs.tsx";
 import { defineFeature, type Feature } from "../feature.ts";
 import type { ItemRef } from "../points/item-kinds.ts";
-import { serviceKey } from "../service-key.ts";
 import { createShell } from "../shell.ts";
 import { ShellError } from "../shell-error.ts";
 import { currentLocation } from "../tabs/tab-set.ts";

@@ -1,5 +1,5 @@
+import type { ServiceKey } from "@halonicjs/app";
 import type { ServiceTarget } from "../service-catalog.ts";
-import type { ServiceKey } from "../service-key.ts";
 
 /** A minimal workspace registry for tests, shaped like the one in `@halonicjs/app`. */
 export class MapTarget implements ServiceTarget {

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
+import { serviceKey } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { defineFeature } from "../feature.ts";
 import type { HomeCardProps } from "../home/home-page.tsx";
-import { serviceKey } from "../service-key.ts";
 import { currentLocation } from "../tabs/tab-set.ts";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";

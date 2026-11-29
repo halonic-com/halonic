@@ -1,6 +1,6 @@
+import { EngineNotAnswering } from "@halonicjs/app";
 import { KindedError } from "@halonicjs/std";
 import { describe, expect, it } from "vitest";
-import { EngineNotAnswering } from "../engine/engine-not-answering.ts";
 import { engineWords } from "../engine/engine-words.ts";
 import { failureLine, lowerAfterColon, reasonAfterColon } from "./failure-line.ts";
 

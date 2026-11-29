@@ -5403,9 +5403,6 @@ importers:
       '@halonicjs/ports':
         specifier: workspace:*
         version: link:../../core/ports
-      '@halonicjs/studio-shell':
-        specifier: workspace:*
-        version: link:../shell
     devDependencies:
       '@halonicjs/testing-contracts':
         specifier: workspace:*
@@ -5428,6 +5425,9 @@ importers:
 
   packages/studio/shell:
     dependencies:
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../core/app
       '@halonicjs/ports':
         specifier: workspace:*
         version: link:../../core/ports

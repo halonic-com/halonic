@@ -188,6 +188,7 @@ export {
   type WebSearchingAgent,
   webSearchingAgents,
 } from "./doctor-web-search.ts";
+export { EngineNotAnswering } from "./engine-not-answering.ts";
 export {
   EventBus,
   type EventListener,

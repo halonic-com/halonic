@@ -1,5 +1,4 @@
 import { type ServiceRegistry, serviceKey } from "@halonicjs/app";
-import type { KeyboardPlatform } from "@halonicjs/studio-shell";
 import { type TauriIpc, tauriIpc } from "./tauri-ipc.ts";
 
 /**
@@ -79,7 +78,7 @@ function shellOpener(ipc: TauriIpc): ServerSessionOpener {
 export function provideServerSessionShell(
   services: Pick<ServiceRegistry, "provide">,
   page: object,
-  platform: KeyboardPlatform,
+  platform: "macos" | "windows" | "linux",
 ): boolean {
   const ipc = tauriIpc(page);
   if (ipc === undefined || platform === "windows") return false;

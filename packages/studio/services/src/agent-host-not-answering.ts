@@ -1,5 +1,5 @@
 import type { AgentHostError } from "@halonicjs/adapter-agent-host-client";
-import { EngineNotAnswering } from "@halonicjs/studio-shell";
+import { EngineNotAnswering } from "@halonicjs/app";
 
 /**
  * The shell's refusal when the agent host isn't running, didn't start or

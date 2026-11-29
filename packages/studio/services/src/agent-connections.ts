@@ -1,6 +1,6 @@
 import type { ConnectionRowState } from "@halonicjs/adapter-agent-host-client";
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /**
  * One connection to a place where agents run, such as one Paperclip instance and company, as
