@@ -2,6 +2,7 @@
 
 - Approval: dropping `taken` OK'd on HAL-19895 (Liam); Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:vV0ifoCBC5ed8H06CwzpMmAcXUtBrgMNjBXwn40j0g9qwCaQzcFml+5c01fgaqU1ZI1ZlvxVobIT5kMhxcFUAQ==
 
 ## What changes
 
