@@ -272,7 +272,7 @@ verifies("feedback.crop-text", () => {
     expect(document.activeElement).toBe(textField());
   });
 
-  it("names the crop without a window that can't say", async () => {
+  it('names the crop "Selected area" when the dialog is given no app or window', async () => {
     await open();
     expect(element.querySelector("canvas")?.getAttribute("aria-label")).toBe("Selected area");
   });

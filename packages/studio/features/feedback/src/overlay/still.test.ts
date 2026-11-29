@@ -29,10 +29,10 @@ verifies("feedback.overlay", () => {
   });
 
   it("reads only a view's own bytes, not the rest of its buffer", () => {
-    // A 3 × 2 answer is 32 bytes; the 8 after the view belong to something else (#6567).
+    // A 3 × 2 answer is 32 bytes; the 4 bytes on each side of the view belong to something else (#6567).
     const wide = new Uint8Array(40);
-    wide.set(answer(3, 2, 6));
-    const still = readStill(wide.subarray(0, 32));
+    wide.set(answer(3, 2, 6), 4);
+    const still = readStill(wide.subarray(4, 36));
     expect([still.width, still.height, still.rgba.byteLength]).toEqual([3, 2, 24]);
   });
 

@@ -48,7 +48,7 @@ export const feedbackWords = {
   cropFailed: "Couldn't load the screenshot.",
   /**
    * The crop's name for screen readers, with "{App} · {Window title}" it was taken of, or none
-   * when the window can't say (Sofia's acceptance row B7 on HAL-20245).
+   * when the dialog is given no app or window (Sofia's acceptance row B7 on HAL-20245).
    */
   cropLabel: (where: string) => (where === "" ? "Selected area" : `Selected area of ${where}`),
   /** In that box, and at the right of the line under the crop: a new selection, keeping the text. */
