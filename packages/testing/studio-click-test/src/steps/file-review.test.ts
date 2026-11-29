@@ -1,0 +1,106 @@
+import { readFile, stat } from "node:fs/promises";
+import { verifies } from "@halonicjs/testing-spec";
+import { describe, expect, it } from "vitest";
+import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
+import { clickTestSteps } from "../steps.ts";
+import { fileReviewBar } from "./file-review.ts";
+import { acceptFileButton, removedLine, reviewedFile, reviewWords } from "./file-review-seed.ts";
+import { filesTreeParts, sidebarSwitch } from "./files-tree-parts.ts";
+
+const repo = new URL("../../../../../", import.meta.url);
+const fileRow = filesTreeParts.fileRowsHolding(reviewedFile.name);
+const seedArgs = [reviewedFile.path, removedLine];
+
+/** How the fake app answers: the seeding, and whether the bar shows and goes on Accept file. */
+interface ReviewScript {
+  readonly seeded?: string;
+  readonly barShows?: boolean;
+  readonly barGoes?: boolean;
+}
+
+/** The demo with the sidebar's Files switch, Writer's row and its review bar. */
+function studioWithReview(script: ReviewScript = {}): FakeStudio {
+  const { barShows = true, barGoes = true } = script;
+  const studio = fakeStudio("Acme");
+  if (script.seeded !== undefined) studio.scriptAnswers.push(script.seeded);
+  const bar = (shown: boolean) => studio.elements.set(acceptFileButton, shown ? 1 : 0);
+  button(studio, "main", sidebarSwitch.files.text);
+  button(studio, "main", sidebarSwitch.studio.text);
+  button(studio, "main", fileRow, () => {
+    if (!barShows) return;
+    bar(true);
+    button(studio, "main", reviewWords.acceptFile.text, () => bar(!barGoes));
+  });
+  return studio;
+}
+
+/** The step ran two scripts, both on Writer's file: the seed, then the remove. */
+function expectSeededThenRemoved(studio: FakeStudio): void {
+  expect(studio.scripts).toEqual([seedArgs, seedArgs]);
+  const [seed, remove] = studio.scriptBodies;
+  expect(seed).toContain('"seed" === "remove"');
+  expect(remove).toContain('"remove" === "remove"');
+}
+
+verifies("studio-click-test.file-review-steps", () => {
+  it("comes right before the notice bell's step, which closes the demo", () => {
+    const ids = clickTestSteps.map((step) => step.id);
+    expect(ids.indexOf("file-review-bar")).toBe(ids.length - 2);
+  });
+
+  describe("the file tab's review bar", () => {
+    it("seeds the review, opens Writer's file from Files and passes once Accept file takes the bar", async () => {
+      const studio = studioWithReview();
+      await expect(fileReviewBar.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.scripts).toEqual([seedArgs]);
+      expect(studio.typed).toEqual([reviewedFile.search]);
+      expect(studio.clicks).toEqual([
+        sidebarSwitch.files.text,
+        fileRow,
+        reviewWords.acceptFile.text,
+        sidebarSwitch.studio.text,
+      ]);
+    });
+
+    it("fails as NOT_SEEDED with the answer, having opened no file", async () => {
+      const studio = studioWithReview({ seeded: "NO_DEMO_FOLDER folder_not_open" });
+      const outcome = await fileReviewBar.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "NOT_SEEDED" });
+      expect(outcome.note).toContain("NO_DEMO_FOLDER folder_not_open");
+      expect(studio.clicks).not.toContain(fileRow);
+    });
+
+    it("fails as NO_REVIEW_BAR without Accept file, and removes the review again", async () => {
+      const studio = studioWithReview({ barShows: false });
+      const outcome = await fileReviewBar.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "NO_REVIEW_BAR" });
+      expectSeededThenRemoved(studio);
+    });
+
+    it("fails as NOT_ACCEPTED when the bar stays after Accept file", async () => {
+      const studio = studioWithReview({ barGoes: false });
+      const outcome = await fileReviewBar.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "NOT_ACCEPTED" });
+    });
+
+    it("removes the review again when a driver call throws", async () => {
+      const studio = studioWithReview();
+      studio.onType.set(filesTreeParts.search, () => {
+        throw new Error("no such element: Search files");
+      });
+      await expect(fileReviewBar.run(studio.context)).rejects.toThrow("no such element");
+      expectSeededThenRemoved(studio);
+    });
+  });
+
+  describe("the words and the demo file", () => {
+    it.each(Object.values(reviewWords))('"$text" is still in $file', async ({ text, file }) => {
+      await expect(readFile(new URL(file, repo), "utf8")).resolves.toContain(`"${text}"`);
+    });
+
+    it("the Acme example the demo is made from holds Writer's file", async () => {
+      const found = await stat(new URL(`examples/acme/${reviewedFile.path}`, repo));
+      expect(found.isFile()).toBe(true);
+    });
+  });
+});

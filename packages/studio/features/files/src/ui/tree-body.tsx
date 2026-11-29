@@ -25,8 +25,9 @@ export function TreeBody({
   // `workspace.yaml` alone stays a row, with a quiet line under it and no button: the + is the way in.
   const onlyWorkspaceFile = files.every((path) => path === "workspace.yaml");
   // `null`: the chips leave no row, but no line is true yet, as before the first read answers.
+  // The empty tree stays out too, so the empty-workspace hint doesn't show under a chip.
   const note = given ?? undefined;
-  const showTree = note === undefined && !noMatch;
+  const showTree = given === undefined && !noMatch;
   return (
     <>
       {/* The region stays in the page, so a screen reader reads the line once when it comes. */}

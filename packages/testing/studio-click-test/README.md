@@ -96,7 +96,8 @@ The steps, in `src/steps/`:
 | 44 | New file opens a dialog, and Escape closes it | `kit.dialog` | in a wide window, the sidebar's Files view's New file opens a `<dialog>` headed "New file", and Escape closes it |
 | 45 | A tab's tooltip shows on keyboard focus, and Escape hides it | `kit.tooltip` | in a wide window with a second tab from New tab, ArrowLeft from the clicked last tab shows the tooltip of the tab before it, Escape hides it, and Ctrl W closes a tab again |
 | 46 | Code opens from the rail | `files.rail-entry`, `files.code-page`, `files.code-list-chips`, `files.code-pane-header`, `studio.folder-facts` | in a 1280 × 800 window, Code on the rail opens Code's page: the "Code" title over the tree in the list column, the Show chips with All and Problems, and "No file open" in the content pane; "writer" in its Search files and a click on `writer.agent.yaml`'s row show the file's head in the pane, its name as the heading over `hubs/support/agents` (`studio-click-test.code-page-step`) |
-| 47 | A routine's failed run shows in Notices with the bell | `inbox.notice-bell`, `inbox.failed-run-notices` | with a reply the test model can't give put first in the Reporter's replies in the demo's `providers/mock.yaml` and the demo opened again, Weekly report's Run now (Routines reached through Library on the rail) fails, and the Inbox's "Weekly report failed at …" row starts with a 48px round, filled tile holding the bell, with no badge (`studio-click-test.chips-bell-look`); the file goes back as it was, pass or fail. It runs last, as it closes the demo and leaves the notice |
+| 47 | A file with the assistant's changes to review shows its review bar | `files.ui.file-review`, `studio.workspace-file-review` | a page script seeds a review record for `writer.agent.yaml` through the shell's file commands; in a wide window, the sidebar's Files view opens the file, whose tab shows the review bar, and Accept file takes it away (`studio-click-test.file-review-steps`) |
+| 48 | A routine's failed run shows in Notices with the bell | `inbox.notice-bell`, `inbox.failed-run-notices` | with a reply the test model can't give put first in the Reporter's replies in the demo's `providers/mock.yaml` and the demo opened again, Weekly report's Run now (Routines reached through Library on the rail) fails, and the Inbox's "Weekly report failed at …" row starts with a 48px round, filled tile holding the bell, with no badge (`studio-click-test.chips-bell-look`); the file goes back as it was, pass or fail. It runs last, as it closes the demo and leaves the notice |
 
 Steps 4 to 8 cover the Connections requirements (`requirements/connections-steps.md`, HAL-18868).
 They and steps 9 to 27 come straight after Connect Paperclip: the restart after a failing step used
@@ -126,6 +127,8 @@ Steps 43 to 45 check the kit's Menu, Toast, Dialog and Tooltip on the installed 
 the rail shows only for a workspace with a code folder inside (`studio.folder-facts`), which the
 demo has through its `examples/` folder.
 Step 46 clicks Code on the rail (HAL-21076): it shows there for the demo the same way.
+Step 47 seeds a change to review in the demo's Writer file and accepts it again (HAL-21350). Code's
+Changed chip gets its own step in a later pull request (HAL-21371).
 Not covered: a toast with two actions on one row (`action` and `secondAction`, HAL-21125). Studio
 shows one only after a failure the click test can't bring about on a real install (a save that
 failed, a routine that couldn't start, an update that didn't install), so the kit's own tests check

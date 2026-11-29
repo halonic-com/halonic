@@ -4,7 +4,7 @@ import { checkComputerFeature } from "@halonicjs/studio-feature-check-computer";
 import { connectionsFeature } from "@halonicjs/studio-feature-connections";
 import { feedbackFeature } from "@halonicjs/studio-feature-feedback";
 import { filesFeature } from "@halonicjs/studio-feature-files";
-import { FilesHostService } from "@halonicjs/studio-feature-files/api";
+import { FileReviewService, FilesHostService } from "@halonicjs/studio-feature-files/api";
 import { firstRunFeature } from "@halonicjs/studio-feature-first-run";
 import {
   FirstRunDeviceService,
@@ -101,6 +101,7 @@ export const desktopFeatures: Pick<ShellOptions, "features" | "hostServices"> = 
   ],
   hostServices: [
     FilesHostService,
+    FileReviewService,
     FilesWithErrorsService,
     CollectionHostService,
     ConnectorStatusHostService,
