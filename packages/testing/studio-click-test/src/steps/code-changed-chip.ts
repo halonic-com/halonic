@@ -7,6 +7,7 @@ import { acceptFileButton, reviewedFile, reviewWords } from "./file-review-seed.
 import { failure } from "./files-kit.ts";
 import { searchFiles } from "./files-tree-parts.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
+import { openLibrary } from "./try-it.ts";
 import { inWideWindow } from "./wide-window.ts";
 
 /** How long the rail may take to show Code. */
@@ -24,11 +25,12 @@ const list = `//*[@data-pane='list' and .//h1[normalize-space(.)=${xpathString(c
 const pane = `${list}/following-sibling::*[@data-pane='content'][1]`;
 // The chip's label reads its word, then the count with its name for screen readers.
 const changedChip = `${list}//label[.//input[@type='radio'] and starts-with(normalize-space(), ${xpathString(reviewWords.changedChip.text)})]`;
+const countsOne = `contains(normalize-space(), ${xpathString(reviewWords.oneFileToReview.text)})`;
 
-/** Where the parts the Changed chip step reads are, as XPaths, in Code's list column or its pane. */
+/** Where the parts the Changed chip step reads are, as XPaths, in Code's list or its pane. */
 export const changedChipParts = {
   /** The chip with the number for one file to review. */
-  chipForOne: `${changedChip}[contains(normalize-space(), ${xpathString(reviewWords.oneFileToReview.text)})]`,
+  chipForOne: `${changedChip}[${countsOne}]`,
   chipRadio: `${changedChip}//input[@type='radio']`,
   search: `${list}//input[@type='search' and @aria-label=${xpathString(searchFiles.text)}]`,
   fileRow: `${list}//*[@role='treeitem' and @data-path=${xpathString(reviewedFile.path)}]`,
@@ -36,10 +38,12 @@ export const changedChipParts = {
 } as const;
 
 /**
- * Step 47 (HAL-21371): Code's Changed chip. With a review record for Writer's file seeded through
- * the shell, Code on the rail shows the Changed chip with "1 file to review"; Changed on and a
- * search for Writer's file show its row, which opens the file in the pane with the review bar, and
- * Accept file takes the bar away. A step that ends before that removes the record again.
+ * Step 47 (HAL-21371): Code's Changed chip. Step 46 leaves Code's page open, read before any
+ * record existed, and a click on the selected Code entry does nothing, so the step opens Library
+ * first. With a review record for Writer's file then seeded through the shell, Code on the rail
+ * opens its page again and shows the Changed chip with "1 file to review"; Changed on and a search
+ * for Writer's file show its row, which opens the file in the pane with the review bar, and Accept
+ * file takes the bar away. A step that ends before that removes the record again.
  */
 export const codeChangedChip: Step = {
   id: "code-changed-chip",
@@ -51,6 +55,9 @@ export const codeChangedChip: Step = {
 async function showsChangedChip(context: StepContext): Promise<StepOutcome> {
   const workspace = await onWorkspaceWithoutSettings(context);
   if (!workspace.passed) return workspace;
+  // The chip and the pane read the files to review when Code's page opens, and a record the
+  // page script writes tells them nothing: Code's page has to open after the seed.
+  await openLibrary(context);
   return withSeededReview(context, readsChangedChip);
 }
 
@@ -60,11 +67,12 @@ async function readsChangedChip(context: StepContext): Promise<StepOutcome> {
     return failure(context, "NO_CODE_IN_RAIL", "Code isn't on the rail.");
   }
   if (!(await foundWithin(context, parts.chipForOne, showWaitMs))) {
-    const said = `No "${reviewWords.changedChip.text}" chip with "${reviewWords.oneFileToReview.text}".`;
+    const { changedChip, oneFileToReview } = reviewWords;
+    const said = `No "${changedChip.text}" chip with "${oneFileToReview.text}".`;
     return failure(context, "NO_CHANGED_CHIP", said);
   }
   await context.driver.click(parts.chipRadio);
-  // Code's page step left "writer" in the search, and typing adds to it: Escape empties it first.
+  // Typing adds to what the search holds: Escape empties it first.
   await context.driver.type(parts.search, `${keys.escape}${reviewedFile.search}`);
   if (!(await clickXPathWhenShown(context, parts.fileRow, showWaitMs))) {
     return failure(context, "NO_FILE_ROW", `Changed shows no row for ${reviewedFile.path}.`);
