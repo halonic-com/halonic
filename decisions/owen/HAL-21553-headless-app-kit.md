@@ -2,6 +2,7 @@
 
 - Approval: a new entry in `extraExports` of `tooling/check/policy.json` needs the maintainer's review; Liam approved the plan on HAL-21553 and approves this note in his review of the headless app kit pull request
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:P+hRW8dss85zDmPoPy5g1IaYPlO2+n7WaLJi24+CPOoHLTY2b28ojcfDcBUjp5+RLCjSzNpGkvhlU1HScC/DAw==
 - Task: HAL-21553
 
 ## What changes
