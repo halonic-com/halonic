@@ -2,7 +2,7 @@
 
 - Approval: Paperclip task HAL-21756 (Liam's [minor] on HAL-18180); Nora reviews, Liam signs this note
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:j/eQrFxqhRfuCaajbfpiVhwlfzxIrYmROUIqiZNGcXzkE7ECU2npC4+kyz9PdGx8iOhfV8o3+/7/WhhFt4M1Dw==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ma5RTXkuokYWm3OlKZQBM+MZdjcK+EOMgk0t+32747SQZ0zBYiA3iPGaF9NWLOsVMnfUhFJ07YYKZOVmeejMAQ==
 
 The container spend guard reserved a run's container time with the scope's own id as the actor,
 since `run.started` records no starter. In an organisation scope that id isn't a member, so the
