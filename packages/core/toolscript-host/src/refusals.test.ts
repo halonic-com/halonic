@@ -43,6 +43,18 @@ describe("refusals before and during a run", () => {
     });
   });
 
+  verifies("toolscript-host.preview", () => {
+    it("refuses a header preview nested too deep to copy", async () => {
+      let nested: unknown = { component: "card", body: "Sets a note" };
+      for (let depth = 0; depth < 100_000; depth += 1) nested = { children: [nested] };
+      const { result } = await runAcme(async () => null, {
+        capabilities: [],
+        header: { ui: { preview: [nested] } },
+      });
+      expect(result).toEqual(refusal("toolscript.bad-artifact"));
+    });
+  });
+
   verifies("toolscript-host.batch", () => {
     it("refuses a batch that isn't a list of { use, args } items", async () => {
       for (const items of [[], "acme", [null], [{ use: "acme.set-note@1" }]]) {
