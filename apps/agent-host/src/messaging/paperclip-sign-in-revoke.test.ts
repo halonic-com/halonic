@@ -1,9 +1,8 @@
-import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ManualClock, MemoryScheduler } from "@halonicjs/adapter-memory";
 import { serverPairingSecretName } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HostKeyStore } from "../paperclip/host-key-store.ts";
 import { PaperclipSignIn } from "../paperclip/paperclip-sign-in.ts";
 import { FakeSignInCalls } from "../paperclip/sign-in-calls.test-helper.ts";
@@ -14,6 +13,7 @@ import {
   writeConnectionFile,
 } from "./connection-file.ts";
 import { acme, type Desktop, startDesktop, testKey } from "./desktop-messaging.test-helper.ts";
+import { WorkspaceMessaging } from "./workspace-messaging.ts";
 
 // A second fake key only these tests use: the one a later sign-in stores.
 const secondKey = "pcp_board_second-fake-key-for-tests-only";
@@ -22,6 +22,7 @@ const revokeUrl = `${acme.address}/api/cli-auth/revoke-current`;
 let desktop: Desktop | undefined;
 
 afterEach(async () => {
+  vi.restoreAllMocks();
   await desktop?.close();
   desktop = undefined;
 });
@@ -197,9 +198,10 @@ verifies("agent-host.paperclip-sign-in-revoke", () => {
       desktop = await startDesktop();
       const on = desktop;
       const first = await signedIn(on, testKey);
-      // A file where the cache folder should be: deleting the source's cache fails with ENOTDIR.
-      await rm(cacheRootOf(on), { recursive: true, force: true });
-      await writeFile(cacheRootOf(on), "");
+      // As a cache file another process holds open: Windows refuses the delete with EBUSY.
+      vi.spyOn(WorkspaceMessaging.prototype, "drop").mockRejectedValue(
+        Object.assign(new Error("EBUSY: resource busy or locked"), { code: "EBUSY" }),
+      );
       let release = () => {};
       on.paperclip.hold = {
         path: "/api/cli-auth/revoke-current",
