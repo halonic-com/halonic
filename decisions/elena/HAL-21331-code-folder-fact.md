@@ -6,15 +6,13 @@
 
 ## What changes
 
-`studio.folder-facts` (unreleased): the open folder's facts no longer say "no code folder inside" for every folder. The app lists the folder's files through the Files host and says a code folder is inside while a file lies in a top-level folder, such as `src/`, that the workspace format doesn't use (`PROTECTED_TOP_NAMES` in `@halonicjs/format`), that isn't hidden, and that isn't `examples/` or the agents' `files/`. It lists the files again when the Files host says they changed, uses only the newest answer, and keeps the last answer when a listing fails. So Code shows on the rail for such a workspace (`files.rail-entry`), as `desktop-rail-entries` already says it should.
+`studio.folder-facts` (unreleased): the open folder's facts no longer say "no code folder inside" for every folder. They follow the approved definition (HAL-20673 `rail-flows`, revision 2, section 0): a workspace project has a code folder inside while it holds a file in a top-level folder, such as `src/` or `repo/`, that no registered kind places (read from the kinds' places), whose name doesn't start with `.` and that isn't `node_modules`. Leaving out the folders git ignores comes with HAL-21349. The app lists the folder's paths without stepping into the kinds' folders or `node_modules`, at most once a second while files change, uses only the newest answer, and keeps the last answer when a listing fails. So Code shows on the rail for such a workspace (`files.rail-entry`), as `desktop-rail-entries` already says it should. The Acme demo shows Code too, through its `examples/` folder, which no kind places.
 
 Tests changed to follow:
-- `folder-facts.test.ts` gives `FolderFactsFromServices` a fake Files host, and its "counts nothing without an Inbox" test passes `files: undefined`; it still expects no code folder inside.
-- Its "stops listening" test now also checks the Files host is no longer listened to.
+- `folder-facts.test.ts` gives `FolderFactsFromServices` a fake paths source. Its "counts nothing without an Inbox" test passes `paths: undefined` and still expects no code folder inside.
+- Its "stops listening" test now also checks that the paths are no longer listened to.
 
-New: five tests in `folder-facts.test.ts` under "code folder inside". No test was skipped or weakened.
-
-The Acme demo keeps no code folder, so it shows no Code: whether the demo should hold code is the board's choice, and the click test's Code step opens an invented folder with `src/` instead.
+New: nine tests in `folder-facts.test.ts` under "code folder inside", and `code-folder-inside.test.ts`. No test was skipped or weakened.
 
 ## Why
 
@@ -23,4 +21,3 @@ The rail's rule for Code (`files.rail-entry`) read a fact the app hard-coded to 
 ## Covers
 
 - studio.folder-facts
-- apps/studio/src/studio/folder-facts.test.ts

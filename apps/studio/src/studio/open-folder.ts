@@ -46,6 +46,7 @@ import { provideAskKeysSettings } from "../quick-ask/provide-ask-keys-settings.t
 import { provideKeepAwake, provideRemoteControl } from "../remote/provide-remote.ts";
 import { provideRunNotifications } from "../runs/run-notifications-watch.ts";
 import { provideAssistant } from "./assistant-workspace.ts";
+import { folderPathsOf } from "./code-folder-inside.ts";
 import type { DeviceMemory } from "./device-memory.ts";
 import { firstRunDeviceOf } from "./first-run-device.ts";
 import { folderFactsOf } from "./folder-facts.ts";
@@ -191,7 +192,7 @@ export async function openFolder(
     services,
     name,
     engineReady: backgroundEngine,
-    folderFacts: folderFactsOf(services),
+    folderFacts: folderFactsOf(services, folderPathsOf(files, location, scope?.events)),
   });
   const outside = showFilesOutside(services, shell.toasts, workspace);
   const saving = scope === undefined ? undefined : savingOf(scope, workspace, name, outside.onHeld);
