@@ -85,20 +85,24 @@ export const openInSite = (site: string): string => `Open in ${site}`;
 export const answerInSite = (site: string): string => `Answer in ${site}`;
 
 /**
- * The one page link an item's card shows (`inbox.agent-card-web-link`), when its source gives a
- * `webLink`: the place to answer it, when the source names one, else the item's own page.
+ * The one page link an item's card shows (`inbox.agent-card-web-link`): the item's own page, when
+ * its source gives a `webLink`, or the place to answer an item Halonic can't take an answer to
+ * (`inbox.answer-elsewhere`). That one has no `href` when its source has no page for it, so the
+ * card says the words alone; without a site to name it shows nothing.
  */
 export function agentItemPageLink(
   item: AgentItem,
-): { readonly href: string; readonly label: string } | undefined {
-  if (item.webLink === undefined) return undefined;
-  if (item.answerElsewhere === undefined) {
-    return { href: item.webLink.link, label: openInSite(item.webLink.site) };
+): { readonly href?: string; readonly label: string } | undefined {
+  const { answerElsewhere, webLink } = item;
+  if (answerElsewhere === undefined) {
+    return webLink === undefined
+      ? undefined
+      : { href: webLink.link, label: openInSite(webLink.site) };
   }
-  return {
-    href: item.answerElsewhere.link,
-    label: answerInSite(item.webLink.site),
-  };
+  const site = answerElsewhere.site ?? webLink?.site;
+  if (site === undefined) return undefined;
+  const href = answerElsewhere.link ?? webLink?.link;
+  return { ...(href === undefined ? {} : { href }), label: answerInSite(site) };
 }
 
 /** Whether the item has waited a day or more, as a run's item is late. */

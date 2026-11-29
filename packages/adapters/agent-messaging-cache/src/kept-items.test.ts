@@ -102,6 +102,7 @@ const step = {
 
 const answerElsewhere = {
   link: "https://paperclip.acme.test/ACME/issues/ACME-7",
+  site: "Paperclip",
 } satisfies Required<InboxAnswerElsewhere>;
 
 const webLink = {

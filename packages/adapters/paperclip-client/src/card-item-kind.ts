@@ -1,4 +1,6 @@
 import type { InboxItem, InboxItemKind, InboxWebLink } from "@halonicjs/ports";
+import { connectionCardKind } from "./connection-card.ts";
+import { paperclipSite } from "./web-links.ts";
 
 /**
  * The badge each card kind gets (requirement `paperclip-client.item-kinds`, HAL-19491). A card
@@ -11,7 +13,7 @@ const cardItemKinds: ReadonlyMap<string, InboxItemKind> = new Map([
   ["ask_user_questions", "question"],
   ["request_checkbox_confirmation", "question"],
   ["suggest_tasks", "question"],
-  ["connection_intent", "elsewhere"],
+  [connectionCardKind, "elsewhere"],
 ]);
 
 /** `{ kind }` for a card kind with a badge, else nothing. */
@@ -22,14 +24,19 @@ export function itemKindOf(kind: string): Pick<InboxItem, "kind"> {
 
 /**
  * `{ answerElsewhere }` for a card answered only in Paperclip's own flow: a `connection_intent`
- * card links to its task's page there. Without an `https` page, such as on a plain `http`
- * connection, it gets none.
+ * card names Paperclip, and links to its task's page there when it has one. Without an `https`
+ * page, such as on a plain `http` connection, it names the site alone, so apps still show no way
+ * to answer it (requirement `paperclip-client.connection-cards`).
  */
 export function answerElsewhereOf(
   kind: string,
   webLink: InboxWebLink | undefined,
 ): Pick<InboxItem, "answerElsewhere"> {
-  return kind === "connection_intent" && webLink !== undefined
-    ? { answerElsewhere: { link: webLink.link } }
-    : {};
+  if (kind !== connectionCardKind) return {};
+  return {
+    answerElsewhere: {
+      ...(webLink === undefined ? {} : { link: webLink.link }),
+      site: paperclipSite,
+    },
+  };
 }

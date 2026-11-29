@@ -13,13 +13,22 @@ The requirements `inbox.agent-card-web-link` and `messenger.card-web-link` each 
 
 An item Halonic can answer keeps "Open in _site_", unchanged.
 
+The requirement `ports.agent-messaging-answer-elsewhere` changes what `answerElsewhere` may hold (plan approved by the maintainer on HAL-21507):
+
+- It says where the item is answered with a `link`, a `site` (the source's name for the place, such as "Paperclip"), or both. Before, it was a link only.
+- A link, when given, must still be an `https:` address; a `site` does not make another link hold together. The example with `http:`, `javascript:` and a bare path stays.
+- A `site`, when given, is checked as a `webLink`'s `site` is: not blank and at most 80 characters. An `answerElsewhere` with neither does not hold together.
+
 No test was weakened, skipped or deleted. The two tests of these requirements found the page link by the words "Open in"; their helper now finds "Open in" and "Answer in" links alike, so the tests still fail on a second page link. Each test of an item with both links keeps its assertions and also checks the new words. The new requirements `inbox.answer-elsewhere` and `messenger.answer-elsewhere` have their own tests.
 
 ## Why
 
 The board's acceptance list asks that a card Halonic can't answer says "Answer in Paperclip". Such a card had a reply field or answer buttons that could send nothing, and a link whose words, "Open in Paperclip", did not say that the answer is given there. The words are the board's own.
 
+A connection over plain `http` on this computer, as every local Paperclip and the click test's has, gets no `https:` page, so a source could not mark an item as answered elsewhere there, and the card kept its reply field. With a `site` alone, the source can mark it and the card says "Answer in Paperclip" as plain words. Links over `http` stay out, as before.
+
 ## Covers
 
 - inbox.agent-card-web-link
 - messenger.card-web-link
+- ports.agent-messaging-answer-elsewhere

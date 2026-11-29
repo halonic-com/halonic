@@ -5,7 +5,7 @@ import { checkedOrigin } from "./address.ts";
 import { type JsonRecord, text } from "./json.ts";
 
 /** The name Studio shows in the link, as "Open in Paperclip". */
-const paperclipSite = "Paperclip";
+export const paperclipSite = "Paperclip";
 
 /** A task identifier, such as `ACME-7`: the company's prefix, a dash and a number. */
 const taskIdentifier = /^([A-Za-z0-9]+)-\d+$/;

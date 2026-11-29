@@ -291,7 +291,11 @@ function PageLink({ item }: { readonly item: AgentItem }) {
   if (link === undefined) return null;
   return (
     <p className="text-small">
-      <ExternalLink href={link.href}>{link.label}</ExternalLink>
+      {link.href === undefined ? (
+        link.label
+      ) : (
+        <ExternalLink href={link.href}>{link.label}</ExternalLink>
+      )}
     </p>
   );
 }

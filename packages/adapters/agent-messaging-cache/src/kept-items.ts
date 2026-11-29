@@ -5,6 +5,7 @@ import type {
   Conversation,
   InboxActionRequest,
   InboxAnswer,
+  InboxAnswerElsewhere,
   InboxItem,
   InboxItemOption,
   InboxItemState,
@@ -73,6 +74,11 @@ export function keptMessage(message: Message): Message {
   return kept;
 }
 
+/** Where the item is answered instead: its link and its site, each when the source gave it. */
+function keptElsewhere({ link, site }: InboxAnswerElsewhere): InboxAnswerElsewhere {
+  return { ...(link === undefined ? {} : { link }), ...(site === undefined ? {} : { site }) };
+}
+
 /** The inbox item's port fields only. */
 export function keptInboxItem(item: InboxItem): InboxItem {
   const kept: InboxItem = {
@@ -87,7 +93,7 @@ export function keptInboxItem(item: InboxItem): InboxItem {
   };
   if (item.questions !== undefined) kept.questions = item.questions.map(keptQuestion);
   if (item.answerElsewhere !== undefined)
-    kept.answerElsewhere = { link: item.answerElsewhere.link };
+    kept.answerElsewhere = keptElsewhere(item.answerElsewhere);
   if (item.action !== undefined) kept.action = keptAction(item.action);
   if (item.stepper !== undefined) kept.stepper = keptStepper(item.stepper);
   if (item.project !== undefined) kept.project = { id: item.project.id, name: item.project.name };

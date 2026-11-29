@@ -197,15 +197,18 @@ export const chatCardClasses =
  * one, saying "Answer in Paperclip" (`messenger.answer-elsewhere`), else the card's own page.
  */
 export function CardPageLink({ card }: { readonly card: InboxItem }) {
-  if (card.webLink === undefined) return null;
-  const { site } = card.webLink;
+  const { answerElsewhere, webLink } = card;
+  const site = answerElsewhere?.site ?? webLink?.site;
+  if (site === undefined) return null;
+  const href = answerElsewhere?.link ?? webLink?.link;
+  const words =
+    answerElsewhere === undefined
+      ? messengerWords.card.openIn(site)
+      : messengerWords.card.answerIn(site);
+  // A source without a page for the card, such as one on plain `http`, gets the words alone.
   return (
     <p className="text-small">
-      <ExternalLink href={card.answerElsewhere?.link ?? card.webLink.link}>
-        {card.answerElsewhere === undefined
-          ? messengerWords.card.openIn(site)
-          : messengerWords.card.answerIn(site)}
-      </ExternalLink>
+      {href === undefined ? words : <ExternalLink href={href}>{words}</ExternalLink>}
     </p>
   );
 }

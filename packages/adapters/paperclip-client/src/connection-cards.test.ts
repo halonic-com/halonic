@@ -1,3 +1,4 @@
+import { answerFitsItem, inboxItemFits } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { agentBo, plainTask } from "./acme-data.test-helper.ts";
@@ -35,6 +36,16 @@ verifies("paperclip-client.connection-cards", () => {
       expect(item?.question).toBe("Acme Clicky asks to connect GitHub");
       expect(item?.options).toEqual([]);
       expect(item?.questions).toBeUndefined();
+    });
+
+    it("is answered in Paperclip, so no answer fits it, with or without a page", () => {
+      const item = cardToItem(context, plainTask, connectionCard({ serviceName: "GitHub" }));
+
+      expect(item?.answerElsewhere).toEqual({ site: "Paperclip" });
+      expect(item !== undefined && inboxItemFits(item)).toBe(true);
+      expect(item !== undefined && answerFitsItem(item, { kind: "reply", text: "Yes" })).toBe(
+        false,
+      );
     });
 
     it("keeps each name on one line", () => {

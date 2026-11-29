@@ -12,14 +12,14 @@ afterEach(unmountAll);
 const asked = new Date(2026, 10, 29, 10, 0);
 const page = "https://paperclip.acme.test/ACME/issues/ACME-7";
 
-/** The card of Acme Clicky's ask to connect GitHub, with `fields` added. */
-async function cardWith(fields: Partial<InboxItem>) {
+/** The card of Acme Clicky's ask to connect GitHub, with `fields` added, and its page in Paperclip unless `hasPage` is false. */
+async function cardWith(fields: Partial<InboxItem>, hasPage = true) {
   const messaging = new FakeAgentMessaging({ now: () => asked });
   const source = messaging.addSource({ label: "Paperclip · Acme", provider: "paperclip" });
   const item = messaging.addInboxItem(source.id, {
     question: "Acme Clicky asks to connect GitHub",
     options: [],
-    webLink: { link: page, site: "Paperclip" },
+    ...(hasPage ? { webLink: { link: page, site: "Paperclip" } } : {}),
     ...fields,
   });
   const [read] = await messaging.listSources();
@@ -48,6 +48,15 @@ verifies("inbox.answer-elsewhere", () => {
     );
     expect(linkWords(root)).toEqual([expect.stringMatching(/^Answer in Paperclip/)]);
     expect(root.querySelector("a")?.getAttribute("href")).toBe(page);
+    expect(root.querySelector("textarea")).toBeNull();
+    expect(root.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("says Answer in Paperclip as plain words when the source gives no page", async () => {
+    const root = await cardWith({ answerElsewhere: { site: "Paperclip" } }, false);
+
+    expect(root.textContent).toContain("Answer in Paperclip");
+    expect(root.querySelectorAll("a")).toHaveLength(0);
     expect(root.querySelector("textarea")).toBeNull();
     expect(root.querySelectorAll("button")).toHaveLength(0);
   });

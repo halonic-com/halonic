@@ -2,6 +2,7 @@
 // `paperclip-client.connection-cards`). An agent asks for an app such as GitHub, and the person
 // connects it in Paperclip's own flow, so Halonic only says what is asked: the card has no prompt
 // of its own, only the names in its payload. Both names are Paperclip's or the agent's text.
+
 import { oneLine } from "./approval-text.ts";
 import { type JsonRecord, text } from "./json.ts";
 

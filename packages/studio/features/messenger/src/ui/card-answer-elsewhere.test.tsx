@@ -10,8 +10,8 @@ afterEach(unmountAll);
 
 const page = "https://paperclip.acme.test/ACME/issues/ACME-7";
 
-/** Chief's chat in Acme with its one open card, an ask to connect GitHub, with `fields` added. */
-async function chatWithCard(fields: Partial<InboxItem>) {
+/** Chief's chat in Acme with its one open card, an ask to connect GitHub, with `fields` added, and its page in Paperclip unless `hasPage` is false. */
+async function chatWithCard(fields: Partial<InboxItem>, hasPage = true) {
   const messaging = new FakeAgentMessaging();
   const acme = messaging.addSource({ label: "Paperclip · Acme" });
   const chief = messaging.addAgent(acme.id, { name: "Chief" });
@@ -20,7 +20,7 @@ async function chatWithCard(fields: Partial<InboxItem>) {
     question: "Chief asks to connect GitHub",
     from: { kind: "agent", agent: chief.id, name: "Chief" },
     options: [],
-    webLink: { link: page, site: "Paperclip" },
+    ...(hasPage ? { webLink: { link: page, site: "Paperclip" } } : {}),
     ...fields,
   });
   const shown = await openMessenger(messaging);
@@ -40,6 +40,14 @@ verifies("messenger.answer-elsewhere", () => {
     expect(card?.textContent).toContain("Chief asks to connect GitHub");
     expect(linkWords(card)).toEqual([expect.stringMatching(/^Answer in Paperclip/)]);
     expect(card?.querySelector("a")?.getAttribute("href")).toBe(page);
+    expect(card?.querySelectorAll("button")).toHaveLength(0);
+  });
+
+  it("says Answer in Paperclip as plain words when the source gives no page", async () => {
+    const card = await chatWithCard({ answerElsewhere: { site: "Paperclip" } }, false);
+
+    expect(card?.textContent).toContain("Answer in Paperclip");
+    expect(card?.querySelectorAll("a")).toHaveLength(0);
     expect(card?.querySelectorAll("button")).toHaveLength(0);
   });
 

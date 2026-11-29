@@ -37,4 +37,34 @@ verifies("ports.agent-messaging-answer-elsewhere", () => {
     expect(inboxItemFits(linked("/ACME/issues/ACME-7"))).toBe(false);
     expect(inboxItemFits(linked("https://board@acme.example/ACME-7"))).toBe(false);
   });
+
+  it("holds a site without a link, and takes no answer for it", () => {
+    const named: InboxItem = { ...elsewhere, answerElsewhere: { site: "Paperclip" } };
+
+    expect(inboxItemFits(named)).toBe(true);
+    expect(answerFitsItem(named, { kind: "reply", text: "Tomorrow" })).toBe(false);
+  });
+
+  it("doesn't hold a blank or too long site, with or without a link", () => {
+    const link = "https://acme.example/ACME/issues/ACME-7";
+    for (const site of ["", "   ", "P".repeat(81)]) {
+      expect(inboxItemFits({ ...elsewhere, answerElsewhere: { site } })).toBe(false);
+      expect(inboxItemFits({ ...elsewhere, answerElsewhere: { link, site } })).toBe(false);
+    }
+    expect(inboxItemFits({ ...elsewhere, answerElsewhere: { link, site: "Paperclip" } })).toBe(
+      true,
+    );
+  });
+
+  it("doesn't let a site rescue a link that isn't https", () => {
+    const link = "http://acme.example/ACME/issues/ACME-7";
+
+    expect(inboxItemFits({ ...elsewhere, answerElsewhere: { link, site: "Paperclip" } })).toBe(
+      false,
+    );
+  });
+
+  it("doesn't hold an answerElsewhere that says nowhere", () => {
+    expect(inboxItemFits({ ...elsewhere, answerElsewhere: {} })).toBe(false);
+  });
 });
