@@ -462,7 +462,10 @@ verifies("deploy.selftest-token-removed", () => {
   });
 
   it("removes the token on the second try after one failure", async () => {
-    const { api, options } = setup({ accounts: [], deployment: live, secretDeleteFails: 1 }, passing);
+    const { api, options } = setup(
+      { accounts: [], deployment: live, secretDeleteFails: 1 },
+      passing,
+    );
     await expect(uploadAndSwitch(api, options)).resolves.toEqual({ versionId: "v1" });
     expect(api.calls.filter((call) => call === removal)).toHaveLength(2);
   });
