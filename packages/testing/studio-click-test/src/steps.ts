@@ -38,6 +38,7 @@ import { messengerSend } from "./steps/messenger-send.ts";
 import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
+import { railCurrent } from "./steps/rail-current.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
@@ -72,8 +73,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
  * window (HAL-20772), then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
- * that Files view and its tooltip in the window tabs (HAL-20752), then Changes' plain rows
- * (HAL-21397), late because it turns on the demo's history, then Code's page from the rail
+ * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
+ * (HAL-20944), then Changes' plain rows (HAL-21397), late because it turns on the demo's history,
+ * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
  * which each seed a change to review and accept it, then a routine's failed run in Notices
  * (HAL-20794), last because it closes the demo and leaves a notice in the Inbox. The Paperclip
@@ -138,6 +140,7 @@ export const clickTestSteps: readonly Step[] = [
   fileMenuToast,
   newFileDialog,
   tabTooltip,
+  railCurrent,
   changesPlainLists,
   changesPullRequests,
   codePage,
