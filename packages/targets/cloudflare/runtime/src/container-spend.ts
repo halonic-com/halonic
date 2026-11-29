@@ -38,7 +38,10 @@ export type ContainerSpend =
  * The guard of a run object's container: none without `USAGE`, refused when the rate can't be
  * read or the run has no scope to charge, else the run's scope.
  */
-export function containerSpendOf(env: ContainerSpendEnv, scope: string | undefined): ContainerSpend {
+export function containerSpendOf(
+  env: ContainerSpendEnv,
+  scope: string | undefined,
+): ContainerSpend {
   if (env.USAGE === undefined) return { kind: "unlimited" };
   if (containerRateOf(env) === null) {
     return {

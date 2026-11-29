@@ -70,7 +70,10 @@ function guardOf(env: ContainerSpendEnv, usage: UsageObjectCalls, clock = handCl
   const guard = new ContainerSpendGuard({
     env,
     usageOf: () => usage,
-    storage: { get: async (key) => stored.get(key), put: async (key, value) => void stored.set(key, value) },
+    storage: {
+      get: async (key) => stored.get(key),
+      put: async (key, value) => void stored.set(key, value),
+    },
     clock,
   });
   return { guard, clock };
@@ -185,6 +188,25 @@ verifies("runtime.run-container-spend", () => {
       expect(await sandbox.check()).toMatchObject({ ok: true });
       await sandbox.open(profile);
       expect(container.calls).toEqual(["begin"]);
+    });
+
+    it("refuses a run with no scope to charge where USAGE is bound", () => {
+      expect(containerSpendOf(guardedEnv, undefined)).toMatchObject({ kind: "misconfigured" });
+      expect(containerSpendOf(guardedEnv, "")).toMatchObject({ kind: "misconfigured" });
+    });
+
+    it("settles the time so far when the container fails to start", async () => {
+      const usage = usageObject();
+      const { guard, clock } = guardOf(guardedEnv, usage.calls);
+
+      const started = guard.beginWithinPlan("u/acme", setup, async () => {
+        clock.advance(2_500);
+        throw new Error("the container didn't start");
+      });
+
+      await expect(started).rejects.toThrow(/didn't start/);
+      expect(guard.guarded()).toBe(true);
+      expect(usage.records.get("container:run_1")).toEqual({ harnessMs: 2_500, cost: 3 * 200 });
     });
   });
 });
