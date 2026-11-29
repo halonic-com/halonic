@@ -1,5 +1,5 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { AgentMessaging } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type { OverviewStore } from "./overview-store.ts";
 import type { RecapStore } from "./recap-store.ts";
 

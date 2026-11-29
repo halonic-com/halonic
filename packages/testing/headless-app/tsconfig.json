@@ -1,0 +1,19 @@
+{
+  "extends": "@halonicjs/tooling-config/tsconfig/node.json",
+  "//": "DOM and JSX only so the Studio packages' own types check; the kit's code uses neither.",
+  "compilerOptions": {
+    "lib": [
+      "es2024",
+      "dom",
+      "dom.iterable"
+    ],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "src"
+  ],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
+  ]
+}
