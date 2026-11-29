@@ -45,6 +45,13 @@ export class RunContainerObject extends AdapterRunContainerObject {
    * plan's refusal and starts nothing.
    */
   beginWithinPlan(scope: string, setup: RunContainerSetup): Promise<UsageRefusal | null> {
+    // Checked before the guard writes its claim and reserves: another run's setup must leave
+    // this object's claim free and the plan untouched.
+    if (setup.runId !== this.ctx.id.name) {
+      return Promise.reject(
+        new Error(`This container belongs to another run than ${setup.runId}.`),
+      );
+    }
     return this.#spend.beginWithinPlan(scope, setup, () => super.begin(setup));
   }
 

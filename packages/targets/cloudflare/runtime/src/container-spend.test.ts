@@ -207,6 +207,22 @@ verifies("runtime.run-container-spend", () => {
       expect(containerSpendOf(guardedEnv, "")).toMatchObject({ kind: "misconfigured" });
     });
 
+    it("settles nothing when the start and the stop after it both failed: the container may run", async () => {
+      const usage = usageObject();
+      const { guard, clock } = guardOf(guardedEnv, usage.calls);
+
+      const start = guard.beginWithinPlan("u/acme", setup, async () => {
+        clock.advance(2_000);
+        throw new AggregateError([new Error("start"), new Error("stop")], "failed both");
+      });
+
+      await expect(start).rejects.toThrow(/failed both/);
+      expect(usage.records.get("container:run_1")).toEqual({
+        harnessMs: runContainerTimeCapMs,
+        cost: containerCostOf(runContainerTimeCapMs, 200),
+      });
+    });
+
     it("refuses a second start while the first one's reservation is held, and keeps that one", async () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);

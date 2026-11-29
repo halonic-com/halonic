@@ -115,7 +115,8 @@ export class ContainerSpendGuard {
   /**
    * Reserves the container's full time cap for `scope`, then calls `begin`. A refusal is
    * returned, and `begin` is never called. A `begin` that throws settles the record with the
-   * time so far, so a container that never started costs at most its first second.
+   * time so far, so a container that never started costs at most its first second; one that
+   * throws an `AggregateError` (it couldn't stop the container either) settles nothing.
    *
    * @throws Error when the rate can't be read: no container starts unguarded
    */
@@ -156,6 +157,9 @@ export class ContainerSpendGuard {
     try {
       await begin();
     } catch (error) {
+      // An `AggregateError` means the start failed and so did the stop after it: the container
+      // may still run, so the full cap stays the charge until its end or alarm settles it.
+      if (error instanceof AggregateError) throw error;
       await this.settle();
       throw error;
     }

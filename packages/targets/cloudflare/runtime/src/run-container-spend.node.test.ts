@@ -33,7 +33,7 @@ function usageNamespace(answer: UsageRefusal | null) {
 
 /** A Durable Object's `ctx` with a container that records its starts and stops. */
 function objectContext() {
-  const container = { started: 0, destroyed: 0, running: false };
+  const container = { started: 0, destroyed: 0, running: false, destroyFails: false };
   const stored = new Map<string, unknown>();
   const ctx = {
     // Named as its scoped run object (HAL-21409); the record goes under the bare run id.
@@ -53,6 +53,7 @@ function objectContext() {
         container.running = true;
       },
       destroy: async () => {
+        if (container.destroyFails) throw new Error("The container didn't stop.");
         container.destroyed += 1;
         container.running = false;
       },
@@ -127,6 +128,37 @@ verifies("runtime.run-container-spend", () => {
       "reserve u/acme container:run_1",
       "settle u/acme container:run_1",
     ]);
+  });
+
+  it.each([
+    ["an end", (object: RunContainerObject) => object.end("u/acme/run_1")],
+    ["an alarm", (object: RunContainerObject) => object.alarm()],
+  ])("settles nothing when %s can't stop the container", async (_, stop) => {
+    const usage = usageNamespace(null);
+    const { ctx, container } = objectContext();
+    const env = { RUN, USAGE: usage.USAGE, RUN_CONTAINER_COST_PER_SECOND: "0.0002" };
+    const object = new RunContainerObject(ctx, env as never);
+
+    await object.beginWithinPlan("u/acme", setup);
+    container.destroyFails = true;
+    await expect(stop(object)).rejects.toThrow();
+
+    expect(usage.asked).toEqual(["reserve u/acme container:run_1"]);
+  });
+
+  it("refuses another run's setup before it claims the container or asks the plan", async () => {
+    const usage = usageNamespace(null);
+    const { ctx, container } = objectContext();
+    const env = { RUN, USAGE: usage.USAGE, RUN_CONTAINER_COST_PER_SECOND: "0.0002" };
+    const object = new RunContainerObject(ctx, env as never);
+
+    await expect(
+      object.beginWithinPlan("u/acme", { ...setup, runId: "u/acme/run_2" }),
+    ).rejects.toThrow(/another run/);
+    expect(usage.asked).toEqual([]);
+
+    expect(await object.beginWithinPlan("u/acme", setup)).toBeNull();
+    expect(container.started).toBe(1);
   });
 
   it("starts the container with a plain begin where USAGE isn't bound", async () => {
