@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 
 import { verifies } from "@halonicjs/testing-spec";
+import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { defineFeature } from "../feature.ts";
 import { phonePlaceTops } from "../phone/place-stacks.ts";
-import type { FolderFacts } from "../points/rail.ts";
+import type { FolderFacts, FolderFactsSource } from "../points/rail.ts";
+import { workspaceProjectFacts } from "../rail/window-rail.tsx";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
 import { PHONE_WIDTH, renderPhoneWindow } from "../test-support/phone-window.tsx";
@@ -57,6 +59,24 @@ function messengerFeature(shows: (facts: FolderFacts) => boolean) {
   });
 }
 
+/** The open folder's facts, changed by hand: `set` tells the window, as the app's source does. */
+class HandFacts implements FolderFactsSource {
+  facts: FolderFacts = workspaceProjectFacts;
+  private readonly listeners = new Set<() => void>();
+
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  set(facts: FolderFacts) {
+    this.facts = facts;
+    for (const listener of this.listeners) listener();
+  }
+}
+
 /** The names under the icons of the window's bottom navigation, in its order. */
 function placeNames(container: HTMLElement) {
   const links = container.querySelectorAll('nav[aria-label="Places"] a');
@@ -80,5 +100,35 @@ verifies("shell.studio-phone", () => {
     const { container } = renderPhoneWindow([inboxFeature]);
 
     expect(placeNames(container)).toEqual(["Home", "Inbox", "More"]);
+  });
+
+  it("keeps Messenger while the phone shows it, when its rule stops holding", () => {
+    // The desktop's active tab stays on Home while the phone moves between its own places, so the
+    // entry to keep is the one the phone's page is in (HAL-21389).
+    const facts = new HandFacts();
+    const window = renderPhoneWindow(
+      [inboxFeature, messengerFeature((folder) => folder.hasItems)],
+      facts,
+    );
+    window.tapPlace("Messenger");
+    expect(window.title()).toBe("Messenger");
+
+    act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
+
+    expect(placeNames(window.container)).toEqual(["Home", "Messenger", "Inbox", "More"]);
+  });
+
+  it("drops Messenger once the phone shows another place, when its rule no longer holds", () => {
+    const facts = new HandFacts();
+    const window = renderPhoneWindow(
+      [inboxFeature, messengerFeature((folder) => folder.hasItems)],
+      facts,
+    );
+    window.tapPlace("Messenger");
+    act(() => facts.set({ ...workspaceProjectFacts, hasItems: false }));
+
+    window.tapPlace("Inbox");
+
+    expect(placeNames(window.container)).toEqual(["Home", "Inbox", "More"]);
   });
 });
