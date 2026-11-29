@@ -2,6 +2,7 @@
 
 - Approval: Nora's review of halonic-com/halonic#7047 (HAL-21348) asked for it; HAL-21655
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:hV+55fNk8fbnLrpZpfnUBZ0tB9GeuY16rpZgu9obMgbyiSgrPdBzdUYe7UsQ0e0PQy0F9nXUFlKFQiijEUAaAg==
 
 The requirement studio-click-test.messenger-account-pins said "Before each pin" the step waits for
 exactly one row for the chat, and "After each pin" it fails when "You can pin up to 3 chats."
