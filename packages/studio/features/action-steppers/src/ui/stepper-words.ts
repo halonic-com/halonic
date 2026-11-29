@@ -92,12 +92,12 @@ export function actionLine(action: Exclude<StepAction, { readonly kind: "call" }
 /** What each of the desktop app's own operations does, in "Show the request", without its id. */
 const operationLines: Readonly<Record<string, string>> = {
   "paperclip.set-secret":
-    "Studio saves the secret in Paperclip; you type the value into Studio's secure field",
+    "Studio saves the secret in Paperclip; you type the value into the desktop app's secure field",
 };
 
 /** The line for an operation this Studio has no words for yet. */
 const unknownOperationLine =
-  "Studio runs one of its own steps; you type the value into Studio's secure field";
+  "Studio runs one of its own steps; you type the value into the desktop app's secure field";
 
 /** What each part of a sign-in does, in "Show the request". */
 const signInLines = {

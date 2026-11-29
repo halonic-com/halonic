@@ -156,7 +156,7 @@ function SignInRow({ signIn, label, logoAlt, onSignIn }: SignInRowProps) {
       </p>
       {signIn.progress.kind === "failed" ? (
         <p role="alert" className="mt-1 text-small text-danger">
-          That sign-in didn't finish. Try again.
+          That sign-in didn't finish. Sign in again.
         </p>
       ) : null}
     </div>
