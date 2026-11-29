@@ -4,13 +4,7 @@
 - Since: unreleased
 - Source: HAL-17659; Cloud's `control-plane.app-session-routes`; the security review of HAL-17539
 
-The deployment's sign-in ports shall make Cloud's three app-session calls on the sign-in origin, `POST /v1/app-sessions/exchange` with `{ code, state }`, `/refresh` and `/sign-out` with `{ refreshCredential }`, each signed with the deployment key in the `deployment-to-cloud` direction of the signed-request format, sent once and never following a redirect. They shall map Cloud's answers like this:
-
-- exchange: 200 gives the session; 400 `{ error: { code } }` gives the refusal with that code;
-- refresh: 200 gives the session; 403 `session.ended` gives the end with its `reason`; 401 gives an end with no reason;
-- sign-out: 204 and 401 both resolve.
-
-Any other answer, a body longer than 16 KiB or one that isn't the call's JSON, a request that fails, and no full answer within 10 seconds shall make the call throw `CloudSignInUnavailable` with the path, the reason (`status`, `body`, `network` or `timeout`) and the status. The body shall be read only up to its limit, and the error shall never hold the body, the request, a code, a token or a credential. The sign-in origin shall be `https`.
+The deployment's sign-in ports shall make Cloud's three app-session calls on the sign-in origin, `POST /v1/app-sessions/exchange` with `{ code, state }`, `/refresh` and `/sign-out` with `{ refreshCredential }`, each signed with the deployment key in the `deployment-to-cloud` direction of the signed-request format, sent once and never following a redirect. For an exchange, 200 shall give the session and 400 `{ error: { code } }` the refusal with that code. For a refresh, 200 shall give the session, 403 `session.ended` the end with its `reason`, and 401 an end with no reason. For a sign-out, 204 and 401 shall both resolve. Any other answer, a body longer than 16 KiB or one that isn't the call's JSON, a request that fails, and no full answer within 10 seconds shall make the call throw `CloudSignInUnavailable` with the path, the reason (`status`, `body`, `network` or `timeout`) and the status. The body shall be read only up to its limit, and the error shall never hold the body, the request, a code, a token or a credential. The sign-in origin shall be `https`.
 
 Rationale: a throw is what the routes already treat as an unreachable Cloud: a refresh keeps the cookies and answers 503, a sign-out still clears the cookies and logs the failure. Without a time limit, a Cloud that hangs would hold the customer's sign-out for ever. A redirect could carry a signed request to another origin, and the error goes to the logs, so it holds nothing that could sign in.
 
