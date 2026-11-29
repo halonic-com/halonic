@@ -1327,13 +1327,16 @@ moved, and an agent the mover moved less than two hours ago
 (`seatMover.moveCooldownMinutes`) moves again only when it is parked or its
 seat is full, not for who it sits with (the board's audit rules of 26 Nov).
 
-A reviewer that must leave a full seat and that no seat takes by the checklist
-moves to the emptiest seat the overflow rules allow: below 80%, not projected
-full, not an excluded seat, not the paid API and with no reviewer on it
-(`paperclip.seat-mover-reviewer-overflow`, HAL-21372). The mover also keeps each
-seat's last two readings and moves an agent off a seat whose 5-hour use is
-projected at or past 95% by its next reading, and sends nobody to such a seat
-(`paperclip.seat-mover-projection`).
+A reviewer that must leave a full seat (a `provider_quota` failure, parked
+runs, its week, the general 5-hour stop of 80%, its projection, or a seat
+nobody may use; not its own 70% stop alone) and that no seat takes by the
+checklist moves to the emptiest seat the overflow rules allow: below 80%, not
+projected full, passing the week, connection and quota items, not an excluded
+seat, not the paid API and with no reviewer on it; there it may sit with light
+and heavy agents (`paperclip.seat-mover-reviewer-overflow`, HAL-21372). The
+mover also keeps each seat's last two readings and moves an agent off a seat
+whose 5-hour use is projected at or past 95% by its next reading, and sends
+nobody to such a seat (`paperclip.seat-mover-projection`).
 
 - `shadow` (the default): logs the plan and comments it on `seatMover.logTask`
   when it changes; moves nobody.
