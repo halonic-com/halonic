@@ -18,8 +18,8 @@ export const logReadsPerCall = 8;
 /** How many of the newest steps an answer carries at most. */
 export const shownStepsLimit = 100;
 
-/** The most steps a caller may ask for, with **Show earlier steps**. */
-export const askedStepsLimit = 1_000;
+/** The most steps a caller may ask for, with **Show earlier steps**: the agent host's route allows no more. */
+export const askedStepsLimit = 200;
 
 /** One run's steps so far and where its log was read up to, in bytes. */
 interface HeldRun {
@@ -41,6 +41,8 @@ export class RunLogReads {
   readonly #company: string;
   readonly #now: () => Date;
   readonly #runs = new Map<string, HeldRun>();
+  /** Each run's read going now, so a second read of the run waits for it. */
+  readonly #turns = new Map<string, Promise<void>>();
 
   constructor(reader: PaperclipReader, ids: PaperclipIds, company: string, now: () => Date) {
     this.#reader = reader;
@@ -54,6 +56,12 @@ export class RunLogReads {
     if (query.source !== this.#ids.source()) return undefined;
     const [id] = this.#ids.read(query.run, "run") ?? [];
     if (id === undefined || !fitsSegment("run", id)) return undefined;
+    // Two reads of one run at once would share its held steps and offset, so
+    // the log would be read twice and its steps kept twice: they take turns.
+    return this.#oneAtATime(id, () => this.#readSteps(query, id));
+  }
+
+  async #readSteps(query: TeamRunStepsQuery, id: string): Promise<TeamRunSteps | undefined> {
     const held = await this.#held(id);
     if (held === undefined) return undefined;
     await this.#readOn(id, held);
@@ -67,6 +75,24 @@ export class RunLogReads {
       steps: all.slice(Math.max(0, all.length - limit)),
       total: all.length,
     };
+  }
+
+  /**
+   * Runs `work` after the run's read going now has ended, failed or not. A
+   * failure still reaches this call's caller; only the turn order ignores it.
+   */
+  #oneAtATime<T>(id: string, work: () => Promise<T>): Promise<T> {
+    const before = this.#turns.get(id) ?? Promise.resolve();
+    const result = before.then(work);
+    const turn = result.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.#turns.set(id, turn);
+    void turn.then(() => {
+      if (this.#turns.get(id) === turn) this.#turns.delete(id);
+    });
+    return result;
   }
 
   /** The run's held steps, read for the first time when it is the company's. */

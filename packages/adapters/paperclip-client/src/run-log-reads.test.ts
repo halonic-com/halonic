@@ -77,6 +77,21 @@ verifies("paperclip-client.run-steps", () => {
       ).toBe(true);
     });
 
+    it("lets two reads of one run at once take turns, so no step shows twice", async () => {
+      const paperclip = serveLog(new FakePaperclip(), "1", commandLines);
+      const status = connectRuns(paperclip);
+      const [first, second] = await Promise.all([
+        status.runSteps({ source, run: runId("1") }),
+        status.runSteps({ source, run: runId("1") }),
+      ]);
+      expect(first?.total).toBe(1);
+      expect(second?.total).toBe(1);
+      const offsets = paperclip.seen
+        .filter((request) => request.path.endsWith("/log"))
+        .map((request) => request.query.get("offset"));
+      expect(offsets).toEqual(["0", String(new TextEncoder().encode(commandLines).length)]);
+    });
+
     it("doesn't read another company's run's log, or another connection's run", async () => {
       const paperclip = serveLog(new FakePaperclip(), "2", commandLines, "other-company");
       const status = connectRuns(paperclip);

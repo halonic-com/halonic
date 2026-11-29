@@ -3,8 +3,8 @@ import type { TeamStatus } from "@halonicjs/ports";
 
 /**
  * What the Messenger's activity panel reads: each connected source's runs
- * (requirement `ports.team-runs`) and pull requests, as the engine's
- * `TeamStatus` gives them. Only these two reads, so a feature can't take it
+ * (requirement `ports.team-runs`), pull requests and a run's steps
+ * (`ports.team-run-steps`), as the engine's `TeamStatus` gives them. Only these three reads, so a feature can't take it
  * for a whole `TeamStatus`. Read-only by type: no Stop.
  */
 export type AgentActivity = Required<Pick<TeamStatus, "runs">> &
