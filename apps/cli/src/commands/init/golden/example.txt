@@ -54,6 +54,7 @@ stdout:
       "models.yaml",
       "providers/mock.yaml",
       "template.yaml",
+      "tokens.yaml",
       "workspace.yaml"
     ],
     "counts": {

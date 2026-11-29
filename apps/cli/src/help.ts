@@ -27,6 +27,7 @@ export const commandOrder: readonly string[] = [
   "trust",
   "plugin",
   "secret",
+  "tokens",
   "models",
   "google",
   "tools",

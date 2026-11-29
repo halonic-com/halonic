@@ -33,6 +33,8 @@ verifies("workspace.acme-example", () => {
         "README.md",
         "examples/refund-question.json",
         "template.yaml",
+        // Read by `halonic tokens`, not by the loader (HAL-17826).
+        "tokens.yaml",
       ]);
     });
 

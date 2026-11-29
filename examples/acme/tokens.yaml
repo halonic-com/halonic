@@ -1,0 +1,21 @@
+# The tokens Acme uses, metadata only: never a token's value here.
+# `halonic tokens check` shows the ones due for a review.
+tokens:
+  - name: support-mailbox
+    provider: Acme Mail
+    purpose: Reads the support inbox for the triage workflow
+    scopes: [mail.read]
+    stored_in: [OS keychain]
+    used_in: [support triage workflow]
+    owner: Support team
+    created: 2026-09-01
+    next_review: 2026-12-01
+  - name: reports-publisher
+    provider: Acme Docs
+    purpose: Publishes the weekly report
+    scopes: [docs.write]
+    stored_in: [OS keychain]
+    used_in: [weekly report routine]
+    owner: Reporting team
+    created: 2026-11-01
+    expires: 2027-11-01
