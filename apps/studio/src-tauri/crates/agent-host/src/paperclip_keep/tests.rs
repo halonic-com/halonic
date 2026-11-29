@@ -340,7 +340,7 @@ fn a_key_for_another_address_or_company_starts_the_list_again() {
             "key": "pk-old",
             "address": address,
             "company": company,
-            "workspaces": ["/work/acme-other"],
+            "workspaces": ["/work/acme-other", WORKSPACE],
         });
         keychain
             .set(&entry_name(), &old.to_string())
@@ -373,19 +373,20 @@ fn an_entry_whose_workspaces_isnt_a_list_of_texts_names_none() {
     keychain
         .set(&entry_name(), &old.to_string())
         .expect("the old entry");
+    let host = FakeHost::answering(vec![]);
 
-    keep_poll_answer(
+    let answer = keep_poll_answer(
         &keychain,
-        &FakeHost::answering(vec![]),
+        &host,
         &KeepTurns::default(),
         SIGN_IN,
         approved("pk-new-10"),
     );
 
-    assert_eq!(
-        entry(&keychain).expect("kept")["workspaces"],
-        json!([WORKSPACE])
-    );
+    // It names no workspace, so not this one: the keep doesn't write over it.
+    assert_eq!(answer, json!({ "status": "key-not-saved" }));
+    assert_eq!(host.calls(), vec!["cancel si-1"]);
+    assert_eq!(entry(&keychain), Some(old));
 }
 
 #[test]

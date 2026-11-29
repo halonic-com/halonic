@@ -217,6 +217,25 @@ fn disconnect_deletes_the_entry_also_when_the_host_cant_be_reached() {
 }
 
 #[test]
+fn disconnect_leaves_an_entry_that_names_only_other_workspaces() {
+    let fake = FakeHost::serve();
+    let keychain = Arc::new(MemoryBackend::new());
+    let other = r#"{"key":"pk-other","workspaces":["/work/acme-other"]}"#;
+    keychain.set(&entry_name(), other).expect("an entry");
+    let shell = shell_with(&fake, keychain.clone());
+
+    disconnect(&shell).expect("the host's refusal is an answer");
+
+    assert_eq!(
+        keychain
+            .get(&entry_name())
+            .expect("the keychain reads")
+            .as_deref(),
+        Some(other)
+    );
+}
+
+#[test]
 fn disconnect_tells_the_page_when_the_keychain_refuses_the_delete() {
     let fake = FakeHost::serve();
     let keychain = Arc::new(RefusesDeletes::default());
