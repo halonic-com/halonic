@@ -28,7 +28,6 @@ function definition(field: CallBodyField): StepperDefinition {
       owner: { kind: "text", pattern: /^[A-Za-z0-9-]{1,39}$/ },
       repo: { kind: "text", pattern: /^[A-Za-z0-9._-]{1,100}$/ },
       tag: { kind: "text", pattern: /^v[0-9]{1,9}-test$/ },
-      branch: { kind: "choice", options: ["main", "next"] },
       note: { kind: "text", pattern: /^[a-z]{1,9}$/, optional: true },
       run_id: { kind: "integer", min: 1, max: 9_007_199_254_740_991 },
       sha: { kind: "text", pattern: /^[0-9a-f]{40}$/ },
@@ -54,24 +53,13 @@ verifies("action-steppers.prefixed-body-field", () => {
       expect(route).toMatchObject({
         target: "{owner}/{repo} {ref}",
         body: [
-          { name: "ref", kind: "string", pattern: "^refs/tags/v[0-9]{1,9}-test$" },
+          { name: "ref", kind: "string", pattern: "^refs\\/tags\\/v[0-9]{1,9}-test$" },
           { name: "sha", kind: "string", pattern: "^[0-9a-f]{40}$" },
         ],
       });
     });
 
-    it("keeps a choice's group, so the prefix stays in front of every option", () => {
-      const [route] = routesOf(definition(prefixed("refs/heads/", "branch")));
-      const pattern = "^refs/heads/(?:main|next)$";
-
-      expect(route).toMatchObject({
-        body: [{ name: "ref", kind: "string", pattern }, { name: "sha" }],
-      });
-      expect(new RegExp(pattern).test("refs/heads/next")).toBe(true);
-      expect(new RegExp(pattern).test("next")).toBe(false);
-    });
-
-    it("throws for a prefix with a pattern character", () => {
+    it("throws for a prefix with a pattern character, or an empty one", () => {
       expect(() => routesOf(definition(prefixed("refs.tags/", "tag")))).toThrow(
         "acme.push-ref@1 step 1: prefixed field ref needs a prefix of letters, digits, /, _ or -",
       );

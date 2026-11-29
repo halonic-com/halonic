@@ -67,13 +67,15 @@ function placeholdersOf(template: string, fields: Fields, where: string): Record
   return placeholders;
 }
 
-/** A prefix holds no pattern character, so it goes into the shell's pattern as it is written. */
+/** A prefix holds only these characters, which the shell's pattern reader takes once escaped. */
 const plainPrefix = /^[A-Za-z0-9/_-]{1,64}$/;
 
 /**
- * A string field whose pattern is the prefix followed by the parameter's own pattern. The
- * parameter's leading `^` is dropped rather than its whole source unwrapped, so a choice or a
- * `|` pattern keeps its `(?:…)` group and the prefix can't join only its first branch.
+ * A string field whose pattern is the escaped prefix followed by the parameter's own pattern.
+ * The shell reads a `/` only escaped (`action-send`'s `pattern.rs`), so `refs/tags/` goes in as
+ * `refs\/tags\/`. The parameter's leading `^` is dropped rather than its whole source unwrapped,
+ * so a choice or a `|` pattern keeps its `(?:…)` group and the prefix can't join only its first
+ * branch; the shell reads no groups, so the catalog's discover test refuses such a definition.
  */
 function prefixedFieldOf(
   field: Extract<CallBodyField, { kind: "prefixed-parameter" }>,
@@ -93,7 +95,7 @@ function prefixedFieldOf(
     parameter.optional !== true,
     `${where}: prefixed field ${field.name} can't take the optional parameter {${field.parameter}}`,
   );
-  const pattern = `^${field.prefix}${patternOf(field.parameter, parameter).slice(1)}`;
+  const pattern = `^${literal(field.prefix)}${patternOf(field.parameter, parameter).slice(1)}`;
   return { name: field.name, kind: "string", pattern };
 }
 
@@ -259,14 +261,17 @@ function routeOf(
  * body that runs without the native dialog, and an `operation` as the
  * operation's own placeholders and `secret-input` fields. Each placeholder and body field
  * takes its pattern from the parameter of the same name; a `parameter-list`
- * field is an `integer-list`. An `input`,
+ * field is an `integer-list`, and a
+ * `prefixed-parameter` field a string field whose pattern is its escaped prefix followed by its
+ * parameter's pattern. An `input`,
  * `script` or `sign-in` step has no route.
  *
  * @throws Error when a step names a placeholder or body field that isn't a
  *   parameter, has a target the shell's route list would refuse (see
  *   `callTargetOf`), keeps a field under a name `isActionKeptName` refuses (more
  *   than 3 dotted keys, or a list index), a list field whose parameter isn't an
- *   integer, a `requires` rule or `requiredExpect` name a field its check doesn't
+ *   integer, a prefixed field whose prefix isn't 1 to 64 letters, digits, `/`, `_` or
+ *   `-` or whose parameter is an integer or optional, a `requires` rule or `requiredExpect` name a field its check doesn't
  *   keep or a parameter that doesn't exist, a dotted `requiredExpect` name, an operation step whose
  *   definition isn't `admin`, isn't the operation's service or has parameters other than exactly the
  *   operation's placeholders, or the parameters weren't built with

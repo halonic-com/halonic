@@ -58,7 +58,7 @@ const pushTag: ActionCallRoute = {
     {
       name: "ref",
       kind: "string",
-      pattern: "^refs/tags/v[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}-test\\.[0-9]{1,9}$",
+      pattern: "^refs\\/tags\\/v[0-9]{1,9}\\.[0-9]{1,9}\\.[0-9]{1,9}-test\\.[0-9]{1,9}$",
     },
     { name: "sha", kind: "string", pattern: "^[0-9a-f]{40}$" },
   ],

@@ -145,7 +145,7 @@ function librarySource(checkedOn: string): InstructionsSource {
 
 /**
  * A call step as "Show the request" shows it: the route's method, its path with the parameters
- * filled in, and the body fields the page sends (`step` names a list field's parameter). The shell
+ * filled in, and the body fields the page sends (`step` names a list or prefixed field's parameter). The shell
  * adds constants and the values typed in its own dialog, so those never show here.
  */
 function callAction(
