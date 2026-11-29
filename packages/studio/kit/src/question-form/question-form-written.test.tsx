@@ -215,9 +215,9 @@ verifies("kit.question-form-written", () => {
   });
 
   it("says to write the answer when a blank Your answer field is all that keeps Submit off", async () => {
-    const { container } = render(<QuestionForm questions={[repo, phase]} onSubmit={vi.fn()} />);
+    // The blank field's question is asked first, so only the rule puts the missing pick first.
+    const { container } = render(<QuestionForm questions={[phase, repo]} onSubmit={vi.fn()} />);
     await click(labelled(container, "Tests, namely…"));
-    // The required question has no pick yet, so that comes first.
     expect(submitHint(container)).toBe("Answer each question to submit.");
 
     await click(labelled(container, "In the monorepo"));

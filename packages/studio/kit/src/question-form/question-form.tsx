@@ -83,12 +83,13 @@ type ReadOnly = { readonly reason: string } | undefined;
 /**
  * A card's questions as a form: each prompt a `fieldset` and `legend`, its options radios for a
  * `single` question and checkboxes for a `multiple` one, then **Submit**, off until every required
- * question has a pick. A question with `allowOther` and no `freeText` option adds an **Other** choice; picking it, or an
- * option with `freeText`, shows a **Your answer** field under the choices, which Submit sends as
- * the answer's `text` and which must not be blank: it is marked required, and while it alone keeps
- * Submit off, the line beside Submit says to write the answer. An optional `single` question's pick can be
- * taken back with **Clear answer**. Once `answered`, the picks stay ticked, every control is off
- * and greyed, and "Answered 24 Nov" takes Submit's place.
+ * question has a pick. A question with `allowOther` and no `freeText` option adds an **Other**
+ * choice; picking it, or an option with `freeText`, shows a **Your answer** field under the
+ * choices, which Submit sends as the answer's `text` and which must not be blank: it is marked
+ * required, and while it alone keeps Submit off, the line beside Submit says to write the answer.
+ * An optional `single` question's pick can be taken back with **Clear answer**. Once `answered`,
+ * the picks stay ticked, every control is off and greyed, and "Answered 24 Nov" takes Submit's
+ * place.
  *
  * @example
  * <QuestionForm questions={item.questions} onSubmit={(answers) => send({ kind: "answers", answers })} />
@@ -233,7 +234,8 @@ function QuestionFieldset({
     <Field label={questionFormWords.yourAnswer} required={readOnly === undefined}>
       <TextArea
         value={written}
-        // A card can show several of these fields, so each one's name says which question it answers.
+        // A card can show several of these fields, so each one's name says which question it
+        // answers.
         aria-label={questionFormWords.yourAnswerName(promptText(question.prompt))}
         disabled={readOnly !== undefined}
         {...(readOnly === undefined ? {} : { describedBy: readOnly.reason })}
