@@ -59,6 +59,19 @@ verifies("cli.commands.tokens.check", () => {
     expect(result.out).toContain("No token is due in the next 30 days.");
   });
 
+  it('writes an expiry in September as "3 Sep" and says to review it soon', async () => {
+    const folder = await mkdtemp(join(tmpdir(), "halonic-tokens-"));
+    folders.push(folder);
+    await copyFile(join(acme, "workspace.yaml"), join(folder, "workspace.yaml"));
+    await writeFile(
+      join(folder, "tokens.yaml"),
+      "tokens:\n  - name: deploy-key\n    provider: GitHub\n    purpose: Deploys the site\n    owner: Acme\n    created: 2026-08-01\n    expires: 2026-09-03\n",
+    );
+    const result = await tokens(["check", "--dir", folder], "2026-08-20");
+    expect(result.code).toBe(exitCode.ok);
+    expect(result.out).toContain("deploy-key (GitHub): expires 3 Sep 2026, review soon");
+  });
+
   it("refuses a secret-shaped value without repeating it", async () => {
     const folder = await mkdtemp(join(tmpdir(), "halonic-tokens-"));
     folders.push(folder);

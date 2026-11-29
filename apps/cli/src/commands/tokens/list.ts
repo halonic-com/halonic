@@ -48,7 +48,7 @@ function dueLine(due: TokenDue): Phrase {
     printable(due.token.name),
     printable(due.token.provider),
     due.dueOn,
-    due.reason === "expires" ? "expires" : "review",
+    due.reason,
     due.level,
   ).phrase;
 }
