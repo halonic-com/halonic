@@ -12,6 +12,7 @@ import { ConversationList, type RowMarks } from "./conversation-list.tsx";
 import { ChatsLoad } from "./load-states.tsx";
 import { NeedsYouEntry } from "./needs-you.tsx";
 import { type SharedState, sharedOf } from "./shared-state.ts";
+import { TeamList } from "./team-list.tsx";
 import { useChatPins } from "./use-chat-pins.tsx";
 import { useShared } from "./use-shared-state.tsx";
 
@@ -84,7 +85,8 @@ export function useChats(messenger: Messenger, reads = true) {
 
 /**
  * The list column's contents: "Chats" with the search icon and **New ▾** (or the open search),
- * the "Needs you" entry, and the chats, or what the search found (HAL-19132).
+ * the "Needs you" entry, and the chats, or what the search found (HAL-19132); with `team`, the
+ * Team below them.
  */
 export function ChatsColumn({
   messenger,
@@ -100,6 +102,7 @@ export function ChatsColumn({
   needsYou,
   onNeedsYou,
   newMenu,
+  team = false,
 }: {
   readonly messenger: Messenger;
   readonly rows: readonly ConversationRow[] | undefined;
@@ -115,6 +118,11 @@ export function ChatsColumn({
   readonly needsYou: boolean;
   readonly onNeedsYou: () => void;
   readonly newMenu: ReactNode;
+  /**
+   * Shows the Team below the chats (`messenger.team-list`): only in the Studio window's list
+   * column, where it takes the place of the sidebar's Team group.
+   */
+  readonly team?: boolean;
 }) {
   const chatSearch = useChatSearch(messenger, rows);
   // A mark changes only what this device keeps, so the rows draw again without asking the source.
@@ -172,6 +180,13 @@ export function ChatsColumn({
             unread={(row) => messenger.unreadCount(row)}
             marks={marks}
             manySources={new Set(rows?.map((row) => row.conversation.source)).size > 1}
+          />
+          <TeamList
+            shown={team}
+            rows={rows}
+            searching={found !== undefined}
+            pictures={pictures}
+            onSelect={onSelect}
           />
         </ChatsLoad>
       </div>

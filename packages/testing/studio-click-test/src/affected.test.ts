@@ -53,7 +53,9 @@ verifies("studio-click-test.affected-steps", () => {
         "messenger-account-pins",
         // A join request shows only in the Inbox, so its step names no Messenger requirement.
         ...cardSteps.filter((id) => id !== "card-join"),
-        // Messenger's page in Studio's window, opened from the rail (HAL-21060).
+        // The Team in Messenger's list (HAL-21416), then Messenger's page in Studio's window,
+        // opened from the rail (HAL-21060).
+        "messenger-team",
         "messenger-in-studio",
       ];
       expect(idsRun(changed)).toEqual(run);

@@ -103,6 +103,7 @@ export function ChatsList({
         needsYou={needsYou}
         onNeedsYou={onNeedsYou}
         newMenu={<NewMenu messenger={messenger} onOpen={openChannel} />}
+        team={place === "window-column"}
       />
     </nav>
   );
