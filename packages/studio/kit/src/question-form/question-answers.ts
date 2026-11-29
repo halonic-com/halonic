@@ -143,8 +143,10 @@ export function picksFrom(
   for (const each of answers) {
     const chosen = new Set(each.options);
     const question = questions.find((asked) => asked.id === each.question);
-    if (each.text !== undefined && question?.allowOther === true && !writesIn(question, chosen)) {
-      chosen.add(question.options.find(isFreeText)?.id ?? otherChoice);
+    if (each.text !== undefined && question !== undefined && !writesIn(question, chosen)) {
+      const written = question.options.find(isFreeText)?.id;
+      if (written !== undefined) chosen.add(written);
+      else if (offersOther(question)) chosen.add(otherChoice);
     }
     picked.set(each.question, chosen);
     if (each.text !== undefined) written.set(each.question, each.text);

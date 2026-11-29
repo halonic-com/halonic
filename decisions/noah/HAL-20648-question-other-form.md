@@ -2,7 +2,6 @@
 
 - Approval: /HAL/issues/HAL-20735 (plan for HAL-20648, approved by Liam)
 - Kind: user-visible
-- Signature:
 
 Paperclip asks `ask_user_questions` questions with `allowOther: true` or
 options with `freeText: true`, and takes the written answer back as

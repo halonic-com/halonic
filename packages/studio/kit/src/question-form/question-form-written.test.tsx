@@ -124,6 +124,19 @@ verifies("kit.question-form-written", () => {
     expect(answerField(container)?.value).toBe("In the cloud");
   });
 
+  it("ticks the free-text option for text with no option, without Other allowed too", () => {
+    const typed: FormQuestion = { ...custom, allowOther: false };
+    const answered = {
+      answers: [{ question: "host", options: [], text: "In the cloud" }],
+      at: new Date("2026-11-24T10:00:00Z"),
+    };
+    const { container } = render(
+      <QuestionForm questions={[typed]} answered={answered} onSubmit={vi.fn()} />,
+    );
+    expect(labelled(container, "Other").checked).toBe(true);
+    expect(answerField(container)?.value).toBe("In the cloud");
+  });
+
   it("once answered, shows no Other and no field for a question that takes no written answer", () => {
     const plain: FormQuestion = { ...repo, allowOther: false };
     const answered = {
