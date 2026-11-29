@@ -158,8 +158,7 @@ export class PaperclipKeys {
   ): Promise<T | SignedOut> {
     const entry = this.#entries.get(nameOf(binding));
     if (entry === undefined) return signedOut;
-    if (paperclipOrigin(now.address) !== entry.origin || now.company !== entry.company)
-      return signedOut;
+    if (!keyMatches({ address: entry.origin, company: entry.company }, now)) return signedOut;
     return await request({ key: entry.key, origin: entry.origin });
   }
 }
@@ -177,6 +176,19 @@ const loopbackHosts: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 /** One text per binding; JSON keeps a workspace path with any character apart from the name. */
 function nameOf(binding: PaperclipBinding): string {
   return JSON.stringify([binding.workspace, binding.connection]);
+}
+
+/**
+ * Whether a connection file as it is now still names the address and company a key was made
+ * for: the one rule {@link PaperclipKeys.callWith} and the host's connection rows share, so they
+ * can't drift apart.
+ *
+ * @param madeFor - what the key was made for; its `address` is already an origin, as
+ *   {@link paperclipOrigin} returns it (what {@link PaperclipKeys.madeFor} gives)
+ * @param now - the connection file now; its `address` is the raw address the file holds
+ */
+export function keyMatches(madeFor: PaperclipConnectionNow, now: PaperclipConnectionNow): boolean {
+  return paperclipOrigin(now.address) === madeFor.address && now.company === madeFor.company;
 }
 
 /**

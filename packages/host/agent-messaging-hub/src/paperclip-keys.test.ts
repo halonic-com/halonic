@@ -1,6 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it, vi } from "vitest";
-import { PaperclipKeys, type PaperclipKeyUse } from "./paperclip-keys.ts";
+import { keyMatches, PaperclipKeys, type PaperclipKeyUse } from "./paperclip-keys.ts";
 
 // A fake key only these tests use, so its absence from answers means something.
 const fakeKey = "pcp_board_fake-key-for-tests-only";
@@ -163,6 +163,26 @@ verifies("agent-host.paperclip-key-hand-over", () => {
       keys.forget(halonic);
       putBackB?.();
       expect(keys.has(halonic)).toBe(false);
+    });
+  });
+
+  describe("the shared key-match rule", () => {
+    const madeFor = { address: "https://paperclip.acme.test", company: "acme-company" };
+
+    it("matches the same origin and company, whatever the path", () => {
+      expect(
+        keyMatches(madeFor, { ...madeFor, address: "https://Paperclip.acme.test:443/api" }),
+      ).toBe(true);
+    });
+
+    it("doesn't match another server or another company", () => {
+      expect(keyMatches(madeFor, { ...madeFor, address: "https://evil.acme.test" })).toBe(false);
+      expect(keyMatches(madeFor, { ...madeFor, company: "other-company" })).toBe(false);
+    });
+
+    it("doesn't match plain http to a host other than this computer", () => {
+      const http = { address: "http://paperclip.acme.test", company: "acme-company" };
+      expect(keyMatches(http, http)).toBe(false);
     });
   });
 });
