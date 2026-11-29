@@ -78,11 +78,15 @@ give its own `listColumn`, which the window draws in its list column in place of
 switch. `rail.add` throws a
 `ShellError` for a page without `opens`, a page at a sidebar place or under one, and two pages at one key.
 
-A rail entry that holds more places than the place it opens lists them as rows below that page's
+A rail entry that holds more places than the page it opens lists them as rows below that page's
 list, with their signals, and its list stays in the column while the tab shows one of them: Changes
 holds Pull requests, so Pull requests is a section of Changes' list (`shell.list-column-sections`).
 While Files is picked on the switch, the column shows Files there too, and Changes' list comes back
 once Studio is picked.
+The same holds for a page the entry brings itself: a row picked in its list on one of those places
+opens the entry's page, in a tab named by the entry's label.
+Such a list keeps the whole column whatever the switch shows, so with Files picked elsewhere those
+places still show it.
 
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order

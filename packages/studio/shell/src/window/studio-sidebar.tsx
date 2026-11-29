@@ -2,12 +2,11 @@ import type { MenuEntry } from "@halonicjs/studio-kit";
 import { useCallback, useId, useState, useSyncExternalStore } from "react";
 import type { Announcer } from "../announcer/announcer.ts";
 import { StatusBarItems } from "../frame/status-bar.tsx";
-import {
-  type BarItemContribution,
-  isSidebarPlace,
-  type PlaceContribution,
-  type ShownPlace,
-  type SidebarViewContribution,
+import type {
+  BarItemContribution,
+  PlaceContribution,
+  ShownPlace,
+  SidebarViewContribution,
 } from "../points/frame.ts";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -29,14 +28,13 @@ const noOwners: ReadonlyMap<string, string> = new Map();
 /**
  * The places `owner`'s list column lists below its own list (`shell.list-column-sections`), out
  * of their group: the column's own heading names where they are, so no "Team" heading shows.
- * None under a rail entry's page or an item's list, as `frameListAt` keeps those to their own pages.
+ * `owner` is a place or the page a rail entry brings; an item's list owns none.
  */
 function sectionsOf(
   shown: readonly ShownPlace[],
   owner: string,
   listOwners: ReadonlyMap<string, string>,
 ): readonly ShownPlace[] {
-  if (!isSidebarPlace(owner)) return [];
   return shown
     .filter(({ id }) => listOwners.get(id) === owner)
     .map(({ group: _group, ...place }) => place);
