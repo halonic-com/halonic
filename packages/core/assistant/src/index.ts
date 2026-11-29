@@ -41,6 +41,7 @@ export {
 } from "./build/request-log-tool.ts";
 export { sheetHostsNamedIn } from "./build/sheet-hosts-named.ts";
 export { toolTexts } from "./build/tool-texts.ts";
+export type { TextLeakKind } from "./offer/recording/find-leaks.ts";
 export {
   type OfferFile,
   type OfferFinding,

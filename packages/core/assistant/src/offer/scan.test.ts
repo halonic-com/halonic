@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { encodeBase64 } from "./recording/base64.ts";
 import { type OfferFile, scanOffer, type UserValues } from "./scan.ts";
 
 /*
@@ -79,7 +80,7 @@ describe("scanOffer", () => {
     const recording = file(
       "recordings/list.json",
       `{ "from": "${["orders", "shop.example.com"].join("@")}" }`,
-      `{ "to": "${["a", "example.org"].join("@")}", "token": "ghp_${"X".repeat(36)}" }`,
+      `{ "to": "${["a", "example.org"].join("@")}", "phone": "+44 7700 900123" }`,
       `import { z } from "zod@3.23.8"; // region: europe, Harbour Lanes 123`,
     );
     expect(scanOffer([recording], user).findings).toEqual([]);
@@ -235,5 +236,54 @@ describe("scanOffer on a recording", () => {
   it("never puts the field's value into a finding", () => {
     const recording = recordingFile({ headers: { "x-access-token": shortPassword } });
     expect(JSON.stringify(scanOffer([recording], noUserValues))).not.toContain(shortPassword);
+  });
+});
+
+describe("scanOffer with the recorder's text scan", () => {
+  const base64 = (text: string) => encodeBase64(text, { urlSafe: true, padded: false });
+
+  it.each([
+    ["base64-encoded", (token: string) => base64(`token ${token}`)],
+    ["URL-encoded inside a nested URL", (token: string) => encodeURIComponent(`/?a=${token}`)],
+  ])("blocks a token-shaped value %s in a recording, by line", (_label, encode) => {
+    const recording = recordingFile({ headers: { "x-shop-note": encode(fakeGithubToken) } });
+    const line = recording.text.split("\n").findIndex((text) => text.includes("x-shop-note"));
+    expect(scanOffer([recording], noUserValues).findings).toEqual([
+      { kind: "leak", leak: "token-shape", file: recording.path, line: line + 1 },
+    ]);
+  });
+
+  it("blocks a setting value as a known secret when it is base64-encoded", () => {
+    const recording = file("recordings/order.json", "{", `  "raw": "${base64(shopAddress)}"`, "}");
+    expect(scanOffer([recording], user).findings).toEqual([
+      { kind: "leak", leak: "known-secret", file: recording.path, line: 2 },
+    ]);
+  });
+
+  it("blocks a phone number, filler shaped like a token and the fake-key marker", () => {
+    const offer = file(
+      "OFFER.md",
+      "Call +1 555 010 0199.",
+      `token: ghp_${"X".repeat(36)}`,
+      `key: ${["halonic", "fake", "key"].join("-")}`,
+    );
+    expect(scanOffer([offer], user).findings).toEqual([
+      { kind: "leak", leak: "phone", file: offer.path, line: 1 },
+      { kind: "leak", leak: "token-shape", file: offer.path, line: 2 },
+      { kind: "leak", leak: "fake-key", file: offer.path, line: 3 },
+    ]);
+  });
+
+  it("names a leak once per line, and not again when an earlier scan named it", () => {
+    const offer = file("OFFER.md", `${otherAddress} ${otherAddress.replace("@", "%40")}`);
+    expect(scanOffer([offer], user).findings).toEqual([
+      { kind: "email", file: offer.path, line: 1 },
+      { kind: "email", file: offer.path, line: 1 },
+    ]);
+  });
+
+  it("never puts the value into a finding", () => {
+    const recording = file("recordings/order.json", `{ "raw": "${base64(fakeGithubToken)}" }`);
+    expect(JSON.stringify(scanOffer([recording], user))).not.toContain(fakeGithubToken);
   });
 });
