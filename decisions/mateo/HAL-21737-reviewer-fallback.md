@@ -3,6 +3,7 @@
 - Task: HAL-21737
 - Approval: the server session's follow-up to HAL-21372 on HAL-21737 (29 Nov). Liam approves the change in review on HAL-21737.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:OOJ9TNSYEPAlr/4zlSrb+RchDCfK3yY/0qzKMBExUSE6lfgp4zGdmThu6kF6FBWyKZpj6gMYPv49p11Ea9X4Dg==
 
 ## What changes
 
