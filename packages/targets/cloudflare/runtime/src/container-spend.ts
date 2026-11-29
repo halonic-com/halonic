@@ -123,6 +123,17 @@ export class ContainerSpendGuard {
   ): Promise<UsageRefusal | null> {
     const rate = containerRateOf(this.#parts.env);
     if (rate === null) throw new Error(`${containerRateName} gives no price for container time.`);
+    // A second start, such as a retried alarm's, must never overwrite the first one's
+    // reservation: its own failure would then settle the running container at about 0 s.
+    if ((await this.#parts.storage.get(reservationKey)) !== undefined) {
+      throw new Error(
+        `The container of run ${setup.runId} was reserved before; it never starts again.`,
+      );
+    }
+    // The reservation covers the cap, so a container may not be set to run longer.
+    if (setup.deadlineMs > this.#parts.clock.now().getTime() + runContainerTimeCapMs) {
+      throw new Error(`Run ${setup.runId}'s deadline is past its container's time cap.`);
+    }
     const id = `container:${setup.runId}`;
     const principal: UsagePrincipal = { actor: scope, scope };
     const answer = await this.#parts.usageOf(scope).reserve(principal, {

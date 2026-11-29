@@ -6,6 +6,8 @@
 
 Where the deployment binds `USAGE`, the run container object shall start a run's container only after the scope's `UsageObject` reserved, under the id `container:<run id>`, the container's time cap in `harnessMs` and the cap rounded up to whole seconds times `RUN_CONTAINER_COST_PER_SECOND` in `cost`. The principal shall be the run's scope, as both the actor and the scope, since `run.started` records no starter.
 
+The container object shall refuse a second start while it holds a reservation, before reserving again and without changing the held one, and shall refuse a deadline later than now plus the time cap.
+
 When the reservation is refused, the harness step shall fail with a `SandboxPlanRefusedError` carrying the plan refusal's `plan.*` stop, and the container shall not start.
 
 When `USAGE` is bound and `RUN_CONTAINER_COST_PER_SECOND` is missing, isn't a decimal, or is 0, or the run has no scope, the run's sandbox check shall fail with `not-offered`, as with no container, and no container shall start. A run container object shall refuse a plain `begin` there.

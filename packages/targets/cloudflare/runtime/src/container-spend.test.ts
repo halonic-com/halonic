@@ -195,6 +195,40 @@ verifies("runtime.run-container-spend", () => {
       expect(containerSpendOf(guardedEnv, "")).toMatchObject({ kind: "misconfigured" });
     });
 
+    it("refuses a second start while the first one's reservation is held, and keeps that one", async () => {
+      const usage = usageObject();
+      const { guard, clock } = guardOf(guardedEnv, usage.calls);
+      await guard.beginWithinPlan("u/acme", setup, async () => undefined);
+      clock.advance(300_000);
+
+      const again = guard.beginWithinPlan("u/acme", setup, async () => {
+        throw new Error("The container of run run_1 was started before.");
+      });
+
+      await expect(again).rejects.toThrow(/reserved before/);
+      expect(usage.reserved).toHaveLength(1);
+      expect(usage.records.get("container:run_1")).toEqual({
+        harnessMs: runContainerTimeCapMs,
+        cost: containerCostOf(runContainerTimeCapMs, 200),
+      });
+      await guard.settle();
+      expect(usage.records.get("container:run_1")).toEqual({
+        harnessMs: 300_000,
+        cost: 300 * 200,
+      });
+    });
+
+    it("refuses a deadline past the container's time cap, reserving nothing", async () => {
+      const usage = usageObject();
+      const { guard } = guardOf(guardedEnv, usage.calls);
+      const tooLate = { ...setup, deadlineMs: setup.deadlineMs + 1 };
+
+      await expect(guard.beginWithinPlan("u/acme", tooLate, async () => undefined)).rejects.toThrow(
+        /past its container's time cap/,
+      );
+      expect(usage.reserved).toEqual([]);
+    });
+
     it("settles the time so far when the container fails to start", async () => {
       const usage = usageObject();
       const { guard, clock } = guardOf(guardedEnv, usage.calls);

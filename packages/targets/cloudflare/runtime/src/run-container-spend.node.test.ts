@@ -68,7 +68,7 @@ function objectContext() {
 
 const setup: RunContainerSetup = {
   runId: "run_1",
-  deadlineMs: Date.now() + 60 * 60_000,
+  deadlineMs: Date.now() + 10 * 60_000,
   env: {},
   bridgeHost: null,
   allowedSites: [],
