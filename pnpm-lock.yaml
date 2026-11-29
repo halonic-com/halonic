@@ -1080,6 +1080,9 @@ importers:
 
   packages/adapters/cloudflare-storage:
     dependencies:
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../core/app
       '@halonicjs/events':
         specifier: workspace:*
         version: link:../../core/events

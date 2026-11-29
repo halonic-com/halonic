@@ -150,7 +150,10 @@ container (`src/worker-harnesses.ts`): every step is placed in the sandbox, the 
 the keys the deployed workspace's provider files name (`src/worker-bridge-services.ts`, never the
 Worker's own secrets), and the agent's `AGENTS.md` and skills from the deployed snapshot are
 written into the container before Claude Code starts (`src/worker-claude-code.ts`). The
-container's working folder starts empty apart from those instruction files. Before a step starts,
+container's `/work` starts with the agent's working folder from the snapshot
+(`src/worker-work-files.ts`, rule `runtime.worker-work-files`): at most 2,000 text files, 1 MiB
+each and 10 MiB in all, never a credential file or a folder starting with `.`, written once per
+container. Every user who can run the agent in a deployment can read those files. Before a step starts,
 its sandbox asks the container object whether the deployment gives it a container, so a step
 without one fails before anything starts. The API's engine only takes a harness step and leaves
 it to its run object's timer. Without `RUN_CONTAINER`, a harness step fails the run with
