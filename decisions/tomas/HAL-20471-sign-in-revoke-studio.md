@@ -2,7 +2,6 @@
 
 - Approval: /HAL/issues/HAL-21431 (Liam approved the HAL-20471 plan with conditions)
 - Kind: user-visible
-- Signature:
 
 A test sign-in's revoke used Disconnect, which revokes whatever key the agent
 host holds for the connection at that moment. It now names the sign-in, so it
