@@ -143,6 +143,21 @@ verifies("cloudflare-live.fixture", () => {
     expect(f.objects.size).toBe(0);
   });
 
+  it("fails, names the secret and deletes what it made when the self-test token stays set", async () => {
+    const f = fakes();
+    Object.assign(f.api, {
+      async deleteWorkerSecret() {
+        throw new Error("secret change refused");
+      },
+    });
+    const failure = deployWebhookFixture(options({ api: f.api, rest: f.rest }));
+    await expect(failure).rejects.toThrow("HALONIC_SELFTEST_TOKEN");
+    await expect(failure).rejects.toThrow("secret change refused");
+    expect(f.calls).toContain("delete worker hlt-7-1-w");
+    expect(f.calls).toContain("delete database hlt-7-1-w-data");
+    expect(f.objects.size).toBe(0);
+  });
+
   it("empties the blobs bucket before it deletes it", async () => {
     const f = fakes();
     const fixture = await deployWebhookFixture(options({ api: f.api, rest: f.rest }));

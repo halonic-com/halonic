@@ -123,6 +123,20 @@ verifies("cloudflare-live.adapters", () => {
     expect(f.calls).toContain("delete database hlt-7-1-adapters-w-data");
   });
 
+  it("fails, names the secret and deletes what it made when the self-test token stays set", async () => {
+    const f = fakes();
+    Object.assign(f.api, {
+      async deleteWorkerSecret() {
+        throw new Error("secret change refused");
+      },
+    });
+    const failure = deployAdapterRunner(options(f));
+    await expect(failure).rejects.toThrow("HALONIC_SELFTEST_TOKEN");
+    await expect(failure).rejects.toThrow("secret change refused");
+    expect(f.calls).toContain("delete worker hlt-7-1-adapters-w");
+    expect(f.calls).toContain("delete database hlt-7-1-adapters-w-data");
+  });
+
   it("refuses a prefix without hlt- before it creates anything", async () => {
     const f = fakes();
     await expect(deployAdapterRunner(options(f, "prod"))).rejects.toThrow("hlt-");
