@@ -183,9 +183,9 @@ verifies("studio.entry", () => {
       await vi.waitFor(() => expect(entry?.getAttribute("aria-current")).toBe("page"), {
         timeout: 4_000,
       });
-      // A place with a list of its own, as the Inbox, shows it in place of the places
-      // (`shell.rail-frame`): the rail's entry opened its page, which must draw too. It is checked
-      // first, while the tab still shows it: the rows below the list open other pages.
+      // A place with a list of its own, as the Inbox or the Library, shows it in place of the
+      // places (`shell.rail-frame`): the rail's entry opened its page, which must draw too. It is
+      // checked first, while the tab still shows it: the rows below the list open other pages.
       const own = element.querySelector("[data-place-list]")?.getAttribute("data-place-list");
       if (typeof own === "string" && !visited.has(own)) {
         visited.add(own);
@@ -197,7 +197,7 @@ verifies("studio.entry", () => {
         await openPlace(label);
       }
     }
-    expect([...visited]).toEqual(expect.arrayContaining(["Home", "inbox", "Library"]));
+    expect([...visited]).toEqual(expect.arrayContaining(["Home", "inbox", "library", "Agents"]));
     // Room for every place to use its import limit.
   }, 120_000);
 });

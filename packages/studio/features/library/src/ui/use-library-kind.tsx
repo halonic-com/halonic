@@ -20,18 +20,32 @@ export function shownKind(open: string | undefined, memory: LibraryTabMemory): L
 }
 
 /**
- * The kind the tab shows and the way to show another, for the view that draws the list. A tab that
- * names no kind yet gets the one it opens on, so a kind picked in another tab later doesn't change
- * what this one's page says.
+ * Names the kind in a tab that names none yet: the one it opens on, so a kind picked in another tab
+ * later doesn't change what this one's page says. Only the Library's page does it. The list in the
+ * window's list column also shows beside Agents, Workflows and Routines
+ * (`shell.list-column-sections`), where naming a kind would open the Library's page over them.
+ */
+export function useNamedKind(
+  { open, setOpen }: KindSlot,
+  memory: LibraryTabMemory,
+  /** Off for the list in the window's list column. */
+  isPage = true,
+): void {
+  const kind = shownKind(open, memory);
+  useEffect(() => {
+    if (isPage && open === undefined) setOpen(kind);
+  }, [isPage, open, setOpen, kind]);
+}
+
+/**
+ * The kind the tab shows and the way to show another, for the view that draws the list. It names
+ * no kind on its own: {@link useNamedKind} does, in the page.
  */
 export function useLibraryKind(
   { open, setOpen }: KindSlot,
   memory: LibraryTabMemory,
 ): { readonly kind: LibraryItemKind; readonly setKind: (kind: LibraryItemKind) => void } {
   const kind = shownKind(open, memory);
-  useEffect(() => {
-    if (open === undefined) setOpen(kind);
-  }, [open, setOpen, kind]);
   const setKind = useCallback(
     (next: LibraryItemKind) => {
       setOpen(next);

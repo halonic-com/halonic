@@ -32,7 +32,7 @@ import { NewConnectorDialog } from "./new-connector-dialog.tsx";
 import { NewSkillDialog } from "./new-skill-dialog.tsx";
 import { OpenAsFileSheet, type OpenedFile } from "./open-as-file-sheet.tsx";
 import { useBlockedConnectors } from "./use-blocked-connectors.ts";
-import { type KindSlot, shownKind, useLibraryKind } from "./use-library-kind.tsx";
+import { type KindSlot, shownKind, useLibraryKind, useNamedKind } from "./use-library-kind.tsx";
 
 export { sharedHubKey };
 
@@ -166,11 +166,18 @@ export function LibraryPlace(props: PlaceListPageProps) {
       />
     );
   }
-  if (props.listInFrame) {
-    const memory = context.services.get(LibraryTabMemoryService);
-    return <LibraryPane kind={shownKind(props.open, memory)} />;
-  }
-  return <LibraryKindView {...props} />;
+  if (props.listInFrame) return <LibraryFramePage {...props} />;
+  return <LibraryKindView {...props} named />;
+}
+
+/**
+ * The Library's page while the window draws the list in its list column: the content pane, on the
+ * kind the tab names. The page names it, not the list (see {@link useNamedKind}).
+ */
+function LibraryFramePage({ context, open, setOpen }: PlaceSlotProps) {
+  const memory = context.services.get(LibraryTabMemoryService);
+  useNamedKind({ open, setOpen }, memory);
+  return <LibraryPane kind={shownKind(open, memory)} />;
 }
 
 /**
@@ -195,11 +202,13 @@ function LibraryKindView({
   context,
   sub,
   part,
+  named = false,
   ...slot
-}: PlaceViewProps & KindSlot & { readonly part?: "list" }) {
+}: PlaceViewProps & KindSlot & { readonly part?: "list"; readonly named?: boolean }) {
   const host = context.services.get(LibraryItemsHostService);
   const memory = context.services.get(LibraryTabMemoryService);
   const { kind: chosen, setKind } = useLibraryKind(slot, memory);
+  useNamedKind(slot, memory, named);
   const desktop = usePresentation() === "desktop";
   const toasts = useToastStore();
   // A phone shows the list of kinds, and a kind's list as a page of its own (flow-library 8).

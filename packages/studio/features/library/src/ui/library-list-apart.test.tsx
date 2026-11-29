@@ -11,6 +11,7 @@ import { type LibraryItemsHost, LibraryItemsHostService } from "../library-items
 import { LibraryTabMemoryService } from "../library-tab-memory.ts";
 import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
+import { LibraryListColumn } from "./library-place.tsx";
 
 afterEach(unmountAll);
 
@@ -160,5 +161,26 @@ verifies("library.list-column", () => {
     expect(list?.querySelector("h1")?.textContent).toBe("Library");
     expect(list?.textContent).toContain("Acme refunds");
     expect(root.querySelector('[data-pane="content"] h2')?.textContent).toBe("Skills");
+  });
+
+  // The window keeps the Library's list beside Agents, Workflows and Routines
+  // (`shell.list-column-sections`), where a pick in the list opens the Library's page: the list
+  // naming its kind on its own pulled the tab back to the Library (HAL-21062).
+  it("picks nothing on its own beside another place's page, and still shows the kind last used", async () => {
+    const setOpen = vi.fn();
+    const root = render(
+      <PresentationProvider presentation="desktop">
+        <LibraryListColumn
+          context={contextOf("collection").context}
+          open={undefined}
+          setOpen={setOpen}
+        />
+      </PresentationProvider>,
+    );
+    await settled();
+    expect(setOpen).not.toHaveBeenCalled();
+    expect(chip(root, "Collections")?.checked).toBe(true);
+    act(() => chip(root, "Knowledge")?.click());
+    expect(setOpen).toHaveBeenCalledWith("knowledge");
   });
 });
