@@ -5526,6 +5526,12 @@ importers:
       '@halonicjs/adapter-harness-bridge':
         specifier: workspace:*
         version: link:../../../adapters/harness-bridge
+      '@halonicjs/adapter-harness-claude-code':
+        specifier: workspace:*
+        version: link:../../../adapters/harness-claude-code
+      '@halonicjs/adapter-harness-kit':
+        specifier: workspace:*
+        version: link:../../../adapters/harness-kit
       '@halonicjs/adapter-password-pbkdf2':
         specifier: workspace:*
         version: link:../../../adapters/password-pbkdf2

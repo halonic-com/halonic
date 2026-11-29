@@ -47,6 +47,8 @@ export interface Runtime {
   readonly watchdog: Watchdog;
   readonly tokens: ReturnType<typeof createTokenStore>;
   readonly passwords: PasswordHasher;
+  /** Whether the deployment binds `RUN_CONTAINER`, so a run's harness steps may run in its container. */
+  readonly runContainers: boolean;
 }
 
 /** How a runtime is built, beyond its `env`. */
@@ -218,5 +220,6 @@ export function buildRuntime(env: RuntimeEnv, options: RuntimeOptions = {}): Run
     watchdog: new Watchdog({ runs, scheduler, clock }),
     tokens: createTokenStore({ records, secrets, clock }),
     passwords: limitPasswordLength(createPbkdf2ChainHasher()),
+    runContainers: env.RUN_CONTAINER !== undefined,
   };
 }

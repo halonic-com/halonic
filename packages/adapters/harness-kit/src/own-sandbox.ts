@@ -14,8 +14,8 @@ export interface OwnSandboxCheckOptions {
   probe: ProgramProbe;
   /** Other programs the harness's sandbox needs on Linux, such as `socat` for Claude Code. */
   linuxNeeds?: readonly string[];
-  /** The system, as Node names it; this computer's when absent. */
-  platform?: NodeJS.Platform;
+  /** The system, as Node names it, such as `process.platform` on this computer. */
+  platform: string;
 }
 
 /**
@@ -49,12 +49,11 @@ export const bwrapCheckArgs: readonly string[] = [
  * the meantime counts.
  *
  * @example
- * const ownSandbox = ownSandboxCheck({ probe, linuxNeeds: ["socat"] });
+ * const ownSandbox = ownSandboxCheck({ probe, platform: process.platform, linuxNeeds: ["socat"] });
  * if (session.fence.state !== "fenced" && (await ownSandbox())) args.push("--settings", file);
  */
 export function ownSandboxCheck(options: OwnSandboxCheckOptions): OwnSandboxCheck {
-  const platform = options.platform ?? process.platform;
-  const { probe, linuxNeeds = [] } = options;
+  const { probe, platform, linuxNeeds = [] } = options;
   return async () => {
     if (platform === "darwin") return true;
     if (platform !== "linux") return false;

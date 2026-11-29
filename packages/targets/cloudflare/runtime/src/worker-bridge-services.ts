@@ -20,6 +20,8 @@ import {
 import {
   type BridgeProvider,
   type BridgeProviderAccess,
+  isHalonicSecretName,
+  isPluginSecretName,
   noKeyOrigins,
   type Secrets,
 } from "@halonicjs/ports";
@@ -79,6 +81,19 @@ function keyedOnly(
 }
 
 /**
+ * The bridge's secrets without the Worker's own or a plugin's: none is ever read, as if it weren't
+ * set. A provider file may name any secret, and its key may go to the address that file names, so
+ * a provider file naming the token key, in any spelling (`token_key`, `Token-Key`), or the admin
+ * key's hash gets nothing here, not only by the deployer's care.
+ */
+function withoutWorkerSecrets(secrets: Secrets): Secrets {
+  return {
+    get: async (name) =>
+      isHalonicSecretName(name) || isPluginSecretName(name) ? null : secrets.get(name),
+  };
+}
+
+/**
  * The bridge services of the Worker's harness steps.
  *
  * The deployed workspace counts as trusted, as for the Worker's own model calls
@@ -92,6 +107,7 @@ function keyedOnly(
 export function workerBridgeServices(input: WorkerBridgeServicesInput): WorkerBridgeServices {
   const checks = { trusted: true, keyOrigins: noKeyOrigins };
   const workspace = loadedFrom(input.workspace, input.deployment);
+  const access = { isTrusted: () => checks.trusted, keyOrigins: checks.keyOrigins };
   const keys = new ProviderKeyServices({
     workspace: () => workspace,
     secrets: input.secrets,
@@ -101,10 +117,7 @@ export function workerBridgeServices(input: WorkerBridgeServicesInput): WorkerBr
     aliases: {
       providerModel: harnessProviderModel,
       access: (workspace, hubId, name, harness) =>
-        harnessModelAccess(workspace, hubId, name, harness, {
-          isTrusted: () => true,
-          keyOrigins: noKeyOrigins,
-        }),
+        harnessModelAccess(workspace, hubId, name, harness, access),
     },
     manyUsers: { deployment: input.deployment },
   });
@@ -115,7 +128,7 @@ export function workerBridgeServices(input: WorkerBridgeServicesInput): WorkerBr
         return { ...services, providers: keyedOnly(services.providers) };
       },
     },
-    bridgeSecrets: keys.bridgeSecrets,
+    bridgeSecrets: withoutWorkerSecrets(keys.bridgeSecrets),
     scrub: keys.scrub,
     models: keys.models,
   };

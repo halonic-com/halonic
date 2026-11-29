@@ -35,7 +35,12 @@ export function claudeCodeHarness(options: ClaudeCodeHarnessOptions): Harness {
     settings: options.settings ?? diskSettingsFolder,
     // Claude Code's sandbox needs socat on Linux, for its network proxy.
     ownSandbox:
-      options.ownSandbox ?? ownSandboxCheck({ probe: options.probe, linuxNeeds: ["socat"] }),
+      options.ownSandbox ??
+      ownSandboxCheck({
+        probe: options.probe,
+        linuxNeeds: ["socat"],
+        platform: process.platform,
+      }),
     paths: thisComputer,
   });
 }

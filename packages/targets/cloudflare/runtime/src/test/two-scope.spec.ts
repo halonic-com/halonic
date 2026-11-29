@@ -94,6 +94,7 @@ const storeCases: Record<keyof Runtime, StoreCase | Shared> = {
   secrets: { shared: "the deployment's own secrets, set by the deployer and only read" },
   definitions: { shared: "the deployment's workspace, which every scope runs and only reads" },
   passwords: { shared: "a hasher, which holds nothing" },
+  runContainers: { shared: "whether the deployment binds run containers, which holds nothing" },
   runStore: runStoreCase,
   runs: async (owner, other) => {
     await storeRun(owner, ownerEvents());

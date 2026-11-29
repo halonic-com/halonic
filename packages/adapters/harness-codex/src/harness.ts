@@ -36,7 +36,8 @@ export function codexHarness(options: CodexHarnessOptions): Harness {
     probe: options.probe,
     settings: options.settings ?? diskSettingsFolder,
     halonicVersion: options.halonicVersion ?? "0.0.0",
-    ownSandbox: options.ownSandbox ?? ownSandboxCheck({ probe: options.probe }),
+    ownSandbox:
+      options.ownSandbox ?? ownSandboxCheck({ probe: options.probe, platform: process.platform }),
     paths: thisComputer,
   });
 }

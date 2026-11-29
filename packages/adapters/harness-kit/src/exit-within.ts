@@ -23,7 +23,10 @@ function raceExit(process: SandboxProcess, graceMs: number): ExitRace {
   const timedOut = new Promise<"timed-out">((resolve) => {
     timer = setTimeout(() => resolve("timed-out"), graceMs);
   });
-  return { first: Promise.race([process.exited, timedOut]), clear: () => clearTimeout(timer) };
+  const clear = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+  };
+  return { first: Promise.race([process.exited, timedOut]), clear };
 }
 
 /**
