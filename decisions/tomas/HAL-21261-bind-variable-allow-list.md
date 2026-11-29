@@ -3,6 +3,7 @@
 - Approval: Liam decided the allow-list on HAL-21260 and OKed the plan on HAL-21261; Liam
   approves this note by signing it
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:fLrKqOQXRCtiPEXLKSv1My0cAj84B+//Reeq0emZuzPLRCeakxfQSReMazRNXRv2VzpLsp0rB2BcZAwFxQ5gBw==
 - Task: HAL-21261
 
 ## What changes
