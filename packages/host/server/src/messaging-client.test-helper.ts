@@ -163,23 +163,31 @@ export class RouteAgentMessaging implements AgentMessaging {
   }
 }
 
-/** A server for one owner, with `port` behind its messaging routes; with `password: false` it has none. */
+/**
+ * A server for one owner, with `port` behind its messaging routes; with `password: false` it has
+ * none. `refresh` counts the `refresh-now` calls, which throw `refresh.failure` when a test sets it.
+ */
 export function messagingServer(port: AgentMessaging, options: { password?: boolean } = {}) {
   const clock = new TestClock();
   const focus: boolean[] = [];
   const requestLog: RequestLogEntry[] = [];
   const errors: unknown[] = [];
+  const refresh = { calls: 0, failure: undefined as Error | undefined };
+  const refreshNow = async () => {
+    refresh.calls += 1;
+    if (refresh.failure !== undefined) throw refresh.failure;
+  };
   const server = testServer({
     passwordHash: options.password === false ? null : "hash:pw",
     clock,
     passwordHasher: new FakePasswordHasher(),
     coordination: new FakeCoordination(clock) as unknown as Coordination,
-    messaging: { port, focus: { report: (inFront) => focus.push(inFront) } },
+    messaging: { port, focus: { report: (inFront) => focus.push(inFront) }, refreshNow },
     requestLog: { record: (entry) => requestLog.push(entry) },
     errorLog: { record: (cause) => errors.push(cause) },
     config: { allowedHosts: ["localhost"], maxBodyBytes: 64 * 1024 },
   });
-  return { server, clock, focus, requestLog, errors };
+  return { server, clock, focus, requestLog, errors, refresh };
 }
 
 /** Signs in with the password and gives the headers that carry the session. */

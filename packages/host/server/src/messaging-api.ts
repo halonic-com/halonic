@@ -11,12 +11,17 @@ export interface MessagingFocus {
 
 /**
  * What the `/api/messaging/*` routes need (`server.messaging-routes`): the
- * engine's `AgentMessaging`, which joins the server's providers, and the poll
- * loop's focus. A host that runs no messaging provider leaves the group out,
+ * engine's `AgentMessaging`, which joins the server's providers, the poll
+ * loop's focus, and its read that starts now. A host that runs no messaging provider leaves the group out,
  * and the routes then answer 404 like an unknown path. A many-user server
  * never mounts them, because every user would act with the one Paperclip key.
  */
 export interface MessagingPorts {
   readonly port: AgentMessaging;
   readonly focus: MessagingFocus;
+  /**
+   * Reads the sources again with a read that starts after the call, and throws when it fails
+   * (`agent-host.risky-answer-confirm`); `POST /api/messaging/refresh-now` calls it.
+   */
+  readonly refreshNow: () => Promise<void>;
 }

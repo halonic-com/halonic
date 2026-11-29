@@ -153,6 +153,29 @@ verifies("server.messaging-routes", () => {
       expect(focus).toEqual([true]);
     });
 
+    it("reads the sources again at refresh-now, and answers 502 when that read fails", async () => {
+      const { server, refresh, requestLog, errors } = messagingServer(new FakeAgentMessaging());
+      const headers = await signedIn(server);
+      const refreshNow = (body: unknown) =>
+        callMessaging(server, "POST", "refresh-now", { headers, body });
+
+      const read = await refreshNow({});
+      const extraField = await refreshNow({ item: "i-1" });
+      refresh.failure = new Error(`Paperclip answered 503 ${canary}`);
+      const failed = await refreshNow({});
+
+      expect([read.status, extraField.status, failed.status]).toEqual([204, 400, 502]);
+      expect(await errorCode(failed)).toBe("messaging_failed");
+      expect(refresh.calls).toBe(2);
+      expect(requestLog.at(-1)).toEqual({
+        method: "POST",
+        path: "/api/messaging/refresh-now",
+        status: 502,
+      });
+      expect(errors).toHaveLength(1);
+      expect(logText([...requestLog, ...errors])).not.toContain(canary);
+    });
+
     it("answers 404 when the host runs no messaging provider", async () => {
       const server = testServer({ passwordHash: null });
 

@@ -1,6 +1,6 @@
 import { rm } from "node:fs/promises";
 import type { ConnectionRowState } from "@halonicjs/adapter-agent-host-client";
-import { CachedAgentMessaging } from "@halonicjs/adapter-agent-messaging-cache";
+import { CachedAgentMessaging, keptInboxItem } from "@halonicjs/adapter-agent-messaging-cache";
 import { type PaperclipTeamStatus, paperclipSourceId } from "@halonicjs/adapter-paperclip-client";
 import type { PaperclipConnection } from "@halonicjs/format";
 import type { PaperclipConnectionNow, PaperclipKeys } from "@halonicjs/host-agent-messaging-hub";
@@ -320,11 +320,14 @@ export class WorkspaceMessaging {
    * Reads the source that listed `item` again, with a read that starts now, and throws when it
    * fails, so a risky answer is never checked against an old copy (`agent-host.risky-answer-confirm`).
    * Then reads `item` from the sources, never the cache: the cache answers a source it lists as
-   * `offline` from the copy it kept, which can be the copy from before that read.
+   * `offline` from the copy it kept, which can be the copy from before that read. The item keeps
+   * only the port's fields, as the cache's copy does, so nothing else a source or a paired server
+   * sent reaches the confirmation, and its digest matches the cached item's.
    */
   async freshInboxItem(item: MessagingId): Promise<InboxItem | undefined> {
     await this.#hub.refreshSourceOf(item);
-    return (await this.#hub.listInboxItems()).find((each) => each.id === item);
+    const found = (await this.#hub.listInboxItems()).find((each) => each.id === item);
+    return found === undefined ? undefined : keptInboxItem(found);
   }
 
   /** The sources that changed after `after`, for Studio's next look. */

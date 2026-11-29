@@ -158,6 +158,39 @@ verifies("server.messaging-client", () => {
         expect.objectContaining({ state: { kind: "offline", asOf: "2026-11-25T12:00:00.000Z" } }),
       ]);
     });
+
+    it("asks the server to read again with refresh-now, and throws when it's offline or signed out", async () => {
+      const read = scripted(() => new Response(null, { status: 204 }));
+      const unauthorized = () => Response.json({ code: "not_signed_in" }, { status: 401 });
+      const failed = () => Response.json({ code: "messaging_failed" }, { status: 502 });
+
+      await client(read.fetch).refreshNow();
+      const refusals = await Promise.all(
+        [unauthorized, failed].map((answer) =>
+          client(scripted(answer).fetch)
+            .refreshNow()
+            .catch((error: unknown) => error),
+        ),
+      );
+      const offline = await client(scripted().fetch)
+        .refreshNow()
+        .catch((error: unknown) => error);
+
+      expect(
+        read.sent.map((request) => `${request.method} ${new URL(request.url).pathname}`),
+      ).toEqual(["POST /api/messaging/refresh-now"]);
+      expect(await read.sent[0]?.json()).toEqual({});
+      expect([...refusals, offline]).toEqual([
+        expect.any(ServerClientError),
+        expect.any(ServerClientError),
+        expect.any(ServerClientError),
+      ]);
+      expect([...refusals, offline].map((error) => (error as ServerClientError).reason)).toEqual([
+        "signed-out",
+        expect.any(String),
+        "offline",
+      ]);
+    });
   });
 
   describe("errors", () => {

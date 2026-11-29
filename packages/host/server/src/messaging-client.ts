@@ -123,6 +123,16 @@ export class ServerAgentMessaging implements AgentMessaging {
     return this.#result("answer", { item, answer });
   }
 
+  /**
+   * Makes the server read its sources again with a read that starts after the call
+   * (`agent-host.risky-answer-confirm`). Unlike a write, every refusal throws, `offline` and
+   * `signed-out` included, so a risky answer is never checked against the server's old copy.
+   */
+  async refreshNow(): Promise<void> {
+    const answer = await this.#connection.send("POST", "refresh-now", {});
+    if (answer.kind === "refused") throw refused("refresh-now", answer.reason);
+  }
+
   async readAttachment(attachment: MessagingId): Promise<AttachmentRead> {
     const answer = await this.#connection.send("POST", "attachment", { attachment });
     if (answer.kind === "refused") return { outcome: "refused", reason: answer.reason };

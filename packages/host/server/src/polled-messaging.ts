@@ -101,7 +101,11 @@ export class PolledMessaging implements AgentMessaging {
   }
 }
 
-/** The routes' ports over one poll loop: its messaging and its focus. */
+/** The routes' ports over one poll loop: its messaging, its focus and its read that starts now. */
 export function polledMessagingPorts(loop: MessagingPollLoop): MessagingPorts {
-  return { port: new PolledMessaging(loop), focus: loop.focus };
+  return {
+    port: new PolledMessaging(loop),
+    focus: loop.focus,
+    refreshNow: () => loop.refreshNow(),
+  };
 }

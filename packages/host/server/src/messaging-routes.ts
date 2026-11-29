@@ -66,8 +66,16 @@ function withBody<S extends Schema>(
   };
 }
 
-/** One route per call of the port, plus `focus` for the poll loop. `changes` is the event stream, served on its own. */
-function routesOf({ port, focus }: MessagingPorts): Readonly<Record<string, MessagingRoute>> {
+/**
+ * One route per call of the port, plus `focus` and `refresh-now` for the poll loop. `changes` is
+ * the event stream, served on its own. `refresh-now` counts as a write, so a client can't make the
+ * server read Paperclip more often than the write limit allows.
+ */
+function routesOf({
+  port,
+  focus,
+  refreshNow,
+}: MessagingPorts): Readonly<Record<string, MessagingRoute>> {
   const bodies = messagingBodies;
   return {
     sources: list(() => port.listSources()),
@@ -114,6 +122,10 @@ function routesOf({ port, focus }: MessagingPorts): Readonly<Record<string, Mess
     ),
     focus: withBody(bodies.focus, false, async ({ inFront }) => {
       focus.report(inFront);
+      return new Response(null, { status: 204 });
+    }),
+    "refresh-now": withBody(bodies.refreshNow, true, async () => {
+      await refreshNow();
       return new Response(null, { status: 204 });
     }),
   };

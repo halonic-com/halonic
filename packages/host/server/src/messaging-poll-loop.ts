@@ -62,6 +62,8 @@ interface Kept {
 interface Running {
   readonly generation: number;
   readonly done: Promise<Kept>;
+  /** Set for a {@link MessagingPollLoop.refreshNow} poll, which fails rather than keep a failed list. */
+  readonly strict?: true;
 }
 
 /**
@@ -92,6 +94,9 @@ export class MessagingPollLoop {
   #generation = 0;
   #kept: Kept | undefined;
   #polling: Running | undefined;
+  /** The {@link refreshNow} poll running now, and the one that starts after it for every call since. */
+  #strict: Promise<void> | undefined;
+  #nextStrict: Promise<void> | undefined;
   #lastPollAt: number | undefined;
   #focusAt: number | undefined;
   /** The ISO time the loop's timer is set for; a delivery for any other time is late or repeated. */
@@ -167,10 +172,55 @@ export class MessagingPollLoop {
     this.#kept = undefined;
   }
 
+  /**
+   * Reads the sources again with a poll that starts after the call, for an answer that must not
+   * go out on an old copy (`agent-host.risky-answer-confirm`). It starts a new generation and owns
+   * it, so a list read meanwhile waits for it rather than starting a lenient poll. It throws when
+   * `refresh` or the inbox read fails, and then keeps no lists, so the next read polls again.
+   *
+   * A call while one runs never joins it, as that poll may have read before the call: it waits,
+   * and every call made meanwhile shares the one poll that starts next. So clients calling at once
+   * make at most two polls, and each call's poll still starts after it.
+   */
+  refreshNow(): Promise<void> {
+    const running = this.#strict;
+    if (running === undefined) return this.#startStrict();
+    this.#nextStrict ??= running
+      .catch(() => undefined)
+      .then(() => {
+        this.#nextStrict = undefined;
+        return this.#startStrict();
+      });
+    return this.#nextStrict;
+  }
+
+  #startStrict(): Promise<void> {
+    this.invalidate();
+    const generation = this.#generation;
+    this.#lastPollAt = this.#now();
+    this.#scheduleFrom(this.#lastPollAt).catch(this.#report);
+    const done = this.#readStrict(generation).finally(() => {
+      if (this.#polling?.done === done) this.#polling = undefined;
+    });
+    this.#polling = { generation, done, strict: true };
+    const strict = done
+      .then(() => undefined)
+      .finally(() => {
+        if (this.#strict === strict) this.#strict = undefined;
+      });
+    this.#strict = strict;
+    return strict;
+  }
+
   /** What list reads answer from now: the running poll's lists, the last poll's, or a new poll's. */
   #current(): Promise<Kept> {
     const generation = this.#generation;
-    if (this.#polling?.generation === generation) return this.#polling.done;
+    const polling = this.#polling;
+    // A failed strict poll kept nothing, so a read waiting on it polls again as usual.
+    if (polling?.generation === generation && polling.strict === true) {
+      return polling.done.catch(() => this.#current());
+    }
+    if (polling?.generation === generation) return polling.done;
     if (this.#kept?.generation === generation) return Promise.resolve(this.#kept);
     return this.#poll();
   }
@@ -195,7 +245,21 @@ export class MessagingPollLoop {
   /** Runs `refresh`, then reads the lists; a failed `refresh` is reported and the lists still read. */
   async #read(generation: number): Promise<Kept> {
     await this.#refresh().catch(this.#report);
-    return this.#readLists(generation);
+    return this.#keep(await this.#readLists(generation));
+  }
+
+  /** As {@link #read}, but a failed `refresh` or inbox read throws, and nothing is kept. */
+  async #readStrict(generation: number): Promise<Kept> {
+    await this.#refresh();
+    const kept = await this.#readLists(generation);
+    if ("inboxItems" in kept.failures) throw kept.failures.inboxItems;
+    return this.#keep(kept);
+  }
+
+  /** Keeps `kept` for list reads, unless a newer generation started while it was read. */
+  #keep(kept: Kept): Kept {
+    if (kept.generation === this.#generation) this.#kept = kept;
+    return kept;
   }
 
   /**
@@ -214,7 +278,6 @@ export class MessagingPollLoop {
       this.#readList(kept, before, "work", () => source.listWork()),
       this.#readList(kept, before, "channels", () => source.browseChannels()),
     ]);
-    if (generation === this.#generation) this.#kept = kept;
     return kept;
   }
 
