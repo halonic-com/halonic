@@ -20,7 +20,7 @@ import {
   weekAllows,
 } from "./checklist.ts";
 import { fallbackRefusal, projectedUse, stayingUse } from "./fallback.ts";
-import { projectedFull, projectedStopPercent } from "./projection.ts";
+import { projectedFull, projectedStopPercent, sessionPercentNow } from "./projection.ts";
 import type { SeatMoverSettings } from "./settings.ts";
 
 /**
@@ -141,7 +141,7 @@ function usageReason(
     // No reading: unknown is not a reason to move anyone off.
     return undefined;
   }
-  if (seat.reading.sessionPercent >= sessionStopFor(agent, settings)) {
+  if ((sessionPercentNow(seat, now) ?? 0) >= sessionStopFor(agent, settings)) {
     return "session-stop";
   }
   if (seat.projectionHandled !== true && projectedFull(seat, now)) {
@@ -348,7 +348,8 @@ class Batch {
     if (reason !== "session-stop") {
       return true;
     }
-    const percent = from === undefined ? undefined : this.seats.get(from)?.reading?.sessionPercent;
+    const seat = from === undefined ? undefined : this.seats.get(from);
+    const percent = seat === undefined ? undefined : sessionPercentNow(seat, this.now);
     return percent !== undefined && percent >= this.settings.sessionMovePercent;
   }
 

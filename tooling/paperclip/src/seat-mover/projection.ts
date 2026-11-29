@@ -139,6 +139,29 @@ export function projectedSessionPercent(seat: Seat, now: Date): number | undefin
   );
 }
 
+/**
+ * The seat's 5-hour use now: its reading, or the reading carried at its rate
+ * up to now (not past a reset) when that is higher. On 29 Nov at 08:12 CET a
+ * seat burning ~58% an hour stood at 94% while its last reading still showed
+ * it below the 5-hour stop, so the mover saw no reason to move anyone.
+ */
+export function sessionPercentNow(seat: Seat, now: Date): number | undefined {
+  const { reading, trend } = seat;
+  if (reading === undefined) {
+    return undefined;
+  }
+  const resetsAt =
+    reading.sessionResetsAt === undefined
+      ? Number.POSITIVE_INFINITY
+      : Date.parse(reading.sessionResetsAt);
+  if (trend === undefined || resetsAt <= now.getTime()) {
+    return reading.sessionPercent;
+  }
+  const minutes =
+    Math.max(0, Math.min(now.getTime(), resetsAt) - Date.parse(reading.at)) / minuteMs;
+  return reading.sessionPercent + trend.percentPerMinute * minutes;
+}
+
 /** Whether the seat is projected at or past `projectedStopPercent` before its next reading. */
 export const projectedFull = (seat: Seat, now: Date) =>
   (projectedSessionPercent(seat, now) ?? 0) >= projectedStopPercent;

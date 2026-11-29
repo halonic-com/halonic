@@ -145,6 +145,30 @@ export function weekAllows(
   return !isFastBurner(agent, settings) || weekResetsSoon(seat, settings, now);
 }
 
+/**
+ * Item a for a target: whether the seat may take `agent` for its week. A
+ * reserve seat (past the weekly stop) keeps the slow agents already on it
+ * (`weekAllows`) but takes nobody new unless it is a reset-fill seat or its
+ * weekly reset is less than a day away. On 29 Nov at 08:06 CET the mover sent
+ * a heavy agent to a seat at 93% of its week, against item a (target < 88%).
+ */
+export function weekAdmits(
+  seat: Seat,
+  agent: AgentPlace,
+  settings: SeatMoverSettings,
+  now: Date,
+): boolean {
+  const week = seat.reading?.weekPercent;
+  if (week === undefined || !weekAllows(seat, agent, settings, now)) {
+    return false;
+  }
+  return (
+    week < settings.weekMovePercent ||
+    isResetFill(seat, settings) ||
+    weekResetsSoon(seat, settings, now)
+  );
+}
+
 /** The agents on a seat in a placement, from the full list of agents. */
 export function seatedOn(
   connectionId: string,
@@ -273,7 +297,7 @@ export function targetRefusal(
   if (!room) {
     return "f-session-stop";
   }
-  if (!weekAllows(seat, agent, settings, now)) {
+  if (!weekAdmits(seat, agent, settings, now)) {
     return "a-week-stop";
   }
   const others = seatedOn(seat.connectionId, placement, agents).filter(

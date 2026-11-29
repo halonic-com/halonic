@@ -6,7 +6,7 @@ import {
   seatedOn,
   type TargetRefusal,
   unusableRefusal,
-  weekAllows,
+  weekAdmits,
 } from "./checklist.ts";
 import { projectedSessionPercent } from "./projection.ts";
 import type { SeatMoverSettings } from "./settings.ts";
@@ -82,7 +82,7 @@ export function fallbackRefusal(
   if (seat.quotaHit || seat.waiting || use >= fullPercent || use >= staying) {
     return "f-session-stop";
   }
-  if (!weekAllows(seat, agent, settings, now)) {
+  if (!weekAdmits(seat, agent, settings, now)) {
     return "a-week-stop";
   }
   const others = seatedOn(seat.connectionId, placement, agents).filter(
