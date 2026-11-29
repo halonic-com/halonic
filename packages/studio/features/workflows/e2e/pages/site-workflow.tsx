@@ -20,16 +20,18 @@ import { workflowsFeature } from "../../src/feature.ts";
 
 /**
  * The real Studio window on the workflow page of "Review pull request", for halonic.dev
- * (HAL-21581): the workspace `my-notes`, the Library entry and Workflows current in the list
- * column, the canvas with nothing selected. The workflow is the site's own file
- * (`src/examples/review-pull-request.workflow.yaml` on the website's `develop`), as the app's
- * `WorkspaceWorkflows.read` reads it, with agents named Reviewer, Tester and Writer.
+ * (HAL-21581): the workspace `my-notes`, the Library entry current in the rail and no row
+ * current in the list column (none is while a workflow is open), the canvas with nothing
+ * selected. The workflow is the site's own file (`src/examples/review-pull-request.workflow.yaml`
+ * on the website's `develop`), as the app's `WorkspaceWorkflows.read` reads it, with agents named
+ * Reviewer, Tester and Writer.
  *
  * The Workflows feature is the real one, with the Runs feature's real list of runs. The rail's
- * other entries, the Library's other places and the Studio | Files switch are stand-ins with the real ids, names, icons and orders
- * (each feature's `rail-entry.ts`), so the rail and the list look as in the app; their pages are
- * never opened here. There is no account row and no status bar item: they show the person's
- * account and computer, which a picture for the site doesn't need.
+ * other entries, the Library's other places and the Studio | Files switch are stand-ins with
+ * the real ids, names, icons and orders (each feature's `rail-entry.ts`), so the rail and the
+ * list look as in the app; their pages are never opened here. There is no account row and no
+ * status bar item: they show the person's account and computer, which a picture for the site
+ * doesn't need.
  */
 const hub = { id: "default", name: "Default" };
 const ref = { hubId: hub.id, id: "review-pull-request" };
