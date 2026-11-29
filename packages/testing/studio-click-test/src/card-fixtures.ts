@@ -188,7 +188,7 @@ export const checkboxCard: CardFixture = {
 
 /**
  * An item verdict card with Approve, Reject and Defer per item. Reject needs a reason by
- * Paperclip's default, so the step answers with Approve and Defer.
+ * Paperclip's default, so the step writes one for the item it rejects.
  */
 export const verdictsCard: CardFixture = {
   key: "verdicts",

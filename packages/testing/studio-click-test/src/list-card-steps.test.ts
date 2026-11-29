@@ -1,10 +1,23 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { checkboxCard, suggestedTasksCard, verdictsCard } from "./card-fixtures.ts";
-import { holds } from "./card-step.ts";
+import {
+  checkboxCard,
+  promptOn,
+  type Surface,
+  suggestedTasksCard,
+  verdictsCard,
+} from "./card-fixtures.ts";
+import { cardHolding, holds } from "./card-step.ts";
 import { type Answers, cardStudio, statusOf } from "./card-studio.test-helper.ts";
-import { answerRadio, cardCheckbox, cardSuggestedTasks, cardVerdicts } from "./steps/card-kinds.ts";
-import { buttonLabels } from "./words.ts";
+import {
+  answerField,
+  answerRadio,
+  cardCheckbox,
+  cardSuggestedTasks,
+  cardVerdicts,
+  verdictReason,
+} from "./steps/card-kinds.ts";
+import { buttonLabels, screenText } from "./words.ts";
 
 /** A copy whose `picks` do nothing on their own, and whose Submit leaves `status` and `result`. */
 function submitting(picks: readonly string[], status: string, result: unknown): Answers {
@@ -50,29 +63,108 @@ verifies("studio-click-test.list-card-steps", () => {
   });
 
   describe("the item verdict card step", () => {
-    const verdicts = (teaser: string, recap: string) => ({
-      items: [
-        { id: "recap", verdict: recap, resolvedAt: "2026-11-27T16:00:00Z" },
-        { id: "teaser", verdict: teaser, resolvedAt: "2026-11-27T16:00:00Z" },
-      ],
+    const item = (id: string, verdict: string, reason = "") => ({
+      id,
+      verdict,
+      resolvedAt: "2026-11-27T16:00:00Z",
+      ...(reason === "" ? {} : { reason }),
+    });
+    const inboxVerdicts = {
+      items: [item("recap", "defer"), item("teaser", "reject", verdictReason)],
+    };
+    const messengerVerdicts = {
+      items: [item("recap", "reject", verdictReason), item("teaser", "approve")],
+    };
+    const rejectedOn: Record<Surface, { id: string; label: string }> = {
+      Inbox: { id: "teaser", label: "Teaser post" },
+      Messenger: { id: "recap", label: "Recap post" },
+    };
+    /**
+     * Shows the reason field of the item rejected on each surface, as the kit does once Reject
+     * is picked: named after its label and the item's words, or `unnamed`.
+     */
+    const showReasonFields = (
+      studio: ReturnType<typeof cardStudio>,
+      shown: readonly Surface[],
+      unnamed: readonly Surface[] = [],
+    ) => {
+      for (const surface of [...shown, ...unnamed]) {
+        const card = cardHolding(surface, promptOn(verdictsCard, surface));
+        const { id, label } = rejectedOn[surface];
+        const name = unnamed.includes(surface) ? "" : `${screenText.rejectReason.text} ${label}`;
+        studio.elements.set(`${card}${answerField(id, name)}`, 1);
+      }
+    };
+
+    it("names the kit's note field and Paperclip's verdict reason among its requirements", () => {
+      expect(cardVerdicts.requirements).toEqual(
+        expect.arrayContaining(["kit.question-form-note", "paperclip-client.verdict-reason"]),
+      );
     });
 
-    it("gives each item its verdict and passes whatever else Paperclip adds", async () => {
+    it("rejects one item with its reason on each surface and passes whatever else Paperclip adds", async () => {
       const studio = cardStudio(
         verdictsCard,
-        submitting(["Approve", "Defer"], "answered", verdicts("approve", "defer")),
-        submitting(["Defer", "Approve"], "answered", verdicts("defer", "approve")),
+        submitting(["Reject", "Defer"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", messengerVerdicts),
       );
+      showReasonFields(studio, ["Inbox", "Messenger"]);
       await expect(cardVerdicts.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.typed).toEqual([verdictReason, verdictReason]);
+      expect(
+        studio.clicks.filter((each) => ["Approve", "Reject", "Defer", "Submit"].includes(each)),
+      ).toEqual(["Reject", "Defer", "Submit", "Approve", "Reject", "Submit"]);
       expect(statusOf(studio, "messenger-verdicts")).toBe("answered");
+    });
+
+    it("fails as NO_REASON_FIELD, naming the Inbox, when Reject shows no field for its reason", async () => {
+      const studio = cardStudio(
+        verdictsCard,
+        submitting(["Reject", "Defer"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", messengerVerdicts),
+      );
+      showReasonFields(studio, ["Messenger"]);
+      await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({
+        code: "NO_REASON_FIELD",
+        note: expect.stringMatching(/^Inbox: No .*'teaser'.*textarea/),
+      });
+    });
+
+    it("fails as NO_REASON_FIELD, naming the Inbox, when the field Reject shows has no name", async () => {
+      const studio = cardStudio(
+        verdictsCard,
+        submitting(["Reject", "Defer"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", messengerVerdicts),
+      );
+      showReasonFields(studio, ["Messenger"], ["Inbox"]);
+      await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({
+        code: "NO_REASON_FIELD",
+        note: expect.stringMatching(/^Inbox: No .*'Why are you rejecting this\? Teaser post'/),
+      });
+    });
+
+    it("fails as WRONG_ANSWER, naming the Messenger, when Paperclip has the Reject without its reason", async () => {
+      const studio = cardStudio(
+        verdictsCard,
+        submitting(["Reject", "Defer"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", {
+          items: [item("recap", "reject"), item("teaser", "approve")],
+        }),
+      );
+      showReasonFields(studio, ["Inbox", "Messenger"]);
+      await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({
+        code: "WRONG_ANSWER",
+        note: expect.stringMatching(/^Messenger: Paperclip has/),
+      });
     });
 
     it("fails as NO_OPTION, naming the Inbox, when an item has no such verdict", async () => {
       const studio = cardStudio(
         verdictsCard,
-        submitting(["Approve"], "answered", verdicts("approve", "defer")),
-        submitting(["Defer", "Approve"], "answered", verdicts("defer", "approve")),
+        submitting(["Reject"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", messengerVerdicts),
       );
+      showReasonFields(studio, ["Inbox", "Messenger"]);
       await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({
         code: "NO_OPTION",
         note: expect.stringMatching(/^Inbox: No .*'recap'/),
@@ -82,9 +174,10 @@ verifies("studio-click-test.list-card-steps", () => {
     it("fails as NO_BUTTON with the driver's reason when Submit can't be clicked", async () => {
       const studio = cardStudio(
         verdictsCard,
-        submitting(["Approve", "Defer"], "answered", verdicts("approve", "defer")),
-        submitting(["Defer", "Approve"], "answered", verdicts("defer", "approve")),
+        submitting(["Reject", "Defer"], "answered", inboxVerdicts),
+        submitting(["Approve", "Reject"], "answered", messengerVerdicts),
       );
+      showReasonFields(studio, ["Inbox", "Messenger"]);
       // The real failure (HAL-21192): Submit is in the page text but past the card's clipped edge.
       studio.shownWithin.set(buttonLabels.submit.text, "//dialog");
       await expect(cardVerdicts.run(studio.context)).resolves.toMatchObject({

@@ -8,10 +8,12 @@ import {
   yesNoCard,
 } from "../card-fixtures.ts";
 import { type AnswerClicks, answeredAs, cardStep } from "../card-step.ts";
+import type { StepContext, StepOutcome } from "../runner.ts";
 import {
   buttonNamed,
   clickXPathOrWhyNot,
   clickXPathWhenShown,
+  foundWithin,
   lastWords,
   radioNamed,
   waitForText,
@@ -22,6 +24,9 @@ import { lookingAtCheckboxWords } from "./checkbox-words.ts";
 
 /** The reason the plan card's Reject is sent with, which Paperclip must keep. */
 export const rejectReason = "Click test: the Acme plan needs a date.";
+
+/** The reason an item verdict's Reject is sent with, which Paperclip must keep with the item. */
+export const verdictReason = "Click test: this Acme post needs the launch date.";
 
 /** Clicks the button named `label` in the card, or fails as `NO_BUTTON`. */
 export function press(label: string): AnswerClicks {
@@ -45,12 +50,53 @@ export function answerRadio(question: string, label: string): string {
 }
 
 /**
- * Clicks each control `controls` finds inside the card, then Submit, which sends them all in
- * one answer. A control that never shows fails as `NO_OPTION`.
+ * An XPath, inside a card, for the written field named `name` of the question (or verdict item)
+ * `question`. The kit names a note field after its label and the question's words.
  */
-function pickThenSubmit(controls: readonly string[]): AnswerClicks {
+export function answerField(question: string, name: string): string {
+  const fieldset = `//fieldset[@data-question=${xpathString(question)}]`;
+  return `${fieldset}//textarea[@aria-label=${xpathString(name)}]`;
+}
+
+/** A field inside a card to write `text` in, once a pick before it has shown it. */
+interface Writing {
+  readonly field: string;
+  readonly text: string;
+}
+
+/**
+ * Writes `text` in the field once it shows, or fails as `NO_REASON_FIELD`
+ * (`kit.question-form-note`).
+ */
+async function write(
+  context: StepContext,
+  card: string,
+  writing: Writing,
+): Promise<StepOutcome | undefined> {
+  if (!(await foundWithin(context, `${card}${writing.field}`, 10_000))) {
+    const text = await context.driver.pageText().catch(() => "");
+    return {
+      passed: false,
+      code: "NO_REASON_FIELD",
+      note: `No ${writing.field}. ${lastWords(text)}`,
+    };
+  }
+  await context.driver.type(`${card}${writing.field}`, writing.text);
+  return undefined;
+}
+
+/**
+ * Clicks each control `controls` finds inside the card, or writes in each field it names, then
+ * Submit, which sends them all in one answer. A control that never shows fails as `NO_OPTION`.
+ */
+function pickThenSubmit(controls: readonly (string | Writing)[]): AnswerClicks {
   return async (context, card) => {
     for (const control of controls) {
+      if (typeof control !== "string") {
+        const failed = await write(context, card, control);
+        if (failed !== undefined) return failed;
+        continue;
+      }
       if (!(await clickXPathWhenShown(context, `${card}${control}`, 10_000))) {
         const text = await context.driver.pageText().catch(() => "");
         return { passed: false, code: "NO_OPTION", note: `No ${control}. ${lastWords(text)}` };
@@ -179,28 +225,51 @@ export const cardCheckbox = cardStep({
   },
 });
 
-/** Item verdicts: a verdict per item, the other way round on each surface, sent with Submit. */
+/**
+ * Rejects the verdict item `question`, whose words are `label`, with {@link verdictReason}
+ * written in the field "Why are you rejecting this? <label>".
+ */
+function rejectWithVerdictReason(question: string, label: string): readonly (string | Writing)[] {
+  const field = answerField(question, `${screenText.rejectReason.text} ${label}`);
+  return [answerRadio(question, "Reject"), { field, text: verdictReason }];
+}
+
+/** The item `id` rejected with {@link verdictReason}, as Paperclip keeps it. */
+function rejected(id: string) {
+  return { id, verdict: "reject", reason: verdictReason };
+}
+
+/**
+ * Item verdicts: a verdict per item, sent with Submit. On each surface one item is rejected with
+ * a reason written in its field, and the other gets a verdict that needs none.
+ */
 export const cardVerdicts = cardStep({
   id: "card-verdicts",
-  title: "Cards: item verdicts are given per item in the Inbox and the Messenger",
-  requirements: [...listCardRequirements, "inbox.card-bar-reach"],
+  title:
+    "Cards: item verdicts, one a Reject with its reason, are given in the Inbox and the Messenger",
+  requirements: [
+    ...listCardRequirements,
+    "inbox.card-bar-reach",
+    "kit.question-form-note",
+    "paperclip-client.verdict-reason",
+  ],
   fixture: verdictsCard,
   clicks: {
-    Inbox: pickThenSubmit([answerRadio("teaser", "Approve"), answerRadio("recap", "Defer")]),
-    Messenger: pickThenSubmit([answerRadio("teaser", "Defer"), answerRadio("recap", "Approve")]),
+    Inbox: pickThenSubmit([
+      ...rejectWithVerdictReason("teaser", "Teaser post"),
+      answerRadio("recap", "Defer"),
+    ]),
+    Messenger: pickThenSubmit([
+      answerRadio("teaser", "Approve"),
+      ...rejectWithVerdictReason("recap", "Recap post"),
+    ]),
   },
   answered: {
     Inbox: answeredAs("answered", {
-      items: [
-        { id: "teaser", verdict: "approve" },
-        { id: "recap", verdict: "defer" },
-      ],
+      items: [rejected("teaser"), { id: "recap", verdict: "defer" }],
     }),
     Messenger: answeredAs("answered", {
-      items: [
-        { id: "teaser", verdict: "defer" },
-        { id: "recap", verdict: "approve" },
-      ],
+      items: [{ id: "teaser", verdict: "approve" }, rejected("recap")],
     }),
   },
 });
