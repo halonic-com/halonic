@@ -93,7 +93,7 @@ export interface CloudSignInPortsOptions {
 /**
  * The deployment's side of Cloud's app sessions: exchange, refresh and sign-out, each a `POST`
  * signed with the deployment key in the `deployment-to-cloud` direction, sent once, never
- * following a redirect and given {@link cloudSignInTimeoutMs} to answer. A call that gets no
+ * following a redirect (one is an answer it doesn't expect) and given {@link cloudSignInTimeoutMs} to answer. A call that gets no
  * usable answer throws {@link CloudSignInUnavailable}.
  *
  * @throws if `signInOrigin` isn't an `https` origin
@@ -147,8 +147,9 @@ function refreshOutcome(answer: Answer): Promise<RefreshOutcome> | RefreshOutcom
 }
 
 function signOutOutcome(answer: Answer): void {
-  // 204: the session is over; 401: Cloud says nothing about the credential. Both end it here.
-  if (answer.status !== 204 && answer.status !== 401) throw unexpected(answer);
+  // A 401 is also Cloud's answer to a refused signature, which leaves the session alive at Cloud,
+  // so it throws and the route logs it; the route clears the cookies either way.
+  if (answer.status !== 204) throw unexpected(answer);
 }
 
 /**
@@ -191,7 +192,8 @@ function signedCall(options: CloudSignInPortsOptions, origin: string) {
           method: "POST",
           headers: { ...headers, "content-type": "application/json" },
           body,
-          redirect: "error",
+          // workerd refuses "error"; a 3xx is an answer no call expects, so it throws `status`.
+          redirect: "manual",
           signal: request.signal,
         }),
         timeUp,
@@ -208,7 +210,8 @@ function signedCall(options: CloudSignInPortsOptions, origin: string) {
       try {
         return await Promise.race([outcome(answer), timeUp]);
       } finally {
-        if (!read) await cancelBody(response);
+        // Not awaited: a body whose cancel never settles mustn't hold the call past its answer.
+        if (!read) void cancelBody(response);
       }
     } catch (error) {
       if (error instanceof CloudSignInUnavailable) throw error;

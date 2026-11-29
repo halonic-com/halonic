@@ -91,7 +91,7 @@ verifies("runtime.cloud-sign-in-ports", () => {
       expect(sent).toHaveLength(1);
       expect(request.url).toBe(`${signInOrigin}/v1/app-sessions/exchange`);
       expect(request.init.method).toBe("POST");
-      expect(request.init.redirect).toBe("error");
+      expect(request.init.redirect).toBe("manual");
       expect(JSON.parse(new TextDecoder().decode(request.body))).toEqual({
         code: "code-1",
         state: "state-1",
@@ -140,7 +140,7 @@ verifies("runtime.cloud-sign-in-ports", () => {
     });
 
     it("throws for any other answer, with the status and never the body", async () => {
-      for (const status of [401, 403, 404, 500, 503]) {
+      for (const status of [302, 401, 403, 404, 500, 503]) {
         const { ports } = await portsFor(json(status, { error: { code: "secret-in-body" } }));
 
         const error = await failureOf(ports.exchange("code-1", "state-1"));
@@ -203,20 +203,18 @@ verifies("runtime.cloud-sign-in-ports", () => {
   });
 
   describe("sign-out", () => {
-    it("posts the credential and resolves for a 204 and for a 401", async () => {
-      for (const status of [204, 401]) {
-        const { ports, sent } = await portsFor(empty(status));
+    it("posts the credential and resolves for a 204", async () => {
+      const { ports, sent } = await portsFor(empty(204));
 
-        await expect(ports.signOut("credential-1")).resolves.toBeUndefined();
-        expect(sent[0]?.url).toBe(`${signInOrigin}/v1/app-sessions/sign-out`);
-        expect(JSON.parse(new TextDecoder().decode(sent[0]?.body))).toEqual({
-          refreshCredential: "credential-1",
-        });
-      }
+      await expect(ports.signOut("credential-1")).resolves.toBeUndefined();
+      expect(sent[0]?.url).toBe(`${signInOrigin}/v1/app-sessions/sign-out`);
+      expect(JSON.parse(new TextDecoder().decode(sent[0]?.body))).toEqual({
+        refreshCredential: "credential-1",
+      });
     });
 
-    it("throws for any other answer", async () => {
-      for (const status of [200, 400, 403, 500]) {
+    it("throws for any other answer, a 401 included, which may be a refused signature", async () => {
+      for (const status of [200, 302, 400, 401, 403, 500]) {
         const { ports } = await portsFor(empty(status));
 
         expect(await failureOf(ports.signOut("credential-1"))).toMatchObject({
@@ -329,6 +327,28 @@ verifies("runtime.cloud-sign-in-ports", () => {
       await vi.advanceTimersByTimeAsync(cloudSignInTimeoutMs);
 
       expect(await failure).toMatchObject({ reason: "timeout" });
+    });
+
+    it("ends well within the time limit when a body it doesn't read never finishes cancelling", async () => {
+      vi.useFakeTimers();
+      let cancelled = false;
+      const { ports } = await portsFor(async () => {
+        const stuck = new ReadableStream<Uint8Array>({
+          cancel: () => {
+            cancelled = true;
+            return new Promise<void>(() => {});
+          },
+        });
+        return new Response(stuck, { status: 503 });
+      });
+
+      // The fake clock never moves, so the call ends on its own answer, not on the time limit.
+      expect(await failureOf(ports.signOut("credential-1"))).toMatchObject({
+        reason: "status",
+        status: 503,
+      });
+      expect(cancelled).toBe(true);
+      expect(vi.getTimerCount()).toBe(0);
     });
 
     it("leaves no timer behind once Cloud answered", async () => {
