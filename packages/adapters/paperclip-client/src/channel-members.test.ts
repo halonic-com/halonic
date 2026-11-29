@@ -216,6 +216,25 @@ verifies("paperclip-client.channel-membership", () => {
     });
   });
 
+  describe("a task that isn't a channel", () => {
+    const notChannels: [string, Record<string, unknown>][] = [
+      ["without the tag", { labels: [] }],
+      ["made by an agent", { createdByUserId: null, createdByAgentId: agentAda }],
+      ["of another company", { companyId: "c0000000-0000-4000-8000-000000000099" }],
+    ];
+
+    it.each(notChannels)("refuses members, join and leave %s with not-found", async (_, change) => {
+      serve();
+      parent = { ...engineering([me]), ...change };
+      const messaging = client();
+      const notFound = { outcome: "refused", reason: "not-found" };
+      await expect(messaging.setMembers(channel, [ada, bo], bo)).resolves.toEqual(notFound);
+      await expect(messaging.joinChannel(channel)).resolves.toEqual(notFound);
+      await expect(messaging.leaveChannel(channel)).resolves.toEqual(notFound);
+      expect(writes()).toEqual([]);
+    });
+  });
+
   describe("offline", () => {
     it("refuses each write with offline and queues nothing", async () => {
       serve();
