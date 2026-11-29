@@ -8,7 +8,6 @@ import type { Messenger } from "../messenger.ts";
 import { EarlierRuns, NextTasks } from "./activity-lists.tsx";
 import { ActivitySkeleton, PullRequests, Section, Status, TaskCard } from "./activity-parts.tsx";
 import { OpenSteps, StepsList, StepsPreview } from "./activity-steps.tsx";
-import { useFadeIn } from "./load-states.tsx";
 import type { ActivityRead } from "./use-activity.ts";
 import { type StepsRead, useRunSteps } from "./use-run-steps.tsx";
 
@@ -29,11 +28,11 @@ export function ActivityBody({
 }) {
   const now = messenger.now();
   const { view, failure, read } = activity;
-  const task = view === undefined || view.kind === "idle" ? undefined : view.task;
+  // A queued run has no steps to show yet, so only a working or ended run's are read.
+  const task = view?.kind === "working" || view?.kind === "ended" ? view.task : undefined;
   const steps = useRunSteps(messenger, task, view?.kind === "working");
   const [listing, setListing] = useState(false);
   const list = useRef<HTMLDivElement>(null);
-  useFadeIn(list, listing);
   // Back from the list, focus goes to the link that opened it (section 3).
   const returning = useRef(false);
   useEffect(() => {

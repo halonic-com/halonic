@@ -8,7 +8,7 @@ const readStepsEveryMs = 3_000;
 
 /** What the reads of one run's steps brought, and whether the newest read failed. */
 export interface StepsRead {
-  /** None before the first answer, and for a run the source doesn't know. */
+  /** None before the first answer; a run no source knows comes back with no steps. */
   readonly steps: TeamRunSteps | undefined;
   readonly failure: unknown;
   readonly readNow: () => void;
@@ -19,7 +19,8 @@ export interface StepsRead {
  * then every 3 seconds while it runs; an ended run's steps are read once. The hook lives inside
  * the open panel only, so nothing is read for this section while the panel is closed, and the
  * steps are held in this component's memory only: never stored, logged or sent anywhere (Julian's
- * rule 4). A failed read keeps what was read last.
+ * rule 4). A failed read keeps what was read last. While a read is still going, a tick starts no
+ * other, so a slow source doesn't pile reads up behind it (HAL-18567 review).
  */
 export function useRunSteps(
   messenger: Messenger,
@@ -33,21 +34,28 @@ export function useRunSteps(
   const [failure, setFailure] = useState<unknown>(undefined);
   // Counts the reads, so an answer that lands after a newer read's never shows.
   const reads = useRef(0);
+  const reading = useRef(false);
   const readNow = useCallback(() => {
     if (readSteps === undefined || source === undefined || run === undefined) return;
     reads.current += 1;
     const thisRead = reads.current;
-    readSteps.call(messenger.activity, { source, run }).then(
-      (answer) => {
-        if (thisRead !== reads.current) return;
-        setSteps(answer);
-        setFailure(undefined);
-      },
-      (error: unknown) => {
-        console.error("The Messenger couldn't read the run's commands:", error);
-        if (thisRead === reads.current) setFailure(error);
-      },
-    );
+    reading.current = true;
+    readSteps
+      .call(messenger.activity, { source, run })
+      .then(
+        (answer) => {
+          if (thisRead !== reads.current) return;
+          setSteps(answer ?? noSteps(source, run, messenger.now()));
+          setFailure(undefined);
+        },
+        (error: unknown) => {
+          console.error("The Messenger couldn't read the run's commands:", error);
+          if (thisRead === reads.current) setFailure(error);
+        },
+      )
+      .finally(() => {
+        if (thisRead === reads.current) reading.current = false;
+      });
   }, [messenger, readSteps, source, run]);
 
   useEffect(() => {
@@ -59,8 +67,15 @@ export function useRunSteps(
   useEffect(() => {
     readNow();
     if (!running) return;
-    const every = setInterval(readNow, readStepsEveryMs);
+    const every = setInterval(() => {
+      if (!reading.current) readNow();
+    }, readStepsEveryMs);
     return () => clearInterval(every);
   }, [readNow, running]);
   return { steps, failure, readNow };
+}
+
+/** What a run no source knows shows: no steps, so the panel says "No steps yet.". */
+function noSteps(source: string, run: string, now: Date): TeamRunSteps {
+  return { source, run, asOf: now.toISOString(), readable: true, steps: [], total: 0 };
 }

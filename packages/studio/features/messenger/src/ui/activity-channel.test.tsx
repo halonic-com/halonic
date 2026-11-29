@@ -231,6 +231,9 @@ verifies("messenger.activity-channel-states", () => {
         "The engine isn't answering. Showing what it said last.",
       );
       expect(lines(page)).toEqual(["Liam · Working on ACME-7", "Noah · Idle"]);
+      // ‹ Channel went away with the agent's view; the focus stays in the panel, not the page.
+      expect(document.activeElement).not.toBe(document.body);
+      expect(panel(page)?.contains(document.activeElement)).toBe(true);
     });
 
     it("marks each line as one that opens, with a chevron at its end", async () => {

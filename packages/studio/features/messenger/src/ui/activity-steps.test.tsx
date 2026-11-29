@@ -3,12 +3,14 @@ import type { TeamRun, TeamRunStep, TeamRunSteps, TeamRunStepsQuery } from "@hal
 import type { AgentActivity } from "@halonicjs/studio-services";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
+import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { activityWords } from "../activity-words.ts";
 import { openChat, openMessenger, press, settle } from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 
 afterEach(() => {
+  vi.useRealTimers();
   unmountAll();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -185,13 +187,81 @@ verifies("messenger.activity-steps", () => {
       expect(panel(page).querySelector("code")?.textContent).toBe("pnpm test");
     });
 
-    it("reads nothing while the panel is closed", async () => {
-      const { page, runSteps } = await liamsChat(ended, answer([command(3, "pnpm test")]));
-      const calls = runSteps.mock.calls.length;
-      await press(page.querySelector("header button[aria-controls='messenger-activity']"));
+    it("reads a running run's steps every 3 seconds, skips a tick while a read is going, and stops when closed", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      let release: (() => void) | undefined;
+      const { page, runSteps } = await liamsChat(working, (query) =>
+        release === undefined
+          ? answer([command(3, "pnpm test")])(query)
+          : new Promise((resolve) => {
+              release = () => void resolve(answer([command(3, "pnpm test")])(query));
+            }),
+      );
+      const first = runSteps.mock.calls.length;
+      await act(async () => vi.advanceTimersByTime(3_000));
       await settle();
+      expect(runSteps.mock.calls.length).toBe(first + 1);
+      // The next read hangs: the ticks while it goes start no other.
+      release = () => undefined;
+      await act(async () => vi.advanceTimersByTime(3_000));
+      await act(async () => vi.advanceTimersByTime(9_000));
+      await settle();
+      expect(runSteps.mock.calls.length).toBe(first + 2);
+      release();
+      await settle();
+      await press(page.querySelector("header button[aria-controls='messenger-activity']"));
       expect(page.querySelector('aside[id="messenger-activity"]')).toBeNull();
-      expect(runSteps.mock.calls.length).toBe(calls);
+      const closed = runSteps.mock.calls.length;
+      await act(async () => vi.advanceTimersByTime(30_000));
+      await settle();
+      expect(runSteps.mock.calls.length).toBe(closed);
+      vi.useRealTimers();
+    });
+
+    it("keeps the steps under the stale line when a later read fails", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      let fails = false;
+      const { page } = await liamsChat(working, async (query) => {
+        if (fails) throw new Error("acme host down");
+        return answer([command(3, "pnpm test")])(query);
+      });
+      fails = true;
+      await act(async () => vi.advanceTimersByTime(3_000));
+      await settle();
+      expect(panel(page).textContent).toContain(
+        "The engine isn't answering. Showing what it said last.",
+      );
+      expect(panel(page).querySelector("code")?.textContent).toBe("pnpm test");
+      vi.useRealTimers();
+    });
+
+    it("keys rows by their place, so steps that share a time all show", async () => {
+      const warned = vi.spyOn(console, "error");
+      const { page } = await liamsChat(
+        ended,
+        answer([command(3, "pnpm lint"), command(3, "pnpm test"), command(3, "pnpm build")]),
+      );
+      await press(buttonNamed(page, "Commands and thinking · 3 steps"));
+      expect([...panel(page).querySelectorAll("ol code")].map((each) => each.textContent)).toEqual([
+        "pnpm lint",
+        "pnpm test",
+        "pnpm build",
+      ]);
+      const keyWarnings = warned.mock.calls.filter((call) => String(call[0]).includes("same key"));
+      expect(keyWarnings).toEqual([]);
+    });
+
+    it("says No steps yet for a run no source knows", async () => {
+      const { page } = await liamsChat(working, async () => undefined);
+      expect(panel(page).textContent).toContain("No steps yet.");
+    });
+
+    it("keeps what it showed in memory only, never in the page's storage", async () => {
+      const { page } = await liamsChat(working, answer([command(3, "acme-deploy --stage blue")]));
+      expect(panel(page).querySelector("code")?.textContent).toBe("acme-deploy --stage blue");
+      const stored = Object.keys(localStorage).map((key) => localStorage.getItem(key) ?? "");
+      expect(stored.join("\n")).not.toContain("acme-deploy");
     });
 
     it("never calls what it shows safe, secure, redacted or filtered", () => {

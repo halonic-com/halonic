@@ -16,7 +16,9 @@ import type { StepsRead } from "./use-run-steps.tsx";
  * Commands and thinking in the activity panel (`messenger.activity-steps`, HAL-18568 revision 1):
  * the newest 3 steps under **Task**, and the run's whole list behind them. Read-only, and never a
  * command's output: the source drops it before a step is made. Thinking is plain text, never
- * Markdown, links or HTML (Julian's condition on HAL-18567).
+ * Markdown, links or HTML (Julian's condition on HAL-18567). Only the board sees this panel, on
+ * its own machine: if it is ever shown to anyone else, commands and thinking go off by default
+ * first (Julian's condition, `messenger.activity-steps`).
  */
 
 const words = activityWords.steps;
@@ -24,7 +26,9 @@ const words = activityWords.steps;
 /** How many of the newest steps the panel shows while the run goes. */
 const previewSteps = 3;
 
-/** A way into the list: "All 11 steps ›", or on the last run "Commands and thinking · 11 steps ›". */
+/**
+ * A way into the list: "All 11 steps ›", or on the last run "Commands and thinking · 11 steps ›".
+ */
 export function OpenSteps({
   label,
   onOpen,
@@ -62,7 +66,11 @@ export function StepsPreview({
       <StepsState read={read} showingLast={showingLast}>
         {(steps) => (
           <>
-            <StepList steps={steps.slice(-previewSteps)} compact />
+            <StepList
+              steps={steps.slice(-previewSteps)}
+              first={total - Math.min(previewSteps, steps.length)}
+              compact
+            />
             {total > previewSteps ? <OpenSteps label={words.all(total)} onOpen={onOpen} /> : null}
           </>
         )}
@@ -112,7 +120,11 @@ export function StepsList({
             {steps.some((step) => step.kind === "thinking") ? null : (
               <p className="text-small text-fg-muted">{words.noThinking}</p>
             )}
-            <StepList steps={steps} label={words.listLabel(run)} />
+            <StepList
+              steps={steps}
+              first={(read.steps?.total ?? steps.length) - steps.length}
+              label={words.listLabel(run)}
+            />
           </>
         )}
       </StepsState>
@@ -162,17 +174,23 @@ function StepsState({
  */
 function StepList({
   steps,
+  first,
   label,
   compact = false,
 }: {
   readonly steps: readonly TeamRunStep[];
+  /**
+   * The first step's place in the run. A row is keyed by its place, since steps from one piece of
+   * the log share their time (HAL-18567 review).
+   */
+  readonly first: number;
   readonly label?: string;
   readonly compact?: boolean;
 }) {
   return (
     <ol aria-label={label} className="flex flex-col gap-3">
-      {steps.map((step) => (
-        <StepRow key={`${step.kind}-${step.at}`} step={step} compact={compact} />
+      {steps.map((step, index) => (
+        <StepRow key={first + index} step={step} compact={compact} />
       ))}
     </ol>
   );
