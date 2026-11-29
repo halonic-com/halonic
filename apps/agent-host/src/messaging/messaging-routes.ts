@@ -53,6 +53,13 @@ const reactBody = s
 const disconnectBody = s
   .object({ workspace, connection: s.string().regex(paperclipConnectionNamePattern) })
   .strict();
+const revokeSignInBody = s
+  .object({
+    workspace,
+    connection: s.string().regex(paperclipConnectionNamePattern),
+    signInId: s.string().min(1).max(64),
+  })
+  .strict();
 
 /** What the messaging routes reach. */
 export interface MessagingRouteDeps {
@@ -118,6 +125,11 @@ type ReadBody = Infer<typeof readBody>;
  *   workspace and every other one that holds the same key, and answers
  *   `{ revoked }`. While the workspace's messaging engine is a server it is
  *   409 `server_engine` (`agent-host.messaging-engine`).
+ * - `POST /v1/paperclip/sign-in/revoke` with `{ connection, signInId }` does what Disconnect does
+ *   only when that sign-in made the key held for the workspace's connection, and answers
+ *   `{ outcome: "revoked" | "not-revoked" }`; for any other key, or none, it changes nothing and
+ *   answers `{ outcome: "key-changed" }` (`agent-host.paperclip-sign-in-revoke`). While the
+ *   workspace's messaging engine is a server it is 409 `server_engine`.
  *
  * A read that fails for every source is 502 `messaging_failed` with no
  * detail; the log says which error it was.
@@ -214,6 +226,19 @@ export function messagingRoutes(deps: MessagingRouteDeps): HostRoute[] {
         return;
       }
       sendJson(response, 200, disconnected);
+    }),
+    route("/v1/paperclip/sign-in/revoke", revokeSignInBody, async (body, response) => {
+      if (await deps.messaging.usesServer(body.workspace)) {
+        sendError(response, 409, "server_engine", serverEngineMessage);
+        return;
+      }
+      const { workspace, connection, signInId } = body;
+      const revoked = await deps.messaging.revokeSignIn(workspace, connection, signInId);
+      if (revoked === undefined) {
+        sendError(response, 404, "unknown_workspace", "The host serves no such workspace.");
+        return;
+      }
+      sendJson(response, 200, revoked);
     }),
     route("/v1/messaging/focus", focusBody, async (body, response) => {
       await deps.sync.setWindowOpen(body.inFront);

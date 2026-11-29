@@ -82,8 +82,11 @@ export interface ChallengeRef {
  * writes it to the OS keychain, one entry per connection (A3d).
  */
 export interface PaperclipKeyStore {
-  /** Keeps the key with the address and company it was made for; a failure makes the flow revoke it. */
-  save(entry: StoredPaperclipKey): Promise<SavedKey>;
+  /**
+   * Keeps the key with the address and company it was made for, marked as made by the sign-in
+   * `signInId`, so a revoke that names that sign-in finds it; a failure makes the flow revoke it.
+   */
+  save(entry: StoredPaperclipKey, signInId: string): Promise<SavedKey>;
   /**
    * Undoes a save whose key never reached Studio's keychain: puts back the
    * key the connection held before, or else forgets the key and stops the

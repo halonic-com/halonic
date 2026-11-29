@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { join } from "node:path";
+import { PaperclipSignInClient, paperclipSourceId } from "@halonicjs/adapter-paperclip-client";
+import type { PaperclipKeyUse } from "@halonicjs/host-agent-messaging-hub";
 import { namedWorkspace } from "../server/named-workspace.ts";
 import { type JoinedEngine, joinedEngineOf, type ServerEngineOptions } from "./server-engine.ts";
 import {
@@ -15,6 +17,15 @@ export interface DesktopMessagingOptions
   cacheRoot: string;
   /** Each workspace's messaging engine setting and pairing; without them every workspace runs on this computer. */
   engines?: Pick<ServerEngineOptions, "setting" | "pairings" | "warn">;
+}
+
+/**
+ * What a sign-in's revoke did (`agent-host.paperclip-sign-in-revoke`): `revoked` or `not-revoked`
+ * by Paperclip, the key and the cache gone either way; or `key-changed`, when the key held isn't
+ * that sign-in's, with nothing changed.
+ */
+export interface SignInRevoked {
+  outcome: "revoked" | "not-revoked" | "key-changed";
 }
 
 /**
@@ -124,6 +135,60 @@ export class DesktopMessaging {
     const others = [...this.#workspaces.values()].filter((other) => other !== messaging);
     await Promise.all(others.map((other) => other.forgetSameKey(connection, madeFor)));
     return disconnected;
+  }
+
+  /**
+   * Revokes the key held for `connection` in the workspace at `folder` only when the sign-in
+   * `signInId` made it (`agent-host.paperclip-sign-in-revoke`). The key leaves memory in the same
+   * step as the check, here and in every other workspace that holds the same key, before any wait;
+   * so a sign-in that stores a key while Paperclip is asked keeps its key, and Paperclip gets only
+   * this sign-in's key. Any other key, or none, is `key-changed` with nothing changed or sent.
+   *
+   * @returns what the revoke did, or `undefined` when `folder` isn't the real path of a workspace the launcher named
+   */
+  async revokeSignIn(
+    folder: string,
+    connection: string,
+    signInId: string,
+  ): Promise<SignInRevoked | undefined> {
+    const messaging = await this.of(folder);
+    if (messaging === undefined) return undefined;
+    const binding = { workspace: messaging.workspace, connection };
+    const withdrawn = this.#options.keys.withdraw(binding, signInId);
+    if (withdrawn === undefined) return { outcome: "key-changed" };
+    const others = [...this.#workspaces.values()].filter((other) => other !== messaging);
+    // Started before the revoke's wait: each forgets its key at once, and only its cache waits.
+    const dropped = Promise.all([
+      messaging.drop(connection),
+      ...others.map((other) => other.forgetSameKey(connection, withdrawn.madeFor)),
+    ]);
+    const revoking = withdrawn
+      .send((use) => this.#revokeKey(use))
+      .then(
+        () => true,
+        (error: unknown) => {
+          this.#options.report({
+            provider: paperclipSourceId(connection),
+            action: "revoke",
+            error,
+          });
+          return false;
+        },
+      );
+    // Awaited together, so a drop that fails while Paperclip is asked is handled at once and
+    // fails the revoke, instead of being a rejection nobody handles, which ends the host.
+    const [revoked] = await Promise.all([revoking, dropped]);
+    return { outcome: revoked ? "revoked" : "not-revoked" };
+  }
+
+  /** Asks Paperclip to revoke `use.key` at the origin it was made for, as the sign-in's own revoke does. */
+  #revokeKey(use: PaperclipKeyUse): Promise<void> {
+    const { fetch } = this.#options;
+    const client = new PaperclipSignInClient({
+      address: use.origin,
+      ...(fetch === undefined ? {} : { fetch }),
+    });
+    return client.revokeCurrent(use.key);
   }
 
   /** Reads every workspace's connected sources again; the poller calls it. Failures are reported, never thrown. */

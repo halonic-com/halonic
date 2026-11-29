@@ -166,3 +166,56 @@ verifies("agent-host.paperclip-key-hand-over", () => {
     });
   });
 });
+
+verifies("agent-host.paperclip-sign-in-revoke", () => {
+  describe("withdraw", () => {
+    const signedIn = { key: fakeKey, ...acme, signInId: "sign-in-a" };
+
+    it("takes out the key the named sign-in made, so no request can use it any more", async () => {
+      const keys = new PaperclipKeys();
+      keys.replace(halonic, signedIn);
+      const withdrawn = keys.withdraw(halonic, "sign-in-a");
+      expect(withdrawn?.madeFor).toEqual(acme);
+      expect(keys.has(halonic)).toBe(false);
+      const request = recordingRequest();
+      expect(await withdrawn?.send(request)).toEqual({ kind: "ok" });
+      expect(request).toHaveBeenCalledWith({ key: fakeKey, origin: acme.address });
+    });
+
+    it("changes nothing for a key another sign-in made", () => {
+      const keys = new PaperclipKeys();
+      keys.replace(halonic, signedIn);
+      keys.replace(halonic, {
+        ...signedIn,
+        key: "pcp_board_second-fake-key",
+        signInId: "sign-in-b",
+      });
+      expect(keys.withdraw(halonic, "sign-in-a")).toBeUndefined();
+      expect(keys.withdraw({ ...halonic, workspace: "/work/other" }, "sign-in-b")).toBeUndefined();
+      expect(keys.withdraw(halonic, "sign-in-b")).toBeDefined();
+    });
+
+    it("never takes a key Studio handed back from its keychain, nor a missing one", () => {
+      const keys = keysForAcme();
+      expect(keys.withdraw(halonic, "sign-in-a")).toBeUndefined();
+      expect(keys.has(halonic)).toBe(true);
+      expect(new PaperclipKeys().withdraw(halonic, "sign-in-a")).toBeUndefined();
+    });
+
+    it("keeps a key a later sign-in stores after the take", async () => {
+      const keys = new PaperclipKeys();
+      keys.replace(halonic, signedIn);
+      const withdrawn = keys.withdraw(halonic, "sign-in-a");
+      keys.replace(halonic, {
+        ...signedIn,
+        key: "pcp_board_second-fake-key",
+        signInId: "sign-in-b",
+      });
+      const request = recordingRequest();
+      await withdrawn?.send(request);
+      expect(request).toHaveBeenCalledWith({ key: fakeKey, origin: acme.address });
+      expect(keys.has(halonic)).toBe(true);
+      expect(keys.withdraw(halonic, "sign-in-a")).toBeUndefined();
+    });
+  });
+});

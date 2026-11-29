@@ -296,7 +296,7 @@ export class PaperclipSignIn {
       if (companyId !== undefined) {
         const { address, workspace, name } = open.connection;
         const entry = { address, companyId, key: open.key, workspace, name };
-        const saved = await keyStore.save(entry);
+        const saved = await keyStore.save(entry, signInId);
         // The limit starts once the save is done, so a slow save can't leave a key with no timer (HAL-18048).
         await this.#scheduleHandOver(signInId, entry, saved);
         this.#handedOver.set(signInId, { calls, entry, saved, confirmed: false });

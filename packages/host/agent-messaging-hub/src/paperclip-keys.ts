@@ -5,6 +5,19 @@ export interface PaperclipKeyEntry {
   readonly address: string;
   /** The Paperclip company's ID the key was made for. */
   readonly company: string;
+  /** The host's ID of the sign-in that made the key; none for a key Studio handed back from its keychain. */
+  readonly signInId?: string | undefined;
+}
+
+/**
+ * A key {@link PaperclipKeys.withdraw} took out of memory: no request uses it any more, apart from
+ * the one its holder sends with {@link WithdrawnKey.send}, such as the revoke.
+ */
+export interface WithdrawnKey {
+  /** The address (scheme, host and port) and company the key was made for; never the key. */
+  readonly madeFor: PaperclipConnectionNow;
+  /** Runs `request` with the key and the origin it was made for. */
+  send<T>(request: (use: PaperclipKeyUse) => Promise<T>): Promise<T>;
 }
 
 /** The connection file as the workspace holds it now: where its requests go, and for which company. */
@@ -56,7 +69,7 @@ const signedOut: SignedOut = { kind: "failed", failure: "signed-out" };
  * a request for the address and company the key was made for.
  */
 export class PaperclipKeys {
-  readonly #entries = new Map<string, { key: string; origin: string; company: string }>();
+  readonly #entries = new Map<string, HeldKey>();
 
   /**
    * Keeps `entry` for `binding`, replacing the one held before. Answers a
@@ -78,7 +91,12 @@ export class PaperclipKeys {
     }
     const name = nameOf(binding);
     const before = this.#entries.get(name);
-    const replacement = { key: entry.key, origin, company: entry.company };
+    const replacement: HeldKey = {
+      key: entry.key,
+      origin,
+      company: entry.company,
+      signInId: entry.signInId,
+    };
     this.#entries.set(name, replacement);
     if (before === undefined) return undefined;
     return () => {
@@ -90,6 +108,23 @@ export class PaperclipKeys {
   /** Drops the key held for `binding`. */
   forget(binding: PaperclipBinding): void {
     this.#entries.delete(nameOf(binding));
+  }
+
+  /**
+   * Takes the key held for `binding` out of memory when the sign-in `signInId` made it
+   * (`agent-host.paperclip-sign-in-revoke`). The check and the take are one step with no wait, so
+   * a sign-in that stores a key a moment later keeps it. `undefined`, with nothing changed, when
+   * another sign-in made the key, Studio handed it back from its keychain, or none is held.
+   */
+  withdraw(binding: PaperclipBinding, signInId: string): WithdrawnKey | undefined {
+    const name = nameOf(binding);
+    const held = this.#entries.get(name);
+    if (held?.signInId !== signInId) return undefined;
+    this.#entries.delete(name);
+    return {
+      madeFor: { address: held.origin, company: held.company },
+      send: (request) => request({ key: held.key, origin: held.origin }),
+    };
   }
 
   /** Whether a key is held for `binding`; never the key. */
@@ -127,6 +162,13 @@ export class PaperclipKeys {
       return signedOut;
     return await request({ key: entry.key, origin: entry.origin });
   }
+}
+
+interface HeldKey {
+  key: string;
+  origin: string;
+  company: string;
+  signInId: string | undefined;
 }
 
 /** Hosts a key may reach over plain `http`: this computer only, as the ADR allows. */

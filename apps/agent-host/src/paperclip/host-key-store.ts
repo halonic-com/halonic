@@ -6,9 +6,10 @@ import type { PaperclipKeyStore, SavedKey, StoredPaperclipKey } from "./sign-in-
 export interface HostKeyStoreDeps {
   /**
    * Keeps the key in memory for the workspace's connection, as Studio's
-   * hand-over does; answers what puts back the key held before, if any.
+   * hand-over does, marked as made by the sign-in `signInId`; answers what puts back the key held
+   * before, if any.
    */
-  keep(entry: StoredPaperclipKey): (() => void) | undefined;
+  keep(entry: StoredPaperclipKey, signInId: string): (() => void) | undefined;
   /** Starts the connection's provider; it calls nobody until Studio reads or the poller polls. */
   connect(workspace: string, name: string): Promise<void>;
   readConnection(workspace: string, name: string): Promise<PaperclipConnection | undefined>;
@@ -33,7 +34,7 @@ export class HostKeyStore implements PaperclipKeyStore {
     this.#deps = deps;
   }
 
-  async save(entry: StoredPaperclipKey): Promise<SavedKey> {
+  async save(entry: StoredPaperclipKey, signInId: string): Promise<SavedKey> {
     const { workspace, name, address, companyId } = entry;
     const file = await this.#deps.readConnection(workspace, name);
     const createdFile = file === undefined;
@@ -47,7 +48,7 @@ export class HostKeyStore implements PaperclipKeyStore {
       // The file changed while the board approved: keep no key for another server or company.
       throw new Error("The connection file changed during the sign-in.");
     }
-    const putBack = this.#deps.keep(entry);
+    const putBack = this.#deps.keep(entry, signInId);
     await this.#deps.connect(workspace, name);
     return putBack === undefined ? { createdFile } : { createdFile, putBack };
   }

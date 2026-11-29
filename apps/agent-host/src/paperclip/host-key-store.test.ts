@@ -39,14 +39,14 @@ verifies("agent-host.paperclip-sign-in", () => {
         address: `${address}/`,
         company: "acme",
       });
-      expect(await store.save(entry)).toEqual({ createdFile: false });
+      expect(await store.save(entry, "sign-in-1")).toEqual({ createdFile: false });
       expect(kept).toEqual([entry]);
       expect(written).toEqual([]);
     });
 
     it("undoes a save: forgets the key, and removes only a file it wrote", async () => {
       const { store, forgot, removed } = storeWith(undefined);
-      const saved = await store.save(entry);
+      const saved = await store.save(entry, "sign-in-1");
       expect(saved).toEqual({ createdFile: true });
       await store.drop(entry, saved);
       expect(forgot).toEqual(["acme"]);
@@ -71,7 +71,7 @@ verifies("agent-host.paperclip-sign-in", () => {
         forget: async (_workspace, name) => void forgot.push(name),
         removeConnection: async () => undefined,
       });
-      const saved = await store.save(entry);
+      const saved = await store.save(entry, "sign-in-1");
       expect(await keyNow()).toBe(fakeBoardKey);
       await store.drop(entry, saved);
       expect(await keyNow()).toBe("acme-test-old-key");
@@ -80,7 +80,7 @@ verifies("agent-host.paperclip-sign-in", () => {
 
     it("keeps no key when the file changed to another company during the sign-in", async () => {
       const { store, kept } = storeWith({ label: "Acme", address, company: "globex" });
-      await expect(store.save(entry)).rejects.toThrow("changed");
+      await expect(store.save(entry, "sign-in-1")).rejects.toThrow("changed");
       expect(kept).toEqual([]);
     });
   });
