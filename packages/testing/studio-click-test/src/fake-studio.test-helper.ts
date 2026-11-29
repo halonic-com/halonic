@@ -53,6 +53,8 @@ export interface FakeStudio {
   cards: Map<string, CardRecord> | undefined;
   /** The arguments of each script a step ran in the page, in order. */
   readonly scripts: Array<readonly unknown[]>;
+  /** The text of each script a step ran in the page, in order. */
+  readonly scriptBodies: string[];
   /** What the page's scripts answer, one each, in order; a script past them answers "seeded". */
   readonly scriptAnswers: unknown[];
   /** The main window's size; the installed app opens at 800 × 600. */
@@ -92,6 +94,7 @@ export function fakeStudio(text = ""): FakeStudio {
     paperclip: { status: "pending", comments: [], keyWorks: true },
     cards: new Map(),
     scripts: [],
+    scriptBodies: [],
     scriptAnswers: [],
     windowSize: { width: 800, height: 600 },
     resizes: [],
@@ -141,8 +144,9 @@ export function fakeStudio(text = ""): FakeStudio {
     // The fake names each window by its label, as Tauri does.
     windowLabel: async () => studio.current,
     count: async (xpath) => studio.elements.get(xpath) ?? 0,
-    runAsync: async (_script, args) => {
+    runAsync: async (script, args) => {
       studio.scripts.push(args);
+      studio.scriptBodies.push(script);
       return studio.scriptAnswers.length > 0 ? studio.scriptAnswers.shift() : "seeded";
     },
     describePage: async () => `buttons [${[...window().buttons.keys()].join(" | ")}]`,

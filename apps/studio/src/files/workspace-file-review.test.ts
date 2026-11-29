@@ -104,12 +104,27 @@ verifies("studio.workspace-file-review", () => {
       expect(await store.read(notesPath)).toBe(outside);
     });
 
-    it("decides Accept all of a file that changed outside Halonic, as it leaves the file", async () => {
+    it("answers held for a part read after the file changed outside Halonic, and leaves it", async () => {
+      const { store, host, propose, changes } = setup({ [notesPath]: notes });
+      await propose(notesPath, changed);
+      const outside = "# Acme\nSomeone else's line\n";
+      await store.write(notesPath, outside);
+      const review = await changes();
+      expect(await host.accept({ kind: "part", review, part: 0 })).toEqual({ status: "held" });
+      expect(await store.read(notesPath)).toBe(outside);
+      expect(await host.filesToReview()).toEqual([notesPath]);
+    });
+
+    it("decides Accept all of a file that changed outside Halonic, and holds its undo", async () => {
       const { store, host, propose } = setup({ [notesPath]: notes });
       await propose(notesPath, changed);
-      await store.write(notesPath, "# Acme\nSomeone else's line\n");
+      const outside = "# Acme\nSomeone else's line\n";
+      await store.write(notesPath, outside);
       const decided = await host.accept({ kind: "file", path: notesPath });
-      expect(decided.status).toBe("done");
+      if (decided.status !== "done") throw new Error("not decided");
+      expect(await store.read(notesPath)).toBe(outside);
+      expect(await host.filesToReview()).toEqual([]);
+      expect(await decided.undo()).toBe("held");
       expect(await host.filesToReview()).toEqual([]);
     });
 

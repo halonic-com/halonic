@@ -34,6 +34,14 @@ function studioWithReview(script: ReviewScript = {}): FakeStudio {
   return studio;
 }
 
+/** The step ran two scripts, both on Writer's file: the seed, then the remove. */
+function expectSeededThenRemoved(studio: FakeStudio): void {
+  expect(studio.scripts).toEqual([seedArgs, seedArgs]);
+  const [seed, remove] = studio.scriptBodies;
+  expect(seed).toContain('"seed" === "remove"');
+  expect(remove).toContain('"remove" === "remove"');
+}
+
 verifies("studio-click-test.file-review-steps", () => {
   it("comes right before the notice bell's step, which closes the demo", () => {
     const ids = clickTestSteps.map((step) => step.id);
@@ -66,7 +74,7 @@ verifies("studio-click-test.file-review-steps", () => {
       const studio = studioWithReview({ barShows: false });
       const outcome = await fileReviewBar.run(studio.context);
       expect(outcome).toMatchObject({ passed: false, code: "NO_REVIEW_BAR" });
-      expect(studio.scripts).toEqual([seedArgs, seedArgs]);
+      expectSeededThenRemoved(studio);
     });
 
     it("fails as NOT_ACCEPTED when the bar stays after Accept file", async () => {
@@ -81,7 +89,7 @@ verifies("studio-click-test.file-review-steps", () => {
         throw new Error("no such element: Search files");
       });
       await expect(fileReviewBar.run(studio.context)).rejects.toThrow("no such element");
-      expect(studio.scripts).toEqual([seedArgs, seedArgs]);
+      expectSeededThenRemoved(studio);
     });
   });
 
