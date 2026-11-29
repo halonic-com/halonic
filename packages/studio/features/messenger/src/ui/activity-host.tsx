@@ -18,8 +18,9 @@ import { isChannel } from "../channel.ts";
 import { agentRow, channelAgentLines, unreadAgentLines } from "../channel-activity.ts";
 import { chatAgent } from "../chat-name.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
+import { ActivityBody } from "./activity-body.tsx";
 import { ChannelAgents, type ChannelList } from "./activity-channel.tsx";
-import { ActivityBody, ActivityPanel, type PanelPlace, panelCloseId } from "./activity-panel.tsx";
+import { ActivityPanel, type PanelPlace, panelCloseId } from "./activity-panel.tsx";
 import {
   ActivityToggleContext,
   type ActivityWidth,
@@ -99,7 +100,7 @@ export function ActivityHost({
             onClose={close}
             onBack={shown.back}
           >
-            <ShownBody shown={shown} now={messenger.now()} words={words} />
+            <ShownBody shown={shown} messenger={messenger} words={words} />
           </ActivityPanel>
         ) : null}
       </div>
@@ -130,17 +131,19 @@ function useCloseKey(
 /** The panel's body: the channel's agents, or one agent's activity. */
 function ShownBody({
   shown,
-  now,
+  messenger,
   words,
 }: {
   readonly shown: ShownAgent;
-  readonly now: Date;
+  readonly messenger: Messenger;
   readonly words: EngineWords;
 }) {
   if (shown.activity === undefined) {
     return <ChannelAgents list={shown.list} words={words} onPick={shown.pick} />;
   }
-  return <ActivityBody name={shown.name} activity={shown.activity} now={now} words={words} />;
+  return (
+    <ActivityBody name={shown.name} activity={shown.activity} messenger={messenger} words={words} />
+  );
 }
 
 /** Whose activity the panel shows, and how to move between a channel's agents. */

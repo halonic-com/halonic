@@ -22,6 +22,8 @@ export interface ActivityTask {
   readonly identifier?: string;
   readonly title?: string;
   readonly runId: MessagingId;
+  /** The source that listed the run, which its steps are read from. */
+  readonly source: MessagingId;
   /** The run's task; none for a run on no task. */
   readonly taskId?: MessagingId;
   /** The run's short ID, "3f9c2a", for "run 3f9c2a". */
@@ -70,6 +72,9 @@ export function activityView(
 ): ActivityView {
   const agent = row.conversation.agent;
   const all = runs.flatMap((each) => each.runs).filter((run) => run.agent === agent);
+  const sources = new Map(runs.flatMap((each) => each.runs.map((run) => [run.id, each.source])));
+  const taskOf = (run: TeamRun, onChat = false) =>
+    cardOf(run, row, sources.get(run.id) ?? "", onChat);
   const running = all.filter((run) => run.state === "running");
   const current = newestBy(running, (run) => run.startedAt);
   if (current?.startedAt !== undefined) {
@@ -80,14 +85,14 @@ export function activityView(
       startedAt: new Date(current.startedAt),
       lastActivityAt,
       quiet: minutesBetween(lastActivityAt, now) >= quietAfterMinutes,
-      task: taskOf(current, row, onChat),
+      task: taskOf(current, onChat),
       pullRequests: onChat ? [] : pullRequestsOf(current, pulls),
     };
   }
   const queued = all.find((run) => run.state === "queued");
   if (queued !== undefined) {
     // A queued run has no start; its last sign of work is being queued, so that is its time.
-    return { kind: "queued", queuedAt: dateOf(queued.lastActivityAt), task: taskOf(queued, row) };
+    return { kind: "queued", queuedAt: dateOf(queued.lastActivityAt), task: taskOf(queued) };
   }
   const last = newestBy(
     all.filter((run) => run.finishedAt !== undefined),
@@ -97,7 +102,7 @@ export function activityView(
   return {
     kind: "ended",
     outcome: outcomeOf(last),
-    task: taskOf(last, row),
+    task: taskOf(last),
     pullRequests: pullRequestsOf(last, pulls),
   };
 }
@@ -108,7 +113,12 @@ export function minutesBetween(since: Date, now: Date): number {
 }
 
 /** The run's card. A run on no task is this chat's only when the source says so. */
-function taskOf(run: TeamRun, row: ConversationRow, onChat = false): ActivityTask {
+function cardOf(
+  run: TeamRun,
+  row: ConversationRow,
+  source: MessagingId,
+  onChat: boolean,
+): ActivityTask {
   const startedAt = dateOf(run.startedAt);
   const finishedAt = dateOf(run.finishedAt);
   const known = onChat
@@ -121,6 +131,7 @@ function taskOf(run: TeamRun, row: ConversationRow, onChat = false): ActivityTas
     onChat,
     ...known,
     runId: run.id,
+    source,
     ...(run.task === undefined ? {} : { taskId: run.task.id }),
     run: shortRun(run.id),
     ...(startedAt === undefined ? {} : { startedAt }),

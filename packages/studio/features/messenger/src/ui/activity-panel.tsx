@@ -1,5 +1,4 @@
-import { Button, CloseIcon, decidedAt, EmptyState, leave } from "@halonicjs/studio-kit";
-import type { EngineWords } from "@halonicjs/studio-shell";
+import { Button, CloseIcon, leave } from "@halonicjs/studio-kit";
 import {
   type KeyboardEvent,
   type ReactNode,
@@ -8,15 +7,10 @@ import {
   useLayoutEffect,
   useRef,
 } from "react";
-import { type ActivityView, minutesBetween } from "../activity.ts";
-import { endedJustNow } from "../activity-today.ts";
 import { activityWords } from "../activity-words.ts";
 import { BackToChannel, useChannelFocus } from "./activity-channel.tsx";
-import { EarlierRuns, NextTasks } from "./activity-lists.tsx";
 import { arriveFromEnd } from "./activity-motion.ts";
-import { ActivitySkeleton, PullRequests, Section, Status, TaskCard } from "./activity-parts.tsx";
 import { reportMotion, useFadeIn } from "./load-states.tsx";
-import type { ActivityRead } from "./use-activity.ts";
 
 /** The panel's ID, for the chat header button's `aria-controls`. */
 export const activityPanelId = "messenger-activity";
@@ -92,6 +86,7 @@ export function ActivityPanel({
   const body = useRef<HTMLDivElement>(null);
   useFadeIn(body, shows);
   useChannelFocus(aside, onBack !== undefined);
+  useFocusStaysInPanel(aside);
   const onKeyDown = (event: KeyboardEvent) => {
     if (place !== "sheet" || event.key !== "Escape") return;
     event.preventDefault();
@@ -111,6 +106,34 @@ export function ActivityPanel({
       </div>
     </aside>
   );
+}
+
+/**
+ * When the control that has the focus leaves the panel, as **Try again** does once a read works,
+ * or a list's line does as a failed read replaces the list, the focus goes to the panel's heading,
+ * never to the page (HAL-18567 review).
+ */
+function useFocusStaysInPanel(aside: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const panel = aside.current;
+    if (panel === null) return;
+    let focused: Element | null = null;
+    const onFocusIn = (event: FocusEvent) => {
+      focused = event.target instanceof Element ? event.target : null;
+    };
+    const watcher = new MutationObserver(() => {
+      if (focused === null || focused.isConnected) return;
+      focused = null;
+      if (document.activeElement !== document.body && document.activeElement !== null) return;
+      panel.querySelector<HTMLElement>(`#${activityTitleId}`)?.focus();
+    });
+    panel.addEventListener("focusin", onFocusIn);
+    watcher.observe(panel, { childList: true, subtree: true });
+    return () => {
+      panel.removeEventListener("focusin", onFocusIn);
+      watcher.disconnect();
+    };
+  }, [aside]);
 }
 
 /**
@@ -197,112 +220,5 @@ function PanelHeader({
         />
       )}
     </div>
-  );
-}
-
-/** One agent's activity: its status, task or last run, pull requests, Next and Earlier today. */
-export function ActivityBody({
-  name,
-  activity,
-  now,
-  words,
-}: {
-  readonly name: string;
-  readonly activity: ActivityRead;
-  readonly now: Date;
-  readonly words: EngineWords;
-}) {
-  const { view, failure, read } = activity;
-  if (view === undefined && failure !== undefined) {
-    return (
-      <EmptyState
-        tone="error"
-        align="start"
-        title={activityWords.cantRead(name)}
-        action={{ label: activityWords.tryAgain, onClick: read }}
-      />
-    );
-  }
-  if (view === undefined) return <ActivitySkeleton />;
-  return (
-    <>
-      {failure === undefined ? null : (
-        <p className="text-small text-fg-muted">{words.showingLast}</p>
-      )}
-      <ViewBody view={view} now={now} />
-      <NextTasks next={activity.next} />
-      {view.kind === "ended" || view.kind === "idle" ? (
-        <EarlierRuns runs={activity.earlier} />
-      ) : null}
-    </>
-  );
-}
-
-function ViewBody({ view, now }: { readonly view: ActivityView; readonly now: Date }) {
-  if (view.kind === "idle") return <Status tone="idle" label={activityWords.idle} />;
-  if (view.kind === "queued") {
-    const at =
-      view.queuedAt === undefined ? undefined : activityWords.queuedAt(decidedAt(view.queuedAt));
-    return (
-      <>
-        <Status tone="idle" label={activityWords.starting} detail={at} />
-        <Section title={activityWords.task}>
-          <TaskCard task={view.task} state="queued" />
-        </Section>
-      </>
-    );
-  }
-  if (view.kind === "ended") return <EndedBody view={view} now={now} />;
-  const quiet = minutesBetween(view.lastActivityAt, now);
-  return (
-    <>
-      <div className="flex flex-col gap-1">
-        <Status
-          tone="working"
-          label={activityWords.working}
-          detail={activityWords.forMinutes(minutesBetween(view.startedAt, now))}
-        />
-        <p className={`ps-4 text-small ${view.quiet ? "text-attention" : "text-fg-muted"}`}>
-          {quiet === 0 ? activityWords.lastActivityNow : activityWords.lastActivity(quiet)}
-        </p>
-      </div>
-      <Section title={activityWords.task}>
-        <TaskCard task={view.task} state="running" />
-      </Section>
-      <PullRequests pulls={view.pullRequests} />
-    </>
-  );
-}
-
-/**
- * The last run once it ended: "Idle · finished 14:09" just after, "Idle · last run ended 13:41"
- * from 10 minutes on, and "Stopped with an error · 14:09" for a failed run.
- */
-function EndedBody({
-  view,
-  now,
-}: {
-  readonly view: Extract<ActivityView, { kind: "ended" }>;
-  readonly now: Date;
-}) {
-  const finishedAt = view.task.finishedAt;
-  const at = finishedAt === undefined ? "" : decidedAt(finishedAt);
-  const failed = view.outcome === "failed";
-  const ended =
-    finishedAt !== undefined && endedJustNow(finishedAt, now)
-      ? activityWords.finished
-      : activityWords.lastRunEnded;
-  return (
-    <>
-      {failed ? (
-        <Status tone="failed" label={activityWords.stoppedWithError} detail={at || undefined} />
-      ) : (
-        <Status tone="done" label={activityWords.idle} detail={at ? ended(at) : undefined} />
-      )}
-      <Section title={activityWords.lastRun}>
-        <TaskCard task={view.task} state={view.outcome} />
-      </Section>
-      <PullRequests pulls={view.pullRequests} />
-    </>
   );
 }

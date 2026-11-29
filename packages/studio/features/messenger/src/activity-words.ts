@@ -1,4 +1,4 @@
-import type { PullRequestState, WorkState } from "@halonicjs/ports";
+import type { PullRequestState, TeamRunToolLabel, WorkState } from "@halonicjs/ports";
 import type { RunOutcome } from "./activity.ts";
 
 /**
@@ -75,6 +75,49 @@ export const activityWords = {
   /** A channel's failed read; a channel's title takes no 's (Noah's design check, HAL-20156). */
   cantReadIn: (channel: string) => `Couldn't read the activity in ${channel}`,
   tryAgain: "Try again",
+  /**
+   * Commands and thinking (HAL-18568 revision 1). No word here says "safe", "secure", "redacted"
+   * or "secrets removed": the panel shows what it shows, and promises nothing about what it hid
+   * (Julian's rule 7).
+   */
+  steps: {
+    title: "Commands and thinking",
+    /** The preview's way into the list: "All 11 steps ›". */
+    all: (count: number) => `All ${count} steps`,
+    /** The **Last run** card's way into the list: "Commands and thinking · 11 steps ›". */
+    ofLastRun: (count: number) =>
+      `Commands and thinking · ${count} ${count === 1 ? "step" : "steps"}`,
+    /** The list's way back to the panel: "‹ Activity". */
+    back: "Activity",
+    backName: "Back to the activity",
+    /** The list's label for screen readers: "Commands and thinking, run 3f9c2a". */
+    listLabel: (run: string) => `Commands and thinking, run ${run}`,
+    running: "Running",
+    failed: "Failed",
+    ranACommand: "Ran a command",
+    thinking: "Thinking",
+    showAll: "Show all",
+    /** A masked value's tooltip; the value shows as •••. */
+    hidden: "Hidden",
+    noSteps: "No steps yet.",
+    noThinking: "No thinking shared in this run.",
+    /**
+     * An agent that doesn't run on ACPX. "Open run shows them in Paperclip." waits for the run's
+     * web link (HAL-18719), so it isn't shown yet (Nina's words check, HAL-18567).
+     */
+    otherAgent: "This agent's commands can't be shown here.",
+    cantRead: "Couldn't read the commands.",
+    tool: {
+      "read-file": (count: number) => (count === 1 ? "Read a file" : `Read ${count} files`),
+      "edited-file": (count: number) => (count === 1 ? "Edited a file" : `Edited ${count} files`),
+      "searched-files": () => "Searched the files",
+      "read-task": () => "Read a Paperclip task",
+      "updated-task": () => "Updated a Paperclip task",
+      "used-github": () => "Used GitHub",
+      "asked-helper": () => "Asked a helper agent",
+      "used-tool": () => "Used a tool",
+    } satisfies Record<TeamRunToolLabel, (count: number) => string>,
+  },
   pullRequestState: {
     draft: "Draft",
     "waiting-for-review": "Waiting for review",

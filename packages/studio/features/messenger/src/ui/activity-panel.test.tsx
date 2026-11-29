@@ -171,8 +171,29 @@ verifies("messenger.activity-panel", () => {
       await openChat(page, "Chief");
       expect(panel(page)?.textContent).toContain("Couldn't read Chief's activity");
       runs.mockResolvedValue(answer);
-      await press(byText(page, "aside button", "Try again"));
+      const again = byText(page, "aside button", "Try again");
+      (again as HTMLElement | undefined)?.focus();
+      await press(again);
       expect(panel(page)?.textContent).toContain("Working · for 7 min");
+      // Try again is gone with the error; the focus goes to the panel's heading, not the page.
+      expect(document.activeElement?.id).toBe("messenger-activity-title");
+    });
+
+    it("leaves the focus in the message box when Try again goes away", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      const { messaging, activity } = acme(working);
+      const runs = vi.mocked(activity.runs);
+      const answer = await runs({});
+      runs.mockRejectedValue(new Error("socket closed"));
+      const page = await openMessenger(messaging, [], false, now, activity);
+      const box = await openChat(page, "Chief");
+      runs.mockResolvedValue(answer);
+      const again = byText(page, "aside button", "Try again") as HTMLElement | undefined;
+      again?.focus();
+      box.focus();
+      await press(again);
+      expect(panel(page)?.textContent).toContain("Working · for 7 min");
+      expect(document.activeElement).toBe(box);
     });
 
     it("isn't offered without an agent host's activity", async () => {

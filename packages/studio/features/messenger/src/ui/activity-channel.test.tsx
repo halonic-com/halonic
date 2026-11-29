@@ -231,6 +231,9 @@ verifies("messenger.activity-channel-states", () => {
         "The engine isn't answering. Showing what it said last.",
       );
       expect(lines(page)).toEqual(["Liam · Working on ACME-7", "Noah · Idle"]);
+      // ‹ Channel went away with the agent's view; the focus stays in the panel, not the page.
+      expect(document.activeElement).not.toBe(document.body);
+      expect(panel(page)?.contains(document.activeElement)).toBe(true);
     });
 
     it("marks each line as one that opens, with a chevron at its end", async () => {
@@ -270,6 +273,21 @@ verifies("messenger.activity-channel-states", () => {
       await pressKey("i", { ctrlKey: true });
       expect(panel(page)?.textContent).toContain("Liam's activity");
       expect(document.activeElement?.getAttribute("aria-label")).toBe("Back to the channel");
+    });
+
+    it("reopens a sheet on a channel agent's view with focus on ×, not ‹ Channel", async () => {
+      mediumWindow();
+      const { messaging, activity } = acme();
+      const page = await openMessenger(messaging, [], false, now, activity);
+      await openChat(page, "Launch");
+      await press(headerButton(page));
+      await press(panel(page)?.querySelector("[data-agent-line]"));
+      await pressKey("i", { ctrlKey: true });
+      await settle();
+      expect(panel(page)).toBeNull();
+      await pressKey("i", { ctrlKey: true });
+      expect(panel(page)?.textContent).toContain("Liam's activity");
+      expect(document.activeElement?.getAttribute("aria-label")).toBe("Close activity");
     });
   });
 });
