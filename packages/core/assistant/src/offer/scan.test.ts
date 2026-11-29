@@ -147,3 +147,69 @@ describe("scanOffer", () => {
     expect(scanOffer([], empty)).toEqual({ findings: [], notChecked: [] });
   });
 });
+
+/** A `halonic.recording/1` file with one exchange, formatted as the recorder writes it. */
+function recordingFile(request: object, options: { format?: boolean } = {}): OfferFile {
+  const empty = { headers: {}, body: { kind: "empty" } };
+  const exchange = {
+    transport: "http",
+    request: { method: "GET", url: "https://api.shop.test/orders", ...empty, ...request },
+    response: { status: 200, ...empty },
+  };
+  const format = options.format === false ? {} : { format: "halonic.recording/1" };
+  const text = JSON.stringify({ ...format, exchanges: [exchange] }, null, 2);
+  return { path: `${folder}/recordings/orders.json`, text };
+}
+
+const noUserValues: UserValues = { settings: [], profileName: undefined, profileEmail: undefined };
+
+describe("scanOffer on a recording", () => {
+  const shortPassword = ["hunter", "2hunter2"].join("");
+
+  it("blocks a value under a secret name that isn't a stand-in, by field", () => {
+    const recording = recordingFile({ headers: { "x-access-token": shortPassword } });
+    expect(scanOffer([recording], noUserValues).findings).toEqual([
+      {
+        kind: "secret-field",
+        field: "exchanges[0].request.headers.x-access-token",
+        file: recording.path,
+        line: undefined,
+      },
+    ]);
+  });
+
+  it("blocks it when the recording leaves out its format line", () => {
+    const recording = recordingFile({ url: `/orders?api_key=${shortPassword}` }, { format: false });
+    expect(scanOffer([recording], noUserValues).findings).toEqual([
+      {
+        kind: "secret-field",
+        field: "exchanges[0].request.url.query.api_key",
+        file: recording.path,
+        line: undefined,
+      },
+    ]);
+  });
+
+  it("blocks a token-shaped value, by rule and line", () => {
+    const recording = recordingFile({ headers: { "x-shop-note": fakeGithubToken } });
+    const line = recording.text.split("\n").findIndex((text) => text.includes("x-shop-note"));
+    expect(scanOffer([recording], noUserValues).findings).toEqual([
+      { kind: "secret", rule: "github-token", file: recording.path, line: line + 1 },
+    ]);
+  });
+
+  it("lets a recording through when every secret field holds a stand-in", () => {
+    // Joined while the test runs: the leak guard reads a literal after `access_token` as a token.
+    const tokenAnswer = { [["access", "token"].join("_")]: "scrubbed-secret-2", expires_in: 3600 };
+    const recording = recordingFile({
+      headers: { authorization: "Bearer <scrubbed:secret>", "x-csrf-token": "scrubbed-secret-1" },
+      body: { kind: "json", value: tokenAnswer },
+    });
+    expect(scanOffer([recording], noUserValues).findings).toEqual([]);
+  });
+
+  it("never puts the field's value into a finding", () => {
+    const recording = recordingFile({ headers: { "x-access-token": shortPassword } });
+    expect(JSON.stringify(scanOffer([recording], noUserValues))).not.toContain(shortPassword);
+  });
+});
