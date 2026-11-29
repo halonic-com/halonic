@@ -1,4 +1,4 @@
-import { sandboxStartCheckKey } from "@halonicjs/app";
+import { preferenceStoreKey, sandboxStartCheckKey } from "@halonicjs/app";
 import { AccountMenuHostService } from "@halonicjs/studio-feature-account-menu/api";
 import {
   ActionCatalogService,
@@ -64,6 +64,8 @@ export const inboxFeature = defineFeature({
     // What an agent's action request is checked against when it opens (inbox.agent-action-items).
     ActionCatalogService,
     RequesterPolicyService,
+    // Where the read marks are kept; without it they last for this page only (inbox.read-marks).
+    preferenceStoreKey,
     // The connected Paperclips, the only hosts a Paperclip request runs on (action-steppers.paperclip-host).
     AgentConnectionsService,
     // What runs its steps with the user's sign-in, in the desktop app (inbox.agent-action-run).
@@ -106,9 +108,8 @@ export const inboxFeature = defineFeature({
         notices.push(onHold.notices);
       }
       inbox.extraNotices = joinInboxNotices(notices);
-      // Another window's marks come in through the page's `storage` event (inbox.sidebar-new).
-      const events = globalThis instanceof EventTarget ? globalThis : null;
-      inbox.readMarks = new StoredReadMarks(globalThis.localStorage ?? null, undefined, events);
+      // Another window's marks come in through the device's preferences (inbox.sidebar-new).
+      inbox.readMarks = new StoredReadMarks(services.find(preferenceStoreKey) ?? null);
       return inbox;
     });
     studio.places.add({

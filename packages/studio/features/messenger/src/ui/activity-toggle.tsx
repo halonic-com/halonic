@@ -1,3 +1,4 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import { Button, Tooltip, useNarrow } from "@halonicjs/studio-kit";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
@@ -34,21 +35,25 @@ export const ActivityToggleContext = createContext<ActivityToggle | undefined>(u
  * Whether the panel is open. On a wide window it's open by default, then as the person last left
  * it, remembered on this computer; on a medium or narrow one it starts closed, and the choice made
  * there isn't remembered. When the window crosses a width, it starts again as that width starts.
- * It never opens or closes by itself; **Ctrl+I** is the host's (`useActivityKey`).
+ * It never opens or closes by itself; **Ctrl+I** is the host's (`useActivityKey`). Without
+ * `preferences`, the choice lasts for this page only.
  */
-export function useActivityOpen(width: ActivityWidth): readonly [boolean, () => void] {
-  const [open, setOpen] = useState(() => startsOpen(width));
+export function useActivityOpen(
+  width: ActivityWidth,
+  preferences: PreferenceStore | undefined,
+): readonly [boolean, () => void] {
+  const [open, setOpen] = useState(() => startsOpen(width, preferences));
   const [openedAt, setOpenedAt] = useState(width);
   if (openedAt !== width) {
     setOpenedAt(width);
-    setOpen(startsOpen(width));
+    setOpen(startsOpen(width, preferences));
   }
   const toggle = useCallback(() => {
     setOpen((before) => {
-      if (width === "wide") remember(!before);
+      if (width === "wide") preferences?.setItem(rememberedKey, before ? "closed" : "open");
       return !before;
     });
-  }, [width]);
+  }, [width, preferences]);
   return [open, toggle];
 }
 
@@ -176,17 +181,10 @@ function PanelIcon({ dot }: { readonly dot: boolean }) {
   );
 }
 
-function startsOpen(width: ActivityWidth): boolean {
-  return width === "wide" ? (remembered() ?? true) : false;
-}
-
-function remembered(): boolean | undefined {
-  const kept = globalThis.localStorage?.getItem(rememberedKey);
-  return kept === null || kept === undefined ? undefined : kept === "open";
-}
-
-function remember(open: boolean): void {
-  globalThis.localStorage?.setItem(rememberedKey, open ? "open" : "closed");
+function startsOpen(width: ActivityWidth, preferences: PreferenceStore | undefined): boolean {
+  if (width !== "wide") return false;
+  const kept = preferences?.getItem(rememberedKey);
+  return kept === null || kept === undefined ? true : kept === "open";
 }
 
 function isTextField(target: EventTarget | null): boolean {

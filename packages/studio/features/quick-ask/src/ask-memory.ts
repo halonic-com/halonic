@@ -1,6 +1,6 @@
 import type { MessagingId } from "@halonicjs/ports";
 
-/** Where the box's memory is kept: the page's `localStorage` in the app, shared by every window. */
+/** Where the box's memory is kept: the device's preferences in the app, shared by every window. */
 export interface AskStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -27,7 +27,7 @@ const pendingKey = "halonic.quick-ask.pending";
  * box working for this open, so the memory never stops the person from asking.
  *
  * @example
- * const memory = new AskMemory(window.localStorage);
+ * const memory = new AskMemory(services.find(preferenceStoreKey) ?? memoryStorage());
  * memory.setUnsent("Where are we with the release?");
  * memory.unsent(); // "Where are we with the release?"
  */
@@ -89,7 +89,7 @@ export class AskMemory {
 }
 
 /**
- * Storage kept in this object only, for a page without `localStorage` (tests, a server page):
+ * Storage kept in this object only, for a workspace without the device's preferences (tests, a server page):
  * the box then remembers only while its window lives.
  */
 export function memoryStorage(): AskStorage {

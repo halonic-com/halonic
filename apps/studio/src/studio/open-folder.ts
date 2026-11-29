@@ -29,6 +29,7 @@ import {
   WorkspacePageService,
 } from "@halonicjs/studio-feature-workspace/api";
 import {
+  providePagePreferences,
   provideShellHostSettings,
   provideShellSecrets,
   ShellNotifier,
@@ -126,6 +127,7 @@ export async function openFolder(
   services.provide(TrustedSourcesService, desktopTrustedSources(window, open));
   provideShellSecrets(services, window);
   provideShellHostSettings(services, window);
+  providePagePreferences(services, window);
   services.provide(HostSettingsService, await hostSettingsOf(services, window));
   const platform = device.platform ?? "linux";
   await provideAgentSandbox(services, window, ipc, platform);

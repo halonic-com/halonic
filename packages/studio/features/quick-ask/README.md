@@ -55,7 +55,7 @@ unsent text and the picked agent kept.
 ## Example
 
 ```ts
-const session = new AskSession(messenger, new AskMemory(window.localStorage));
+const session = new AskSession(messenger, new AskMemory(services.find(preferenceStoreKey) ?? memoryStorage()));
 const opening = await session.open();
 if (opening.kind === "ready") {
   const outcome = await session.ask(opening.agent, "Where are we with the release?");

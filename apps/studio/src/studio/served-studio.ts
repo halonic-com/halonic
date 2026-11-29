@@ -24,7 +24,7 @@ import {
   mountServedWindow,
   type ServedWorkspace,
 } from "@halonicjs/studio-feature-workspace";
-import { hostSettingsStoreKey } from "@halonicjs/studio-services";
+import { hostSettingsStoreKey, providePagePreferences } from "@halonicjs/studio-services";
 import {
   createShell,
   type KeyboardPlatform,
@@ -86,6 +86,7 @@ export function startServedStudio(
   });
   const stopAppearance = watchAppearance(display, page.element.ownerDocument.documentElement);
   const services = servedServices(pageFetch, windowFocus(page.window));
+  providePagePreferences(services, page.window);
   services.provide(
     AccountMenuHostService,
     new ServedAccountMenu(pageFetch, pageOpener(page.window)),

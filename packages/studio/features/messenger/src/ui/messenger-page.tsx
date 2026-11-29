@@ -1,3 +1,4 @@
+import { type PreferenceStore, preferenceStoreKey } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
 import { Button, useNarrow, useToastStore } from "@halonicjs/studio-kit";
 import { listColumnClass } from "@halonicjs/studio-kit/list-column";
@@ -34,6 +35,8 @@ export interface MessengerPageProps {
   readonly messenger: Messenger;
   /** The pinned chats; kept on this device by default (`messenger.pinned-chats`). */
   readonly pins?: ChatPins | undefined;
+  /** Where the pins and the activity panel's choice are kept; without it, for this page only. */
+  readonly preferences?: PreferenceStore | undefined;
   /** Opens Settings › Connections; without it, the page with nothing connected has no button. */
   readonly onConnect?: () => void;
   /** How a failed read says the engine isn't answering, worded for where the Studio runs. */
@@ -67,6 +70,7 @@ export function MessengerPage({
   words = engineWords["desktop-app"],
   opens,
   pins,
+  preferences,
 }: MessengerPageProps) {
   const { rows, sources, connected, failure, changed, readAgain } = useChats(messenger);
   const [selected, setSelected] = useState<MessagingId | undefined>(undefined);
@@ -115,7 +119,7 @@ export function MessengerPage({
     readAgain();
     select(channel);
   };
-  const pinning = useChatPinning(pins, rows, sources, readAgain);
+  const pinning = useChatPinning(pins, preferences, rows, sources, readAgain);
   const toasted = usePinsFullToast(pinning.fullCount, onePane && panelFirst);
   // Leaving finds the row that takes the channel's place in the order the list shows it.
   const { said, leave } = useLeft(list, shownOrder(rows, pinning.pinned));
@@ -163,7 +167,7 @@ export function MessengerPage({
         )}
 
         {onePane && !panelFirst ? null : (
-          <WithActivity messenger={messenger} row={open} words={words}>
+          <WithActivity messenger={messenger} row={open} words={words} preferences={preferences}>
             <main ref={chat} data-part="content-pane" className={contentPaneClass}>
               {onePane && (open !== undefined || needsYou) ? (
                 <div className="px-2 pt-2">
@@ -402,6 +406,7 @@ export function MessengerWindow({ context }: PlaceViewProps) {
       messenger={context.services.get(MessengerService)}
       words={engineWordsOf(context)}
       opens={context.services.find(ChatOpensService)}
+      preferences={context.services.find(preferenceStoreKey)}
       {...(onConnect === undefined ? {} : { onConnect })}
     />
   );

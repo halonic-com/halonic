@@ -1,3 +1,4 @@
+import { type PreferenceStore, preferenceStoreKey } from "@halonicjs/app";
 import { BarsIcon, Button, CloseIcon } from "@halonicjs/studio-kit";
 import { pageHeading, type StripProps } from "@halonicjs/studio-shell";
 import { useEffect, useId, useState } from "react";
@@ -17,7 +18,7 @@ import { resetDay, usageBannerWords } from "./usage-banner-words.ts";
  */
 export function UsageBanner({ context }: StripProps) {
   const host = context.services.find(AccountMenuHostService);
-  const shown = useShownWarning(host);
+  const shown = useShownWarning(host, context.services.find(preferenceStoreKey));
   const titleId = useId();
   if (host === undefined || shown.warning === undefined) {
     return null;
@@ -65,9 +66,12 @@ export function UsageBanner({ context }: StripProps) {
 }
 
 /** The warning to show, if any, with the plan address, and how to close it. */
-function useShownWarning(host: AccountMenuHost | undefined) {
+function useShownWarning(
+  host: AccountMenuHost | undefined,
+  preferences: PreferenceStore | undefined,
+) {
   const [facts, setFacts] = useState<{ warnings: readonly UsageWarning[]; planUrl: string }>();
-  const [memory] = useState(() => new UsageBannerMemory(globalThis.localStorage ?? null));
+  const [memory] = useState(() => new UsageBannerMemory(preferences ?? null));
   const [, setClosedCount] = useState(0);
   useEffect(() => {
     if (host === undefined || host.signedOutOf() !== null) {

@@ -1,3 +1,4 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
 import { createContext, type ReactNode, use, useMemo, useState } from "react";
 import { type ChatPins, isRowOf, type PinnedChat, StoredChatPins } from "../chat-pins.ts";
@@ -29,18 +30,22 @@ export function useChatPins(): ChatPinning | undefined {
 }
 
 /**
- * The Messenger page's pins (`messenger.pinned-chats`), kept on this device; `given` stands in for
- * the device's storage in tests. A gone pin ({@link isGoneFrom}) or a hidden one
+ * The Messenger page's pins (`messenger.pinned-chats`), kept in the device's `preferences`, or for
+ * this page only without them; `given` stands in for both in tests. A gone pin ({@link isGoneFrom}) or a hidden one
  * ({@link isHiddenFrom}) doesn't count toward the limit. A row whose source the read doesn't list
  * is never pinned or unpinned: `readAgain` reads the chats again instead.
  */
 export function useChatPinning(
   given: ChatPins | undefined,
+  preferences: PreferenceStore | undefined,
   rows: readonly ConversationRow[] | undefined,
   sources: readonly MessagingId[] | undefined,
   readAgain: () => void,
 ): ChatPinning {
-  const pins = useMemo(() => given ?? new StoredChatPins(globalThis.localStorage ?? null), [given]);
+  const pins = useMemo(
+    () => given ?? new StoredChatPins(preferences ?? null),
+    [given, preferences],
+  );
   const [pinned, setPinned] = useState(() => pins.list());
   const [full, setFull] = useState({ shown: false, count: 0 });
   const [done, setDone] = useState<{ what: ChatPinning["done"]; count: number }>({

@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import { preferenceStoreKey } from "@halonicjs/app";
 import { PresentationProvider } from "@halonicjs/studio-kit";
+import { PagePreferences } from "@halonicjs/studio-services";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -63,7 +65,12 @@ function fakeHost(answer: Promise<AccountMenuFacts | null>) {
 }
 
 async function renderBanner(host: AccountMenuHost | undefined): Promise<HTMLElement> {
-  const find = (key: unknown) => (key === AccountMenuHostService ? host : undefined);
+  // jsdom's storage, as the app's page gives it.
+  const preferences = new PagePreferences(localStorage, window);
+  const find = (key: unknown) => {
+    if (key === preferenceStoreKey) return preferences;
+    return key === AccountMenuHostService ? host : undefined;
+  };
   const context = { services: { find } } as unknown as WorkspaceContext;
   const container = document.createElement("div");
   document.body.append(container);

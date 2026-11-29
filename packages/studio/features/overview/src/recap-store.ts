@@ -1,3 +1,4 @@
+import type { PreferenceStore } from "@halonicjs/app";
 import type { AgentMessaging } from "@halonicjs/ports";
 import { buildRecap, type Recap } from "./recap.ts";
 
@@ -26,8 +27,8 @@ export function memoryRecapMark(openedAt?: string): RecapMark {
 
 const markKey = "halonic.overview.recap-opened-at";
 
-/** A {@link RecapMark} kept in Web storage, so it outlives a restart of Studio. */
-export function storageRecapMark(storage: Storage): RecapMark {
+/** A {@link RecapMark} kept in the device's preferences, so it outlives a restart of Studio. */
+export function storageRecapMark(storage: Pick<PreferenceStore, "getItem" | "setItem">): RecapMark {
   return {
     read: () => storage.getItem(markKey) ?? undefined,
     write: (openedAt) => storage.setItem(markKey, openedAt),

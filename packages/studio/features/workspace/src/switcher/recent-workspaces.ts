@@ -11,7 +11,7 @@ export interface RememberedWorkspace {
   readonly sample?: true;
 }
 
-/** Where the list is kept: the page's `localStorage` in the app. */
+/** Where the list is kept: the page's browser storage, which the app gives it. */
 export interface RecentStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -29,7 +29,7 @@ const storageKey = "halonic.workspace.recent";
  * was, so Recent never stops the window from opening a workspace.
  *
  * @example
- * const recent = new RecentWorkspaces(window.localStorage);
+ * const recent = new RecentWorkspaces(pageStorage);
  * recent.remember({ location: "/work/acme", name: "Acme" });
  * recent.list(); // [{ location: "/work/acme", name: "Acme" }]
  */

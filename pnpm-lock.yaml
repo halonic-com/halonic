@@ -3803,6 +3803,9 @@ importers:
 
   packages/studio/features/account-menu:
     dependencies:
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../../core/app
       '@halonicjs/studio-kit':
         specifier: workspace:*
         version: link:../../kit
@@ -3813,6 +3816,9 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1
     devDependencies:
+      '@halonicjs/studio-services':
+        specifier: workspace:*
+        version: link:../../services
       '@halonicjs/testing-spec':
         specifier: workspace:*
         version: link:../../../testing/spec
@@ -4533,6 +4539,9 @@ importers:
 
   packages/studio/features/messenger:
     dependencies:
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../../core/app
       '@halonicjs/ports':
         specifier: workspace:*
         version: link:../../../core/ports
@@ -4747,6 +4756,9 @@ importers:
 
   packages/studio/features/quick-ask:
     dependencies:
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../../core/app
       '@halonicjs/ports':
         specifier: workspace:*
         version: link:../../../core/ports
