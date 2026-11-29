@@ -80,7 +80,9 @@ export interface SignInBandProps {
 /**
  * The band under the title bar for sign-ins that don't block the app (`kit.sign-in-prompt`). It
  * has no dismiss button: it goes away once each sign-in is done. It draws nothing while there is
- * nothing to say.
+ * nothing to say. Its fill is tinted, except in a framed panel marked `data-under-tabs`, where the
+ * active window tab joins the panel: there it takes the panel's fill, so the tab still joins its
+ * page (HAL-21279).
  */
 export function SignInBand({ signIns, unreadable, onSignIn, onTryAgain }: SignInBandProps) {
   if (signIns.length === 0 && !unreadable) {
@@ -89,7 +91,7 @@ export function SignInBand({ signIns, unreadable, onSignIn, onTryAgain }: SignIn
   return (
     <section
       aria-label="Sign-ins"
-      className="flex flex-col gap-2 border-b border-border bg-surface-muted px-4 py-2"
+      className="flex flex-col gap-2 border-b border-border bg-surface-muted px-4 py-2 in-data-under-tabs:bg-surface"
     >
       {signIns.map((signIn) => (
         <SignInRow
