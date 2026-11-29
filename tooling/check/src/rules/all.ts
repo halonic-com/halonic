@@ -26,6 +26,7 @@ import { checkNotesSigned } from "./notes-signed.ts";
 import { checkPackages } from "./packages.ts";
 import { checkProcessStarts } from "./process-starts.ts";
 import { checkReadmeExamples } from "./readme-examples.ts";
+import { checkRendererFree } from "./renderer-free.ts";
 import { checkTrace } from "./trace.ts";
 import { checkTrackerLinks } from "./tracker-links.ts";
 import { checkVersions } from "./versions.ts";
@@ -49,6 +50,7 @@ export const rules: Readonly<Record<string, (context: CheckContext) => Report>> 
   "absolute-paths": checkAbsolutePaths,
   "process-starts": checkProcessStarts,
   "webview-apis": checkWebviewApis,
+  "renderer-free": checkRendererFree,
   "invisible-characters": checkInvisibleCharacters,
   "conflict-markers": checkConflictMarkers,
   "environment-secrets": checkEnvironmentSecrets,

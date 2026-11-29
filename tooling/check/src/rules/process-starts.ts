@@ -209,7 +209,8 @@ function parseStarters(text: string): Record<string, Starter> {
   return Object.fromEntries(starters);
 }
 
-function asRecord(value: unknown, at: string): Record<string, unknown> {
+/** The value as an object, or throws naming where it should have been one. */
+export function asRecord(value: unknown, at: string): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error(`${at} must be an object`);
   }
@@ -217,7 +218,11 @@ function asRecord(value: unknown, at: string): Record<string, unknown> {
 }
 
 /** Fails on a key that isn't `known`; a `//` comment is always allowed. */
-function onlyKeys(record: Record<string, unknown>, at: string, known: readonly string[]): void {
+export function onlyKeys(
+  record: Record<string, unknown>,
+  at: string,
+  known: readonly string[],
+): void {
   const unknownKey = Object.keys(record).find((key) => key !== "//" && !known.includes(key));
   if (unknownKey !== undefined) {
     throw new Error(`${at}: "${unknownKey}" is not a known key (known: ${known.join(", ")})`);
