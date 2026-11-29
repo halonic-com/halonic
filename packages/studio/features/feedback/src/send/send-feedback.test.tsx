@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tauriFeedbackCapture } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -85,11 +86,12 @@ async function render(
     sent.push(feedback);
     return (answers.shift() ?? (async () => taken))();
   });
+  const capture = tauriFeedbackCapture(shell);
   await act(async () => {
     root = createRoot(element);
     root.render(
       <SendFeedback
-        ipc={shell}
+        capture={capture}
         send={send}
         details={details}
         onClose={closed}

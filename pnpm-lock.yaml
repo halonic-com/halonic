@@ -4152,6 +4152,9 @@ importers:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@halonicjs/studio-services':
+        specifier: workspace:*
+        version: link:../../services
       '@halonicjs/testing-spec':
         specifier: workspace:*
         version: link:../../../testing/spec

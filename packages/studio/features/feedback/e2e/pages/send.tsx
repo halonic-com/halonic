@@ -1,3 +1,4 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { SendFeedback } from "../../src/send/send-feedback.tsx";
@@ -10,19 +11,18 @@ import type { FeedbackConnection } from "../../src/send/send-notice.tsx";
  */
 const crop = { width: 1600, height: 900 };
 
-/** The shell's answer to `plugin:feedback|crop`: the size first, then a grey RGBA still. */
-function cropBytes(): ArrayBuffer {
-  const bytes = new Uint8Array(8 + crop.width * crop.height * 4).fill(160);
-  const header = new DataView(bytes.buffer);
-  header.setUint32(0, crop.width, true);
-  header.setUint32(4, crop.height, true);
-  return bytes.buffer;
-}
-
-const ipc = {
-  invoke: async (command: string): Promise<unknown> =>
-    command === "plugin:feedback|crop" ? cropBytes() : null,
+/** The capture, whose crop is a grey RGBA still of that size. */
+const capture: FeedbackCapture = {
+  start: async () => crop,
+  still: async () => greyCrop(),
+  select: async () => undefined,
+  crop: async () => greyCrop(),
+  end: async () => undefined,
 };
+
+function greyCrop() {
+  return { ...crop, rgba: new Uint8ClampedArray(crop.width * crop.height * 4).fill(160) };
+}
 
 const asked = new URLSearchParams(location.search).get("connection");
 const connections: readonly FeedbackConnection[] = ["online", "offline", "not-connected"];
@@ -33,7 +33,7 @@ if (root === null) throw new Error("The send page needs its #root element (send.
 createRoot(root).render(
   <StrictMode>
     <SendFeedback
-      ipc={ipc}
+      capture={capture}
       send={async () => ({ kind: "taken" })}
       details={{
         project: "Acme apps",

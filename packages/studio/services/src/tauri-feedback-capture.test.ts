@@ -1,7 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
-import { expect, it } from "vitest";
-import { overlayScreen, releasedArea } from "./drag.ts";
-import { readStill } from "./still.ts";
+import { expect, it, vi } from "vitest";
+import { readStill, tauriFeedbackCapture } from "./tauri-feedback-capture.ts";
 
 function answer(width: number, height: number, pixels: number): Uint8Array {
   const bytes = new Uint8Array(8 + pixels * 4);
@@ -35,16 +34,36 @@ verifies("feedback.overlay", () => {
     const still = readStill(wide.subarray(4, 36));
     expect([still.width, still.height, still.rgba.byteLength]).toEqual([3, 2, 24]);
   });
+});
 
-  it("scales a box by the still's pixels per CSS pixel, and keeps none under 8 × 8", () => {
-    const still = readStill(answer(300, 150, 300 * 150).buffer);
-    const screen = overlayScreen(still, { width: 200, height: 100 });
-    expect(releasedArea(screen, { x: 10, y: 20, width: 8, height: 8 })).toEqual({
-      left: 15,
-      top: 30,
-      width: 12,
-      height: 12,
+verifies("feedback.in-app", () => {
+  it("calls the shell's feedback command for each call and reads its answer", async () => {
+    const invoke = vi.fn(async (command: string) => {
+      if (command === "plugin:feedback|start") return { width: 200, height: 100 };
+      if (command === "plugin:feedback|still" || command === "plugin:feedback|crop") {
+        return answer(3, 2, 6).buffer;
+      }
+      return null;
     });
-    expect(releasedArea(screen, { x: 10, y: 20, width: 7, height: 50 })).toBeUndefined();
+    const capture = tauriFeedbackCapture({ invoke });
+    expect(await capture.start()).toEqual({ width: 200, height: 100 });
+    expect((await capture.still()).width).toBe(3);
+    expect((await capture.crop()).height).toBe(2);
+    const area = { left: 1, top: 2, width: 16, height: 16 };
+    await capture.select(area);
+    await capture.end();
+    expect(invoke).toHaveBeenCalledWith("plugin:feedback|select", { area });
+    expect(invoke).toHaveBeenLastCalledWith("plugin:feedback|end");
+  });
+
+  it("gives no size for a start answer it can't use, and rejects with the shell's refusal", async () => {
+    for (const unusable of [null, "big", { width: 0, height: 10 }, { width: "1", height: 1 }]) {
+      const capture = tauriFeedbackCapture({ invoke: async () => unusable });
+      expect(await capture.start()).toBeUndefined();
+    }
+    const refusing = tauriFeedbackCapture({ invoke: () => Promise.reject("other_window") });
+    await expect(refusing.select({ left: 0, top: 0, width: 8, height: 8 })).rejects.toBe(
+      "other_window",
+    );
   });
 });

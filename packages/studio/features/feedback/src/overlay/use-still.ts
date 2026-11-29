@@ -1,6 +1,6 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { type RefObject, useEffect, useState } from "react";
-import { type FeedbackIpc, feedbackCommands } from "../feedback-ipc.ts";
-import { readStill, type StillImage } from "./still.ts";
+import type { StillImage } from "./still.ts";
 
 /** Where the window's crop is: on its way, drawn, or not to be had. */
 export type StillState =
@@ -15,9 +15,8 @@ export type StillState =
  * `kept` crop, as after Undo, it draws that and asks the shell for nothing.
  */
 export function useStill(
-  ipc: FeedbackIpc,
+  capture: FeedbackCapture,
   canvas: RefObject<HTMLCanvasElement | null>,
-  command: typeof feedbackCommands.crop = feedbackCommands.crop,
   kept?: StillImage,
 ): StillState {
   const [state, setState] = useState<StillState>(
@@ -26,10 +25,10 @@ export function useStill(
   useEffect(() => {
     if (kept !== undefined) return;
     let current = true;
-    ipc
-      .invoke(command)
-      .then((answer) => {
-        if (current) setState({ kind: "ready", still: readStill(answer) });
+    capture
+      .crop()
+      .then((crop) => {
+        if (current) setState({ kind: "ready", still: crop });
       })
       .catch((error: unknown) => {
         console.error("The dialog has no picture:", error);
@@ -38,7 +37,7 @@ export function useStill(
     return () => {
       current = false;
     };
-  }, [ipc, command, kept]);
+  }, [capture, kept]);
   useEffect(() => {
     if (state.kind !== "ready" || canvas.current === null) return;
     try {

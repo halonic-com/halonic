@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+
 import type { ToastMessage } from "@halonicjs/studio-kit";
+import { tauriFeedbackCapture } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -44,7 +46,7 @@ function startWith(
   more: Partial<InAppFeedbackParts> = {},
 ) {
   inApp = startInAppFeedback({
-    ipc: shell,
+    capture: tauriFeedbackCapture(shell),
     platform: "windows",
     shortcut: () => shortcut,
     window,

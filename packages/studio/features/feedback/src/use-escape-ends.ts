@@ -1,13 +1,14 @@
+import type { FeedbackCapture } from "@halonicjs/app";
 import { useEffect } from "react";
-import { endFeedback, type FeedbackIpc } from "./feedback-ipc.ts";
+import { endFeedback } from "./end-feedback.ts";
 
 /** Ends the feedback when Esc is pressed anywhere in the window, as every feedback window does. */
-export function useEscapeEnds(ipc: FeedbackIpc): void {
+export function useEscapeEnds(capture: FeedbackCapture): void {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") endFeedback(ipc);
+      if (event.key === "Escape") endFeedback(capture);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ipc]);
+  }, [capture]);
 }
