@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
     "lint": "biome check .",
     "test": "vitest run",
-    "build:sea": "pnpm --filter @halonicjs/adapter-integration-runner build && node scripts/build.ts",
+    "build:sea": "pnpm --filter @halonicjs/adapter-integration-runner build && node esbuild.config.ts && node scripts/build.ts",
     "smoke:sea": "node scripts/smoke.ts",
     "test:fence": "vitest run --config vitest.fence.config.ts"
   },
@@ -23,6 +23,7 @@
     "@halonicjs/testing-spec": "workspace:*",
     "@halonicjs/tooling-config": "workspace:*",
     "@types/node": "catalog:",
+    "esbuild": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

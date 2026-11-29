@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync }
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { collectPayload, isTestFile, payloadManifest } from "./payload.ts";
+import { collectPayload, isTestFile, payloadManifest, withHostBundle } from "./payload.ts";
 
 // A small repo laid out as pnpm installs one: workspace packages linked into
 // each other's node_modules, and outside packages in a store folder, where a
@@ -158,6 +158,46 @@ describe("collectPayload", () => {
     link("apps/agent-host", "b", "store/b/node_modules/b");
     expect(() => collectPayload(join(repo, "apps/agent-host"), repo)).toThrow(
       /needs two copies of zod/,
+    );
+  });
+});
+
+describe("withHostBundle", () => {
+  const file = (path: string) => ({ path, source: `/repo/${path}`, executable: false });
+
+  it("swaps our packages' code for the bundle and keeps every other file in place", () => {
+    const payload = {
+      files: [
+        file("apps/agent-host/package.json"),
+        file("apps/agent-host/src/host.ts"),
+        file("node_modules/zod/index.d.cts"),
+        file("node_modules/zod/package.json"),
+        file("packages/a/dist/runner.mjs"),
+        file("packages/a/package.json"),
+        file("packages/a/src/noise.wasm"),
+        file("packages/a/src/view.tsx"),
+      ],
+      packages: { "@halonicjs/app-agent-host": "apps/agent-host", "@halonicjs/a": "packages/a" },
+    };
+
+    write("out/host.mjs", "export {};\n");
+    const source = join(repo, "out/host.mjs");
+    const bundled = withHostBundle(payload, "apps/agent-host/dist/host.mjs", source);
+
+    expect(bundled.files).toEqual([
+      { path: "apps/agent-host/dist/host.mjs", source, executable: false },
+      file("node_modules/zod/index.d.cts"),
+      file("node_modules/zod/package.json"),
+      file("packages/a/dist/runner.mjs"),
+      file("packages/a/src/noise.wasm"),
+    ]);
+    expect(bundled.packages).toEqual({});
+  });
+
+  it("refuses a bundle that isn't built", () => {
+    const payload = { files: [], packages: {} };
+    expect(() => withHostBundle(payload, "dist/host.mjs", join(repo, "dist/host.mjs"))).toThrow(
+      "dist/host.mjs isn't built",
     );
   });
 });
