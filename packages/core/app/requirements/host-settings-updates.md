@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-21394 (plan approved there; found on #6798, where the Inbox missed a save made in Settings › Your server in the same window)
 
-`HostSettings` shall call each `onUpdate` listener with the keys whose value changed, both for this object's own `set` and `reset`, once the store has saved them, and for the changes made elsewhere that `onChange` reports. A key shall count as changed only when its value, compared through JSON, differs from the one before, so saving the same value or resetting a key with no saved value reports nothing. A save or removal the store refuses shall report nothing. `onChange` listeners shall still never hear this object's own saves. A listener that throws shall not keep the change from the others, and a stopped listener shall not be called.
+The `HostSettings` service shall call each `onUpdate` listener with the keys whose value changed, both for its own `set` and `reset`, once the store has saved them, and for the changes made elsewhere that `onChange` reports. The service shall count a key as changed only when its value, compared through JSON, differs from the one before, so saving the same value or resetting a key with no saved value reports nothing. If the store refuses a save or a removal, then the service shall report nothing. The service shall still never call an `onChange` listener for its own saves. If a listener throws, then the service shall still call the others, and it shall not call a stopped listener.
 
 ## Examples
 
