@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21051 (Liam's OK on the plan for HAL-21050)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:IdPnuyd2WZQyfBHSm3lT/PhcqErMz+pNlOeNjkvXmdOaRjmwiAUZAuZhB6b46+2SsAUx/wRwUhBfLiSHyosxAg==
 
 `source-control.list-column` gets new lines and one changed example. From 900px the window draws the
 Changes list in its own list column (`shell.rail-frame`), so Changes no longer shows two list columns
