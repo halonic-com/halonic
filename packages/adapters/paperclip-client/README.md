@@ -77,6 +77,11 @@ the body, so not network bytes), such as
 record never holds an ID, a query string, a header, the key or a body (requirement
 `paperclip-client.route-timing`). The sink must not throw: its error would replace the call's answer.
 
+**Read time limit.** A read (`GET`) that hasn't answered, body included, within 30 seconds is aborted
+and answers `offline`; set `readLimitMs` for another limit. Callers share one task-list read in flight, so
+a read that stalls on a dead connection would otherwise hold every one of them for minutes. A write has no
+limit: cut short, it may still have been applied (requirement `paperclip-client.read-time-limit`).
+
 **Channels** (`paperclip-client.channels`, K1). A channel is an open parent task with the `channel` tag that a
 person made, never an agent, with a members line the provider writes (2 to 8 agents, the lead among them). A
 message in a channel is a comment on that task, and each agent in `to`, or the lead when `to` is empty, gets one
