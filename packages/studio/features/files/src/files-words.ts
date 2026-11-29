@@ -21,7 +21,7 @@ export const filesWords = {
   /** In place of the tree when the Changed chip is on and no file has changes to review. */
   noChangedFiles: "No changes to review.",
   /** In place of the tree when the Changed chip is on and the files to review can't be read. */
-  changedUnreadable: (reason: string): string => `Can't read the changes to review. ${reason}`,
+  changedUnreadable: (reason: string): string => `Couldn't read the changes to review. ${reason}`,
   /** The search field above the tree: its name and what the empty field says. */
   search: "Search files",
   /** Under the search field while it holds text: how many files match. */

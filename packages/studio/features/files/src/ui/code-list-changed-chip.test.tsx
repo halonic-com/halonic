@@ -184,7 +184,7 @@ verifies("files.code-list-changed-chip", () => {
     const { page } = await showCodePage({ review: host });
     await pick(page, "Changed");
     expect(note(page)).toBe(
-      "Can't read the changes to review. Halonic ran into a problem it can't explain yet.",
+      "Couldn't read the changes to review. Halonic ran into a problem it can't explain yet.",
     );
   });
 

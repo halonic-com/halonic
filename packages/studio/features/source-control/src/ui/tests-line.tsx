@@ -12,7 +12,7 @@ export interface TestsLineProps {
 
 /**
  * Create version's tests line (checklist part 2, 2.6): the last known result of the version's
- * workflow tests, "3/3 tests pass" or, in danger text, "1 of 3 tests fail", with **Run again**
+ * workflow tests, "All 3 tests pass" or, in danger text, "1 of 3 tests fail", with **Run again**
  * while the app can run them. Opening the dialog never starts tests, and failing tests warn but
  * never block. With no known result, or no one providing the tests, there is no line.
  */
@@ -59,7 +59,7 @@ export function TestsLine({ tests, paths }: TestsLineProps) {
     <p className="flex items-center gap-2">
       <span role="status">
         {failed === 0 ? (
-          <span>{versionWords.testsPass(tally.passed, tally.total)}</span>
+          <span>{versionWords.testsPass(tally.total)}</span>
         ) : (
           <span className="text-danger">{versionWords.testsFail(failed, tally.total)}</span>
         )}
