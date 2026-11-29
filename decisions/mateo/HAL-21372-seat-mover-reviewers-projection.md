@@ -3,6 +3,7 @@
 - Task: HAL-21372
 - Approval: the board's server session asked for this change on HAL-21372 after moving a reviewer by hand three times on 28 and 29 Nov; Liam reviews it and signs this note as the CTO
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:CeMds1/fh+ghPTxmnokjDHMFyfan+ZuymXAl5+1cPAEWhI6hz6Qf4IapoV25UrCcjEBb4Zc5TqtIM+7+InXcAg==
 
 ## What changes
 
