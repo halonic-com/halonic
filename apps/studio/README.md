@@ -160,8 +160,9 @@ libraries and of the Rust crates the app links, which the script writes to
 `halonic-runtime.json`, from `infra/wsl-image/runtime-archive.sh`) next to the
 app, through `tauri.runtime.conf.json`; with `-Image <folder>`, the WSL image
 the WSL setup imports (`halonic-wsl.tar.gz`, from `infra/wsl-image/build.sh`,
-checked against its `sizes.json`), through `tauri.image.conf.json`. CI and the
-release always pass both. With `-PinParts` it ships only each part's pin
+checked against its `sizes.json`), through `tauri.image.conf.json`. CI, the
+release and the Preview always pass both. With `-PinParts`, which the release
+and the Preview pass (HAL-20595), it ships only each part's pin
 (`halonic-wsl.json`, `halonic-runtime.json`), and **Set up the sandbox** first
 downloads the image and the runtime from the release into the profile's
 `parts/` folder, with progress, or ends on **Try again** when it can't. The
