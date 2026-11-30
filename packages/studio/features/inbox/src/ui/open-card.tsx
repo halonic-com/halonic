@@ -13,7 +13,7 @@ import { PlanLimitCard } from "./plan-limit-card.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
 import type { RunFactsOf } from "./run-facts.ts";
 import { SetupPane } from "./setup-pane.tsx";
-import type { PlanAccount } from "./use-plan-account.ts";
+import type { PlanAccount } from "./use-plan-account.tsx";
 import { useStartInput } from "./use-start-input.ts";
 import { WaitCard } from "./wait-card.tsx";
 import type { TrustReview } from "./workspace-trust.ts";

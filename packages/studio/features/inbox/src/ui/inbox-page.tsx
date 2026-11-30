@@ -62,7 +62,7 @@ import { useActionChecks } from "./use-action-checks.ts";
 import { useAgentItems } from "./use-agent-items.tsx";
 import { useItemSteps } from "./use-item-steps.ts";
 import { useCheckAgain, useInboxOpen, useOnePane } from "./use-opened.tsx";
-import { usePlanAccount } from "./use-plan-account.ts";
+import { usePlanAccount } from "./use-plan-account.tsx";
 import { useProjectFilter } from "./use-project-filter.tsx";
 import { readRow, useReadMarks } from "./use-read-marks.ts";
 import { useRequestPane } from "./use-request-pane.tsx";

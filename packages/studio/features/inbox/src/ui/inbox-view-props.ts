@@ -14,7 +14,7 @@ import type { InboxMotion } from "./list-motion.ts";
 import type { InboxPart, OpenSlot } from "./open-slot.ts";
 import type { RunFactsOf } from "./run-facts.ts";
 import type { ServerSessionHost } from "./use-action-checks.ts";
-import type { PlanAccount } from "./use-plan-account.ts";
+import type { PlanAccount } from "./use-plan-account.tsx";
 import type { TrustReview } from "./workspace-trust.ts";
 
 /** Props for `InboxView`. */

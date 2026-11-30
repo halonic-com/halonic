@@ -25,7 +25,7 @@ import {
   wasDecidedElsewhere,
 } from "./card-parts.tsx";
 import { DecidedBar, type NextItem } from "./decided-bar.tsx";
-import type { PlanAccount } from "./use-plan-account.ts";
+import type { PlanAccount } from "./use-plan-account.tsx";
 
 /** What {@link PlanLimitCard} shows: a run waiting at a plan limit. */
 export interface PlanLimitCardProps extends EngineState {

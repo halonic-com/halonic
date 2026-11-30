@@ -6,7 +6,7 @@ import { inboxItems, type WaitItem } from "../inbox-items.ts";
 import { planStop, runAtLimit } from "../plan-limit.test-helper.ts";
 import { renderWithUpdate, unmountAll } from "../test-support/render.tsx";
 import { PlanLimitCard } from "./plan-limit-card.tsx";
-import type { PlanAccount } from "./use-plan-account.ts";
+import type { PlanAccount } from "./use-plan-account.tsx";
 import { button, press } from "./wait-card.test-helper.tsx";
 
 afterEach(unmountAll);
