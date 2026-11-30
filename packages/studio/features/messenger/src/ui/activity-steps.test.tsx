@@ -368,5 +368,35 @@ verifies("messenger.activity-steps-list-header", () => {
       await settle();
       expect(header()?.querySelector("h2")?.textContent).toBe("Liam's activity");
     });
+
+    it("leaves the focus in the composer when the list closes because the next run started", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const { page, activity, run, source } = await liamsChat(working, answer(fiveSteps));
+      await press(buttonNamed(page, "All 5 steps"));
+      const box = page.querySelector<HTMLElement>("textarea");
+      box?.focus();
+      vi.mocked(activity.runs).mockResolvedValue([
+        {
+          source,
+          asOf: now().toISOString(),
+          runs: [{ ...run, id: "acme:run:9b1d44", startedAt: at(8), lastActivityAt: at(9) }],
+          complete: true,
+        },
+      ]);
+      await act(async () => vi.advanceTimersByTime(15_000));
+      await settle();
+      expect(panel(page).querySelector("ol[aria-label]")).toBeNull();
+      expect(document.activeElement).toBe(box);
+    });
+
+    it("opens again on the activity, not the list, after the panel closed", async () => {
+      const { page } = await liamsChat(working, answer(fiveSteps));
+      await press(buttonNamed(page, "All 5 steps"));
+      const toggle = () => page.querySelector("header button[aria-controls='messenger-activity']");
+      await press(toggle());
+      await press(toggle());
+      expect(panel(page).querySelector("ol[aria-label]")).toBeNull();
+      expect(panel(page).querySelector("h2")?.textContent).toBe("Liam's activity");
+    });
   });
 });

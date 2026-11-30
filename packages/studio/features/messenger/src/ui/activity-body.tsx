@@ -1,7 +1,6 @@
 import type { MessagingId } from "@halonicjs/ports";
 import { decidedAt, EmptyState } from "@halonicjs/studio-kit";
 import type { EngineWords } from "@halonicjs/studio-shell";
-import { useEffect, useRef } from "react";
 import { type ActivityView, minutesBetween } from "../activity.ts";
 import { endedJustNow } from "../activity-today.ts";
 import { activityWords } from "../activity-words.ts";
@@ -37,17 +36,6 @@ export function ActivityBody({
   const task = stepsTask(view);
   const steps = useRunSteps(messenger, task, view?.kind === "working");
   const listing = isListing(view, listedRun);
-  const list = useRef<HTMLDivElement>(null);
-  // Back from the list, focus goes to the link that opened it (section 3).
-  const returning = useRef(false);
-  useEffect(() => {
-    if (listing || !returning.current) return;
-    returning.current = false;
-    list.current?.querySelector<HTMLElement>("[data-open-steps]")?.focus();
-  }, [listing]);
-  useEffect(() => {
-    if (listing) returning.current = true;
-  }, [listing]);
   if (listing && task !== undefined && view !== undefined && view.kind !== "idle") {
     return (
       <StepsList
@@ -74,15 +62,13 @@ export function ActivityBody({
       {failure === undefined ? null : (
         <p className="text-small text-fg-muted">{words.showingLast}</p>
       )}
-      <div ref={list} className="contents">
-        <ViewBody
-          view={view}
-          now={now}
-          steps={steps}
-          showingLast={words.showingLast}
-          onSteps={() => onList(task?.runId)}
-        />
-      </div>
+      <ViewBody
+        view={view}
+        now={now}
+        steps={steps}
+        showingLast={words.showingLast}
+        onSteps={() => onList(task?.runId)}
+      />
       <NextTasks next={activity.next} />
       {view.kind === "ended" || view.kind === "idle" ? (
         <EarlierRuns runs={activity.earlier} />

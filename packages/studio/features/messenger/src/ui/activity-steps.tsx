@@ -324,7 +324,8 @@ function Thinking({
 
 /**
  * Whether the clamped thought hides lines: **Show all** shows only then, since on a thought that
- * fits it would do nothing (Noah's design check, HAL-21855). Measured again when the text changes.
+ * fits it would do nothing (Noah's design check, HAL-21855). Measured again when the text changes
+ * and when the paragraph's width does, as a sheet or a narrow window rewraps it.
  */
 function useIsCut(
   paragraph: RefObject<HTMLParagraphElement | null>,
@@ -336,7 +337,13 @@ function useIsCut(
   useLayoutEffect(() => {
     const element = paragraph.current;
     if (element === null) return;
-    setCut(element.scrollHeight > element.clientHeight);
+    const measure = () => setCut(element.scrollHeight > element.clientHeight);
+    measure();
+    // jsdom has no ResizeObserver; the measure above still runs there.
+    if (typeof ResizeObserver === "undefined") return;
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(element);
+    return () => watcher.disconnect();
   }, [paragraph, text, compact]);
   return cut;
 }

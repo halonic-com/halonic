@@ -78,16 +78,13 @@ export function ActivityHost({
     () => ({ open, working, title, toggle: opens }),
     [open, working, title, opens],
   );
+  const list = useStepsList(host, shown, open);
   const close = useCallback(() => {
     // The panel is gone; focus goes back to the button that opens it.
     go("back");
     host.current?.querySelector<HTMLElement>("button[aria-controls][aria-pressed]")?.focus();
   }, [go]);
   useCloseKey(host, open, opens, close);
-  // The run whose list of steps shows. Kept here, since the list leads the header with
-  // ‹ Activity and its own title (Noah's design check, HAL-21855).
-  const [listedRun, setListedRun] = useState<MessagingId | undefined>(undefined);
-  const listing = shown.activity !== undefined && isListing(shown.activity.view, listedRun);
   return (
     <ActivityToggleContext value={value}>
       <div ref={host} className="relative flex min-w-0 flex-1">
@@ -97,26 +94,65 @@ export function ActivityHost({
         <div className={open && place === "place" ? "hidden" : "contents"}>{children}</div>
         {open ? (
           <ActivityPanel
-            title={listing ? activityWords.steps.title : shown.title}
+            title={list.listing ? activityWords.steps.title : shown.title}
             chat={name}
             shows={shown.activity === undefined ? "agents" : shown.activity.view?.kind}
             place={place}
             onClose={close}
             onBack={shown.back}
-            onList={listing ? () => setListedRun(undefined) : undefined}
+            onList={list.listing ? list.back : undefined}
           >
             <ShownBody
               shown={shown}
               messenger={messenger}
               words={words}
-              listedRun={listedRun}
-              onList={setListedRun}
+              listedRun={list.listedRun}
+              onList={list.open}
             />
           </ActivityPanel>
         ) : null}
       </div>
     </ActivityToggleContext>
   );
+}
+
+/** The run whose list of steps shows, and the ways out of it. */
+interface StepsList {
+  readonly listedRun: MessagingId | undefined;
+  readonly listing: boolean;
+  readonly open: (run: MessagingId | undefined) => void;
+  /** **‹ Activity**: back to the panel, with the focus on the link that opened the list. */
+  readonly back: () => void;
+}
+
+/**
+ * The run whose list of steps shows. Kept here, since the list leads the header with ‹ Activity
+ * and its own title (Noah's design check, HAL-21855). Only **‹ Activity** puts the focus back on
+ * the link that opened the list (section 3): a list that closes because the next run started
+ * leaves the focus where it is, in the composer say. However the panel closes, the list closes with
+ * it, so the panel opens again on the activity (HAL-18567 review).
+ */
+function useStepsList(
+  host: RefObject<HTMLDivElement | null>,
+  shown: ShownAgent,
+  panelOpen: boolean,
+): StepsList {
+  const [listedRun, setListedRun] = useState<MessagingId | undefined>(undefined);
+  const listing = shown.activity !== undefined && isListing(shown.activity.view, listedRun);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (listing || !returning.current) return;
+    returning.current = false;
+    host.current?.querySelector<HTMLElement>("[data-open-steps]")?.focus();
+  }, [host, listing]);
+  const back = useCallback(() => {
+    returning.current = true;
+    setListedRun(undefined);
+  }, []);
+  useEffect(() => {
+    if (!panelOpen) setListedRun(undefined);
+  }, [panelOpen]);
+  return { listedRun, listing, open: setListedRun, back };
 }
 
 /**
