@@ -6,7 +6,7 @@
 
 import { parentPort } from "node:worker_threads";
 import type { WorkerRequest } from "./worker-messages.ts";
-import { runInQuickJs, serveRequest, warmUpEngine } from "./worker-serve.ts";
+import { runRequestInQuickJs, serveRequest, warmUpEngine } from "./worker-serve.ts";
 
 const port = parentPort;
 if (port === null) throw new Error("worker-entry.ts runs only as a worker thread.");
@@ -15,4 +15,6 @@ if (port === null) throw new Error("worker-entry.ts runs only as a worker thread
 // limit covers it, its CPU limit doesn't.
 const ready = warmUpEngine();
 
-port.once("message", (request: WorkerRequest) => serveRequest(port, ready, request, runInQuickJs));
+port.once("message", (request: WorkerRequest) =>
+  serveRequest(port, ready, request, runRequestInQuickJs),
+);
