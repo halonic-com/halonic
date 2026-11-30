@@ -67,7 +67,7 @@ export interface FileKind<Value = unknown> {
   /**
    * Words the schema's issues for cases only this kind knows how to explain,
    * after the shared wording (`wordIssues`) and with the data the schema got.
-   * Codes and paths stay the schema's.
+   * Paths stay the schema's; a kind may give a refusal a clearer code.
    */
   readonly wordIssues?: (issues: readonly Issue[], data: unknown) => Issue[];
   /** The most bytes a file of this kind may have; a larger one is refused before it is parsed. */
