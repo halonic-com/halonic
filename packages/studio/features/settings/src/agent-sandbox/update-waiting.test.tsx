@@ -89,6 +89,29 @@ verifies("settings.agent-sandbox-update-waiting", () => {
     expect(checks.mock.calls.length).toBeGreaterThan(checksBefore);
   });
 
+  it("moves the focus to the section's heading once Try again updated the sandbox", async () => {
+    const { host } = hostWith(
+      { waiting: true, hostStopped: true },
+      { waiting: false, hostStopped: false },
+    );
+    const view = render(
+      // The settings container's section, which names the view.
+      <section aria-labelledby="agent-sandbox">
+        <h3 id="agent-sandbox" tabIndex={-1}>
+          Agent sandbox
+        </h3>
+        <AgentSandboxHostView host={host} place="app" announce={() => {}} />
+      </section>,
+    );
+    await act(async () => {});
+    const again = retryButton(view);
+    again.focus();
+    await click(again);
+    await act(async () => {});
+    expect(view.textContent).not.toContain("hasn't updated yet");
+    expect(document.activeElement?.id).toBe("agent-sandbox");
+  });
+
   it("keeps the Callout and its line when Try again still waits or fails", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const { host } = hostWith(

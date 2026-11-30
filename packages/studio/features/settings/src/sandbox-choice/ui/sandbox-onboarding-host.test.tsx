@@ -116,6 +116,20 @@ verifies("settings.sandbox-onboarding", () => {
     before.remove();
   });
 
+  it("names the dialog with the title of the card on screen, on S1 and on Other options", async () => {
+    const view = await show(windowWith(fakeChoiceHost(choiceWith(null))));
+    const dialog = view.querySelector<HTMLDialogElement>("dialog[open]");
+    const name = () => {
+      const id = dialog?.getAttribute("aria-labelledby") ?? "";
+      return document.getElementById(id)?.textContent;
+    };
+    expect(dialog?.hasAttribute("aria-label")).toBe(false);
+    expect(name()).toBe(text.TITLE);
+    await click(button(dialog as HTMLElement, text.OTHER_OPTIONS));
+    expect(name()).toBe(text.OTHER_OPTIONS_TITLE);
+    expect(name()).toBe(dialog?.querySelector("h2")?.textContent);
+  });
+
   it("opens as a modal dialog, so the window behind is inert and Tab stays inside", async () => {
     const showModal = vi.spyOn(HTMLDialogElement.prototype, "showModal");
     const view = await show(windowWith(fakeChoiceHost(choiceWith(null))));

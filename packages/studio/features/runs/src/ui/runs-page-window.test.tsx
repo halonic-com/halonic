@@ -72,7 +72,7 @@ function rowCell(where: HTMLElement, id: string): HTMLElement | null {
 /** The ✕ at the right of the open run's title in the content pane. */
 function closeButton(page: HTMLElement): HTMLButtonElement | null {
   return page.querySelector<HTMLButtonElement>(
-    '[data-part="run-pane"] header button[aria-label="Close the run"]',
+    '[data-part="run-pane"] header button[aria-label="Close run"]',
   );
 }
 
@@ -192,7 +192,7 @@ verifies("runs.list-column", () => {
       await act(async () => rowCell(page, done.id)?.click());
 
       expect(page.textContent).toContain("Back to Runs");
-      expect(page.querySelector('[aria-label="Close the run"]')).toBeNull();
+      expect(page.querySelector('[aria-label="Close run"]')).toBeNull();
     });
   });
 });
