@@ -121,6 +121,18 @@ verifies("check.versions-agree", () => {
     ]);
   });
 
+  test("accepts the app-rules crate with its own version, and a bump leaves it alone", () => {
+    const rules = fixture("connect.Cargo.toml")
+      .replace('name = "halonic-connect"', 'name = "halonic-app-rules"')
+      .replace("version.workspace = true", 'version = "0.1.1"');
+    expect(problems(repo("0.1.0", { [connectManifest]: rules }))).toEqual([]);
+    const lock = `${fixture("Cargo.lock")}\n[[package]]\nname = "halonic-app-rules"\nversion = "0.1.1"\n`;
+    const changed = syncAppVersion(repo("0.2.0", { [appVersionFiles.cargoLock]: lock }));
+    expect(changed.get(appVersionFiles.cargoLock)).toContain(
+      'name = "halonic-app-rules"\nversion = "0.1.1"',
+    );
+  });
+
   test("accepts the noise-wasm crate with its own version, by name only", () => {
     const named = (name: string) =>
       fixture("connect.Cargo.toml")
