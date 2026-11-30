@@ -3,6 +3,7 @@
 - Task: HAL-21569 (step 5e of the plan on HAL-21548)
 - Approval: Liam signs this note in review of the pull request; design note `decisions/liam/HAL-21552-app-rules-design.md` ("Tool approvals … go when the desktop changes approvals through the core service (step 5e)")
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7FXVxVP6et7DhBn8VnbE1gYFaqgn1sQAAWvavtKM+7/2Mkx++BiU/3qTZhRW2ynBhs22SQru4EycE9yaTgwCDQ==
 
 ## What changes
 
