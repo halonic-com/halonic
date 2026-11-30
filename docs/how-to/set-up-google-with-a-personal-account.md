@@ -7,12 +7,14 @@ address as a test user, and you don't have to publish the app.
 
 ## What is different for a personal account
 
-| | Personal account | Workspace account |
-| --- | --- | --- |
-| Steps | 6 (7 if you publish) | 7 |
-| Step 3 asks you to | list your address under **Test users** | choose the **Internal** audience |
-| Scopes step | left out while the app is in *Testing* | included |
-| Sign-in lasts | 7 days, then you sign in again | no such limit |
+- **Steps:** 6 for a personal account (7 if you publish), 7 for a Workspace
+  account.
+- **Step 3:** a personal account lists its address under **Test users**. A
+  Workspace account chooses the **Internal** audience.
+- **Scopes step:** left out while a personal app is in *Testing*, and included
+  for a Workspace account.
+- **Sign-in:** a personal account signs in again every 7 days. A Workspace
+  account has no such limit.
 
 Google only lets listed test users into an app in *Testing*, and ends the
 sign-in after 7 days. Studio's header says so: "With a personal account, Google
