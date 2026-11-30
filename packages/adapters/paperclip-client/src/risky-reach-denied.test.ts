@@ -83,7 +83,7 @@ verifies("paperclip-client.risky-reach-denied", () => {
 
     it("marks a hire's denied variables, plain or secret, and names them first", () => {
       const many = Object.fromEntries(
-        Array.from({ length: 120 }, (_, index) => [`ACME_${index}`, { type: "plain" }]),
+        Array.from({ length: 120 }, (_, index) => [`ACME_${index}_TOKEN`, { type: "plain" }]),
       );
       const env = { ...many, LD_PRELOAD: { type: "plain" }, ACME_HOST: { type: "secret_ref" } };
       const item = approvalToItem(context, hire(env), undefined);
@@ -91,7 +91,7 @@ verifies("paperclip-client.risky-reach-denied", () => {
         { name: "LD_PRELOAD", bindsSecret: false, denied: true },
         { name: "ACME_HOST", bindsSecret: true, denied: true },
       ]);
-      expect(item?.reach?.env?.[2]).toEqual({ name: "ACME_0", bindsSecret: false });
+      expect(item?.reach?.env?.[2]).toEqual({ name: "ACME_0_TOKEN", bindsSecret: false });
       expect(item?.reach).not.toHaveProperty("envUnreadable");
       expect(item !== undefined && inboxItemFits(item)).toBe(true);
       expect(reachIsDenied(item?.reach)).toBe(true);
@@ -132,6 +132,54 @@ verifies("paperclip-client.risky-reach-denied", () => {
         agentDefaultsPayload: { env: { NODE_OPTIONS: "--require ./x.js" } },
       });
       expect(reach?.env).toEqual([{ name: "NODE_OPTIONS", bindsSecret: false, denied: true }]);
+    });
+
+    it("marks a hire's variable that is neither key-shaped nor a plain setting as denied", () => {
+      for (const name of ["ACME_REGION", "ACME_MODEL", "GIT_SSH", "DEBUG"]) {
+        const item = approvalToItem(context, hire({ [name]: { type: "plain" } }), undefined);
+        expect(item?.reach?.env, name).toEqual([{ name, bindsSecret: false, denied: true }]);
+        expect(reachIsDenied(item?.reach), name).toBe(true);
+      }
+    });
+
+    it("marks a hire's key-shaped variable on the deny list as denied, in any case", () => {
+      for (const name of [
+        "PAPERCLIP_API_KEY",
+        "PAPERCLIP_AGENT_PRIVATE_KEY",
+        "npm_config_auth_token",
+      ]) {
+        const item = approvalToItem(context, hire({ [name]: { type: "secret_ref" } }), undefined);
+        expect(item?.reach?.env, name).toEqual([{ name, bindsSecret: true, denied: true }]);
+        expect(reachIsDenied(item?.reach), name).toBe(true);
+      }
+    });
+
+    it("takes a hire's key-shaped variables and plain settings", () => {
+      const env = {
+        ACME_API_KEY: { type: "secret_ref" },
+        TZ: "Europe/Amsterdam",
+        LOG_LEVEL: "info",
+      };
+      const item = approvalToItem(context, hire(env), undefined);
+      expect(item?.reach?.env).toEqual([
+        { name: "ACME_API_KEY", bindsSecret: true },
+        { name: "TZ", bindsSecret: false },
+        { name: "LOG_LEVEL", bindsSecret: false },
+      ]);
+      expect(reachIsDenied(item?.reach)).toBe(false);
+    });
+
+    it("marks an agent join's default variable that isn't allowed as denied", () => {
+      const reach = joinReach({
+        requestType: "agent",
+        agentName: "Cy",
+        agentDefaultsPayload: { env: { ACME_TOKEN: "x", ACME_REGION: "eu" } },
+      });
+      expect(reach?.env).toEqual([
+        { name: "ACME_REGION", bindsSecret: false, denied: true },
+        { name: "ACME_TOKEN", bindsSecret: false },
+      ]);
+      expect(reachIsDenied(reach)).toBe(true);
     });
 
     it("fails closed on variables it can't read as names", () => {

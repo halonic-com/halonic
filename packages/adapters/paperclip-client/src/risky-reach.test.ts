@@ -25,8 +25,8 @@ function hireEnv(): JsonRecord {
   return {
     ACME_DEPLOY_TOKEN: { type: "secret_ref", secretId: plantedSecretId, version: "latest" },
     ACME_USER_TOKEN: { type: "user_secret_ref", key: "acme-user-token" },
-    ACME_REGION: { type: "plain", value: plantedValue },
-    ACME_LEGACY: plantedValue,
+    LOG_LEVEL: { type: "plain", value: plantedValue },
+    ACME_LEGACY_TOKEN: plantedValue,
   };
 }
 
@@ -59,8 +59,8 @@ verifies("paperclip-client.risky-reach", () => {
         env: [
           { name: "ACME_DEPLOY_TOKEN", bindsSecret: true },
           { name: "ACME_USER_TOKEN", bindsSecret: true },
-          { name: "ACME_REGION", bindsSecret: false },
-          { name: "ACME_LEGACY", bindsSecret: false },
+          { name: "LOG_LEVEL", bindsSecret: false },
+          { name: "ACME_LEGACY_TOKEN", bindsSecret: false },
         ],
       });
       expect(item !== undefined && inboxItemFits(item)).toBe(true);
@@ -148,7 +148,7 @@ verifies("paperclip-client.risky-reach", () => {
       });
       expect(hireReach({ name: "I".repeat(300) })?.agent).toBe(`${"I".repeat(199)}…`);
       const many = Object.fromEntries(
-        Array.from({ length: 120 }, (_, index) => [`ACME_${index}`, { type: "plain" }]),
+        Array.from({ length: 120 }, (_, index) => [`ACME_${index}_TOKEN`, { type: "plain" }]),
       );
       expect(hireReach({ adapterConfig: { env: many } })).toMatchObject({ envLeftOut: 20 });
       const reach = hireReach({ adapterConfig: { env: { "BAD\nNAME": "x", ...many } } });
@@ -163,10 +163,10 @@ verifies("paperclip-client.risky-reach", () => {
     });
 
     it("counts a binding of a type it doesn't know, or of no type, as binding a secret", () => {
-      const env = { ACME_VAULT: { type: "vault_ref", path: plantedValue }, ACME_ODD: {} };
+      const env = { ACME_VAULT_KEY: { type: "vault_ref", path: plantedValue }, ACME_ODD_TOKEN: {} };
       expect(hireReach({ adapterConfig: { env } })?.env).toEqual([
-        { name: "ACME_VAULT", bindsSecret: true },
-        { name: "ACME_ODD", bindsSecret: true },
+        { name: "ACME_VAULT_KEY", bindsSecret: true },
+        { name: "ACME_ODD_TOKEN", bindsSecret: true },
       ]);
     });
 
