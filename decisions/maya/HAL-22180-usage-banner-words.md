@@ -1,15 +1,14 @@
 # Decision: usage banner says "of your plan's {unit}"
 
 - Task: HAL-22180
-- Approval: pending (Liam signs)
+- Approval: HAL-22180, from the words check HAL-22178; Liam signs
 - Kind: user-visible
-- Signature: pending
 
 ## What changes
 
 The usage banner title changes from "You've used 85% of your usage" to "You've used 85% of
 your plan's usage" (and "of your plan's agent time"). The requirement `account-menu.usage-banner`
-examples and the matching tests are updated. No test was weakened or skipped.
+rule, examples and the matching tests are updated. No test was weakened or skipped.
 
 ## Why
 
