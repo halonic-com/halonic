@@ -180,6 +180,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     function studioKeepingCard(staleLine = ""): FakeStudio {
       const studio = connectedStudio({
         [screenText.inbox.text]: () => {
+          drawFilterChip(studio, firstProjectChip);
           main(studio).text = `Needs you ${screenText.strategyApproval.text}`;
           button(studio, "main", screenText.strategyApproval.text, () => {
             main(studio).text = `${screenText.strategyApproval.text} ${seedNames.card}`;
