@@ -300,6 +300,12 @@ function coreExternalProblem(
     : `${notAllowedMessage(packageName, name, approved)} ${guide}`;
 }
 
+/**
+ * What a feature may import from another: its `./api`, and its React-free `./service-keys`, which
+ * a `feature.ts` reads so the feature boots without screens (HAL-21562).
+ */
+const featureSharedEntries: ReadonlySet<string> = new Set(["./api", "./service-keys"]);
+
 function subpathProblem(
   context: CheckContext,
   site: ImportSite,
@@ -317,8 +323,8 @@ function subpathProblem(
   }
   const bothFeatures =
     context.placeOf(site.pkg)?.isFeature === true && context.placeOf(target)?.isFeature === true;
-  if (bothFeatures && subpath !== "./api") {
-    return `features use each other only through "${name}/api".`;
+  if (bothFeatures && !featureSharedEntries.has(subpath)) {
+    return `features use each other only through "${name}/api", or "${name}/service-keys" for its service keys.`;
   }
   return undefined;
 }

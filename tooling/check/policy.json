@@ -125,13 +125,15 @@
       "./app-glyphs",
       "./fonts",
       "./list-column",
-      "./settle"
+      "./settle",
+      "./waiting-time"
     ],
     "@halonicjs/studio-services": [
       "./tauri-ipc",
       "./tauri-channel"
     ],
     "@halonicjs/studio-shell": [
+      "./announcer",
       "./feature",
       "./welcome-words"
     ],

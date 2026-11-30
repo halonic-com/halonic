@@ -115,6 +115,33 @@ describe("tooling/check: layers", () => {
     expect(rulesHit([feature("agents"), viaApi, app])).toEqual([]);
   });
 
+  it("lets a feature read another's React-free ./service-keys too", () => {
+    const agents = feature(
+      "agents",
+      {
+        exports: {
+          ".": "./src/index.ts",
+          "./api": "./src/api.ts",
+          "./service-keys": "./src/service-keys.ts",
+        },
+      },
+      {
+        "src/index.ts": "export const f = 1;\n",
+        "src/api.ts": "export {};\n",
+        "src/service-keys.ts": "export const k = 1;\n",
+      },
+    );
+    const viaKeys = feature(
+      "runs",
+      { dependencies: { "@halonicjs/studio-feature-agents": "workspace:*" } },
+      {
+        "src/index.ts": 'export { k } from "@halonicjs/studio-feature-agents/service-keys";\n',
+        "src/api.ts": "export {};\n",
+      },
+    );
+    expect(rulesHit([agents, viaKeys, studioApp(["agents", "runs"])])).toEqual([]);
+  });
+
   it("keeps Studio packages away from adapters and testing out of runtime", () => {
     const adapter: FixturePackage = {
       directory: "packages/adapters/git",
