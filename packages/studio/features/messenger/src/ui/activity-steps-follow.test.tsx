@@ -158,6 +158,7 @@ verifies("messenger.activity-steps-follow", () => {
         vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
         count = 6;
         await nextRead();
+        expect(panelBody(page).querySelectorAll("ol li")).toHaveLength(6);
         const rowFades = animate.mock.contexts.filter((element) =>
           (element as HTMLElement).matches("ol li"),
         );
@@ -186,6 +187,57 @@ verifies("messenger.activity-steps-follow", () => {
       } finally {
         Reflect.deleteProperty(HTMLElement.prototype, "animate");
       }
+    });
+
+    it("keeps the end while the list grows, and stops once the person scrolled up", async () => {
+      const resized: (() => void)[] = [];
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            resized.push(callback);
+          }
+          observe(): void {}
+          disconnect(): void {}
+        },
+      );
+      try {
+        sizeTheBody();
+        const page = await liamsChat(() => 4);
+        const all = buttonNamed(page, "All 4 steps");
+        if (all === undefined) throw new Error("No way into the list");
+        const watching = resized.length;
+        await press(all);
+        const body = panelBody(page);
+        expect(body.scrollTop).toBe(1_000);
+        const resize = () =>
+          act(async () => resized.slice(watching).forEach((callback) => callback()));
+        vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1_400);
+        // The jump's own scroll event lands after the list grew.
+        await act(async () => body.dispatchEvent(new Event("scroll")));
+        await resize();
+        expect(body.scrollTop).toBe(1_400);
+        expect(buttonNamed(page, "Jump to newest")).toBeUndefined();
+        await scrollTo(body, 100);
+        vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1_800);
+        await resize();
+        expect(body.scrollTop).toBe(100);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("brings the activity back where the person left it after ‹ Activity", async () => {
+      sizeTheBody();
+      const page = await liamsChat(() => 4);
+      const body = panelBody(page);
+      body.scrollTop = 0;
+      const all = buttonNamed(page, "All 4 steps");
+      if (all === undefined) throw new Error("No way into the list");
+      await press(all);
+      expect(body.scrollTop).toBe(1_000);
+      await press(page.querySelector<HTMLButtonElement>("[data-back-to-activity]"));
+      expect(panelBody(page).scrollTop).toBe(0);
     });
 
     it("stops following once scrolled up, and Jump to newest brings the person back", async () => {

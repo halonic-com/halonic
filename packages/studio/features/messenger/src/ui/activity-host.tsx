@@ -7,6 +7,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -162,7 +163,28 @@ function useStepsList(
   useEffect(() => {
     if (!panelOpen) setListedRun(undefined);
   }, [panelOpen]);
-  return { listedRun, listing, open: setListedRun, back };
+  // The list and the activity share the panel's body, and the list jumps it to its end, so the
+  // activity comes back where the person left it (HAL-18567 review).
+  const activityScroll = useRef<number | undefined>(undefined);
+  const bodyOf = useCallback(
+    () => host.current?.querySelector<HTMLElement>("[data-activity-body]") ?? undefined,
+    [host],
+  );
+  const open = useCallback(
+    (run: MessagingId | undefined) => {
+      activityScroll.current = bodyOf()?.scrollTop;
+      setListedRun(run);
+    },
+    [bodyOf],
+  );
+  useLayoutEffect(() => {
+    const scrollTop = activityScroll.current;
+    const body = bodyOf();
+    if (listing || scrollTop === undefined || body === undefined) return;
+    activityScroll.current = undefined;
+    body.scrollTop = scrollTop;
+  }, [listing, bodyOf]);
+  return { listedRun, listing, open, back };
 }
 
 /**
