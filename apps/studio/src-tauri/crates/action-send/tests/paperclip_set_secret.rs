@@ -7,7 +7,7 @@
 mod set_secret_support;
 mod support;
 
-use halonic_action_send::{MORE_THAN_ONE, Refusal, SendResult, SetSecretStep};
+use halonic_action_send::{Refusal, SendResult, SetSecretStep, Unusable};
 use serde_json::{Value, json};
 use set_secret_support::{
     COMPANY, ORIGIN, STEP, VALUE, answer, assert_value_only_in, catalog, company, existing, keys,
@@ -34,7 +34,8 @@ fn an_existing_secret_is_rotated_with_the_value_only_in_that_body() {
         SendResult::Answered {
             status: 200,
             kept: serde_json::Map::new(),
-            error: None
+            error: None,
+            unusable: None
         }
     );
     assert_eq!(
@@ -251,7 +252,8 @@ fn a_failed_write_without_a_reason_says_what_to_do_not_the_status() {
         SendResult::Answered {
             status: 500,
             kept: serde_json::Map::new(),
-            error: Some("Paperclip couldn't save the secret. Try again in a moment.".to_owned())
+            error: Some("Paperclip couldn't save the secret. Try again in a moment.".to_owned()),
+            unusable: None
         }
     );
 }
@@ -320,10 +322,14 @@ fn two_secrets_of_that_name_ask_for_nothing_and_write_nothing() {
         typing_the_value(),
         vec![me(), company(), catalog(twice)],
     );
-    let SendResult::Answered { error, .. } = &outcome.result else {
+    let SendResult::Answered {
+        error, unusable, ..
+    } = &outcome.result
+    else {
         panic!("answered: {:?}", outcome.result);
     };
-    assert_eq!(error.as_deref(), Some(MORE_THAN_ONE));
+    assert_eq!(*unusable, Some(Unusable::MoreThanOne));
+    assert_eq!(*error, None);
     assert!(outcome.dialogs.asked().is_empty());
     assert!(outcome.network.bodies().is_empty());
 }

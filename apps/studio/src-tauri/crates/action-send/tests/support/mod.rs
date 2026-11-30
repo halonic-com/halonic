@@ -12,8 +12,8 @@ use std::thread::{self, Thread};
 
 use halonic_action_send::account::{self, Account};
 use halonic_action_send::{
-    Answer, AskSheet, ConfirmSheet, Dialogs, Outgoing, RouteList, Sender, Tokens, Transport, Typed,
-    TypedText,
+    Answer, AskSheet, ConfirmSheet, Dialogs, Outgoing, RouteList, SendResult, Sender, Tokens,
+    Transport, Typed, TypedText,
 };
 use halonic_secrets::{MemoryBackend, SecretError};
 
@@ -29,6 +29,16 @@ pub const NOW: u64 = 1_790_000_000;
 
 pub fn routes() -> RouteList {
     RouteList::parse(ACME_ROUTES).expect("the acme route list loads")
+}
+
+/// A successful answer with these kept fields, no error and nothing unusable.
+pub fn succeeded(status: u16, kept: serde_json::Map<String, serde_json::Value>) -> SendResult {
+    SendResult::Answered {
+        status,
+        kept,
+        error: None,
+        unusable: None,
+    }
 }
 
 /// Runs a future on this thread. The fakes never wait, so it needs no runtime.

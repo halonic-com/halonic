@@ -143,7 +143,8 @@ fn a_find_route_keeps_from_the_matching_item_of_the_list() {
         SendResult::Answered {
             status: 200,
             kept: kept(json!({ "id": 2, "enforcement": "evaluate" })),
-            error: None
+            error: None,
+            unusable: None,
         }
     );
 }
@@ -159,7 +160,8 @@ fn a_find_route_keeps_nothing_when_no_item_matches() {
             SendResult::Answered {
                 status: 200,
                 kept: Map::new(),
-                error: None
+                error: None,
+                unusable: None,
             }
         );
     }
