@@ -6,7 +6,7 @@ import { tauriFeedbackCapture } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import type { OutgoingFeedback } from "../send/hand-on.ts";
+import type { OutgoingFeedback, SendAnswer } from "../send/hand-on.ts";
 import { type InAppFeedback, startInAppFeedback } from "./in-app-feedback.tsx";
 import { details, fakeShell, stubDialogAndCanvas, unstubCanvas } from "./in-app-test-page.spec.ts";
 
@@ -15,6 +15,7 @@ import { details, fakeShell, stubDialogAndCanvas, unstubCanvas } from "./in-app-
 let inApp: InAppFeedback | undefined;
 let sent: OutgoingFeedback[] = [];
 let toasts: ToastMessage[] = [];
+let answer: SendAnswer = { kind: "taken" };
 
 beforeEach(() => {
   stubDialogAndCanvas();
@@ -26,6 +27,7 @@ afterEach(() => {
   inApp = undefined;
   sent = [];
   toasts = [];
+  answer = { kind: "taken" };
   document.title = "";
   unstubCanvas();
 });
@@ -61,7 +63,7 @@ function startWith(capture: FeedbackCapture) {
     window,
     send: async (feedback) => {
       sent.push(feedback);
-      return { kind: "taken" };
+      return answer;
     },
     details: () => details,
     toasts: { show: (message) => toasts.push(message) },
@@ -133,6 +135,24 @@ verifies("feedback.in-app", () => {
       expect(dialog()).toBeNull();
     });
   }
+
+  it("leaves the screenshot out of a refusal of the text alone", async () => {
+    answer = { kind: "refused", reason: "Project not found." };
+    const { heard, capture } = captureWith(() => Promise.reject("unavailable"));
+    startWith(capture);
+    await pressShortcut();
+    heard.send();
+    await settle();
+    typeInDialog("Run list jumps");
+    await act(async () =>
+      document.querySelector<HTMLButtonElement>('dialog button[type="submit"]')?.click(),
+    );
+    await settle();
+    expect(dialog()?.textContent).toContain(
+      "Paperclip said: Project not found. Your text is still here.",
+    );
+    expect(dialog()?.textContent).not.toContain("screenshot are still here");
+  });
 
   it("hears the event only after its own press was refused with a small window", async () => {
     for (const start of [async () => ({ width: 200, height: 100 }), () => Promise.reject("busy")]) {
