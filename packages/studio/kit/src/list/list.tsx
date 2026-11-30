@@ -2,6 +2,7 @@ import { useId } from "react";
 import { type GridRow, useGridNavigation } from "../grid-navigation/use-grid-navigation.ts";
 import { InsetListHeading, type ListHeadingInset } from "../list-heading/list-heading.tsx";
 import { usePresentation } from "../presentation/presentation.tsx";
+import { ColumnNames } from "./column-names.tsx";
 import { EmptyList, useFocusOnEmpty } from "./empty-list.tsx";
 import { boxClasses, type ListLook } from "./list-lines.ts";
 import { actionCount } from "./list-plain.ts";
@@ -152,6 +153,15 @@ export function List<Id extends string>({
         // Not overflow-hidden, which would cut the focus rings of the first and last rows.
         <div className={grouped ? "" : boxClasses[look]}>
           {headingNode}
+          <ColumnNames
+            columns={columns}
+            phone={phone}
+            rows={allRows.length}
+            hasCheck={hasCheck}
+            hasMore={hasMore}
+            look={look}
+            grouped={grouped}
+          />
           <GridTable
             sections={sections}
             labelProps={labelProps}

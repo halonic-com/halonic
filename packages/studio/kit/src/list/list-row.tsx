@@ -52,7 +52,7 @@ const rowStateClasses = {
  * The More button's column. The button is always there, dimmed (`fg-muted`, the ghost button's
  * colour) until it's hovered. The cell is part of the row: its line and fills reach the box's edge.
  */
-const moreClasses = {
+export const moreClasses = {
   desktop: { width: "w-10 touch:w-13", padding: "pr-2 touch:pr-1" },
   phone: { width: "w-13", padding: "pr-1" },
 } as const;

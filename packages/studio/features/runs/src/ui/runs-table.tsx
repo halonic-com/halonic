@@ -4,6 +4,7 @@ import {
   ContentHeader,
   IconTile,
   List,
+  type ListColumn,
   type ListColumnsRow,
   PlaceIcon,
   StatusChip,
@@ -15,7 +16,7 @@ import type { AllRunsRow } from "../app/source-rows.ts";
 import { runsByDay } from "../list/run-groups.ts";
 import { emptyListWords, pageWords, whenWords } from "../run-words.ts";
 import { tookWords } from "../time-words.ts";
-import { runColumns, StartedByWithTooltip } from "./day-list.tsx";
+import { StartedByWithTooltip } from "./day-list.tsx";
 
 /** The runs table's words (`runs.runs-table`; design HAL-20742, `SCREENS.md` section 2). */
 export const runsTableWords = {
@@ -28,6 +29,18 @@ export const runsTableWords = {
     started: "Started",
   },
 } as const;
+
+/**
+ * The table's columns, the Runs list's (`runColumns`) with a name over each: the kit's List draws
+ * the names while its rows draw their columns side by side (`kit.list-column-names`).
+ */
+const tableColumns: readonly ListColumn[] = [
+  { kind: "status", key: "status", name: runsTableWords.columns.status },
+  { kind: "code", key: "run", name: runsTableWords.columns.run },
+  { kind: "main", name: runsTableWords.columns.whatRan },
+  { kind: "text", key: "startedBy", name: runsTableWords.columns.startedBy },
+  { kind: "time", key: "when", name: runsTableWords.columns.started },
+];
 
 /** Props for {@link RunsTable}. */
 export interface RunsTableProps {
@@ -107,7 +120,7 @@ export function RunsTable(props: RunsTableProps) {
   );
 }
 
-/** The column names and the runs, or what stands in for them while there are none. */
+/** The runs under their column names, or what stands in for them while there are none. */
 function TableBody({
   rows,
   now,
@@ -128,7 +141,7 @@ function TableBody({
       <List
         label={runsTableWords.title}
         rows={[]}
-        columns={runColumns}
+        columns={tableColumns}
         flush="rounded"
         loading
         loadingLabel={emptyListWords.loading}
@@ -138,47 +151,23 @@ function TableBody({
   // A failed read that left no rows isn't "No runs yet": the list column says what failed.
   if (rows.length === 0 && failed) return null;
   return (
-    <>
-      {rows.length === 0 ? null : <ColumnNames />}
-      <List
-        label={runsTableWords.title}
-        groups={runsByDay(rows, { now, timeZone }).map((group) => ({
-          id: group.heading,
-          heading: { name: group.heading },
-          rows: group.runs.map((row) => tableRow(row, { timeZone, locale })),
-        }))}
-        groupHeadingLevel={3}
-        // No card round a day's rows: the day's heading stands on the pane, each row has a
-        // hairline below it and its highlight has 8px corners (`runs.runs-table-rows`,
-        // `runs.runs-table-row-lines`, design HAL-20742).
-        flush="rounded"
-        columns={runColumns}
-        empty={{ title: emptyListWords.noRunsTitle }}
-        onOpen={onOpen}
-        {...(onOpenInNewTab === undefined ? {} : { onOpenInNewTab })}
-      />
-    </>
-  );
-}
-
-/**
- * The names over the columns, for the eye: each row's sentence already says them to a screen
- * reader. The kit's List draws no column names, so the widths, the row's `px-4` and `gap-3` are
- * copies of its `columnWidthClasses` and row padding, kept in step by hand until the List names its
- * columns itself. They show only while the List draws its rows as columns (`@list-wide`).
- */
-function ColumnNames() {
-  const names = runsTableWords.columns;
-  return (
-    <div aria-hidden="true" data-part="column-names" className="@container">
-      <div className="hidden min-h-9 items-center gap-3 border-b border-border px-4 text-caption text-fg-subtle @list-wide:flex">
-        <span className="w-30 shrink-0">{names.status}</span>
-        <span className="w-16 shrink-0">{names.run}</span>
-        <span className="min-w-50 flex-1">{names.whatRan}</span>
-        <span className="w-48 shrink-0">{names.startedBy}</span>
-        <span className="w-24 shrink-0 text-right">{names.started}</span>
-      </div>
-    </div>
+    <List
+      label={runsTableWords.title}
+      groups={runsByDay(rows, { now, timeZone }).map((group) => ({
+        id: group.heading,
+        heading: { name: group.heading },
+        rows: group.runs.map((row) => tableRow(row, { timeZone, locale })),
+      }))}
+      groupHeadingLevel={3}
+      // No card round a day's rows: the day's heading stands on the pane, each row has a
+      // hairline below it and its highlight has 8px corners (`runs.runs-table-rows`,
+      // `runs.runs-table-row-lines`, design HAL-20742).
+      flush="rounded"
+      columns={tableColumns}
+      empty={{ title: emptyListWords.noRunsTitle }}
+      onOpen={onOpen}
+      {...(onOpenInNewTab === undefined ? {} : { onOpenInNewTab })}
+    />
   );
 }
 

@@ -203,10 +203,22 @@ export type AnyListRow<Id extends string = string> = ListRow<Id> | ListColumnsRo
  */
 export type ListColumnKind = "status" | "code" | "main" | "text" | "time";
 
+/** What every column of a List has. */
+interface ListColumnBase {
+  /**
+   * The column's name, "Started by", drawn over the column in a row of names while the columns sit
+   * side by side (`kit.list-column-names`). For the eye only: screen readers hear each row's
+   * `label`. With no name on any column, the List draws no row of names.
+   */
+  readonly name?: string;
+}
+
 /** One column of a List with columns. Exactly one is `main`, which holds the title. */
-export type ListColumn =
-  | { readonly kind: "main" }
-  | { readonly kind: Exclude<ListColumnKind, "main">; readonly key: string };
+export type ListColumn = ListColumnBase &
+  (
+    | { readonly kind: "main" }
+    | { readonly kind: Exclude<ListColumnKind, "main">; readonly key: string }
+  );
 
 /** A row's value in one column. */
 export interface ListCell {

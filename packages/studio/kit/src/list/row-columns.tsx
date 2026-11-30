@@ -270,9 +270,9 @@ export interface RowColumnsProps {
 
 /**
  * The cell's horizontal padding. A checkbox cell holds the left gap, so there's none after it. A
- * child row starts 24px further in.
+ * child row starts 24px further in. The row of column names uses it too, to start where a row does.
  */
-function columnsPadding(afterCheck: boolean, child: boolean): string {
+export function columnsPadding(afterCheck: boolean, child: boolean): string {
   if (child) {
     return afterCheck ? "pl-6 pr-4" : "pl-10 pr-4";
   }
