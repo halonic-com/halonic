@@ -16,8 +16,11 @@ import { workerBuildOptions } from "./build-options.ts";
  * engine uses core packages only, no adapters, targets or Studio.
  */
 
-/** The worker's size limit: 2.86 MB when the engine joined (2.00 MB before), with room to grow. */
-const workerLimitBytes = 3_500_000;
+/**
+ * The worker's size limit: 2.86 MB when the engine joined (2.00 MB before), with room to grow.
+ * 3.6 MB since `ci_fast_path` (HAL-17911) took the worker to 3.51 MB.
+ */
+const workerLimitBytes = 3_600_000;
 
 /**
  * Opens the engine as the worker does, moves one run to `review` and prints
