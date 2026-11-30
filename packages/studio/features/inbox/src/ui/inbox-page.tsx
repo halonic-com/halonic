@@ -49,13 +49,7 @@ import { needsYouListed } from "./needs-you-listed.ts";
 import { NothingOpen, nothingWaiting } from "./nothing-open.tsx";
 import { NoticesSection } from "./notices-section.tsx";
 import { OpenCard } from "./open-card.tsx";
-import {
-  type InboxPart,
-  inList,
-  inPane,
-  type OpenSlot,
-  rowsInList,
-} from "./open-slot.ts";
+import { type InboxPart, inList, inPane, type OpenSlot, rowsInList } from "./open-slot.ts";
 import { ProposalsElsewhere } from "./proposals-elsewhere.tsx";
 import { itemMark } from "./row-marks.tsx";
 import { useActionChecks } from "./use-action-checks.ts";
