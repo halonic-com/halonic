@@ -1,4 +1,6 @@
-/** The highest count shown as a number; above it a badge shows "99+", as the Messenger's rows do. */
+/**
+ * The highest count shown as a number; above it a badge shows "99+", as the Messenger's rows do.
+ */
 export const maxShownCount = 99;
 
 /**
