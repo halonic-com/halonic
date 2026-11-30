@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { shownCount } from "../count-cap/count-cap.ts";
 import { WarningIcon } from "../icons/warning-icon.tsx";
 import { StatusChip } from "../status-chip/status-chip.tsx";
 
@@ -50,8 +51,8 @@ export interface PhoneTabBarProps<Id extends string = string> {
  * with "Messenger" among them show whole at 320px (HAL-21386). In a narrower window the tabs give
  * way together and the longest name is cut first. The picked tab is `aria-current="page"`: the
  * filled icon in `accent` on a 56×28px halo pill and the label in `fg`, as the shell's bottom
- * navigation. A count sits beside the icon inside the pill, the running dot at the icon's corner,
- * and a screen reader hears its words after the name.
+ * navigation. A count follows the icon inside the pill, "99+" above 99, and the pill grows for it;
+ * the running dot sits at the icon's corner, and a screen reader hears its words after the name.
  *
  * Use it for the views of one thing on a phone, such as a paired computer's Inbox and Agents; the
  * kit's `Tabs` is the row of a page's own views at the top.
@@ -153,59 +154,71 @@ function TabPill({
   const fill = picked
     ? "bg-halo-tint text-accent forced-colors:border-2 forced-colors:border-[Highlight] forced-colors:text-[CanvasText]"
     : "text-fg-muted group-active:bg-surface-muted forced-colors:border forced-colors:border-[CanvasText]";
-  // A count sits beside the icon, so the icon keeps room for it at its end and the pair is centred:
-  // 6px, icon 20px, ring 2px, count 20px, ring 2px, 6px (HAL-19399 G13, Noah's check HAL-20644).
-  const room = signal?.kind === "count" ? "me-6" : "";
+  // A count follows the icon in the pill, so it grows away from the icon and the pill grows with
+  // it, for this tab only: 6px, icon 20px, ring 2px, count 20px or wider, ring 2px, 6px
+  // (HAL-19399 G13, Noah's check HAL-20644; HAL-20667). Two digits make the pill 56px by
+  // themselves; no minimum width, which would beat `max-w-full` at 195px (HAL-13895).
+  const counted = signal?.kind === "count";
+  const shape = counted ? "gap-0.5 ps-1.5 pe-2" : "w-14";
   return (
     <span
-      className={`flex h-7 w-14 max-w-full shrink-0 items-center justify-center rounded-full ${fill}`}
+      className={`flex h-7 max-w-full shrink-0 items-center justify-center rounded-full ${shape} ${fill}`}
     >
-      <span className={`relative size-icon-md ${room}`}>
+      <span className="relative size-icon-md shrink-0">
         {/* Only the drawing takes the icon's 20px. The signal beside it has its own size: sized
             here too, the 6px running dot grew to 20px and hid the icon (HAL-21386). */}
         <span className="block size-full *:size-full">{children}</span>
-        {signal === undefined ? null : <IconSignal signal={signal} />}
+        {signal?.kind === "running" ? <RunningDot /> : null}
       </span>
+      {signal?.kind === "count" ? <TabCount count={signal} /> : null}
     </span>
   );
 }
 
 /**
- * A tab's signal. The count sits beside the icon, level with it, so it hides none of the icon and
- * stays inside the 56×28px pill, ring included (HAL-19399 G13, which moved it from component specs
- * 15.2 rev. 6's spot above the pill, then off the icon's corner after Noah's check HAL-20644). It
- * holds one or two digits; the box is the icon's 20px. The dot stays centred on the icon's top
- * right corner (15.2, rev. 6). Both have a 2px `surface` ring, and the count sits on a `surface`
- * backing so the pill doesn't show through its soft fill. The backing is a flex box, so the count
- * fills it rather than sitting on a text line's baseline: the ring stays even. The tab's name
- * already says it, so it's hidden here.
+ * The running dot, still, never breathing (UX settled values), centred on the icon's top right
+ * corner (component specs 15.2, rev. 6) with a 2px `surface` ring. In forced colours it keeps its
+ * fill. The tab's name already says it, so it's hidden here.
  */
-function IconSignal({ signal }: { readonly signal: TabSignal }) {
-  if (signal.kind === "running") {
-    // Still, never breathing (UX settled values). In forced colours it keeps its fill.
-    return (
-      <span
-        aria-hidden="true"
-        className="absolute -end-0.75 -top-0.75 size-1.5 rounded-full bg-running ring-2 ring-surface forced-color-adjust-none forced-colors:bg-[CanvasText]"
-      />
-    );
-  }
-  const problems = signal.tone === "attention";
+function RunningDot() {
   return (
     <span
       aria-hidden="true"
-      className="absolute -end-5.5 top-0 flex size-full rounded-full bg-surface ring-2 ring-surface"
+      className="absolute -end-0.75 -top-0.75 size-1.5 rounded-full bg-running ring-2 ring-surface forced-color-adjust-none forced-colors:bg-[CanvasText]"
+    />
+  );
+}
+
+/**
+ * A tab's count, after the icon and level with it, so it hides none of the icon and stays inside
+ * the pill, ring included (HAL-19399 G13, which moved it from component specs 15.2 rev. 6's spot
+ * above the pill, then off the icon's corner after Noah's check HAL-20644). It's at least the
+ * icon's 20px and grows towards the pill's end for "99+" or a warning mark (HAL-20667). It has a
+ * 2px `surface` ring and sits on a `surface` backing so the pill doesn't show through its soft
+ * fill. The backing is a flex box, so the count fills it rather than sitting on a text line's
+ * baseline: the ring stays even. The tab's name already says it, so it's hidden here.
+ */
+function TabCount({ count }: { readonly count: PhoneTabCount }) {
+  const problems = count.tone === "attention";
+  const shown = shownCount(count.value);
+  // One or two digits keep the icon's 20px box, as Noah checked them (HAL-20644); "99+" and a
+  // warning mark take the chip's own width.
+  const width = !problems && shown.length <= 2 ? "w-icon-md" : "min-w-icon-md";
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex h-icon-md shrink-0 rounded-full bg-surface ring-2 ring-surface ${width}`}
     >
-      <StatusChip tone={problems ? "attention" : "accent"} shape="count" name={signal.name}>
+      <StatusChip tone={problems ? "attention" : "accent"} shape="count" name={count.name}>
         {problems ? (
           <span className="inline-flex items-center gap-0.5">
             <span className="inline-grid size-3 *:size-full">
               <WarningIcon />
             </span>
-            {signal.value}
+            {shown}
           </span>
         ) : (
-          signal.value
+          shown
         )}
       </StatusChip>
     </span>

@@ -163,16 +163,22 @@ verifies("shell.phone-bars", () => {
     const nav = container.querySelector('nav[aria-label="Places"]') as HTMLElement;
     expect(nav.className).toContain("border-t border-border");
     expect(link("Runs").getAttribute("href")).toBe("#runs");
-    const count = link("Inbox").querySelector('[aria-hidden="true"].absolute');
+    const icon = link("Inbox").querySelector(".relative");
+    const count = icon?.nextElementSibling;
+    expect(count?.getAttribute("aria-hidden")).toBe("true");
     expect(count?.textContent).toContain("3");
-    // The count sits beside the 20px icon, 2px past its end, level with it, and the icon keeps 24px
-    // at its end, so the pair is centred in the 56px pill with 6px either side (G13).
-    expect(count?.className).toContain("top-0");
-    expect(count?.className).not.toContain("-top-");
-    expect(count?.className).toContain("-end-5.5");
-    expect(count?.parentElement?.className.split(" ")).toContain("me-6");
-    // The running dot stays at the icon's corner, so that icon keeps no room.
-    expect(link("Runs").querySelector(".relative")?.className.split(" ")).not.toContain("me-6");
+    // The count follows the 20px icon in the pill, 2px past its end, as wide as the icon for one
+    // or two digits, so the pair fills the 56px pill with 6px either side (G13). It grows away
+    // from the icon for "99+" or a warning mark (HAL-20667).
+    expect(count?.className.split(" ")).toContain("w-icon-md");
+    expect(count?.parentElement?.className.split(" ")).toEqual(
+      expect.arrayContaining(["gap-0.5", "ps-1.5", "pe-2"]),
+    );
+    // The running dot stays at the icon's corner, so that pill keeps its fixed 56px.
+    expect(link("Runs").querySelector(".relative")?.nextElementSibling).toBeNull();
+    expect(link("Runs").querySelector(".relative")?.parentElement?.className.split(" ")).toContain(
+      "w-14",
+    );
     // A flex backing, so the count fills it rather than sitting on a text line's baseline.
     expect(count?.className.split(" ")).toContain("flex");
     const dot = link("Runs").querySelector('[aria-hidden="true"].absolute');

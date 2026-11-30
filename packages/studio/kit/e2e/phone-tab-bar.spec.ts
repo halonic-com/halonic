@@ -9,7 +9,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
  * - A count keeps its 20px box beside the icon, inside the 56 × 28px pill (HAL-19399 G13).
  * - A tab is as wide as its name before the free room is shared, so five names, "Messenger" among
  *   them, show whole in a 320px window. Names that fit the pill still share the width equally.
- * - In a 195px window, what 400 % zoom leaves of a 780px one, nothing scrolls sideways (HAL-13895).
+ * - In a 195px window, what 400 % zoom leaves of a 780px one, nothing scrolls sideways and every
+ *   pill, a counted one too, fits inside its tab (HAL-13895, HAL-20667).
  */
 
 /** The element's box on the page, which every visible element here has. */
@@ -134,6 +135,24 @@ for (const tabs of ["four", "five"] as const) {
     expect(await sidewaysRoom(page, bar)).toEqual({ page: 0, bar: 0 });
     for (const tab of await tabWidths(bar)) {
       expect(tab.end, `${tab.name}'s tab`).toBeLessThanOrEqual(195.5);
+    }
+    // A counted pill has no minimum width, so it shrinks with its tab too (HAL-20667).
+    const pills = await bar.getByRole("link").evaluateAll((links) =>
+      links.map((link) => {
+        const pill = link.querySelector(":scope > span:first-child");
+        if (pill === null) throw new Error("the tab has no pill");
+        const tabBox = link.getBoundingClientRect();
+        const pillBox = pill.getBoundingClientRect();
+        return {
+          name: link.getAttribute("aria-label"),
+          start: pillBox.left - tabBox.left,
+          end: tabBox.right - pillBox.right,
+        };
+      }),
+    );
+    for (const pill of pills) {
+      expect(pill.start, `${pill.name}'s pill`).toBeGreaterThanOrEqual(-0.5);
+      expect(pill.end, `${pill.name}'s pill`).toBeGreaterThanOrEqual(-0.5);
     }
     // A cut name is still whole for a screen reader.
     if (tabs === "five") {

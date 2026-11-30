@@ -100,24 +100,51 @@ verifies("kit.phone-tab-bar", () => {
     expect(runs.getAttribute("aria-label")).toBe("Runs, 1 running");
     expect(runs.querySelector('[aria-hidden="true"].absolute')?.className).toContain("bg-running");
     expect(team.getAttribute("aria-label")).toBe("Team, 2 problems");
-    expect(team.querySelector('[aria-hidden="true"].absolute svg')).not.toBeNull();
-    expect(team.querySelector('[aria-hidden="true"].absolute')?.textContent).toContain("2");
+    // The count follows the icon in the pill, rather than sitting on it (HAL-20667).
+    const count = team.querySelector('[aria-hidden="true"]');
+    expect(count?.querySelector("svg")).not.toBeNull();
+    expect(count?.textContent).toContain("2");
 
     // Only the drawing is sized by its wrapper: sized there too, the 6px dot grew to the icon's
     // 20px and hid it (HAL-21386). e2e/phone-tab-bar.spec.ts measures both in a browser.
     for (const tab of [runs, team]) {
-      const signal = tab.querySelector('[aria-hidden="true"].absolute');
+      const signal = tab.querySelector('[aria-hidden="true"]');
       expect(signal?.parentElement?.className).not.toContain("*:size-full");
       expect(tab.querySelector("svg")?.parentElement?.className).toContain("*:size-full");
       // A tab starts from its name's width, so a long name isn't cut while the bar has room.
       expect(tab.className).toContain("flex-auto");
     }
     expect(runs.querySelector('[aria-hidden="true"].absolute')?.className).toContain("size-1.5");
-    expect(team.querySelector('[aria-hidden="true"].absolute')?.className).toContain("size-full");
+    expect(count?.className).toContain("min-w-icon-md");
 
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     await act(async () => runs.dispatchEvent(click));
     expect(click.defaultPrevented).toBe(true);
     expect(onSelect).toHaveBeenCalledWith("runs");
+  });
+});
+
+verifies("kit.phone-tab-bar-count-cap", () => {
+  it('shows a count above 99 as "99+", wider than the icon, while the name keeps the number', () => {
+    const { inbox } = renderBar(120);
+    const count = inbox.querySelector('span[aria-hidden="true"]');
+    expect(count?.textContent).toMatch(/^99\+,/);
+    // "99+" takes the chip's own width, growing away from the icon (HAL-20667).
+    expect(count?.className.split(" ")).toContain("min-w-icon-md");
+    expect(inbox.getAttribute("aria-label")).toBe("Inbox, 120 waiting");
+  });
+
+  it("shows 99 itself as a number in the icon's 20px box", () => {
+    const { inbox } = renderBar(99);
+    const count = inbox.querySelector('span[aria-hidden="true"]');
+    expect(count?.textContent).toMatch(/^99,/);
+    expect(count?.className.split(" ")).toContain("w-icon-md");
+  });
+
+  it("gives a counted pill no minimum width, so it still shrinks with its tab", () => {
+    const { inbox } = renderBar(120);
+    const pill = inbox.querySelector(".relative")?.parentElement;
+    expect(pill?.className.split(" ")).toContain("max-w-full");
+    expect(pill?.className).not.toMatch(/\bmin-w-/);
   });
 });
