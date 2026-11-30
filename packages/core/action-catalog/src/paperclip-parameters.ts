@@ -26,7 +26,10 @@ export const secretName: TextParameter = { kind: "text", pattern: /^[A-Z][A-Z0-9
  * names, command and runtime-flag variables, and folder pointers, and on HAL-21899 with each
  * tool's config, wrapper, flag, toolchain, shell and loader variables, since a hire's or a join's
  * variables have no allow-list of key endings. HAL-21935 added the build tools that run like `CC`,
- * bash's exported functions, config-file and argument variables, and download mirrors.
+ * bash's exported functions, config-file and argument variables, and download mirrors. HAL-21986
+ * added the programs make, CMake and the `cc` crate run for other languages, commands by kind,
+ * .NET and Lua start-up code, gcloud's and Terraform's settings, and folder pointers ending in
+ * `_ROOT`.
  */
 export const deniedVariables = {
   exact: [
@@ -106,6 +109,26 @@ export const deniedVariables = {
     "DOCKER_CONFIG",
     "AWS_SHARED_CREDENTIALS_FILE",
     "GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES",
+    "CMAKE",
+    "EMCMAKE",
+    "EMMAKE",
+    "NVCC",
+    "RM",
+    "AS",
+    "YACC",
+    "LEX",
+    "MAKEFILES",
+    "DOTNET_STARTUP_HOOKS",
+    "CUDACXX",
+    "CUDAHOSTCXX",
+    "HIPCXX",
+    "HIPHOSTCXX",
+    "OBJC",
+    "OBJCXX",
+    "RC",
+    "SWIFTC",
+    "ISPC",
+    "ASM",
   ],
   prefixes: [
     "LD_",
@@ -138,6 +161,18 @@ export const deniedVariables = {
     "TARGET_",
     // CMake's compiler and linker launchers and its toolchain file.
     "CMAKE_",
+    // The `cmake` crate's Emscripten wrappers and the `cc` crate's CUDA compiler, in their per-target
+    // forms, and CMake's assembler dialects, such as `ASM_NASM`.
+    "NVCC_",
+    "EMCMAKE_",
+    "EMMAKE_",
+    "ASM_",
+    // Lua's start-up code and module paths in their versioned forms, such as `LUA_INIT_5_4`.
+    "LUA_",
+    // Every gcloud property, such as `CLOUDSDK_PYTHON` or `CLOUDSDK_API_ENDPOINT_OVERRIDES_<API>`.
+    "CLOUDSDK_",
+    // Terraform's per-command arguments, such as `TF_CLI_ARGS_init`.
+    "TF_CLI_ARGS",
   ],
   // The suffixes from `_INDEX` on catch package sources, run flags and folder pointers by kind,
   // since a list of single names keeps trailing; no usual key or token name ends with one.
@@ -166,6 +201,10 @@ export const deniedVariables = {
     "_CONFIG_FILE",
     "_ARGS",
     "_MIRROR",
+    "_EDITOR",
+    "_PAGER",
+    "_BROWSER",
+    "_ROOT",
   ],
 } as const;
 

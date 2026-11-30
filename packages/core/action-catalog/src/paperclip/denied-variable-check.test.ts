@@ -63,6 +63,23 @@ verifies("action-catalog.denied-variable-check", () => {
       }
     });
 
+    it("denies the programs make and CMake run, commands by kind, start-up code and _ROOT folders", () => {
+      for (const name of [
+        "CMAKE",
+        "NVCC_x86_64_unknown_linux_gnu",
+        "MAKEFILES",
+        "GH_EDITOR",
+        "PSQL_PAGER",
+        "DOTNET_STARTUP_HOOKS",
+        "LUA_INIT_5_4",
+        "CLOUDSDK_PYTHON",
+        "TF_CLI_ARGS_init",
+        "VCPKG_ROOT",
+      ]) {
+        expect(isDeniedVariable(name), name).toBe(true);
+      }
+    });
+
     it("denies every name that isn't a plain identifier", () => {
       for (const name of ["", "1ACME_TOKEN", "ACME-TOKEN", "ACME.TOKEN", "ACME TOKEN", "ÉDITOR"]) {
         expect(isDeniedVariable(name), JSON.stringify(name)).toBe(true);
