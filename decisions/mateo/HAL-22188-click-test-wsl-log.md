@@ -3,6 +3,7 @@
 - Task: HAL-22188
 - Approval: HAL-22188; Liam reviews it and signs this note as the CTO
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:gj8z4cEwqiZcqvSRiUijbBmEweixa4Cx7Ebgt0yH7ze7578HeOAN9BRab8qG8t/lGDAkqb+Z1oJ+gOn7Xpr4CQ==
 
 ## What changes
 
