@@ -143,7 +143,11 @@ function OnboardingModal({
     } catch (error) {
       // Without the window's toasts, as in a test, the console still gets it.
       if (toasts === null) console.error(error);
-      else toasts.show({ tone: "danger", title: text.CANT_TITLE, text: messageOf(error) });
+      else {
+        // Not S6's "We couldn't set this up": Continue without sandbox sets nothing up.
+        const line = text.couldntSaveLine(messageOf(error));
+        toasts.show({ tone: "danger", title: text.COULDNT_SAVE_TITLE, text: line });
+      }
       return false;
     }
   };

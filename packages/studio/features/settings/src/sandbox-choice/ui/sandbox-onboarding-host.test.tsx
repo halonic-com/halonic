@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import type { SandboxChoice } from "@halonicjs/app";
+import { createToastStore, ToastStoreProvider } from "@halonicjs/studio-kit";
 import {
   type BadgeRegistry,
   createBadgeRegistry,
@@ -163,6 +164,28 @@ verifies("settings.sandbox-onboarding", () => {
     expect(window.setUpRequests).not.toHaveBeenCalled();
     expect(errors).toHaveBeenCalledWith(new Error("refused"));
     errors.mockRestore();
+  });
+
+  it("says a failed save in a toast that names the save, with the reason as one sentence", async () => {
+    const choiceHost = fakeChoiceHost(choiceWith(null));
+    vi.mocked(choiceHost.save).mockRejectedValueOnce(new Error("The settings file is read-only."));
+    const toasts = createToastStore();
+    const window = windowWith(choiceHost);
+    const view = render(
+      <ToastStoreProvider store={toasts}>
+        <SandboxOnboardingHost context={window.context} />
+      </ToastStoreProvider>,
+    );
+    await act(async () => {});
+    // S1's Continue without sandbox, then the same button on the confirm card, which saves.
+    await click(button(view, text.CONTINUE_WITHOUT));
+    await click(button(view, text.CONTINUE_WITHOUT));
+    expect(choiceHost.save).toHaveBeenCalledWith("none");
+    expect(toasts.list().map((toast) => [toast.tone, toast.title, toast.text])).toEqual([
+      ["danger", "Couldn't save your sandbox choice", "the settings file is read-only."],
+    ]);
+    // The S6 card keeps its own title for a setup that failed.
+    expect(text.CANT_TITLE).toBe("We couldn't set this up");
   });
 
   it("shows the badge with no tooltip and no modal when a choice is saved (O11, SB5)", async () => {
