@@ -2,6 +2,7 @@
 
 - Approval: the task asks for the `ci_fast_path` tool (HAL-17911, from the board's merge-time report on HAL-17891); Liam set the limit (HAL-17772) and approves and signs this note in review
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:5e/6NxQVjVNgHgkZ64mwCqJpwJvc6eIVwDZSHZFyf4MZDqZq3yll9EYg/c0BD0KwSFkbvnDVL4nzyJgAwQjkDQ==
 
 ## What changes
 
