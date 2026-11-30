@@ -67,7 +67,12 @@ function githubApprovalOnHead(ref: PullRef, pull: SnapshotPull, open: OpenFacts)
   return (open.githubApprovals ?? []).findLast(({ head }) => head === pull.head);
 }
 
-function openPullFacts(ref: PullRef, pull: SnapshotPull, open: OpenFacts): PullFacts {
+function openPullFacts(
+  ref: PullRef,
+  pull: SnapshotPull,
+  open: OpenFacts,
+  queueGroup: string | undefined,
+): PullFacts {
   const githubApproval = githubApprovalOnHead(ref, pull, open);
   const signed = open.approvals.map(({ by, head, rebaseOf }) =>
     rebaseOf === undefined ? { by, head } : { by, head, rebaseOf },
@@ -82,6 +87,7 @@ function openPullFacts(ref: PullRef, pull: SnapshotPull, open: OpenFacts): PullF
     draft: open.draft,
     conflicting: open.mergeable === "no",
     inQueue: open.inQueue,
+    ...(open.inQueue && queueGroup !== undefined ? { queueGroup } : {}),
     retargeted: open.baseChangedSincePush === true,
     ...(open.missingChecks === undefined ? {} : { missingChecks: open.missingChecks }),
     failedRequired: failedRequired(open.failingChecks ?? []),
@@ -111,6 +117,13 @@ export function snapshotFacts(options: {
       list.map((pull) => [pullKey({ repo, number: pull.number }), pull] as const),
     ),
   );
+  const queueGroups = new Map(
+    options.snapshot.repos.flatMap(({ repo, queue }) =>
+      queue.flatMap(({ number, groupHead }) =>
+        groupHead === null ? [] : [[pullKey({ repo, number }), groupHead] as const],
+      ),
+    ),
+  );
   return async (refs) => {
     const found = refs.map((ref) => {
       const pull = pulls.get(pullKey(ref));
@@ -138,7 +151,8 @@ export function snapshotFacts(options: {
     }
     const facts = new Map<string, PullFacts>();
     for (const { ref, pull } of found) {
-      facts.set(pullKey(ref), await factsOf(ref, pull, checks, options.greenSince));
+      const queueGroup = queueGroups.get(pullKey(ref));
+      facts.set(pullKey(ref), await factsOf(ref, pull, checks, options.greenSince, queueGroup));
     }
     return facts;
   };
@@ -149,9 +163,10 @@ async function factsOf(
   pull: SnapshotPull,
   checks: ReadonlyMap<string, CheckState>,
   greenSince: BaseGreenSince,
+  queueGroup: string | undefined,
 ): Promise<PullFacts> {
   if (pull.open !== null) {
-    return openPullFacts(ref, pull, pull.open);
+    return openPullFacts(ref, pull, pull.open, queueGroup);
   }
   const closed = {
     ...ref,

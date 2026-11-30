@@ -40,6 +40,16 @@ export function heldHeads(stored: unknown, repo: string): HeldHead[] {
     .map(([number, run]) => ({ ...run, repo, number: Number(number) }));
 }
 
+/**
+ * Whether GitHub's queue says the hold no longer stands (HAL-21771): the
+ * pull request is still queued, on a group other than the one that failed.
+ * A failed group GitHub had already replaced (the runner hook refuses its
+ * jobs) holds nobody; #7157 sat at position 2 while its task heard "held".
+ */
+function requeued(pull: PullFacts, hold: HeldHead): boolean {
+  return pull.inQueue && (hold.group === undefined || pull.queueGroup !== hold.group);
+}
+
 /** The pull requests, each open one whose current head is held marked with why. */
 export function withHeld(
   pulls: readonly PullFacts[],
@@ -52,7 +62,7 @@ export function withHeld(
         each.number === pull.number &&
         each.head === pull.head,
     );
-    if (pull.state !== "open" || hold === undefined) {
+    if (pull.state !== "open" || hold === undefined || requeued(pull, hold)) {
       return pull;
     }
     return { ...pull, held: { url: hold.url, jobs: hold.jobs, error: hold.error } };

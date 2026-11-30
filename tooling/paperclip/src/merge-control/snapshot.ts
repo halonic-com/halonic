@@ -159,6 +159,8 @@ export interface GroupRun {
   readonly branch: string;
   readonly url: string;
   readonly createdAt: string;
+  /** The merge group's commit the run tested; missing in a snapshot saved before HAL-21771. */
+  readonly headSha?: string;
   /** Failed jobs other than `ci-ok`; a cancelled run can hide a failure. */
   readonly failedJobs: readonly FailedJob[];
 }

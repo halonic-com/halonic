@@ -25,6 +25,8 @@ export interface PullFacts {
   readonly conflicting: boolean;
   /** Open only, read only when conflicting: it sits in the merge queue. */
   readonly inQueue: boolean;
+  /** Open only: the merge group's commit of its queue entry, once its group formed (HAL-21771). */
+  readonly queueGroup?: string;
   /** Open only: its base changed after its last reopen or push, so GitHub keeps it blocked. */
   readonly retargeted: boolean;
   /** Open only: checks the merge queue requires with no run on the head, such as `Guard notes`. */

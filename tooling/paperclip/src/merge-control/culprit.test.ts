@@ -150,3 +150,11 @@ verifies("paperclip.pr-watcher-held", () => {
     expect(plain.state.heldRuns["5"]?.error).toBeNull();
   });
 });
+
+verifies("paperclip.pr-watcher-held-requeued", () => {
+  test("a hold keeps the failed group's commit, so the watcher can tell a superseded group", () => {
+    const run = group(5, { headSha: "eee0e61aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" });
+    const held = pass(snapshot({ pulls: [pull(5)], groupRuns: [run] }));
+    expect(held.state.heldRuns["5"]?.group).toBe("eee0e61aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+  });
+});

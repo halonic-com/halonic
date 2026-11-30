@@ -52,6 +52,8 @@ export interface HeldRun {
   readonly jobs: readonly string[];
   /** The first failure annotation's title that says more than an exit code, or null. */
   readonly error: string | null;
+  /** The failed merge group's commit; missing for a hold kept before HAL-21771. */
+  readonly group?: string;
 }
 
 /** A close and reopen sent for a label-noop head (HAL-18470). */
