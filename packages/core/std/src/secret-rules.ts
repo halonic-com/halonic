@@ -206,7 +206,7 @@ function findLineGatedMatches(gated: LineGatedPattern, line: string): FoundSecre
   const found: FoundSecret[] = [];
   for (const match of line.matchAll(gated.pattern)) {
     const end = match.index + match[0].length;
-    const secret = match.groups?.secret ?? "";
+    const secret = match.groups?.["secret"] ?? "";
     if (firstWordEnd <= match.index || lastWord.index >= end) {
       found.push({ index: end - secret.length, value: secret });
     }

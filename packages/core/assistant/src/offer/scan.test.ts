@@ -333,7 +333,11 @@ describe("scanOffer with the recorder's text scan", () => {
 
   describe("for a user at acmecorp.com", () => {
     const companyEmail = ["sam.rivers", "acmecorp.com"].join("@");
-    const companyUser: UserValues = { settings: [], profileName: undefined, profileEmail: companyEmail };
+    const companyUser: UserValues = {
+      settings: [],
+      profileName: undefined,
+      profileEmail: companyEmail,
+    };
 
     it("lets a URL on the company's domain through: a piece of the profile e-mail is no leak", () => {
       const offer = file("backend/index.js", 'const base = "https://api.acmecorp.com/v1";');
