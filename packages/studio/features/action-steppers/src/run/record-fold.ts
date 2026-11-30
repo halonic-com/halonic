@@ -48,6 +48,7 @@ const failureWords: Readonly<Record<ActionStepFailure, string>> = {
   malformed: "Its values no longer fit the reviewed step.",
   "state-changed": "What the requester saw has changed since they asked.",
   "more-than-one": "The service found more than one match, and this step works on exactly one.",
+  unreadable: "The service's answer couldn't be read.",
 };
 
 /** How the step the stepper didn't send shows, once its check read a state the requester didn't see. */
@@ -62,9 +63,9 @@ function failedOutcome(event: ActionStepFailedEvent): StepOutcome {
     return { kind: "failed", status: event.status, message: event.error };
   }
   // The service answered, so its status stays for Copy details; the line names the service itself.
-  if (event.failure === "more-than-one") {
-    const message = failureWords["more-than-one"];
-    return { kind: "failed", status: event.status, message, found: "more-than-one" };
+  if (event.failure === "more-than-one" || event.failure === "unreadable") {
+    const message = failureWords[event.failure];
+    return { kind: "failed", status: event.status, message, unusable: event.failure };
   }
   const status = event.status === undefined ? "" : ` (status ${event.status})`;
   return { kind: "failed", message: `${failureWords[event.failure]}${status}` };

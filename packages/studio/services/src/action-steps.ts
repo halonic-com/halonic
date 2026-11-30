@@ -192,9 +192,9 @@ function answeredEvent(
   base: { request: string; at: string; step: number },
 ): ActionRecordEvent {
   const { status, kept, error } = result;
-  // A check that found more than one match failed, whatever its status; Studio words it itself.
-  if (result.unusable === "more-than-one") {
-    return { type: "action.step.failed", ...base, failure: "more-than-one", status };
+  // An answer the sender couldn't use failed, whatever its status; Studio words it itself.
+  if (result.unusable !== undefined) {
+    return { type: "action.step.failed", ...base, failure: result.unusable, status };
   }
   if (status >= 200 && status < 300) {
     return { type: "action.step.succeeded", ...base, status, kept };

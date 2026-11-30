@@ -10,6 +10,7 @@ import type {
   ActionSendResult,
   ActionService,
   ActionSignInResult,
+  ActionUnusable,
   ActionValue,
 } from "@halonicjs/ports";
 import { isPlainObject } from "@halonicjs/std";
@@ -22,6 +23,8 @@ const refusals: readonly ActionRefusal[] = [
   "signed-out",
   "too-often",
 ];
+
+const unusableReasons: readonly ActionUnusable[] = ["more-than-one", "unreadable"];
 
 /** Whether `value` has no key but `outcome` and `others`; it may lack any of them. */
 function hasOnlyKeys(value: Record<string, unknown>, ...others: readonly string[]): boolean {
@@ -61,18 +64,19 @@ function keptOf(value: unknown): Record<string, ActionValue> | undefined {
 }
 
 /**
- * A `more-than-one` answer as the port names it: a successful status, nothing kept and no error
- * text, so nothing the shell or the service wrote can ride along with it.
+ * An unusable answer as the port names it: one of its reasons, a successful status, nothing kept
+ * and no error text, so nothing the shell or the service wrote can ride along with it.
  */
 function unusableOf(
   status: number,
   kept: Readonly<Record<string, ActionValue>>,
   answer: Record<string, unknown>,
 ): ActionSendResult | undefined {
+  const unusable = unusableReasons.find((reason) => reason === answer["unusable"]);
   const isSuccess = status >= 200 && status < 300;
-  if (answer["unusable"] !== "more-than-one" || !isSuccess) return undefined;
+  if (unusable === undefined || !isSuccess) return undefined;
   if (Object.keys(kept).length > 0 || answer["error"] !== undefined) return undefined;
-  return { outcome: "answered", status, kept, unusable: "more-than-one" };
+  return { outcome: "answered", status, kept, unusable };
 }
 
 function answeredOf(answer: Record<string, unknown>): ActionSendResult | undefined {

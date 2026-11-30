@@ -62,6 +62,7 @@ export const actionStepFailures: readonly ActionStepFailure[] = [
   "malformed",
   "state-changed",
   "more-than-one",
+  "unreadable",
 ];
 
 /** Every way a request may end. */

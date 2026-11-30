@@ -80,7 +80,8 @@ export interface ActionStepSucceededEvent extends ActionEventBase {
  * `unreachable`: no answer. `malformed`: the parameters no longer pass the
  * definition's schema. `state-changed`: what the requester expected is no
  * longer so. `more-than-one`: a check's answer listed more than one match,
- * and a step works on exactly one.
+ * and a step works on exactly one. `unreadable`: a successful answer's body
+ * couldn't be read, so nothing could be kept from it.
  */
 export type ActionStepFailure =
   | "service-error"
@@ -88,7 +89,8 @@ export type ActionStepFailure =
   | "unreachable"
   | "malformed"
   | "state-changed"
-  | "more-than-one";
+  | "more-than-one"
+  | "unreadable";
 
 /** A step failed and the stepper stopped. `error`: the service's own message, capped, untrusted. */
 export interface ActionStepFailedEvent extends ActionEventBase {

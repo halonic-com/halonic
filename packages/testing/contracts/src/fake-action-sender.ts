@@ -37,7 +37,8 @@ export interface SentActionCall {
  * key at a time (`keptFields`), or a list, for a route whose `find` picks
  * one item. `error`: the service's own message for a failed status.
  * `matches`: how many items a list answer held; more than one makes a `GET`
- * step's answer unusable.
+ * step's answer unusable. `unreadable`: a successful answer's body couldn't be
+ * read, so the sender keeps nothing and marks it unusable.
  */
 export type StandInAnswer =
   | {
@@ -45,6 +46,7 @@ export type StandInAnswer =
       fields?: Readonly<Record<string, unknown>> | readonly unknown[];
       error?: string;
       matches?: number;
+      unreadable?: boolean;
     }
   | "unreachable";
 
@@ -168,6 +170,9 @@ const cancelled = () => Promise.resolve<ActionSendResult>({ outcome: "cancelled"
 function resultOf(route: ActionCallRoute, answer: StandInAnswer): ActionSendResult {
   if (answer === "unreachable") return { outcome: "unreachable" };
   const succeeded = answer.status >= 200 && answer.status < 300;
+  if (succeeded && answer.unreadable === true) {
+    return { outcome: "answered", status: answer.status, kept: {}, unusable: "unreadable" };
+  }
   const moreThanOne = (answer.matches ?? 1) > 1;
   if (succeeded && moreThanOne && route.method === "GET") {
     return { outcome: "answered", status: answer.status, kept: {}, unusable: "more-than-one" };

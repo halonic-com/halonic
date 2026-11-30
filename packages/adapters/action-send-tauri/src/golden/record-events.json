@@ -106,6 +106,17 @@
       }
     },
     {
+      "case": "an answer that couldn't be read, with its status and no error",
+      "event": {
+        "type": "action.step.failed",
+        "request": "req-1",
+        "at": "2026-11-25T09:00:00.000Z",
+        "step": 1,
+        "failure": "unreadable",
+        "status": 200
+      }
+    },
+    {
       "case": "a skipped step 100",
       "event": {
         "type": "action.step.skipped",

@@ -133,9 +133,10 @@ export function outcomeText(outcome: StepOutcome, service: StepperService): stri
     case "succeeded":
       return outcome.result === undefined ? "Done." : `Done. ${outcome.result}`;
     case "failed":
-      // Without a status the reason is in Halonic's own words: nothing reached the service, or
-      // Halonic couldn't use its answer, such as a check that found more than one match.
-      if (outcome.found === "more-than-one") return `Failed: ${moreThanOneWords(service)}`;
+      // An answer Halonic couldn't use names the service in Halonic's words; its status is only
+      // in Copy details. Without a status nothing reached the service, also in Halonic's words.
+      if (outcome.unusable !== undefined)
+        return `Failed: ${unusableWords(outcome.unusable, service)}`;
       if (outcome.status === undefined) return `Failed. ${outcome.message}`;
       return `Failed: ${serviceName(service)} refused this step (status ${outcome.status}).`;
     case "skipped":
@@ -145,8 +146,9 @@ export function outcomeText(outcome: StepOutcome, service: StepperService): stri
   }
 }
 
-/** A check whose answer found more than one match, in Halonic's words, naming the service. */
-function moreThanOneWords(service: StepperService): string {
+/** Why Halonic couldn't use the service's answer, in Halonic's words, naming the service. */
+function unusableWords(unusable: "more-than-one" | "unreadable", service: StepperService): string {
+  if (unusable === "unreadable") return `${serviceName(service)}'s answer couldn't be read.`;
   return `${serviceName(service)} found more than one match, and this step works on exactly one.`;
 }
 
@@ -163,10 +165,12 @@ export function failureDetails(
   service: StepperService,
 ): string {
   const { status, message } = outcome;
-  // Without a status, or for a match count, the words are Halonic's own: never quoted as the service's.
-  const ownWords = outcome.found === "more-than-one" ? moreThanOneWords(service) : message;
+  // Without a status, or for an answer Halonic couldn't use, the words are Halonic's own: never
+  // quoted as the service's.
+  const unusable = outcome.unusable;
+  const ownWords = unusable === undefined ? message : unusableWords(unusable, service);
   if (status === undefined) return ownWords;
-  if (outcome.found === "more-than-one") return `Status ${status}. ${ownWords}`;
+  if (unusable !== undefined) return `Status ${status}. ${ownWords}`;
   return `Status ${status}. ${serviceName(service)} said: “${message}”`;
 }
 
