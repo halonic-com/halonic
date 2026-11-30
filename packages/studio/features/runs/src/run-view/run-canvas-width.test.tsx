@@ -18,18 +18,27 @@ afterEach(() => {
 
 const running = summaryWith({ id: "run_a_7k2m9p" });
 
-/** Opens the run beside the list in a content pane `width` pixels wide. */
-async function openInPane(width: number) {
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    width,
-  } as DOMRect);
+/** The pane's observer's callback, so a test can resize the pane while the run is open. */
+let resized: ((entries: { contentRect: { width: number } }[]) => void) | undefined;
+
+/** Opens the run beside the list in a content pane `width` pixels wide; none can be measured. */
+async function openInPane(width: number | "unmeasured") {
+  resized = undefined;
+  if (width !== "unmeasured") {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: typeof resized) {
+          resized = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      width,
+    } as DOMRect);
+  }
   const canvas = { render: () => <div data-testid="canvas" /> };
   const root = render(
     <RunPaneClose close={() => {}}>
@@ -57,6 +66,20 @@ verifies("runs.run-canvas", () => {
 
   it("shows the run on its canvas from 720px", async () => {
     const root = await openInPane(narrowestCanvasPane);
+    expect(root.querySelector("[data-testid=canvas]")).not.toBeNull();
+  });
+
+  it("follows the pane as it narrows and widens again", async () => {
+    const root = await openInPane(900);
+    expect(root.querySelector("[data-testid=canvas]")).not.toBeNull();
+    act(() => resized?.([{ contentRect: { width: 700 } }]));
+    expect(root.querySelector("[data-testid=canvas]")).toBeNull();
+    act(() => resized?.([{ contentRect: { width: narrowestCanvasPane } }]));
+    expect(root.querySelector("[data-testid=canvas]")).not.toBeNull();
+  });
+
+  it("shows the canvas where nothing can measure the pane", async () => {
+    const root = await openInPane("unmeasured");
     expect(root.querySelector("[data-testid=canvas]")).not.toBeNull();
   });
 });

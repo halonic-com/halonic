@@ -22,7 +22,8 @@ export function RunLog({
   const list = (
     <ol
       aria-label={runLogWords.label}
-      className={`flex flex-col gap-1 ${docked ? "" : "px-4 pt-1 pb-4"}`}
+      // Docked, the card's 16px on both sides, as Every step's rows have.
+      className={`flex flex-col gap-1 ${docked ? "px-4" : "px-4 pt-1 pb-4"}`}
     >
       {lines.map((line) =>
         line.kind === "blocked" ? (

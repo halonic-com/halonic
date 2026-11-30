@@ -34,14 +34,14 @@ import { DamagedLogBanner, routineOf, startedVersion, useOpenEntry } from "./run
 import { RunWaitingLine } from "./run-waiting-line.tsx";
 import { slowStepDueAt } from "./slow-step.ts";
 import { StepPanel } from "./step-panel.tsx";
-import { useElementWidth } from "./use-element-width.tsx";
+import { type ElementWidth, useElementWidth } from "./use-element-width.tsx";
 import { useRunChanges } from "./use-run-changes.ts";
 
 /**
  * The `run` item kind's page: one run of the open workspace, from `RunsListService`. It is also
  * the Runs page's content pane (`runs.list-column`), which has no item sections to give it. Beside
- * the list, where Workflows gives the canvas, the run shows on it (`runs.run-canvas`); its own tab,
- * one pane and a phone keep the run page.
+ * the list, where Workflows gives the canvas and the pane is at least 720px wide, the run shows on
+ * it (`runs.run-canvas`); a narrower pane, its own tab, one pane and a phone keep the run page.
  */
 export function RunPage(props: Pick<ItemViewProps, "item" | "context" | "step" | "asked">) {
   const viewProps = runViewPropsOf(props);
@@ -61,18 +61,25 @@ export const narrowestCanvasPane = 720;
 
 /**
  * The run on its canvas, or on the run page while the content pane is narrower than
- * {@link narrowestCanvasPane}. It measures the pane itself, so the switch follows the window and the
- * list column's edge.
+ * {@link narrowestCanvasPane}. It measures the pane itself, so the switch follows the window and
+ * the list column's edge. Nothing shows until the first measure, so a narrow pane never starts the
+ * canvas view's reads only to drop them; where nothing can measure, the canvas shows.
  */
 export function RunCanvasOrPage(props: RunCanvasViewProps) {
   const pane = useRef<HTMLDivElement>(null);
   const width = useElementWidth(pane);
-  const narrow = width !== undefined && width < narrowestCanvasPane;
+  const narrow = typeof width === "number" && width < narrowestCanvasPane;
   return (
     <div ref={pane} className={narrow ? "w-full" : "flex h-full min-h-0 w-full flex-col"}>
-      {narrow ? <RunView {...props} /> : <RunCanvasView {...props} />}
+      {paneView(width, narrow, props)}
     </div>
   );
+}
+
+/** What the pane draws once measured: nothing before, the run page when narrow, else the canvas. */
+function paneView(width: ElementWidth, narrow: boolean, props: RunCanvasViewProps) {
+  if (width === undefined) return null;
+  return narrow ? <RunView {...props} /> : <RunCanvasView {...props} />;
 }
 
 /**

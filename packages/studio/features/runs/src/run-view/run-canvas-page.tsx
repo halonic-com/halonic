@@ -27,9 +27,10 @@ import { StepPanel } from "./step-panel.tsx";
 import { useRunChanges } from "./use-run-changes.ts";
 
 /**
- * The canvas a run shows on, where it does (`runs.run-canvas`): in the Runs page's content pane
+ * The canvas a run shows on, where it may (`runs.run-canvas`): in the Runs page's content pane
  * beside the list, on a desktop, where the Workflows feature gives one. `undefined` elsewhere: a
- * run's own tab, one pane with **Back to Runs**, a phone, or a window without Workflows.
+ * run's own tab, one pane with **Back to Runs**, a phone, or a window without Workflows. A pane
+ * narrower than 720px still keeps the run page: `RunCanvasOrPage` measures that.
  */
 export function useRunCanvas(context: ItemViewProps["context"]): RunCanvasHost | undefined {
   const beside = useCloseRun() !== undefined;

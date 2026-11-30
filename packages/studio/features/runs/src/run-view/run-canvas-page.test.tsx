@@ -227,7 +227,7 @@ verifies("runs.run-canvas", () => {
     const { root } = await openOnCanvas(needsYou.id);
     const header = root.querySelector("header");
     expect(header?.textContent).not.toContain("SR");
-    expect(header?.querySelector("svg")).not.toBeNull();
+    expect(header?.querySelector("[data-place-icon=workflows]")).not.toBeNull();
     const failed = summaryWith({
       id: "run_f_2k8m4p",
       status: "failed",
