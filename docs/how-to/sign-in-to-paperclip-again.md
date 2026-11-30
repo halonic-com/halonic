@@ -31,19 +31,22 @@ If you cancel, the approval page expires or Paperclip refuses, the row says
 
 ## Where the approval page opens
 
-In the Windows desktop app, when your default browser is Chrome, Edge or
-Brave, the approval page opens as a small window of that browser over Studio,
-not as a new tab. It is about four fifths of Studio's size (at least 480 by 560
-pixels, and never larger than the screen), centred on Studio and on the same
-screen. It uses your own browser profile, so you are already signed in to
-whatever you use with Paperclip there. Close it when you are done. If the
-browser was already open, its other windows stay where they are.
+In Studio's main window on the Windows desktop app, when your default browser
+is Chrome, Edge or Brave, some sign-in pages open as a small window of that
+browser over Studio, not as a new tab. This applies to **Sign in again** in
+Settings › Connections, and to the Google and plugin sign-ins in Studio. The
+window is about four fifths of Studio's size (at least 480 by 560 pixels, and
+never larger than the screen), centred on Studio and on the same screen. It uses
+your own browser profile, so your saved passwords and logins are there as usual.
+Close it when you are done. If the browser was already open, its other windows
+stay where they are.
 
-In every other case, the page opens in your default browser as a normal tab:
-another default browser such as Firefox, macOS, Linux, or when Halonic can't
-start the browser. Nothing else changes: the phrase to check and the approval
-are the same. Only Paperclip's sign-in opens this way; other links, such as a
-Paperclip task, always open in your default browser.
+The **Sign in** button on the prompt in the Inbox, the Messenger and Studio's
+band opens the page in your default browser as a normal tab. So does everything
+else: another default browser such as Firefox, macOS, Linux, or when Halonic
+can't start the browser. Nothing else changes: the phrase to check and the
+approval are the same. Other links, such as a Paperclip task, always open in
+your default browser.
 
 ## If it says "Couldn't check your sign-ins."
 
