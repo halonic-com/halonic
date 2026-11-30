@@ -198,6 +198,7 @@ export function InboxCard({
           item={item}
           off={off}
           offBy={settled ? lineId : undefined}
+          computer={computer}
           sending={sending}
           onSend={send}
           onOpenSettings={onOpenSettings}
@@ -224,6 +225,7 @@ function CardAnswers({
   item,
   off,
   offBy,
+  computer,
   sending,
   onSend,
   onOpenSettings,
@@ -231,16 +233,18 @@ function CardAnswers({
   readonly item: InboxItem;
   readonly off: Off;
   readonly offBy: string | undefined;
+  readonly computer: string;
   /** The option, or `reply`, whose answer is on its way. */
   readonly sending: string | undefined;
   readonly onSend: (key: string, label: string, answer: GatewayInboxAnswer) => void;
   readonly onOpenSettings: () => void;
 }) {
   const reasonId = useId();
+  const options = answerableHere(item);
   const [text, setText] = useState("");
   const replyBox = useRef<HTMLTextAreaElement>(null);
   // A card with options keeps its box closed until the person asks for it with Reply.
-  const [replying, setReplying] = useState(item.options.length === 0);
+  const [replying, setReplying] = useState(options.length === 0);
   const opensOnReply = useRef(!replying);
   // Reply's button leaves with the press, so the focus goes on to the box it opened.
   useEffect(() => {
@@ -272,7 +276,7 @@ function CardAnswers({
           </Callout>
         </div>
       )}
-      {item.options.map((option, index) => (
+      {options.map((option, index) => (
         <Button
           key={option.id}
           variant={index === 0 ? "primary" : "secondary"}
@@ -284,6 +288,7 @@ function CardAnswers({
           {option.label}
         </Button>
       ))}
+      <NoteElsewhere item={item} computer={computer} />
       {replying ? (
         <>
           <TextArea
@@ -300,7 +305,7 @@ function CardAnswers({
           ) : null}
           <Button
             // Next to the options, whose first is filled, sending the reply stays secondary.
-            variant={item.options.length === 0 ? "primary" : "secondary"}
+            variant={options.length === 0 ? "primary" : "secondary"}
             size="touch"
             unavailable={sendUnavailable}
             busy={sending === "reply"}
@@ -320,5 +325,29 @@ function CardAnswers({
         </Button>
       )}
     </div>
+  );
+}
+
+/**
+ * The options the phone offers: not one that needs a note, which the phone has no field for, so it
+ * isn't sent without it and refused (`remote.phone-inbox-option-note`).
+ */
+function answerableHere(item: InboxItem): readonly InboxItem["options"][number][] {
+  return item.options.filter((option) => option.noteRequired !== true);
+}
+
+/** The line under the options naming those left out for their note, and where to choose them. */
+function NoteElsewhere({
+  item,
+  computer,
+}: {
+  readonly item: InboxItem;
+  readonly computer: string;
+}) {
+  const leftOut = item.options.filter((option) => option.noteRequired === true);
+  if (leftOut.length === 0) return null;
+  const labels = leftOut.map((option) => option.label);
+  return (
+    <p className="text-small text-fg-muted">{inboxWords.needsNoteOnComputer(labels, computer)}</p>
   );
 }

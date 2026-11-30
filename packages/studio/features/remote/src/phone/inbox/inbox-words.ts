@@ -11,6 +11,8 @@ export function timeOf(iso: string): string {
   return `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`;
 }
 
+const labelList = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
 export const inboxWords = {
   tab: "Inbox",
   needsYou: "Needs you",
@@ -27,6 +29,14 @@ export const inboxWords = {
    * HAL-22348.
    */
   typeReplyFirst: "Type a reply first.",
+  /**
+   * Under the options when some that need a note were left out, as the Messenger's chat says it
+   * (`remote.phone-inbox-option-note`): "Request changes needs a note: choose it on Work laptop."
+   */
+  needsNoteOnComputer: (labels: readonly string[], computer: string) =>
+    labels.length === 1
+      ? `${labelList.format(labels)} needs a note: choose it on ${computer}.`
+      : `${labelList.format(labels)} need a note: choose them on ${computer}.`,
   next: "Next",
   youChose: (answer: string, iso: string) => `You chose: ${answer} · ${timeOf(iso)}`,
   /** By the person, so on the computer; else by whoever answered in Paperclip, the Inbox's only source. */
