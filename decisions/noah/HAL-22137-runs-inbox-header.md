@@ -3,6 +3,7 @@
 - Task: HAL-22137
 - Approval: team decision on an approved design (the list header recipe in `COMPONENTS.md` on HAL-20672, drawn in the frames on HAL-20742); the maintainer's OK of the plan on HAL-22138, who reviews the pull request and signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:xpS4f5hW+P8yfLdnFxSqUVbNk4AdsYKqFeRvaJSNSIoZ1gxaZ4cp/9XlsJV53wGZcOZEu2R5kEBgRxHqlawNDA==
 
 ## What changes
 
