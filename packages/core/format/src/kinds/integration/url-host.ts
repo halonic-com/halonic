@@ -125,14 +125,16 @@ export function isLocalUrl(url: string): boolean {
 
 /**
  * The cloud metadata services that sit inside IPv6 `fc00::/7`, as `URL` writes
- * them: AWS, Google Cloud and Oracle Cloud. Like `169.254.169.254`, they serve
- * a cloud machine's credentials, so they are never a private network address.
+ * them: AWS (instance metadata and EKS Pod Identity), Google Cloud and Oracle
+ * Cloud. Like `169.254.169.254`, they serve a cloud machine's credentials, so
+ * they are never a private network address.
  * The kit's address table (`http-kit`) counts them as `metadata` too.
  */
 const IPV6_METADATA_HOSTS: ReadonlySet<string> = new Set([
   "[fd00:ec2::254]",
   "[fd20:ce::254]",
   "[fd00:c1::a9fe:a9fe]",
+  "[fd00:ec2::23]",
 ]);
 
 /**

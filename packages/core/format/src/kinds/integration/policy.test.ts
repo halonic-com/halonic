@@ -382,6 +382,7 @@ verifies("format.integration-host-class", () => {
     "https://[fd00:ec2::254]",
     "https://[fd20:ce::254]",
     "https://[fd00:c1::a9fe:a9fe]",
+    "https://[fd00:ec2::23]",
   ])("refuses %s under every class", (url) => {
     for (const addressClass of ADDRESS_CLASSES) {
       expect(problems(fromSetting(addressClass, true), { url })).toEqual([
