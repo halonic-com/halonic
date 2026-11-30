@@ -96,6 +96,23 @@ verifies("format.tool-refusals", () => {
     ]);
   });
 
+  it("refuses an unknown action at action.run, naming it and listing the actions", () => {
+    const file = toolFile({}).replace("paperclip.failed-runs", "shell.run");
+    const problems = problemsOf("tool", file);
+    expect(summary(problems)).toEqual(["action.run invalid_value 7"]);
+    expect(problems[0]?.message).toMatch(
+      /^shell\.run isn't an action Halonic has\. A tool can use github\.pull-request, .*halonic\.precheck\.$/u,
+    );
+  });
+
+  it("refuses an unknown action without repeating text that may be a key", () => {
+    const file = toolFile({}).replace("paperclip.failed-runs", anthropicKey);
+    const problems = problemsOf("tool", file);
+    expect(summary(problems)).toEqual(["action.run invalid_value 7"]);
+    expect(problems[0]?.message).toMatch(/^This isn't an action Halonic has\./u);
+    expect(problems[0]?.message).not.toContain(anthropicKey);
+  });
+
   it("refuses a number range that holds no value", () => {
     const parameter =
       "hours: { type: integer, description: How far back., minimum: 10, maximum: 1 }";

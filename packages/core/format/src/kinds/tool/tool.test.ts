@@ -180,7 +180,7 @@ verifies("format.tool-actions", () => {
 
   it("refuses an action the runtime doesn't have", () => {
     const text = toolFile().replace("github.open-pull-requests", "shell.run");
-    expect(summary(problemsOf("tool", text))).toEqual(["action.run invalid_union 6"]);
+    expect(summary(problemsOf("tool", text))).toEqual(["action.run invalid_value 6"]);
   });
 
   it("starts a writing action in dry run, and refuses a mode it doesn't know", () => {
