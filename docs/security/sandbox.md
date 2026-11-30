@@ -174,6 +174,12 @@ An agent can create these, and a tool outside the sandbox may run them later.
 Linux and macOS deny them. Windows will too once srt can deny a path that
 doesn't exist yet.
 
+If Halonic updates and the sandbox's runtime in WSL can't, Settings › Agent
+sandbox shows "Sandbox update waiting" with **Try again**, which runs the update
+again. Agents keep running when the old runtime is at or above the floor this
+Halonic needs, and stay stopped below it. See
+[Fix what stops a run or a deploy](../how-to/fix-what-stops-a-run-or-a-deploy.md).
+
 Removing the sandbox (Settings › Agent sandbox, or the uninstaller) also takes
 back the write access srt kept on your folders between sessions. A removal that
 runs with administrator rights, such as an uninstall started as administrator

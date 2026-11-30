@@ -39,3 +39,11 @@ runs only.
 Clicking a team run opens nothing yet.
 
 See also [sign in to Paperclip again](sign-in-to-paperclip-again.md).
+
+## See an open run on its workflow's canvas
+
+In the Runs app, a run you open beside the list shows on its workflow's
+canvas, with **Every step** and **Details** in a side panel. Pick a step on
+the canvas or in the list to open it. If the run is in its own tab, the window
+has one pane, you're on a phone, or the workflow has no canvas, you see the run
+page instead.
