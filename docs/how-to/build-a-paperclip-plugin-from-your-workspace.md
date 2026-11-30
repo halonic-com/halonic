@@ -375,7 +375,8 @@ To change your tools:
      Changes            changed pr_status
    ```
 
-3. Check and unpack the new plugin file as in step 4.
+3. Check and unpack the new plugin file as in steps 1 and 2 of
+   [Install it in Paperclip](#4-install-it-in-paperclip).
 4. Uninstall the installed version, then install the new `package` folder.
    Paperclip refuses to install over an installed plugin (`Plugin already
    installed`), and its upgrade only fetches versions from npm:
@@ -393,7 +394,7 @@ A tool's name and parameters are fixed when you install the plugin, so a new
 tool or a changed parameter always needs a new version.
 
 To roll back, check and unpack the previous version's plugin file as in
-step 4, then uninstall without `--force` and install its `package` folder.
+steps 1 and 2 of [Install it in Paperclip](#4-install-it-in-paperclip), then uninstall without `--force` and install its `package` folder.
 Keep every plugin file you install, with its release file, so you always have
 the one before.
 
@@ -425,7 +426,8 @@ branch). It serves it only when:
 
 Halonic doesn't publish the snapshot file for you. To pin a commit:
 
-1. Build a plugin file from that commit and unpack it, as in step 4.
+1. Build a plugin file from that commit and unpack it, as in steps 1 and 2 of
+   [Install it in Paperclip](#4-install-it-in-paperclip).
 2. Commit its `package/snapshot.json` to `snapshots/<commit>.json` on the
    snapshot branch and push. Copy the file unchanged, byte for byte: no reformatting
    and no change to its line endings, or its SHA-256 no longer matches.
