@@ -2,30 +2,25 @@ import type { SandboxStartCheck } from "@halonicjs/app";
 import type { RunEvent } from "@halonicjs/events";
 import {
   Callout,
-  type CalloutAction,
-  COMMAND_COPIED,
-  COMMAND_NOT_COPIED,
   inlineLinkClasses,
-  type ToastStore,
   useOpenExternal,
   useToastStore,
   useWriteClipboard,
 } from "@halonicjs/studio-kit";
 import { copyDetailsWords, useCopyDetails } from "@halonicjs/studio-shell";
 import type { InstructionTrustHost, SourcedRun } from "../api.ts";
-import { failureWords } from "../failure-words.ts";
 import { runPageWords } from "../run-words.ts";
+import { bannerAction, fixAction } from "./banner-actions.ts";
 import { BlockedFailureBanner, blockedFailure } from "./blocked-banner.tsx";
-import { seeTheStepText } from "./blocked-sites.tsx";
 import { childFailureBanner, type FailedChildView } from "./child-failure-banner.ts";
 import type { StepEntry } from "./every-step-model.ts";
+import { FailedStrip } from "./failed-strip.tsx";
 import { agentNameOf, causeBanner } from "./failure-banner.ts";
 import { guidedRunWords, lastModelCall, type ModelCall, tooSmallAgent } from "./guided-run.ts";
 import { refusedInstructions } from "./instructions-refusal.ts";
 import { InstructionsRefusalBanner } from "./instructions-refusal-banner.tsx";
 import type { RunAgain } from "./run-again.ts";
 import {
-  type BannerAction,
   type BannerFix,
   type RunBanner,
   type RunPageContext,
@@ -56,6 +51,7 @@ export function PageBanner({
   onSeeStep,
   failedChild,
   pickAnotherModel,
+  strip = false,
 }: {
   readonly run: SourcedRun;
   readonly context: RunPageContext;
@@ -92,6 +88,8 @@ export function PageBanner({
    * **Run again**, first and with a line of its own when the model runs on this computer.
    */
   readonly pickAnotherModel?: (() => void) | undefined;
+  /** On the canvas: a failed banner is a strip across the pane (`failedBannerShows`). */
+  readonly strip?: boolean;
 }) {
   const chosen = chooseBanner(run, context, log, entries, {
     asksTrust: instructionTrust !== undefined,
@@ -123,7 +121,7 @@ export function PageBanner({
     );
   }
   if (chosen.kind === "blocked") {
-    return <BlockedFailureBanner failure={chosen.failure} onSeeStep={onSeeStep} />;
+    return <BlockedFailureBanner failure={chosen.failure} onSeeStep={onSeeStep} strip={strip} />;
   }
   const call = log === undefined ? undefined : lastModelCall(log, context.providerKind);
   return (
@@ -135,6 +133,7 @@ export function PageBanner({
       openModels={openModels}
       openBudget={openBudget}
       seeStep={failedStepOpener(entries, onSeeStep)}
+      strip={strip}
       guide={
         pickAnotherModel && {
           pickAnotherModel,
@@ -246,6 +245,26 @@ export function bannerOffersRunAgain(
 }
 
 /**
+ * Whether the page's banner is a failed (danger) one, which the canvas draws as a strip across the
+ * pane rather than in its inset banner block (`runs.run-canvas-looks`): the banner for the run's
+ * cause, or the one for a run the sandbox stopped. The sandbox check's banner for a run it refused
+ * keeps its card, as it turns into a ready note in place (HAL-22134).
+ */
+export function failedBannerShows(
+  run: SourcedRun,
+  context: RunPageContext,
+  log: readonly RunEvent[] | undefined,
+  entries: readonly StepEntry[],
+  choice: BannerChoice,
+): boolean {
+  const chosen = chooseBanner(run, context, log, entries, choice);
+  if (chosen.kind === "blocked") return true;
+  return (
+    chosen.kind === "banner" && chosen.banner?.kind === "callout" && chosen.banner.tone === "danger"
+  );
+}
+
+/**
  * The one banner: a Callout in a region named by its hidden title, or the
  * cancelled run's plain note. A banner that appears mid-run doesn't take focus.
  */
@@ -258,6 +277,7 @@ function Banner({
   openBudget,
   seeStep,
   guide,
+  strip,
 }: {
   readonly banner: RunBanner | undefined;
   readonly reviewInInbox: (() => void) | undefined;
@@ -268,6 +288,7 @@ function Banner({
   /** Opens the failed step's panel, for **See the step**; absent while no step is marked failed. */
   readonly seeStep: (() => void) | undefined;
   readonly guide?: BannerGuide | undefined;
+  readonly strip: boolean;
 }) {
   const writeClipboard = useWriteClipboard();
   const toasts = useToastStore();
@@ -319,6 +340,18 @@ function Banner({
           ...buttonsOf(banner.afterDetails),
         ];
   const action = [...(own === undefined ? [] : [own]), ...fixes, ...retry, ...links, ...copy];
+  const words = lines.map((line) => (
+    <span key={line} className="block">
+      {line}
+    </span>
+  ));
+  if (strip && banner.tone === "danger") {
+    return (
+      <FailedStrip name={banner.name} title={banner.title} actions={action}>
+        {words}
+      </FailedStrip>
+    );
+  }
   return (
     <section aria-label={banner.name}>
       <Callout
@@ -329,11 +362,7 @@ function Banner({
         // what the banner says (C461 BN1).
         describeActions
       >
-        {lines.map((line) => (
-          <span key={line} className="block">
-            {line}
-          </span>
-        ))}
+        {words}
       </Callout>
     </section>
   );
@@ -361,94 +390,6 @@ function CancelledNote({
       )}
     </p>
   );
-}
-
-/** The banner's button, when the page can do what it asks. */
-function bannerAction(
-  action: BannerAction | undefined,
-  reviewInInbox: (() => void) | undefined,
-  openRun: ((runId: string) => void) | undefined,
-): CalloutAction | undefined {
-  if (action?.kind === "review-in-inbox" && reviewInInbox !== undefined) {
-    return { label: runPageWords.reviewInInbox, onClick: reviewInInbox };
-  }
-  if (action?.kind === "open-run" && openRun !== undefined) {
-    const { runId } = action;
-    // Braces, so whatever `openRun` returns isn't taken for a promise the button waits on.
-    return {
-      label: action.label,
-      onClick: () => {
-        openRun(runId);
-      },
-    };
-  }
-  return undefined;
-}
-
-/** A fix's button, or nothing when the page can't do it: Models, Budget and another run can't be opened on every page, and a step only once it is marked failed. A page outside Studio opens through the host. */
-function fixAction(
-  fix: BannerFix,
-  writeClipboard: (text: string) => Promise<boolean>,
-  toasts: ToastStore | null,
-  open: {
-    readonly openModels: ((alias?: string) => void) | undefined;
-    readonly openBudget: (() => void) | undefined;
-    readonly seeStep: (() => void) | undefined;
-    readonly openRun: ((runId: string) => void) | undefined;
-  },
-  openExternal: (address: string) => Promise<void>,
-): CalloutAction[] {
-  if (fix.kind === "open-run") {
-    const own = bannerAction(fix, undefined, open.openRun);
-    return own === undefined ? [] : [own];
-  }
-  if (fix.kind === "open-external") {
-    const { address } = fix;
-    return [
-      {
-        label: fix.label,
-        opens: fix.opens,
-        onClick: () => {
-          void openExternal(address);
-        },
-      },
-    ];
-  }
-  if (fix.kind === "copy-command") {
-    const { command } = fix;
-    // Confirmed like the CommandBox; the promise keeps the button busy until the copy settles.
-    const copy = async () => {
-      const copied = await writeClipboard(command);
-      toasts?.show({
-        tone: copied ? "success" : "warning",
-        title: copied ? COMMAND_COPIED : COMMAND_NOT_COPIED,
-      });
-    };
-    return [{ label: failureWords.copyCommand, onClick: copy }];
-  }
-  if (fix.kind === "change-budget") {
-    const openBudget = open.openBudget;
-    return openBudget === undefined
-      ? []
-      : [{ label: runPageWords.changeBudget, onClick: () => openBudget() }];
-  }
-  if (fix.kind === "see-step") {
-    const seeStep = open.seeStep;
-    return seeStep === undefined ? [] : [{ label: seeTheStepText(), onClick: () => seeStep() }];
-  }
-  const openModels = open.openModels;
-  if (openModels === undefined) {
-    return [];
-  }
-  const alias = fix.alias;
-  return [
-    {
-      label: fix.label ?? failureWords.openModels,
-      onClick: () => {
-        openModels(alias);
-      },
-    },
-  ];
 }
 
 /** Opens the panel of the step the run failed in, or `undefined` while no step is marked failed. */
