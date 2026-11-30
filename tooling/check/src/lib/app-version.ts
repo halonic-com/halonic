@@ -17,11 +17,11 @@ export const appVersionFiles = {
 export const appCrateManifest = /^apps\/studio\/src-tauri\/(?:.+\/)?Cargo\.toml$/;
 
 /**
- * The one crate that keeps its own version: its bytes are committed as
- * noise.wasm, so a version bump would change them and break every release
- * (HAL-21316). Named, never a pattern.
+ * The crates that keep their own version: their bytes are committed as
+ * noise.wasm and app-rules.wasm, so a version bump would change them and
+ * break every release (HAL-21316, HAL-20956). Named, never a pattern.
  */
-export const ownVersionCrate = "halonic-e2e-noise-wasm";
+export const ownVersionCrates: readonly string[] = ["halonic-e2e-noise-wasm", "halonic-app-rules"];
 
 /** A version Changesets, Tauri and Cargo all accept: semver, no leading `v`. */
 export const semverPattern = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -88,7 +88,7 @@ export function setCargoWorkspaceVersion(text: string, version: string): string 
   return lines.join("\n");
 }
 
-/** True when a crate's `[package]` takes its version from the workspace, or is the one crate allowed its own. */
+/** True when a crate's `[package]` takes its version from the workspace, or is a crate allowed its own. */
 export function inheritsWorkspaceVersion(text: string): boolean {
   const lines = text.split("\n");
   const table = tableLines(lines, "[package]");
@@ -96,7 +96,7 @@ export function inheritsWorkspaceVersion(text: string): boolean {
     return true;
   }
   const own = lines.slice(table[0] + 1, table[1]);
-  if (own.some((line) => line.trim() === `name = "${ownVersionCrate}"`)) {
+  if (own.some((line) => ownVersionCrates.some((name) => line.trim() === `name = "${name}"`))) {
     return true;
   }
   return own.some((line) =>
@@ -138,7 +138,7 @@ function forEachLocalEntry(
     const entry = lines.slice(start + 1, end);
     const name = /^name\s*=\s*"([^"]*)"/.exec(entry.find((line) => line.startsWith("name")) ?? "");
     const versionAt = entry.findIndex((line) => versionLine.test(line));
-    if (name?.[1] === ownVersionCrate) {
+    if (ownVersionCrates.includes(name?.[1] ?? "")) {
       continue;
     }
     if (name !== null && versionAt !== -1 && !entry.some((line) => line.startsWith("source"))) {

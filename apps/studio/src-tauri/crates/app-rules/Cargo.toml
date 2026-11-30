@@ -1,7 +1,9 @@
 [package]
 name = "halonic-app-rules"
 description = "The Studio's trust and answer rules, with no Tauri and no I/O, so they also build for WebAssembly."
-version.workspace = true
+# Its own version, not the app's: the bytes are committed as app-rules.wasm, so
+# a release's version bump would change them (HAL-20956).
+version = "0.1.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
