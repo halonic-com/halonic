@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { RunFailure } from "@halonicjs/app/run-failure";
+import type { RunFailure } from "@halonicjs/app";
 import { KindedError } from "@halonicjs/std";
 import { createToastStore, ToastStoreProvider } from "@halonicjs/studio-kit";
 import { EngineNotAnswering, engineWords, type WorkspaceContext } from "@halonicjs/studio-shell";

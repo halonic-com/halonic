@@ -4,7 +4,7 @@
 // routines that can't start are left out as the watch leaves them out, with
 // the same ✕ lines, and the workflows the others start are what the engine's
 // sandbox check reads before anything opens.
-import { EngineSchedule, routineTickReadings } from "@halonicjs/app/routines";
+import { EngineSchedule, routineTickReadings } from "@halonicjs/app";
 import type { RoutineEngine, RoutineTicks } from "@halonicjs/engine";
 import { type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
 import type { CommandContext } from "../../command.ts";

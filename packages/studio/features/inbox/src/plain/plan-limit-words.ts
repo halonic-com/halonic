@@ -4,7 +4,7 @@
 // bigger (`canUpgrade` is false, S3-3), so nothing offers an upgrade: S4-16 adds it. Until Halonic
 // Cloud sends the seller's name and support contact, line 2 leaves out the contact sentence.
 
-import type { PlanRun, PlanStop, PlanUnitStop } from "@halonicjs/app/run-failure";
+import type { PlanRun, PlanStop, PlanUnitStop } from "@halonicjs/app";
 import { unitName } from "@halonicjs/studio-feature-account-menu/api";
 
 /** The words for a run at a plan limit, in one place. */

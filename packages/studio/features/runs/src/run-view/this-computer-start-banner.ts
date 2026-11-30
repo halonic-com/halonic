@@ -5,7 +5,7 @@
 // in Studio reads the same in both, but leaves the launcher's reason to Copy details, as the CLI
 // leaves it to `--debug` on line 2 (C566, row 11).
 
-import { failedStartOf, runFailureOf } from "@halonicjs/app/run-failure";
+import { failedStartOf, runFailureOf } from "@halonicjs/app";
 import type { RunEvent, RunSummary } from "@halonicjs/events";
 import { failureWords } from "../failure-words.ts";
 import { withDetails } from "./danger-banner.ts";

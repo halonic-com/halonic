@@ -3,7 +3,7 @@
 // facts (`runFailureOf`), the facts `halonic run` prints its line from (HAL-15331). So a run reads
 // the same in both (E4), with **See the step**, where the agent's model calls show, before Run again.
 
-import { runFailureOf } from "@halonicjs/app/run-failure";
+import { runFailureOf } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import { failureWords } from "../failure-words.ts";
 import { danger } from "./danger-banner.ts";

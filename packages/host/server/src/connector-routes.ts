@@ -1,4 +1,4 @@
-import { checkOutsideRunCall, type OutsideRunCall } from "@halonicjs/app/outside-run";
+import { checkOutsideRunCall, type OutsideRunCall } from "@halonicjs/app";
 import type { ConnectorCallPorts, ServerPorts } from "./api.ts";
 import { errorResponse, serverErrors } from "./errors.ts";
 import { isJsonRequest } from "./run-routes.ts";

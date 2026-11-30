@@ -4,7 +4,7 @@
 
 import { providerAddress } from "@halonicjs/adapter-doctor-node";
 import type { RunDetail, RunHistory } from "@halonicjs/app";
-import { workspaceModelsOf } from "@halonicjs/app/run-failure";
+import { workspaceModelsOf } from "@halonicjs/app";
 import type { LoadedWorkspace } from "@halonicjs/workspace";
 import { runViewDefinitions } from "../../run-view.ts";
 import { workflowTitle } from "./listed-run.ts";

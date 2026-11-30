@@ -1,8 +1,14 @@
 // What one load of a workspace's files says about its runs, kept apart from `WorkspaceRuns`, which
 // reads the runs themselves.
 
-import { defaultCurrency, type HubWorkflow, hubWorkflows, testModelsOf } from "@halonicjs/app";
-import { type RoutineClock, routineClocks } from "@halonicjs/app/routines";
+import {
+  defaultCurrency,
+  type HubWorkflow,
+  hubWorkflows,
+  type RoutineClock,
+  routineClocks,
+  testModelsOf,
+} from "@halonicjs/app";
 import type { ProviderKind } from "@halonicjs/studio-feature-runs/api";
 import { filesOf, type LoadedWorkspace, providerIsLocal } from "@halonicjs/workspace";
 

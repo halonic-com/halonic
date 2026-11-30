@@ -9,14 +9,14 @@ import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import {
   connectorNotStartedLine,
-  type FailedCall,
   failedCallLine,
   failedCallParts,
   failedToolCalls,
-} from "./failed-call.ts";
+  type RunFailedCall,
+} from "./index.ts";
 
 /** The line as text, with each name in `code` or *name* marks, to see how it looks. */
-function shown(tool: string, failed: FailedCall): string {
+function shown(tool: string, failed: RunFailedCall): string {
   return failedCallParts(failedCallLine(tool, failed))
     .map((part) => {
       if (typeof part === "string") return part;
@@ -25,7 +25,7 @@ function shown(tool: string, failed: FailedCall): string {
     .join("");
 }
 
-const started = (why: ToolFailureCause & { code: "connector-not-started" }): FailedCall => ({
+const started = (why: ToolFailureCause & { code: "connector-not-started" }): RunFailedCall => ({
   cause: why,
 });
 
@@ -136,7 +136,7 @@ verifies("app.failed-call-line", () => {
   });
 
   describe("failedCallLine for a refused service", () => {
-    const refused = (refusal: ServiceRefusal, sentOnce?: true): FailedCall => ({
+    const refused = (refusal: ServiceRefusal, sentOnce?: true): RunFailedCall => ({
       cause: { code: "service-refused", ...refusal, ...(sentOnce ? { sentOnce } : {}) },
       connector: "shop",
     });
@@ -188,7 +188,7 @@ verifies("app.failed-call-line", () => {
     });
 
     describe("with the outcome unknown, as an earlier step may already have done its work (HAL-19373)", () => {
-      const mayHaveWorked = (refusal: ServiceRefusal): FailedCall => ({
+      const mayHaveWorked = (refusal: ServiceRefusal): RunFailedCall => ({
         reason: "no-answer",
         cause: { code: "service-refused", ...refusal, sentOnce: true },
         connector: "shop",

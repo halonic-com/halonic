@@ -20,8 +20,8 @@ import {
   type RunSource,
   runSourceFor,
   runVersionOf,
+  withSavedLocalOnly,
 } from "@halonicjs/app";
-import { withSavedLocalOnly } from "@halonicjs/app/saved-local-only";
 import type { RunVersion } from "@halonicjs/events";
 import type { Vcs, VcsStatus } from "@halonicjs/ports";
 import type { ProfileEnvironment } from "@halonicjs/profile";

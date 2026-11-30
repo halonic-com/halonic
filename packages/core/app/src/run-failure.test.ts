@@ -13,7 +13,7 @@ import {
   runFailureOf,
   type WorkspaceModels,
   workspaceModelsOf,
-} from "./run-failure.ts";
+} from "./index.ts";
 import { TestDefinitionStore } from "./testing/memory-definition-store.ts";
 
 const ollama: Provider = {

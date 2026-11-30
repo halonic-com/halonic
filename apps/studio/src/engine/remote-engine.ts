@@ -3,7 +3,7 @@ import {
   RemoteHostError,
   readSseMessages,
 } from "@halonicjs/adapter-executor-remote";
-import type { SkipRecord } from "@halonicjs/app/routines";
+import type { SkipRecord } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import type { RunExecutor, SendOptions } from "@halonicjs/ports";
 import { type ErrorKind, KindedError } from "@halonicjs/std";

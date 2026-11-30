@@ -9,7 +9,7 @@ import {
   type IndexedRoutine,
   writeDefinitionSnapshot,
 } from "@halonicjs/adapter-cloudflare-storage";
-import { routineRunId } from "@halonicjs/app/routines";
+import { routineRunId } from "@halonicjs/app";
 import { describe, expect, it } from "vitest";
 import type { RuntimeEnv } from "../env.ts";
 import { deploymentWorkspaceId, RoutinesObject } from "../routines-object.ts";

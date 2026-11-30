@@ -17,7 +17,7 @@ import { escapeHidden } from "@halonicjs/std";
  * typed fields of the log fill it: the result's text is the engine's or the
  * tool's own words, which a screen never shows (microcopy 1.6, E3).
  */
-export interface FailedCall {
+export interface RunFailedCall {
   /**
    * Why, when the log says: `no-answer` when the call broke off without an
    * answer (outcome `unknown`), so it may or may not have done its work.
@@ -49,7 +49,7 @@ export interface FailedToolCall {
   readonly tool: string;
   /** Its arguments as the log holds them. */
   readonly args: unknown;
-  readonly failed: FailedCall;
+  readonly failed: RunFailedCall;
 }
 
 type ApprovalRequested = Extract<RunEvent, { type: "approval.requested" }>;
@@ -161,10 +161,10 @@ function isCallOf(
  * (`entryOf`); a result from an older log, without `outcome`, counts as
  * one that worked.
  */
-function failedCalls(events: readonly RunEvent[]): Map<number, FailedCall> {
+function failedCalls(events: readonly RunEvent[]): Map<number, RunFailedCall> {
   const entries = entryOf(events);
   const indexBySeq = new Map(events.map((event, index) => [event.seq, index]));
-  const failures = new Map<number, FailedCall>();
+  const failures = new Map<number, RunFailedCall>();
   events.forEach((event, index) => {
     if (event.type !== "tool.result") return;
     if (event.outcome !== "error" && event.outcome !== "unknown") return;
@@ -184,7 +184,7 @@ function failedCalls(events: readonly RunEvent[]): Map<number, FailedCall> {
 function failedCallOf(
   result: Extract<RunEvent, { type: "tool.result" }>,
   connector: string | undefined,
-): FailedCall {
+): RunFailedCall {
   const cause = toolFailureCauseOf(result);
   return {
     ...(result.outcome === "unknown" ? { reason: "no-answer" as const } : {}),

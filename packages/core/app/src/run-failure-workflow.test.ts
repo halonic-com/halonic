@@ -1,7 +1,7 @@
 import type { RunFailureReason } from "@halonicjs/events";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { isSetupCause, type RunFailedEvent, runFailureOf } from "./run-failure.ts";
+import { isSetupCause, type RunFailedEvent, runFailureOf } from "./index.ts";
 
 /** A `run.failed` event with `reason`, and `change` on top. */
 function failedWith(

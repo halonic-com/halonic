@@ -18,8 +18,7 @@
 // reason under it, file errors first, so none is left without a word and the
 // count matches the rows (C672 #1).
 
-import { placedRoutines } from "@halonicjs/app";
-import { type ListedRoutine, RoutineList } from "@halonicjs/app/routines";
+import { type ListedRoutine, placedRoutines, RoutineList } from "@halonicjs/app";
 import type { Secrets } from "@halonicjs/ports";
 import { routineKey } from "@halonicjs/routines";
 import { type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";

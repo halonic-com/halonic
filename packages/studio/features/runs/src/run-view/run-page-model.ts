@@ -2,8 +2,8 @@
 // summary (checklist part 1, 1.5, 1.6 and 1.8; mc 15.2 revision 94). The
 // page only draws what these return.
 
+import type { WorkspaceModels } from "@halonicjs/app";
 import { moneyAmount, runWait, shortRunId } from "@halonicjs/app";
-import type { WorkspaceModels } from "@halonicjs/app/run-failure";
 import { endedWithParent, type PendingApproval, type RunSummary } from "@halonicjs/events";
 import { escapeHidden } from "@halonicjs/std";
 import type { ProviderKind, RunsSource, RunWorkflow, SourcedRun } from "../api.ts";

@@ -12,8 +12,13 @@
 // everything comes from the saved files. Each start goes through the page's
 // own checks first, as Run does, on the version its run records.
 
-import { LiveRoutines, workspaceRoutineScheduler } from "@halonicjs/app";
-import { type RoutineTickResult, type SkipRecord, SkipRecords } from "@halonicjs/app/routines";
+import {
+  LiveRoutines,
+  type RoutineTickResult,
+  type SkipRecord,
+  SkipRecords,
+  workspaceRoutineScheduler,
+} from "@halonicjs/app";
 import type { AssembledEngine, RoutineEngine, RoutineTicks } from "@halonicjs/engine";
 import type { DefinitionSource, RunExecutor, StartRunRequest } from "@halonicjs/ports";
 import { DEFAULT_TICK_POLICY } from "@halonicjs/routines";

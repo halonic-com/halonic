@@ -7,13 +7,14 @@
 // didn't start, and a connector that couldn't list its tools, show too
 // (HAL-15009).
 
-import { eventsBySteps, shortRunId } from "@halonicjs/app";
 import {
   type ConnectorStartCause,
   escapedCause,
-  type FailedCall,
+  eventsBySteps,
   failedToolCalls,
-} from "@halonicjs/app/failed-call";
+  type RunFailedCall,
+  shortRunId,
+} from "@halonicjs/app";
 import {
   blockedSites,
   type RunEvent,
@@ -47,10 +48,10 @@ export interface ToolCall {
   /** Its arguments as indented JSON, folded until the person opens them. */
   readonly args: string;
   /** How it failed, for the line under it; absent for a call that worked or has no result yet. */
-  readonly failed?: FailedCall;
+  readonly failed?: RunFailedCall;
 }
 
-export type { ConnectorStartCause, FailedCall };
+export type { ConnectorStartCause, RunFailedCall };
 
 /** A connector that couldn't list its tools when one of the step's model turns started. */
 export interface ConnectorNotStarted {

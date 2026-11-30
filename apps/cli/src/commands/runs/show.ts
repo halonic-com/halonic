@@ -8,8 +8,7 @@
 // is (Liam, HAL-1984). The words are the catalogue's (`runsMessages`).
 
 import { providerAddress } from "@halonicjs/adapter-doctor-node";
-import { type RunDetail, RunHistory, shortRunId } from "@halonicjs/app";
-import { workspaceModelsOf } from "@halonicjs/app/run-failure";
+import { type RunDetail, RunHistory, shortRunId, workspaceModelsOf } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import { loadWorkspace } from "@halonicjs/workspace";
 import {

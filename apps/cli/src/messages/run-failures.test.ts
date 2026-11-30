@@ -1,5 +1,5 @@
+import type { RunFailure } from "@halonicjs/app";
 import { moneyAmount } from "@halonicjs/app";
-import type { RunFailure } from "@halonicjs/app/run-failure";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { listInWords, timesInWords } from "./counts.ts";

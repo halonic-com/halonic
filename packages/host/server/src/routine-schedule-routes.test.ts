@@ -1,4 +1,4 @@
-import { EngineSchedule } from "@halonicjs/app/routines";
+import { EngineSchedule } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { testServer } from "./test-server.ts";

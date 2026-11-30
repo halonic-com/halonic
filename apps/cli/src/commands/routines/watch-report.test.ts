@@ -1,4 +1,4 @@
-import type { RoutineTickResult } from "@halonicjs/app/routines";
+import type { RoutineTickResult } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import type { PlacedRoutine } from "@halonicjs/routines";
 import { verifies } from "@halonicjs/testing-spec";

@@ -3,7 +3,7 @@
 // the saved workspace.yaml says on (`app.saved-local-only`).
 
 import type { LiveVersion } from "@halonicjs/app";
-import { withSavedLocalOnly } from "@halonicjs/app/saved-local-only";
+import { withSavedLocalOnly } from "@halonicjs/app";
 import type { RunVersion } from "@halonicjs/events";
 import type { DefinitionSource } from "@halonicjs/ports";
 import { filesOf, type LoadedWorkspace, type LocalIntegrationInput } from "@halonicjs/workspace";

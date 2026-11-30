@@ -13,8 +13,8 @@ import type {
   ReviewOutcome,
   ReviewStep,
   ReviewTarget,
+  RunFailure,
 } from "@halonicjs/app";
-import type { RunFailure } from "@halonicjs/app/run-failure";
 import type { ShowOutcome } from "@halonicjs/assistant";
 import type { ChatMessage, SavedChatAbout, SavedChatDocs } from "@halonicjs/ports";
 import {

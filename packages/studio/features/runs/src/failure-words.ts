@@ -1,4 +1,4 @@
-import type { ProxyFailure } from "@halonicjs/app/run-failure";
+import type { ProxyFailure } from "@halonicjs/app";
 import { shellWord } from "@halonicjs/std";
 import { capitalised } from "./run-words.ts";
 

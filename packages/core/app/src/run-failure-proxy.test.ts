@@ -1,7 +1,7 @@
 import type { RunFailureCause } from "@halonicjs/events";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { type FailedModel, type RunFailedEvent, runFailureOf } from "./run-failure.ts";
+import { type FailedModel, type RunFailedEvent, runFailureOf } from "./index.ts";
 import { proxyFailureOf } from "./run-failure-proxy.ts";
 
 verifies("app.run-failure-proxy", () => {

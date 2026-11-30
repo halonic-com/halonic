@@ -3,7 +3,7 @@
 // file store gives `halonic secret list` for the same file (requirement
 // `secrets-file.unreadable`), by the fix the run log's cause names.
 
-import type { SecretsFileUnreadableFailure } from "@halonicjs/app/run-failure";
+import type { SecretsFileUnreadableFailure } from "@halonicjs/app";
 import { shellWord } from "../output/shell-word.ts";
 import { type Phrase, phrase } from "./phrase.ts";
 

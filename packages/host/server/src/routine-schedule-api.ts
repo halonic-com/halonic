@@ -1,4 +1,4 @@
-import type { RoutineHealth } from "@halonicjs/app/routines";
+import type { RoutineHealth } from "@halonicjs/app";
 
 /** The served workspace's routine scheduler: its health, and pausing it (`server.routines`). */
 export interface RoutineSchedule {

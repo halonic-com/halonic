@@ -4,7 +4,7 @@
 // The Node parts are opened in `open-engine.ts`; this file only holds the
 // order, so a test can drive it with fakes. The schedule's state is
 // `EngineSchedule`, which `halonic serve` shares (`server.routines`).
-import type { EngineSchedule } from "@halonicjs/app/routines";
+import type { EngineSchedule } from "@halonicjs/app";
 import type { RunFailureCause } from "@halonicjs/events";
 import type { Clock, RunStore } from "@halonicjs/ports";
 import type { RunningEngine } from "./engine-role.ts";
@@ -14,7 +14,7 @@ export {
   type RunCounts,
   type TickingScheduler,
   type TickReadings,
-} from "@halonicjs/app/routines";
+} from "@halonicjs/app";
 
 /** Why the engine role ended a run whose step didn't end within the grace time. */
 export const engineStoppedCause: RunFailureCause = {

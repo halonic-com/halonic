@@ -7,8 +7,7 @@
 // What it keeps is bounded: the latest commit read, plus the commits of runs still going, each
 // dropped by `forget` once no run uses it.
 
-import { liveVersionOf, runSourceFor, runVersionOf } from "@halonicjs/app";
-import { withSavedLocalOnly } from "@halonicjs/app/saved-local-only";
+import { liveVersionOf, runSourceFor, runVersionOf, withSavedLocalOnly } from "@halonicjs/app";
 import type { RunDefinitions } from "@halonicjs/engine";
 import type { RunVersion } from "@halonicjs/events";
 import type { DefinitionSource } from "@halonicjs/ports";

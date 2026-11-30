@@ -5,8 +5,7 @@
 // so both say the same about a run. The words are the catalogue's.
 
 import { providerAddress } from "@halonicjs/adapter-doctor-node";
-import { type RunDetail, shortRunId } from "@halonicjs/app";
-import { isSetupCause, workspaceModelsOf } from "@halonicjs/app/run-failure";
+import { isSetupCause, type RunDetail, shortRunId, workspaceModelsOf } from "@halonicjs/app";
 import type { RunEvent, RunSummary } from "@halonicjs/events";
 import type { LoadedWorkspace } from "@halonicjs/workspace";
 import type { CommandResult } from "../../command.ts";

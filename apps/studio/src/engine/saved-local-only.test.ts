@@ -2,7 +2,7 @@
 // and fails closed on a saved file it can't read (HAL-16400).
 
 import { MemoryDefinitionStore } from "@halonicjs/adapter-memory";
-import { withSavedLocalOnly } from "@halonicjs/app/saved-local-only";
+import { withSavedLocalOnly } from "@halonicjs/app";
 import { verifies } from "@halonicjs/testing-spec";
 import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
 import { describe, expect, it } from "vitest";

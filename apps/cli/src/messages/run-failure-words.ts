@@ -3,7 +3,7 @@
 // fixes several reasons repeat.
 
 import { secretVariableName } from "@halonicjs/adapter-env-secrets";
-import { type BusyRetries, isModelAlias, type RunFailure } from "@halonicjs/app/run-failure";
+import { type BusyRetries, isModelAlias, type RunFailure } from "@halonicjs/app";
 import { counted, listInWords, timesInWords } from "./counts.ts";
 import { harnessNames } from "./harness-names.ts";
 import { type Phrase, phrase } from "./phrase.ts";

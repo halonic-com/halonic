@@ -3,16 +3,18 @@
 // with `run`'s failure lines, a waiting run with `run`'s waiting lines.
 // Every sentence is the catalogue's.
 
-import { type RunDetail, runWait, shortRunId } from "@halonicjs/app";
 import {
   type FailedStart,
   failedModelOf,
   failedStartOf,
+  type RunDetail,
   type RunFailedEvent,
   type RunFailure,
   runFailureOf,
+  runWait,
+  shortRunId,
   type WorkspaceModels,
-} from "@halonicjs/app/run-failure";
+} from "@halonicjs/app";
 import {
   answerChoicesOf,
   endedWithParent,
