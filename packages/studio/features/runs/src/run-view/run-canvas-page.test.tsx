@@ -47,14 +47,14 @@ function fakeCanvas() {
 async function openOnCanvas(
   runId: string,
   props: Partial<RunViewProps> = {},
-  { source } = fakeSource([needsYou, running], { [running.id]: log }),
+  fake = fakeSource([needsYou, running], { [running.id]: log }),
 ) {
   const { canvas, given } = fakeCanvas();
   const close = vi.fn();
   const root = render(
     <RunPaneClose close={close}>
       <RunCanvasView
-        list={new RunsList(source)}
+        list={new RunsList(fake.source)}
         runId={runId}
         canvas={canvas}
         now={() => mondayMorning}
@@ -65,8 +65,24 @@ async function openOnCanvas(
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  return { root, given, close };
+  return { root, given, close, fake };
 }
+
+/** The docked Every step's row of a step, by its entry id ("step-1" is Classify). */
+const dockedRow = (root: HTMLElement, entryId: string) =>
+  root.querySelector<HTMLElement>(`aside tr[data-row-id="${entryId}"] [role=gridcell]`);
+
+/** The pane's side column as shown: the docked card, or the step panel in its place. */
+const shownAside = (root: HTMLElement) =>
+  [...root.querySelectorAll("aside")].find((aside) => !aside.hidden);
+
+const closeStep = (root: HTMLElement) =>
+  root.querySelector<HTMLButtonElement>("button[aria-label='Close Classify']");
+
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
 
 const buttonNamed = (root: HTMLElement, name: string) =>
   [...root.querySelectorAll("button")].find((one) => one.textContent?.trim() === name);
@@ -88,11 +104,31 @@ verifies("runs.run-canvas", () => {
     const reviewInInbox = vi.fn();
     const { root } = await openOnCanvas(needsYou.id, { reviewInInbox });
     const strip = root.querySelector("section.bg-warning-soft");
-    expect(strip?.textContent).toContain("Review in Inbox");
+    expect(strip?.textContent).toContain("Waiting for your approval.");
     const review = buttonNamed(root, "Review in Inbox");
     expect(review?.className).toContain("bg-primary");
+    // Heard with the strip's sentence.
+    const sentence = document.getElementById(review?.getAttribute("aria-describedby") ?? "");
+    expect(sentence?.textContent).toContain("Waiting for your approval.");
     await act(async () => review?.click());
     expect(reviewInInbox).toHaveBeenCalledOnce();
+  });
+
+  it("says under the header why a catch-up run started late", async () => {
+    const caughtUp = summaryWith({
+      id: "run_c_5t8w2q",
+      startedAt: new Date(2026, 10, 9, 8, 12).toISOString(),
+      trigger: {
+        type: "schedule",
+        routineId: "@workspace/daily",
+        at: new Date(2026, 10, 9, 7, 30).toISOString(),
+        catchUp: { skipped: 0 },
+      },
+    });
+    const { root } = await openOnCanvas(caughtUp.id, {}, fakeSource([caughtUp]));
+    expect(root.textContent).toContain(
+      "Started at 08:12 to catch up. It was planned for 07:30 while Halonic was closed or asleep.",
+    );
   });
 
   it("keeps a damaged log's banner under the strip", async () => {
@@ -152,9 +188,60 @@ verifies("runs.run-canvas", () => {
     expect(root.querySelector("[data-testid=canvas]")?.getAttribute("data-picked")).toBe(
       "classify",
     );
-    expect(
-      root.querySelector("aside, [role=complementary]")?.querySelector("h2")?.textContent,
-    ).not.toBe("Every step");
+    expect(shownAside(root)?.querySelector("h2")?.textContent).toBe("Classify");
+  });
+
+  it("opens a step picked in Every step in the card's place, and picks it on the canvas", async () => {
+    const { root } = await openOnCanvas(running.id);
+    await act(async () => dockedRow(root, "step-1")?.click());
+    const panel = shownAside(root);
+    expect(panel?.querySelector("h2")?.textContent).toBe("Classify");
+    expect(root.querySelector("[data-testid=canvas]")?.getAttribute("data-picked")).toBe(
+      "classify",
+    );
+    // The panel fills the card's column and scrolls inside it, not with the pane.
+    expect(panel?.parentElement?.className).toContain("min-h-0");
+    expect(panel?.parentElement?.className).not.toContain("self-start");
+  });
+
+  it("gives focus back to the Every step row or the canvas card that opened a step", async () => {
+    const { root } = await openOnCanvas(running.id);
+    const row = dockedRow(root, "step-1");
+    act(() => row?.focus());
+    await act(async () => row?.click());
+    await act(async () => closeStep(root)?.click());
+    expect(document.activeElement).toBe(dockedRow(root, "step-1"));
+
+    const card = buttonNamed(root, "classify card");
+    act(() => card?.focus());
+    await act(async () => card?.click());
+    await act(async () => closeStep(root)?.click());
+    expect(document.activeElement).toBe(card);
+  });
+
+  it("leaves focus where it is when the run shows, also after loading", async () => {
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    outside.focus();
+    const late = fakeSource([], { [running.id]: log });
+    const { root } = await openOnCanvas(running.id, {}, late);
+    expect(document.activeElement).toBe(outside);
+    late.change([running]);
+    await settle();
+    expect(root.querySelector("aside h2")?.textContent).toBe("Every step");
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it("has the run's h1, which takes focus when a status change takes the focused button", async () => {
+    const { root, fake } = await openOnCanvas(needsYou.id, { reviewInInbox: vi.fn() });
+    const heading = root.querySelector("h1");
+    expect(heading?.textContent).toBe("Run 01jd8q");
+    act(() => buttonNamed(root, "Review in Inbox")?.focus());
+    fake.change([{ ...needsYou, approvals: [] }, running]);
+    await settle();
+    expect(buttonNamed(root, "Review in Inbox")).toBeUndefined();
+    expect(document.activeElement).toBe(heading);
   });
 
   it("wants the canvas from Workflows, and runs without it", () => {

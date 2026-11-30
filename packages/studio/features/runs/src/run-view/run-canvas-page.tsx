@@ -20,7 +20,7 @@ import { NeedsYouStrip, RunCanvasHeader } from "./run-canvas-parts.tsx";
 import { type RunCanvasHost, RunCanvasService } from "./run-canvas-service.tsx";
 import { useCloseRun } from "./run-layout.tsx";
 import { RunNotShown, useRunGone } from "./run-not-shown.tsx";
-import type { RunPageContext } from "./run-page-model.ts";
+import { type RunPageContext, runHeader } from "./run-page-model.ts";
 import type { RunViewProps } from "./run-page-props.ts";
 import { DamagedLogBanner, useOpenEntry } from "./run-page-shared.tsx";
 import { StepPanel } from "./step-panel.tsx";
@@ -79,6 +79,7 @@ export function RunCanvasView(props: RunCanvasViewProps) {
     openRun: props.openRun,
   });
   const runAgain = inBanner ? undefined : shown.runAgain;
+  const { catchUpLine } = runHeader(run, context);
   // Run again, in the header or in the failed banner, takes focus once Review has trusted the
   // workspace, as on the run page: the sentence that held focus goes away.
   const focusRunAgain = () =>
@@ -87,15 +88,23 @@ export function RunCanvasView(props: RunCanvasViewProps) {
       ?.focus();
   return (
     <div ref={shown.page} className="flex h-full min-h-0 w-full flex-col">
+      {/* The page's heading, for screen readers and for focus when a status change takes the
+          focused control: the header's title is the workflow's, an `h2` like every pane's. */}
+      <h1 className="sr-only">{runPageWords.title(shortRunId(run.summary.id))}</h1>
       <RunCanvasHeader run={run} context={context} runAgain={runAgain} />
-      <RunAgainFailed runAgain={shown.runAgain} engine={engine} onTrusted={focusRunAgain} />
-      {state.error === undefined ? null : (
-        <RefreshFailedLine
-          what={runPageWords.refreshFailed(shortRunId(run.summary.id))}
-          error={state.error}
-          engine={engine}
-        />
-      )}
+      <div className="flex flex-col gap-3 px-4 pt-3 empty:hidden">
+        {catchUpLine === undefined ? null : (
+          <p className="text-small text-fg-muted">{catchUpLine}</p>
+        )}
+        <RunAgainFailed runAgain={shown.runAgain} engine={engine} onTrusted={focusRunAgain} />
+        {state.error === undefined ? null : (
+          <RefreshFailedLine
+            what={runPageWords.refreshFailed(shortRunId(run.summary.id))}
+            error={state.error}
+            engine={engine}
+          />
+        )}
+      </div>
       <CanvasBanner props={props} shown={shown} run={run} context={context} entries={entries} />
       <CanvasBody
         props={props}
@@ -194,7 +203,9 @@ function CanvasBanner({ props, shown, run, context, entries }: PartProps) {
 
 /**
  * The canvas, with the step open in Every step picked on it, beside the docked card or, while a
- * step is open, its step panel. Picking a step's card on the canvas opens its events.
+ * step is open, its step panel. Picking a step's card on the canvas opens its events. The card
+ * stays mounted under the panel, so closing the panel gives focus back to the row or the canvas
+ * card that opened it (the kit's `SidePanel` goes back to what had focus before it opened).
  */
 function CanvasBody({
   props,
@@ -208,8 +219,9 @@ function CanvasBody({
   const { list } = props;
   const log: readonly RunEvent[] | undefined = shown.log;
   const open = entries.find((entry) => entry.id === shown.openEntry);
+  const stepOpen = open !== undefined && log !== undefined;
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 overflow-hidden">
       <div className="flex min-w-0 flex-1 flex-col">
         {props.canvas.render({
           row: canvasRowOf(run, context),
@@ -219,19 +231,18 @@ function CanvasBody({
             shown.setOpenEntry(log === undefined ? undefined : entryIdOfStep(log, summary, stepId)),
         })}
       </div>
-      {open === undefined || log === undefined ? (
-        <DockedCard
-          run={run}
-          context={context}
-          list={list}
-          logRead={shown.logRead}
-          entries={entries}
-          hasVersions={shown.hasVersions}
-          engine={engine}
-          onOpenEntry={shown.setOpenEntry}
-          onClose={props.goToRuns ?? (() => {})}
-        />
-      ) : (
+      <DockedCard
+        run={run}
+        context={context}
+        list={list}
+        logRead={shown.logRead}
+        entries={entries}
+        hasVersions={shown.hasVersions}
+        engine={engine}
+        onOpenEntry={shown.setOpenEntry}
+        hidden={stepOpen}
+      />
+      {open === undefined || log === undefined ? null : (
         <StepPanel
           key={open.id}
           entry={open}
@@ -240,6 +251,7 @@ function CanvasBody({
           openRun={props.openRun}
           openPlugin={props.openPlugin}
           phone={false}
+          inCanvas
           live={run.summary.endedAt === null}
           onClose={() => shown.setOpenEntry(undefined)}
         />

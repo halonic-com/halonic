@@ -1,4 +1,5 @@
 import { Avatar, Button, ContentHeader, RefreshIcon, StatusChip } from "@halonicjs/studio-kit";
+import { useId } from "react";
 import type { SourcedRun } from "../api.ts";
 import { runPageWords } from "../run-words.ts";
 import { PauseGlyph } from "./every-step.tsx";
@@ -57,6 +58,7 @@ export function NeedsYouStrip({
   readonly banner: Extract<RunBanner, { kind: "callout" }>;
   readonly reviewInInbox: (() => void) | undefined;
 }) {
+  const sentenceId = useId();
   return (
     <section
       aria-label={banner.name}
@@ -66,9 +68,12 @@ export function NeedsYouStrip({
       <span className="grid size-5 shrink-0 place-items-center rounded-full bg-warning text-surface forced-colors:border forced-colors:border-[CanvasText]">
         <PauseGlyph size="size-3" />
       </span>
-      <p className="min-w-0 flex-1 text-body">{banner.lines.join(" ")}</p>
+      <p id={sentenceId} className="min-w-0 flex-1 text-body">
+        {banner.lines.join(" ")}
+      </p>
       {reviewInInbox === undefined ? null : (
-        <Button variant="primary" onClick={reviewInInbox}>
+        // Heard with what the strip says, as the run page's banner actions are (C461 BN1).
+        <Button variant="primary" aria-describedby={sentenceId} onClick={reviewInInbox}>
           {runPageWords.reviewInInbox}
         </Button>
       )}
