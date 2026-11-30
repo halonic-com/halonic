@@ -27,8 +27,13 @@ export const seedNames = {
   cardType: "approve_ceo_strategy",
   /** Three more agents with a chat each, so a step can fill the 3 pins and try a 4th. */
   otherAgents: ["Acme Ledger", "Acme Scout", "Acme Tally"],
-  /** A channel led by the agent, with the first other agent as its one more member (HAL-20212). */
+  /**
+   * A channel and its lead and one more member (HAL-20212). They are agents of their own that no
+   * step looks up by name, so the channel's row (which names whoever works) never stands in for a
+   * chat's row.
+   */
   channel: "Acme Channel",
+  channelMembers: ["Acme Helm", "Acme Rudder"],
 } as const;
 
 /** The seeded records' ids. */
@@ -77,7 +82,8 @@ const quietAgentConfig: Readonly<Record<string, unknown>> = {
  * agent, and a chat with each of three more agents. Agent Chat is an
  * experimental setting, so the seed turns it on. The agent's command posts the
  * cards the card steps ask for in `cardsFile`, none yet; the other three's
- * commands post nothing.
+ * commands post nothing. It also seeds a channel of two more quiet agents, with no chat of their
+ * own, for the Messenger's channel picture (HAL-20212).
  */
 export async function seedPaperclip(target: string, cardsFile: string): Promise<Seeded> {
   await writeFile(cardsFile, "[]");
@@ -104,7 +110,6 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
     issueIds: [idOf(task)],
   });
   const chat = await call("POST", `${companyPath}/chats/${idOf(agent)}`);
-  const memberIds: string[] = [];
   for (const name of seedNames.otherAgents) {
     const other = await call("POST", `${companyPath}/agents`, {
       name,
@@ -112,9 +117,17 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
       adapterConfig: quietAgentConfig,
     });
     await call("POST", `${companyPath}/chats/${idOf(other)}`);
-    memberIds.push(idOf(other));
   }
-  await seedChannel(call, companyPath, idOf(agent), memberIds.slice(0, 1));
+  const members: string[] = [];
+  for (const name of seedNames.channelMembers) {
+    const member = await call("POST", `${companyPath}/agents`, {
+      name,
+      adapterType: "process",
+      adapterConfig: quietAgentConfig,
+    });
+    members.push(idOf(member));
+  }
+  await seedChannel(call, companyPath, members);
   return {
     companyId,
     approvalId: idOf(approval),
@@ -125,17 +138,16 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
 }
 
 /**
- * Seeds the channel `seedNames.channel` the way Halonic makes one (`paperclip-client.channel-membership`):
- * a parent task with the `channel` tag and a members line naming the lead and the other members.
+ * Seeds the channel `seedNames.channel` the way Halonic makes one
+ * (`paperclip-client.channel-membership`): a parent task with the `channel` tag and a members line naming the lead and the other members.
  */
 async function seedChannel(
   call: Call,
   companyPath: string,
-  lead: string,
-  others: readonly string[],
+  members: readonly string[],
 ): Promise<void> {
   const label = await call("POST", `${companyPath}/labels`, { name: "channel", color: "#6366f1" });
-  const line = `<!-- halonic-channel ${JSON.stringify({ lead, members: [lead, ...others] })} -->`;
+  const line = `<!-- halonic-channel ${JSON.stringify({ lead: members[0], members })} -->`;
   await call("POST", `${companyPath}/issues`, {
     title: seedNames.channel,
     description: `A channel in Halonic.\n\n${line}`,

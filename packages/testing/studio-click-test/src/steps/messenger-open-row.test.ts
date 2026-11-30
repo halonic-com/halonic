@@ -30,11 +30,21 @@ function studioWithOpenRow(
   tileFill: string,
   shown = true,
   channelShown: readonly string[] = Object.values(channelTiles),
+  listClosesOnClick = false,
 ): FakeStudio {
   const studio = fakeStudio("Acme");
   Object.assign(studio.context, {
     openShortcut: async (name: string) => {
-      studio.windows.set(name, { text: `${seedNames.agent} Chat`, buttons: new Map() });
+      // A narrow window draws only the open chat once a row is clicked.
+      const buttons = new Map<string, () => void>();
+      if (listClosesOnClick) {
+        buttons.set(seedNames.agent, () => {
+          for (const xpath of [agentChatRow, ...Object.values(channelTiles)]) {
+            studio.elements.delete(xpath);
+          }
+        });
+      }
+      studio.windows.set(name, { text: `${seedNames.agent} Chat`, buttons });
     },
   });
   Object.assign(studio.context.driver, {
@@ -57,14 +67,6 @@ verifies("studio-click-test.messenger-open-row", () => {
   it("passes when the open chat's tile has a fill apart from its row's", async () => {
     const studio = studioWithOpenRow("rgb(255, 255, 255)");
     await expect(messengerSend.run(studio.context)).resolves.toEqual({ passed: true });
-  });
-
-  it("fails as NO_CHANNEL_PICTURE when the channel's row shows a single neutral tile", async () => {
-    const studio = studioWithOpenRow("rgb(255, 255, 255)", true, []);
-    await expect(messengerSend.run(studio.context)).resolves.toMatchObject({
-      passed: false,
-      code: "NO_CHANNEL_PICTURE",
-    });
   });
 
   it("fails as TILE_ON_ROW_FILL when the tile has the open row's fill", async () => {
@@ -100,6 +102,51 @@ verifies("studio-click-test.conversation-look", () => {
       passed: false,
       code: "CONVERSATION_LOOK",
       note: "The message box: border-top-left-radius 24px, not 26px.",
+    });
+  });
+});
+
+verifies("studio-click-test.messenger-channel-picture", () => {
+  const wide = "rgb(255, 255, 255)";
+  const both = Object.values(channelTiles);
+
+  it("passes when the channel's row draws a front and a behind tile", async () => {
+    const studio = studioWithOpenRow(wide, true, both);
+    await expect(messengerSend.run(studio.context)).resolves.toEqual({ passed: true });
+  });
+
+  it("fails as NO_CHANNEL_PICTURE when the row shows a single neutral tile", async () => {
+    const studio = studioWithOpenRow(wide, true, []);
+    await expect(messengerSend.run(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "NO_CHANNEL_PICTURE",
+      note: `${seedNames.channel}'s row has no drawn front tile and behind tile.`,
+    });
+  });
+
+  it("fails naming the behind tile when only the front tile is drawn", async () => {
+    const studio = studioWithOpenRow(wide, true, [channelTiles["front tile"]]);
+    await expect(messengerSend.run(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "NO_CHANNEL_PICTURE",
+      note: `${seedNames.channel}'s row has no drawn behind tile.`,
+    });
+  });
+
+  it("fails naming the front tile when only the behind tile is drawn", async () => {
+    const studio = studioWithOpenRow(wide, true, [channelTiles["behind tile"]]);
+    await expect(messengerSend.run(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "NO_CHANNEL_PICTURE",
+      note: `${seedNames.channel}'s row has no drawn front tile.`,
+    });
+  });
+
+  it("reads the tiles before the click, as a narrow window draws no list after it", async () => {
+    const studio = studioWithOpenRow(wide, true, [], true);
+    await expect(messengerSend.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_CHANNEL_PICTURE",
     });
   });
 });

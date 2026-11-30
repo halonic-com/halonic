@@ -273,6 +273,7 @@ verifies("studio-click-test.paperclip-steps", () => {
       expect(agents.map((request) => JSON.parse(request.body).name)).toEqual([
         seedNames.agent,
         ...seedNames.otherAgents,
+        ...seedNames.channelMembers,
       ]);
       // They post nothing, so the card agent's file stays its own.
       for (const other of agents.slice(1)) {
