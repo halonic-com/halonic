@@ -9,9 +9,9 @@
 //! alone writes to the host's input, so a keychain that waits for the person
 //! never holds up reading, and stopping never waits for a write. Anything
 //! but one request at a time on id 0 closes the host's input, so the host
-//! stops. The host's answers to the shell's notices (`opened_workspaces.rs`)
-//! travel on id 0 too; they go to the shell's waiting call, never to the
-//! keychain.
+//! stops. The host's answers to the shell's notices (`opened_workspaces.rs`,
+//! `confirmer_key.rs`) travel on id 0 too; they go to the shell's waiting
+//! call, never to the keychain.
 
 use std::io::{Read, Write};
 use std::sync::Arc;
@@ -22,6 +22,7 @@ use std::time::Instant;
 
 use halonic_secrets::SecretBackend;
 
+use crate::confirmer_key::{ConfirmerKeyResult, confirmer_key_result, wait_answer};
 use crate::host_secrets::{HOST_SECRETS_ID, answer};
 use crate::opened_workspaces::noticed_folder;
 use crate::relay::{DATA, HostFrame, frame, read_host_frame};
@@ -43,6 +44,8 @@ pub(crate) struct LoopbackSecrets {
     stopped: Arc<AtomicBool>,
     /// The folders the host answered `noticed` for, in order.
     noticed: Receiver<String>,
+    /// The host's answers to the confirmer key notice.
+    confirmer: Receiver<ConfirmerKeyResult>,
 }
 
 impl LoopbackSecrets {
@@ -56,6 +59,7 @@ impl LoopbackSecrets {
     ) -> Self {
         let (to_host, received) = mpsc::channel();
         let (noticed_sender, noticed) = mpsc::channel();
+        let (confirmer_sender, confirmer) = mpsc::channel();
         let stopped = Arc::new(AtomicBool::new(false));
         let in_flight = Arc::new(AtomicBool::new(false));
         let answering = Answering {
@@ -69,6 +73,7 @@ impl LoopbackSecrets {
         let reading = Reading {
             to_host: to_host.clone(),
             noticed: noticed_sender,
+            confirmer: confirmer_sender,
             in_flight,
             stopped: Arc::clone(&stopped),
         };
@@ -77,6 +82,7 @@ impl LoopbackSecrets {
             to_host,
             stopped,
             noticed,
+            confirmer,
         }
     }
 
@@ -104,6 +110,22 @@ impl LoopbackSecrets {
                 Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => return false,
             }
         }
+    }
+
+    /// Sends the confirmer key `notice` and waits until `deadline` for the
+    /// host's answer (`confirmer_key.rs`). An answer left from an earlier
+    /// wait that gave up is dropped first. `None` when the channel stopped
+    /// or the deadline passed.
+    pub(crate) fn register_confirmer_key(
+        &self,
+        notice: Vec<u8>,
+        deadline: Instant,
+    ) -> Option<ConfirmerKeyResult> {
+        while self.confirmer.try_recv().is_ok() {}
+        if !self.notify(notice) {
+            return None;
+        }
+        wait_answer(&self.confirmer, deadline)
     }
 
     /// Closes the host's input once any answer being written is. Stopping
@@ -135,17 +157,27 @@ struct Reading {
     to_host: Sender<ToHost>,
     /// Where the host's `noticed` answers go.
     noticed: Sender<String>,
+    /// Where the host's answers to the confirmer key notice go.
+    confirmer: Sender<ConfirmerKeyResult>,
     /// Set when a request arrives, cleared just before its answer is written.
     in_flight: Arc<AtomicBool>,
     stopped: Arc<AtomicBool>,
 }
 
 impl Reading {
-    /// Passes each request on, and each `noticed` answer to the waiting
+    /// Passes each request on, and each answer to a notice to the waiting
     /// call, until the output ends or breaks the rules, then closes the
     /// host's input.
     fn run(self, mut output: impl Read) {
         while let Some(HostFrame { id, kind, bytes }) = read_host_frame(&mut output) {
+            if id == HOST_SECRETS_ID
+                && kind == DATA
+                && let Some(result) = confirmer_key_result(&bytes)
+            {
+                // Nobody may wait any more: the shell gave up on it.
+                let _ = self.confirmer.send(result);
+                continue;
+            }
             if id == HOST_SECRETS_ID
                 && kind == DATA
                 && let Some(folder) = noticed_folder(&bytes)

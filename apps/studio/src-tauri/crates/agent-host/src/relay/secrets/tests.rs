@@ -2,12 +2,16 @@
 //! and never gives it to a client, in either direction.
 
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use halonic_secrets::{MemoryBackend, SecretBackend, SecretName};
 use serde_json::{Value, json};
 
-use super::super::tests::{StandIn, closed, connect, read_all, relay, serve_stand_in, wait_until};
+use super::super::tests::{
+    SHORT, StandIn, closed, connect, read_all, relay, serve_stand_in, wait_until,
+};
 use super::super::{DATA, END, OPEN, RESET, Relay};
+use crate::ConfirmerKeyResult;
 use crate::held_backend::Held;
 
 const VALUE: &str = "a-test-value-not-a-key";
@@ -113,4 +117,43 @@ fn host_secrets_channel_takes_one_request_at_a_time() {
     wait_until(|| relay.is_stopped());
     release.send(()).expect("release the first request");
     assert!(host.input_closed());
+}
+
+#[test]
+fn confirmer_key_answer_on_id_0_reaches_the_shell_not_the_keychain() {
+    let (relay, mut host) = relay_answering(Arc::new(MemoryBackend::new()));
+    let notice = br#"{"op":"confirmer_key","publicKey":"acme"}"#;
+    let waiting = std::thread::spawn(move || {
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let result = relay.register_confirmer_key(notice, deadline);
+        (relay, result)
+    });
+
+    assert_eq!(host.next(), (0, DATA, notice.to_vec()));
+    request(
+        &mut host,
+        &json!({ "op": "confirmer_key", "result": "taken" }),
+    );
+
+    let (relay, result) = waiting.join().expect("the wait ends");
+    assert_eq!(result, Some(ConfirmerKeyResult::Taken));
+    assert!(!relay.is_stopped());
+    request(
+        &mut host,
+        &json!({ "op": "get", "name": "remote_host_key" }),
+    );
+    assert_eq!(answer(&host), json!({ "ok": true, "value": null }));
+}
+
+#[test]
+fn confirmer_key_isnt_sent_unless_the_shell_answers_secrets() {
+    let (relay, host) = relay();
+    let deadline = Instant::now() + Duration::from_secs(20);
+
+    assert_eq!(relay.register_confirmer_key(b"{}", deadline), None);
+    assert!(
+        host.frames.recv_timeout(SHORT).is_err(),
+        "nothing was written on id 0"
+    );
+    assert!(!relay.is_stopped());
 }

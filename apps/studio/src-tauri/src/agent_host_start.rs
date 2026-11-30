@@ -65,6 +65,10 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
         }
         // A folder opened while the host started, after its command was made.
         started.name_workspaces(&opened_folders(&app));
+        // Only a real host has the start-up channel, and tests keep off the keychain.
+        if matches!(state.launch, Launch::Real) {
+            crate::agent_host_confirmer::register(&app, &started);
+        }
         let handshake = started.handshake().clone();
         *host = Some(started);
         // The background engines run harness steps through this host too.

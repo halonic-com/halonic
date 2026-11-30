@@ -11,6 +11,7 @@ use halonic_secrets::{MemoryBackend, SecretBackend, SecretName};
 use serde_json::{Value, json};
 
 use super::LoopbackSecrets;
+use crate::ConfirmerKeyResult;
 use crate::held_backend::Held;
 use crate::relay::{DATA, frame};
 
@@ -227,5 +228,38 @@ fn opened_workspaces_the_wait_gives_up_at_its_deadline() {
     let deadline = Instant::now() + Duration::from_millis(50);
 
     assert!(!secrets.wait_noticed("/work/acme", deadline));
+    assert!(!secrets.is_stopped());
+}
+
+#[test]
+fn confirmer_key_answer_reaches_the_shell_not_the_keychain() {
+    let (secrets, mut host) = serve(Arc::new(MemoryBackend::new()));
+    let notice = br#"{"op":"confirmer_key","publicKey":"acme"}"#;
+    let answering = std::thread::spawn(move || {
+        let (id, kind, bytes) = host.frames.recv_timeout(WAIT).expect("the notice");
+        assert_eq!((id, kind, bytes.as_slice()), (0, DATA, notice.as_slice()));
+        // Between a request and its answer, as the host may send it.
+        host.request(&json!({ "op": "get", "name": "remote_host_key" }));
+        host.request(&json!({ "op": "confirmer_key", "result": "registered" }));
+        host
+    });
+
+    let result = secrets.register_confirmer_key(notice.to_vec(), Instant::now() + WAIT);
+
+    let host = answering.join().expect("the stand-in answers");
+    assert_eq!(result, Some(ConfirmerKeyResult::Registered));
+    assert_eq!(host.answer(), json!({ "ok": true, "value": null }));
+    assert!(!secrets.is_stopped());
+}
+
+#[test]
+fn confirmer_key_wait_gives_up_at_its_deadline() {
+    let (secrets, _host) = serve(Arc::new(MemoryBackend::new()));
+    let deadline = Instant::now() + Duration::from_millis(50);
+
+    assert_eq!(
+        secrets.register_confirmer_key(b"{}".to_vec(), deadline),
+        None
+    );
     assert!(!secrets.is_stopped());
 }
