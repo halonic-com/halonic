@@ -2,6 +2,7 @@
 
 - Approval: HAL-22052 (the accessibility check of HAL-22048)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ajPZM7tPT6mCcwKt9s5lUpwPvhLSTmVcdY6Wf29fsBuSZ1xathA0af39BcHvYJlmPgCgcCpIzC1tJp3YF2w0Bg==
 
 `shell.runs-ready-item` said the item has no Tab stop and explains itself in a tooltip. The tooltip
 was a native `title`, which shows only on mouse hover, so a sighted keyboard user could never read
