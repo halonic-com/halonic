@@ -200,7 +200,7 @@ export class Inbox {
   }
 
   /** The first added source that claims this answer, `afterClose` and all, or `undefined`. */
-  answeredSource(item: WaitItem, event: string, after: AfterAnswer) {
+  answeredSource(item: WaitItem, event: string, after: AfterAnswer): InboxAnsweredView | undefined {
     return [...this.#answeredViews].find((source) => source.claims(item, event, after));
   }
 

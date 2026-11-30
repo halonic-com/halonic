@@ -53,7 +53,6 @@ import {
   type InboxPart,
   inList,
   inPane,
-  listRows,
   type OpenSlot,
   rowsInList,
 } from "./open-slot.ts";
@@ -253,16 +252,6 @@ export function InboxView({
   const onePane = useOnePane(part, phone);
   // An agent's card takes the pane as the Inbox's own items do (a11y IN1, HAL-18073).
   const anyOpen = open !== null || agent.openKey !== undefined;
-  const { close, closeAnswered, afterClose } = useCloseItem({
-    list,
-    needsYouHeading,
-    anyOpen,
-    empty: () => {
-      openItem(null);
-      closeAgent();
-    },
-    slideBack: (render) => paneMotion(listPane.current, render, "back"),
-  });
   const itemPage = onePane && anyOpen;
   const requestSheetOpen = useRef(false);
   const itemPane = useRef<HTMLDivElement>(null);
@@ -276,6 +265,17 @@ export function InboxView({
     ...state.items.filter(waits).map((item) => ({ ...readRow(item), items: 1 })),
     ...agent.order,
   ];
+  const { close, closeAnswered, afterClose, dropAfterClose } = useCloseItem({
+    list,
+    needsYouHeading,
+    anyOpen,
+    waiting: waitingOrder.length,
+    empty: () => {
+      openItem(null);
+      closeAgent();
+    },
+    slideBack: (render) => paneMotion(listPane.current, render, "back"),
+  });
   // Opening an item marks it read; an agent's row, each of its cards (`inbox.read-marks`).
   const reading = useReadMarks(inbox.readMarks, open, agent.openItemKeys);
   const openKey = open?.key ?? agent.openKey;
@@ -296,7 +296,10 @@ export function InboxView({
     requests,
     phone: onePane,
     list,
-    closeItem: () => openItem(null),
+    closeItem: () => {
+      openItem(null);
+      dropAfterClose();
+    },
     words,
     openRun,
     openBudget,

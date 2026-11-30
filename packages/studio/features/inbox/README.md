@@ -37,7 +37,7 @@ const remove = inbox.addSetupSource({
 
 Another feature can put its own view in a wait card's place once an answer is recorded, such as first-run's "You did it" after the first run's Approve. It adds an answered view whose `claims(item, event, after)` says which answers it takes; `after` is `continues`, `finished` or `ended`. The view loads only when it claims one and gets the item, `close` and `openItem`. An answer no view claims keeps the card's decided bar, and so does a view that can't load (requirement `inbox.answered-view`).
 
-Its `close` empties the pane and puts focus on the Needs you heading, since the answered item has no row to go back to. An optional `afterClose` view, such as first-run's empty line with **Run again**, then takes the empty pane's place, request form and all, until another item opens; it gets `openItem` (requirement `inbox.answered-view-close`).
+Its `close`, and **Back to Inbox**, empty the pane and put focus on the Needs you heading, since the answered item has no row to go back to. An optional `afterClose` view, such as first-run's empty line with **Run again**, then takes the empty pane's place, request form and all, while nothing waits and until another item opens or **New request** asks for the form; it gets `openItem` (requirement `inbox.answered-view-close`).
 
 ```ts
 const remove = inbox.addAnsweredView({

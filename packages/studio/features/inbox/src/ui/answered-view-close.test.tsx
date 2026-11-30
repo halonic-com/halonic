@@ -10,7 +10,8 @@ import type { InboxRuns } from "../inbox-runs.ts";
 import { waitingRun } from "../test-runs.test-helper.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
-import { press } from "./wait-card.test-helper.tsx";
+import { button, requestsStarting, settled, support } from "./request-form.test-helper.tsx";
+import { cell, press, windowOf } from "./studio-window.test-helper.tsx";
 
 // jsdom has no popover API, which the open item's More actions menu uses.
 beforeEach(() => {
@@ -19,6 +20,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   unmountAll();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
   Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
 });
@@ -32,11 +34,12 @@ const later = (seconds: number) => {
 
 const review = waitingRun("r43", { waitingFor: { title: "Approve this reply?", body: "" } });
 const another = waitingRun("r44", { waitingFor: { title: "Send the refund?", body: "" } });
+const requests = requestsStarting([support], async () => ({ runId: "r9", hubId: "local" }));
 
-/** Runs where Approve finishes the run and takes it off the waiting list. */
-function finishingRuns(initial: readonly RunSummary[]): InboxRuns {
+/** Runs where Approve finishes the run and takes it off the waiting list; `set` changes the list. */
+function finishingRuns(initial: readonly RunSummary[]) {
   let waiting = initial;
-  return {
+  const runs: InboxRuns = {
     waiting: async () => waiting,
     subscribe: () => () => {},
     send: async (runId: string) => {
@@ -44,6 +47,7 @@ function finishingRuns(initial: readonly RunSummary[]): InboxRuns {
       return waitingRun(runId, { status: "completed" });
     },
   };
+  return { runs, set: (next: readonly RunSummary[]) => (waiting = next) };
 }
 
 function DoneView({ close }: AnsweredViewProps) {
@@ -64,84 +68,137 @@ function EmptyAfterView() {
 const doneView: ViewRef = { view: "DoneView", load: async () => ({ DoneView }) };
 const emptyAfter: ViewRef = { view: "EmptyAfterView", load: async () => ({ EmptyAfterView }) };
 
-/** Claims an approve that finished the run, with `afterClose` when given. */
+/** Claims an approve that finished run `r43`, with `afterClose` when given. */
 function finishedApprove(afterClose?: ViewRef): InboxAnsweredView {
   return {
-    claims: (_item, event, after) => event === "approve" && after === "finished",
+    claims: (item, event, after) =>
+      item.runId === "r43" && event === "approve" && after === "finished",
     view: doneView,
     ...(afterClose === undefined ? {} : { afterClose }),
   };
 }
 
-function row(root: HTMLElement, title: string): HTMLElement {
-  const cells = [...root.querySelectorAll<HTMLElement>('[role="grid"] [role="gridcell"]')];
-  const found = cells.find((cell) => cell.textContent?.includes(title));
-  if (found === undefined) throw new Error(`no row "${title}"`);
-  return found;
-}
-
-/** The first button whose text starts with `name`. */
-function button(root: HTMLElement, name: string): HTMLButtonElement {
-  const found = [...root.querySelectorAll("button")].find((each) =>
-    each.textContent?.startsWith(name),
-  );
-  if (found === undefined) throw new Error(`no button "${name}"`);
-  return found;
-}
-
-async function settled(): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
-
-/** Opens `r43`, approves it and closes the view that took its card's place. */
-async function approveAndClose(source: InboxAnsweredView, waiting = [review]) {
-  const inbox = new Inbox(finishingRuns(waiting), now);
+/** An Inbox over `waiting` with `source`, and a way to change what waits. */
+function inboxOf(source: InboxAnsweredView, waiting: readonly RunSummary[]) {
+  const runs = finishingRuns(waiting);
+  const inbox = new Inbox(runs.runs, now);
   inbox.addAnsweredView(source);
-  const root = render(<InboxView inbox={inbox} now={now} />);
-  await settled();
-  await act(async () => row(root, "Approve this reply?").click());
-  await settled();
-  later(61);
-  await press(button(root, "Approve"));
-  await vi.waitFor(() => expect(root.textContent).toContain("Your run is done."));
-  await press(button(root, "Close"));
-  await settled();
-  return root;
+  const arrive = async (next: readonly RunSummary[]) => {
+    runs.set(next);
+    await act(async () => inbox.refresh());
+    await settled();
+  };
+  return { inbox, arrive };
 }
+
+/** Opens `r43` from `list`, approves it in `pane` and presses `leave` on the view after. */
+async function approveAndLeave(list: HTMLElement, pane: HTMLElement, leave = "Close") {
+  await press(cell(list, "Approve this reply?"));
+  later(61);
+  await press(button(pane, "Approve"));
+  await vi.waitFor(() => expect(pane.textContent).toContain("Your run is done."));
+  await press(button(pane, leave));
+}
+
+/** The Inbox in one view, after Close on the view that took `r43`'s card's place. */
+async function approveAndClose(source: InboxAnsweredView, waiting = [review]) {
+  const { inbox, arrive } = inboxOf(source, waiting);
+  const root = render(<InboxView inbox={inbox} now={now} requests={requests} />);
+  await settled();
+  await approveAndLeave(root, root);
+  return { root, arrive };
+}
+
+const focusedText = () => document.activeElement?.textContent ?? "";
 
 verifies("inbox.answered-view-close", () => {
   it("puts focus on the Needs you heading after Close on a view that took an answered card's place", async () => {
-    const root = await approveAndClose(finishedApprove());
+    const { root } = await approveAndClose(finishedApprove());
     expect(root.textContent).not.toContain("Your run is done.");
     expect(document.activeElement?.tagName).toMatch(/^H\d$/);
-    expect(document.activeElement?.textContent).toContain("Needs you");
+    expect(focusedText()).toContain("Needs you");
   });
 
-  it("shows the view's afterClose in the empty pane, until another item opens", async () => {
-    const root = await approveAndClose(finishedApprove(emptyAfter), [review, another]);
+  it("shows the view's afterClose in the empty pane while nothing waits", async () => {
+    const { root } = await approveAndClose(finishedApprove(emptyAfter));
     await vi.waitFor(() => expect(root.textContent).toContain("Nothing needs you right now."));
-    expect(document.activeElement?.textContent).toContain("Needs you");
+    expect(root.querySelector("form[data-request-form]")).toBeNull();
+    expect(focusedText()).toContain("Needs you");
+  });
 
-    await act(async () => row(root, "Send the refund?").click());
-    await settled();
+  it("shows the usual empty pane, not afterClose, while other items wait", async () => {
+    const { root } = await approveAndClose(finishedApprove(emptyAfter), [review, another]);
     expect(root.textContent).not.toContain("Nothing needs you right now.");
-    // Mark as unread closes the item, as Not now does.
-    const more = root.querySelector<HTMLElement>('header button[aria-label^="More actions for"]');
-    if (more === null) throw new Error("no More actions");
-    await press(more);
-    const menu = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
-    const markUnread = menu.find((each) => each.textContent === "Mark as unread");
-    if (markUnread === undefined) throw new Error("no Mark as unread");
-    await press(markUnread);
-    await settled();
-    expect(root.textContent).toContain("Pick something on the left to see it here.");
+    expect(root.querySelector("form[data-request-form]")).not.toBeNull();
+  });
+
+  it("gives the pane back to the request form from New request, with focus in Message", async () => {
+    const { root } = await approveAndClose(finishedApprove(emptyAfter));
+    await vi.waitFor(() => expect(root.textContent).toContain("Nothing needs you right now."));
+    await press(button(root, "New request"));
     expect(root.textContent).not.toContain("Nothing needs you right now.");
+    expect(document.activeElement).toBe(root.querySelector("form[data-request-form] textarea"));
+  });
+
+  it("shows the usual empty pane when afterClose can't load, and says why on the console", async () => {
+    const report = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken: ViewRef = {
+      view: "EmptyAfterView",
+      load: async () => Promise.reject(new Error("gone")),
+    };
+    const { root } = await approveAndClose(finishedApprove(broken));
+    await vi.waitFor(() => expect(report).toHaveBeenCalled());
+    expect(root.querySelector("form[data-request-form]")).not.toBeNull();
+    expect(focusedText()).toContain("Needs you");
   });
 
   it("leaves the pane as it is after Close when the view has no afterClose", async () => {
-    const root = await approveAndClose(finishedApprove());
-    expect(root.textContent).toContain("Approvals and questions from your runs show up here.");
+    const { root } = await approveAndClose(finishedApprove());
+    expect(root.querySelector("form[data-request-form]")).not.toBeNull();
+  });
+
+  it("drops afterClose once another item opens, so closing that one shows the usual pane", async () => {
+    const { root, arrive } = await approveAndClose(finishedApprove(emptyAfter));
+    await vi.waitFor(() => expect(root.textContent).toContain("Nothing needs you right now."));
+    await arrive([another]);
+    await press(cell(root, "Send the refund?"));
+    // Mark as unread closes the item, as Not now does.
+    const more = root.querySelector<HTMLElement>('header button[aria-label^="More actions for"]');
+    await press(more);
+    const menu = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+    await press(menu.find((each) => each.textContent === "Mark as unread"));
+    // Answered elsewhere since: nothing waits again, but afterClose went when the item opened.
+    await arrive([]);
+    expect(root.textContent).not.toContain("Nothing needs you right now.");
+    expect(root.querySelector("form[data-request-form]")).not.toBeNull();
+  });
+
+  it("puts focus on the list column's Needs you heading, and afterClose shows in the page beside it", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { listColumn, page } = await windowOf({ inbox, now, requests, wide: true });
+    await approveAndLeave(listColumn, page);
+    await vi.waitFor(() => expect(page.textContent).toContain("Nothing needs you right now."));
+    expect(listColumn.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement?.tagName).toMatch(/^H\d$/);
+    expect(focusedText()).toContain("Needs you");
+  });
+
+  it("gives the page's pane back to the form from New request in the window's list column", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { listColumn, page } = await windowOf({ inbox, now, requests, wide: true });
+    await approveAndLeave(listColumn, page);
+    await vi.waitFor(() => expect(page.textContent).toContain("Nothing needs you right now."));
+    await press(button(listColumn, "New request"));
+    expect(page.textContent).not.toContain("Nothing needs you right now.");
+    expect(document.activeElement).toBe(page.querySelector("form[data-request-form] textarea"));
+  });
+
+  it("puts focus on the Needs you heading after Back to Inbox in a narrow window", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { page } = await windowOf({ inbox, now, requests, wide: false });
+    await approveAndLeave(page, page, "Back to Inbox");
+    expect(page.textContent).not.toContain("Your run is done.");
+    expect(document.activeElement?.tagName).toMatch(/^H\d$/);
+    expect(focusedText()).toContain("Needs you");
   });
 });

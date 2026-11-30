@@ -11,6 +11,8 @@ export interface CloseItemOptions {
   readonly needsYouHeading: RefObject<HTMLHeadingElement | null>;
   /** Whether an item or an agent's card is open. */
   readonly anyOpen: boolean;
+  /** How many rows wait in Needs you, the Inbox's own and agents' cards. */
+  readonly waiting: number;
   /** Closes the open item and the open agent's card. */
   readonly empty: () => void;
   /** Draws `render`, the list sliding back in where one pane shows at a time. */
@@ -19,15 +21,23 @@ export interface CloseItemOptions {
 
 /** How the Inbox page closes what's open, and what the empty pane shows after. */
 export interface CloseItem {
-  /** Not now and Back to Inbox: focus goes back to the row the item was open from. */
+  /**
+   * Not now and Back to Inbox: focus goes back to the row the item was open from, or to the Needs
+   * you heading when the item has no row left, as after its answer.
+   */
   readonly close: () => void;
   /**
    * Close on a view that took an answered card's place (`inbox.answered-view-close`): the item
    * has left the list, so focus goes to the Needs you heading, and the pane shows `afterClose`.
    */
   readonly closeAnswered: (afterClose: ViewRef | undefined) => void;
-  /** The view the empty pane shows in place of the request form, until another item opens. */
+  /**
+   * The view the empty pane shows in place of the request form while nothing waits, until another
+   * item opens or the form is asked for.
+   */
   readonly afterClose: ViewRef | undefined;
+  /** Drops `afterClose`, as **New request** does: the form takes the pane back. */
+  readonly dropAfterClose: () => void;
 }
 
 /**
@@ -38,6 +48,7 @@ export function useCloseItem({
   list,
   needsYouHeading,
   anyOpen,
+  waiting,
   empty,
   slideBack,
 }: CloseItemOptions): CloseItem {
@@ -51,7 +62,8 @@ export function useCloseItem({
       'tr[aria-current="true"] [role="gridcell"]',
     );
     slideBack(() => flushSync(empty));
-    row?.focus();
+    // An answered item has left the list, and a hidden heading can't take focus before the render.
+    (row ?? headingOf(needsYouHeading.current, list.current))?.focus();
   };
   const closeAnswered = (view: ViewRef | undefined) => {
     slideBack(() =>
@@ -62,7 +74,13 @@ export function useCloseItem({
     );
     headingOf(needsYouHeading.current, list.current)?.focus();
   };
-  return { close, closeAnswered, afterClose };
+  // "Empty Inbox after the first win" (first-run-flow section 6): only while nothing waits.
+  return {
+    close,
+    closeAnswered,
+    afterClose: waiting === 0 ? afterClose : undefined,
+    dropAfterClose: () => setAfterClose(undefined),
+  };
 }
 
 /** The Needs you heading: this view's own, or the one in the window's list column beside it. */
