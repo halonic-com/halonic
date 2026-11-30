@@ -16,7 +16,16 @@ export interface CostRow {
   readonly inputTokens: number;
   readonly cachedInputTokens: number;
   readonly outputTokens: number;
+  /** The user responsible for the row's run; `undefined` when it had none. */
+  readonly responsibleUserId?: string | undefined;
 }
+
+/**
+ * A row's own seat apart from its agent's placement: for an agent on its
+ * user's default, the seat of that run's responsible user, or no seat when
+ * that user has none. `undefined` means the row goes by the placement.
+ */
+export type RowSeat = (row: CostRow) => { readonly seatId: SeatId | undefined } | undefined;
 
 export const bucketMs = 10 * 60_000;
 
@@ -67,16 +76,19 @@ interface Bucket {
 
 /**
  * Sums `rows` per (agent, seat, model, bucket). `runs` counts the distinct
- * runs in a bucket. The result is sorted by bucket, then agent, seat and model,
- * so the same rows always give the same list.
+ * runs in a bucket. A row goes to its `rowSeat` when that decides it, even
+ * when it decides no seat, otherwise to the seat its agent was placed on. The result is sorted by bucket, then
+ * agent, seat and model, so the same rows always give the same list.
  */
 export function usageBuckets(
   rows: readonly CostRow[],
   placements: readonly Placement[],
+  rowSeat: RowSeat = () => undefined,
 ): AgentUsage[] {
   const buckets = new Map<string, Bucket>();
   for (const row of rows) {
-    const seatId = seatAt(placements, row.agentId, row.occurredAt);
+    const own = rowSeat(row);
+    const seatId = own === undefined ? seatAt(placements, row.agentId, row.occurredAt) : own.seatId;
     const start = bucketStart(row.occurredAt);
     const key = JSON.stringify([start, row.agentId, seatId ?? "", row.model]);
     const bucket = buckets.get(key) ?? {

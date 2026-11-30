@@ -48,6 +48,8 @@ const seatsNowState: SeatsNow = {
     seat("seat-c", {}),
   ],
   placements: new Map([["agent-1", "seat-a"]]),
+  onUserDefault: new Set(),
+  userSeats: [],
   agentNames: new Map([["agent-1", "Ada"]]),
 };
 
@@ -154,7 +156,7 @@ verifies("paperclip.seats-summary", () => {
           reaches90At: undefined,
         },
       ],
-      agents: [{ agentId: "agent-1", name: "Ada" }],
+      agents: [{ agentId: "agent-1", name: "Ada", onUserDefault: false }],
       manualResetUsed: true,
     });
     expect(summary.seats[1]).toMatchObject({

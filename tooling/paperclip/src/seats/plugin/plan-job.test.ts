@@ -31,6 +31,8 @@ const agent: AgentNow = {
   name: "Agent 1",
   configDir: undefined,
   connectionId: "conn-a",
+  followsUserDefault: false,
+  responsibleUserId: undefined,
   model: "claude-made-up",
   cap: 2,
   runningRuns: 1,

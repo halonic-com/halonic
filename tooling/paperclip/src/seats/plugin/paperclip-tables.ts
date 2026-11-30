@@ -29,6 +29,9 @@ export interface PaperclipTables {
 const agentsSql = `SELECT a.id AS agent_id, a.name AS name,
   coalesce(a.adapter_config->'env'->'CLAUDE_CONFIG_DIR'->>'value', a.adapter_config->'env'->>'CLAUDE_CONFIG_DIR') AS config_dir,
   a.runtime_config->'aiConnection'->>'connectionId' AS connection_id,
+  a.runtime_config->'aiConnection'->>'mode' = 'responsible_user' AS follows_user_default,
+  (SELECT r.responsible_user_id FROM public.heartbeat_runs r WHERE r.agent_id = a.id
+    ORDER BY r.created_at DESC LIMIT 1) AS responsible_user_id,
   a.adapter_config->>'model' AS model,
   a.runtime_config->'heartbeat'->>'maxConcurrentRuns' AS cap,
   (SELECT count(*) FROM public.heartbeat_runs r WHERE r.agent_id = a.id AND r.status = 'running')::int AS running_runs,
@@ -38,7 +41,7 @@ FROM public.agents a
 WHERE a.company_id = $1 AND a.status <> 'terminated'`;
 
 const costRowsSql = `SELECT agent_id, coalesce(heartbeat_run_id, id) AS run_id, model, occurred_at,
-  input_tokens, cached_input_tokens, output_tokens
+  input_tokens, cached_input_tokens, output_tokens, responsible_user_id
 FROM public.cost_events
 WHERE company_id = $1 AND agent_id IS NOT NULL AND occurred_at >= $2`;
 
@@ -52,6 +55,8 @@ export function databaseTables(db: PluginDatabaseClient): PaperclipTables {
         name: optionalText(row["name"]),
         configDir: optionalText(row["config_dir"]),
         connectionId: optionalText(row["connection_id"]),
+        followsUserDefault: row["follows_user_default"] === true,
+        responsibleUserId: optionalText(row["responsible_user_id"]),
         model: optionalText(row["model"]) ?? "",
         cap: positiveWhole(row["cap"]),
         runningRuns: Number(row["running_runs"] ?? 0),
@@ -69,6 +74,7 @@ export function databaseTables(db: PluginDatabaseClient): PaperclipTables {
         inputTokens: Number(row["input_tokens"] ?? 0),
         cachedInputTokens: Number(row["cached_input_tokens"] ?? 0),
         outputTokens: Number(row["output_tokens"] ?? 0),
+        responsibleUserId: optionalText(row["responsible_user_id"]),
       }));
     },
   };

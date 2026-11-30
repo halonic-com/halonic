@@ -52,6 +52,8 @@ verifies("paperclip.seats-history", () => {
         name: "Agent One",
         config_dir: null,
         connection_id: "conn-a",
+        follows_user_default: null,
+        responsible_user_id: "acme-user-1",
         model: null,
         cap: "2",
         running_runs: 1,
@@ -71,6 +73,8 @@ verifies("paperclip.seats-history", () => {
         name: "Agent One",
         configDir: undefined,
         connectionId: "conn-a",
+        followsUserDefault: false,
+        responsibleUserId: "acme-user-1",
         model: "",
         cap: 2,
         runningRuns: 1,
@@ -86,6 +90,7 @@ verifies("paperclip.seats-history", () => {
       inputTokens: 100,
       cachedInputTokens: 0,
       outputTokens: 5,
+      responsibleUserId: "acme-user-1",
     });
   });
 

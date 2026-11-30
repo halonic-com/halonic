@@ -7,7 +7,9 @@ import type {
 } from "@paperclipai/plugin-sdk";
 import type { AgentId } from "../records.ts";
 import { manifest } from "./manifest.ts";
+import type { AgentNow } from "./paperclip-tables.ts";
 import { seatUsage, seatUsageText } from "./seat-usage.ts";
+import { placedAgents } from "./seats-now.ts";
 import type { SeatReadStatus } from "./seats-reader.ts";
 import { readSeatsSettings, type SeatSetting } from "./settings.ts";
 import type { StoredReadings } from "./stored-readings.ts";
@@ -19,9 +21,13 @@ export interface SeatUsageToolApi {
   readonly logger: Pick<PluginLogger, "error">;
 }
 
-/** Where the answer comes from: the stored readings and `seats.read`'s memory, never a seat. */
+/**
+ * Where the answer comes from: the stored readings, `seats.read`'s memory
+ * and Paperclip's `agents` table, never a seat.
+ */
 export interface SeatUsageSources {
   readonly stored: StoredReadings;
+  readonly agents: (companyId: string) => Promise<readonly AgentNow[]>;
   readonly statuses: (seats: readonly SeatSetting[]) => readonly SeatReadStatus[];
   readonly now: () => Date;
 }
@@ -58,22 +64,25 @@ async function answerSeatUsage(
         "seat_usage: only the agents the board lists in the AI seats plugin's settings may call it.",
     };
   }
-  const { seats } = readSeatsSettings(config);
+  const settings = readSeatsSettings(config);
+  const { seats } = settings;
   try {
     const stored = seats.length === 0 ? [] : await sources.stored.latest();
-    const usage = seatUsage(seats, stored, sources.statuses(seats), sources.now());
+    const agents = seats.length === 0 ? [] : await sources.agents(runCtx.companyId);
+    const placed = placedAgents(agents, settings);
+    const usage = seatUsage(seats, stored, sources.statuses(seats), placed, sources.now());
     return { content: seatUsageText(usage), data: { seats: usage } };
   } catch (error) {
     // The database's message goes to the plugin's log, not to the agent.
     ctx.logger.error(
-      `seat_usage: reading the stored readings failed: ${(error as Error).message}`,
+      `seat_usage: reading the stored readings or the agents failed: ${(error as Error).message}`,
       {
         companyId: runCtx.companyId,
       },
     );
     return {
       error:
-        "seat_usage: the stored readings couldn't be read; the board can see why in the plugin's log.",
+        "seat_usage: the stored readings or the agents couldn't be read; the board can see why in the plugin's log.",
     };
   }
 }

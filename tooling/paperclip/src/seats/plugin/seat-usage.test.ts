@@ -4,8 +4,10 @@ import { createTestHarness } from "@paperclipai/plugin-sdk/testing";
 import { describe, expect, test } from "vitest";
 import type { SeatReading } from "../records.ts";
 import { manifest } from "./manifest.ts";
+import type { AgentNow } from "./paperclip-tables.ts";
 import { seatUsage } from "./seat-usage.ts";
 import { registerSeatUsageTool, type SeatUsageToolApi } from "./seat-usage-tool.ts";
+import { placedAgents } from "./seats-now.ts";
 import type { SeatReadStatus } from "./seats-reader.ts";
 import { readSeatsSettings } from "./settings.ts";
 import { databaseStoredReadings, type StoredSeatReadings } from "./stored-readings.ts";
@@ -25,9 +27,37 @@ const config = {
     },
     { id: "seat-b", role: "reserve", configDir: "/srv/seats/seat-b" },
   ],
+  userSeats: [{ userId: "acme-user-1", seatId: "seat-b" }],
   seatUsageAgents: ["agent-supervisor"],
 };
 const now = new Date("2026-11-22T10:30:00.000Z");
+
+function agentNow(fields: Partial<AgentNow> & Pick<AgentNow, "agentId">): AgentNow {
+  return {
+    name: undefined,
+    configDir: undefined,
+    connectionId: undefined,
+    followsUserDefault: false,
+    responsibleUserId: undefined,
+    model: "claude-made-up",
+    cap: undefined,
+    runningRuns: 0,
+    queuedRuns: 0,
+    openTasks: 0,
+    ...fields,
+  };
+}
+
+// Chief runs on its responsible user's default; Nora has a connection of her own.
+const agents: AgentNow[] = [
+  agentNow({
+    agentId: "agent-chief",
+    name: "Chief",
+    followsUserDefault: true,
+    responsibleUserId: "acme-user-1",
+  }),
+  agentNow({ agentId: "agent-nora", name: "Nora", connectionId: "conn-secret-a" }),
+];
 
 function reading(at: string, error?: SeatReading["error"]): SeatReading {
   return {
@@ -88,6 +118,7 @@ function fakeTool(latest: () => Promise<StoredSeatReadings[]> = async () => stor
         return latest();
       },
     },
+    agents: async () => agents,
     statuses: () => statuses,
     now: () => now,
   });
@@ -138,6 +169,8 @@ verifies("paperclip.seats-usage-tool", () => {
             week: { usedPercent: 63, resetsAt: undefined },
             weekByModel: { "Sonnet only": { usedPercent: 20, resetsAt: undefined } },
             alerts: ["other-account"],
+            agents: [{ agentId: "agent-nora", name: "Nora", onUserDefault: false }],
+            defaultFor: [],
           },
           {
             seatId: "seat-b",
@@ -151,14 +184,16 @@ verifies("paperclip.seats-usage-tool", () => {
             week: undefined,
             weekByModel: {},
             alerts: [],
+            agents: [{ agentId: "agent-chief", name: "Chief", onUserDefault: true }],
+            defaultFor: ["acme-user-1"],
           },
         ],
       });
       expect(result.content).toContain(
-        "- seat-a (pool, reset group g1): rate-limited. session 42% used, resets 2026-11-22T14:00:00.000Z; week 63% used; Sonnet only 20% used. Read 19 min ago. Alerts: other-account.",
+        "- seat-a (pool, reset group g1): rate-limited. session 42% used, resets 2026-11-22T14:00:00.000Z; week 63% used; Sonnet only 20% used. Read 19 min ago. Alerts: other-account. Agents: Nora.",
       );
       expect(result.content).toContain(
-        "- seat-b (reserve): no-reading. No stored reading with windows yet.",
+        "- seat-b (reserve): no-reading. No stored reading with windows yet. Agents: Chief (on its user's default). Default of users: acme-user-1.",
       );
     });
 
@@ -244,11 +279,12 @@ verifies("paperclip.seats-usage-tool", () => {
   });
 
   test("keeps the settings' order and leaves out stored seats the settings no longer list", () => {
-    const { seats } = readSeatsSettings(config);
+    const settings = readSeatsSettings(config);
     const usage = seatUsage(
-      [...seats].reverse(),
+      [...settings.seats].reverse(),
       [...stored, { ...stored[0], seatId: "seat-gone" } as StoredSeatReadings],
       [],
+      placedAgents([], settings),
       now,
     );
     expect(usage.map((seat) => seat.seatId)).toEqual(["seat-b", "seat-a"]);

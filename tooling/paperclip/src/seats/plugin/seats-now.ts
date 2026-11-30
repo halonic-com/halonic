@@ -1,8 +1,8 @@
-import { agentSeat } from "../agent-seat.ts";
+import { agentSeatMatch, type UserSeat } from "../agent-seat.ts";
 import type { SeatNow } from "../placement-rules.ts";
 import type { AgentId, SeatId } from "../records.ts";
 import { seatStates } from "../seat-state.ts";
-import type { PaperclipTables } from "./paperclip-tables.ts";
+import type { AgentNow, PaperclipTables } from "./paperclip-tables.ts";
 import type { SeatsSettings } from "./settings.ts";
 import type { SeatsStore } from "./store.ts";
 import type { RecentReadings } from "./stored-readings.ts";
@@ -19,6 +19,10 @@ export interface SeatsNow {
   readonly seats: readonly SeatNow[];
   /** Agent → the seat it is on now. Agents on no seat in the settings are left out. */
   readonly placements: ReadonlyMap<AgentId, SeatId>;
+  /** The placed agents whose seat is their newest run's responsible user's default. */
+  readonly onUserDefault: ReadonlySet<AgentId>;
+  /** The seat behind each user's default, as the board set it. */
+  readonly userSeats: readonly UserSeat[];
   /** Agent → its name in Paperclip, so proposals and the page don't show bare ids. */
   readonly agentNames: ReadonlyMap<AgentId, string>;
 }
@@ -49,16 +53,31 @@ export async function seatsNow(
     now.toISOString(),
   );
 
+  return { seats, ...placedAgents(await deps.tables.agentsNow(companyId), settings) };
+}
+
+/** Where each agent is now, apart from the seats' readings. */
+export type PlacedAgents = Omit<SeatsNow, "seats">;
+
+/** Puts each agent on its seat, as `seatsNow` and `seat_usage` both show them. Pure. */
+export function placedAgents(
+  agents: readonly AgentNow[],
+  settings: Pick<SeatsSettings, "seats" | "userSeats">,
+): PlacedAgents {
   const placements = new Map<AgentId, SeatId>();
   const agentNames = new Map<AgentId, string>();
-  for (const agent of await deps.tables.agentsNow(companyId)) {
-    const seatId = agentSeat(agent, settings.seats);
-    if (seatId !== undefined) {
-      placements.set(agent.agentId, seatId);
+  const onUserDefault = new Set<AgentId>();
+  for (const agent of agents) {
+    const match = agentSeatMatch(agent, settings.seats, settings.userSeats);
+    if (match.seatId !== undefined) {
+      placements.set(agent.agentId, match.seatId);
+      if (match.via === "user-default") {
+        onUserDefault.add(agent.agentId);
+      }
     }
     if (agent.name !== undefined) {
       agentNames.set(agent.agentId, agent.name);
     }
   }
-  return { seats, placements, agentNames };
+  return { placements, onUserDefault, userSeats: settings.userSeats, agentNames };
 }

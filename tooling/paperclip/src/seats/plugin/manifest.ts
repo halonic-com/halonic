@@ -109,6 +109,21 @@ export const manifest: PaperclipPluginManifestV1 = {
         description:
           "The id of the task seats.check posts its proposed moves on, only when they change. Empty: it proposes nothing.",
       },
+      userSeats: {
+        type: "array",
+        title: "Users' default seats",
+        description:
+          "Which seat each user's default AI connection is on. An agent with no connection of its own that runs on its responsible user's default counts on that user's seat. The plugin can't read the defaults itself, so keep this in step with them.",
+        default: [],
+        items: {
+          type: "object",
+          required: ["userId", "seatId"],
+          properties: {
+            userId: { type: "string", title: "Paperclip user id" },
+            seatId: { type: "string", title: "Seat id" },
+          },
+        },
+      },
       seatUsageAgents: {
         type: "array",
         title: "Agents that may call seat_usage",

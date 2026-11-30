@@ -14,6 +14,10 @@ const settings = {
     { id: "seat-a", role: "pool", configDir: "/srv/seats/a", connectionId: "conn-a" },
     { id: "seat-b", role: "pool", configDir: "/srv/seats/b", connectionId: "conn-b" },
   ],
+  userSeats: [
+    { userId: "acme-user-1", seatId: "seat-a" },
+    { userId: "acme-user-2", seatId: "seat-b" },
+  ],
 };
 
 function api() {
@@ -32,6 +36,8 @@ function agent(agentId: string, connectionId: string | undefined): AgentNow {
     name: undefined,
     configDir: undefined,
     connectionId,
+    followsUserDefault: false,
+    responsibleUserId: undefined,
     model: "claude-made-up",
     cap: 2,
     runningRuns: 1,
@@ -40,9 +46,10 @@ function agent(agentId: string, connectionId: string | undefined): AgentNow {
   };
 }
 
-function cost(occurredAt: string, runId: string): CostRow {
+function cost(occurredAt: string, runId: string, responsibleUserId?: string): CostRow {
   return {
     agentId: "agent-1",
+    responsibleUserId,
     runId,
     model: "claude-made-up",
     occurredAt,
@@ -127,5 +134,72 @@ verifies("paperclip.seats-history", () => {
     expect(JSON.stringify([...memory.placements.values(), memory.activity])).not.toMatch(
       /conn-|\/srv\//,
     );
+  });
+});
+
+verifies("paperclip.seats-user-default", () => {
+  test("counts a user-default agent's usage toward the seat of each run's responsible user", async () => {
+    const { ctx, logs } = api();
+    const memory = memoryStore();
+    const chief: AgentNow = {
+      ...agent("agent-1", undefined),
+      followsUserDefault: true,
+      responsibleUserId: "acme-user-2",
+    };
+    const costs = [
+      cost("2026-11-22T10:02:00.000Z", "run-1", "acme-user-1"),
+      cost("2026-11-22T10:04:00.000Z", "run-2", "acme-user-2"),
+      cost("2026-11-22T10:06:00.000Z", "run-3", "acme-user-2"),
+    ];
+    const tables: PaperclipTables = {
+      agentsNow: async () => [chief, agent("agent-2", undefined)],
+      costRowsSince: async () => costs,
+    };
+    const now = new Date("2026-11-22T10:10:00.000Z");
+    await runSeatsHistory(ctx, { tables, store: memory.store, now: () => now });
+
+    // Placed by its newest run's user; each row counted on its own run's user's seat.
+    expect([...memory.placements.values()].map((placement) => placement.seatId)).toEqual([
+      "seat-b",
+    ]);
+    expect(
+      [...memory.usage.values()].map((bucket) => [bucket.seatId, bucket.runs, bucket.inputTokens]),
+    ).toEqual([
+      ["seat-a", 1, 100],
+      ["seat-b", 2, 200],
+    ]);
+    expect(logs.join("\n")).toContain("On no seat: 1 no-sign-in.");
+    expect(logs.join("\n")).not.toMatch(/acme-user/);
+  });
+
+  test("counts a row whose user has no seat, or that has no user, on no seat, not the placement's", async () => {
+    const { ctx } = api();
+    const memory = memoryStore();
+    const chief: AgentNow = {
+      ...agent("agent-1", undefined),
+      followsUserDefault: true,
+      responsibleUserId: "acme-user-1",
+    };
+    const costs = [
+      cost("2026-11-22T10:02:00.000Z", "run-1", "acme-user-1"),
+      cost("2026-11-22T10:04:00.000Z", "run-2", "acme-user-3"),
+      cost("2026-11-22T10:06:00.000Z", "run-3"),
+    ];
+    const tables: PaperclipTables = {
+      agentsNow: async () => [chief],
+      costRowsSince: async () => costs,
+    };
+    const now = new Date("2026-11-22T10:10:00.000Z");
+    await runSeatsHistory(ctx, { tables, store: memory.store, now: () => now });
+
+    expect([...memory.placements.values()].map((placement) => placement.seatId)).toEqual([
+      "seat-a",
+    ]);
+    expect(
+      [...memory.usage.values()].map((bucket) => [bucket.seatId, bucket.runs, bucket.inputTokens]),
+    ).toEqual([
+      [undefined, 2, 200],
+      ["seat-a", 1, 100],
+    ]);
   });
 });

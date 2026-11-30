@@ -96,6 +96,7 @@ export const plugin = definePlugin({
     registerSeatsBridge(ctx, routeDeps(ctx, reader));
     registerSeatUsageTool(ctx, {
       stored: databaseStoredReadings(ctx.db),
+      agents: (companyId) => databaseTables(ctx.db).agentsNow(companyId),
       statuses: (seats) => reader.status(seats),
       now,
     });
