@@ -2,6 +2,7 @@ import type { Step, StepContext, StepOutcome } from "../runner.ts";
 import { clickRow, clickWhenShown, lastWords, rowContaining, waitForText } from "../screen.ts";
 import { seedNames } from "../test-paperclip.ts";
 import { buttonLabels, screenText } from "../words.ts";
+import { projectChipLook } from "./filter-chip-look.ts";
 import { inboxRowFit } from "./inbox-row-fit.ts";
 import { closeDialogs, onWorkspace, openPlace } from "./open-demo.ts";
 import { sidebarRowSize } from "./plain-row-size.ts";
@@ -90,6 +91,8 @@ export const inboxAnswer: Step = {
     "kit.plain-row-fit",
     "kit.avatar-badge",
     "inbox.row-meta-wraps",
+    "kit.filter-chip",
+    "inbox.project-line",
     "inbox.header-avatar",
     "inbox.proposal-page",
     "studio.src-tauri.risky-answer-confirm",
@@ -113,6 +116,8 @@ export const inboxAnswer: Step = {
     const size = await sidebarRowSize(context, "The Inbox's card row", cardRowParts);
     const fit = await inboxRowFit(context, "The Inbox's card row", cardRowParts);
     if (!fit.passed) return fit;
+    const chips = await projectChipLook(context, "The Inbox's project line", 10_000);
+    if (!chips.passed) return chips;
     const shown = await clickRow(context, screenText.strategyApproval.text, cardWaitMs);
     const card = await waitForText(context, shown ? 20_000 : 0, (text) =>
       text.includes(seedNames.card) ? true : undefined,

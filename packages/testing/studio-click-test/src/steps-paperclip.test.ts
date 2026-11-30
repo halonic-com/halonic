@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   button,
   drawComposer,
+  drawFilterChip,
   drawRow,
   drawRowFit,
   drawStyles,
@@ -12,6 +13,7 @@ import {
 } from "./fake-studio.test-helper.ts";
 import { placesList } from "./screen.ts";
 import { composerBoxOf } from "./steps/conversation-look.ts";
+import { firstProjectChip } from "./steps/filter-chip-look.ts";
 import { cardRowParts, inboxAnswer } from "./steps/inbox-answer.ts";
 import {
   agentChatHeader,
@@ -73,9 +75,11 @@ verifies("studio-click-test.paperclip-steps", () => {
       staleLine = "",
       staleAfter = "",
       asks = true,
+      chip: { minHeight: string } | null = { minHeight: "32px" },
     ): FakeStudio {
       const studio = connectedStudio({
         [screenText.inbox.text]: () => {
+          if (chip) drawFilterChip(studio, firstProjectChip, chip);
           main(studio).text = `Needs you ${screenText.strategyApproval.text}`;
           button(studio, "main", screenText.strategyApproval.text, () => {
             // A narrow window shows only the open card, so the row leaves the list.
@@ -113,6 +117,22 @@ verifies("studio-click-test.paperclip-steps", () => {
         code: "NO_SHELL_CONFIRMATION",
         note: expect.stringContaining("engine: crashed"),
       });
+    });
+
+    it("fails as FILTER_CHIP_LOOK before the click when the project chip is 36px", async () => {
+      const studio = studioWithCard(true, "", "", true, { minHeight: "36px" });
+      await expect(inboxAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "FILTER_CHIP_LOOK",
+      });
+      expect(studio.clicks).not.toContain(screenText.strategyApproval.text);
+    });
+
+    it("fails as NO_FILTER_CHIPS before the click when the Inbox draws no project chip", async () => {
+      const studio = studioWithCard(true, "", "", true, null);
+      await expect(inboxAnswer.run(studio.context)).resolves.toMatchObject({
+        code: "NO_FILTER_CHIPS",
+      });
+      expect(studio.clicks).not.toContain(screenText.strategyApproval.text);
     });
 
     it("fails as PLAIN_ROW_FIT before the click when the row's title isn't clamped", async () => {
@@ -177,6 +197,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     function studioKeepingCard(staleLine = ""): FakeStudio {
       const studio = connectedStudio({
         [screenText.inbox.text]: () => {
+          drawFilterChip(studio, firstProjectChip);
           main(studio).text = `Needs you ${screenText.strategyApproval.text}`;
           button(studio, "main", screenText.strategyApproval.text, () => {
             main(studio).text = `${screenText.strategyApproval.text} ${seedNames.card}`;

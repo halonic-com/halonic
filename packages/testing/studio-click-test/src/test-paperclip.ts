@@ -20,6 +20,8 @@ import { readRequest, seedJoinRequest, seedSecretProposal, seedToolCall } from "
 export const seedNames = {
   company: "Acme Click Test",
   agent: "Acme Clicky",
+  /** The task's project, so the Inbox draws its "Project" line (HAL-21959). */
+  project: "Acme Studio",
   task: "Acme: answer the click test",
   card: "Acme click-test card",
   cardType: "approve_ceo_strategy",
@@ -89,7 +91,11 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
     adapterType: "process",
     adapterConfig: cardAgentConfig(cardsFile),
   });
-  const task = await call("POST", `${companyPath}/issues`, { title: seedNames.task });
+  const project = await call("POST", `${companyPath}/projects`, { name: seedNames.project });
+  const task = await call("POST", `${companyPath}/issues`, {
+    title: seedNames.task,
+    projectId: idOf(project),
+  });
   const approval = await call("POST", `${companyPath}/approvals`, {
     type: seedNames.cardType,
     payload: { title: seedNames.card, plan: seedNames.card },
