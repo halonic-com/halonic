@@ -43,14 +43,15 @@ export type FrontBotReason =
 
 /**
  * What a record is about: the first reply (HAL-19136), a progress note
- * (HAL-19218), a memory update (HAL-19597) or a lookup (HAL-19222): `lookup` for a message that asked for
- * an action, so no lookup ran, else the lookup's kind.
+ * (HAL-19218), a memory update (HAL-19597), a lookup (HAL-19222) by its
+ * kind, or `write_request` for a message that asked for an action, so no
+ * lookup ran (HAL-19287: counted apart, so the lookup count holds lookups only).
  */
 export type FrontBotCallType =
   | "first_reply"
   | "progress_note"
   | "memory"
-  | "lookup"
+  | "write_request"
   | `lookup_${LookupKind}`;
 
 /** The one record per decision. Every field is a number, a fixed code or an id. */
