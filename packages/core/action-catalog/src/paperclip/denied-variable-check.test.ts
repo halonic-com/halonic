@@ -31,6 +31,28 @@ verifies("action-catalog.denied-variable-check", () => {
       }
     });
 
+    it("denies the names whose value alone runs a build tool, a bash function or a download", () => {
+      for (const name of [
+        "BASH_FUNC_git%%",
+        "GOAUTH",
+        "GOCACHEPROG",
+        "TARGET_CC",
+        "CC_x86_64_unknown_linux_gnu",
+        "PKG_CONFIG",
+        "CDPATH",
+        "AWS_CONFIG_FILE",
+        "ELECTRON_MIRROR",
+      ]) {
+        expect(isDeniedVariable(name), name).toBe(true);
+      }
+    });
+
+    it("denies every name that isn't a plain identifier", () => {
+      for (const name of ["", "1ACME_TOKEN", "ACME-TOKEN", "ACME.TOKEN", "ACME TOKEN"]) {
+        expect(isDeniedVariable(name), JSON.stringify(name)).toBe(true);
+      }
+    });
+
     it("takes a key's own name in any case", () => {
       for (const name of ["github_token", "Anthropic_Api_Key"]) {
         expect(isDeniedVariable(name), name).toBe(false);
