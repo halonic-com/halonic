@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { failureReason } from "../list/list-words.ts";
 import { type Load, type LoadSource, LoadStore } from "./load-store.ts";
 
 /**
@@ -14,7 +15,10 @@ export function useLoad<Value>(
 } {
   const retried = useRef(onRetried);
   retried.current = onRetried;
-  const store = useMemo(() => new LoadStore(source, () => retried.current?.()), [source]);
+  const store = useMemo(
+    () => new LoadStore(source, failureReason, () => retried.current?.()),
+    [source],
+  );
   useEffect(() => {
     store.start();
     return () => store.stop();

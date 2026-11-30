@@ -17,6 +17,7 @@
     "@halonicjs/events": "workspace:*",
     "@halonicjs/ports": "workspace:*",
     "@halonicjs/studio-feature-inbox": "workspace:*",
+    "@halonicjs/testing-headless-app": "workspace:*",
     "@halonicjs/testing-spec": "workspace:*",
     "@halonicjs/tooling-config": "workspace:*",
     "@playwright/test": "catalog:",

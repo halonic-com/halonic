@@ -6,7 +6,6 @@
 
 import { errorKindOf, KindedError } from "@halonicjs/std";
 import type { TryItChanges } from "@halonicjs/studio-feature-agents/api";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type { NewWorkflow, TrashedWorkflow, WorkflowHub, WorkflowUsers } from "./lifecycle-api.ts";
 import type { WorkflowTests } from "./tests-api.ts";
 
@@ -440,6 +439,4 @@ export interface WorkflowsHost {
   create(newWorkflow: NewWorkflow): Promise<WorkflowRef>;
 }
 
-/** The open workspace's workflows, provided by the app (`workflows.host`). */
-export const WorkflowsHostService: ServiceKey<WorkflowsHost> =
-  serviceKey<WorkflowsHost>("workflows.host");
+export { WorkflowsHostService } from "./host-key.ts";

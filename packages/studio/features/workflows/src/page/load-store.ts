@@ -1,6 +1,5 @@
 import { errorKindOf } from "@halonicjs/std";
 import type { WorkflowView } from "../api.ts";
-import { failureReason } from "../list/list-words.ts";
 
 /** After this long without the answer, the skeleton shows; a faster answer never flashes one (D10). */
 export const SKELETON_AFTER_MS = 300;
@@ -23,6 +22,9 @@ export type Load<Value> =
 
 /** The workflow's own load, as the page and the canvas read it. */
 export type WorkflowLoad = Load<WorkflowView>;
+
+/** Words a failed read's error as the one sentence a screen shows, such as `failureReason`. */
+export type ReasonOf = (error: unknown) => string;
 
 /** What one load asks and listens to. A new one starts the load over. */
 export type LoadSource<Value> = {
@@ -53,10 +55,13 @@ export class LoadStore<Value> {
   private timers: ReturnType<typeof setTimeout>[] = [];
 
   private readonly source: LoadSource<Value>;
+  private readonly reasonOf: ReasonOf;
   private readonly onRetried: (() => void) | undefined;
 
-  constructor(source: LoadSource<Value>, onRetried?: () => void) {
+  // `reasonOf` comes in rather than being imported, as the Studio's words load its screens.
+  constructor(source: LoadSource<Value>, reasonOf: ReasonOf, onRetried?: () => void) {
     this.source = source;
+    this.reasonOf = reasonOf;
     this.onRetried = onRetried;
   }
 
@@ -117,7 +122,7 @@ export class LoadStore<Value> {
         this.clearTimers();
         this.set({
           kind: "failed",
-          reason: failureReason(error),
+          reason: this.reasonOf(error),
           retrying: false,
           ...(errorKindOf(error) === "not_found" && { gone: true }),
         });
