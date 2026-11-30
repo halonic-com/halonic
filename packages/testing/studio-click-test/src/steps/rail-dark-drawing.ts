@@ -15,7 +15,7 @@ const leastContrast = 3;
 const glass = `${railNav}//*[@data-rail-glass]`;
 const solid = `${glass}//*[local-name()='path' and @fill='currentColor']`;
 const marks = `${glass}//*[@data-rail-marks]//*[local-name()='path']`;
-/** How long Runs may take to show its glass once clicked. */
+/** How long the Runs entry may take to show before the step gives up on clicking it. */
 const selectedWaitMs = 5000;
 
 const dot = `${railNav}//*[@data-rail-dot]`;
@@ -23,8 +23,10 @@ const dot = `${railNav}//*[@data-rail-dot]`;
 /**
  * The selected rail entry's drawing in dark (`shell.rail-dot-seat`, `shell.rail-inner-mark`;
  * HAL-21071): it is filled in the dark glass, its edge is in the text colour, the white dot reads
- * on it, and the inner marks' stroke reads on the glass at 3:1 or more. It sets Theme to Dark for
- * the check and back to System after it, whatever the check found.
+ * on it, and the inner marks' stroke reads on the glass at 3:1 or more; in light the marks' stroke
+ * is clear. It selects Runs on the rail first, so an earlier step's open file can't decide the
+ * entry it reads. It sets Theme to Dark for the check and back to System after it, whatever the
+ * check found.
  */
 export const railDarkDrawing: Step = {
   id: "rail-dark-drawing",
@@ -33,9 +35,9 @@ export const railDarkDrawing: Step = {
   run: async (context) => {
     const opened = await openSection(context, settingsText.appearance.text);
     if (!opened.passed) return opened;
-    const dark = await pickTheme(context, settingsText.themeDark.text, "dark");
-    if (!dark.passed) return dark;
     try {
+      const dark = await pickTheme(context, settingsText.themeDark.text, "dark");
+      if (!dark.passed) return dark;
       const outcome = await checkInDark(context);
       if (!outcome.passed) return outcome;
       return await checkClearInLight(context);
@@ -92,8 +94,9 @@ async function readDrawing(context: StepContext): Promise<StepOutcome> {
   if (edge !== text) return fail("RAIL_EDGE", `its edge is ${edge}, not the text colour ${text}`);
   const shown = await driver.cssValue(dot, "display");
   const visibility = await driver.cssValue(dot, "visibility");
-  if (shown === "none" || visibility === "hidden")
+  if (shown === "none" || visibility === "hidden") {
     return fail("RAIL_DOT_UNSEEN", "the dot is hidden");
+  }
   const seen = await driver.cssValue(dot, "background-color");
   if (contrast(seen, fill) < leastContrast) {
     return fail("RAIL_DOT_UNSEEN", `the dot (${seen}) can't be seen on the glass`);
@@ -120,7 +123,8 @@ const rgbPattern = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/;
 
 /**
  * The WCAG contrast ratio of a colour over a background; a colour with some alpha is blended over
- * the background first, and 0 comes back when either isn't an `rgb(…)` colour or the colour is clear.
+ * the background first, and 0 comes back when either isn't an `rgb(…)` colour or the colour is
+ * clear.
  */
 export function contrast(first: string, second: string): number {
   const base = channels(second);
