@@ -1,6 +1,7 @@
 import type { ChatResponse, ChatStreamEvent } from "@halonicjs/ports";
 import { isPlainObject } from "@halonicjs/std";
 import {
+  newCallId,
   parseArguments,
   ReplyFormatError,
   readFinishReason,
@@ -77,9 +78,8 @@ export class StreamedReply {
    */
   response(): ChatResponse {
     if (this.#chunks === 0) throw new ReplyFormatError("the stream had no chunks");
-    const toolCalls = this.#toolCalls.map((call, index) => ({
-      // Some local servers leave the id out; each call still needs its own.
-      id: call.id || `call_${index}`,
+    const toolCalls = this.#toolCalls.map((call) => ({
+      id: call.id || newCallId(),
       name: call.name,
       arguments: parseArguments(call.arguments),
       ...(call.signature === "" ? {} : { signature: call.signature }),

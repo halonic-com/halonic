@@ -80,13 +80,16 @@ verifies("model-openai.replies", () => {
     ]);
   });
 
-  it("numbers tool calls the server sent without an id", () => {
+  it("gives tool calls the server sent without an id ids that don't repeat across turns", () => {
     const calls = [
       { type: "function", function: { name: "search", arguments: "{}" } },
       { id: "", type: "function", function: { name: "close", arguments: "{}" } },
     ];
-    const answer = readReply(replyWith({ content: null, tool_calls: calls }, "tool_calls"));
-    expect(answer.toolCalls.map((call) => call.id)).toEqual(["call_0", "call_1"]);
+    const firstTurn = readReply(replyWith({ content: null, tool_calls: calls }, "tool_calls"));
+    const secondTurn = readReply(replyWith({ content: null, tool_calls: calls }, "tool_calls"));
+    const ids = [...firstTurn.toolCalls, ...secondTurn.toolCalls].map((call) => call.id);
+    for (const id of ids) expect(id).toMatch(/^call_./);
+    expect(new Set(ids).size).toBe(4);
   });
 
   it("passes tool arguments that aren't a JSON object on as input", () => {
