@@ -195,8 +195,8 @@ code=0; chroot "$root" su halonic -s /bin/sh -c "$updater rollback" 2>/dev/null 
 # input, root's files only, and the updater installs it and it starts.
 packed="$(mktemp -d)"
 printf '#!/bin/sh\necho packed\n' > "$packed/host"
-"$(dirname "$0")/runtime-archive.sh" "$packed/host" 1.4.0+0123abcd "$packed/a" >/dev/null
-"$(dirname "$0")/runtime-archive.sh" "$packed/host" 1.4.0+0123abcd "$packed/b" >/dev/null
+"$(dirname "$0")/runtime-archive.sh" "$packed/host" 1.4.0 "$packed/a" >/dev/null
+"$(dirname "$0")/runtime-archive.sh" "$packed/host" 1.4.0 "$packed/b" >/dev/null
 cmp -s "$packed/a/halonic-runtime.tar.gz" "$packed/b/halonic-runtime.tar.gz" || fail "the runtime archive is not reproducible"
 [ "$(tar -tvzf "$packed/a/halonic-runtime.tar.gz" --numeric-owner | awk '{ print $1, $2, $6 }')" = \
   "$(printf '%s\n' 'drwxr-xr-x 0/0 bin/' '-rwxr-xr-x 0/0 bin/halonic-agent-host' \
@@ -208,7 +208,10 @@ code=0; "$(dirname "$0")/runtime-archive.sh" "$packed/host" ../x "$packed/c" 2>/
 if [ "$code" -ne 1 ] || [ -e "$packed/c" ]; then fail "runtime-archive.sh took a version the updater refuses"; fi
 sum="$(sed -n 's/.*"sha256":"\([0-9a-f]*\)".*/\1/p' "$packed/a/halonic-runtime.json")"
 [ "$sum" = "$(sha256sum "$packed/a/halonic-runtime.tar.gz" | cut -d' ' -f1)" ] || fail "halonic-runtime.json has the wrong SHA-256"
-chroot "$root" "$updater" install 1.4.0+0123abcd "$sum" < "$packed/a/halonic-runtime.tar.gz" >/dev/null
+# The version is the release and the archive's hash (HAL-22101).
+packed_version="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' "$packed/a/halonic-runtime.json")"
+[ "$packed_version" = "1.4.0+${sum:0:12}" ] || fail "halonic-runtime.json's version isn't 1.4.0+ the archive's hash: $packed_version"
+chroot "$root" "$updater" install "$packed_version" "$sum" < "$packed/a/halonic-runtime.tar.gz" >/dev/null
 [ "$(chroot "$root" /opt/halonic/current/bin/halonic-agent-host)" = packed ] || fail "the packed runtime doesn't start"
 owned_by_root
 rm -rf "$packed"
