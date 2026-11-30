@@ -10,14 +10,17 @@ import type { RunRow } from "../list/run-row.ts";
 import { dayGroups } from "../list/runs-filter.ts";
 import { pageWords } from "../run-words.ts";
 
-/** A row's columns, in `halonic runs`' order (checklist 1.2; T8-F1). */
-const runColumns: readonly ListColumn[] = [
+/**
+ * A row's columns, in `halonic runs`' order (checklist 1.2; T8-F1). The runs table draws the same
+ * columns with a name over each, so the keys stay literal: it has to name every one of them.
+ */
+export const runColumns = [
   { kind: "status", key: "status" },
   { kind: "code", key: "run" },
   { kind: "main" },
   { kind: "text", key: "startedBy" },
   { kind: "time", key: "when" },
-];
+] as const satisfies readonly ListColumn[];
 
 /**
  * The rows that may carry the "Sample answers" chip (`runs.sample-chip`): runs that wait or are

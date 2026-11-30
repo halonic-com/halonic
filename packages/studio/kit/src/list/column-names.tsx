@@ -16,6 +16,7 @@ export interface ColumnNamesProps {
   readonly hasCheck: boolean;
   /** The List has a More column after its rows' main cells. */
   readonly hasMore: boolean;
+  /** The List's look: only a bordered one draws a box round each group, which the names allow for. */
   readonly look: ListLook;
   /** The List has groups: in a bordered one the rows' cells then draw each group's box. */
   readonly grouped: boolean;
