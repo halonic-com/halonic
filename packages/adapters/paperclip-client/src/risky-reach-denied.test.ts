@@ -97,6 +97,19 @@ verifies("paperclip-client.risky-reach-denied", () => {
       expect(reachIsDenied(item?.reach)).toBe(true);
     });
 
+    it("marks a hire that sets a tool's config, wrapper or flag variable as denied", () => {
+      for (const name of [
+        "OPENCODE_CONFIG_CONTENT",
+        "AZURE_API_BASE",
+        "RUSTC_WRAPPER",
+        "RUSTFLAGS",
+      ]) {
+        const item = approvalToItem(context, hire({ [name]: { type: "plain" } }), undefined);
+        expect(item?.reach?.env, name).toEqual([{ name, bindsSecret: false, denied: true }]);
+        expect(reachIsDenied(item?.reach), name).toBe(true);
+      }
+    });
+
     it("marks an agent join's denied default variables", () => {
       const reach = joinReach({
         requestType: "agent",

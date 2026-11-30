@@ -20,6 +20,17 @@ verifies("action-catalog.denied-variable-check", () => {
       }
     });
 
+    it("denies the config, wrapper and flag names a hire or a join could set", () => {
+      for (const name of [
+        "OPENCODE_CONFIG_CONTENT",
+        "AZURE_API_BASE",
+        "RUSTC_WRAPPER",
+        "RUSTFLAGS",
+      ]) {
+        expect(isDeniedVariable(name), name).toBe(true);
+      }
+    });
+
     it("takes a key's own name in any case", () => {
       for (const name of ["github_token", "Anthropic_Api_Key"]) {
         expect(isDeniedVariable(name), name).toBe(false);

@@ -23,7 +23,9 @@ export const secretName: TextParameter = { kind: "text", pattern: /^[A-Z][A-Z0-9
  * Variable names a bound secret may never take, because the value alone would redirect an agent's
  * traffic, run code or point it at another folder: row C5's deny list (architecture note on
  * HAL-17491), extended in the security review of #6980 with package sources, older API-address
- * names, command and runtime-flag variables, and folder pointers.
+ * names, command and runtime-flag variables, and folder pointers, and on HAL-21899 with each
+ * tool's config, wrapper, flag, toolchain, shell and loader variables, since a hire's or a join's
+ * variables have no allow-list of key endings.
  */
 export const deniedVariables = {
   exact: [
@@ -53,6 +55,35 @@ export const deniedVariables = {
     "CLAUDE_CONFIG_DIR",
     "CODEX_HOME",
     "ZDOTDIR",
+    "GNUPGHOME",
+    "TMP",
+    "TEMP",
+    "RUSTC",
+    "RUSTDOC",
+    "RUSTUP_TOOLCHAIN",
+    "GOTOOLCHAIN",
+    "GOSUMDB",
+    "GONOSUMDB",
+    "GOINSECURE",
+    "GONOPROXY",
+    "GOPRIVATE",
+    "GOENV",
+    "GOPATH",
+    "GOROOT",
+    "CC",
+    "CXX",
+    "SHELL",
+    "SHELLOPTS",
+    "BASHOPTS",
+    "PS4",
+    "PROMPT_COMMAND",
+    "PAGER",
+    "MANPAGER",
+    "PERL5LIB",
+    "PERLLIB",
+    "RUBYLIB",
+    "CLASSPATH",
+    "ANTHROPIC_CUSTOM_HEADERS",
   ],
   prefixes: [
     "LD_",
@@ -64,6 +95,10 @@ export const deniedVariables = {
     "NPM_CONFIG_",
     "AWS_ENDPOINT_URL",
     "CARGO_TARGET_",
+    "CARGO_BUILD_",
+    "OPENCODE_",
+    "XDG_",
+    "CLAUDE_CODE_USE_",
   ],
   // The suffixes from `_INDEX` on catch package sources, run flags and folder pointers by kind,
   // since a list of single names keeps trailing; no usual key or token name ends with one.
@@ -83,6 +118,12 @@ export const deniedVariables = {
     "_OPTIONS",
     "_HOME",
     "_DIR",
+    "TMPDIR",
+    "_PATH",
+    "_API_BASE",
+    "_WRAPPER",
+    "_ASKPASS",
+    "FLAGS",
   ],
 } as const;
 
