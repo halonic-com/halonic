@@ -33,6 +33,31 @@ export async function show(node: React.ReactNode): Promise<HTMLElement> {
   return element;
 }
 
+/**
+ * A frame clock the test drives, so the point of light moves only when the test says:
+ * `frame(now)` runs the waiting frame callbacks at that time. Pass `vi.stubGlobal` (only test files
+ * may import Vitest) and undo it with `vi.unstubAllGlobals()`.
+ */
+export function stubFrames(stubGlobal: (name: string, value: unknown) => unknown): {
+  frame: (now: number) => void;
+} {
+  let waiting = new Map<number, FrameRequestCallback>();
+  let next = 1;
+  stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+    waiting.set(next, callback);
+    return next++;
+  });
+  stubGlobal("cancelAnimationFrame", (id: number) => waiting.delete(id));
+  return {
+    frame: (now) =>
+      act(() => {
+        const due = waiting;
+        waiting = new Map();
+        for (const callback of due.values()) callback(now);
+      }),
+  };
+}
+
 /** A listing with no problems and no runs, for a test to change what it cares about. */
 export function listing(
   hubId: string,

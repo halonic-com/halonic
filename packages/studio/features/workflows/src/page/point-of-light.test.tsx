@@ -3,7 +3,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { show, unmount } from "../test-support.tsx";
+import { show, stubFrames, unmount } from "../test-support.tsx";
 import { PointOfLight } from "./point-of-light.tsx";
 
 /** One root that is drawn again with a new target, as the canvas does when the active step changes. */
@@ -25,9 +25,27 @@ async function mount() {
   };
 }
 
+/** An IntersectionObserver whose `report` says whether the light is on screen. */
+function stubOnScreen() {
+  const observer = { report: (_isIntersecting: boolean) => {} };
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+        observer.report = (isIntersecting) => callback([{ isIntersecting }]);
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  return observer;
+}
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   unmount();
+  // The stubs come off first: the fake timers replace the frame functions they put back.
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
@@ -97,24 +115,52 @@ verifies("workflows.canvas.point-of-light-rest", () => {
   });
 
   it("draws the new place at once when the target changes while the light is off screen", async () => {
-    let report: (isIntersecting: boolean) => void = () => {};
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
-          report = (isIntersecting) => callback([{ isIntersecting }]);
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
+    const onScreen = stubOnScreen();
     const { element, render, done } = await mount();
     await render({ x: 0, y: 0 }, false);
-    act(() => report(false));
+    act(() => onScreen.report(false));
     await render({ x: 120, y: 40 }, false);
     const light = element.querySelector<HTMLElement>("[data-testid=point-of-light]");
     expect(light?.style.transform).toContain("translate(1");
     done();
-    vi.unstubAllGlobals();
+  });
+
+  it("lands exactly on the dot on its first frame, however late that frame comes", async () => {
+    const { frame } = stubFrames(vi.stubGlobal);
+    const page = await show(<PointOfLight target={{ x: 200, y: 136 }} color="blue" />);
+    const light = page.querySelector<HTMLElement>("[data-testid=point-of-light]");
+    frame(5000);
+    expect(light?.style.transform).toBe("translate(200px, 136px)");
+    // From there the float eases in, so the light leaves the dot only on a later frame.
+    frame(6000);
+    expect(light?.style.transform).not.toBe("translate(200px, 136px)");
+  });
+
+  it("lands exactly on the dot again when it comes back on screen", async () => {
+    const { frame } = stubFrames(vi.stubGlobal);
+    const onScreen = stubOnScreen();
+    const page = await show(<PointOfLight target={{ x: 200, y: 136 }} color="blue" />);
+    const light = page.querySelector<HTMLElement>("[data-testid=point-of-light]");
+    frame(1000);
+    frame(4000);
+    act(() => onScreen.report(false));
+    act(() => onScreen.report(true));
+    frame(9000);
+    expect(light?.style.transform).toBe("translate(200px, 136px)");
+  });
+
+  it("lands exactly on the new dot when the target changes while the light is off screen", async () => {
+    const { frame } = stubFrames(vi.stubGlobal);
+    const onScreen = stubOnScreen();
+    const { element, render, done } = await mount();
+    await render({ x: 0, y: 0 }, false);
+    frame(1000);
+    act(() => onScreen.report(false));
+    // The fake clock starts at 0, so it has to pass the 1000 ms frame for the light to have rested.
+    act(() => vi.advanceTimersByTime(5000));
+    await render({ x: 120, y: 40 }, false);
+    const light = element.querySelector<HTMLElement>("[data-testid=point-of-light]");
+    expect(light?.style.transform).toBe("translate(120px, 40px)");
+    done();
   });
 });

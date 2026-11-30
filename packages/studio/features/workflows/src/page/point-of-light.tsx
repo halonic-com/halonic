@@ -151,11 +151,16 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
   const dot = useRef<HTMLSpanElement>(null);
   const glow = useRef<HTMLSpanElement>(null);
   const flight = useRef<LightFlight>(restOn(target));
-  // It lands on its first dot when it appears, so the float eases in from there rather than
-  // jumping to its full 1 px on the first frame.
-  const restSince = useRef(performance.now());
+  // When the light came to rest; unset until its first resting frame, so that frame lands exactly
+  // on the dot and the float eases in from there.
+  const restSince = useRef<number | undefined>(undefined);
   const live = useRef({ visible: true, onScreen: true });
   const frame = useRef<number | undefined>(undefined);
+
+  const rest = (on: Point) => {
+    flight.current = restOn(on);
+    restSince.current = undefined;
+  };
 
   const draw = (now: number) => {
     const moved = advance(flight.current, now);
@@ -163,6 +168,7 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
     let { x, y } = moved.position;
     let glowOpacity = 1;
     if (moved.flight.kind === "rest") {
+      restSince.current ??= now;
       const pose = restPose(now - restSince.current);
       x += pose.offset.x;
       y += pose.offset.y;
@@ -184,7 +190,7 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
     const run = live.current.visible && live.current.onScreen;
     if (run && frame.current === undefined) {
       // Coming back, it rests on where it was heading rather than playing catch-up.
-      flight.current = restOn(goalOf(flight.current));
+      rest(goalOf(flight.current));
       frame.current = requestAnimationFrame(loop);
     } else if (!run && frame.current !== undefined) {
       cancelAnimationFrame(frame.current);
@@ -220,7 +226,7 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
     // While paused no frame runs, so rest on the new place and draw it now: coming back on screen
     // then finds the light there, not stuck on the old place.
     if (frame.current === undefined) {
-      flight.current = restOn(goalOf(flight.current));
+      rest(goalOf(flight.current));
       draw(performance.now());
     }
   }, [target.x, target.y]);
