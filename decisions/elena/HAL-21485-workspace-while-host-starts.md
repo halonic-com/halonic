@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21469 (the board chose load time option D on 29 Nov: show the workspace while the agent host finishes starting; HAL-21485 carries it out, and Sofia checked the wording on HAL-21881)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:jnzDUnli6NcX9kw+iRRwdFKMT+h7pg0R5oFVkVsOYrdQ5FVtEWv4cSHMf1IanKDAi8iGQ0nqez8wW1Xci+xrBA==
 
 `shell.welcome-start` held **Open demo** and **Open folder** until the whole start was ready, the agent host
 included, while a Recent row waited only for the window's engine (HAL-19599). Now all three wait only for the
