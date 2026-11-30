@@ -81,7 +81,8 @@ async function createIn(
     written = true;
     const copied = await copyWorkspace(sampleSource(), storeOf(made));
     if (!copied.ok) return cant(folderName, "the folder isn't empty");
-    return { kind: "created", folder: made, name, trust: await trustOf(parts, made, true) };
+    const trust = await trustOf(parts, made, true);
+    return { kind: "created", folder: made, name, trust, place: folderName };
   } catch (reason) {
     return cant(folderName, reasonOf(reason), !written && errorKindOf(reason) === "unavailable");
   }
