@@ -2,21 +2,34 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { screenText } from "../words.ts";
+import { drawnLook } from "./run-canvas-look.test-helper.ts";
+import { runCanvasParts } from "./run-canvas-look.ts";
 import { runsColumnParts, runsInListColumn, runsListColumn } from "./runs-list-column.ts";
 
 /** What the open run's ✕ does: closes it, does nothing, or isn't there. */
 type CloseButton = "closes" | "stuck" | "missing";
 
+/** The runs table's rows as the page script reads them: flat, a 1px line between two runs. */
+const flatRows = { sides: { left: "0px", right: "0px" }, parting: "1px" } as const;
+
 /**
- * Draws the Runs list in the window's list column, with one run whose click opens it beside, and
- * the run's ✕, which brings the runs table back.
+ * Draws the Runs list in the window's list column, with one run whose click opens it beside on
+ * its canvas, and the run's ✕, which brings the runs table back. The page scripts read the canvas,
+ * then the table's rows, as `canvas` and `rows` give them.
  */
-function drawList(studio: FakeStudio, opens = true, close: CloseButton = "closes"): void {
+function drawList(
+  studio: FakeStudio,
+  opens = true,
+  close: CloseButton = "closes",
+  { canvas = drawnLook as unknown, rows = flatRows as unknown } = {},
+): void {
   studio.elements.set(runsColumnParts.list, 1);
   studio.elements.set(runsColumnParts.firstRow, 1);
+  studio.scriptAnswers.push(canvas, rows);
   button(studio, "main", runsColumnParts.firstRow, () => {
     if (!opens) return;
     studio.elements.set(runsColumnParts.runInPane, 1);
+    studio.elements.set(runCanvasParts.dockedCard, 1);
     if (close === "missing") return;
     studio.elements.set(runsColumnParts.closeRun, 1);
     button(studio, "main", runsColumnParts.closeRun, () => {
@@ -31,6 +44,40 @@ verifies("studio-click-test.runs-list-column", () => {
     drawList(studio);
     await expect(runsInListColumn(studio.context)).resolves.toEqual({ passed: true });
     expect(studio.clicks).toEqual([runsColumnParts.firstRow, runsColumnParts.closeRun]);
+  });
+
+  it("fails as RUN_NOT_ON_CANVAS when the pane has no Every step card", async () => {
+    const studio = fakeStudio("Runs");
+    drawList(studio);
+    button(studio, "main", runsColumnParts.firstRow, () => {
+      studio.elements.set(runsColumnParts.runInPane, 1);
+    });
+    await expect(runsInListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "RUN_NOT_ON_CANVAS",
+    });
+    expect(studio.clicks).toEqual([runsColumnParts.firstRow]);
+  });
+
+  it("fails with the canvas's look when it isn't drawn as its looks say, before closing it", async () => {
+    const studio = fakeStudio("Runs");
+    drawList(studio, true, "closes", { canvas: { ...drawnLook, arrows: [] } });
+    await expect(runsInListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_ARROWS",
+    });
+    expect(studio.clicks).toEqual([runsColumnParts.firstRow]);
+  });
+
+  it("fails with the table's rows when the table that comes back boxes them", async () => {
+    const studio = fakeStudio("Runs");
+    const boxed = { ...flatRows, sides: { left: "1px", right: "1px" } };
+    drawList(studio, true, "closes", { rows: boxed });
+    await expect(runsInListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "ROWS_BOXED",
+    });
+    expect(studio.scripts).toEqual([[runCanvasParts.pane], [runsColumnParts.tableInPane]]);
   });
 
   it("fails as NO_CLOSE_BUTTON when the run in the pane has no ✕", async () => {

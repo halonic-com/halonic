@@ -109,8 +109,10 @@ verifies("workflows.canvas.run-look", () => {
   it("gives a soft or empty dot an opaque ground, so the light never shows through", async () => {
     const page = await show(<WorkflowCanvas workflow={reply} look="run" {...waiting} />);
     const classes = (dotOf(page, "write")?.className ?? "").split(" ");
-    expect(classes).toContain("bg-surface");
-    expect(classes).toContain("from-warning-soft");
+    // The whole fill, so a tint that goes or fades to clear across the dot fails too.
+    expect(dotOf(page, "write")?.className).toContain(
+      "bg-surface bg-linear-to-r from-warning-soft to-warning-soft",
+    );
     expect(classes).not.toContain("bg-warning-soft");
     unmount();
     const stopped = await show(

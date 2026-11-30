@@ -14,9 +14,9 @@ export const LIGHT_CORE = 12;
 export const LIGHT_GLOW = 24;
 /**
  * How far the resting light floats from its dot, in pixels (`--point-of-light-float`), and how
- * long one turn takes. On the editor's canvas the core covers the dot: the dot stays inside the core
- * while it floats, so the radius is at most (core - dot) / 2, 1 px. Runs' canvas lays its 18 px dot
- * over the light instead (`workflows.canvas.run-look`).
+ * long one turn takes. On the editor's canvas the core covers the dot: the dot stays inside the
+ * core while it floats, so the radius is at most (core - dot) / 2, 1 px. Runs' canvas lays its
+ * 18 px dot over the light instead (`workflows.canvas.run-look`).
  */
 export const LIGHT_FLOAT_RADIUS = (LIGHT_CORE - LIGHT_DOT) / 2;
 export const LIGHT_FLOAT_MS = 7000;
