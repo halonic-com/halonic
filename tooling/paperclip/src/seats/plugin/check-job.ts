@@ -39,10 +39,15 @@ export async function runSeatsCheck(ctx: CheckJobApi, deps: CheckJobDeps): Promi
   }
   const now = deps.now();
   const at = now.toISOString();
-  const { seats, placements, agentNames } = await seatsNow(companyId, settings, deps, now);
+  const { seats, placements, onUserDefault, agentNames } = await seatsNow(
+    companyId,
+    settings,
+    deps,
+    now,
+  );
 
   const rules = defaultPlacementRules;
-  const proposal = proposePlacements(seats, placements, at, rules);
+  const proposal = proposePlacements(seats, placements, at, rules, onUserDefault);
   const key = lastProposalKey(companyId);
   const fingerprint = proposalFingerprint(proposal);
   if (fingerprint === (await ctx.state.get(key))) {

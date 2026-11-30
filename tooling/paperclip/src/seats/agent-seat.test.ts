@@ -92,11 +92,13 @@ verifies("paperclip.seats-user-default", () => {
     }
   });
 
-  // HAL-19308: Chief moves to the paperclip_runner adapter. With
+  // HAL-19308: Chief moves to the paperclip_runner adapter. The mapping never
+  // reads the adapter type, only the folder, the connection and the user's
+  // default, so these pin the two shapes a runner agent can have. With
   // HALONIC_RUNNER_CLAUDE_AGENT_ENV on, the runner gives Claude the same
-  // folder as claude_local; with it off there is no folder, so the agent
-  // reaches its seat through its connection or its user's default.
-  test("a paperclip_runner agent with the runner's agent environment on maps by its folder", () => {
+  // folder as claude_local; with it off there is no folder. The live runner
+  // case is checked again with HAL-19308.
+  test("an agent whose adapter gives it a folder maps by the folder, before its user's default", () => {
     const runnerOn = agent({
       configDir: "/srv/seats/a",
       followsUserDefault: true,
@@ -105,7 +107,7 @@ verifies("paperclip.seats-user-default", () => {
     expect(agentSeatMatch(runnerOn, seats, userSeats)).toEqual({ seatId: "seat-a", via: "folder" });
   });
 
-  test("a paperclip_runner agent with the runner's agent environment off maps without a folder", () => {
+  test("an agent with no folder maps by its connection, its user's default, or says why it has no seat", () => {
     expect(agentSeatMatch(agent({ connectionId: "conn-b" }), seats, userSeats)).toEqual({
       seatId: "seat-b",
       via: "connection",

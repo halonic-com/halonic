@@ -171,4 +171,35 @@ verifies("paperclip.seats-user-default", () => {
     expect(logs.join("\n")).toContain("On no seat: 1 no-sign-in.");
     expect(logs.join("\n")).not.toMatch(/acme-user/);
   });
+
+  test("counts a row whose user has no seat, or that has no user, on no seat, not the placement's", async () => {
+    const { ctx } = api();
+    const memory = memoryStore();
+    const chief: AgentNow = {
+      ...agent("agent-1", undefined),
+      followsUserDefault: true,
+      responsibleUserId: "acme-user-1",
+    };
+    const costs = [
+      cost("2026-11-22T10:02:00.000Z", "run-1", "acme-user-1"),
+      cost("2026-11-22T10:04:00.000Z", "run-2", "acme-user-3"),
+      cost("2026-11-22T10:06:00.000Z", "run-3"),
+    ];
+    const tables: PaperclipTables = {
+      agentsNow: async () => [chief],
+      costRowsSince: async () => costs,
+    };
+    const now = new Date("2026-11-22T10:10:00.000Z");
+    await runSeatsHistory(ctx, { tables, store: memory.store, now: () => now });
+
+    expect([...memory.placements.values()].map((placement) => placement.seatId)).toEqual([
+      "seat-a",
+    ]);
+    expect(
+      [...memory.usage.values()].map((bucket) => [bucket.seatId, bucket.runs, bucket.inputTokens]),
+    ).toEqual([
+      [undefined, 2, 200],
+      ["seat-a", 1, 100],
+    ]);
+  });
 });

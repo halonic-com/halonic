@@ -29,7 +29,7 @@ export interface HistoryJobDeps {
  * list the seats: records which seat each agent is on, its tokens per
  * 10-minute bucket and what it has on now. An agent on its responsible
  * user's default is placed by its newest run's user, and each of its cost
- * rows counts toward the seat of its own run's user. It logs counts only,
+ * rows counts toward the seat of its own run's user only, or no seat. It logs counts only,
  * never a folder, a connection id or a user id.
  */
 export async function runSeatsHistory(ctx: ReadJobApi, deps: HistoryJobDeps): Promise<void> {
@@ -46,9 +46,17 @@ export async function runSeatsHistory(ctx: ReadJobApi, deps: HistoryJobDeps): Pr
     agents.map((agent, index) => [agent.agentId, matches[index]?.seatId]),
   );
   const onDefault = new Set(agents.filter(onUserDefault).map((agent) => agent.agentId));
+  // A row of an agent on its user's default counts only on its own run's
+  // user's seat: a row whose user has no seat, or that has no user, is on
+  // no seat rather than on another user's.
   const rowSeat: RowSeat = (row) =>
-    onDefault.has(row.agentId) && row.responsibleUserId !== undefined
-      ? userDefaultSeat(row.responsibleUserId, seats, userSeats)
+    onDefault.has(row.agentId)
+      ? {
+          seatId:
+            row.responsibleUserId === undefined
+              ? undefined
+              : userDefaultSeat(row.responsibleUserId, seats, userSeats),
+        }
       : undefined;
 
   const since = bucketStart(new Date(now.getTime() - usageLookbackMs).toISOString());

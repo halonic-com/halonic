@@ -151,4 +151,26 @@ verifies("paperclip.seats-check-job", () => {
 
     expect(posted[0]?.body).toContain("Nothing has moved: the board applies these.");
   });
+
+  test("never proposes to move an agent that is on its user's default", async () => {
+    const settings = {
+      ...baseSettings,
+      userSeats: [{ userId: "acme-user-1", seatId: "seat-a" }],
+    };
+    const { ctx, deps, posted } = setup(settings);
+    const onDefault: AgentNow = {
+      ...agent("agent-1", "conn-a"),
+      connectionId: undefined,
+      followsUserDefault: true,
+      responsibleUserId: "acme-user-1",
+    };
+    const withDefault: CheckJobDeps = {
+      ...deps,
+      tables: { agentsNow: async () => [onDefault, agent("agent-2", "conn-b")] },
+    };
+
+    await runSeatsCheck(ctx, withDefault);
+
+    expect(posted.map((post) => post.body).join("\n")).not.toContain("Agent 1");
+  });
 });

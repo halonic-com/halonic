@@ -114,14 +114,18 @@ const dayMs = 24 * hourMs;
 
 /**
  * The moves and the reset advice at `now` (ISO), for the agents on the seats
- * in `placements` (agent → seat, from the open placements). Agents and seats
- * are taken in a fixed order, so the same state always gives the same proposal.
+ * in `placements` (agent → seat, from the open placements). Agents in `fixed`
+ * count in their seat's load but are never moved: an agent on its user's
+ * default moves only when the user's default does, which stays the board's
+ * (HAL-22021). Agents and seats are taken in a fixed order, so the same state
+ * always gives the same proposal.
  */
 export function proposePlacements(
   seats: readonly SeatNow[],
   placements: ReadonlyMap<AgentId, SeatId>,
   now: string,
   rules: PlacementRules = defaultPlacementRules,
+  fixed: ReadonlySet<AgentId> = new Set(),
 ): PlacementProposal {
   const seatsById = new Map(seats.map((seat) => [seat.id, seat]));
   const load = new Map<SeatId, number>();
@@ -135,7 +139,9 @@ export function proposePlacements(
   ];
 
   const moves: ProposedMove[] = [];
-  const agents = [...placements.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const agents = [...placements.entries()]
+    .filter(([agentId]) => !fixed.has(agentId))
+    .sort(([a], [b]) => a.localeCompare(b));
   for (const [agentId, from] of agents) {
     const seat = seatsById.get(from);
     const reason = seat === undefined ? undefined : moveReason(seat, now, rules);

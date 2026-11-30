@@ -107,8 +107,13 @@ export async function runSeatsPlan(ctx: PlanJobApi, deps: PlanJobDeps): Promise<
   }
   const now = deps.now();
   const at = now.toISOString();
-  const { seats, placements } = await seatsNow(owner.companyId, owner.settings, deps, now);
-  const proposal = proposePlacements(seats, placements, at, defaultPlacementRules);
+  const { seats, placements, onUserDefault } = await seatsNow(
+    owner.companyId,
+    owner.settings,
+    deps,
+    now,
+  );
+  const proposal = proposePlacements(seats, placements, at, defaultPlacementRules, onUserDefault);
   const { input, activity } = await forecastInput(deps, owner, now);
 
   const targeted = proposal.moves.filter(hasTarget);
