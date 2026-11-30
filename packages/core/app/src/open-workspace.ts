@@ -37,6 +37,8 @@ export interface OpenWorkspaceOptions {
   trash?: Trash;
   /** Receives the error of an event listener that threw; see {@link WorkspaceScopeOptions}. */
   onListenerError: ListenerErrorHandler;
+  /** Tells this opening apart from earlier ones in event envelope ids; see {@link WorkspaceScopeOptions}. */
+  openId?: string;
 }
 
 /**
@@ -61,6 +63,7 @@ export function openWorkspace(options: OpenWorkspaceOptions): WorkspaceScope {
   const scope = new WorkspaceScope({
     location: options.store.location,
     onListenerError: options.onListenerError,
+    ...(options.openId === undefined ? {} : { openId: options.openId }),
   });
   const review = scope.services.provide(
     reviewServiceKey,
