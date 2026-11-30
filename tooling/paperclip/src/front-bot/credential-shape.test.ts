@@ -61,7 +61,9 @@ verifies("paperclip.front-bot-grounding", () => {
   });
 
   test("a URL password still counts after a dotted word", () => {
-    expect(findCredentialShape(["see x.https://agent", random].join(":") + "@example.test")).toBe("url-password");
+    expect(findCredentialShape(["see x.https://agent", random].join(":") + "@example.test")).toBe(
+      "url-password",
+    );
   });
 
   test("a long earlier comment that names grant_type is checked quickly", () => {
