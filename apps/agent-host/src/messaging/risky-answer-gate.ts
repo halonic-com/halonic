@@ -1,7 +1,8 @@
+import { callAppRule } from "@halonicjs/adapter-app-rules";
 import type { ApprovalDesk, ApprovalOutcome } from "@halonicjs/app";
 import type { InboxAnswer, InboxItem } from "@halonicjs/ports";
 import { type CheckedMessaging, checkAnswer } from "./answer-checks.ts";
-import { answerDigest, confirmationOf } from "./answer-confirmation.ts";
+import { type AnswerConfirmation, answerDigest, confirmationOf } from "./answer-confirmation.ts";
 
 /** How long the person has to answer a risky approve on the desk: five minutes. */
 export const riskyAnswerWaitMs = 5 * 60_000;
@@ -14,7 +15,7 @@ export interface RiskyAnswerGate {
 
 /**
  * Asks the desk before a risky answer goes (`agent-host.approval-desk-gate`): publishes
- * `approval.requested` with the item's title and digest and waits for a signed answer. A yes
+ * `approval.requested` with the shell's question for the whole confirmation and its digest and waits for a signed answer. A yes
  * counts only while the item, read again from its source, still gives the same digest, which the
  * desk checks through `currentDigest`. A no, a timeout, another open approval or a changed item
  * is anything but `approved`, and the caller sends nothing.
@@ -28,7 +29,7 @@ export function askDesk(
   const confirmation = confirmationOf(item, answer);
   return gate.desk.request({
     kind: "risky-answer",
-    question: confirmation.title,
+    question: deskQuestion(confirmation),
     digest: confirmation.digest,
     waitMs: gate.waitMs,
     currentDigest: async () => {
@@ -37,4 +38,19 @@ export function askDesk(
       return checked.kind === "go" ? answerDigest(checked.item, answer) : "";
     },
   });
+}
+
+/**
+ * The question for `confirmation` as the shell builds it (`risky_answer` in the app's rules): who
+ * asks and what, what the approve reaches, the note and the option, never only the first line.
+ */
+function deskQuestion(confirmation: AnswerConfirmation): string {
+  const reply = { error: { kind: "needs_confirmation" }, confirmation };
+  const answer = callAppRule("risky_answer", { status: 409, reply, body: {} });
+  const asked = "ok" in answer ? answer.ok : undefined;
+  if (typeof asked === "object" && asked !== null && "question" in asked) {
+    const { question } = asked as { question: unknown };
+    if (typeof question === "string") return question;
+  }
+  throw new Error("app-rules answered risky_answer without a question");
 }

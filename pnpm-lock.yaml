@@ -320,6 +320,9 @@ importers:
       '@halonicjs/adapter-agent-messaging-cache':
         specifier: workspace:*
         version: link:../../packages/adapters/agent-messaging-cache
+      '@halonicjs/adapter-app-rules':
+        specifier: workspace:*
+        version: link:../../packages/adapters/app-rules
       '@halonicjs/adapter-coding-tools':
         specifier: workspace:*
         version: link:../../packages/adapters/coding-tools
