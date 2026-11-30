@@ -9,8 +9,10 @@ import type { LogLine, MergeAction, MergeState, RefusedEnqueue } from "./state.t
  * gate disagrees with GitHub": the pass line names it in `enqueueFailed`,
  * the pass summary counts it, it alerts once per head, and the pull request
  * isn't enqueued again on that head until its checks, read anew each pass,
- * change. A write that never got GitHub's answer (a timeout) isn't a refusal:
- * the next pass simply tries again.
+ * change. Only GitHub's verdict on the pull request counts as a refusal: a
+ * GraphQL 200 with errors, or a 422. A write that never got an answer (a
+ * timeout), a 5xx or a rate limit (403, 429) isn't one: the next pass simply
+ * tries again, so a ready pull request isn't parked until its next push.
  */
 
 /** One refused enqueue of this pass. */
@@ -21,8 +23,8 @@ export interface Refusal {
   readonly why: string;
 }
 
-/** GitHub's reason in a write client error: "… answered 200: <reason>." */
-const answered = /answered \d{3}(?:: (.*?))?\.?$/s;
+/** GitHub's refusal in a write client error, "… answered 200: <reason>.", with its reason. */
+const answered = /answered (?:200|422)(?:: (.*?))?\.?$/s;
 
 /** The short reason for the pass line, from the write client's error. */
 export function refusalReason(error: string): string {

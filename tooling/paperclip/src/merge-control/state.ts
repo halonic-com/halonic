@@ -66,7 +66,6 @@ export interface NotQueued {
   readonly at: string;
 }
 
-/** The last batch a release enqueued, waiting for its merge groups to start (HAL-17914). */
 /** An enqueue GitHub refused while the gate passed it (HAL-18029). */
 export interface RefusedEnqueue {
   readonly head: string;
@@ -77,6 +76,7 @@ export interface RefusedEnqueue {
   readonly checks: string | null;
 }
 
+/** The last batch a release enqueued, waiting for its merge groups to start (HAL-17914). */
 export interface ReleaseBatch {
   readonly numbers: readonly number[];
   readonly at: string;

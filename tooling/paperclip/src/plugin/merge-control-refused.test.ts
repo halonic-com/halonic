@@ -22,13 +22,16 @@ const token = { type: "secret_ref", secretId: "secret-1" };
 /** What GitHub answers an enqueue of a head whose `ci-ok` it doesn't see (#5837). */
 const ciOkExpected = 'Required status check "ci-ok" is expected.';
 
-/** An act-mode context whose GitHub refuses every enqueue with `refusal`. */
-function refusingGitHub(refusal = ciOkExpected) {
+/** An act-mode context whose GitHub answers every enqueue with `refusal`, under `status`. */
+function refusingGitHub(refusal = ciOkExpected, status = 200) {
   const stored = new Map<string, unknown>();
   const enqueues: string[] = [];
   const fetch = vi.fn(async (_url: string, init: { body?: string }) => {
     if (init.body?.includes("enqueuePullRequest") === true) {
       enqueues.push(init.body);
+      if (status !== 200) {
+        return { ok: false, status, json: async () => ({ message: refusal }) };
+      }
       return { ok: true, status: 200, json: async () => ({ errors: [{ message: refusal }] }) };
     }
     return { ok: true, status: 200, json: async () => ({ data: {} }) };
@@ -107,6 +110,21 @@ verifies("paperclip.merge-control-reader-rules", () => {
     await github.passAt(3, [pull(3, { head: headOf(3, 1) })]);
     expect(github.enqueues).toHaveLength(3);
     expect(github.errors).toHaveLength(2);
+  });
+
+  test("an enqueue answered 502 or rate-limited is retried next pass, not refused", async () => {
+    for (const [status, message] of [
+      [502, "Bad Gateway"],
+      [403, "API rate limit exceeded"],
+      [429, "Too Many Requests"],
+    ] as const) {
+      const github = refusingGitHub(message, status);
+      const result = await github.passAt(0, [pull(3)]);
+      expect(result?.summary).not.toContain("enqueues GitHub refused");
+      expect(github.errors).toEqual([]);
+      await github.passAt(1, [pull(3)]);
+      expect(github.enqueues).toHaveLength(2);
+    }
   });
 
   test("a write that never got GitHub's answer isn't a refusal", () => {
