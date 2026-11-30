@@ -2,7 +2,7 @@
 
 - Approval: /HAL/issues/HAL-22275 (plan OK by Liam there, with four conditions; sketch on HAL-18562 §4)
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Sbe2aioO9h6kqpuKFMVGCkg+S+YCdIYtCT7B0l1F0YPuXW4RT5eWMYDufjP6hQ62gP04F8LO1b+snd0SXtHXCg==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:4H6qmi33pk+SPG4O10ruKZT/sQql3axA5oX+c/iBkjHkjsQSxfftoxe6ZV6v+zSZE3RgIWjjxXiiF3myw+n5Cw==
 
 The window that says screen capture isn't available and the macOS Screen
 Recording explainer now offer "Send without a screenshot", a text button on
