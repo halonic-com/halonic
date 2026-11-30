@@ -29,7 +29,7 @@ function snapshot(files: Record<string, string>, broken: readonly string[] = [])
 
 /**
  * A session that records each script's path and input, and keeps the files written to it: a
- * read finds only those, or the copy's marker when `copied`. A write to `failing` fails.
+ * read or an `exists` finds only those, or the copy's marker when `copied`. A write to `failing` fails.
  */
 function recordingSession(
   copied = false,
@@ -58,12 +58,13 @@ function recordingSession(
       const path = command.args[3] ?? command.program;
       const entry = { path, text: "" };
       sent.push(entry);
-      const isRead = command.args[1]?.includes("exec cat") ?? false;
+      const script = command.args[1] ?? "";
+      const isRead = script.includes("exec cat") || script.includes("[ -e");
       const missing = isRead && !written.has(path);
       const failed = !isRead && path === failing;
       if (!isRead && !failed) written.add(path);
       let code = 0;
-      if (missing) code = 3;
+      if (missing) code = script.includes("[ -e") ? 1 : 3;
       if (failed) code = 1;
       return {
         stdin: new WritableStream<Uint8Array>({
@@ -163,6 +164,14 @@ verifies("runtime.worker-work-files", () => {
         { path: "/work/drafts/reply.md", text: "Hello" },
         { path: workCopiedMarker, text: "" },
       ]);
+    });
+
+    it("writes only the marker for an empty working folder, so later steps don't read it again", async () => {
+      const session = recordingSession();
+
+      await copyWorkFiles(session, []);
+
+      expect(session.sent).toEqual([{ path: workCopiedMarker, text: "" }]);
     });
 
     it("tells whether the copy has finished", async () => {

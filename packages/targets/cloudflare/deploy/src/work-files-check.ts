@@ -42,7 +42,7 @@ function copiedWorkingFolders(workspace: Awaited<ReturnType<typeof loadWorkspace
  * @throws DeployError `work-files-over-cap` when a folder is over the caps, naming its largest files
  *
  * @example
- * const warnings = await checkWorkFiles(files); // ["files/agents/writer: cloud runs don't copy …/.env."]
+ * const warnings = await checkWorkFiles(files); // ["files/agents/writer: cloud runs don't copy …/.drafts.md."]
  */
 export async function checkWorkFiles(files: Readonly<Record<string, string>>): Promise<string[]> {
   const workspace = await loadWorkspace(new FilesSource(files));

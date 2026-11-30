@@ -1,8 +1,9 @@
 // The files a cloud run starts with in its container's `/work` (requirement
 // `runtime.worker-work-files`): the agent's working folder from the snapshot this Worker
 // version serves, chosen by `chooseWorkFiles`, read whole and checked against the caps before
-// anything is written, then written once per container, ending with a marker. Errors give counts only: in a scoped
-// deployment they reach the run's user, and a file's name can say what the folder holds.
+// anything is written, then written once per container, ending with a marker. Errors give
+// counts only: in a scoped deployment they reach the run's user, and a file's name can say what
+// the folder holds.
 
 import {
   chooseWorkFiles,
@@ -105,7 +106,9 @@ function workFolderSession(session: SandboxSession): SandboxSession {
 
 /**
  * The file a finished copy leaves, outside `/work` so the agent's own files never clash with it.
- * It's written after every file of the copy, so a copy that stopped partway has none.
+ * It's written after every file of the copy, so a copy that stopped partway has none. It sits in
+ * the program's temp folder, which the agent may clean: once it's gone, the next step copies the
+ * snapshot over `/work` again, replacing the files it names and bringing back deleted ones.
  */
 export const workCopiedMarker = posixPath.join(containerFolders.temp, "halonic-work-copied");
 
@@ -119,7 +122,7 @@ export const workCopiedMarker = posixPath.join(containerFolders.temp, "halonic-w
  * const work = (await workCopyDone(session)) ? [] : await readWorkFiles(definitions, folder);
  */
 export async function workCopyDone(session: SandboxSession): Promise<boolean> {
-  return (await sessionSettingsFolder(session).read(workCopiedMarker)) !== null;
+  return await sessionSettingsFolder(session).exists(workCopiedMarker);
 }
 
 /**

@@ -67,7 +67,7 @@ verifies("deploy.work-files-check", () => {
         snapshotWith({
           "hubs/support/agents/coder.agent.yaml": "name: Coder\nharness: codex\n",
           "files/agents/coder/big.md": "x".repeat(1_048_577),
-          "files/agents/coder/.env": "KEY=not-real",
+          "files/agents/coder/.drafts.md": "draft",
         }),
       );
 
