@@ -21,14 +21,14 @@ use std::time::Instant;
 use halonic_agent_host::{Handshake, engine_command::engine_command, executable_beside};
 use halonic_engine_pipe::SandboxHost;
 use halonic_engine_supervisor::{EngineProcess, LinkEnd, LinkWatcher, STOP_KILL_AFTER, Stopped};
-use halonic_secret_broker::{SecretBroker, TrustRecord};
+use halonic_secret_broker::SecretBroker;
 use halonic_trust_grant::MAX_PICKED_FOLDERS;
-use halonic_trust_store::FileTrustStore;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, Runtime, Webview};
 
 use crate::engine::EngineState;
 use crate::engine_table::{AfterCrash, EngineTable, EnginesSummary};
+use crate::engine_trust::broker_trust;
 use crate::git::GitState;
 use crate::open_timings;
 use crate::profile::cli_profile;
@@ -73,8 +73,7 @@ fn refusal(kind: &'static str, message: impl std::fmt::Display) -> EngineOpenRef
 ///
 /// One engine serves each real folder. A second window that opens the same
 /// folder through another location (a link, another spelling) joins the
-/// running engine, whose broker keeps checking the trust record of the
-/// location the first window gave.
+/// running engine, whose broker checks the trust record of that real folder.
 #[tauri::command]
 pub async fn engine_open<R: Runtime>(
     webview: Webview<R>,
@@ -162,7 +161,7 @@ fn running_engine<R: Runtime>(
         return Ok(handshake);
     }
     let launch_number = next_launch(&state, workspace);
-    let engine = start(app, workspace, location, launch_number)?;
+    let engine = start(app, workspace, launch_number)?;
     let handshake = engine.link().handshake().clone();
     join(&state, workspace.to_owned(), location, engine, window)?;
     // It may have left the problem state.
@@ -226,22 +225,14 @@ fn next_launch(state: &EnginesState, workspace: &Path) -> u64 {
 fn start<R: Runtime>(
     app: &AppHandle<R>,
     workspace: &Path,
-    location: &str,
     launch: u64,
 ) -> Result<EngineProcess, EngineOpenRefusal> {
     let profile = cli_profile(app).map_err(|problem| refusal(problem.kind(), problem))?;
     let shell = std::env::current_exe().map_err(|error| refusal("io", error))?;
     let executable = executable_beside(&shell).map_err(|error| refusal("engine_failed", error))?;
     let command = engine_command(&executable, Path::new(&profile.root), workspace);
-    // The broker answers only while this location has a trust record, as
-    // the window's trust dialog writes it, and still leads to the folder the
-    // engine runs in: a link pointed elsewhere later lends its trust to
-    // nothing.
-    let trust = TrustRecord::for_workspace(
-        FileTrustStore::new(PathBuf::from(profile.trust_folder())),
-        location.to_owned(),
-        workspace.to_owned(),
-    );
+    let trust = broker_trust(PathBuf::from(profile.trust_folder()), workspace)
+        .map_err(|problem| refusal("io", problem))?;
     let broker = SecretBroker::new(app.state::<SecretsState>().host_keychain(), Arc::new(trust));
     let watcher = Arc::new(Watcher {
         app: app.clone(),
@@ -319,10 +310,10 @@ fn crashed<R: Runtime>(app: &AppHandle<R>, workspace: &Path, launch: u64) {
             );
             disconnect(app, windows);
         }
-        AfterCrash::Restart { location, windows } => {
+        AfterCrash::Restart { windows, .. } => {
             disconnect(app, windows);
             halonic_shell_log::record("engine", "it ended unasked: starting it again");
-            restart(app, &state, workspace, &location);
+            restart(app, &state, workspace);
         }
     }
     crate::tray::refresh(app);
@@ -333,10 +324,10 @@ fn crashed<R: Runtime>(app: &AppHandle<R>, workspace: &Path, launch: u64) {
 pub fn try_again<R: Runtime>(app: &AppHandle<R>) {
     let state = app.state::<EnginesState>();
     let stopped = lock(&state.table).try_again();
-    for (workspace, location) in stopped {
+    for (workspace, _location) in stopped {
         let start_lock = start_lock(&state, &workspace);
         let _starting = lock(&start_lock);
-        restart(app, &state, &workspace, &location);
+        restart(app, &state, &workspace);
     }
     crate::tray::refresh(app);
 }
@@ -372,9 +363,9 @@ pub fn summary<R: Runtime>(app: &AppHandle<R>) -> EnginesSummary {
     })
 }
 
-fn restart<R: Runtime>(app: &AppHandle<R>, state: &EnginesState, workspace: &Path, location: &str) {
+fn restart<R: Runtime>(app: &AppHandle<R>, state: &EnginesState, workspace: &Path) {
     let launch = next_launch(state, workspace);
-    let engine = match start(app, workspace, location, launch) {
+    let engine = match start(app, workspace, launch) {
         Ok(engine) => engine,
         Err(failure) => {
             halonic_shell_log::record(

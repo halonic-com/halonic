@@ -79,6 +79,8 @@ mod engine_sse;
 #[cfg(desktop)]
 mod engine_table;
 #[cfg(desktop)]
+mod engine_trust;
+#[cfg(desktop)]
 mod engines;
 #[cfg(desktop)]
 mod feedback_capture;
