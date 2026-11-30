@@ -9,7 +9,7 @@ import { quickAskParts, quickAskTextarea, waitForChip } from "./quick-ask-look.t
 /** What the step asks, invented, so it is plain in the seeded agent's chat which step sent it. */
 export const offlineQuestion = "Acme click test: are you still there?";
 
-/** A still amber dot, as quick ask draws it next to its offline words (`bg-attention-fill`). */
+/** An amber dot, as quick ask draws it next to its offline words (`bg-attention-fill`). */
 const amberDot =
   "span[@aria-hidden='true'][contains(concat(' ', @class, ' '), ' bg-attention-fill ')]";
 
@@ -19,9 +19,10 @@ const offlineWord = xpathString(quickAskText.offline.text);
 export const offlineParts = {
   lostLine: `${quickAskParts.box}//p[@data-lost-connection]`,
   lostDot: `${quickAskParts.box}//p[@data-lost-connection]/${amberDot}`,
-  hint: `${quickAskParts.box}//p[@data-source-offline]`,
   hintDot: `${quickAskParts.box}//p[@data-source-offline]/${amberDot}`,
   picker: `${quickAskParts.box}//*[@role='listbox']`,
+  // A group's label, which the picker draws muted, as the Offline word should be.
+  groupLabel: `${quickAskParts.box}//*[@role='listbox']/*[@role='group']/p`,
   // The seeded agent's row, whose doing word reads Offline.
   offlineWord: `${quickAskParts.box}//*[@role='option'][contains(., ${xpathString(seedNames.agent)})]//span[normalize-space()=${offlineWord}]`,
   offlineDot: `${quickAskParts.box}//*[@role='option'][contains(., ${xpathString(seedNames.agent)})]//span[normalize-space()=${offlineWord}]/${amberDot}`,
@@ -41,9 +42,10 @@ const pickerWaitMs = 10_000;
  * `Halonic --app ask` again, asks the picked agent a question, which the seeded agent never
  * answers, and waits for "You can close this". Then the suite drops the test Paperclip's calls,
  * and the step waits for the lost-connection line, alone, then reads "{source} is offline" in the
- * hint row and "Offline" on the seeded agent's picker row, each with a still amber dot, the word
- * muted rather than amber. Paperclip comes back, and the step waits for "You can close this" in
- * place of the lost line, so the steps after it find the connection online. Esc hides the box.
+ * hint row and "Offline" on the seeded agent's picker row, each with an amber dot, the word in
+ * the muted colour of the picker's group label rather than amber. Paperclip comes back, and the
+ * step waits for "You can close this" in place of the lost line, so the steps after it find the
+ * connection online. Esc hides the box.
  */
 export const quickAskOffline: Step = {
   id: "quick-ask-offline",
@@ -126,8 +128,8 @@ async function whileOffline(context: StepContext): Promise<StepOutcome> {
 }
 
 /**
- * Tab opens the picker: the seeded agent's row says Offline with an amber dot, in a colour other
- * than the dot's (look check HAL-21545). Esc goes back to the text box.
+ * Tab opens the picker: the seeded agent's row says Offline with an amber dot, in the muted colour
+ * of the picker's group label (look check HAL-21545). Esc goes back to the text box.
  */
 async function pickerSaysOffline(context: StepContext): Promise<StepOutcome> {
   const { driver } = context;
@@ -142,7 +144,7 @@ async function pickerSaysOffline(context: StepContext): Promise<StepOutcome> {
   return outcome;
 }
 
-/** Reads the seeded agent's picker row: Offline, its amber dot, and the word not amber. */
+/** Reads the seeded agent's picker row: Offline, its amber dot, and the word muted. */
 async function offlineRow(context: StepContext): Promise<StepOutcome> {
   const { driver } = context;
   if ((await driver.count(offlineParts.offlineWord)) === 0) {
@@ -153,11 +155,12 @@ async function offlineRow(context: StepContext): Promise<StepOutcome> {
     const note = `${quickAskText.offline.text} in the picker has no amber dot.`;
     return { passed: false, code: "NO_PICKER_OFFLINE", note };
   }
+  // Compared with a muted part, not the dot: in Light, amber text and the amber fill differ.
   const word = await driver.cssValue(offlineParts.offlineWord, "color");
-  const dot = await driver.cssValue(offlineParts.offlineDot, "background-color");
-  if (word === dot) {
-    const note = `${quickAskText.offline.text} in the picker is drawn in the dot's amber, ${dot}.`;
-    return { passed: false, code: "OFFLINE_WORD_AMBER", note };
+  const muted = await driver.cssValue(offlineParts.groupLabel, "color");
+  if (word !== muted) {
+    const note = `${quickAskText.offline.text} in the picker is drawn in ${word}, not the group label's ${muted}.`;
+    return { passed: false, code: "OFFLINE_WORD_NOT_MUTED", note };
   }
   return { passed: true };
 }
