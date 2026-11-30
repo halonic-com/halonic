@@ -1,7 +1,7 @@
 # Decision: the oauth-code rule finds its token request in linear time
 
 - Approval: HAL-21895, the follow-up to the security review of halonic-com/halonic#7195; Liam approves this note in review
-- Kind: internal
+- Kind: user-visible
 
 The token-request part of the `oauth-code` secret rule no longer uses
 lookarounds across the line. `LineGatedPattern` now gives a whole-word
