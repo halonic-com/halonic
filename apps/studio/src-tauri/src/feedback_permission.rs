@@ -56,7 +56,7 @@ pub fn show_permission<R: Runtime>(app: &AppHandle<R>) {
     let shown = match app.get_webview_window(PERMISSION_WINDOW) {
         Some(window) => window.set_focus(),
         None => permission_window(app).and_then(|window| {
-            window.set_size(LogicalSize::new(480.0, 380.0))?;
+            window.set_size(LogicalSize::new(600.0, 380.0))?;
             window.center()?;
             window.show()?;
             window.set_focus()

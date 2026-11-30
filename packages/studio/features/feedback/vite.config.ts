@@ -15,7 +15,10 @@ export default defineConfig({
     outDir: `${import.meta.dirname}/dist/e2e`,
     emptyOutDir: true,
     rollupOptions: {
-      input: { send: `${import.meta.dirname}/e2e/pages/send.html` },
+      input: {
+        send: `${import.meta.dirname}/e2e/pages/send.html`,
+        permission: `${import.meta.dirname}/e2e/pages/permission.html`,
+      },
     },
   },
   preview: { host: "127.0.0.1" },

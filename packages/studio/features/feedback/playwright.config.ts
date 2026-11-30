@@ -8,7 +8,8 @@ const port = 4178;
 
 /**
  * The Feedback feature's end-to-end run (`pnpm e2e`): the Send feedback dialog laid out in a real
- * Chromium, which jsdom can't do, so its crop box is checked against a short window (HAL-21364).
+ * Chromium, which jsdom can't do, so its crop box is checked against a short window (HAL-21364),
+ * and the Screen Recording explainer, checked against its 600 × 380 window (HAL-22349).
  *
  * Only CI runs it, in the `e2e` job, which installs the browsers. Don't run it on the shared
  * runner (HAL-2418). The web server builds the page (vite.config.ts) and serves the build with
