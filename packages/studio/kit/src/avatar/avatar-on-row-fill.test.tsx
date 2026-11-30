@@ -136,9 +136,18 @@ verifies("kit.avatar-on-row-fill", () => {
     expect(fillMarkOf(tile).marked).toBeNull();
   });
 
-  it("marks no fill on a bordered List row, whose fill isn't surface-muted", () => {
-    const { tile } = renderListRow(false, {}, "notes");
+  it("marks no fill on a bordered List row at rest, whose hover fill isn't surface-muted", () => {
+    const { tile } = renderListRow(false);
 
     expect(fillMarkOf(tile).marked).toBeNull();
+  });
+
+  it("marks a bordered List's current row muted, where its row is filled surface-muted", () => {
+    const { cell, row, tile } = renderListRow(false, {}, "notes");
+    const mark = fillMarkOf(tile);
+
+    expect(classesOf(cell)).toContain("bg-surface-muted");
+    expect(mark.marked).toBe(row);
+    expect(mark.fill).toBe("muted");
   });
 });

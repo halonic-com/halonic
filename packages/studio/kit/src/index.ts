@@ -271,6 +271,10 @@ export {
   STILL_LOADING_AFTER_MS,
 } from "./list/list-skeleton.tsx";
 export {
+  ListColumnHeader,
+  type ListColumnHeaderProps,
+} from "./list-column-header/list-column-header.tsx";
+export {
   InsetListHeading,
   ListHeading,
   type ListHeadingInset,

@@ -957,6 +957,30 @@ its text below 4.5:1, as the "Needs you" counter on an unselected tab did. There
 fill over `surface` (`on-muted:bg-over-surface-warning-soft`) and looks just as it does on a page.
 Attention's soft fill is opaque, so it stays as it is.
 
+## ListColumnHeader
+
+The header over a list column, the same in every place: "Inbox", "Runs". Not `ListHeading`, which
+names a group of rows inside a list.
+
+```tsx
+<ListColumnHeader title="Inbox" actions={<Button onClick={newRequest}>New request</Button>} />;
+<ListColumnHeader title="Runs" detail="2 running" line="Today: 14 runs · $1.20" />;
+```
+
+| Prop | What it is |
+| --- | --- |
+| `title` | The column's name. Cut with an ellipsis |
+| `detail` | A muted note beside the title, such as "2 running". Never cut |
+| `actions` | What the column offers, at the end of the bar, 8px apart: a button, a ⋮ menu. Never shrunk |
+| `line` | One muted line under the bar, such as today's summary. It wraps |
+| `headingLevel` | 1 by default; 2 where the page beside the column has the `h1` |
+| `id` | The heading's, so the list under it can point `aria-labelledby` at it |
+
+A 64px bar with 20px at its sides and no line or shadow under it. The title is `text-list-title`
+(22px on a 28px line, regular), a step between `text-heading` and `text-title` made for this
+header. The detail sits inside the heading in `text-body` and `fg-muted`; screen readers hear a
+comma before it: "Runs, 2 running". The line is `text-body` in `fg-muted`, 10px under the title.
+
 ## ListHeading
 
 The heading over a group of rows. The List draws it for its own `heading` and each group's; it's exported
@@ -1048,7 +1072,7 @@ List draws them.
 | `onOpen` | Called with a row's `id` on Enter or a click |
 | `onOpenInNewTab` | Called on Ctrl Enter (⌘ Enter), a Ctrl-click (⌘-click) or a middle click |
 | `selection` | `{ selected, onToggle, multiple, verb }`: the screen keeps the set, Space toggles a row |
-| `current` | The row whose item shows beside the list, as the Inbox's open item: the selected look and `aria-current`, but not selected, and it still opens |
+| `current` | The row whose item shows beside the list, as the Inbox's open item: the `surface-muted` fill with no bar and `aria-current`, but not selected, and it still opens |
 | `dense` | 32px rows, for menus and pickers |
 | `flush` | No outer border or radius, lines from 16px. On by default on a phone |
 | `plain` | Rows as `PlainList`'s: no box or lines, rounded rows 4px apart, a regular 15px title over a 14px meta line, rows 72px with a 48px avatar and at least 56px without one (a `wrapTitle` title takes at most two 20px lines and the meta line one; without an avatar a `wrapMeta` line takes two and the row grows, `kit.plain-row-fit`), the muted fill on hover, on keyboard focus and on `current`. A row's `unread` then makes its title semibold, its meta line full colour and ends it with the blue dot or count, under the trailing part when the row has one. A row's `hoverAction` shows over the end of its first line on hover or focus, in a cell of its own that → reaches (`kit.list-plain-action`); with an `icon` it is a 24px icon button in the time's place, its label in its tooltip (`kit.list-plain-action-icon`). Wins over `flush` |
@@ -1161,7 +1185,7 @@ rows hold a button.
 | Focus | An inset 2px `accent` ring, which the list's edge can't clip |
 | Unavailable | Title and icon `fg-disabled` (`GrayText` in high contrast), avatar at 45%, the reason in `fg-muted`. No hover, a `not-allowed` cursor. Still focusable, but doesn't open |
 | Error | The reason in `danger` in place of the meta line, and a `danger` chip. It still opens |
-| Selected | `accent-soft` and a 2px `accent` bar at the start (8px from a bordered box's corners), and an outline in high contrast; `aria-selected="true"`. A `current` row looks the same, with `aria-current="true"`. Not "where you are" in the sidebar: that's the shell's `halo-tint` |
+| Selected | `accent-soft` and a 2px `accent` bar at the start (8px from a bordered box's corners), and an outline in high contrast; `aria-selected="true"`. A `current` row, the open one, has the `surface-muted` fill and no bar instead, as a plain List's, with the same outline in high contrast and `aria-current="true"`; a row that is both keeps the selected look. Not "where you are" in the sidebar: that's the shell's `halo-tint` |
 
 **On a phone** the list is `flush` and rows are at least 56px, padded 12px 16px; `dense` rows are
 48px, with a 20px icon. The More button is always there at 48px, and

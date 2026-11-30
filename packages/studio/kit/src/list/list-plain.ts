@@ -30,6 +30,7 @@ export const plainStateClasses = {
     main: "",
   },
   selected: { fill: "bg-surface-muted", row: "selected-forced", main: "" },
+  current: { fill: "bg-surface-muted", row: "selected-forced", main: "" },
   unavailable: { fill: "", row: "", main: "" },
   inert: { fill: "", row: "", main: "" },
 } as const satisfies Record<string, RowStateClasses>;
@@ -43,6 +44,7 @@ export const plainStateClasses = {
 export const plainFillMarks = {
   default: { "data-hover-fill": "muted", "data-focus-visible-fill": "muted" },
   selected: { "data-fill": "muted" },
+  current: { "data-fill": "muted" },
   unavailable: {},
   inert: {},
 } as const satisfies Record<keyof typeof plainStateClasses, Record<string, string>>;
