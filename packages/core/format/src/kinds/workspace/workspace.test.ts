@@ -45,3 +45,22 @@ verifies("format.workspace-file", () => {
     ]);
   });
 });
+
+const anthropicKey = `sk-ant-api03-${"Q7x2Lm9Kp4Rt8Vw3Zc6Nb5Hj1Fd0GsYa".repeat(2)}AA`;
+
+verifies("format.keys-in-model-settings", () => {
+  const withParams = (params: string) =>
+    yaml("id: acme", "name: Acme", "assistant:", `  params: ${params}`);
+
+  it("refuses a key in assistant.params.extra, pointing to the provider's secret", () => {
+    const problems = problemsOf("workspace", withParams(`{ extra: { apiKey: '${anthropicKey}' } }`));
+    expect(summary(problems)).toEqual(["assistant.params.extra.apiKey value-looks-like-key 4"]);
+    expect(problems[0]?.message).toContain("provider's secret");
+    expect(problems[0]?.message).not.toContain(anthropicKey.slice(13, 30));
+  });
+
+  it("passes plain assistant params", () => {
+    const value = parsedValue("workspace", withParams("{ temperature: 0.2 }"));
+    expect(value.assistant?.params).toEqual({ temperature: 0.2 });
+  });
+});
