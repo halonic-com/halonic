@@ -9,7 +9,8 @@ import { DesktopResourceItem } from "./desktop-resource-item.tsx";
 
 /** Props for {@link StudioStatusBar}: the Studio window's own, and what it reads of the workspace. */
 export interface StudioStatusBarProps {
-  readonly shell: Shell;
+  /** The window's shell, for its announcer. */
+  readonly shell: Pick<Shell, "announcer">;
   /** The items features added, as `StatusBarItems` draws them. */
   readonly items: ReactNode;
   readonly resources?: ResourceWatch | undefined;

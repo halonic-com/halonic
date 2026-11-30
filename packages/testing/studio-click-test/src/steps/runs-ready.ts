@@ -30,6 +30,8 @@ export const runsReady: Step = {
 async function itemGoes(context: StepContext): Promise<StepOutcome> {
   let seen = false;
   const gone = await waitForText(context, runsReadyWithinMs, (text) => {
+    // A failed read gives "", which would read as the words gone: only a page with text counts.
+    if (text.trim() === "") return undefined;
     if (!text.includes(words.runsGettingReady)) return true;
     seen = true;
     return undefined;
@@ -39,6 +41,10 @@ async function itemGoes(context: StepContext): Promise<StepOutcome> {
       ? { passed: true, note: `"${words.runsGettingReady}" showed, then went.` }
       : { passed: true };
   }
-  const note = `"${words.runsGettingReady}" still shows after ${runsReadyWithinMs / 1000} s. Screen: ${lastWords(gone.text)}`;
+  const waited = `${runsReadyWithinMs / 1000} s`;
+  if (gone.text.trim() === "") {
+    return { passed: false, code: "NO_PAGE_TEXT", note: `The page read nothing for ${waited}.` };
+  }
+  const note = `"${words.runsGettingReady}" still shows after ${waited}. Screen: ${lastWords(gone.text)}`;
   return { passed: false, code: "RUNS_NEVER_READY", note };
 }
