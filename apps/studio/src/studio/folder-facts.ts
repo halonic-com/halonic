@@ -9,7 +9,7 @@ import type {
   ServiceTarget,
 } from "@halonicjs/studio-shell";
 import { filesChangedGapMs, spaced } from "../changes/changes-wakes.ts";
-import { type FolderPaths, inCodeFolder } from "./code-folder-inside.ts";
+import { codeFolderTops, type FolderPaths } from "./code-folder-inside.ts";
 import type { FolderItems, FolderItemsAnswer } from "./folder-items.ts";
 
 /** How the rail names each answer the open folder's history gives. */
@@ -138,10 +138,10 @@ export class FolderFactsFromServices implements FolderFactsSource {
     if (paths === undefined) return;
     this.#listing += 1;
     const listing = this.#listing;
-    paths.list().then(
-      (listed) => {
+    this.#codeFolders(paths).then(
+      (inside) => {
         if (listing !== this.#listing) return;
-        this.#codeFolderInside = listed.some(inCodeFolder);
+        this.#codeFolderInside = inside;
         this.#settle();
       },
       (error: unknown) => {
@@ -181,6 +181,14 @@ export class FolderFactsFromServices implements FolderFactsSource {
         console.error("The folder's items could not be loaded for the icon rail.", error);
       },
     );
+  }
+
+  /** Whether a code folder is inside; while the folder is a repository, git's ignored ones don't count. */
+  async #codeFolders(paths: FolderPaths): Promise<boolean> {
+    const tops = codeFolderTops(await paths.list());
+    if (this.#read().git !== "repository" || paths.ignored === undefined) return tops.length > 0;
+    const ignored = await paths.ignored(tops);
+    return tops.some((top) => !ignored.has(top));
   }
 
   #changed(): void {
