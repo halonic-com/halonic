@@ -2,7 +2,7 @@
 
 use std::cell::Cell;
 
-use super::display::{DisplayFrame, PointBox, source_box};
+use super::display::{DisplayFrame, PointBox, part_size, source_box};
 use super::{
     Access, CropBox, ScreenArea, Still, StillError, still_from_bgra_rows, take_when_allowed,
 };
@@ -144,6 +144,50 @@ fn a_window_on_the_second_display_is_found_from_that_display_s_corner() {
         height: 200.0,
     };
     assert_eq!(found, Some((1, expected)));
+}
+
+/// A window on the Retina laptop at scale 2 whose right part reaches onto
+/// the plain monitor: only the laptop's part is read, and the still keeps
+/// the window's size with the rest black (HAL-18817).
+#[test]
+fn a_window_across_two_displays_is_cut_at_the_edge_of_the_one_holding_its_corner() {
+    let window = scaled_area(2480, 200, 800, 400, 2.0);
+    let found = source_box(&window, &two_displays());
+    let expected = PointBox {
+        x: 1240.0,
+        y: 100.0,
+        width: 200.0,
+        height: 200.0,
+    };
+    assert_eq!(found, Some((0, expected)));
+    assert_eq!(part_size(&window, &expected), (400, 400));
+    let lower = source_box(&area(1500, 1000, 300, 200), &two_displays());
+    let on_monitor = PointBox {
+        x: 60.0,
+        y: 1000.0,
+        width: 300.0,
+        height: 80.0,
+    };
+    assert_eq!(lower, Some((1, on_monitor)));
+    assert_eq!(
+        part_size(&area(1500, 1000, 300, 200), &on_monitor),
+        (300, 80)
+    );
+}
+
+#[test]
+fn a_part_is_padded_to_the_window_s_size_with_opaque_black() {
+    let padded = numbered_still().padded_to(4, 3).expect("it fits");
+    assert_eq!((padded.width, padded.height), (4, 3));
+    let pixel = |column: usize, row: usize| {
+        let start = (row * 4 + column) * 4;
+        padded.rgba[start..start + 4].to_vec()
+    };
+    assert_eq!(pixel(0, 0), numbered_still().rgba[0..4].to_vec());
+    assert_eq!(pixel(2, 1), numbered_still().rgba[20..24].to_vec());
+    assert_eq!(pixel(3, 0), vec![0, 0, 0, 0xff]);
+    assert_eq!(pixel(0, 2), vec![0, 0, 0, 0xff]);
+    assert_eq!(numbered_still().padded_to(2, 2), None);
 }
 
 #[test]

@@ -210,19 +210,23 @@ function WindowSendFeedback({
 
 /**
  * The still's size the shell answers `start` with, or `undefined` when it gives none. It refuses
- * as `unavailable` once it showed the window that says capture isn't available, and as `busy`
- * while a still is being taken; anything else is logged.
+ * as `unavailable` once it showed the window that says capture isn't available, as `no_permission`
+ * once it showed the Screen Recording explainer, and as `busy` while a still is being taken;
+ * anything else is logged.
  */
 async function askStill(capture: FeedbackCapture): Promise<StillSize | undefined> {
   try {
     return await capture.start();
   } catch (refusal) {
-    if (refusal !== "unavailable" && refusal !== "busy") {
+    if (!quietRefusals.has(refusal)) {
       console.error("The feedback didn't start:", refusal);
     }
     return undefined;
   }
 }
+
+/** The refusals of `start` the shell already showed a window for, or that need nothing shown. */
+const quietRefusals: ReadonlySet<unknown> = new Set(["unavailable", "no_permission", "busy"]);
 
 /** Runs `then` once the window has drawn twice, so what was just taken away is off the screen. */
 function afterRepaint(window: Window, then: () => void) {

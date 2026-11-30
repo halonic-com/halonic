@@ -162,6 +162,21 @@ verifies("feedback.in-app", () => {
     expect(overlay()).toBeNull();
   });
 
+  it("shows nothing and logs nothing when the shell opened the Screen Recording explainer", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const shell = fakeShell(() => Promise.reject("no_permission"));
+      startWith(shell);
+      await press(ctrlShiftF);
+      expect(shell.invoke).toHaveBeenCalledWith("plugin:feedback|start");
+      expect(shell.invoke).not.toHaveBeenCalledWith("plugin:feedback|permission_request");
+      expect(overlay()).toBeNull();
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it("takes the overlay away when the shell drops the still, after two minutes", async () => {
     vi.useFakeTimers();
     try {

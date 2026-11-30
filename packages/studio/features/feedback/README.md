@@ -38,8 +38,12 @@ hand it in, with the key behind its guard.
   while it shows (`feedback.send-states`).
 - `feedback-windows.tsx`: the pages Studio mounts in the shell's feedback windows, with no
   workspace. `unavailable/` is
-  the window a press opens where no still can be taken, macOS and Wayland
-  (`feedback.unavailable`).
+  the window a press opens where no still can be taken, Wayland and macOS before 14
+  (`feedback.unavailable`), and the macOS Screen Recording explainer a press opens while Studio may
+  not capture the screen (`feedback.permission`). Only its Continue asks macOS, so a key press never
+  brings up the system's prompt; `granted` means a still can be taken now, and macOS usually needs
+  Studio to restart first. The shell's `feedback.screenCaptureAsked` is only a hint that Continue
+  was used: a press always reads the permission itself.
 
 - `settings/`: Settings → Keyboard, the **Send feedback** row whose **Change** records a new
   shortcut and hands it to the shell's `plugin:feedback|shortcut_set` (`feedback.settings-shortcut`),

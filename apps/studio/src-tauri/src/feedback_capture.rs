@@ -9,8 +9,9 @@
 //! hands the box to `plugin:feedback|select`; the Send feedback dialog,
 //! in that same window, gets only that crop (`plugin:feedback|crop`). No
 //! window opens for it (HAL-19528). Where no still can be
-//! taken yet, such as macOS or Linux on Wayland, `start` opens a small
-//! window that says so.
+//! taken, such as Linux on Wayland or macOS before 14, `start` opens a small
+//! window that says so; on macOS without Screen Recording it opens Studio's
+//! explainer instead (`feedback_permission.rs`).
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
@@ -25,6 +26,8 @@ use tauri::{AppHandle, LogicalSize, Manager, Runtime, Webview};
 
 #[path = "feedback_held.rs"]
 mod held;
+#[path = "feedback_permission.rs"]
+mod permission;
 #[path = "feedback_shortcut.rs"]
 mod shortcut;
 use held::{
@@ -57,7 +60,9 @@ pub fn commands<R: Runtime>() -> TauriPlugin<R> {
             select,
             crop,
             end,
-            shortcut::shortcut_set
+            shortcut::shortcut_set,
+            permission::permission_request,
+            permission::permission_settings
         ])
         .setup(|app, _api| {
             app.manage(FeedbackCapture::default());
@@ -83,9 +88,10 @@ pub struct Started {
 /// one still of that window's own area and holds it. Refused as
 /// `not_focused` unless the calling window is focused, visible and not
 /// minimised: the still is the screen under the window, so a window behind
-/// another app would capture that app. Refused as `busy` while a still is being taken, and as
+/// another app would capture that app. Refused as `busy` while a still is being taken, as
 /// `unavailable` (after opening the window that says so) where no still
-/// can be taken. Async, because Windows can't open a window from a command
+/// can be taken, and as `no_permission` (after opening the explainer) on
+/// macOS without Screen Recording; it never asks for it. Async, because Windows can't open a window from a command
 /// on the main thread.
 #[tauri::command]
 pub async fn start<R: Runtime>(window: WebviewWindow<R>) -> Result<Started, &'static str> {
@@ -111,22 +117,51 @@ pub async fn start<R: Runtime>(window: WebviewWindow<R>) -> Result<Started, &'st
             match taken {
                 Ok(started) => Ok(started),
                 Err(error) => {
-                    // Until Studio's Screen Recording explainer comes
-                    // (HAL-18817), macOS without the permission says what
-                    // it said before: no screenshot here, and no prompt.
-                    if let Some(StillError::Unavailable | StillError::NoPermission) =
-                        error.downcast_ref::<StillError>()
-                    {
-                        show_unavailable(&app);
-                        Err("unavailable")
-                    } else {
-                        finish(&app);
-                        log(format!("no screenshot was taken: {error}"));
-                        Err("failed")
+                    let shown = shown_for(error.downcast_ref::<StillError>());
+                    match shown {
+                        Shown::Explainer => permission::show_permission(&app),
+                        Shown::Unavailable => show_unavailable(&app),
+                        Shown::Nothing => {
+                            finish(&app);
+                            log(format!("no screenshot was taken: {error}"));
+                        }
                     }
+                    Err(shown.refusal())
                 }
             }
         }
+    }
+}
+
+/// What a press shows when no still was taken.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Shown {
+    /// macOS without Screen Recording: Studio's explainer, never the
+    /// system's prompt.
+    Explainer,
+    /// No way to take a still here: the window that says so.
+    Unavailable,
+    /// Taking it failed: nothing, and the feedback ends.
+    Nothing,
+}
+
+impl Shown {
+    /// The refusal `start` answers with.
+    fn refusal(self) -> &'static str {
+        match self {
+            Self::Explainer => "no_permission",
+            Self::Unavailable => "unavailable",
+            Self::Nothing => "failed",
+        }
+    }
+}
+
+/// What a press shows for the error that stopped its still.
+fn shown_for(error: Option<&StillError>) -> Shown {
+    match error {
+        Some(StillError::NoPermission) => Shown::Explainer,
+        Some(StillError::Unavailable) => Shown::Unavailable,
+        _ => Shown::Nothing,
     }
 }
 
@@ -200,13 +235,16 @@ fn unavailable_window<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<WebviewWi
     WebviewWindowBuilder::from_config(app, &config)?.build()
 }
 
-/// Drops the still and the crop, and closes the not-available window.
+/// Drops the still and the crop, and closes the not-available window and
+/// the Screen Recording explainer.
 fn finish<R: Runtime>(app: &AppHandle<R>) {
     held(app).clear();
-    if let Some(window) = app.get_webview_window(UNAVAILABLE_WINDOW)
-        && let Err(error) = window.close()
-    {
-        log(format!("{UNAVAILABLE_WINDOW} didn't close: {error}"));
+    for label in [UNAVAILABLE_WINDOW, permission::PERMISSION_WINDOW] {
+        if let Some(window) = app.get_webview_window(label)
+            && let Err(error) = window.close()
+        {
+            log(format!("{label} didn't close: {error}"));
+        }
     }
 }
 
@@ -257,12 +295,15 @@ pub fn crop<R: Runtime>(webview: Webview<R>) -> Result<Response, &'static str> {
 }
 
 /// Ends the feedback: Esc, Cancel, a sent feedback, or "Not now" where
-/// capture isn't available. Keeps nothing.
+/// capture isn't available or isn't allowed. Keeps nothing.
 #[tauri::command]
 pub fn end<R: Runtime>(app: AppHandle<R>) {
     finish(&app);
 }
 
+#[cfg(test)]
+#[path = "feedback_permission_tests.rs"]
+mod permission_tests;
 #[cfg(test)]
 #[path = "feedback_press_tests.rs"]
 mod press_tests;

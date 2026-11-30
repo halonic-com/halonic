@@ -12,7 +12,7 @@ another is saved, matched by its physical key and exactly its modifiers; a saved
 none of Ctrl, Alt and ⌘ shall count as Ctrl+Shift+F. When the person presses it
 and no overlay shows, the feature shall call `plugin:feedback|start` and, when the shell answers the
 still's width and height, show the selection overlay (`feedback.overlay`) in that window. When the
-shell refuses with `unavailable` or `busy`, the feature shall show nothing. When the shell has kept
+shell refuses with `unavailable`, `no_permission` or `busy`, the feature shall show nothing. When the shell has kept
 the crop of the box selected on the overlay, the feature shall show the Send feedback dialog
 (`feedback.send-window`) in that same window. While the dialog shows, a press shall leave it as it
 is, with its text, and ask nothing of the shell. When the
