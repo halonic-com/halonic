@@ -184,6 +184,17 @@ verifies("inbox.project-line", () => {
     expect(wrapper?.classList.contains("overflow-x-clip")).toBe(true);
   });
 
+  it("draws every chip as the kit's 32px filter chip, at rest and picked (HAL-21877)", async () => {
+    const root = await inboxWithProjects();
+    const kitChip = (chip: HTMLButtonElement) => chip.classList.contains("min-h-control-md");
+    expect(line(root).every(kitChip)).toBe(true);
+    // At rest "All" is picked and its count sits in its own chip, not in its words.
+    expect(line(root)[0]?.querySelector("span")?.textContent).not.toContain("5");
+    await press(line(root)[1]);
+    expect(line(root)[1]?.getAttribute("aria-pressed")).toBe("true");
+    expect(line(root).every(kitChip)).toBe(true);
+  });
+
   it("keeps focus on the line when an unpicked project no longer fits", async () => {
     const root = await inboxWithProjects();
     const entry = [...root.querySelectorAll<HTMLElement>("[role=menuitemradio]")].find((each) =>
