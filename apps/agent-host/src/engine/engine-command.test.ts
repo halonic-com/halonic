@@ -111,6 +111,40 @@ verifies("agent-host.engine-role-lifecycle", () => {
   });
 });
 
+verifies("agent-host.engine-run-version", () => {
+  describe("engineCommand with a workflow saved after it opened", () => {
+    it("starts Run on the saved files, not on the files it read at open", async () => {
+      const { workspace, profileFolder } = await acmeFolders();
+      const engine = startEngine([
+        "--engine",
+        "--profile-folder",
+        profileFolder,
+        "--workspace",
+        workspace,
+      ]);
+      const handshake = await engine.frame("handshake");
+      // Reaches only the test model, so the trust gate answers trusted.
+      await mkdir(join(workspace, "hubs/support/workflows"), { recursive: true });
+      await writeFile(join(workspace, "hubs/support/hub.yaml"), "id: support\nname: Support\n");
+      await writeFile(
+        join(workspace, "hubs/support/workflows/reply.workflow.yaml"),
+        "id: reply\nname: Reply\ninitial: draft\nstates:\n  draft:\n    type: final\n",
+      );
+      const started = await fetch(`${String(handshake["url"])}/api/runs`, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${String(handshake["token"])}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ hubId: "support", workflowId: "reply", input: {} }),
+      });
+      expect(started.status, await started.clone().text()).toBeLessThan(300);
+      engine.input.write(shellFrame('{"kind":"stop"}'));
+      expect(await engine.exit).toBe(0);
+    });
+  });
+});
+
 verifies("agent-host.engine-role-lifecycle", () => {
   describe("engineCommand after a stop past the grace time", () => {
     it("ends the process once `stopped` is written, as a step still runs without the lock", async () => {
