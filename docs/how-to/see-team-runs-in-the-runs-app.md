@@ -1,4 +1,4 @@
-# See your teams' runs in the Runs app
+# See your teams' runs on the Runs page
 
 The Runs page lists the runs of your open workspace and the agent runs of every
 Paperclip team you are connected to, in one list. This page says what the list
@@ -6,14 +6,20 @@ shows and what to do when a team can't be read.
 
 ## What the list shows
 
-- **Newest first.** Workspace runs and team runs are merged by start time.
-- **The last 30 days.** Older team runs are not listed.
-- **Workspace runs** show as before. Test runs are left out.
+- **Order.** Runs that need you, failed runs and running runs come first. Then
+  there is one group per day, and each group is newest first.
+- **Workspace runs** keep their own statuses. Test runs are left out.
 - **Team runs** read "Ada · CTO" (agent and role), then the task, such as
   "ACME-7 Fix the login", then the team, such as "Paperclip · Acme".
-- **Status.** A run is Queued, Running, Done, Failed or Stopped. A timed-out run
+
+Team runs follow a few rules of their own:
+
+- Only the last 30 days are listed. Older team runs are not.
+- A team run is Queued, Running, Done, Failed or Stopped. A timed-out run
   shows as Failed. A cancelled or interrupted run shows as Stopped, not Failed.
-- **Cost.** What was paid, or the tokens used when no cost is known.
+- The cost is what was paid, or the tokens used when no cost is known.
+
+To see one team's runs, pick the team in the **Runs in** chip.
 
 The list updates by itself every 30 seconds while the Runs page is open. A team
 you connect later joins the list on the next update.
@@ -30,6 +36,6 @@ runs only.
 
 ## Not there yet
 
-Opening a team run, **Costs ›**, Stop and Run again do nothing yet.
+Clicking a team run opens nothing yet.
 
 See also [sign in to Paperclip again](sign-in-to-paperclip-again.md).
