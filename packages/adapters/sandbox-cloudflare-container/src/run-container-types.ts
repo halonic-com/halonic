@@ -48,7 +48,7 @@ export interface OutboundRules {
 
 /** What a run's container is started with. */
 export interface RunContainerSetup extends OutboundRules {
-  /** The run's id. The container object's name must be the same. */
+  /** The container object's name: the run id, after the scope's prefix in a scoped deployment. */
   runId: string;
   /** When the run's time limit runs out, in epoch milliseconds. The container is stopped then. */
   deadlineMs: number;

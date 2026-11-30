@@ -33,7 +33,7 @@ export interface RunContainerStorage {
 
 /** What {@link RunContainerState} works with. */
 export interface RunContainerStateOptions<Gate> {
-  /** The Durable Object's own name, which the Worker sets to the run id. */
+  /** The container object's name: the run id, after the scope's prefix in a scoped deployment. */
   objectName: string | undefined;
   /** The object's container. */
   container: ContainerControl<Gate>;
