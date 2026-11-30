@@ -1,10 +1,12 @@
 {
+  "//": "The headless scenario runs in Node, like the tests: tsconfig.test.json checks it.",
   "extends": "@halonicjs/tooling-config/tsconfig/studio.json",
   "include": [
     "src"
   ],
   "exclude": [
     "src/**/*.test.ts",
-    "src/**/*.test.tsx"
+    "src/**/*.test.tsx",
+    "src/test-support/headless-agents.spec.ts"
   ]
 }
