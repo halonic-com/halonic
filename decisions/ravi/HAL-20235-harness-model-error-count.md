@@ -2,6 +2,7 @@
 
 - Approval: HAL-20235, the follow-up Julian asked for in the review of halonic-com/halonic#6711 (HAL-18930); Liam approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:nyF2/zHatdPDEcfudlUU/WUQ39GN3IPe64lJWylWlz/7XIunUPAMJytZS+FAab5OLYMdIU18rMWSk1NUzfg4Cg==
 - Task: HAL-20235
 
 ## What changes
