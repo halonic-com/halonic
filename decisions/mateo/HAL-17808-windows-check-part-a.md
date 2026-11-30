@@ -3,6 +3,7 @@
 - Task: HAL-17808 (plan approved by Liam on the task)
 - Approval: Liam approves this note in review on HAL-17808 (CI workflows are the guard's path; internal CI change, no board card)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:0AUzkNA8e8+M4YDrht+qEIc6W7fDuSwQVmLxHBFvPaFdBCyGCJ5NN3/Y/tfS4/vESMwGxIOEOo031xRzITBrDg==
 
 ## What changes
 
