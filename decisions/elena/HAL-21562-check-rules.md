@@ -2,6 +2,7 @@
 
 - Approval: new `extraExports` entries and a change to the `packages` and `layers` rules in `tooling/check` need the maintainer's review; Liam approves the plan on HAL-21562 and this note in his review of the pull request
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:GUslJJlkTJlfAT4Oo3zdgawT6M7kWcx1/lmAFjEGG+OwSrFaGlkIKr/AvkyZ+4uJ+pCqHBwYQSaqIHTTDdUACw==
 - Task: HAL-21562
 
 ## What changes
