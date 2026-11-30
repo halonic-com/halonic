@@ -122,3 +122,5 @@ export type {
   SignInPoints,
   SignInReading,
 } from "./sign-in-needed/sign-ins.ts";
+// The views a window tab can show, built from the places, item kinds and rail pages above.
+export { type RouteSources, windowRoutes } from "./tabs/window-routes.ts";

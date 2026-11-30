@@ -39,7 +39,13 @@ import {
   tauriAgentHostTransport,
   tauriChannelIpc,
 } from "@halonicjs/studio-services";
-import { itemLocationKey, placeNames, type Shell, StudioWorkspace } from "@halonicjs/studio-shell";
+import {
+  itemLocationKey,
+  placeNames,
+  type Shell,
+  StudioWorkspace,
+  windowRoutes,
+} from "@halonicjs/studio-shell";
 import { showEngineLockLost } from "../engine/engine-lock-lost-toast.ts";
 import { openShellEngine } from "../engine/remote-engine.ts";
 import { provideFeedbackSettings } from "../feedback/provide-feedback-settings.ts";
@@ -194,6 +200,7 @@ export async function openFolder(
     toasts: shell.toasts,
     services,
     name,
+    routes: windowRoutes(shell.contributions),
     engineReady: backgroundEngine,
     folderFacts: folderFactsOf(services, folderPathsOf(files, location, scope?.events)),
   });

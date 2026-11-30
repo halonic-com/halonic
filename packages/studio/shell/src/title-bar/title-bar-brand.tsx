@@ -10,7 +10,7 @@ import { useNarrowWindow } from "../frame/frame-effects.ts";
  * look check on HAL-20960); in a narrow one the Places button comes first.
  *
  * @example
- * <ShellFrame titleBar={<><TitleBarBrand /><HistoryButtons tabs={workspace.tabs} /></>} …>
+ * <ShellFrame titleBar={<><TitleBarBrand /><HistoryButtons tabs={workspace.tabs} navigation={workspace.navigation} /></>} …>
  */
 export function TitleBarBrand() {
   const narrow = useNarrowWindow();

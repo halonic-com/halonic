@@ -48,6 +48,8 @@ export interface RailContributions {
    * whether or not the entry shows for the open folder, so an open tab keeps its page.
    */
   page(key: string): RailPage | undefined;
+  /** Every page an entry brings, so the window's routes can name each one. */
+  pages(): readonly RailPage[];
 }
 
 /** Holds the rail entries features add, then serves the ones a folder shows. */
@@ -110,6 +112,7 @@ export class RailStore {
         return [home, ...byOrder(features), settings];
       },
       page: (key) => pages.get(key),
+      pages: () => [...pages.values()],
     };
   }
 

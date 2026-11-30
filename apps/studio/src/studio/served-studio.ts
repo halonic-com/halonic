@@ -34,6 +34,7 @@ import {
   type KeyboardPlatform,
   type StudioHost,
   StudioWorkspace,
+  windowRoutes,
 } from "@halonicjs/studio-shell";
 import { ServedAccountMenu } from "../account/served-account-menu.ts";
 import { ServedGoogleSetupAccounts } from "../google/served-google-setup-accounts.ts";
@@ -116,6 +117,7 @@ export function startServedStudio(
     workspace = new StudioWorkspace({
       toasts: shell.toasts,
       services,
+      routes: windowRoutes(shell.contributions),
       ...(served === undefined ? {} : { name: served.name }),
     });
     window = mountServedWindow(page.element, {
