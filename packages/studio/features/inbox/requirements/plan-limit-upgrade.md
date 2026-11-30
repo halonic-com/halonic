@@ -7,7 +7,7 @@
 Where the Studio has an account menu (a served Studio with Cloud sign-in) and a run waits at a limit a bigger plan raises, the card of `inbox.plan-limit-card` shall have **Upgrade**, which opens Choose a plan: the account menu's `plansUrl` (`<account>/plans?from=app`, built by the server from the `account` claim alone) with `for` added from one fixed table of the stop's code: `plan.cost` gives `for=cost`, `plan.harnessMinutes` gives `for=harnessMinutes`, and `plan.concurrency` gives no `for`. A code not in the table shall give no **Upgrade**. `for` shall only ever be a value from that table, and nothing else from the run, its stop or the customer shall reach the address: no plan id, no plan name, no address.
 
 - A bigger plan raises a unit's limit when the stop's `canUpgrade` is true; it never does for a member's share. Where it doesn't, or the Studio has no account menu, the card shall have no **Upgrade**.
-- When the account menu's plan, read again when the window comes back, is no longer the plan the stop recorded (`planName`), the card shall read "Ready to continue" with the line "You can continue this run now · Your new plan has room for it.", and shall have no **Upgrade**. When either plan name is missing, the card shall read as the stop.
+- When the account menu's plan, read again when the window comes back, is no longer the plan the stop recorded (`planName`), the card shall read "Ready to continue" with the line "You can continue this run now. Your new plan has room for it.", and shall have no **Upgrade**. When either plan name is missing, the card shall read as the stop.
 
 Rationale: the customer upgrades where the limit stops them, and Choose a plan preselects the plan that raises that limit. The address comes only from the server's `account` claim and a fixed table, so a run or a limit's detail, which a workflow can shape, can never send the customer to another page.
 
@@ -24,4 +24,4 @@ Rationale: the customer upgrades where the limit stops them, and Choose a plan p
   then the card has no **Upgrade**.
 - Given a run that stopped on "Starter" and an account menu that now says "Pro",
   when its item opens,
-  then the card reads "Ready to continue" and "You can continue this run now · Your new plan has room for it.", with **Continue the run** and no **Upgrade**.
+  then the card reads "Ready to continue" and "You can continue this run now. Your new plan has room for it.", with **Continue the run** and no **Upgrade**.
