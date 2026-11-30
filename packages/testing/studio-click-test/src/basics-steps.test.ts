@@ -55,11 +55,12 @@ function studioWithTabs(counts: { newTab: number; close: number; reopen: number 
 
 verifies("studio-click-test.basics-steps", () => {
   it("come after the phase 1 steps, with Close workspace last", () => {
-    // Steps 36 to 38, after the Connections steps (HAL-18868), the Paperclip steps (HAL-18354)
+    // Steps 37 to 40, after the Connections steps (HAL-18868), the Paperclip steps (HAL-18354)
     // with the Messenger's list steps (HAL-20955), quick ask's box (HAL-20826), the card steps
-    // (HAL-19002, HAL-21313, HAL-21370, HAL-21401), the feedback steps (HAL-21363, HAL-21543) and
-    // the account pins step, 13 (HAL-21348); the Settings steps (HAL-18867) come after them.
-    expect(clickTestSteps.slice(35, 39).map((step) => step.id)).toEqual([
+    // (HAL-19002, HAL-21313, HAL-21370, HAL-21401), the feedback steps (HAL-21363, HAL-21543), the
+    // account pins step, 13 (HAL-21348) and the Team step, 14 (HAL-22081); the Settings steps
+    // (HAL-18867) come after them.
+    expect(clickTestSteps.slice(36, 40).map((step) => step.id)).toEqual([
       "demo-workspace",
       // Getting runs ready… goes once the host has started (HAL-21485).
       "runs-ready",

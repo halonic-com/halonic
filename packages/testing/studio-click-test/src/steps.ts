@@ -64,8 +64,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * The click test's steps, in the order a person takes them: HAL-17897's phase 1 list up to
  * Connect Paperclip, then Connections (HAL-18868), with a full restart that must keep the
  * sign-in after the connection row (HAL-19839), and the rest of the phase 1 list on the
- * connected Paperclip (HAL-18354), with quick ask's box after the Start menu shortcuts, as it needs
- * the connected agents for its chip (HAL-20826), and the card kinds after them, which want
+ * connected Paperclip (HAL-18354), with Messenger's Team after the Messenger's pins, as it lists
+ * the connected Paperclip's agents (HAL-22081), and quick ask's box after the Start menu
+ * shortcuts, as it needs the connected agents for its chip (HAL-20826), and the card kinds after them, which want
  * the Inbox empty, each seeding its own cards (HAL-19002), then a card Halonic can't run, which
  * it leaves open (HAL-21313), then Send feedback while Studio can't reach Paperclip, which
  * needs the connection (HAL-21363), then the feedback overlay's box over the Help menu, as the
@@ -106,6 +107,7 @@ export const clickTestSteps: readonly Step[] = [
   messengerFramedList,
   messengerPins,
   messengerAccountPins,
+  messengerTeam,
   searchTask,
   overviewRecap,
   startMenuShortcuts,
@@ -147,7 +149,6 @@ export const clickTestSteps: readonly Step[] = [
   runsListColumn,
   railWaitingCount,
   runsFilters,
-  messengerTeam,
   messengerInStudio,
   filesTreeSearch,
   fileMenuToast,

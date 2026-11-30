@@ -51,11 +51,11 @@ verifies("studio-click-test.affected-steps", () => {
         "messenger-framed-list",
         "messenger-pins",
         "messenger-account-pins",
+        // The Team in Messenger's list (HAL-21416), while Paperclip is connected (HAL-22081).
+        "messenger-team",
         // A join request shows only in the Inbox, so its step names no Messenger requirement.
         ...cardSteps.filter((id) => id !== "card-join"),
-        // The Team in Messenger's list (HAL-21416), then Messenger's page in Studio's window,
-        // opened from the rail (HAL-21060).
-        "messenger-team",
+        // Messenger's page in Studio's window, opened from the rail (HAL-21060).
         "messenger-in-studio",
       ];
       expect(idsRun(changed)).toEqual(run);

@@ -30,7 +30,9 @@ const showWaitMs = 30_000;
  * The step for the Team in Messenger's list (HAL-21416): in a 1280 × 800 window it clicks
  * Messenger on the rail and reads the seeded agent's row under "Team" in the window's list
  * column, with what the agent is doing, and that no sidebar shows the Team group
- * (`messenger.team-list`). It opens Library again at its end, as the Messenger in Studio step after it does.
+ * (`messenger.team-list`). It opens Library again at its end, for the steps that look for the
+ * places. It runs with the Messenger's steps, before Disconnect: the Team lists the connected
+ * Paperclip's agents, so after it there is none to show (HAL-22081).
  */
 export const messengerTeam: Step = {
   id: "messenger-team",
