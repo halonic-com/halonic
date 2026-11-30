@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { parentEndedCause, type RunEvent } from "@halonicjs/events";
+import { PresentationProvider } from "@halonicjs/studio-kit";
 import { EngineNotAnswering, engineWords } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -295,6 +296,24 @@ verifies("runs.run-page", () => {
     await act(async () => button(root, "Try again").click());
     await settled();
     expect(root.querySelector("header")?.textContent).toContain("Running");
+  });
+
+  it("adds no empty header above Couldn't load on a phone, where the h1 is for screen readers", async () => {
+    const fake = fakeSource([running]);
+    fake.fail(new Error("no answer"));
+    const list = new RunsList(fake.source);
+    const root = render(
+      <PresentationProvider presentation="phone">
+        <RunView list={list} runId={running.id} now={() => mondayMorning} />
+      </PresentationProvider>,
+    );
+    await settled();
+
+    const heading = root.querySelector("h1");
+    expect(heading?.className).toContain("sr-only");
+    // An in-flow header holding only an `sr-only` h1 would add the page's 16px gap (HAL-21913).
+    expect(heading?.parentElement?.tagName).not.toBe("HEADER");
+    expect(root.textContent).toContain("Couldn't load run 7k2m9p");
   });
 
   it("says it's loading the run after 300 ms", async () => {

@@ -39,10 +39,16 @@ export function RunNotShown({
     // The page's ref here too, so focus on this `h1` moves to the run's once it shows.
     <div ref={page} className={`flex w-full flex-col gap-4 ${phone ? "px-4 py-4" : "px-6 py-5"}`}>
       <PageBackLinkSlot />
-      <header className="flex items-start gap-3">
-        <h1 className={`min-w-0 flex-1 ${phone ? "sr-only" : "text-title"}`}>{title}</h1>
-        <CloseRunButton />
-      </header>
+      {/* A phone's h1 is for screen readers and has no ✕: a header round it would be an empty
+          in-flow item, adding the page's 16px gap above the skeleton or "Couldn't load run". */}
+      {phone ? (
+        <h1 className="sr-only">{title}</h1>
+      ) : (
+        <header className="flex items-start gap-3">
+          <h1 className="min-w-0 flex-1 text-title">{title}</h1>
+          <CloseRunButton />
+        </header>
+      )}
       {error === undefined ? (
         <List
           label={title}

@@ -72,12 +72,15 @@ function metaOf(row: AnyListRow): { readonly text: ReactNode; readonly colour: s
   return { text: row.meta, colour: "text-fg-muted" };
 }
 
-/** A `status` column's chip. An error's `danger` chip, with its dot, takes the first one's place. */
+/**
+ * A `status` column's chip. An error's `danger` chip takes the first one's place, with its dot
+ * unless the row says `dot: false`.
+ */
 function statusOf(row: AnyListRow, column: ListColumn, columns: readonly ListColumn[]): ReactNode {
   const firstStatus = columns.find((candidate) => candidate.kind === "status");
   if (row.error !== undefined && column === firstStatus) {
     return (
-      <StatusChip tone="danger" dot>
+      <StatusChip tone="danger" dot={row.error.dot ?? true}>
         {row.error.chip}
       </StatusChip>
     );

@@ -110,7 +110,7 @@ verifies("runs.runs-table", () => {
       const header = root.querySelector("header")?.className.split(" ") ?? [];
       expect(header).toEqual(expect.arrayContaining(["border-b", "border-border"]));
       expect(header).not.toContain("shadow-header");
-      const tile = root.querySelector('[data-part="runs-table-tile"]')?.className.split(" ");
+      const tile = root.querySelector('header [aria-hidden="true"].size-10')?.className.split(" ");
       expect(tile).toEqual(expect.arrayContaining(["size-10", "rounded-full"]));
     });
 
@@ -194,16 +194,17 @@ verifies("runs.runs-table", () => {
       expect(rowText(root, "run_01jd8b")).toContain("Weekly report");
     });
 
-    it("writes a failed run's line in the danger colour", () => {
+    it("writes a failed run's line in the danger colour, with no dot on its chip", () => {
       const { root } = showTable([failedRow]);
       const line = [...root.querySelectorAll('[data-row-id="run_01jd7m"] span')].find(
         (each) => each.textContent === "Couldn't read 2 invoices",
       );
       expect(line?.className).toContain("text-danger");
-      // The kit's error chip, with its dot, as on the Runs page (in the wide and stacked rows).
-      expect(
-        root.querySelectorAll(`[data-row-id="run_01jd7m"] ${dotSelector}`).length,
-      ).toBeGreaterThan(0);
+      // The kit's error chip, without a dot: a dot means live, and the run is over (HAL-21913).
+      const chips = root.querySelectorAll('[data-row-id="run_01jd7m"] .bg-danger-soft');
+      expect(chips.length).toBeGreaterThan(0);
+      for (const chip of chips) expect(chip.textContent).toBe("Failed");
+      expect(root.querySelectorAll(`[data-row-id="run_01jd7m"] ${dotSelector}`)).toHaveLength(0);
     });
 
     it("keeps a run that couldn't try neutral, as the Runs page does", () => {

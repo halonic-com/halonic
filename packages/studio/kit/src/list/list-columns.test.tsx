@@ -205,6 +205,27 @@ verifies("kit.list-columns", () => {
     );
   });
 
+  it("draws an error chip's dot in both layouts unless the row says dot: false (HAL-21913)", () => {
+    const dot = ".bg-danger-soft > span.size-1\\.5.rounded-full";
+    const withDot: ListColumnsRow = {
+      ...needsYou,
+      error: { reason: "It failed.", chip: "Failed" },
+    };
+    const noDot: ListColumnsRow = {
+      ...done,
+      error: { reason: "It failed.", chip: "Failed", dot: false },
+    };
+    const { container } = renderRuns([withDot, noDot]);
+    const first = layoutsOf(cellOf(container, 0));
+    const second = layoutsOf(cellOf(container, 1));
+    expect(first.wide?.querySelector(dot)).not.toBeNull();
+    expect(first.stacked?.querySelector(dot)).not.toBeNull();
+    for (const layout of [second.wide, second.stacked]) {
+      expect(layout?.querySelector(".bg-danger-soft")?.textContent).toBe("Failed");
+      expect(layout?.querySelector(dot)).toBeNull();
+    }
+  });
+
   it("dims an unavailable row's text, keeps its chips, and is described by its reason", () => {
     const waiting: ListColumnsRow = { ...needsYou, unavailable: { reason: "Still downloading" } };
     const { container } = renderRuns([waiting]);

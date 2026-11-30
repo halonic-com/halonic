@@ -2,6 +2,7 @@ import { shortRunId } from "@halonicjs/app";
 import {
   Button,
   ContentHeader,
+  IconTile,
   List,
   type ListColumnsRow,
   PlaceIcon,
@@ -79,7 +80,12 @@ export function RunsTable(props: RunsTableProps) {
     >
       <ContentHeader
         edge="hairline"
-        picture={<RoundTile />}
+        picture={
+          // Round, as the pictures of the other content-pane headers are (design HAL-20742).
+          <IconTile round>
+            <PlaceIcon name="runs" />
+          </IconTile>
+        }
         title={runsTableWords.title}
         line={
           filtered === undefined
@@ -98,24 +104,6 @@ export function RunsTable(props: RunsTableProps) {
         <TableBody {...props} />
       </div>
     </section>
-  );
-}
-
-/**
- * The header's picture: the Runs icon on the kit's 40px halo tile, round as the pictures of the
- * other content-pane headers are (design HAL-20742). The kit's `IconTile` has 8px corners.
- */
-function RoundTile() {
-  return (
-    <span
-      aria-hidden="true"
-      data-part="runs-table-tile"
-      className="inline-grid size-10 shrink-0 place-items-center rounded-full bg-halo-tint text-accent-text"
-    >
-      <span className="inline-grid size-icon-md place-items-center *:size-full">
-        <PlaceIcon name="runs" />
-      </span>
-    </span>
   );
 }
 
@@ -192,7 +180,8 @@ function ColumnNames() {
 /**
  * A run as a table row: its chip, with the dot while it's live (running, needs you), its short
  * id, what ran over its line, what started it, and when it started over how long it took. A
- * failed run's line is the kit's error reason, in `danger`, with the kit's error chip and its dot.
+ * failed run's line is the kit's error reason, in `danger`, with the kit's error chip and no dot:
+ * the run is over (HAL-21913).
  */
 function tableRow(
   row: AllRunsRow,
@@ -224,7 +213,9 @@ function tableRow(
     },
     label: row.label,
     // Failed, not Couldn't try, which the Runs page keeps neutral too.
-    ...(row.chip.tone === "danger" ? { error: { reason: row.line, chip: row.chip.word } } : {}),
+    ...(row.chip.tone === "danger"
+      ? { error: { reason: row.line, chip: row.chip.word, dot: false } }
+      : {}),
   };
 }
 

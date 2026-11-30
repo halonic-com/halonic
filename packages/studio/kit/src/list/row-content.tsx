@@ -53,14 +53,14 @@ function plainHeight(row: AnyListRow): string {
 }
 
 /**
- * The row's chip or value, or an error's `danger` chip in its place. The error chip has its dot,
- * so the state doesn't rest on colour alone.
+ * The row's chip or value, or an error's `danger` chip in its place. The error chip has its dot
+ * unless the row says `dot: false`; its word says the state either way, not colour alone.
  */
 function trailingOf(row: AnyListRow): ReactNode {
   return row.error === undefined ? (
     row.trailing
   ) : (
-    <StatusChip tone="danger" dot>
+    <StatusChip tone="danger" dot={row.error.dot ?? true}>
       {row.error.chip}
     </StatusChip>
   );

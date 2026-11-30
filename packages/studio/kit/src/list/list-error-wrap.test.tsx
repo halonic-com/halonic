@@ -64,6 +64,14 @@ verifies("kit.list", () => {
     expect(line?.className).toContain("wrap-break-word");
   });
 
+  it("draws the error chip without its dot when the row says dot: false (HAL-21913)", () => {
+    const rows = [{ ...broken, error: { reason, chip: "1 problem", dot: false } }];
+    const { container } = render(<List label="Problems" rows={rows} onOpen={() => {}} />);
+    const chip = container.querySelector(".bg-danger-soft");
+    expect(chip?.textContent).toBe("1 problem");
+    expect(chip?.querySelector(".rounded-full")).toBeNull();
+  });
+
   it("keeps a phone row's other chips at the start of its meta line", () => {
     const rows = [{ id: "a", title: "Sorter", meta: "Sorts mail", trailing: "Ready", more }];
     const { container } = render(onPhone(<List label="Agents" rows={rows} onOpen={() => {}} />));

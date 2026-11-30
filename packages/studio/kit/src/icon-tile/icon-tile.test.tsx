@@ -22,4 +22,17 @@ verifies("kit.icon-tile", () => {
     const box = tile.querySelector('[data-testid="file-icon"]')?.parentElement as HTMLElement;
     expect(box.className).toContain("size-icon-md place-items-center *:size-full");
   });
+
+  it("draws a round tile when asked, the same size and colours", () => {
+    const { container } = render(
+      <IconTile round>
+        <svg />
+      </IconTile>,
+    );
+    const classes = (container.firstElementChild as HTMLElement).className.split(" ");
+    expect(classes).toEqual(
+      expect.arrayContaining(["size-10", "rounded-full", "bg-halo-tint", "text-accent-text"]),
+    );
+    expect(classes).not.toContain("rounded-sm");
+  });
 });
