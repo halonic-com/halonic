@@ -1,4 +1,4 @@
-import { ConfirmAgainCallouts } from "@halonicjs/studio-feature-agents/api";
+import { ConfirmAgainCallouts } from "@halonicjs/studio-feature-agents/ui";
 import { SandboxCantRunCallout } from "@halonicjs/studio-feature-runs/api";
 import type { ComponentProps } from "react";
 import { ProgramStepsLine, programAgentsOf } from "./program-steps-line.tsx";

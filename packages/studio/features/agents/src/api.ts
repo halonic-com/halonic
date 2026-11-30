@@ -268,16 +268,6 @@ export {
   type TryItChanges,
   type TryItLeftOutReason,
 } from "./chat/try-it-changes.ts";
-export {
-  TryItChangesLine,
-  type TryItChangesLineProps,
-  type WatchTryItChanges,
-} from "./chat/try-it-changes-line.tsx";
-export {
-  ConfirmAgainCallouts,
-  type ConfirmAgainCalloutsProps,
-  type RunAgent,
-} from "./confirm-again/confirm-again-callouts.tsx";
 export { selectStepsStep, stepsToSelect } from "./select-steps.ts";
 export { WHERE_IT_RUNS_STEP } from "./where-it-runs-step.ts";
 
