@@ -79,6 +79,21 @@ verifies("shell.runs-ready-item", () => {
     expect(document.activeElement).toBe(item);
   });
 
+  it("hands its focus to the status bar's first control when it goes", () => {
+    const root = render(
+      <footer>
+        <RunsReadyItem start={start} announcer={announcer} />
+        <button type="button">1 error</button>
+      </footer>,
+    );
+    act(() => start.answer({ state: "starting", phase: "wsl_ready", seconds: 14 }));
+    act(() => (root.querySelector("[tabindex]") as HTMLElement).focus());
+
+    act(() => start.answer({ state: "ready", phase: "host_started", seconds: 15 }));
+    expect(root.textContent).not.toContain("Getting runs ready…");
+    expect(document.activeElement).toBe(root.querySelector("button"));
+  });
+
   it("hides while the frame says Starting the engine…", async () => {
     let started: () => void = () => undefined;
     const engineStarting = new EngineStarting(new Promise<void>((resolve) => (started = resolve)));
