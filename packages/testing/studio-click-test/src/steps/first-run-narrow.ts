@@ -29,8 +29,8 @@ const resetFirstRunScript = `const done = arguments[arguments.length - 1];
  * with the first run's state cleared so the demo starts it again, Open demo opens Support reply's
  * page, not Home (`shell.phone-opens-on-page`), and its guide card's Run your first workflow
  * shows the first-run bar with Something wrong? and Set up later; Something wrong? opens Check
- * this computer (`first-run.bar`). It comes last: it starts the first run over and leaves Pick a
- * model open.
+ * this computer (`first-run.bar`). It ends with Set up later, so no first-run bar stays over the
+ * steps after it.
  */
 export const firstRunNarrow: Step = {
   id: "first-run-narrow",
@@ -78,6 +78,22 @@ async function checkFirstRun(context: StepContext): Promise<StepOutcome> {
     return { passed: false, code: "NO_CHECK_COMPUTER", note };
   }
   await closeDialogs(context);
+  return setUpLaterTakesBarAway(context);
+}
+
+/** Clicks the bar's Set up later and passes once the bar, with its Set up later, is gone. */
+async function setUpLaterTakesBarAway(context: StepContext): Promise<StepOutcome> {
+  const { setUpLater } = screenText;
+  if (!(await clickWhenShown(context, setUpLater.text, 10_000))) {
+    return { passed: false, code: "NO_WAY_OUT", note: `${setUpLater.text} can't be clicked.` };
+  }
+  const gone = await waitForText(context, 10_000, (text) =>
+    text.includes(setUpLater.text) ? undefined : true,
+  );
+  if (gone.value === undefined) {
+    const note = `${setUpLater.text} left the first-run bar showing. Screen: ${lastWords(gone.text)}`;
+    return { passed: false, code: "BAR_STAYED", note };
+  }
   return { passed: true };
 }
 

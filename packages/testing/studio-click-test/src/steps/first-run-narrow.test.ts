@@ -13,7 +13,8 @@ const phone = "It ran in a 390 × 800 window.";
 
 /**
  * Welcome, where Open demo opens the demo on `title`; there Run your first workflow shows the bar
- * with `ways`, and Something wrong? opens Check this computer, which Escape closes.
+ * with `ways`, Something wrong? opens Check this computer, which Escape closes, and Set up later
+ * takes the bar away.
  */
 function welcome(
   title = "Support reply · Acme demo · Halonic",
@@ -34,7 +35,11 @@ function welcome(
     show(`${checkThisComputer.text} Engine`);
     studio.elements.set(openDialog, 1);
   });
-  button(studio, "main", keys.escape, () => studio.elements.set(openDialog, 0));
+  button(studio, "main", keys.escape, () => {
+    studio.elements.set(openDialog, 0);
+    show(`1 Demo 2 Model ${ways}`);
+  });
+  button(studio, "main", setUpLater.text, () => show("Support reply"));
   return studio;
 }
 
@@ -48,6 +53,7 @@ verifies("studio-click-test.first-run-narrow-step", () => {
       runFirstWorkflow.text,
       somethingWrong.text,
       keys.escape,
+      setUpLater.text,
     ]);
     expect(studio.resizes).toEqual([
       { width: 1280, height: 800 },
@@ -80,6 +86,15 @@ verifies("studio-click-test.first-run-narrow-step", () => {
     await expect(firstRunNarrow.run(studio.context)).resolves.toMatchObject({
       passed: false,
       code: "NO_CHECK_COMPUTER",
+    });
+  });
+
+  it("fails as BAR_STAYED when Set up later leaves the bar showing", async () => {
+    const studio = welcome();
+    button(studio, "main", setUpLater.text);
+    await expect(firstRunNarrow.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "BAR_STAYED",
     });
   });
 
