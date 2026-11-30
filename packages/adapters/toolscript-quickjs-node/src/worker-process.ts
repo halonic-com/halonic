@@ -7,9 +7,13 @@
 import { type ChildProcess, type SpawnOptions, spawn } from "node:child_process";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  type WorkerRequest,
+  type WorkerResultMessage,
+  workerMessage,
+} from "@halonicjs/adapter-toolscript-quickjs";
 import { parse } from "@halonicjs/schema-kit";
 import { encodeFrame, FrameReader } from "./worker-frames.ts";
-import { type WorkerRequest, type WorkerResultMessage, workerMessage } from "./worker-messages.ts";
 
 /** How long a new worker has to say `ready`, and a ready one `started`, before the parent gives up on it. */
 export const workerStartLimitMs = 10_000;

@@ -4,13 +4,13 @@
 // files when the run is sent, and the parent kills the worker on every way
 // out, so no worker outlives its run.
 
-import type { ToolScriptIsolateResult, ToolScriptLimits } from "@halonicjs/ports";
 import {
   checkedResult,
   failedRun,
   type WorkerRequest,
   type WorkerResultMessage,
-} from "./worker-messages.ts";
+} from "@halonicjs/adapter-toolscript-quickjs";
+import type { ToolScriptIsolateResult, ToolScriptLimits } from "@halonicjs/ports";
 import type { WorkerHandler, WorkerProcess, WorkerSpare } from "./worker-process.ts";
 import { usageReader, watchIntervalMs, watchUsage } from "./worker-watch.ts";
 

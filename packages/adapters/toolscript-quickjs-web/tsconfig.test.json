@@ -1,0 +1,17 @@
+{
+  "extends": "@halonicjs/tooling-config/tsconfig/node.json",
+  "//": "The DOM types too: the sources and the test page run in a browser, the tests and the spec's servers under Node.",
+  "compilerOptions": {
+    "lib": [
+      "es2024",
+      "dom",
+      "dom.iterable"
+    ]
+  },
+  "include": [
+    "src",
+    "e2e",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ]
+}

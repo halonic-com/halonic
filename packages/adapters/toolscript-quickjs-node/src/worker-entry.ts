@@ -5,9 +5,13 @@
 // result back as one frame on stdout and exits. It never serves a second run.
 
 import { stdin, stdout } from "node:process";
+import {
+  readyMessage,
+  type WorkerRequest,
+  workerRequest,
+} from "@halonicjs/adapter-toolscript-quickjs";
 import { parse } from "@halonicjs/schema-kit";
 import { encodeFrame, FrameReader } from "./worker-frames.ts";
-import { readyMessage, type WorkerRequest, workerRequest } from "./worker-messages.ts";
 import {
   runRequestInQuickJs,
   serveRequest,

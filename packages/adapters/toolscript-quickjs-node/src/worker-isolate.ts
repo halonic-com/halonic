@@ -1,13 +1,17 @@
 import { availableParallelism } from "node:os";
 import {
+  failedRun,
+  refusalOf,
+  type WorkerRequest,
+  WorkerSlots,
+} from "@halonicjs/adapter-toolscript-quickjs";
+import {
   effectiveToolScriptLimits,
   type ToolScriptIsolate,
   type ToolScriptLimits,
   toolScriptDefaultLimits,
 } from "@halonicjs/ports";
-import { refusalOf } from "./plain-input.ts";
 import { fitsInFrame } from "./worker-frames.ts";
-import { failedRun, type WorkerRequest } from "./worker-messages.ts";
 import {
   startWorker,
   type WorkerPlace,
@@ -15,7 +19,6 @@ import {
   workerStartLimitMs,
 } from "./worker-process.ts";
 import { runInWorker } from "./worker-run.ts";
-import { WorkerSlots } from "./worker-slots.ts";
 
 /** The one file a run's worker starts with, next to this one. */
 export const workerEntry = new URL("./worker-entry.ts", import.meta.url);

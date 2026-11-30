@@ -1,7 +1,7 @@
+import { startedMessage, type WorkerRequest } from "@halonicjs/adapter-toolscript-quickjs";
 import { toolScriptDefaultLimits } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it, vi } from "vitest";
-import { startedMessage, type WorkerRequest } from "./worker-messages.ts";
 import { runRequestInQuickJs, serveRequest, warmUpEngine } from "./worker-serve.ts";
 
 const limits = toolScriptDefaultLimits.agent;

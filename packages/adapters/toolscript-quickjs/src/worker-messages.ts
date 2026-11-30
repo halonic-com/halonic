@@ -1,7 +1,8 @@
-// What the parent and a run's worker process say to each other in frames
-// over its stdin and stdout, the only channel between them (ADR 2.2,
-// HAL-19678). The worker says `ready` once it has started; the parent sends
-// one `run`; the worker answers `started`, then one `result`. Only plain
+// What the parent and a run's worker say to each other over the only channel
+// between them (ADR 2.2): frames over a Node worker process's stdin and
+// stdout (HAL-19678), or a Web Worker's `postMessage`. A Node worker says
+// `ready` once it has started; the parent sends one `run`; the worker
+// answers `started`, then one `result`. Only plain
 // data crosses, every shape is strict, so a key the protocol doesn't name
 // (a run id or a grant from the worker) breaks it, and the parent measures
 // and checks what comes back itself instead of trusting the worker (S16).

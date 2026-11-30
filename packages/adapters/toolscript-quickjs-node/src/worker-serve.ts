@@ -2,9 +2,13 @@
 // them (HAL-22110): warm the QuickJS engine before `ready`, and say `started`
 // before anything from the request runs.
 
-import { createQuickJsToolScriptIsolate } from "@halonicjs/adapter-toolscript-quickjs";
+import {
+  createQuickJsToolScriptIsolate,
+  startedMessage,
+  type WorkerRequest,
+  type WorkerResultMessage,
+} from "@halonicjs/adapter-toolscript-quickjs";
 import type { ToolScriptIsolateResult } from "@halonicjs/ports";
-import { startedMessage, type WorkerRequest, type WorkerResultMessage } from "./worker-messages.ts";
 
 /** Where the worker's messages to the parent go: one frame each on stdout. */
 export type WriteMessage = (message: typeof startedMessage | WorkerResultMessage) => void;

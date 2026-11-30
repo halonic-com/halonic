@@ -1,0 +1,38 @@
+{
+  "name": "@halonicjs/adapter-toolscript-quickjs-web",
+  "private": true,
+  "type": "module",
+  "description": "Runs each ToolScript in the QuickJS isolate inside a dedicated Web Worker of its own, terminated at its CPU limit.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
+    "lint": "biome check .",
+    "test": "vitest run",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@halonicjs/testing-spec": "workspace:*",
+    "@halonicjs/testing-toolscript-fence": "workspace:*",
+    "@halonicjs/tooling-config": "workspace:*",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "halonic": {
+    "layer": "adapters",
+    "owner": "mateo",
+    "coverage": {
+      "lines": 80
+    },
+    "runtime": "web"
+  },
+  "dependencies": {
+    "@halonicjs/adapter-toolscript-quickjs": "workspace:*",
+    "@halonicjs/ports": "workspace:*",
+    "@halonicjs/schema-kit": "workspace:*"
+  }
+}
