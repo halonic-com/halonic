@@ -46,13 +46,14 @@ export interface PhoneTabBarProps<Id extends string = string> {
 /**
  * A phone screen's own views in a bar at the bottom (HAL-17514 p02a): a `nav` with a `border` line
  * on top, at least 56px plus the home bar's inset, each tab a 20px icon over its label, and the
- * whole tab the target. A tab is as wide as its 56px pill, or its name when that is longer, and the
- * tabs share the room that's left equally: names that fit the pill give equal tabs, and five names
- * with "Messenger" among them show whole at 320px (HAL-21386). In a narrower window the tabs give
- * way together and the longest name is cut first. The picked tab is `aria-current="page"`: the
- * filled icon in `accent` on a 56×28px halo pill and the label in `fg`, as the shell's bottom
- * navigation. A count follows the icon inside the pill, "99+" above 99, and the pill grows for it;
- * the running dot sits at the icon's corner, and a screen reader hears its words after the name.
+ * whole tab the target. A tab is as wide as its pill, or its name when that is longer, and the tabs
+ * share the room that's left equally: names that fit their pills give equal tabs while every pill
+ * is 56px, and five names with "Messenger" among them show whole at 320px (HAL-21386). In a
+ * narrower window the tabs give way together and the longest name is cut first. The picked tab is
+ * `aria-current="page"`: the filled icon in `accent` on a 56×28px halo pill and the label in `fg`,
+ * as the shell's bottom navigation. A count follows the icon inside the pill, "99+" above 99, and
+ * the pill grows for it; the running dot sits at the icon's corner, and a screen reader hears its
+ * words after the name.
  *
  * Use it for the views of one thing on a phone, such as a paired computer's Inbox and Agents; the
  * kit's `Tabs` is the row of a page's own views at the top.
@@ -137,10 +138,11 @@ function signalOf(tab: PhoneTab): TabSignal | undefined {
 }
 
 /**
- * The 56×28px pill round the icon: the halo tint on the picked tab, `surface-muted` while another
- * is pressed. It's never wider than its tab, so at 195px (400 % zoom of a 780px window) four tabs'
- * 49px still hold it inside the window (HAL-13895). In forced colours the tint is gone, so every
- * pill gets a 1px edge and the picked one a 2px `Highlight` edge (VK T2-F14).
+ * The pill round the icon, 56×28px until a count grows it: the halo tint on the picked tab,
+ * `surface-muted` while another is pressed. It's never wider than its tab, so at 195px (400 % zoom
+ * of a 780px window) four tabs' 49px still hold it inside the window (HAL-13895). In forced colours
+ * the tint is gone, so every pill gets a 1px edge and the picked one a 2px `Highlight` edge (VK
+ * T2-F14).
  */
 function TabPill({
   picked,
