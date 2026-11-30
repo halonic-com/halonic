@@ -1,6 +1,6 @@
 import type { InboxItem } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   approvalId,
   chatTask,
@@ -9,7 +9,7 @@ import {
   questionCard,
   testKey,
 } from "./acme-data.test-helper.ts";
-import { cardFileMaxBytes, cardFilesMax, typeOfBytes } from "./card-files.ts";
+import { cardFileMaxBytes, cardFileReadLimitMs, cardFilesMax, typeOfBytes } from "./card-files.ts";
 import type { PaperclipMessaging } from "./client.ts";
 import {
   cardId as card,
@@ -239,5 +239,53 @@ verifies("paperclip-client.card-files", () => {
     expect(typeOfBytes(ascii("RIFF\0\0\0\0WEBPVP8 "))).toBe("image/webp");
     expect(typeOfBytes(ascii("RIFF\0\0\0\0WAVE"))).toBeUndefined();
     expect(typeOfBytes(new Uint8Array())).toBeUndefined();
+  });
+});
+
+verifies("paperclip-client.read-time-limit", () => {
+  describe("a picture's read", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Serves the picture as a body that starts and then waits; the returned call ends it. */
+    function servePictureSlowly(): () => void {
+      let end = (): void => {};
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(png.slice(0, 8));
+          end = () => {
+            controller.enqueue(png.slice(8));
+            controller.close();
+          };
+        },
+      });
+      serveContent({ body, headers: { "content-type": "image/png" } });
+      return () => end();
+    }
+
+    it("takes up to 5 minutes, so a slow line still gets a large picture", async () => {
+      const messaging = await listed();
+      vi.useFakeTimers();
+      const end = servePictureSlowly();
+      const read = messaging.readAttachment(fileId(plainTask, "f-light"));
+
+      await vi.advanceTimersByTimeAsync(cardFileReadLimitMs - 1);
+      end();
+
+      expect(await read).toEqual({ outcome: "read", bytes: png, type: "image/png" });
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("answers offline when it hasn't ended within 5 minutes", async () => {
+      const messaging = await listed();
+      vi.useFakeTimers();
+      servePictureSlowly();
+      const read = messaging.readAttachment(fileId(plainTask, "f-light"));
+
+      await vi.advanceTimersByTimeAsync(cardFileReadLimitMs);
+
+      expect(await read).toEqual({ outcome: "refused", reason: "offline" });
+    });
   });
 });

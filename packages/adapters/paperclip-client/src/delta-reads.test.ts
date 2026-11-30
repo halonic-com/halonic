@@ -166,8 +166,8 @@ verifies("paperclip-client.delta-reads", () => {
       expect(paperclip.seen.filter((request) => request.path.endsWith(taskId(2)))).toHaveLength(1);
     });
 
-    it("reads the tasks of a page that need their description together", async () => {
-      tasks = [1, 2].map((n) => ({ id: taskId(n), status: "todo", updatedAt: before }));
+    it("reads the tasks of a page that need their description four at a time", async () => {
+      tasks = [1, 2, 3, 4, 5, 6].map((n) => ({ id: taskId(n), status: "todo", updatedAt: before }));
       for (const task of tasks) {
         paperclip.on("GET", `/api/issues/${task.id}`, () => ({
           body: { ...task, description: "Hi" },
@@ -198,9 +198,9 @@ verifies("paperclip-client.delta-reads", () => {
 
       const read = await list.read();
 
-      expect(ids(read)).toEqual([taskId(1), taskId(2)]);
-      expect(read.map((task) => task["description"])).toEqual(["Hi", "Hi"]);
-      expect(mostInFlight).toBe(2);
+      expect(ids(read)).toEqual([1, 2, 3, 4, 5, 6].map(taskId));
+      expect(read.map((task) => task["description"])).toEqual(Array(6).fill("Hi"));
+      expect(mostInFlight).toBe(4);
     });
 
     it("reads the open tasks plainly from a Paperclip that refuses view=index", async () => {

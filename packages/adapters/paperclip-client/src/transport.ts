@@ -70,8 +70,6 @@ export interface TransportOptions {
   timing?: RouteTimingSink;
   /** Milliseconds for {@link timing}, read only when it is set; `Date.now` by default. */
   clock?: () => number;
-  /** How long a read (`GET`) may take, answer and body, before it answers `offline`; 30 seconds by default. */
-  readLimitMs?: number;
 }
 
 /** One request's details beyond its name and path. */
@@ -95,6 +93,11 @@ interface Payload {
  */
 export interface BodyReader {
   accept: string;
+  /**
+   * How long a read (`GET`) may take, answer and body, before it answers `offline`;
+   * {@link defaultReadLimitMs} when unset.
+   */
+  limitMs?: number;
   read(name: PaperclipRequestName, response: Response): Promise<PaperclipAnswer>;
 }
 
@@ -118,7 +121,7 @@ const jsonBody: BodyReader = {
  * in flight, so a read that stalls on a dead connection would hold them all until the platform's
  * `fetch` gives up, which takes minutes.
  */
-const defaultReadLimitMs = 30_000;
+export const defaultReadLimitMs = 30_000;
 
 const statusFailures: ReadonlyMap<number, PaperclipFailure> = new Map([
   [401, "signed-out"],
@@ -138,7 +141,6 @@ export class PaperclipTransport {
   readonly #fetch: typeof fetch;
   readonly #timing: RouteTimingSink | undefined;
   readonly #clock: () => number;
-  readonly #readLimitMs: number;
 
   constructor(options: TransportOptions) {
     this.#origin = checkedOrigin(options.address);
@@ -148,7 +150,6 @@ export class PaperclipTransport {
     this.#fetch = options.fetch ?? fetch;
     this.#timing = options.timing;
     this.#clock = options.clock ?? Date.now;
-    this.#readLimitMs = options.readLimitMs ?? defaultReadLimitMs;
   }
 
   /** Sends request `name`. An unsafe ID throws before anything is sent. */
@@ -238,7 +239,7 @@ export class PaperclipTransport {
       timer = setTimeout(() => {
         controller.abort();
         resolve({ kind: "failed", failure: "offline" });
-      }, this.#readLimitMs);
+      }, reader.limitMs ?? defaultReadLimitMs);
     });
     const exchange = this.#exchange(key, name, url, payload, reader, controller.signal).catch(
       (error: unknown): PaperclipAnswer => {

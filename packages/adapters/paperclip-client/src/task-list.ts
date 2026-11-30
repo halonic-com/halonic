@@ -24,14 +24,21 @@ const overlapMs = 30_000;
 const readsPerFullLoad = 10;
 
 /**
- * Where the task list stands: the newest server `updatedAt` on the first page of its last finished
- * pass, and, while a pass is unfinished, the last task ID it read. Paperclip pages `afterId` in ID order only, so a page
- * boundary among tasks with equal `updatedAt` values resumes after that ID instead of reading the
- * same tasks again.
+ * How many whole-task reads a page sends at once. A page holds up to {@link largestPage} tasks,
+ * and hundreds of reads sent together, each on its own time limit, would fail together on a slow
+ * server.
+ */
+const wholeReadsAtOnce = 4;
+
+/**
+ * Where the task list stands: the newest server `updatedAt` on any finished pass's first page,
+ * and, while a pass is unfinished, the last task ID it read. Paperclip pages `afterId` in ID order
+ * only, so a page boundary among tasks with equal `updatedAt` values resumes after that ID instead
+ * of reading the same tasks again.
  */
 export interface TaskWatermark {
   /**
-   * The newest `updatedAt` on a finished pass's first page, from Paperclip, never from our clock.
+   * The newest `updatedAt` on any finished pass's first page, from Paperclip, never our clock.
    * A later page can hold a newer one, but a task on the first page may have changed since.
    */
   updatedAt: string | undefined;
@@ -146,8 +153,8 @@ export class PaperclipTaskList {
         );
         pass.started = true;
       }
-      // The tasks read whole are read together; they are applied in page order.
-      const read = await Promise.all(page.map((task) => this.#whole(task)));
+      // The tasks read whole are read a few at a time; they are applied in page order.
+      const read = await mapFewAtATime(page, wholeReadsAtOnce, (task) => this.#whole(task));
       for (const task of read) {
         this.#apply(pass, task);
       }
@@ -238,6 +245,25 @@ export class PaperclipTaskList {
     }
     return asRecord(await this.#reader.read("getTask", { path: { task: id } })) ?? task;
   }
+}
+
+/** `map` applied to each of `items`, at most `atOnce` at a time; the results keep their order. */
+async function mapFewAtATime<Item, Result>(
+  items: readonly Item[],
+  atOnce: number,
+  map: (item: Item) => Promise<Result>,
+): Promise<Result[]> {
+  const results: Result[] = new Array(items.length);
+  let next = 0;
+  const worker = async (): Promise<void> => {
+    while (next < items.length) {
+      const index = next;
+      next += 1;
+      results[index] = await map(items[index] as Item);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, worker));
+  return results;
 }
 
 /** `task` keyed by its ID, or nothing when it has none. */
