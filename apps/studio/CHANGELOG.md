@@ -411,7 +411,7 @@
 - 6ba117b: Halonic now opens every window you had open, Studio, the Inbox and the Messenger, again when it starts, each where it was.
 - 7c0b0c8: Settings › Startup has a "Reopen windows on start" switch, on by default, so you can choose whether Halonic opens the windows you had open when you last quit.
 - 0cc11fd: An agent can file at most 10 action requests in one run. After that, `request_action` refuses and
-  files nothing, so a looping agent can't fill your inbox.
+  files nothing, so a looping agent adds at most 10 per run to your inbox.
 - 055690d: `halonic serve`: the daily request ceiling (`limits.dailyRequests`) now counts only signed-in requests and signed webhook deliveries, so requests from someone who can't sign in no longer use up the day. A webhook delivery taken by one routine is refused when it is sent again to another routine whose secret has the same value; what senders sign is unchanged.
 - faec77c: When the chats on Home or a Library list load again while Try again has the focus, the focus moves to New chat on Home, or to the Library's first row, instead of being lost.
 - e15ce2e: The assistant's changes on the agent page are now marked around their field, and in the code editor added and removed lines get a coloured edge and full-size Accept and Reject buttons.
