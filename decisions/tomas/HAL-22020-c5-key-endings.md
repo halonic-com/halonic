@@ -2,6 +2,7 @@
 
 - Approval: Liam's plan OK on HAL-22020, with his yes to refusing a plain value under a key-shaped name
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:V/t1KGnaEWzmbflCJ2a0oQXVqE3ELhK0bBnxCMMuqLEbGXghpq4d9ETVvLKKZpJdoAAm8e0+RCN37wSugtzOAg==
 
 ## What changes
 
