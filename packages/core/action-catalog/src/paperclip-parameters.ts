@@ -95,18 +95,17 @@ export const deniedVariables = {
     "RANLIB",
     "MAKE",
     "PKG_CONFIG",
-    "HOST_CC",
-    "TARGET_CC",
-    "HOST_CXX",
-    "TARGET_CXX",
-    "HOST_AR",
-    "TARGET_AR",
     "CLAUDE_CODE_SHELL",
     "LESSOPEN",
     "LESSCLOSE",
     "OPENSSL_CONF",
     "BUNDLE_GEMFILE",
     "WGETRC",
+    "COMSPEC",
+    "KUBECONFIG",
+    "DOCKER_CONFIG",
+    "AWS_SHARED_CREDENTIALS_FILE",
+    "GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES",
   ],
   prefixes: [
     "LD_",
@@ -124,10 +123,21 @@ export const deniedVariables = {
     "CLAUDE_CODE_USE_",
     // Bash imports `BASH_FUNC_<name>%%` as a function that replaces the command `<name>`.
     "BASH_FUNC_",
-    // The Rust `cc` crate's per-target tools, such as `CC_x86_64_unknown_linux_gnu`.
+    // The Rust `cc` and `pkg-config` crates' per-target and host or target tools and flags, such as
+    // `CC_x86_64_unknown_linux_gnu`, `HOST_RANLIB` or `TARGET_PKG_CONFIG`.
     "CC_",
     "CXX_",
     "AR_",
+    "RANLIB_",
+    "CFLAGS_",
+    "CXXFLAGS_",
+    "ARFLAGS_",
+    "RANLIBFLAGS_",
+    "PKG_CONFIG_",
+    "HOST_",
+    "TARGET_",
+    // CMake's compiler and linker launchers and its toolchain file.
+    "CMAKE_",
   ],
   // The suffixes from `_INDEX` on catch package sources, run flags and folder pointers by kind,
   // since a list of single names keeps trailing; no usual key or token name ends with one.

@@ -47,8 +47,24 @@ verifies("action-catalog.denied-variable-check", () => {
       }
     });
 
+    it("denies the cc and pkg-config crates' other forms, CMake, COMSPEC and credential files", () => {
+      for (const name of [
+        "HOST_RANLIB",
+        "CFLAGS_x86_64_unknown_linux_gnu",
+        "TARGET_PKG_CONFIG",
+        "CMAKE_C_COMPILER_LAUNCHER",
+        "COMSPEC",
+        "KUBECONFIG",
+        "DOCKER_CONFIG",
+        "AWS_SHARED_CREDENTIALS_FILE",
+        "GOOGLE_EXTERNAL_ACCOUNT_ALLOW_EXECUTABLES",
+      ]) {
+        expect(isDeniedVariable(name), name).toBe(true);
+      }
+    });
+
     it("denies every name that isn't a plain identifier", () => {
-      for (const name of ["", "1ACME_TOKEN", "ACME-TOKEN", "ACME.TOKEN", "ACME TOKEN"]) {
+      for (const name of ["", "1ACME_TOKEN", "ACME-TOKEN", "ACME.TOKEN", "ACME TOKEN", "ÉDITOR"]) {
         expect(isDeniedVariable(name), JSON.stringify(name)).toBe(true);
       }
     });
