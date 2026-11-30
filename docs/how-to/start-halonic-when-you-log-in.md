@@ -32,6 +32,21 @@ In Task Manager (Windows) and Activity Monitor (macOS), Halonic shows as
 Halonic never runs in the background without an icon you can see. If your
 desktop has no tray, a start at login exits at once and starts no engine.
 
+## Windows that reopen
+
+When you open Halonic after you quit it, it opens again every window that was
+open when you quit, and puts the one you used last in front. Halonic keeps this
+list as you open and close windows, and writes it one last time when Quit
+starts, so closing the windows one by one before you quit doesn't empty it.
+
+- A start at login opens no window, as above. The windows come back the next
+  time you open Halonic.
+- If you open Halonic by clicking a run's notification, that window opens in
+  front, even if it wasn't open when you quit.
+- Each window may reopen on what it showed when you quit.
+- To turn this off, set the host setting `windows.reopenOnStart` to `false`.
+  Halonic then opens only its first window.
+
 ## Turn it on or off
 
 | System | Where |
