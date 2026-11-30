@@ -101,7 +101,13 @@ verifies("agent-host.approval-desk-gate", () => {
     const asked = await askApprove();
     expect(send).not.toHaveBeenCalled();
     const [open] = (await post("/v1/approvals/list", {})).body.approvals;
-    expect(open).toMatchObject({ id: asked.id, kind: "risky-answer", question: "Hire an agent" });
+    // The whole confirmation, as the shell asks it: who asks, what the approve reaches, the option.
+    expect(open).toMatchObject({
+      id: asked.id,
+      kind: "risky-answer",
+      question:
+        'Ada asks: Hire an agent\n\nAgent: Iris\n\nHalonic sends "Approve" only if you approve it here.',
+    });
 
     await post("/v1/approvals/answer", await signed(asked.id, "yes"));
 
