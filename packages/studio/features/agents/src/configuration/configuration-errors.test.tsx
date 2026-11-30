@@ -3,7 +3,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AgentsHost } from "../api.ts";
+import type { AgentHarnessId, AgentsHost } from "../api.ts";
 import { memoryAgentsHost } from "../memory-host.ts";
 import { AgentScreen } from "../page/agent-page.tsx";
 import { show, unmount } from "../test-support.tsx";
@@ -17,12 +17,21 @@ afterEach(() => {
 
 const ref = { hubId: "acme", id: "sorter" };
 
-const host = (agent: { model?: string; skills?: string[] } = {}) =>
+const host = (agent: { model?: string; skills?: string[]; harness?: AgentHarnessId } = {}) =>
   memoryAgentsHost({
     hubs: [{ id: "acme", name: "acme" }],
     agents: [{ ...ref, name: "Sorter", ...agent }],
     modelAliases: ["fast", "smart"],
     toolOptions: { skills: [{ id: "refunds", name: "Refund policy" }] },
+    // An invented answer: the alias smart is on a provider Codex can't call.
+    aliasSummaries: {
+      smart: {
+        provider: "Anthropic",
+        model: "claude-sonnet-5-5",
+        cost: { kind: "no-price" },
+        harnessFit: { codex: "refused" },
+      },
+    },
   });
 
 /** The tab whose label starts with `label`, in the item page's views or in Configuration's list. */
@@ -60,6 +69,21 @@ verifies("agents.configuration.error-counts", () => {
     await showConfiguration(page);
     expect(counterOf(tabNamed(page, "Tools"))).toBe(", 1 error");
     expect(counterOf(tabNamed(page, "Configuration"))).toBe(", 2 errors");
+  });
+
+  it("counts an alias the agent's harness can't use on Model and on the Configuration tab", async () => {
+    const page = await openConfiguration(host({ model: "smart", harness: "codex" }));
+    expect(counterOf(tabNamed(page, "Configuration"))).toBe(", 1 error");
+
+    await showConfiguration(page);
+    expect(counterOf(tabNamed(page, "Model"))).toBe(", 1 error");
+  });
+
+  it("counts no harness error for a harness that can use the alias", async () => {
+    const page = await openConfiguration(host({ model: "smart", harness: "claude-code" }));
+    await showConfiguration(page);
+    expect(counterOf(tabNamed(page, "Model"))).toBe("");
+    expect(counterOf(tabNamed(page, "Configuration"))).toBe("");
   });
 
   it("takes the counters away once the model is fixed", async () => {
