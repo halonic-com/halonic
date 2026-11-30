@@ -93,6 +93,19 @@
       ],
       "reply": "Updating the docs page.",
       "expect": "posted"
+    },
+    {
+      "name": "a note about type errors names no hand-over",
+      "message": "The typecheck fails on main.",
+      "earlierNotes": [],
+      "steps": [
+        {
+          "label": "Run typecheck",
+          "status": "running"
+        }
+      ],
+      "reply": "Looking at the type errors.",
+      "expect": "posted"
     }
   ]
 }

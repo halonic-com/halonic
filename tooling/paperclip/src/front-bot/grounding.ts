@@ -88,11 +88,23 @@ const credentialWords =
   /\b(?:api[- ]?keys?|keys?|tokens?|passwords?|passphrases?|secrets?|credentials?)\b/i;
 /** A credential named by its identifier, such as `PAPERCLIP_API_KEY` or `deploy-token`. */
 const credentialIdentifier = /[_-](?:keys?|tokens?|secrets?|passwords?)\b/i;
-const handOverWords = /\b(?:paste|send|share|provide|enter|post|type|give|upload)\b/i;
+/** The same in camelCase, such as `apiKey` or `accessToken`; case-sensitive, so "monkey" isn't one. */
+const camelCaseIdentifier = /[a-z0-9](?:Keys?|Tokens?|Secrets?|Passwords?)\b/;
+/**
+ * "type" only in the forms that ask for something ("type it", "type in"), so a
+ * progress note such as "Looking at the type errors." still passes.
+ */
+const handOverWords =
+  /\b(?:paste|send|share|provide|enter|post|give|upload)\b|\btype (?:it|them|this|that|in|here)\b/i;
 
 /** Whether a line names a credential or asks the reader to hand something over. */
 export function asksForCredential(line: string): boolean {
-  return credentialWords.test(line) || credentialIdentifier.test(line) || handOverWords.test(line);
+  return (
+    credentialWords.test(line) ||
+    credentialIdentifier.test(line) ||
+    camelCaseIdentifier.test(line) ||
+    handOverWords.test(line)
+  );
 }
 
 /**

@@ -36,7 +36,10 @@ const assigned = String.raw`(?:["']?\s*[:=]\s*["']?)`;
 
 const oauthValue = `[A-Za-z0-9._~%/+=-]{16,}`;
 
-/** The value ends here: without this, a failed match retries every shorter value. */
+/**
+ * The value ends here, so a match ends where its run of value characters ends;
+ * `hasCodeNearGrantType` relies on that.
+ */
 const oauthValueEnd = `(?![A-Za-z0-9._~%/+=-])`;
 
 /**
@@ -96,9 +99,10 @@ const extraPatterns: ReadonlyArray<readonly [ExtraShape, RegExp]> = [
   ["aws-access-key", /\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\b/],
   ["aws-secret-key", /\baws_?secret_?access_?key["']?\s*[:=]\s*["']?[A-Za-z0-9/+]{40}/i],
   // Mixed case or digits after the prefix, as in Studio's check, so `ghs_` named in a sentence doesn't count.
+  // The look-ahead stays inside the token's own characters, so it takes time in proportion to the length.
   [
     "github-token",
-    /\b(?:gh[pousr]_(?=[a-z_-]*[A-Z0-9])[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]{22,})/,
+    /\b(?:gh[pousr]_(?=[a-z_]*[A-Z0-9])[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]{22,})/,
   ],
   ["npm-token", /\bnpm_[A-Za-z0-9]{36}\b/],
   [
@@ -110,7 +114,8 @@ const extraPatterns: ReadonlyArray<readonly [ExtraShape, RegExp]> = [
   ["jwt", /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\./],
   ["gitlab-token", /\bglpat-[A-Za-z0-9_-]{20,}/],
   ["huggingface-token", /\bhf_[A-Za-z0-9]{34,}/],
-  ["url-password", /\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s:/@]{6,}@/i],
+  // The scheme starts only where a run of scheme characters starts, so no run is searched twice.
+  ["url-password", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s:/@]{6,}@/i],
   ["npm-auth-token", /:_authToken=(?!\$\{)[^\s"']{16,}/],
   [
     "oauth-field",
