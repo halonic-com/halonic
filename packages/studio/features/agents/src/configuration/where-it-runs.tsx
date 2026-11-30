@@ -11,7 +11,7 @@ import { useId, useState } from "react";
 import type { AgentPlacementState, AgentSettings, AgentsHost } from "../api.ts";
 import { deleteWords } from "../trash/delete-words.ts";
 import { configurationWords } from "./configuration-words.ts";
-import { usePlacement } from "./use-placement.ts";
+import { usePlacement } from "./use-placement.tsx";
 
 const words = configurationWords.whereItRuns;
 

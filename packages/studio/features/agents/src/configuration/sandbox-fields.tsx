@@ -4,7 +4,8 @@ import type { AgentChange, AgentSettings, AgentsHost } from "../api.ts";
 import { ReviewMark } from "../review/review-marks.tsx";
 import { configurationWords } from "./configuration-words.ts";
 import { type ChipWords, OptionChips } from "./option-chips.tsx";
-import { type PlacementLoad, usePlacement } from "./use-placement.ts";
+import type { PlacementLoad } from "./placement.ts";
+import { usePlacement } from "./use-placement.tsx";
 
 const words = configurationWords.sandboxFields;
 

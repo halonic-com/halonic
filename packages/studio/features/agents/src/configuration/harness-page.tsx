@@ -12,7 +12,7 @@ import { configurationWords as words } from "./configuration-words.ts";
 import { type HarnessCheck, harnessSetupPages, harnessStrip } from "./harness-strip.ts";
 import { HarnessStripCallout } from "./harness-strip-callout.tsx";
 import { SandboxFields } from "./sandbox-fields.tsx";
-import { useHarnessCheck } from "./use-harness-check.ts";
+import { useHarnessCheck } from "./use-harness-check.tsx";
 import { WhereItRuns } from "./where-it-runs.tsx";
 
 /** Props for {@link HarnessPage}. */

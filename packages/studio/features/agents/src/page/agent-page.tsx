@@ -34,7 +34,7 @@ import {
 import { errorTotal } from "../configuration/configuration-errors.ts";
 import { useConfigurationErrors } from "../configuration/use-configuration-errors.tsx";
 import { useConfigurationLoads } from "../configuration/use-configuration-loads.tsx";
-import { PlacementProvider } from "../configuration/use-placement.ts";
+import { PlacementProvider } from "../configuration/use-placement.tsx";
 import { FlowView } from "../map/flow-view.tsx";
 import { pageOfChange, ReviewMarksContext } from "../review/review-marks.tsx";
 import { AgentReviewService } from "../review-api.ts";
