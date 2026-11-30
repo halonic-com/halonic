@@ -106,16 +106,51 @@ export function checkKeysIn(
 
 /*
  * A URL's query names its key more tersely than a header does: Google's
- * `?key=`, or `?api_key=` and `?access_token=`. `key` alone is too common a
- * setting name to count elsewhere, so it counts only here. Core has no
- * `URL` global, so the query is split by hand.
+ * `?key=`, `?api_key=` and `?access_token=`, Azure API Management's
+ * `?subscription-key=` (any name ending in `-key` or `_key`) and Azure
+ * Functions' `?code=`. `key` and `code` alone are too common as setting names
+ * to count elsewhere, so they count only here, and like every credential
+ * name only for a value that looks like a key, so `?code=abc` passes. Core
+ * has no `URL` global, so the URL is split by hand: the query on `&` and
+ * `;`, and the fragment too, which some gateways read a key from (HAL-21957).
  */
-const queryCredentialName = new RegExp(`${credentialName.source}|^key$`, "i");
+const queryCredentialName = new RegExp(`${credentialName.source}|^key$|^code$|[-_]key$`, "i");
+
+/*
+ * A password after the user name in the URL's authority, before its `@` and
+ * host. Like a query value, it counts only when it looks like a key: trust
+ * already refuses any user info, with its own words for a short password
+ * such as `ops:pw` (HAL-5569).
+ */
+const authorityPassword = /^[a-z][a-z0-9+.-]*:\/\/[^/?#@]*:([^/?#@]+)@/i;
+
+/** The `name=value` pairs of a URL's query and of its fragment. */
+function urlPairs(url: string): string[] {
+  const [beforeFragment = "", ...fragment] = url.split("#");
+  const query = beforeFragment.split("?").slice(1).join("?");
+  return [query, fragment.join("#")]
+    .filter((part) => part !== "")
+    .flatMap((part) => part.split(/[&;]/));
+}
+
+/*
+ * A base64 key in a query escapes its `+`, `/` and `=` as `%2B`, `%2F` and
+ * `%3D`, which the key-characters test would otherwise refuse. A malformed
+ * escape keeps its raw text, so the check still runs on it.
+ */
+function decodeQueryPart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
 
 /**
- * Checks a URL for a pasted key: anywhere in it by the known key formats,
- * and in each query value under its parameter's name. Reports at most one
- * `value-looks-like-key` error, at `path`, without repeating the URL.
+ * Checks a URL for a pasted key: anywhere in it by the known key formats, as
+ * a key-like password before its host, and in each query or fragment value under its
+ * parameter's name. Reports at most one `value-looks-like-key` error, at
+ * `path`, without repeating the URL.
  *
  * @param url - the URL from the file
  * @param path - where the URL sits in the file
@@ -127,13 +162,12 @@ const queryCredentialName = new RegExp(`${credentialName.source}|^key$`, "i");
  * // [{ code: "value-looks-like-key", path: ["baseUrl"], … }]
  */
 export function checkKeyInUrl(url: string, path: Path, place: KeyPlace): KindCheckProblem[] {
-  const query = url.split("#")[0]?.split("?").slice(1).join("?") ?? "";
-  const pairs = query === "" ? [] : query.split("&");
   const found =
     findSecretShape(url) !== undefined ||
-    pairs.some((pair) => {
+    holdsKey(decodeQueryPart(authorityPassword.exec(url.trim())?.[1] ?? ""), "password") ||
+    urlPairs(url).some((pair) => {
       const [name = "", ...rest] = pair.split("=");
-      return holdsKey(rest.join("="), name, queryCredentialName);
+      return holdsKey(decodeQueryPart(rest.join("=")), decodeQueryPart(name), queryCredentialName);
     });
   return found
     ? [{ severity: "error", code: "value-looks-like-key", path, message: words[place] }]

@@ -122,6 +122,7 @@ verifies("format.provider-secret-reserved", () => {
 
 // Fake key bodies, built while the test runs, so the leak guard finds nothing.
 const randomKey = "Q7x2Lm9K".repeat(4);
+const hexKey = "3fa9c1e7".repeat(4);
 const anthropicKey = `sk-ant-api03-${"Q7x2Lm9Kp4Rt8Vw3Zc6Nb5Hj1Fd0GsYa".repeat(2)}AA`;
 
 verifies("format.keys-in-model-settings", () => {
@@ -133,6 +134,15 @@ verifies("format.keys-in-model-settings", () => {
     `https://models.example.com/v1?mode=fast&api_key=${randomKey}`,
     `https://models.example.com/v1?access_token=${randomKey}#top`,
     `https://models.example.com/v1/${anthropicKey}`,
+    `https://models.example.com/v1?key=${randomKey}%2B${randomKey}%3D`,
+    `https://models.example.com/v1?api%5Fkey=${randomKey}%2F${randomKey}`,
+    `https://models.example.com/v1?note=%E0%A4%A&key=${randomKey}%2B${randomKey}`,
+    `https://models.example.com/v1?api_key%E0%A4%A=${randomKey}`,
+    `https://${["gateway", randomKey].join(":")}@models.example.com/v1`,
+    `https://acme.azure-api.net/openai?subscription-key=${hexKey}`,
+    `https://acme.azurewebsites.net/api/chat?code=${randomKey}`,
+    `https://models.example.com/v1?mode=fast;key=${randomKey}`,
+    `https://models.example.com/v1#key=${randomKey}`,
   ])("refuses a key in the baseUrl %#, once, without repeating it", (baseUrl) => {
     const problems = problemsOf("provider", withBaseUrl(baseUrl));
     expect(problems).toHaveLength(1);
@@ -145,6 +155,11 @@ verifies("format.keys-in-model-settings", () => {
     "https://acme.openai.azure.com/openai?api-version=2024-10-01",
     "http://localhost:11434/v1",
     "https://models.example.com/v1?key=fast",
+    "https://acme.azurewebsites.net/api/chat?code=abc",
+    "https://acme.azure-api.net/openai?subscription-key=none",
+    "https://gateway@models.example.com/v1",
+    "https://ops:pw@models.example.com/v1",
+    "https://models.example.com/v1#section",
   ])("passes the plain baseUrl %s", (baseUrl) => {
     expect(parsedValue("provider", withBaseUrl(baseUrl)).baseUrl).toBe(baseUrl);
   });

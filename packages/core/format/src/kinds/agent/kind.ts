@@ -1,4 +1,5 @@
 import type { FileKind, KindCheckProblem } from "../../kind.ts";
+import { checkKeysIn } from "../../shared/key-in-value.ts";
 import { Agent } from "./schema.ts";
 
 /** `agents/<id>.agent.yaml`, at the root or in a hub. */
@@ -9,7 +10,7 @@ export const agentKind: FileKind<Agent> = {
   schema: Agent,
   places: [{ scope: "workspace-and-hub", folder: "agents", name: "<id>.agent.yaml" }],
   idFromPlace: "fallback",
-  check: checkAsks,
+  check: (agent) => [...checkAsks(agent), ...checkParams(agent)],
 };
 
 /**
@@ -36,4 +37,13 @@ function checkAsks(agent: Agent): KindCheckProblem[] {
       message: `asks works only for an agent with harness: claude-code, codex or opencode, and this one runs in ${halonicLoopName}. Remove asks, or set one of those harnesses.`,
     },
   ];
+}
+
+/**
+ * An agent's `params` (and its free `extra` map) are sent to the provider,
+ * and a cloud snapshot copies them into its run-definitions index, so a key
+ * pasted there is refused like one in a models alias (HAL-21957).
+ */
+function checkParams(agent: Agent): KindCheckProblem[] {
+  return checkKeysIn(agent.params, ["params"], "provider-option");
 }
