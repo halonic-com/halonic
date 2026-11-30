@@ -3,6 +3,7 @@
 - Task: HAL-22201
 - Approval: a team decision on HAL-22201 (the task leaves the behaviour to the Studio engineer); no screen or wording changes, so no board card.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:zEja+QzLqQ7jFSwGv3WdULRUb81LaH2Sv9kA63ARSNJJlx1+ENzDWXE6AXuUa7oLbCb0rF7FyRGH/9YWFP8wBA==
 
 ## What changes
 
