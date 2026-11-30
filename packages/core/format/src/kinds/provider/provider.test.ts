@@ -119,3 +119,33 @@ verifies("format.provider-secret-reserved", () => {
     expect(parsedValue("provider", anthropic("team-key")).secret).toBe("team-key");
   });
 });
+
+// Fake key bodies, built while the test runs, so the leak guard finds nothing.
+const randomKey = "Q7x2Lm9K".repeat(4);
+const anthropicKey = `sk-ant-api03-${"Q7x2Lm9Kp4Rt8Vw3Zc6Nb5Hj1Fd0GsYa".repeat(2)}AA`;
+
+verifies("format.keys-in-model-settings", () => {
+  const withBaseUrl = (baseUrl: string) =>
+    yaml("id: gateway", "type: openai-compatible", `baseUrl: '${baseUrl}'`);
+
+  it.each([
+    `https://models.example.com/v1?key=${randomKey}`,
+    `https://models.example.com/v1?mode=fast&api_key=${randomKey}`,
+    `https://models.example.com/v1?access_token=${randomKey}#top`,
+    `https://models.example.com/v1/${anthropicKey}`,
+  ])("refuses a key in the baseUrl %#, once, without repeating it", (baseUrl) => {
+    const problems = problemsOf("provider", withBaseUrl(baseUrl));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({ code: "value-looks-like-key", path: ["baseUrl"] });
+    expect(problems[0]?.message).toContain("provider's secret");
+    expect(problems[0]?.message).not.toContain(randomKey);
+  });
+
+  it.each([
+    "https://acme.openai.azure.com/openai?api-version=2024-10-01",
+    "http://localhost:11434/v1",
+    "https://models.example.com/v1?key=fast",
+  ])("passes the plain baseUrl %s", (baseUrl) => {
+    expect(parsedValue("provider", withBaseUrl(baseUrl)).baseUrl).toBe(baseUrl);
+  });
+});

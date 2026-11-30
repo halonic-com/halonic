@@ -109,3 +109,49 @@ verifies("format.models-provider-routing", () => {
     );
   });
 });
+
+// Fake key bodies, built while the test runs, so the leak guard finds nothing.
+const anthropicKey = `sk-ant-api03-${"Q7x2Lm9Kp4Rt8Vw3Zc6Nb5Hj1Fd0GsYa".repeat(2)}AA`;
+const randomKey = "Q7x2Lm9K".repeat(4);
+
+verifies("format.keys-in-model-settings", () => {
+  const withParams = (params: string) =>
+    yaml(
+      "aliases:",
+      "  smart:",
+      "    provider: gateway",
+      "    model: deep",
+      `    params: ${params}`,
+    );
+
+  it("refuses a key in params.extra, at its own path, pointing to the provider's secret", () => {
+    const problems = problemsOf("models", withParams(`{ extra: { apiKey: '${anthropicKey}' } }`));
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatchObject({
+      code: "value-looks-like-key",
+      path: ["aliases", "smart", "params", "extra", "apiKey"],
+    });
+    expect(problems[0]?.message).toContain("provider's secret");
+    expect(problems[0]?.message).not.toContain(anthropicKey.slice(13, 30));
+  });
+
+  it("refuses a key under a credential name deeper in extra", () => {
+    const problems = problemsOf(
+      "models",
+      withParams(`{ extra: { auth: { token: '${randomKey}' } } }`),
+    );
+    expect(summary(problems)).toEqual([
+      "aliases.smart.params.extra.auth.token value-looks-like-key 5",
+    ]);
+  });
+
+  it("passes plain params and extra", () => {
+    const text = withParams(
+      "{ temperature: 0.2, extra: { transforms: [middle-out], user: acme } }",
+    );
+    expect(parsedValue("models", text).aliases["smart"]?.params.extra).toEqual({
+      transforms: ["middle-out"],
+      user: "acme",
+    });
+  });
+});
