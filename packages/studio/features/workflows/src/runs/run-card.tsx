@@ -4,7 +4,9 @@ import {
   type RunStartHost,
   type RunsSource,
   type SourcedRun,
+  sampleAnswersWord,
   useRunLog,
+  useRunModelPath,
 } from "@halonicjs/studio-feature-runs/api";
 import { Button, CloseIcon, StatusChip } from "@halonicjs/studio-kit";
 import { type KeyboardEvent, useEffect, useRef } from "react";
@@ -17,7 +19,7 @@ export interface RunCardProps {
   /** The runs feature's source, which the receipt reads the run's log from. */
   readonly source: Pick<
     RunsSource,
-    "log" | "workflow" | "currency" | "providerKind" | "providerName" | "models"
+    "log" | "workflow" | "currency" | "providerKind" | "providerName" | "models" | "isTestModel"
   >;
   /** The workspace's runs, to name a child run's workflow. */
   readonly runs: readonly SourcedRun[];
@@ -81,6 +83,8 @@ export function RunCard({
   phone,
 }: RunCardProps) {
   const read = useRunLog(source, run.summary.id, run.summary.lastSeq, run);
+  // Read again as the run moves on: a waiting run may still call a model once it is answered.
+  const modelPath = useRunModelPath(source, run.summary.id);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const onKeyDown = (event: KeyboardEvent) => {
@@ -99,9 +103,15 @@ export function RunCard({
             </h2>
           </div>
           {loading ? null : (
-            <StatusChip tone={row.chip.tone} dot={row.chip.dot}>
-              {row.chip.word}
-            </StatusChip>
+            <span className="flex flex-wrap items-center gap-2">
+              <StatusChip tone={row.chip.tone} dot={row.chip.dot}>
+                {row.chip.word}
+              </StatusChip>
+              {/* On the test model the run says so beside its status (`workflows.guided-run-header`). */}
+              {modelPath === "sample" ? (
+                <StatusChip tone="outline">{sampleAnswersWord}</StatusChip>
+              ) : null}
+            </span>
           )}
         </div>
         <Button

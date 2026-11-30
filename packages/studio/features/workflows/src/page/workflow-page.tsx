@@ -271,10 +271,12 @@ export function WorkflowScreen({
       <GuideSlot {...guideSlot} page={guidePage} at="top" />
     </>
   );
+  // While a guided first run shows, its card's **Open Inbox** is the one primary button
+  // (first-run-flow 3.5, `workflows.guided-run-header`).
   const runControl = startRun && (
     <Button
       ref={runButton}
-      variant="primary"
+      variant={guideRun === undefined ? "primary" : "secondary"}
       size="sm"
       unavailable={runUnavailable}
       onClick={() => openStart("run")}

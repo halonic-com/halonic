@@ -4,6 +4,8 @@ import { PresentationProvider } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { RunEvent } from "@halonicjs/events";
+import type { RunsSource } from "@halonicjs/studio-feature-runs/api";
 import type { WorkflowGuide, WorkflowGuideRun } from "../api.ts";
 import {
   buttonNamed,
@@ -58,9 +60,11 @@ async function pageWithRun(
   {
     phone = false,
     reviewInInbox,
-  }: { phone?: boolean; reviewInInbox?: (runId: string) => void } = {},
+    calledProvider,
+  }: { phone?: boolean; reviewInInbox?: (runId: string) => void; calledProvider?: string } = {},
 ) {
   const runs = memoryRuns();
+  if (calledProvider !== undefined) onProvider(runs.source, calledProvider);
   const { host } = memoryHost([], [], [reply], [settings], { startRun });
   const screen = (
     <WorkflowScreen
@@ -79,6 +83,25 @@ async function pageWithRun(
   await act(async () => buttonNamed(page, "Start run")?.click());
   await act(async () => runs.change([runSummary(listedAs[status])]));
   return page;
+}
+
+/** Makes the run's log one model call to `provider`, where only `mock` is the test model. */
+function onProvider(source: RunsSource, provider: string) {
+  const call: RunEvent = {
+    runId: "run_mfx3k2a1_01jd8q",
+    seq: 1,
+    at: "2026-11-21T09:00:00.000Z",
+    type: "llm.request",
+    agent: "writer",
+    provider,
+    model: "a-model",
+    messages: 1,
+  };
+  Object.assign(source, {
+    log: async () => [call],
+    providerKind: () => "local",
+    isTestModel: (id: string) => id === "mock",
+  });
 }
 
 /** The button whose words are exactly `text`: the page's own Run, not the Runs tab. */
@@ -165,5 +188,35 @@ verifies("runs.run-view.guided-wait", () => {
   it("leaves a waiting run's card as it is without a guide", async () => {
     const page = await pageWithRun(undefined, "waiting", { reviewInInbox: vi.fn() });
     expect(cardOf(page)?.textContent).not.toContain("It's in your Inbox.");
+  });
+});
+
+verifies("workflows.guided-run-header", () => {
+  it("makes the header's Run secondary while a guided run shows, so Open Inbox is the one primary", async () => {
+    const guide = guideAdding({ notes: [], pickAnotherModel: vi.fn() });
+    const page = await pageWithRun(guide, "waiting", { reviewInInbox: vi.fn() });
+    expect(exactButton(page, "Run")?.className).not.toContain("bg-primary");
+    const card = cardOf(page);
+    expect((card === null ? undefined : buttonNamed(card, "Open Inbox"))?.className).toContain(
+      "bg-primary",
+    );
+  });
+
+  it("keeps the header's Run primary without a guide", async () => {
+    const page = await pageWithRun(undefined, "waiting", { reviewInInbox: vi.fn() });
+    expect(exactButton(page, "Run")?.className).toContain("bg-primary");
+  });
+
+  it("puts Sample answers beside Needs you on a run on the test model", async () => {
+    const page = await pageWithRun(undefined, "waiting", { calledProvider: "mock" });
+    await act(async () => {});
+    expect(cardOf(page)?.textContent).toContain("Needs you");
+    expect(cardOf(page)?.textContent).toContain("Sample answers");
+  });
+
+  it("puts no chip on a run on a real model", async () => {
+    const page = await pageWithRun(undefined, "waiting", { calledProvider: "anthropic" });
+    await act(async () => {});
+    expect(cardOf(page)?.textContent).not.toContain("Sample answers");
   });
 });
