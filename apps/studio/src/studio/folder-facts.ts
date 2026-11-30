@@ -1,6 +1,12 @@
-import { InboxService, waitingCount } from "@halonicjs/studio-feature-inbox/api";
+import {
+  agentCardsOf,
+  InboxService,
+  waitingAgentCards,
+  waitingCount,
+} from "@halonicjs/studio-feature-inbox/api";
 import { RunsListService } from "@halonicjs/studio-feature-runs/api";
 import { ChangesListService, type ChangesRead } from "@halonicjs/studio-feature-source-control/api";
+import { AgentMessagingService } from "@halonicjs/studio-services";
 import type {
   FolderFacts,
   FolderFactsSource,
@@ -32,6 +38,10 @@ interface FactServices {
   readonly changes: Watched<{ readonly read: ChangesRead | undefined }> | undefined;
   readonly runs: Watched<{ readonly runs: readonly unknown[] }> | undefined;
   readonly inbox: Watched<{ readonly items: Parameters<typeof waitingCount>[0] }> | undefined;
+  /** The agents' cards, which wait in the Inbox too (`inbox.one-count`). */
+  readonly agentCards:
+    | Watched<{ readonly items: Parameters<typeof waitingAgentCards>[0] }>
+    | undefined;
   /** The folder's paths, which say whether a code folder is inside. */
   readonly paths: FolderPaths | undefined;
   /** The folder's kind and whether it holds items, read when the paths are listed. */
@@ -98,7 +108,7 @@ export class FolderFactsFromServices implements FolderFactsSource {
   }
 
   #start(): void {
-    const { changes, runs, inbox, paths, front } = this.#services;
+    const { changes, runs, inbox, agentCards, paths, front } = this.#services;
     const changed = () => this.#changed();
     // Every keystroke is a change of the files, so a burst of them lists once at its start and
     // once at its end, as the Changes list reads git (HAL-14812).
@@ -110,6 +120,7 @@ export class FolderFactsFromServices implements FolderFactsSource {
       changes?.subscribe(changed),
       runs?.subscribe(changed),
       inbox?.subscribe(changed),
+      agentCards?.subscribe(changed),
       paths?.subscribe(() => listing.ask()),
       // What happened to the folder while the window was behind is read when it comes back.
       front?.(() => {
@@ -195,7 +206,7 @@ export class FolderFactsFromServices implements FolderFactsSource {
   }
 
   #read(): FolderFacts {
-    const { changes, runs, inbox } = this.#services;
+    const { changes, runs, inbox, agentCards } = this.#services;
     // Until the history's first answer, and while it can't be read, the last state stays.
     const read = changes?.state.read;
     if (read !== undefined) this.#git = gitStates[read.kind];
@@ -205,7 +216,9 @@ export class FolderFactsFromServices implements FolderFactsSource {
       hasCodeFolderInside: this.#codeFolderInside,
       git: this.#git,
       runsRecorded: (runs?.state.runs.length ?? 0) > 0,
-      waitingCount: inbox === undefined ? 0 : waitingCount(inbox.state.items),
+      waitingCount:
+        (inbox === undefined ? 0 : waitingCount(inbox.state.items)) +
+        (agentCards === undefined ? 0 : waitingAgentCards(agentCards.state.items)),
     };
   }
 }
@@ -226,6 +239,7 @@ export function folderFactsOf(
     changes: find(services, ChangesListService),
     runs: find(services, RunsListService),
     inbox: find(services, InboxService),
+    agentCards: agentCardsOfServices(services),
     paths,
     front,
     items,
@@ -235,6 +249,12 @@ export function folderFactsOf(
 /** A service the folder may not have, as the Inbox in a browser without one. */
 function find<Service>(services: ServiceTarget, key: ServiceKey<Service>): Service | undefined {
   return services.has(key) ? services.get(key) : undefined;
+}
+
+/** The agents' cards, when the folder has `AgentMessaging`. */
+function agentCardsOfServices(services: ServiceTarget): FactServices["agentCards"] {
+  const messaging = find(services, AgentMessagingService);
+  return messaging === undefined ? undefined : agentCardsOf(messaging);
 }
 
 function sameFacts(left: FolderFacts, right: FolderFacts): boolean {

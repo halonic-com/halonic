@@ -278,6 +278,22 @@ function agentSessionOf(messaging: AgentMessaging): AgentSession {
 }
 
 /**
+ * The agents' cards of one `AgentMessaging`, the same read the Inbox page shows, for what waits
+ * outside the page (`studio.folder-facts`): it reads while someone listens.
+ */
+export function agentCardsOf(messaging: AgentMessaging): {
+  readonly state: { readonly items: readonly AgentItem[] };
+  subscribe(listener: () => void): () => void;
+} {
+  return agentSessionOf(messaging).inbox;
+}
+
+/** How many of the agents' cards wait for you: the open ones, as the Needs you count has them. */
+export function waitingAgentCards(items: readonly AgentItem[]): number {
+  return items.filter((item) => item.state.kind === "open").length;
+}
+
+/**
  * A row of the agents' items: one item's title, or a bundle's count, then its project and who
  * asks, and how long the oldest has waited at the top right (`inbox.agent-item-bundles`,
  * `inbox.project-dot`). The source stays out of the row, so who asks isn't cut away; the open
