@@ -284,6 +284,17 @@ verifies("messenger.activity-steps", () => {
       expect(keyWarnings).toEqual([]);
     });
 
+    it("keeps a command with a long unbroken part inside the list's column (HAL-22080)", async () => {
+      const longCommand = `curl https://api.acme.example/v2/orders/export?since=2026-11-23&fields=${"x".repeat(40)}`;
+      const { page } = await liamsChat(working, answer([command(3, longCommand)]));
+      await press(buttonNamed(page, "All 1 step"));
+      const box = panel(page).querySelector("ol code");
+      // jsdom lays nothing out: the box hugs its text, so only max-w-full stops a long token
+      // from widening it past the column.
+      expect(box?.classList.contains("self-start")).toBe(true);
+      expect(box?.classList.contains("max-w-full")).toBe(true);
+    });
+
     it("says No steps yet for a run no source knows", async () => {
       const { page } = await liamsChat(working, async () => undefined);
       expect(panel(page).textContent).toContain("No steps yet.");

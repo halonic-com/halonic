@@ -317,7 +317,7 @@ function StepBody({ step, compact }: { readonly step: TeamRunStep; readonly comp
         </p>
       )}
       <code
-        className={`self-start whitespace-pre-wrap break-words rounded-md border border-border bg-surface-subtle px-2 py-1 font-mono text-small ${compact ? "line-clamp-2" : ""}`}
+        className={`self-start max-w-full whitespace-pre-wrap break-words rounded-md border border-border bg-surface-subtle px-2 py-1 font-mono text-small ${compact ? "line-clamp-2" : ""}`}
       >
         <bdi>
           <Parts parts={step.command} />
