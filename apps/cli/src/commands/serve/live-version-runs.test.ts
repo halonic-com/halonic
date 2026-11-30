@@ -44,7 +44,11 @@ verifies("cli.commands.serve.harness", () => {
   it("starts nothing when no version is live", async () => {
     const { executor, starts } = recordingExecutor();
 
-    await expect(startsOnLiveVersion(executor, async () => null).start(request)).rejects.toThrow();
+    await expect(
+      startsOnLiveVersion(executor, async () => null).start(request),
+    ).rejects.toMatchObject({
+      kind: "conflict",
+    });
     expect(starts).toEqual([]);
   });
 });

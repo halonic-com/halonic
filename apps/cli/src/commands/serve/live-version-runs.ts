@@ -1,5 +1,6 @@
 import type { RunVersion } from "@halonicjs/events";
 import type { RunExecutor } from "@halonicjs/ports";
+import { KindedError } from "@halonicjs/std";
 import { plainText } from "../../messages/phrase.ts";
 import { serveMessages } from "../../messages/serve.ts";
 
@@ -12,7 +13,7 @@ import { serveMessages } from "../../messages/serve.ts";
  * Everything else goes to `executor` as it is.
  *
  * @param liveVersion the version a run started now reads; `null` while nothing is live
- * @throws from `start` when nothing is live, so no run is recorded
+ * @throws from `start` a `conflict` when nothing is live, so no run is recorded and the server answers 409
  */
 export function startsOnLiveVersion(
   executor: RunExecutor,
@@ -24,7 +25,8 @@ export function startsOnLiveVersion(
     start: async (request) => {
       if (request.version !== undefined) return await executor.start(request);
       const version = await liveVersion();
-      if (version === null) throw new Error(plainText(serveMessages.noLiveVersion().phrase));
+      if (version === null)
+        throw new KindedError("conflict", plainText(serveMessages.noLiveVersion().phrase));
       return await executor.start({ ...request, version });
     },
     startAgent: (request) => executor.startAgent(request),

@@ -1,5 +1,7 @@
 import { isAgentRunsNotAvailable, isRunTargetNotFound, type RunTargetKind } from "@halonicjs/ports";
+import { errorKindOf } from "@halonicjs/std";
 import type { ServerPorts, TrustGate } from "./api.ts";
+import { kindedErrorResponse } from "./error-response.ts";
 import { errorResponse, type ServerError, serverErrors } from "./errors.ts";
 
 /** What a start answers for each kind of missing target. */
@@ -76,7 +78,9 @@ export async function refuseUnlessTrusted(trust: TrustGate): Promise<Response | 
 
 /**
  * The answer to a start that failed because a hub, workflow or agent it names
- * doesn't exist (404), or because agent runs aren't built yet (501).
+ * doesn't exist (404), because agent runs aren't built yet (501), or because
+ * the start refused in its own words with a `conflict`, such as nothing
+ * being live yet (409, HAL-22248).
  *
  * @throws the error itself for any other failure, which stays an internal error
  */
@@ -85,6 +89,8 @@ export function startFailureResponse(error: unknown): Response {
   if (isRunTargetNotFound(error)) return errorResponse(notFoundErrors[error.kind]);
   // Not built yet, not broken: 501 instead of 500. TODO(engine step 4): remove when the agent loop lands.
   if (isAgentRunsNotAvailable(error)) return errorResponse(serverErrors.notImplemented);
+  // A conflict is the workspace's state, not a fault: its words are written to be shown.
+  if (errorKindOf(error) === "conflict") return kindedErrorResponse(error);
   throw error;
 }
 

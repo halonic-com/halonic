@@ -71,7 +71,8 @@ export class HistoryLater {
 /**
  * The routines of a watch opened without history: read from the saved files
  * until {@link HistoryLater} finds history, then from it, as a watch opened
- * with history reads them.
+ * with history reads them. Each public method of {@link LiveRoutines} needs an
+ * override here, or it would read the routines of the saved files forever.
  */
 export class RoutinesHistoryLater extends LiveRoutines {
   readonly #history: HistoryLater;

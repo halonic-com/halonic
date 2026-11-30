@@ -39,7 +39,7 @@ afterEach(async () => {
   await removeTestFolder(folder);
 });
 
-verifies("cli.local-engine", () => {
+verifies("app.run-records-its-version", () => {
   it("reads a git version on the next Run once history is turned on after the watch opened", {
     timeout: 60_000,
   }, async () => {
@@ -82,5 +82,31 @@ verifies("cli.local-engine", () => {
     const opensAfter = opens;
     await versions.routines.runVersion();
     expect(opens).toBe(opensAfter);
+  });
+});
+
+verifies("app.runs-read-latest-version", () => {
+  it("has nothing live once history is turned on before a first version", {
+    timeout: 60_000,
+  }, async () => {
+    const git = await testGit();
+    let historyOn = false;
+    const openHistory: OpenWorkspaceHistory = async (root) => {
+      if (!historyOn) return null;
+      const own = await GitRunner.create({ git });
+      return { vcs: new GitVcs(root, { runner: own, author }), close: () => own.close() };
+    };
+    versions = await WatchedVersions.open(dir, openHistory);
+    versions.checkWith({ trust: async () => null, sandbox: async () => {} });
+    expect(await versions.routines.runVersion()).toEqual({ reads: "saved-files" });
+
+    // Turn on history runs git init only: no version yet.
+    const runner = await GitRunner.create({ git });
+    runners.push(runner);
+    await new GitVcs(dir.root, { runner, author }).init();
+    historyOn = true;
+
+    // Never the saved files in its place: Run and Run now refuse with a conflict.
+    expect(await versions.routines.runVersion()).toBeNull();
   });
 });

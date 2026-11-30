@@ -1,5 +1,6 @@
 import type { RunVersion } from "@halonicjs/events";
 import type { RunExecutor } from "@halonicjs/ports";
+import { KindedError } from "@halonicjs/std";
 
 /**
  * The executor the engine role gives its server: a start that names no version
@@ -11,7 +12,8 @@ import type { RunExecutor } from "@halonicjs/ports";
  * for `halonic serve`: a change to one belongs in the other.
  *
  * @param runVersion the version a run started now reads; `null` while nothing is live
- * @throws from `start` when nothing is live, so no run is recorded
+ * @throws from `start` a `conflict` in Studio's words when nothing is live, as after Turn on
+ * history before a first version (HAL-22248), so no run is recorded and the server answers 409
  */
 export function startsOnRunVersion(
   executor: RunExecutor,
@@ -24,7 +26,9 @@ export function startsOnRunVersion(
       if (request.version !== undefined) return await executor.start(request);
       const version = await runVersion();
       if (version === null)
-        throw new Error("No version of the workspace is live yet, so nothing ran.");
+        throw new KindedError("conflict", "Nothing is live yet, so there is nothing to run.", {
+          fix: "Create a first version, then try again.",
+        });
       return await executor.start({ ...request, version });
     },
     startAgent: (request) => executor.startAgent(request),
