@@ -33,6 +33,12 @@ export interface RailButtonProps {
    * The button never follows it: a click still calls `onSelect`.
    */
   readonly href?: string;
+  /**
+   * Called in place of `onSelect` for a Ctrl-click, a Cmd-click or a middle click, as a link opens
+   * in a new tab (`kit.rail-button-new-tab`). Without it, a Ctrl-click or a Cmd-click selects as a
+   * plain click does and a middle click does nothing.
+   */
+  readonly onOpenInNewTab?: (() => void) | undefined;
 }
 
 /**
@@ -84,12 +90,23 @@ export function RailButton({
   onSelect,
   count,
   href,
+  onOpenInNewTab,
 }: RailButtonProps) {
   const { anchor, trigger, popover } = useTooltip({ text: label, isName: true, side: "beside" });
   const shownCount = count !== undefined && count.value > 0 ? count : undefined;
   const select = (event: MouseEvent) => {
     event.preventDefault();
+    if (onOpenInNewTab !== undefined && (event.ctrlKey || event.metaKey)) {
+      onOpenInNewTab();
+      return;
+    }
     onSelect();
+  };
+  const middleClick = (event: MouseEvent) => {
+    if (event.button !== middleButton) return;
+    // A link's address is never followed, so the browser opens no tab or window of its own.
+    event.preventDefault();
+    onOpenInNewTab?.();
   };
   const target = {
     ...anchor,
@@ -99,6 +116,7 @@ export function RailButton({
     "aria-label": shownCount === undefined ? label : `${label}, ${shownCount.name}`,
     className: circle,
     onClick: select,
+    onAuxClick: middleClick,
   };
   const content = (
     <>
@@ -125,6 +143,8 @@ export function RailButton({
     </>
   );
 }
+
+const middleButton = 1;
 
 /**
  * The 20px badge, 3px above and 5px beyond the circle's top end, with a 2px ring in the

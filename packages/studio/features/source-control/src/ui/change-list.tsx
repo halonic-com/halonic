@@ -31,6 +31,11 @@ export interface ChangeListProps {
   readonly onOpen: (id: string) => void;
   /** Opens the item itself, from the row's ⋮; without it the ⋮ has no Open entry. */
   readonly openItem?: ((item: ItemRef) => void) | undefined;
+  /**
+   * Opens the item itself in a new tab, on a row's Ctrl-click, Cmd-click or middle click
+   * (`source-control.change-list-new-tab`); without it those clicks do nothing.
+   */
+  readonly openItemInNewTab?: ((item: ItemRef) => void) | undefined;
   /** The item open in the content pane beside the list, marked as the current row. */
   readonly current?: string | undefined;
   /**
@@ -96,6 +101,7 @@ export function ChangeList({
   items,
   onOpen,
   openItem,
+  openItemInNewTab,
   current,
   besidePane = false,
   returnFocus,
@@ -134,6 +140,11 @@ export function ChangeList({
     (event) =>
       setMenu({ id, target: { element: event.currentTarget } });
   const menuItem = items.find((item) => item.id === menu?.id);
+  // Only an item with a page of its own has something to open in a tab; What changed has no tab.
+  const openInNewTab = (id: string) => {
+    const item = items.find((each) => each.id === id);
+    if (item !== undefined && isOpenable(item)) openItemInNewTab?.(itemRefOf(item));
+  };
 
   const shown = items.slice(0, rowLimit);
   const itemRows = shown.filter(isItem).map((item) => rowOf(item, openMore));
@@ -200,6 +211,7 @@ export function ChangeList({
           },
         ]}
         onOpen={onOpen}
+        onOpenInNewTab={openInNewTab}
         plain
         {...(current === undefined ? {} : { current })}
       />
@@ -234,7 +246,7 @@ function menuEntries(
           {
             id: "open",
             label: itemWords.openNamed(item.name),
-            onSelect: () => openItem({ kind: item.kind ?? "", hub: item.hub, id: item.itemId }),
+            onSelect: () => openItem(itemRefOf(item)),
           },
           "divider",
         ]
@@ -248,6 +260,11 @@ function menuEntries(
       onSelect: () => void undo(item),
     },
   ];
+}
+
+/** The item a row is about, as the window opens it. */
+function itemRefOf(item: ChangeItem): ItemRef {
+  return { kind: item.kind ?? "", hub: item.hub, id: item.itemId };
 }
 
 /** The count beside the heading, with its word so a screen reader says what it counts. */

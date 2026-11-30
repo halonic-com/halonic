@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useMemo, useSyncExternalStore } from "react";
+import type { Announcer } from "../announcer/announcer.ts";
 import { isSidebarPlace } from "../points/frame.ts";
 import type { Registered } from "../points/point-store.ts";
 import {
@@ -82,6 +83,8 @@ export interface WindowRailOptions {
   readonly phonePage?: TabLocation | undefined;
   /** Opens Settings, from the rail's Settings button: the window's `openSettings`. */
   readonly onSettings: () => void;
+  /** The window's announcer, which says when an entry opened in a new tab (`shell.rail-new-tab`). */
+  readonly announcer: Announcer;
 }
 
 /** The window's rail, ready to place: the rail and what the sidebar beside it lists. */
@@ -104,7 +107,7 @@ export interface WindowRailParts {
  *
  * @example
  * const rail = useWindowRailParts({ rail: contributions.rail, source: workspace.folderFacts,
- *   tabs, placeOfKind, onSettings: openSettings });
+ *   tabs, placeOfKind, onSettings: openSettings, announcer });
  * <ShellFrame rail={rail.element} sidebar={<StudioSidebar … />} … />
  */
 export function useWindowRailParts(options: WindowRailOptions): WindowRailParts {
@@ -126,6 +129,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
         onSettings={options.onSettings}
         column={column}
         waitingCount={waitingCount}
+        announcer={options.announcer}
       />
     ),
     entries,

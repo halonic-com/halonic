@@ -3,6 +3,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, describe, expect, it } from "vitest";
+import { createAnnouncer } from "../announcer/announcer.ts";
 import { defineFeature } from "../feature.ts";
 import type { FolderFacts, FolderFactsSource, RailEntryContribution } from "../points/rail.ts";
 import { searchPageLocation } from "../search/search-page-names.ts";
@@ -65,6 +66,7 @@ const acmePlaces = defineFeature({
 });
 
 const rail = createShell({ features: [acmePlaces] }).contributions.rail;
+const announcer = createAnnouncer({ timers: new FakeTimers() });
 
 /** The sidebar's places in its order: `routines` is a place no entry holds. */
 const places = ["home", "inbox", "agents", "routines", "library", "runs", "team"];
@@ -82,6 +84,7 @@ function Harness({ tabs, source, onSettings }: HarnessProps) {
     tabs,
     placeOfKind: () => undefined,
     onSettings,
+    announcer,
   });
   const listed = places.filter((place) => !parts.leftOut.has(place));
   return (

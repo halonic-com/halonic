@@ -170,3 +170,51 @@ verifies("kit.rail-button-count-cap", () => {
     expect(target.querySelector('[aria-hidden="true"]')?.textContent).toBe("99");
   });
 });
+
+/** A click as the browser sends it: `click` for the main button, `auxclick` for the middle one. */
+function press(target: HTMLElement, type: "click" | "auxclick", init: MouseEventInit = {}) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, ...init });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return event;
+}
+
+verifies("kit.rail-button-new-tab", () => {
+  it("calls onOpenInNewTab for a Ctrl-click, a Cmd-click and a middle click, not onSelect", () => {
+    const onOpenInNewTab = vi.fn();
+    const { target, onSelect } = renderButton({ label: "Inbox", onOpenInNewTab });
+    press(target, "click", { ctrlKey: true });
+    expect(onOpenInNewTab).toHaveBeenCalledTimes(1);
+    press(target, "click", { metaKey: true });
+    expect(onOpenInNewTab).toHaveBeenCalledTimes(2);
+    press(target, "auxclick", { button: 1 });
+    expect(onOpenInNewTab).toHaveBeenCalledTimes(3);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("still calls onSelect for a plain click", () => {
+    const onOpenInNewTab = vi.fn();
+    const { target, onSelect } = renderButton({ label: "Inbox", onOpenInNewTab });
+    press(target, "click");
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onOpenInNewTab).not.toHaveBeenCalled();
+  });
+
+  it("selects on a Ctrl-click or Cmd-click and ignores a middle click without onOpenInNewTab", () => {
+    const { target, onSelect } = renderButton({ label: "Settings" });
+    press(target, "click", { ctrlKey: true });
+    press(target, "click", { metaKey: true });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    press(target, "auxclick", { button: 1 });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it("never follows its address on a middle click, and leaves the other buttons alone", () => {
+    const { target, onSelect } = renderButton({ label: "Library", href: "#library" });
+    expect(press(target, "auxclick", { button: 1 }).defaultPrevented).toBe(true);
+    // The right button's own click opens the context menu; it isn't the rail's to stop.
+    expect(press(target, "auxclick", { button: 2 }).defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});

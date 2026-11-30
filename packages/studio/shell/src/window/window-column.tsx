@@ -79,6 +79,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
     placeOfKind: options.placeOfKind,
     phonePage: options.phonePage,
     onSettings: options.onSettings,
+    announcer: options.announcer,
   });
   // From 900px the column shows a place's own list; the Places drawer under it keeps the places.
   const narrow = useNarrowWindow();
