@@ -3,7 +3,6 @@
 - Task: HAL-21569 (step 5e of the plan on HAL-21548)
 - Approval: Liam signs this note in review of the pull request; design note `decisions/liam/HAL-21552-app-rules-design.md` ("Tool approvals … go when the desktop changes approvals through the core service (step 5e)")
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7FXVxVP6et7DhBn8VnbE1gYFaqgn1sQAAWvavtKM+7/2Mkx++BiU/3qTZhRW2ynBhs22SQru4EycE9yaTgwCDQ==
 
 ## What changes
 
@@ -35,8 +34,13 @@ No behaviour is weakened. The deleted tests' cases are proved again against the 
 | `tool_approvals_remove_from_a_source_with_no_folder_makes_nothing` | "revokes a tool of a source with no folder without making one" |
 | `fs-tauri` store tests (the shared contract and the shell's refusals) | `tool-approval-service.test.ts` runs `contracts.tool-approval-store` through the client, the host's routes and the CLI's files; the refusals are the host's, in `tool-approval-routes.test.ts` and `agent-host-client`'s `tool-approval-store.test.ts` |
 
+The new route test "writes private files, and revoke removes them" checks POSIX file modes, so it
+skips on Windows (`[platform:win32]`), where Node reports no such modes.
+
 ## Covers
 
+- fs-tauri.tool-approval-store
+- apps/agent-host/src/tool-approval/tool-approval-routes.test.ts
 - packages/adapters/fs-tauri/requirements/tool-approval-store.md
 - packages/adapters/fs-tauri/src/tool-approval-store.test.ts
 - packages/adapters/fs-tauri/src/fake-file-shell.test-helper.ts
