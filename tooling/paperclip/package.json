@@ -13,7 +13,8 @@
     "test": "vitest run",
     "build:plugin": "node src/plugin/build.ts",
     "build:seats-plugin": "node src/seats/plugin/build.ts",
-    "build:gh-guard": "node src/gh-guard/build.ts"
+    "build:gh-guard": "node src/gh-guard/build.ts",
+    "stepper-shapes": "node src/cli/stepper-shapes.ts"
   },
   "paperclipPlugin": {
     "manifest": "./dist/manifest.js",
