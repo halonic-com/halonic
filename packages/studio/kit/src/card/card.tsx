@@ -202,7 +202,12 @@ function cardHeader(props: StaticCard, id: string, faded: boolean): ReactNode {
   if (isShown(props.title)) {
     const Heading = `h${props.headingLevel ?? 3}` as const;
     return (
-      <Heading id={id} className={`${nameClasses} text-section${faded ? ` ${fadedClasses}` : ""}`}>
+      <Heading
+        id={id}
+        className={
+          faded ? `${nameClasses} text-section ${fadedClasses}` : `${nameClasses} text-section`
+        }
+      >
         {props.title}
       </Heading>
     );
