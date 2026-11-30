@@ -182,7 +182,7 @@ verifies("settings.sandbox-onboarding", () => {
     await click(button(view, text.CONTINUE_WITHOUT));
     expect(choiceHost.save).toHaveBeenCalledWith("none");
     expect(toasts.list().map((toast) => [toast.tone, toast.title, toast.text])).toEqual([
-      ["danger", "Couldn't save your sandbox choice", "the settings file is read-only."],
+      ["danger", "Couldn't save your sandbox choice", "The settings file is read-only."],
     ]);
     // The S6 card keeps its own title for a setup that failed.
     expect(text.CANT_TITLE).toBe("We couldn't set this up");

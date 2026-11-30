@@ -130,7 +130,7 @@ export function workspaceErrorsError(
     place: `${issue.file}:${issue.line}`,
     code: issue.code,
   }));
-  const fix = words.workspaceErrorsFix();
+  const fix = words.workspaceErrorsFix(issues.length);
   const widest = Math.max(...places.map(({ place }) => place.length));
   return new DetailedError(
     "invalid_input",

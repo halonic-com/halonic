@@ -68,8 +68,10 @@ export const deployPlanMessages = defineMessages("deployPlan", {
     count === 1
       ? phrase`${workspace}'s last commit has an error. Nothing changed on Cloudflare.`
       : phrase`${workspace}'s last commit has ${count} errors. Nothing changed on Cloudflare.`,
-  workspaceErrorsFix: () =>
-    phrase`Fix them (halonic validate shows each one), commit, then run again.`,
+  workspaceErrorsFix: (count: number) =>
+    count === 1
+      ? phrase`Fix it (halonic validate shows it), commit, then run again.`
+      : phrase`Fix them (halonic validate shows each one), commit, then run again.`,
   workspaceError: (place: string, code: string) => phrase`${place}   (${code})`,
   problem: (path: string, reason: string) => phrase`${path}   ${reason}  (capability-missing)`,
   uncommitted: (count: number) =>

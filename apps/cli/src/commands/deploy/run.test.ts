@@ -334,7 +334,7 @@ verifies("cli.commands.deploy.run", () => {
     expect(io.stderr).toEqual([
       "✕ Couldn't deploy web: Acme's last commit has an error. Nothing changed on Cloudflare.",
       "  providers/gateway.yaml:4   (value-looks-like-key)",
-      "  Fix them (halonic validate shows each one), commit, then run again.",
+      "  Fix it (halonic validate shows it), commit, then run again.",
     ]);
     expect(io.stderr.join("\n")).not.toContain(key);
     expect(asked).toEqual([]);
