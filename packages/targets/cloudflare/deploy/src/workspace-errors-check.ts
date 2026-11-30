@@ -27,9 +27,14 @@ export async function checkWorkspaceErrors(files: Readonly<Record<string, string
   const workspace = await loadWorkspace(new FilesSource(files));
   const errors = workspace.issues.filter((issue) => issue.severity === "error");
   if (errors.length === 0) return;
+  const single = errors.length === 1;
   throw new DeployError(
     "workspace-has-errors",
-    `The committed workspace has ${errors.length === 1 ? "an error" : `${errors.length} errors`}, so nothing was deployed: ${placesOf(errors).join(", ")}.`,
-    { fix: "Fix each one (halonic validate names them), commit, then deploy again." },
+    `The committed workspace has ${single ? "an error" : `${errors.length} errors`}, so nothing was deployed: ${placesOf(errors).join(", ")}.`,
+    {
+      fix: single
+        ? "Fix it (halonic validate shows where), commit, then deploy again."
+        : "Fix each one (halonic validate names them), commit, then deploy again.",
+    },
   );
 }

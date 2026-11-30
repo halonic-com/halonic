@@ -310,8 +310,25 @@ verifies("deploy.workspace-errors", () => {
     expect(error.code).toBe("workspace-has-errors");
     expect(error.message).toContain("providers/gateway.yaml:5 (value-looks-like-key)");
     expect(`${error.message} ${error.fix}`).not.toContain(key);
+    expect(error.fix).toBe("Fix it (halonic validate shows where), commit, then deploy again.");
     expect(log).toEqual(["validate", "test"]);
     expect(api.calls).toEqual([]);
+  });
+
+  it("asks to fix each one when the workspace has two errors", async () => {
+    const { api, options } = setup({ accounts: [], resources: owned, deployment: live });
+    const files = acmeWithWriter({
+      "providers/gateway.yaml": gateway,
+      "providers/backup.yaml": gateway.replace("id: gateway", "id: backup"),
+    });
+    const error = (await deploy(api, {
+      ...options,
+      source: { ...options.source, files: async () => files },
+    }).catch((e: unknown) => e)) as DeployError;
+
+    expect(error.code).toBe("workspace-has-errors");
+    expect(error.message).toContain("has 2 errors");
+    expect(error.fix).toBe("Fix each one (halonic validate names them), commit, then deploy again.");
   });
 
   it("goes on when the workspace has only warnings or nothing wrong", async () => {
