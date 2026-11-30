@@ -2,6 +2,7 @@
 
 - Approval: Liam decided the names on HAL-21945; Liam approves this note by signing it
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:pA/cvOFWoOb/Q8vh7GZomD2T5M+fgN0PriJ10JQYHs+hB2ccsl0L74uh/0dqNZRlILBV7lGstrQFd3nMtKb+Dg==
 - Task: HAL-21935
 
 ## What changes
