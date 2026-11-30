@@ -17,11 +17,12 @@ While the agent works it shall show "{agent} is working", and while the question
 close this. The answer comes to your chat with {agent}." When the answer comes while the box shows,
 the box shall show it in a polite live region, offer **Copy** in place of the hints, and say "Reply
 to {agent}" in the text box. When the answer holds a card, the box shall say "{agent} asks you to
-choose" and the card's question. When a question isn't sent, the box shall keep it once, edged in
-the danger colour, with "Not sent · Try again" and "Couldn't reach {source}. Your question is still
-here."; Try again shall send it again. When there is no agent to ask, the box shall say "No agents
-yet" and "Connect a workspace or a team in Studio to ask its agents." with **Open Studio**, which
-brings Studio's window forward.
+choose" and the card's question; `quick-ask.messenger` adds **Open in Messenger** next to **Copy**
+and **Answer in Messenger** under the card. When a question isn't sent, the box shall keep it once,
+edged in the danger colour, with "Not sent · Try again" and "Couldn't reach {source}. Your question
+is still here."; Try again shall send it again. When there is no agent to ask, the box shall say "No
+agents yet" and "Connect a workspace or a team in Studio to ask its agents." with **Open Studio**,
+which brings Studio's window forward.
 
 Esc, or a click beside the box, shall fade the box out and hide its window through
 `plugin:quick-ask|hide`. When the window is hidden or loses the focus, the box shall go and stop
