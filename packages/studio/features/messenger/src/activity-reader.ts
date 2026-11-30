@@ -1,21 +1,21 @@
 import type { MessagingId, PullRequestList, TeamRuns, WorkItem } from "@halonicjs/ports";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { type ActivityView, activityView } from "../activity.ts";
-import { type EarlierRun, earlierToday, type NextTask, nextFor } from "../activity-today.ts";
-import type { ConversationRow, Messenger } from "../messenger.ts";
+import { type ActivityView, activityView } from "./activity.ts";
+import { type EarlierRun, earlierToday, type NextTask, nextFor } from "./activity-today.ts";
+import type { ConversationRow, Messenger } from "./messenger.ts";
 
 /** What the reads of the activity brought: none yet, or the newest runs, pull requests and work. */
-export interface ActivityReads {
+export interface ActivityReadState {
   readonly read:
     | { readonly runs: readonly TeamRuns[]; readonly pulls: readonly PullRequestList[] }
     | undefined;
   readonly work: readonly WorkItem[];
   readonly failure: unknown;
-  readonly readNow: () => void;
 }
 
-/** How often the panel reads while open, and while closed for the header button's dot. */
-const readEveryMs = { open: 15_000, closed: 30_000 };
+/** {@link ActivityReadState} with a way to read again now, as a screen holds it. */
+export interface ActivityReads extends ActivityReadState {
+  readonly readNow: () => void;
+}
 
 /** What the panel last read: nothing yet, the agent's activity, and whether the newest read failed. */
 export interface ActivityRead {
@@ -29,76 +29,71 @@ export interface ActivityRead {
 }
 
 /**
- * The open chat's agent's activity (`messenger.activity-panel`): its runs since local midnight,
- * the pull requests and the work it holds, read every 15 seconds while the panel is open and every
- * 30 while it is closed, so the header button's dot stays right. A failed read keeps what was read
- * last. The work is read on its own: when only that read fails, **Next** is empty and the rest
- * still shows (HAL-18567 review). The view is worked out on each render, so a new list read (this
- * chat's `agentWorking`) shows at once.
+ * Reads what agents are doing for the activity panel (`messenger.activity-panel`): their runs since
+ * local midnight, the pull requests and the work they hold. A failed read keeps what was read last.
+ * The work is read on its own: when only that read fails, **Next** is empty and the rest still
+ * shows (HAL-18567 review). The screen says how often to read; this holds no timer.
+ *
+ * @example
+ * const reader = new ActivityReader(messenger);
+ * reader.subscribe(() => draw(reader.snapshot()));
+ * reader.read([row.conversation.agent]);
  */
-export function useActivity(
-  messenger: Messenger,
-  row: ConversationRow,
-  open: boolean,
-): ActivityRead {
-  const reads = useActivityReads(messenger, [row.conversation.agent], open);
-  return activityFor(reads, row, messenger.now());
-}
-
-/**
- * Reads the activity of `agents`: one chat's agent, or a channel's agents, as `useActivity` says.
- * In a channel, `picked` is the agent whose view the panel shows, if any.
- */
-export function useActivityReads(
-  messenger: Messenger,
-  agents: readonly MessagingId[],
-  open: boolean,
-  picked?: MessagingId,
-): ActivityReads {
-  // The same agents in a new array mustn't start a new read.
-  const agentsKey = agents.join("\n");
-  const activity = messenger.activity;
-  const [read, setRead] = useState<ActivityReads["read"]>(undefined);
-  const [work, setWork] = useState<readonly WorkItem[]>([]);
-  const [failure, setFailure] = useState<unknown>(undefined);
+export class ActivityReader {
+  private state: ActivityReadState = { read: undefined, work: [], failure: undefined };
+  private readonly listeners = new Set<() => void>();
   // Counts the reads, so an answer that lands after a newer read's never shows.
-  const reads = useRef(0);
-  const readNow = useCallback(() => {
+  private reads = 0;
+  private readonly messenger: Pick<Messenger, "activity" | "now" | "work">;
+
+  constructor(messenger: Pick<Messenger, "activity" | "now" | "work">) {
+    this.messenger = messenger;
+  }
+
+  /** What was read; the same object until a read lands. */
+  readonly snapshot = (): ActivityReadState => this.state;
+
+  /** Calls `listener` each time a read lands. Returns a function that stops the calls. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /**
+   * Reads the activity of `agents`: one chat's agent, or a channel's agents. In a channel,
+   * `picked` is the agent whose view the panel shows, if any. Where no agent host serves the
+   * activity, it reads nothing.
+   */
+  read(agents: readonly MessagingId[], picked?: MessagingId): void {
+    const activity = this.messenger.activity;
     if (activity === undefined) return;
-    reads.current += 1;
-    const thisRead = reads.current;
-    const since = startOfToday(messenger.now()).toISOString();
-    // A channel with no agents listed reads no runs (HAL-18567 review).
-    const ids = agentsKey === "" ? [] : agentsKey.split("\n");
-    const runs = readRuns(activity, ids, since, picked);
-    Promise.all([runs, activity.pullRequests()]).then(
+    this.reads += 1;
+    const thisRead = this.reads;
+    const since = startOfToday(this.messenger.now()).toISOString();
+    Promise.all([readRuns(activity, agents, since, picked), activity.pullRequests()]).then(
       ([runs, pulls]) => {
-        if (thisRead !== reads.current) return;
-        setRead({ runs, pulls });
-        setFailure(undefined);
+        if (thisRead === this.reads) this.set({ read: { runs, pulls }, failure: undefined });
       },
       (error: unknown) => {
         console.error("The Messenger couldn't read the agent's activity:", error);
-        if (thisRead === reads.current) setFailure(error);
+        if (thisRead === this.reads) this.set({ failure: error });
       },
     );
-    messenger.work().then(
+    this.messenger.work().then(
       (items) => {
-        if (thisRead === reads.current) setWork(items);
+        if (thisRead === this.reads) this.set({ work: items });
       },
       (error: unknown) => {
         console.error("The Messenger couldn't read the agent's tasks:", error);
-        if (thisRead === reads.current) setWork([]);
+        if (thisRead === this.reads) this.set({ work: [] });
       },
     );
-  }, [activity, messenger, agentsKey, picked]);
+  }
 
-  useEffect(() => {
-    readNow();
-    const every = setInterval(readNow, open ? readEveryMs.open : readEveryMs.closed);
-    return () => clearInterval(every);
-  }, [readNow, open]);
-  return { read, work, failure, readNow };
+  private set(change: Partial<ActivityReadState>): void {
+    this.state = { ...this.state, ...change };
+    for (const listener of [...this.listeners]) listener();
+  }
 }
 
 /** What the panel shows of `row`'s agent from the reads. */

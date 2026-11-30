@@ -2,6 +2,7 @@
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { isGoneFrom, isHiddenFrom } from "../chat-pin-board.ts";
 import { Messenger } from "../messenger.ts";
 import { button, openDialog, polyfillModals } from "../test-support/modal.ts";
 import {
@@ -15,7 +16,6 @@ import {
   typeIn,
 } from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
-import { isGoneFrom, isHiddenFrom } from "./use-chat-pins.tsx";
 
 beforeEach(polyfillModals);
 afterEach(() => {

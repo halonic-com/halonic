@@ -20,7 +20,7 @@ import { FindBar, FindButton, useFind } from "./find-bar.tsx";
 import { MembersPanel } from "./members-panel.tsx";
 import { Transcript } from "./transcript.tsx";
 import { useChatPins } from "./use-chat-pins.tsx";
-import { useReactions } from "./use-reactions.ts";
+import { useReactions } from "./use-reactions.tsx";
 import { WaitingBar } from "./waiting-bar.tsx";
 
 /** No picture read yet. */

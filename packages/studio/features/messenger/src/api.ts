@@ -1,8 +1,13 @@
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { ChatOpens } from "@halonicjs/studio-services";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import type { ChatPinBoard } from "./chat-pin-board.ts";
 import type { Messenger } from "./messenger.ts";
+import type { MessengerLists } from "./messenger-lists.ts";
 
+export type { ChatPinBoard, PinToggle } from "./chat-pin-board.ts";
+export type { PinnedChat } from "./chat-pins.ts";
 export type { ConversationRow, DraftOutcome, Messenger, MessengerTab } from "./messenger.ts";
+export type { ListedRow, MessengerLists } from "./messenger-lists.ts";
 export type { ShownChat } from "./shown-chat.ts";
 export type { TranscriptProps } from "./ui/transcript.tsx";
 
@@ -32,3 +37,16 @@ export const MessengerService: ServiceKey<Messenger> = serviceKey<Messenger>("me
  */
 export const ChatOpensService: ServiceKey<ChatOpens> =
   serviceKey<ChatOpens>("messenger.chat-opens");
+
+/**
+ * The open workspace's Messenger lists, read a range at a time, with their changes by id
+ * (`MessengerLists`), for a renderer that never holds a whole list.
+ */
+export const MessengerListsService: ServiceKey<MessengerLists> =
+  serviceKey<MessengerLists>("messenger.lists");
+
+/**
+ * The chats pinned to the top of the Messenger's list on this device (`messenger.pinned-chats`),
+ * the same pins the Messenger's page shows.
+ */
+export const ChatPinsService: ServiceKey<ChatPinBoard> = serviceKey<ChatPinBoard>("messenger.pins");

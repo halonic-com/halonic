@@ -4,9 +4,18 @@ import {
   AgentMessagingService,
   MessageReactionsService,
 } from "@halonicjs/studio-services";
-import { defineFeature } from "@halonicjs/studio-shell";
-import { ChatOpensService, MessengerService } from "./api.ts";
+// The React-free entry point, so the feature boots without screens.
+import { defineFeature } from "@halonicjs/studio-shell/feature";
+import {
+  ChatOpensService,
+  ChatPinsService,
+  MessengerListsService,
+  MessengerService,
+} from "./api.ts";
+import { pinBoardOf, storedIn } from "./chat-pin-board.ts";
+import { StoredChatPins } from "./chat-pins.ts";
 import { Messenger } from "./messenger.ts";
+import { MessengerLists } from "./messenger-lists.ts";
 import { messengerWords } from "./messenger-words.ts";
 import { messengerRailEntry } from "./rail-entry.ts";
 import { StoredReadMarks } from "./read-marks.ts";
@@ -16,7 +25,9 @@ import { StoredReadMarks } from "./read-marks.ts";
  * the open workspace's {@link Messenger} as `MessengerService`, built on the
  * engine's `AgentMessaging`; it never sees a provider's own types. Its rail
  * entry opens its page in the Studio window (`messenger.rail-entry`), and
- * Halonic Messenger, its focused app, shows the same page in a window of its own.
+ * Halonic Messenger, its focused app, shows the same page in a window of its own. It also offers
+ * the lists a range at a time (`MessengerListsService`) and the pins (`ChatPinsService`), so the
+ * Messenger runs without screens.
  */
 export const messengerFeature = defineFeature({
   id: "messenger",
@@ -33,7 +44,7 @@ export const messengerFeature = defineFeature({
     ChatOpensService,
     preferenceStoreKey,
   ],
-  provides: [MessengerService],
+  provides: [MessengerService, MessengerListsService, ChatPinsService],
   register(studio) {
     studio.rail.add(messengerRailEntry);
     studio.services.provide(
@@ -48,6 +59,17 @@ export const messengerFeature = defineFeature({
           services.find(MessageReactionsService),
         ),
     );
+    studio.services.provide(
+      MessengerListsService,
+      (services) => new MessengerLists(services.get(MessengerService)),
+    );
+    studio.services.provide(ChatPinsService, (services) => {
+      const preferences = services.find(preferenceStoreKey);
+      // The page's own pins share this board; without storage, they last for this app only.
+      return pinBoardOf(
+        preferences === undefined ? new StoredChatPins(null) : storedIn(preferences),
+      );
+    });
     studio.focusedApps.add({
       id: "messenger",
       title: messengerWords.title,

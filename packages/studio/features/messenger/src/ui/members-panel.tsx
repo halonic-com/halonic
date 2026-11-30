@@ -12,9 +12,10 @@ import {
   withoutAgent,
 } from "../channel-admin.ts";
 import { channelAdminWords } from "../channel-admin-words.ts";
+import type { Pending } from "../member-edits.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
 import { messengerWords } from "../messenger-words.ts";
-import { type Pending, useMembers } from "./use-members.ts";
+import { useMembers } from "./use-members.tsx";
 
 const words = channelAdminWords.members;
 

@@ -361,42 +361,6 @@
       ],
       "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/messenger/src/ui/use-activity.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/use-chat-opens.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (RefObject, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/use-left.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/use-members.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (RefObject, useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/use-reactions.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/messenger/src/ui/use-shown-chat.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/models/src/aliases/use-draft.ts": {
       "uses": [
         "react"

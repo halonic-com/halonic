@@ -15,7 +15,7 @@ import { channelAdminWords } from "../channel-admin-words.ts";
 import { channelWords } from "../channel-words.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
 import { PendingDialog } from "./members-panel.tsx";
-import type { MemberChanges } from "./use-members.ts";
+import type { MemberChanges } from "./use-members.tsx";
 
 /** What a channel's box needs to name agents: the picks, the picker and the To line. */
 export interface ChannelAddress {

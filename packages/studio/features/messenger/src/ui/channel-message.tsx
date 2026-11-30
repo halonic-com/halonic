@@ -10,8 +10,9 @@ import {
   WarningIcon,
 } from "@halonicjs/studio-kit";
 import { type ReactNode, useState } from "react";
-import { agentName, leadOf, memberName, type WorkLineKind, workLines } from "../channel.ts";
+import { agentName, leadOf, memberName } from "../channel.ts";
 import { channelWords } from "../channel-words.ts";
+import { type WorkLineKind, workLines } from "../channel-work-lines.ts";
 import type { ConversationRow } from "../messenger.ts";
 import { messengerWords } from "../messenger-words.ts";
 

@@ -14,6 +14,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import type { ActivityTask, ActivityView } from "../activity.ts";
+import { type ActivityRead, activityFor } from "../activity-reader.ts";
 import { activityWords } from "../activity-words.ts";
 import { isChannel } from "../channel.ts";
 import { agentRow, channelAgentLines, unreadAgentLines } from "../channel-activity.ts";
@@ -30,7 +31,7 @@ import {
   useActivityWidth,
 } from "./activity-toggle.tsx";
 import { reportMotion } from "./load-states.tsx";
-import { type ActivityRead, activityFor, useActivityReads } from "./use-activity.ts";
+import { useActivityReads } from "./use-activity.tsx";
 
 /** Where the panel goes in each window width (HAL-18558 section 3). */
 const placeIn: Record<ActivityWidth, PanelPlace> = {

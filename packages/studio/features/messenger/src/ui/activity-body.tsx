@@ -2,13 +2,13 @@ import type { MessagingId } from "@halonicjs/ports";
 import { decidedAt, EmptyState } from "@halonicjs/studio-kit";
 import type { EngineWords } from "@halonicjs/studio-shell";
 import { type ActivityView, minutesBetween } from "../activity.ts";
+import type { ActivityRead } from "../activity-reader.ts";
 import { endedJustNow } from "../activity-today.ts";
 import { activityWords } from "../activity-words.ts";
 import type { Messenger } from "../messenger.ts";
 import { EarlierRuns, NextTasks } from "./activity-lists.tsx";
 import { ActivitySkeleton, PullRequests, Section, Status, TaskCard } from "./activity-parts.tsx";
 import { CantReadSteps, OpenSteps, StepsList, StepsPreview } from "./activity-steps.tsx";
-import type { ActivityRead } from "./use-activity.ts";
 import { type StepsRead, useRunSteps } from "./use-run-steps.tsx";
 
 /**

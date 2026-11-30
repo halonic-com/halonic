@@ -23,7 +23,7 @@ import { failureReason, reportMotion } from "./load-states.tsx";
 import { DayItem, MessageItem, PendingItem } from "./message-item.tsx";
 import { asksQuestions, QuestionCardItem } from "./question-card.tsx";
 import { agentStopped, agentTyping, TypingLine } from "./typing-line.tsx";
-import type { ReactionsView } from "./use-reactions.ts";
+import type { ReactionsView } from "./use-reactions.tsx";
 
 /** Within this many pixels of the end, the person reads the newest entry and the chat stays there. */
 const PINNED_WITHIN_PX = 24;
