@@ -77,6 +77,7 @@ export function TryItChatView(props: TryItChatViewProps) {
   const box = useRef<HTMLTextAreaElement>(null);
   const lineId = useId();
   const noticeId = useId();
+  const waitingId = useId();
   const { turns } = chat.transcript;
   // Halonic's own loop starts no program, so only Claude Code and Codex need the sandbox.
   const sandbox = useSandboxStart(props.sandboxStartCheck, props.harness !== "halonic");
@@ -193,7 +194,8 @@ export function TryItChatView(props: TryItChatViewProps) {
     else setDraft((current) => (current === "" ? message : current));
   };
   // Only the newest reply's controls work, once it ended and while Send could and no press waits
-  // for the agent host (HAL-21976); older ones show what was sent after them.
+  // for the agent host (HAL-21976); older ones show what was sent after them. While a press waits,
+  // the newest reply's controls give the waiting line under the box as their reason (HAL-22012).
   const replyUi = (index: number): ReplyUi | undefined => {
     if (props.chatUi === undefined) return undefined;
     const newest = index === turns.length - 1;
@@ -204,6 +206,7 @@ export function TryItChatView(props: TryItChatViewProps) {
       sender: name,
       onSend: live ? (message) => void sendFromReply(message) : undefined,
       answered: turns[index + 1]?.message,
+      unavailableReason: newest && early.since !== undefined ? waitingId : undefined,
       ended,
     };
   };
@@ -296,7 +299,9 @@ export function TryItChatView(props: TryItChatViewProps) {
           textRef={box}
           line={line()}
         />
-        <EarlyPressLine press={early} />
+        <div id={waitingId}>
+          <EarlyPressLine press={early} />
+        </div>
         {/* The same Callout as Run, under the box; once the sandbox works, the box takes focus. */}
         {sandboxBlocks ? (
           <SandboxCantRunCallout

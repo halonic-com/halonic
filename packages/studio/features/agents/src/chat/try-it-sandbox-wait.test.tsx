@@ -84,6 +84,21 @@ verifies("agents.chat.sandbox", () => {
     expect(requests).toHaveLength(0);
   });
 
+  it("gives a reply's buttons the waiting line under the box as their reason while a press waits", async () => {
+    const { page, answer } = await savedChatWhileStarting();
+    const reasonOf = () => {
+      const id = buttonNamed(page, choice)?.getAttribute("aria-describedby");
+      return page.querySelector(`[id="${id}"]`);
+    };
+    await act(async () => buttonNamed(page, choice)?.click());
+    expect(buttonNamed(page, choice)?.getAttribute("aria-disabled")).toBe("true");
+    // The WaitingLine's status region, empty for its first 2 seconds, then "Getting runs ready…".
+    expect(reasonOf()?.querySelector('[role="status"]')).not.toBeNull();
+    expect(reasonOf()?.contains(page.querySelector("textarea"))).toBe(false);
+    await answer({ ok: false, reason: "bubblewrap-missing" });
+    expect(reasonOf()?.textContent).toBe("A button sends its words as your message.");
+  });
+
   it("keeps a reply's button off while a sent message waits, so the message goes", async () => {
     const { page, requests, answer } = await savedChatWhileStarting();
     await sendMessage(page, "Draft the replies");
