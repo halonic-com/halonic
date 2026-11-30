@@ -278,8 +278,9 @@ query, a header or a body, so no code, pending ID or token appears in it.
 
    This lists at least 2 runs of `Serve check`, each `✓ Done`. `serve` runs
    rule steps from commit `8b4fd7c21b` (26 Nov 2026) on. If a run fails at
-   `count`, `engine runs show <id>` gives its error; "rule steps can't run here
-   yet" means the pinned commit is older: deploy a newer one.
+   `count`, `engine runs show <run id> --dir /srv/halonic-engine/workspace`
+   gives its error; "rule steps can't run here yet" means the pinned commit is
+   older: deploy a newer one.
 
 ## The Paperclip key
 
