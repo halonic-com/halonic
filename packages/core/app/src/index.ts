@@ -104,6 +104,16 @@ export {
   type PlacementSubject,
   type SandboxReason,
 } from "./agent-placement.ts";
+export {
+  type AnswerApprovalStatus,
+  ApprovalDesk,
+  type ApprovalDeskParts,
+  type ApprovalEvents,
+  type ApprovalOutcome,
+  type ApprovalRequest,
+  approvalSignedText,
+  approvalTimerKey,
+} from "./approval-desk.ts";
 export { changesBetween, ListCursorError, pageOf } from "./boundary-lists.ts";
 export {
   type CommandFailure,

@@ -2,6 +2,7 @@ import { actionRecordsVersion } from "./action-records.ts";
 import { actionSenderVersion } from "./action-sender.ts";
 import { agentMessagingVersion } from "./agent-messaging.ts";
 import { agentPlacementStoreVersion } from "./agent-placement-store.ts";
+import { approvalsVersion } from "./approvals.ts";
 import { blobStoreVersion } from "./blob-store.ts";
 import { chatSessionsVersion } from "./chat-sessions.ts";
 import { clockVersion } from "./clock.ts";
@@ -62,6 +63,7 @@ export const portVersions = {
   ActionSender: actionSenderVersion,
   AgentMessaging: agentMessagingVersion,
   AgentPlacementStore: agentPlacementStoreVersion,
+  Approvals: approvalsVersion,
   BlobStore: blobStoreVersion,
   ChatSessions: chatSessionsVersion,
   Clock: clockVersion,
