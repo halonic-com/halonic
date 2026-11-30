@@ -117,7 +117,7 @@ export function NeedsYouView({
         }}
       />
       {openInbox !== undefined && waiting.length > NEEDS_YOU_ROWS ? (
-        <Button variant="ghost" {...(phone ? { size: "touch" as const } : {})} onClick={openInbox}>
+        <Button variant="ghost" size={phone ? "touch" : "md"} onClick={openInbox}>
           {`See all ${waiting.length} in Inbox`}
         </Button>
       ) : null}
