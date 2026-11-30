@@ -45,7 +45,8 @@ name, or "Waiting on the agent" when no one is named.
 Approving something risky, such as hiring an agent or giving it a secret, opens
 a window of Studio's own that says what the approval reaches. Only your
 **Approve** there sends it; **Cancel**, or no answer within 90 seconds, sends
-nothing.
+nothing. An **Approve** chosen after those 90 seconds sends nothing either:
+approve again from the inbox.
 
 If every such approve ends without sending, even after you choose **Approve**,
 Studio's key for approving may have been lost, for example after the keychain

@@ -7,6 +7,7 @@
 //! does: the shell can't tell them apart, and needn't.
 
 use std::net::TcpStream;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex};
 
@@ -31,21 +32,25 @@ const DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789
 const APPROVAL: &str = r#"{"id":"approval-1","kind":"risky-answer","question":"Ada asks: Hire an agent\n- ACME_DEPLOY_TOKEN (gets a secret)","digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","expiresAt":"2026-11-30T12:00:00.000Z"}"#;
 
 /// The stand-in host's approval desk: an answer for the item `risky` waits
-/// on one approval until the shell answers it, and goes only on a yes.
+/// on one approval until the shell answers it, and goes only on a yes. The
+/// item `late`'s approval ends as soon as the shell has read it, as at the
+/// desk's deadline.
 #[derive(Default)]
 pub(super) struct FakeDesk {
     waiting: Mutex<Option<Sender<String>>>,
+    ends_once_read: AtomicBool,
 }
 
 impl FakeDesk {
-    /// Answers the desk's routes and the item `risky`'s answer; `false` for
-    /// any other request.
+    /// Answers the desk's routes and the items `risky`'s and `late`'s
+    /// answers; `false` for any other request.
     pub(super) fn serve(&self, path: &str, body: &[u8], connection: &mut TcpStream) -> bool {
+        let text = String::from_utf8_lossy(body);
+        let late = text.contains(r#""item":"late""#);
         match path {
-            "/v1/messaging/answer"
-                if String::from_utf8_lossy(body).contains(r#""item":"risky""#) =>
-            {
+            "/v1/messaging/answer" if late || text.contains(r#""item":"risky""#) => {
                 let (answered, said) = channel();
+                self.ends_once_read.store(late, Ordering::SeqCst);
                 *self.waiting.lock().expect("the desk") = Some(answered);
                 match said.recv_timeout(WAIT).as_deref() {
                     Ok("yes") => respond(connection, 200, ANSWERED),
@@ -57,7 +62,13 @@ impl FakeDesk {
                 }
             }
             "/v1/approvals/list" => {
-                let open = self.waiting.lock().expect("the desk").is_some();
+                let mut waiting = self.waiting.lock().expect("the desk");
+                let open = waiting.is_some();
+                if self.ends_once_read.load(Ordering::SeqCst) {
+                    // Dropping the sender ends the held answer as declined.
+                    waiting.take();
+                }
+                drop(waiting);
                 let approvals = if open { APPROVAL } else { "" };
                 respond(
                     connection,
@@ -236,6 +247,41 @@ fn a_risky_approve_after_the_persons_yes_goes_with_a_signed_yes() {
             "POST /v1/approvals/answer".to_owned(),
             signed(&shell, Said::Yes)
         )
+    );
+}
+
+#[test]
+fn a_yes_after_the_approval_ended_sends_nothing() {
+    let fake = FakeHost::serve();
+    let shell = shell_with(&fake, MemoryKeys::default());
+    let route = find_route("POST /v1/messaging/answer", Answer::Json).expect("the page's route");
+    let (click, clicked) = channel::<()>();
+    let clicked = Mutex::new(clicked);
+
+    // The dialog stays open until the page's answer has come back.
+    let answer = tauri::async_runtime::block_on(send_answer(
+        &shell.handle(),
+        route,
+        Some(approve("late")),
+        move |_| {
+            let _ = clicked.lock().expect("the click").recv();
+            true
+        },
+    ));
+    click.send(()).expect("the dialog is still open");
+
+    let answer = answer.expect("the host's answer");
+    assert_eq!(answer.status, 409);
+    assert_eq!(answer.body["error"]["kind"], "not_approved");
+    assert_eq!(
+        next_request(&fake),
+        ("POST /v1/messaging/answer".to_owned(), approve("late"))
+    );
+    assert!(saw_nothing_more(&fake), "no answer reached the desk");
+    let app = shell.handle();
+    assert!(
+        app.state::<ConfirmerState>().claim("approval-1"),
+        "the ended approval was forgotten"
     );
 }
 

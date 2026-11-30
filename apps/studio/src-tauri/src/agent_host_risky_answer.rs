@@ -12,6 +12,7 @@
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, TryRecvError};
 use std::time::Duration;
 
 use halonic_agent_host::{ANSWER_PATH, APPROVALS_ANSWER, APPROVALS_LIST, Handshake, Route};
@@ -25,7 +26,7 @@ use crate::agent_host_confirmer::{ConfirmerState, LOCAL_HOST_ID};
 use crate::native_dialogs::ask_to_approve_risky;
 
 /// How often the shell reads the open approvals while a page's answer waits.
-const LIST_EVERY: Duration = Duration::from_millis(250);
+const LIST_EVERY: Duration = Duration::from_millis(500);
 
 /// The kind of approval the host opens for a risky inbox answer.
 const RISKY_ANSWER: &str = "risky-answer";
@@ -103,6 +104,12 @@ pub(super) async fn send_answer<R: Runtime>(
         })
     };
     let ask = Arc::new(ask);
+    // The list doesn't say which page call an approval was opened for, so
+    // with two risky answers waiting together this call may answer the
+    // other's approval, and a no then turns this call's refusal into
+    // `declined` where the host said `not_approved`, or the reverse. Only
+    // the refusal's wording can differ: each answer still goes on the
+    // person's own yes.
     let mut said_no = false;
     loop {
         // A first wait, so an answer the host sends at once reads no list.
@@ -112,9 +119,16 @@ pub(super) async fn send_answer<R: Runtime>(
         }
         match next_approval(app, &handshake).await {
             Ok(Some(approval)) => {
-                let yes = ask_on_a_worker(&ask, approval.question.clone()).await?;
+                let question = approval.question.clone();
+                let Some(yes) = ask_on_a_worker(&ask, question, &answered).await? else {
+                    // The desk ended the approval while the dialog was open.
+                    forget(app, &approval.id);
+                    break;
+                };
                 said_no |= !yes;
-                answer_approval(app, &handshake, &approval, yes).await;
+                if answer_approval(app, &handshake, &approval, yes).await {
+                    forget(app, &approval.id);
+                }
             }
             Ok(None) => {}
             Err(refusal) => {
@@ -162,26 +176,60 @@ async fn next_approval<R: Runtime>(
         .find(|approval| approval.kind == RISKY_ANSWER && state.claim(&approval.id)))
 }
 
-/// The person's answer to `question`, asked on a worker thread.
+/// Lets the shell ask about the approval `id` again, once it has ended: the
+/// list of asked approvals then stays as small as the open ones.
+fn forget<R: Runtime>(app: &AppHandle<R>, id: &str) {
+    if let Some(state) = app.try_state::<ConfirmerState>() {
+        state.forget(id);
+    }
+}
+
+/// The person's answer to `question`, asked on a worker thread, or `None`
+/// when the page's answer came back (`answered`) while the dialog was open:
+/// the desk has ended the approval, so a later click sends nothing, and
+/// shell.log says so.
 async fn ask_on_a_worker(
     ask: &Arc<impl Fn(String) -> bool + Send + Sync + 'static>,
     question: String,
-) -> Result<bool, HostRefusal> {
+    answered: &AtomicBool,
+) -> Result<Option<bool>, HostRefusal> {
     let ask = Arc::clone(ask);
-    tauri::async_runtime::spawn_blocking(move || ask(question))
-        .await
-        .map_err(|error| HostRefusal::new("io", error))
+    let (said, heard) = mpsc::channel();
+    tauri::async_runtime::spawn_blocking(move || {
+        let _ = said.send(ask(question));
+    });
+    loop {
+        tokio::time::sleep(LIST_EVERY).await;
+        match heard.try_recv() {
+            Ok(yes) => return Ok(Some(yes)),
+            Err(TryRecvError::Disconnected) => {
+                return Err(HostRefusal::new("io", "the dialog ended without an answer"));
+            }
+            Err(TryRecvError::Empty) if answered.load(Ordering::SeqCst) => break,
+            Err(TryRecvError::Empty) => {}
+        }
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        if heard.recv().is_ok() {
+            halonic_shell_log::record(
+                "approvals",
+                "An approval was answered too late: it had already ended, so nothing was sent.",
+            );
+        }
+    });
+    Ok(None)
 }
 
-/// Sends the person's answer to `approval`, signed with the confirmer key.
-/// Without a key it sends an unsigned no, which ends the approval at once
-/// as declined rather than at its deadline; shell.log says why.
+/// Sends the person's answer to `approval`, signed with the confirmer key,
+/// and says whether the host took it. Without a key it sends an unsigned
+/// no, which ends the approval at once as declined rather than at its
+/// deadline; shell.log says why.
 async fn answer_approval<R: Runtime>(
     app: &AppHandle<R>,
     handshake: &Handshake,
     approval: &OpenApproval,
     yes: bool,
-) {
+) -> bool {
     let answer = if yes { Answer::Yes } else { Answer::No };
     let signed = match app.state::<ConfirmerState>().confirmer() {
         Ok(confirmer) => confirmer.sign(LOCAL_HOST_ID, &approval.id, &approval.digest, answer),
@@ -206,7 +254,7 @@ async fn answer_approval<R: Runtime>(
         Err(refusal) => Err(refusal),
     };
     let failed = match sent {
-        Ok(answer) if answer.status == 200 => return,
+        Ok(answer) if answer.status == 200 => return true,
         Ok(answer) => format!("status {}", answer.status),
         Err(refusal) => refusal.kind.to_owned(),
     };
@@ -214,4 +262,5 @@ async fn answer_approval<R: Runtime>(
         "approvals",
         format!("An approval's answer didn't reach the agent host: {failed}"),
     );
+    false
 }

@@ -59,6 +59,14 @@ impl ConfirmerState {
             .insert(id.to_owned())
     }
 
+    /// Drops the approval `id` from those asked about, once it has ended.
+    pub(crate) fn forget(&self, id: &str) {
+        self.asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(id);
+    }
+
     /// The shell's confirmer key, read from the keychain or made there the
     /// first time.
     ///
