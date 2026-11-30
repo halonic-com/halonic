@@ -321,10 +321,28 @@ are.
    `package` folder, giving its full path. Paperclip installs from a folder,
    not from the `.tar` file itself.
 4. If any of your tools uses a `github.` action, fill in **GitHub read token**
-   with a Paperclip secret that holds a GitHub token. It needs read access
-   to the repositories your tools list, and nothing more. Paperclip keeps
-   only a reference to the secret, and the plugin uses the token only to read
-   from `api.github.com`. A key never goes in your workspace.
+   with a Paperclip secret that holds a GitHub token. Give a fine-grained
+   token access to only the repositories your tools list, with these
+   permissions, all read-only:
+
+   | Permission | Why |
+   | --- | --- |
+   | Contents | reads files and commits |
+   | Pull requests | reads pull requests |
+   | Checks | reads check runs; without it a private repository answers `403` |
+   | Commit statuses | reads commit statuses |
+
+   Paperclip keeps only a reference to the secret, and the plugin uses the
+   token only to read from `api.github.com`. A key never goes in your
+   workspace.
+
+   The settings page lets you pick the secret. If you set it through
+   Paperclip's plugin config API instead, send the reference as an object,
+   not as a bare secret id, or the API refuses it:
+
+   ```json
+   { "githubToken": { "type": "secret_ref", "secretId": "<secret id>" } }
+   ```
 5. Leave the pin settings empty (see
    [Which workspace version the plugin serves](#6-which-workspace-version-the-plugin-serves)).
 
@@ -357,14 +375,27 @@ To change your tools:
      Changes            changed pr_status
    ```
 
-3. Install the new plugin file as in step 4.
+3. Check and unpack the new plugin file as in step 4.
+4. Uninstall the installed version, then install the new `package` folder.
+   Paperclip refuses to install over an installed plugin (`Plugin already
+   installed`), and its upgrade only fetches versions from npm:
+
+   ```sh
+   paperclipai plugin uninstall halonic-ws.acme
+   paperclipai plugin install -l "$PWD/package"
+   ```
+
+   Leave out `--force` when you uninstall: without it Paperclip keeps the
+   plugin's settings, such as **GitHub read token**, and the new version
+   picks them up. `--force` deletes them.
 
 A tool's name and parameters are fixed when you install the plugin, so a new
 tool or a changed parameter always needs a new version.
 
-To roll back, install the previous version's plugin file again. Keep every
-plugin file you install, with its release file, so you always have the one
-before.
+To roll back, check and unpack the previous version's plugin file as in
+step 4, then uninstall without `--force` and install its `package` folder.
+Keep every plugin file you install, with its release file, so you always have
+the one before.
 
 ## 6. Which workspace version the plugin serves
 
