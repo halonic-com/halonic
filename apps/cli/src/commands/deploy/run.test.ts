@@ -340,6 +340,30 @@ verifies("cli.commands.deploy.run", () => {
     expect(asked).toEqual([]);
   });
 
+  it("refuses a commit with two refused files, one line each, and asks to fix them", async () => {
+    const key = ["q7Xv2mN9pL4r", "T8sW1yZ3bC6d", "F0gH5jKe"].join("");
+    const { setup, asked } = targetWith(livePlan, uploadAndGoLive, deployed);
+    const openHistory = commitOf({
+      "workspace.yaml": "id: acme\nname: Acme\n",
+      "deployments.yaml": deploymentsYaml,
+      "providers/gateway.yaml": `id: gateway\ntype: openai-compatible\noptions:\n  apiKey: ${key}\n`,
+      "providers/archive.yaml": `id: archive\ntype: openai-compatible\noptions:\n  apiKey: ${key}\n`,
+    });
+    const io = captureIo(folder);
+    const code = await runCli(["deploy", "web"], io, [
+      deployCommandWith({ ...setup, openHistory }),
+    ]);
+    expect(code).toBe(exitCode.usage);
+    expect(io.stderr).toEqual([
+      "✕ Couldn't deploy web: Acme's last commit has 2 errors. Nothing changed on Cloudflare.",
+      "  providers/archive.yaml:4   (value-looks-like-key)",
+      "  providers/gateway.yaml:4   (value-looks-like-key)",
+      "  Fix them (halonic validate shows each one), commit, then run again.",
+    ]);
+    expect(io.stderr.join("\n")).not.toContain(key);
+    expect(asked).toEqual([]);
+  });
+
   describe("a stop prints the 3.7 lines and exits with the signal's code (C787 row 1)", () => {
     it.each([
       ["SIGINT", 130],
