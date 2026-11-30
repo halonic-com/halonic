@@ -255,11 +255,7 @@ export class Inbox {
     // A run that came back to a step you answered waits again: its header shows the wait.
     for (const item of waiting) this.#answers.delete(item.key);
     this.#set({
-      items: needsYouOrder(
-        setups,
-        waiting,
-        this.#proposals.open,
-      ),
+      items: needsYouOrder(setups, waiting, this.#proposals.open),
       done: this.#doneItems,
       decided: this.#proposals.decided,
       leftOver: this.#proposals.decided.filter((item) => this.#leftOver?.has(item.runId)),
@@ -454,7 +450,8 @@ export class Inbox {
     return {
       approve: (item) => settle(item, "approve", decisions.approve(item)),
       reject: (item) => settle(item, "reject", decisions.reject(item)),
-      askForChanges: (item, note) => settle(item, "ask-for-changes", decisions.askForChanges(item, note)),
+      askForChanges: (item, note) =>
+        settle(item, "ask-for-changes", decisions.askForChanges(item, note)),
       answer: (item, event) => settle(item, event, decisions.answer(item, event)),
     };
   }
