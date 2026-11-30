@@ -3,7 +3,7 @@ import { PresentationProvider } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   chatOf,
   fakeHost,
@@ -17,12 +17,16 @@ import { AssistantPanel } from "./assistant-panel.tsx";
 
 let restorePopover = () => {};
 beforeEach(() => {
+  // The fixture chats were last used on 23 Nov 2026; a fixed today keeps the rows' date the same
+  // on any day the tests run (HAL-21894). Only the date is faked, so the panel's timers still run.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-25T12:00:00.000Z") });
   restorePopover = installFakePopover();
   openDialogsInJsdom();
 });
 afterEach(() => {
   unmount();
   restorePopover();
+  vi.useRealTimers();
 });
 
 const routine = chatOf("c1", [{ role: "user", content: "Add a routine" }], "Add a routine");
