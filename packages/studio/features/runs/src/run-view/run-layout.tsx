@@ -46,6 +46,11 @@ export function RunPaneClose({
   return <CloseRun value={close}>{children}</CloseRun>;
 }
 
+/** How the content pane closes its run beside the list; `undefined` in a tab or in one pane. */
+export function useCloseRun(): (() => void) | undefined {
+  return useContext(CloseRun);
+}
+
 /**
  * The ✕ at the right of the run page's title in the Runs page's content pane beside the list,
  * whether the run shows or not yet (`runs.list-column`); nothing elsewhere.

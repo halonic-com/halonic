@@ -4,6 +4,7 @@ import { defineFeature } from "@halonicjs/studio-shell";
 import {
   AllRunsService,
   InstructionTrustHostService,
+  RunCanvasService,
   RunFileSaveService,
   RunFilesService,
   RunStartHostService,
@@ -38,6 +39,8 @@ export const runsFeature = defineFeature({
   wants: [
     AllRunsService,
     InstructionTrustHostService,
+    // The canvas an open run shows on beside the list, from Workflows (runs.run-canvas).
+    RunCanvasService,
     RunFileSaveService,
     RunFilesService,
     RunNoticeClicksService,

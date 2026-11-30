@@ -23,6 +23,17 @@ import { stepBlockedSites } from "./step-events-model.ts";
 
 const timelineColumns: readonly ListColumn[] = [{ kind: "main" }, { kind: "time", key: "time" }];
 
+/** Props for {@link EveryStep}. */
+export interface EveryStepProps {
+  readonly entries: readonly StepEntry[];
+  readonly log: readonly RunEvent[];
+  /** The entry whose events the side panel shows. */
+  readonly openEntry: string | undefined;
+  readonly onOpenEntry: (id: string) => void;
+  /** In the card beside a run's canvas (`runs.run-canvas`): no box or heading, a text toggle. */
+  readonly docked?: boolean;
+}
+
 /**
  * Every step (checklist part 1, 1.10): the `h2` and the timeline, a kit
  * List with one Tab stop and ↑ ↓, then **Show the run log**, which shows the
@@ -54,13 +65,8 @@ export function EveryStep({
   log,
   openEntry,
   onOpenEntry,
-}: {
-  readonly entries: readonly StepEntry[];
-  readonly log: readonly RunEvent[];
-  /** The entry whose events the side panel shows. */
-  readonly openEntry: string | undefined;
-  readonly onOpenEntry: (id: string) => void;
-}) {
+  docked = false,
+}: EveryStepProps) {
   const place = usePresentation() === "phone" ? "phone" : "desktop";
   const [showLog, setShowLog] = useState(false);
   const lines = useMemo(() => (showLog ? runLogLines(log) : []), [showLog, log]);
@@ -87,22 +93,22 @@ export function EveryStep({
             openEntry={openEntry}
             onOpenEntry={onOpenEntry}
             place={place}
+            docked={docked}
           />
         )}
       </div>
       <NoteLines label={everyStepWords.notes} notes={notes} />
       {/* "nearest" stops at the box's edge, so its margin leaves room for the button's ring. */}
       <div ref={toggle} className="scroll-my-2">
-        <Button
-          variant="ghost"
-          size="sm"
+        <LogToggle
+          docked={docked}
           onClick={() => {
             swapped.current = true;
             setShowLog(!showLog);
           }}
         >
           {showLog ? runLogWords.hide : runLogWords.show}
-        </Button>
+        </LogToggle>
       </div>
     </section>
   );
@@ -115,19 +121,23 @@ function Timeline({
   openEntry,
   onOpenEntry,
   place,
+  docked,
 }: {
   readonly entries: readonly StepEntry[];
   readonly log: readonly RunEvent[];
   readonly openEntry: string | undefined;
   readonly onOpenEntry: (id: string) => void;
   readonly place: "desktop" | "phone";
+  readonly docked: boolean;
 }) {
   if (entries.length === 0) {
     return null;
   }
   return (
     <List
-      heading={{ name: everyStepWords.heading }}
+      {...(docked
+        ? { label: everyStepWords.heading, flush: true }
+        : { heading: { name: everyStepWords.heading } })}
       columns={timelineColumns}
       onOpen={(id) => onOpenEntry(id.split(":")[0] ?? id)}
       {...(openEntry === undefined ? {} : { current: openEntry })}
@@ -223,6 +233,34 @@ function blockedRow(entry: StepEntry, log: readonly RunEvent[]) {
       child: true as const,
     },
   ];
+}
+
+/** **Show the run log**: a ghost button, or a text button in `accent-text` in the docked card. */
+function LogToggle({
+  docked,
+  onClick,
+  children,
+}: {
+  readonly docked: boolean;
+  readonly onClick: () => void;
+  readonly children: string;
+}) {
+  if (!docked) {
+    return (
+      <Button variant="ghost" size="sm" onClick={onClick}>
+        {children}
+      </Button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className="rounded-xs text-body-strong text-accent-text hover:underline focus-ring forced-colors:text-[LinkText]"
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
 }
 
 /** The ring or fill and the colour of each mark (component specs 23.5). */

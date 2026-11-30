@@ -1,30 +1,23 @@
-import { type SandboxStartCheck, sandboxStartCheckKey } from "@halonicjs/app";
+import type { SandboxStartCheck } from "@halonicjs/app";
 import { type RunEvent, type RunSummary, type RunVersion, summarize } from "@halonicjs/events";
 import { Callout, usePresentation } from "@halonicjs/studio-kit";
 import { type EngineWords, engineWordsOf, type ItemViewProps } from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import {
-  type InstructionTrustHost,
-  InstructionTrustHostService,
-  type RunFileSaveHost,
-  RunFileSaveService,
-  RunFilesService,
-  type RunStartHost,
-  RunStartHostService,
-  type SourcedRun,
-  type VersionHistoryHost,
-  VersionHistoryHostService,
+import type {
+  InstructionTrustHost,
+  RunFileSaveHost,
+  RunStartHost,
+  SourcedRun,
+  VersionHistoryHost,
 } from "../api.ts";
 import { runPageWords } from "../run-words.ts";
-import { type RunsList, RunsListService } from "../runs-list.ts";
+import type { RunsList } from "../runs-list.ts";
 import { Details, type DetailsProps, DetailsRow } from "./details.tsx";
 import { detailRows } from "./details-model.ts";
 import { EveryStep, useRunLog } from "./every-step.tsx";
 import { entryIdOfStep, everyStep, type StepEntry } from "./every-step-model.ts";
 import { useFailedChild } from "./failed-child.ts";
 import { useHasVersions } from "./has-versions.ts";
-import { openModelsOf } from "./open-models.ts";
-import { openPluginOf } from "./open-plugin.ts";
 import { bannerOffersRunAgain, PageBanner } from "./page-banner.tsx";
 import { pageContext } from "./page-context.ts";
 import { AgentSays, Receipt } from "./receipt.tsx";
@@ -39,76 +32,30 @@ import {
   summaryLine,
 } from "./receipt-model.ts";
 import { useRunAgain } from "./run-again.ts";
+import { RunCanvasView, useRunCanvas } from "./run-canvas-page.tsx";
 import { rejectedAfterAgentSaid, runEnding } from "./run-ending.ts";
-import { runFileItem } from "./run-file-ref.ts";
 import { LogUnread, RunLayout } from "./run-layout.tsx";
 import { RunNotShown, useRunGone } from "./run-not-shown.tsx";
 import type { RunPageContext } from "./run-page-model.ts";
+import { runViewPropsOf } from "./run-page-props.ts";
 import { RunWaitingLine } from "./run-waiting-line.tsx";
 import { slowStepDueAt } from "./slow-step.ts";
 import { StepPanel } from "./step-panel.tsx";
 import { useRunChanges } from "./use-run-changes.ts";
 
-/** The command that opens the workspace page at its Budget block (`features/workspace`). */
-const openBudgetCommand = "workspace.open-budget";
-
 /**
  * The `run` item kind's page: one run of the open workspace, from `RunsListService`. It is also
- * the Runs page's content pane (`runs.list-column`), which has no item sections to give it.
+ * the Runs page's content pane (`runs.list-column`), which has no item sections to give it. Beside
+ * the list, where Workflows gives the canvas, the run shows on it (`runs.run-canvas`); its own tab,
+ * one pane and a phone keep the run page.
  */
-export function RunPage({
-  item,
-  context,
-  step,
-  asked,
-}: Pick<ItemViewProps, "item" | "context" | "step" | "asked">) {
-  const { openPlace, openItem } = context;
-  const instructionTrust = context.services.find(InstructionTrustHostService);
-  const sandboxStartCheck = context.services.find(sandboxStartCheckKey);
-  const runStart = context.services.find(RunStartHostService);
-  const list = context.services.get(RunsListService);
-  const versionHistory = context.services.find(VersionHistoryHostService);
-  const fileSave = context.services.find(RunFileSaveService);
-  const openModels = openModelsOf(context);
-  const openPlugin = openPluginOf(context);
-  const canReadFiles = context.services.find(RunFilesService) !== undefined;
-  return (
-    <RunView
-      list={list}
-      runId={item.id}
-      engine={engineWordsOf(context)}
-      {...(step === undefined ? {} : { step })}
-      {...(asked === undefined ? {} : { asked })}
-      {...(instructionTrust === undefined ? {} : { instructionTrust })}
-      {...(sandboxStartCheck === undefined ? {} : { sandboxStartCheck })}
-      announce={(line) => context.announcer.announce(line)}
-      announceState={(key, text) => context.announcer.announceState(key, text)}
-      {...(openModels === undefined ? {} : { openModels })}
-      {...(openPlugin === undefined ? {} : { openPlugin })}
-      {...(context.runCommand === undefined
-        ? {}
-        : { openBudget: () => void context.runCommand?.(openBudgetCommand) })}
-      {...(runStart === undefined ? {} : { runStart })}
-      {...(versionHistory === undefined ? {} : { versionHistory })}
-      {...(fileSave === undefined ? {} : { fileSave })}
-      {...(openPlace === undefined
-        ? {}
-        : {
-            goToRuns: () => openPlace("runs"),
-            reviewInInbox: () => {
-              list.reviewInInbox(item.id);
-              openPlace("inbox");
-            },
-          })}
-      {...(openItem === undefined
-        ? {}
-        : {
-            openRun: (runId: string) => openItem({ kind: "run", hub: item.hub, id: runId }),
-            ...(canReadFiles
-              ? { openFile: (name: string) => openItem(runFileItem(item.hub, item.id, name)) }
-              : {}),
-          })}
-    />
+export function RunPage(props: Pick<ItemViewProps, "item" | "context" | "step" | "asked">) {
+  const viewProps = runViewPropsOf(props);
+  const canvas = useRunCanvas(props.context);
+  return canvas === undefined ? (
+    <RunView {...viewProps} />
+  ) : (
+    <RunCanvasView {...viewProps} canvas={canvas} />
   );
 }
 
@@ -411,7 +358,7 @@ function RunDetails({ phone, ...details }: DetailsProps & { readonly phone: bool
  * (`step`) opens its entry once per run, when the log is first read; closing it doesn't open it
  * again. A live run that hadn't reached the step by then opens at the top.
  */
-function useOpenEntry(
+export function useOpenEntry(
   runId: string,
   step: string | undefined,
   asked: number | undefined,
@@ -460,7 +407,7 @@ export function DamagedLogBanner({ line }: { readonly line: number | undefined }
 }
 
 /** The routine that started the run, when it has one and the workspace still has it. */
-function routineOf(list: RunsList, run: SourcedRun) {
+export function routineOf(list: RunsList, run: SourcedRun) {
   const { trigger } = run.summary;
   return trigger !== null && "routineId" in trigger
     ? list.source.routine(trigger.routineId)
@@ -468,7 +415,7 @@ function routineOf(list: RunsList, run: SourcedRun) {
 }
 
 /** What the run's `run.started` says it ran; `undefined` for a log from before it said. */
-function startedVersion(log: readonly RunEvent[] | undefined): RunVersion | undefined {
+export function startedVersion(log: readonly RunEvent[] | undefined): RunVersion | undefined {
   const started = log?.find((event) => event.type === "run.started");
   return started?.type === "run.started" ? started.version : undefined;
 }
