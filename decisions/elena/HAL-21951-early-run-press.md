@@ -3,6 +3,7 @@
 - Task: HAL-21951 (follow-up to HAL-21485; the design check's finding on HAL-21881)
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21951 (the CTO: "Decision: option 1 … While the host starts, Run (workflow page, Run now, Try it) and Send stay on. One early press waits and then starts by itself.")
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:vn9EjasrGsmYhsTT7tNVGYCQ+tIf7YidGzcEDy8089OSfUA4gv0HX4xAubfZ/OK1dm1ukrO62znAZ9ybC1AvBQ==
 
 ## What changes
 
