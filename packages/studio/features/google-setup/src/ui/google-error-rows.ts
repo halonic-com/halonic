@@ -14,6 +14,12 @@ export interface ErrorRow {
   readonly actions: readonly ErrorAction[];
 }
 
+/** The numbers the progress shows for the client and credentials steps: one less in *Testing*, which has no step 4. */
+export interface FixSteps {
+  readonly client: number;
+  readonly credentials: number;
+}
+
 /**
  * The errors Google shows in the browser instead of coming back to Halonic (design 5.1). For these
  * Studio can't tell what happened, so it lists them next to the waiting state, matched on the code
@@ -25,18 +31,21 @@ export function errorRows(
   accountType: AccountType | null,
   email: string,
   publishing: PersonalPublishing | null,
+  steps: FixSteps,
 ): ErrorRow[] {
   const rows: ErrorRow[] = [
     {
       code: "Error 401: invalid_client",
-      fix: "The client ID isn't right. Copy it again from your client's page into step 6, then sign in again.",
-      actions: [{ kind: "open-step", step: "credentials", label: "Open step 6" }],
+      fix: `The client ID isn't right. Copy it again from your client's page into step ${steps.credentials}, then sign in again.`,
+      actions: [
+        { kind: "open-step", step: "credentials", label: `Open step ${steps.credentials}` },
+      ],
     },
     {
       code: "Error 400: redirect_uri_mismatch",
-      fix: "Your client is the wrong type. Create a new one with Application type Desktop app (step 5) and paste its ID and secret.",
+      fix: `Your client is the wrong type. Create a new one with Application type Desktop app (step ${steps.client}) and paste its ID and secret.`,
       // Step 5 already holds the ID and secret fields, so one button is enough.
-      actions: [{ kind: "open-step", step: "client", label: "Open step 5" }],
+      actions: [{ kind: "open-step", step: "client", label: `Open step ${steps.client}` }],
     },
   ];
   // An Internal app has no Testing status and no Publish action, so step 3 has no tick for it.

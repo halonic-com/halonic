@@ -7,7 +7,9 @@ export interface SignInEndedProps {
   readonly ending: SignInEnding | null;
   /** The note for the admin, for the row about an admin block. */
   readonly adminNote: string;
-  /** Opens step 6, for a client secret Google refused. */
+  /** The number of the step that holds the client secret: 6, or 5 in *Testing*. */
+  readonly secretStep: number;
+  /** Opens that step, for a client secret Google refused. */
   readonly onOpenSecretStep: () => void;
 }
 
@@ -19,7 +21,8 @@ export interface SignInEndedProps {
  * page, this one comes back with the person's choice. **Sign in with Google**, below, is the way
  * on for the first and the last.
  */
-export function SignInEnded({ ending, adminNote, onOpenSecretStep }: SignInEndedProps) {
+export function SignInEnded(props: SignInEndedProps) {
+  const { ending, adminNote, secretStep, onOpenSecretStep } = props;
   switch (ending) {
     case null:
       return null;
@@ -32,7 +35,7 @@ export function SignInEnded({ ending, adminNote, onOpenSecretStep }: SignInEnded
             Google didn't accept the client secret. Paste it again from your client's page, then
             sign in again.
             <Button variant="ghost" size="sm" onClick={onOpenSecretStep}>
-              Open step 6
+              Open step {secretStep}
             </Button>
           </span>
         </Callout>
