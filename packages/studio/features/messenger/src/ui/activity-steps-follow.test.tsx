@@ -76,6 +76,12 @@ function sizeTheBody(): void {
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(200);
 }
 
+/** The person scrolls the body to `top`. */
+async function scrollTo(body: HTMLElement, top: number): Promise<void> {
+  body.scrollTop = top;
+  await act(async () => body.dispatchEvent(new Event("scroll")));
+}
+
 async function nextRead(): Promise<void> {
   await act(async () => vi.advanceTimersByTime(3_000));
   await settle();
@@ -100,6 +106,88 @@ verifies("messenger.activity-steps-follow", () => {
       expect(buttonNamed(page, "Jump to newest")).toBeUndefined();
     });
 
+    it("shows Jump to newest as soon as the person scrolls up, and hides it back at the end", async () => {
+      sizeTheBody();
+      const page = await liamsChat(() => 4);
+      const all = buttonNamed(page, "All 4 steps");
+      if (all === undefined) throw new Error("No way into the list");
+      await press(all);
+      const body = panelBody(page);
+      await scrollTo(body, 100);
+      expect(buttonNamed(page, "Jump to newest")?.textContent).toBe("Jump to newest ↓");
+      await scrollTo(body, 790);
+      expect(buttonNamed(page, "Jump to newest")).toBeUndefined();
+    });
+
+    it("never takes its own jump to the end for the person scrolling", async () => {
+      sizeTheBody();
+      const page = await liamsChat(() => 4);
+      const all = buttonNamed(page, "All 4 steps");
+      if (all === undefined) throw new Error("No way into the list");
+      await press(all);
+      const body = panelBody(page);
+      // The list grew after the jump, so the jump's own scroll event now lands short of the end.
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1_400);
+      await act(async () => body.dispatchEvent(new Event("scroll")));
+      expect(buttonNamed(page, "Jump to newest")).toBeUndefined();
+    });
+
+    it("fades a new step in over 120 ms with no rise, and not at all under reduced motion", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      sizeTheBody();
+      const animate = vi.fn(() => ({ finished: Promise.resolve() }) as unknown as Animation);
+      HTMLElement.prototype.animate = animate;
+      try {
+        let count = 4;
+        const page = await liamsChat(() => count);
+        const all = buttonNamed(page, "All 4 steps");
+        if (all === undefined) throw new Error("No way into the list");
+        await press(all);
+        animate.mockClear();
+        count = 5;
+        await nextRead();
+        const newRow = panelBody(page).querySelector("ol li:last-child");
+        const fades = animate.mock.contexts.map((element, index) => ({
+          element,
+          call: animate.mock.calls[index] as unknown[],
+        }));
+        const fade = fades.find((each) => each.element === newRow);
+        expect(fade?.call[0]).toEqual([{ opacity: 0 }, { opacity: 1 }]);
+        expect(fade?.call[1]).toMatchObject({ duration: 120 });
+        animate.mockClear();
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduce") }));
+        count = 6;
+        await nextRead();
+        const rowFades = animate.mock.contexts.filter((element) =>
+          (element as HTMLElement).matches("ol li"),
+        );
+        expect(rowFades).toEqual([]);
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, "animate");
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it("fades the panel's body as the list opens and as it closes", async () => {
+      const animate = vi.fn(() => ({ finished: Promise.resolve() }) as unknown as Animation);
+      HTMLElement.prototype.animate = animate;
+      try {
+        const page = await liamsChat(() => 4);
+        const body = panelBody(page);
+        const bodyFades = () => animate.mock.contexts.filter((element) => element === body).length;
+        const before = bodyFades();
+        const all = buttonNamed(page, "All 4 steps");
+        if (all === undefined) throw new Error("No way into the list");
+        await press(all);
+        expect(bodyFades()).toBe(before + 1);
+        const back = page.querySelector<HTMLButtonElement>("[data-back-to-activity]");
+        await press(back);
+        expect(bodyFades()).toBe(before + 2);
+      } finally {
+        Reflect.deleteProperty(HTMLElement.prototype, "animate");
+      }
+    });
+
     it("stops following once scrolled up, and Jump to newest brings the person back", async () => {
       vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
       sizeTheBody();
@@ -109,8 +197,7 @@ verifies("messenger.activity-steps-follow", () => {
       if (all === undefined) throw new Error("No way into the list");
       await press(all);
       const body = panelBody(page);
-      body.scrollTop = 100;
-      body.dispatchEvent(new Event("scroll"));
+      await scrollTo(body, 100);
       count = 5;
       await nextRead();
       expect(body.scrollTop).toBe(100);

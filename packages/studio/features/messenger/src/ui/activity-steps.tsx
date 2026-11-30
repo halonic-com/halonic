@@ -3,6 +3,7 @@ import {
   Button,
   ChevronRightIcon,
   decidedAt,
+  enter,
   FileIcon,
   SearchIcon,
   SparkIcon,
@@ -19,6 +20,7 @@ import {
 } from "react";
 import { activityWords } from "../activity-words.ts";
 import { ActivitySkeleton, Section } from "./activity-parts.tsx";
+import { reportMotion } from "./load-states.tsx";
 import { useFollowSteps } from "./use-follow-steps.tsx";
 import type { StepsRead } from "./use-run-steps.tsx";
 
@@ -220,18 +222,24 @@ function FollowedList({
         label={words.listLabel(run)}
         listRef={list}
       />
-      {follow.behind ? (
-        <div className="pointer-events-none sticky bottom-0 flex justify-center">
-          <span className="pointer-events-auto">
+      {/* Always there and of no height, so the pill coming and going never moves the list. */}
+      <div className="pointer-events-none sticky bottom-2 flex h-0 items-end justify-center">
+        {follow.behind ? (
+          <span ref={arrive} data-jump-to-newest="" className="pointer-events-auto">
             <Button size="sm" variant="secondary" onClick={follow.toNewest}>
               {words.jumpToNewest}
               <span aria-hidden="true"> ↓</span>
             </Button>
           </span>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </>
   );
+}
+
+/** Rises into view once, as it mounts, as the chat's new-messages pill does. */
+function arrive(element: HTMLElement | null): void {
+  if (element !== null) enter(element).catch(reportMotion);
 }
 
 /**
