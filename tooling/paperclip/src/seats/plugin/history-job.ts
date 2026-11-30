@@ -1,4 +1,9 @@
-import { type AgentSeatMatch, agentSeatMatch, onUserDefault, userDefaultSeat } from "../agent-seat.ts";
+import {
+  type AgentSeatMatch,
+  agentSeatMatch,
+  onUserDefault,
+  userDefaultSeat,
+} from "../agent-seat.ts";
 import { placementChanges } from "../placements.ts";
 import type { AgentActivity, AgentId, SeatId } from "../records.ts";
 import { bucketMs, bucketStart, type RowSeat, usageBuckets } from "../usage-buckets.ts";

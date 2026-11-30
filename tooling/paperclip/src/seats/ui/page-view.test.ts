@@ -161,7 +161,7 @@ verifies("paperclip.seats-page-view", () => {
         proposal: {
           moves: [
             {
-              agent: { agentId: "agent-1", name: "Ann" },
+              agent: { agentId: "agent-1", name: "Ann", onUserDefault: false },
               from: "seat-a",
               to: undefined,
               reason: "week-full",

@@ -101,7 +101,9 @@ export function agentSeat(
 
 /** True when the agent's seat comes from whichever user is responsible for a run. */
 export function onUserDefault(agent: AgentSignInFields): boolean {
-  return agent.configDir === undefined && agent.connectionId === undefined && agent.followsUserDefault;
+  return (
+    agent.configDir === undefined && agent.connectionId === undefined && agent.followsUserDefault
+  );
 }
 
 /** The seat the board set for `userId`'s default, if it is one of `seats`. */

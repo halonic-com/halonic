@@ -19,6 +19,8 @@ function agent(agentId: string, connectionId: string): AgentNow {
     name: `Agent ${agentId.slice(-1)}`,
     configDir: undefined,
     connectionId,
+    followsUserDefault: false,
+    responsibleUserId: undefined,
     model: "claude-made-up",
     cap: 1,
     runningRuns: 0,
