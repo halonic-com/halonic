@@ -15,5 +15,6 @@ The example put the window tabs in the title bar, against the rule on line 7 of 
 
 ## Covers
 
+- shell.title-bar
 - packages/studio/shell/requirements/title-bar.md
 - packages/studio/shell/src/panels/panel-window.test.tsx
