@@ -1,13 +1,12 @@
-# Decision: halonic-app-rules keeps its own version, like halonic-e2e-noise-wasm
+# Decision: the crate halonic-app-rules keeps its own version, like halonic-e2e-noise-wasm
 
-- Approval: HAL-21952 (option a)
-- Kind: internal
+- Approval: the Paperclip task HAL-21952, where Liam chose option (a)
+- Kind: user-visible
 
-The committed `app-rules.wasm` embeds the crate's version, so a release's version bump changed its bytes and turned
-`ci-ok` red on the Version packages pull request. The `versions` check now lets `halonic-app-rules` keep its own
-version next to `halonic-e2e-noise-wasm` (a named list, never a pattern), in the manifest rule, the Cargo.lock check
-and `version:sync`. A test shows a bump leaves both crates' versions unchanged.
+The `versions` check, `version:sync` and the two requirements below leave out the crate `halonic-app-rules` as well as `halonic-e2e-noise-wasm`, both named exactly, because the bytes of `app-rules.wasm` are committed and a version bump changes them, which turns the "app-rules.wasm matches the build" step red on every release. The crate is pinned at `0.1.1`; every other crate still has to use `version.workspace = true`.
 
 ## Covers
 
+- check.versions-agree
+- check.app-version-sync
 - tooling/check/
