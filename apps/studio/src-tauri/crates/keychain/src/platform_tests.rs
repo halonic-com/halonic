@@ -10,7 +10,8 @@ use keyring::Error;
 
 use crate::DesktopKeychain;
 use crate::platform::{
-    MAX_STORED_BYTES, NO_ACCESS, PlatformCredential, entry, origins_entry, secret_error,
+    MAX_STORED_BYTES, NO_ACCESS, PlatformCredential, confirmer_entry, entry, origins_entry,
+    secret_error,
 };
 
 fn name(name: &str) -> SecretName {
@@ -103,6 +104,47 @@ fn desktop_keychain_stores_origins_under_their_service_and_the_canonical_name() 
         .expect("the platform's credential type");
     assert_eq!(credential.target_name, "acme_key.halonic-origins");
     assert_eq!(credential.username, "acme_key");
+}
+
+// The confirmer's key must stay out of service `halonic`, where a secret
+// name could reach it (HAL-22361).
+#[cfg(target_os = "linux")]
+#[test]
+fn desktop_keychain_keeps_the_confirmer_key_in_an_entry_of_its_own() {
+    let entry = confirmer_entry().expect("making an entry touches no keychain");
+    let credential = entry
+        .get_credential()
+        .downcast_ref::<PlatformCredential>()
+        .expect("the platform's credential type");
+    assert_eq!(credential.attributes["service"], "halonic-approval");
+    assert_eq!(credential.attributes["username"], "approval-confirmer");
+}
+
+#[cfg(target_os = "macos")]
+#[test]
+fn desktop_keychain_keeps_the_confirmer_key_in_an_entry_of_its_own() {
+    let entry = confirmer_entry().expect("making an entry touches no keychain");
+    let credential = entry
+        .get_credential()
+        .downcast_ref::<PlatformCredential>()
+        .expect("the platform's credential type");
+    assert_eq!(credential.service, "halonic-approval");
+    assert_eq!(credential.account, "approval-confirmer");
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn desktop_keychain_keeps_the_confirmer_key_in_an_entry_of_its_own() {
+    let entry = confirmer_entry().expect("making an entry touches no keychain");
+    let credential = entry
+        .get_credential()
+        .downcast_ref::<PlatformCredential>()
+        .expect("the platform's credential type");
+    assert_eq!(
+        credential.target_name,
+        "approval-confirmer.halonic-approval"
+    );
+    assert_eq!(credential.username, "approval-confirmer");
 }
 
 #[test]

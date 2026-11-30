@@ -110,6 +110,26 @@ verifies("fs-node.approval-desk-files", () => {
       });
     });
 
+    it("answers registered when the kept key is offered again, as on every start", async () => {
+      const root = await tempFolder();
+      const confirmer = await keyPair();
+      expect(await new FileConfirmerKeys(root).register(confirmer.publicKey)).toBe("registered");
+      expect(await new FileConfirmerKeys(root).register(confirmer.publicKey)).toBe("registered");
+      expect(await new FileConfirmerKeys(root).register((await keyPair()).publicKey)).toBe("taken");
+    });
+
+    it("answers taken when another key was swapped into the key file", async () => {
+      const root = await tempFolder();
+      const confirmer = await keyPair();
+      const swapped = await keyPair();
+      expect(await new FileConfirmerKeys(root).register(confirmer.publicKey)).toBe("registered");
+      await writeFile(
+        join(root, "confirmer-key.json"),
+        `${JSON.stringify({ publicKey: swapped.publicKey })}\n`,
+      );
+      expect(await new FileConfirmerKeys(root).register(confirmer.publicKey)).toBe("taken");
+    });
+
     it("lets one of two racing registrations win", async () => {
       const keys = new FileConfirmerKeys(await tempFolder());
       const answers = await Promise.all([
