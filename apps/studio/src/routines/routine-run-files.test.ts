@@ -65,5 +65,16 @@ verifies("studio.workspace-routines-make-live", () => {
       expect(loads("hubs/support/agents/clerk.agent.yaml")).toBe(true);
       expect(loads("hubs/support/agents/writer.agent.yaml")).toBe(false);
     });
+
+    it("names an agent target's subagents", async () => {
+      const loads = await loadsOf({
+        kind: "agent",
+        hubId: "support",
+        id: "writer",
+        prompt: "Write.",
+      });
+      expect(loads("hubs/support/agents/checker.agent.yaml")).toBe(true);
+      expect(loads("hubs/support/agents/sorter.agent.yaml")).toBe(false);
+    });
   });
 });

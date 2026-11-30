@@ -69,10 +69,12 @@ verifies("studio.workspace-routines-make-live", () => {
       status: "untracked",
       staged: false,
     });
+    /** A run that loads none of the changed items. */
+    const loadsNothing = () => false;
 
     it("gives only the item once the workspace has a version", async () => {
       const { subject } = liveness(ready(untracked(path), untracked(workflow)), {});
-      expect(await subject.makeLivePaths(path)).toEqual([path]);
+      expect(await subject.makeLivePaths(path, loadsNothing)).toEqual([path]);
     });
 
     it("adds the changed items the run loads that no version has, once the workspace has one", async () => {
@@ -104,9 +106,9 @@ verifies("studio.workspace-routines-make-live", () => {
         {},
         { versions: [] },
       );
-      expect(await subject.makeLivePaths(path)).toEqual([workflow, path]);
+      expect(await subject.makeLivePaths(path, loadsNothing)).toEqual([workflow, path]);
       const without = liveness(ready(untracked(workflow)), {}, { versions: [] });
-      expect(await without.subject.makeLivePaths(path)).toEqual([path, workflow]);
+      expect(await without.subject.makeLivePaths(path, loadsNothing)).toEqual([path, workflow]);
     });
 
     it("leaves private entries out of a first version", async () => {
@@ -115,12 +117,12 @@ verifies("studio.workspace-routines-make-live", () => {
         {},
         { versions: [] },
       );
-      expect(await subject.makeLivePaths(path)).toEqual([path, workflow]);
+      expect(await subject.makeLivePaths(path, loadsNothing)).toEqual([path, workflow]);
     });
 
     it("gives only the item in a folder that keeps no history", async () => {
       const { subject } = liveness({ kind: "not-a-repository" }, {}, { versions: [] });
-      expect(await subject.makeLivePaths(path)).toEqual([path]);
+      expect(await subject.makeLivePaths(path, loadsNothing)).toEqual([path]);
     });
   });
 });

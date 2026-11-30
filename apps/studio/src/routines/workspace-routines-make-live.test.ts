@@ -111,7 +111,7 @@ verifies("studio.workspace-routines-make-live", () => {
       expect(items).toEqual([routine, "hubs/acme/hub.yaml", workflow]);
     });
 
-    it("holds a new workflow and its new agent, but not a changed one a version has", async () => {
+    it("holds a new workflow and its new agent, but not a changed agent it runs that a version has", async () => {
       const writer = "hubs/acme/agents/writer.agent.yaml";
       const items = await makeLiveItems(
         [
@@ -121,7 +121,8 @@ verifies("studio.workspace-routines-make-live", () => {
           untracked(routine),
         ],
         {
-          [workflow]: files[workflow].replace("agent: analyst", "agent: writer"),
+          // `brief` runs `writer`, then `analyst`, so the run loads the changed `analyst` too.
+          [workflow]: `id: brief\nname: Brief\ninitial: write\nstates:\n  write:\n    agent: writer\n    on:\n      - to: check\n  check:\n    agent: analyst\n    on:\n      - to: done\n  done:\n    type: final\n`,
           [writer]: "id: writer\nname: Writer\nmodel: fast\ninstructions: Write.\n",
         },
       );

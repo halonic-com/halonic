@@ -62,7 +62,7 @@ export class WorkspaceLiveness {
    */
   async makeLivePaths(
     path: string,
-    runLoads: (path: string) => boolean = () => false,
+    runLoads: (path: string) => boolean,
   ): Promise<readonly string[]> {
     const { history } = this.#parts;
     const changes = await history.read();
