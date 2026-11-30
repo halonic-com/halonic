@@ -1186,9 +1186,9 @@ hides while the frame says "Starting the engine…".
 `saving`, `engineStarting` and `services`. Create one when the workspace opens and `dispose()` it
 when it closes. When the workspace shows before its own engine answers (HAL-19965), give it
 `engineReady`, the open of that engine: `engineStarting.starting` is `true` until it settles, and
-the frame's engine line says "Starting the engine…" while that workspace shows
-(`shell.engine-starting`). It never changes `shell.engine`, which is the window's: a second
-workspace's start neither makes the engine stale nor announces anything.
+the frame's engine line says "Starting the engine…" while that workspace shows, and the window's
+announcer reads it once, politely (`shell.engine-starting`). It never changes `shell.engine`, which
+is the window's: a second workspace's start never makes the engine stale.
 Give it the workspace's `name`, once the app knows it, for the window's title: the window keeps
 `document.title` as "Home · Acme · Halonic", the page shown (the active tab's, or on a phone the
 phone place's page), the workspace and the app, following switches, the desktop's renames and
