@@ -48,7 +48,10 @@ interface HeaderActions {
   readonly actions?: ReactNode;
 }
 
-/** A card that shows things, with optional actions on the right of its header. */
+/**
+ * A card that shows things, with optional actions in its header: on the right, or under the name
+ * when both don't fit on one row.
+ */
 type StaticCard = CardBase &
   ((TitleHeader & HeaderActions) | (LabelHeader & HeaderActions) | NoHeader) & {
     readonly onClick?: never;

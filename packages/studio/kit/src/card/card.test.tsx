@@ -226,6 +226,18 @@ verifies("kit.card-head-wrap", () => {
     expect((name.nextElementSibling as HTMLElement).className).not.toContain("ml-auto");
   });
 
+  it("lets a disabled card's faded title take the free room too", () => {
+    const { container } = render(
+      <Card title="Mail triage" state="disabled" actions={<button type="button">Turn on</button>}>
+        Not connected
+      </Card>,
+    );
+    const name = nameElement(container.firstElementChild as HTMLElement);
+    expect(name.className).toContain("text-fg-disabled");
+    // Without `grow` the actions would sit right after the title, not at the end of the row.
+    expect(name.className).toContain("min-w-0 grow");
+  });
+
   it("keeps the actions of an unnamed header on the right", () => {
     const { container } = render(
       <Card title="" actions={<button type="button">Add</button>}>

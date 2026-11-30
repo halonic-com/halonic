@@ -8,12 +8,15 @@ While a Card's name (its `title` or `label`) and its `actions` fit on one row of
 
 ## Examples
 
-- Given a Card titled "Payment account" with the note "Only owners can change this" as its actions, in a window 390px wide,
+- Given a Card titled "When a customer leaves" with the note "Owners can change these" as its actions, in a window 390px wide,
   when it is laid out,
-  then "Payment account" is on one line and the note starts under it, at the title's left edge, 4px below.
+  then "When a customer leaves" is on one line and the note starts under it, at the title's left edge, 4px below.
 - Given the same Card in a window 1440px wide,
   when it is laid out,
   then the title and the note share one row, the note at the header's right end.
+- Given a Card titled "Payment account" with the note "Only owners can change this" in a window 360px wide,
+  when it is laid out,
+  then the note starts under the title too. In a window 390px wide the pair is within a few pixels of fitting, so a browser that draws the words narrower keeps them on one row, the title still on one line.
 - Given a Card titled "Team" with the note "Acme" in a window 390px wide,
   when it is laid out,
   then both share one row, since they fit.

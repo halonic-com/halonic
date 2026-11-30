@@ -4,8 +4,10 @@ import { Card } from "../../src/card/card.tsx";
 
 /**
  * The kit's real `Card` heads in a page column with 16px at its sides, as a settings page draws
- * them (HAL-22250): two titles with an owner's note that don't fit on one row in a phone's 390px,
- * a short pair that does, and a title that is wider than a phone's card on its own.
+ * them (HAL-22250): two titles with an owner's note that don't fit on one row in a 360px phone
+ * (at 390px "When a customer leaves" still doesn't, and "Payment account" fits only where the
+ * browser draws the words narrower, as WebKit does), a short pair that fits, and a title that is
+ * wider than a phone's card on its own.
  */
 const heads = [
   { title: "Payment account", note: "Only owners can change this" },

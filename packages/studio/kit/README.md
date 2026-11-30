@@ -2916,5 +2916,5 @@ await click(container.querySelector("button") as HTMLButtonElement);
 jsdom has no layout, so a class name can pass while the part is drawn wrong: the phone tab bar's
 6px running dot was drawn 20px wide, over its icon. When a part's size or place is the point, add an
 end-to-end test in `e2e/`, which measures it in a real Chromium and WebKit on a page in `e2e/pages`
-built with the kit's real CSS and Inter (`e2e/phone-tab-bar.spec.ts`, `e2e/card-head.spec.ts`). Only CI runs these, in its
-`e2e` job (`pnpm e2e`).
+built with the kit's real CSS and Inter (`e2e/phone-tab-bar.spec.ts`, `e2e/card-head.spec.ts`). Only
+CI runs these, in its `e2e` job (`pnpm e2e`).
