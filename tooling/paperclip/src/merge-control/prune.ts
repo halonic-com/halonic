@@ -33,6 +33,12 @@ export function pruneState(context: PassContext): void {
   for (const key of cooldownGone) {
     delete state.cooldown[key];
   }
+  // A refused enqueue counts only on its head (HAL-18029).
+  for (const key of Object.keys(state.refusedEnqueues)) {
+    if (heads.get(key) !== state.refusedEnqueues[key]?.head) {
+      delete state.refusedEnqueues[key];
+    }
+  }
   if (heldGone.length + cooldownGone.length > 0) {
     const list = (keys: readonly string[]) => keys.map((key) => `#${key}`).join(",") || "-";
     logLine(

@@ -8,9 +8,12 @@
 /** A reviewer whose signed line the gate reads; Nora's counts only on a routine review (HAL-19283). */
 export type Reviewer = "Liam" | "Julian" | "Nora";
 
-/** A change request in words (board, 20 Nov 21:25). */
+/**
+ * A change request in words (board, 20 Nov 21:25); "not", "nothing" and
+ * "no longer blocking" are not one (HAL-18029).
+ */
 export const blockWords =
-  /(changes requested|request(?:ing|s)? changes|needs? a fix|please fix|(?<!non-)(?<!no )(?<!not )\bblocking\b|do not merge|don't merge)/i;
+  /(changes requested|request(?:ing|s)? changes|needs? a fix|please fix|(?<!non-)(?<!no )(?<!not )(?<!nothing )(?<!no longer )\bblocking\b|do not merge|don't merge)/i;
 /** "The blocking point is fixed" is not a change request (#4309). */
 export const fixedWords =
   /\bblock(ing|er)\s+(point|issue|comment|finding|item)s?\s+(is|are|was|were|has been|have been)\s+(now\s+)?(fixed|resolved|addressed|gone)/gi;

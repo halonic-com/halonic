@@ -84,6 +84,14 @@ verifies("paperclip.merge-control-signed-approval", () => {
     expect(approved([said(`<!-- draft -->\nJulian: approved on head \`${h7}\``)])).toBe(true);
   });
 
+  test("not blocking, nothing blocking and no longer blocking are no change request (HAL-18029)", () => {
+    for (const words of ["not blocking", "nothing blocking", "no longer blocking"]) {
+      const notes = said(`Checked the seat rule, ${words}.\nJulian: approved on head \`${h7}\``);
+      expect(approved([notes])).toBe(true);
+    }
+    expect(approved([said(`Still blocking.\nJulian: approved on head \`${h7}\``)])).toBe(false);
+  });
+
   test("two approval lines in one comment are ambiguous and don't count", () => {
     const twice = said(`Liam: approved on head \`${h7}\`\nLiam: re-approved on head \`${h7}\``);
     expect(approved([twice])).toBe(false);

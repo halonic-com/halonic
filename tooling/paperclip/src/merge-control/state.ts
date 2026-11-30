@@ -66,6 +66,16 @@ export interface NotQueued {
   readonly at: string;
 }
 
+/** An enqueue GitHub refused while the gate passed it (HAL-18029). */
+export interface RefusedEnqueue {
+  readonly head: string;
+  readonly at: string;
+  /** The short reason the pass line gave. */
+  readonly why: string;
+  /** The pull request's checks when it was refused (`checksSeen`); null once they changed. */
+  readonly checks: string | null;
+}
+
 /** The last batch a release enqueued, waiting for its merge groups to start (HAL-17914). */
 export interface ReleaseBatch {
   readonly numbers: readonly number[];
@@ -100,6 +110,11 @@ export interface MergeState {
   readonly reranFlake: Readonly<Record<string, Rerun>>;
   /** Label-noop reopens of the last 2 days, oldest first. A state saved before HAL-18470 has none. */
   readonly labelNoopReopened: Readonly<Record<string, readonly LabelNoopReopen[]>>;
+  /**
+   * Enqueues GitHub refused, by number: not tried again on the same head
+   * until the checks change (HAL-18029). A state saved before it has none.
+   */
+  readonly refusedEnqueues: Readonly<Record<string, RefusedEnqueue>>;
   readonly runnerAlertOn: string | null;
   readonly lowWaitSince: string | null;
   /** A lower fill target while runners are short; null is the full target. */
@@ -133,6 +148,7 @@ export const emptyMergeState: MergeState = {
   reran: {},
   reranFlake: {},
   labelNoopReopened: {},
+  refusedEnqueues: {},
   runnerAlertOn: null,
   lowWaitSince: null,
   fillTarget: null,

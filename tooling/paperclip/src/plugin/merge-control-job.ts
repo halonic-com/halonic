@@ -18,6 +18,14 @@ import {
   type StoredBudget,
 } from "../merge-control/budget.ts";
 import { decide } from "../merge-control/decide.ts";
+import {
+  keepRefusals,
+  type Refusal,
+  refusalAlert,
+  refusalSummary,
+  refusedEnqueues,
+  withRefusals,
+} from "../merge-control/enqueue-refused.ts";
 import type { ReadOptions } from "../merge-control/facts.ts";
 import { meteredWrites, type ReadFetch, ReadRefused } from "../merge-control/read-client.ts";
 import { keepSent } from "../merge-control/retry.ts";
@@ -293,10 +301,18 @@ function writeClient(
   });
 }
 
-/** The pass's log, each jump's and dequeue's cost, and what happened to each action. */
-function passLines(decision: Decision, results: readonly ActResult[]): string[] {
+/**
+ * The pass's log, each jump's and dequeue's cost, and what happened to each
+ * action; a pull request GitHub refused to enqueue is named in the pass line's
+ * `enqueueFailed`, not in its `added` (HAL-18029).
+ */
+function passLines(
+  decision: Decision,
+  results: readonly ActResult[],
+  refusals: readonly Refusal[],
+): string[] {
   return [
-    ...decision.log.map((line) => `${line.rule}: ${line.text}`),
+    ...withRefusals(decision.log, refusals).map((line) => `${line.rule}: ${line.text}`),
     ...decision.actions.flatMap((action) => costLine(action) ?? []),
     ...results.map(
       (result) =>
@@ -404,7 +420,9 @@ async function lockedPass(
   const results = await act(decision.actions, { repo: settings.repo, client });
   const calls = { read: facts.reads ?? noCalls, write: writes.calls() };
   const budget = passBudget(stored.budget, calls, settings.budget, now);
-  for (const line of [...passLines(decision, results), budget.summary]) {
+  const refusals = refusedEnqueues(decision.actions, results);
+  const summary = `${budget.summary}${refusalSummary(refusals)}`;
+  for (const line of [...passLines(decision, results, refusals), summary]) {
     info(line);
   }
   let shadow = stored.shadow;
@@ -422,7 +440,16 @@ async function lockedPass(
       shadow = await withVerdictChecks(ctx, companyId, shadow, facts.snapshot, verdictShadow, now);
     }
   }
-  const state = keepSent(stored.state, decision.state, decision.actions, results);
+  const kept = keepRefusals(
+    keepSent(stored.state, decision.state, decision.actions, results),
+    refusals,
+    facts.snapshot,
+    now,
+  );
+  for (const refusal of kept.alerts) {
+    ctx.logger.error(`Merge control: ${refusalAlert(refusal)}`, { companyId });
+  }
+  const state = kept.state;
   const reviewerTasks = await reviewerTasksPass(ctx, {
     companyId,
     repo: settings.repo,
@@ -438,5 +465,5 @@ async function lockedPass(
     budget: budget.stored,
     reviewerTasks,
   });
-  return { degraded: budget.degraded, summary: budget.summary };
+  return { degraded: budget.degraded, summary };
 }
