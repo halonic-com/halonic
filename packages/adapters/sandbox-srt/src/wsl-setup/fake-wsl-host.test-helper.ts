@@ -31,6 +31,14 @@ export interface FakeWsl {
     runtimeInstallCode: number;
     /** The image version `status` reports; `""` is an image from before HAL-15161. */
     image: string;
+    /** The image version a distro has after `wsl --import`. */
+    importedImage: string;
+    /** The runtime updater's `status` fails, so the image version can't be read. */
+    statusFails: boolean;
+    /** What `wsl --export` ends with. */
+    exportCode: number;
+    /** What `wsl --unregister` ends with; anything but 0 keeps the distro. */
+    unregisterCode: number;
     /** The SHA-256 of the bytes `wsl --import` reads, or `null` when it stops early. */
     imageSha256: string | null;
     /** `wsl --list` fails, so the setup sees no distros even when some are registered. */
@@ -43,6 +51,10 @@ const ok = (output = ""): ProgramResult => ({ code: 0, output });
 /** What the runtime updater's `status` prints in the fake distro. */
 const runtimeStatus = (current: string | null, image: string): ProgramResult =>
   ok(`{"current":"${current ?? ""}","previous":"","securityUpdated":"","image":"${image}"}\n`);
+
+/** The runtime updater's `status` in the fake distro, or a failure when the machine says so. */
+const updaterStatus = (machine: FakeWsl["machine"]): ProgramResult =>
+  machine.statusFails ? { code: 1, output: "" } : runtimeStatus(machine.runtime, machine.image);
 
 export function fakeWsl(): FakeWsl {
   const fake: FakeWsl = {
@@ -64,7 +76,11 @@ export function fakeWsl(): FakeWsl {
       distroStarts: true,
       runtime: null,
       runtimeInstallCode: 0,
-      image: "1",
+      image: "3",
+      importedImage: "3",
+      statusFails: false,
+      exportCode: 0,
+      unregisterCode: 0,
       imageSha256: FAKE_IMAGE_SHA256,
       listFails: false,
     },
@@ -112,6 +128,7 @@ export function fakeWsl(): FakeWsl {
       const sha256 = machine.imageSha256;
       if (machine.importCode !== 0)
         return { code: machine.importCode, output: "import failed", sha256 };
+      machine.image = machine.importedImage;
       fake.distros.push({
         name,
         state: "Stopped",
@@ -120,8 +137,13 @@ export function fakeWsl(): FakeWsl {
       });
       return { ...ok(), sha256 };
     },
+    exportDistro: async (name, file) => {
+      fake.calls.push(`wsl --export ${name} ${file}`);
+      return { code: machine.exportCode, output: machine.exportCode === 0 ? "" : "export failed" };
+    },
     unregisterDistro: async (name) => {
       fake.calls.push(`wsl --unregister ${name}`);
+      if (machine.unregisterCode !== 0) return { code: machine.unregisterCode, output: "in use" };
       fake.distros = fake.distros.filter((distro) => distro.name !== name);
       return ok();
     },
@@ -132,7 +154,7 @@ export function fakeWsl(): FakeWsl {
       if (program[0] === "uname") return ok(`${machine.kernel}\n`);
       if (program[0] === "test") return { code: machine.dockerSocket ? 0 : 1, output: "" };
       if (program[0] === "ls") return ok(machine.wslFolder);
-      if (program[0] === RUNTIME_UPDATER) return runtimeStatus(machine.runtime, machine.image);
+      if (program[0] === RUNTIME_UPDATER) return updaterStatus(machine);
       return { code: 127, output: "" };
     },
     installRuntime: async (_name, runtime) => {

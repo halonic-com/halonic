@@ -143,9 +143,10 @@ changes: `Dockerfile` (the build container), `build.sh` (the package list),
 them without it, and one that lowers the number (HAL-15778). A Dependabot pull
 request for the `Dockerfile` needs a commit that raises it too. A change to the
 updater alone needs no raise, as it travels with the runtime. Studio names the lowest image it works with (`WSL_IMAGE_MIN` in
-`packages/adapters/sandbox-srt/src/wsl-setup/runtime.ts`); the setup reports an
-older distro as `image-outdated` and never re-imports it on its own, since that
-deletes what is kept in it.
+`packages/adapters/sandbox-srt/src/wsl-setup/runtime.ts`); the setup exports an
+older distro to a backup beside its folder, unregisters it and imports the pinned
+image again (HAL-22304), and reports `image-outdated` only when that can't help.
+Raise the minimum when a distro on an older image no longer works.
 
 CI: `.github/workflows/wsl-image.yml` builds in the container from `Dockerfile`,
 runs on changes here and by hand, prints the sizes in the job summary, and keeps the image as a 7-day build artifact.

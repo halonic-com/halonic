@@ -35,10 +35,11 @@ export interface WslRuntimeFailure {
 
 /**
  * The lowest image version (`infra/wsl-image/image-version`) this Studio
- * works with (HAL-15161). Raise it only with a way to bring older distros up:
- * an older image is only reported, as the residual `image-outdated`.
+ * works with (HAL-15161). The setup imports the pinned image again over an
+ * older distro (HAL-22304), so the pinned image must be at least this one.
+ * 3 brings `libatomic1`, which the agent host's Node needs (HAL-22188).
  */
-export const WSL_IMAGE_MIN = 1;
+export const WSL_IMAGE_MIN = 3;
 
 /** The updater's exit codes the step tells apart (see `infra/wsl-image/README.md`). */
 const EXIT_WRONG_USE = 2;
@@ -80,8 +81,16 @@ export function imageVersion(output: string): number {
 
 /** The distro's image version, `0` when `status` doesn't say. */
 export async function installedImage(host: WslHost, distro: string): Promise<number> {
+  return (await readImage(host, distro)) ?? 0;
+}
+
+/**
+ * The distro's image version as `status` reports it, or `null` when `status`
+ * fails: an image that can't be read is never taken for an old one.
+ */
+export async function readImage(host: WslHost, distro: string): Promise<number | null> {
   const status = await host.runInDistro(distro, [RUNTIME_UPDATER, "status"]);
-  return status.code === 0 ? imageVersion(status.output) : 0;
+  return status.code === 0 ? imageVersion(status.output) : null;
 }
 
 async function installedVersion(host: WslHost, distro: string): Promise<string | null> {

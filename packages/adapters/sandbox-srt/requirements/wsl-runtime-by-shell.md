@@ -14,6 +14,6 @@ Where the WSL setup is built with its runtime left to Studio's shell, the `insta
 - Given a finished setup over Halonic's own import, left to the shell, whose distro has no runtime,
   when the setup runs again,
   then it is `done` with `runtime: "left-to-shell"`, nothing is installed, and `wsl --import` is not run.
-- Given a setup left to the shell over a distro whose image is older than the lowest Studio works with,
+- Given a setup left to the shell whose pinned image is older than the lowest Studio works with,
   when the setup is done,
   then the residuals include `image-outdated`.

@@ -56,6 +56,10 @@ function fakeWindows(options: { wslInstalled: boolean }) {
       distros.push({ name, state: "Stopped", version: 2, isDefault: false });
       return { ...ok(), sha256: state.imageSha256 };
     },
+    exportDistro: async (name, file) => {
+      calls.push(`wsl --export ${name} ${file}`);
+      return ok();
+    },
     unregisterDistro: async (name) => {
       calls.push(`wsl --unregister ${name}`);
       distros.splice(0, distros.length, ...distros.filter((distro) => distro.name !== name));
@@ -65,7 +69,7 @@ function fakeWindows(options: { wslInstalled: boolean }) {
       calls.push(`in distro: ${program.join(" ")}`);
       if (program[0] === "uname") return ok("6.6.87.2-microsoft-standard-WSL2\n");
       if (program[0] === "test") return { code: 1, output: "" };
-      return ok('{"current":"","image":"1"}');
+      return ok('{"current":"","image":"3"}');
     },
     installRuntime: async () => {
       calls.push("install runtime");
