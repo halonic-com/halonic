@@ -244,6 +244,10 @@ export const couldntCheckLine = (reason: string) =>
 /** Settings › Agent sandbox › Change, when the host refused or couldn't save the pick. */
 export const couldntChangeLine = (reason: string) =>
   `Couldn't change the sandbox: ${afterColon(reason).replace(/\.$/, "")}.`;
+/** The onboarding modal's toast when the pick, or Continue without sandbox, didn't save. */
+export const COULDNT_SAVE_TITLE = "Couldn't save your sandbox choice";
+/** The toast's line under that title: the host's reason as one sentence, as in Settings. */
+export const couldntSaveLine = (reason: string) => `${afterColon(reason).replace(/\.$/, "")}.`;
 
 /** First words that are names or abbreviations, so they keep their capitals after a colon. */
 const names = new Set([
