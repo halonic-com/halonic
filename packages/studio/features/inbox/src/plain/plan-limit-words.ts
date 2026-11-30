@@ -125,16 +125,11 @@ function stoppedMessage(stop: PlanStop): PlanLimitMessage | undefined {
   }
 }
 
-/** "2 Dec 2026": the day a limit resets, in UTC, as the period ends there; `undefined` when unreadable. */
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2 Dec 2026": the day a limit resets, in UTC, as the period ends there; `undefined` when unreadable. Months are spelled out here because a locale's short names differ ("Sept"). */
 function dayOf(iso: string): string | undefined {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return undefined;
-  return at
-    .toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC",
-    })
-    .replace("Sept", "Sep");
+  return `${at.getUTCDate()} ${months[at.getUTCMonth()]} ${at.getUTCFullYear()}`;
 }
