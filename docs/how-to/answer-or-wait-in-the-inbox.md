@@ -40,4 +40,20 @@ name, or "Waiting on the agent" when no one is named.
 - When the approval ends, for example it is approved in Paperclip, the row shows
   its final state, such as "Approved by Liam · 10:00", and then goes.
 
+## An approve that asks in Studio's own window
+
+Approving something risky, such as hiring an agent or giving it a secret, opens
+a window of Studio's own that says what the approval reaches. Only your
+**Approve** there sends it; **Cancel**, or no answer within 90 seconds, sends
+nothing.
+
+If every such approve ends without sending, even after you choose **Approve**,
+Studio's key for approving may have been lost, for example after the keychain
+was reset or the profile folder was copied from another computer. The log
+(`shell.log`) says "that key isn't this computer's". To fix it:
+
+1. Close Studio.
+2. In the Halonic profile folder, delete `approvals/confirmer-key.json`.
+3. Open Studio again. It gives the agent host its key again.
+
 See also [accept or reject what a run proposes](accept-or-reject-what-a-run-proposes.md).

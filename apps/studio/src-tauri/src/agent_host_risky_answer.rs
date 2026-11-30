@@ -1,26 +1,55 @@
 //! A risky approve waits for the person's yes in the shell's own dialog (6.8,
-//! condition 2, HAL-20441; requirement `risky-answer-confirm`). The page
-//! sends every inbox answer through `agent_host_request`, and a compromised
-//! page could approve a hire or a secret without the person's click. So when
-//! the agent host answers the page's `POST /v1/messaging/answer` with 409
-//! `needs_confirmation`, the shell asks in a native dialog the page can't
-//! draw or answer, built from the host's copy of the item only
-//! (`halonic_agent_host::RiskyAnswer`). Only after a yes does it send
-//! `POST /v1/messaging/answer-confirmed`, on a route no page can name. When
-//! the person doesn't say yes, nothing more reaches the host and the page gets
-//! the refusal `declined`. Every other call goes on to `paperclip_key`.
+//! condition 2, HAL-20441; requirement `risky-answer-confirm`), given on the
+//! agent host's approval desk (HAL-21572). The page sends every inbox answer
+//! through `agent_host_request`, and a compromised page could approve a hire
+//! or a secret without the person's click. So the host holds a risky answer
+//! until its desk ends the approval it opened for it, and takes only a yes
+//! signed with the shell's confirmer key, which no page holds. While the
+//! page's answer waits, the shell reads the host's open approvals, asks in a
+//! native dialog the page can't draw or answer, with the host's question,
+//! and sends its signed yes or no. What is risky, and what the question
+//! says, the host decides. Every other call goes on to `paperclip_key`.
 
-use halonic_agent_host::{ANSWER_CONFIRMED, ANSWER_PATH, RiskyAnswer, Route};
-use serde_json::Value;
-use tauri::{AppHandle, Runtime};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
-use super::{HostAnswer, HostRefusal, paperclip_key, read_answer, send};
+use halonic_agent_host::{ANSWER_PATH, APPROVALS_ANSWER, APPROVALS_LIST, Handshake, Route};
+use halonic_approval_confirmer::Answer;
+use serde::Deserialize;
+use serde_json::{Value, json};
+use tauri::{AppHandle, Manager, Runtime};
+
+use super::{HostAnswer, HostRefusal, messaging, paperclip_key, read_answer, send_to};
+use crate::agent_host_confirmer::{ConfirmerState, LOCAL_HOST_ID};
 use crate::native_dialogs::ask_to_approve_risky;
+
+/// How often the shell reads the open approvals while a page's answer waits.
+const LIST_EVERY: Duration = Duration::from_millis(250);
+
+/// The kind of approval the host opens for a risky inbox answer.
+const RISKY_ANSWER: &str = "risky-answer";
 
 /// In tests only, app state that answers the shell's question in place of
 /// the native dialog, so a test goes through `agent_host_request` itself.
 #[cfg(test)]
-pub(super) struct TestAsk(pub(super) std::sync::Arc<dyn Fn(String) -> bool + Send + Sync>);
+pub(super) struct TestAsk(pub(super) Arc<dyn Fn(String) -> bool + Send + Sync>);
+
+/// An approval the host's desk waits on, as `POST /v1/approvals/list`
+/// answers it.
+#[derive(Debug, Deserialize)]
+struct OpenApproval {
+    id: String,
+    kind: String,
+    question: String,
+    digest: String,
+}
+
+/// The answer of `POST /v1/approvals/list`.
+#[derive(Debug, Deserialize)]
+struct Listed {
+    approvals: Vec<OpenApproval>,
+}
 
 /// Sends the page's call to `route` with `body`: an inbox answer through
 /// [`send_answer`], with the shell's own dialog, any other call through
@@ -35,8 +64,9 @@ pub(super) async fn send_for_the_page<R: Runtime>(
     }
     #[cfg(test)]
     {
-        let test_ask = tauri::Manager::try_state::<TestAsk>(app)
-            .map(|test_ask| std::sync::Arc::clone(&test_ask.0));
+        let test_ask = app
+            .try_state::<TestAsk>()
+            .map(|test_ask| Arc::clone(&test_ask.0));
         if let Some(ask) = test_ask {
             return send_answer(app, route, body, move |question| ask(question)).await;
         }
@@ -48,33 +78,140 @@ pub(super) async fn send_for_the_page<R: Runtime>(
     .await
 }
 
-/// Sends the page's answer. When the host asks for the person's yes, `ask`
-/// shows the question on a worker thread, so the page's other calls keep
-/// going while the dialog is open, and the confirmed answer goes only after
-/// a yes. A host answer that isn't a well-formed ask reaches the page as it
-/// is, and then nothing was sent.
+/// Sends the page's answer and, while the host holds it, answers each
+/// risky-answer approval its desk opens: `ask` shows the question on a
+/// worker thread, so the page's other calls keep going while the dialog is
+/// open. When the person said no and the host sent nothing, the page gets
+/// the refusal `declined`; otherwise it gets the host's answer as it is.
 pub(super) async fn send_answer<R: Runtime>(
     app: &AppHandle<R>,
     route: Route,
     body: Option<Value>,
-    ask: impl FnOnce(String) -> bool + Send + 'static,
+    ask: impl Fn(String) -> bool + Send + Sync + 'static,
 ) -> Result<HostAnswer, HostRefusal> {
-    let answer = read_answer(send(app, route, body.clone()).await?).await?;
-    let Some(risky) = RiskyAnswer::of(answer.status, &answer.body) else {
-        return Ok(answer);
+    let handshake = messaging::host_serving(app, route.path).await?;
+    let answered = Arc::new(AtomicBool::new(false));
+    let sending = {
+        let (app, handshake, answered) = (app.clone(), handshake.clone(), Arc::clone(&answered));
+        tauri::async_runtime::spawn(async move {
+            let answer = match send_to(&app, &handshake, route, body).await {
+                Ok(response) => read_answer(response).await,
+                Err(refusal) => Err(refusal),
+            };
+            answered.store(true, Ordering::SeqCst);
+            answer
+        })
     };
-    let Some(confirmed) = body.as_ref().and_then(|body| risky.confirmed_body(body)) else {
-        return Ok(answer);
-    };
-    let question = risky.question().to_owned();
-    let said_yes = tauri::async_runtime::spawn_blocking(move || ask(question))
+    let ask = Arc::new(ask);
+    let mut said_no = false;
+    loop {
+        // A first wait, so an answer the host sends at once reads no list.
+        tokio::time::sleep(LIST_EVERY).await;
+        if answered.load(Ordering::SeqCst) {
+            break;
+        }
+        match next_approval(app, &handshake).await {
+            Ok(Some(approval)) => {
+                let yes = ask_on_a_worker(&ask, approval.question.clone()).await?;
+                said_no |= !yes;
+                answer_approval(app, &handshake, &approval, yes).await;
+            }
+            Ok(None) => {}
+            Err(refusal) => {
+                // The host still ends its approval at the deadline, and the
+                // page then gets its answer.
+                halonic_shell_log::record(
+                    "approvals",
+                    format!("The open approvals couldn't be read: {}", refusal.kind),
+                );
+                break;
+            }
+        }
+    }
+    let answer = sending
         .await
-        .map_err(|error| HostRefusal::new("io", error))?;
-    if !said_yes {
+        .map_err(|error| HostRefusal::new("io", error))??;
+    if said_no && answer.status != 200 {
         return Err(HostRefusal::new(
             "declined",
             "Nothing was sent because the confirmation window was cancelled.",
         ));
     }
-    read_answer(send(app, ANSWER_CONFIRMED, Some(confirmed)).await?).await
+    Ok(answer)
+}
+
+/// The first risky-answer approval the host waits on that the person
+/// hasn't been asked about yet.
+async fn next_approval<R: Runtime>(
+    app: &AppHandle<R>,
+    handshake: &Handshake,
+) -> Result<Option<OpenApproval>, HostRefusal> {
+    let answer =
+        read_answer(send_to(app, handshake, APPROVALS_LIST, Some(json!({}))).await?).await?;
+    if answer.status != 200 {
+        return Err(HostRefusal::new("io", format!("status {}", answer.status)));
+    }
+    let listed: Listed =
+        serde_json::from_value(answer.body).map_err(|error| HostRefusal::new("io", error))?;
+    let Some(state) = app.try_state::<ConfirmerState>() else {
+        return Err(HostRefusal::new("io", "the shell has no confirmer"));
+    };
+    Ok(listed
+        .approvals
+        .into_iter()
+        .find(|approval| approval.kind == RISKY_ANSWER && state.claim(&approval.id)))
+}
+
+/// The person's answer to `question`, asked on a worker thread.
+async fn ask_on_a_worker(
+    ask: &Arc<impl Fn(String) -> bool + Send + Sync + 'static>,
+    question: String,
+) -> Result<bool, HostRefusal> {
+    let ask = Arc::clone(ask);
+    tauri::async_runtime::spawn_blocking(move || ask(question))
+        .await
+        .map_err(|error| HostRefusal::new("io", error))
+}
+
+/// Sends the person's answer to `approval`, signed with the confirmer key.
+/// Without a key it sends an unsigned no, which ends the approval at once
+/// as declined rather than at its deadline; shell.log says why.
+async fn answer_approval<R: Runtime>(
+    app: &AppHandle<R>,
+    handshake: &Handshake,
+    approval: &OpenApproval,
+    yes: bool,
+) {
+    let answer = if yes { Answer::Yes } else { Answer::No };
+    let signed = match app.state::<ConfirmerState>().confirmer() {
+        Ok(confirmer) => confirmer.sign(LOCAL_HOST_ID, &approval.id, &approval.digest, answer),
+        Err(error) => {
+            halonic_shell_log::record("approvals", format!("An approval was declined: {error}."));
+            None
+        }
+    };
+    let (answer, signature) = match signed {
+        Some(signature) => (answer, signature),
+        None => (Answer::No, String::new()),
+    };
+    let body = json!({
+        "id": approval.id,
+        "digest": approval.digest,
+        "answer": answer.as_str(),
+        "host": LOCAL_HOST_ID,
+        "signature": signature,
+    });
+    let sent = match send_to(app, handshake, APPROVALS_ANSWER, Some(body)).await {
+        Ok(response) => read_answer(response).await,
+        Err(refusal) => Err(refusal),
+    };
+    let failed = match sent {
+        Ok(answer) if answer.status == 200 => return,
+        Ok(answer) => format!("status {}", answer.status),
+        Err(refusal) => refusal.kind.to_owned(),
+    };
+    halonic_shell_log::record(
+        "approvals",
+        format!("An approval's answer didn't reach the agent host: {failed}"),
+    );
 }

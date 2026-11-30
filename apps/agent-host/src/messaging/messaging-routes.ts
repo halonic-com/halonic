@@ -15,6 +15,7 @@ import { readCheckedBody } from "../server/json-body.ts";
 import { answerRoutes } from "./answer-routes.ts";
 import type { DesktopMessaging } from "./desktop-messaging.ts";
 import type { ReplyWatch } from "./reply-watch.ts";
+import type { RiskyAnswerGate } from "./risky-answer-gate.ts";
 import { serverEngineMessage } from "./server-engine.ts";
 import type { WorkspaceMessaging } from "./workspace-messaging.ts";
 
@@ -79,6 +80,11 @@ export interface MessagingRouteDeps {
    * for a connections list that asks; without it, the answer is `false`.
    */
   mayStart?: WorkspaceMayStart | undefined;
+  /**
+   * The approval desk a risky answer waits on (`agent-host.approval-desk-gate`); without it, a
+   * risky answer is 409 `needs_confirmation` for the shell's own dialog.
+   */
+  gate?: RiskyAnswerGate | undefined;
 }
 
 type ReadBody = Infer<typeof readBody>;
@@ -90,9 +96,10 @@ type ReadBody = Infer<typeof readBody>;
  *
  * - `POST /v1/messaging/read` with `{ list }` (and `conversation` for
  *   `messages`, `text` for `search`) answers `{ items }`.
- * - `POST /v1/messaging/answer` and the shell's `POST /v1/messaging/answer-confirmed`
- *   answer an inbox item (`answer-routes.ts`): a risky approve waits for the
- *   person's yes in the shell (`agent-host.risky-answer-confirm`).
+ * - `POST /v1/messaging/answer` answers an inbox item (`answer-routes.ts`): a
+ *   risky approve waits for the person's signed yes on the approval desk
+ *   (`gate`), or, without a desk, for the yes in the shell's
+ *   `POST /v1/messaging/answer-confirmed` (`agent-host.risky-answer-confirm`).
  * - `POST /v1/messaging/send` with `{ conversation, body }` answers
  *   `{ result }`: the source answers or refuses, and offline nothing is kept
  *   to send later. A message sent makes the sync poll every 5 seconds

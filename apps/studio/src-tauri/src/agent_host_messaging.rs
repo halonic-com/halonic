@@ -81,6 +81,11 @@ pub(super) async fn running_messaging_host<R: Runtime>(
         let mut started = start_local(command, secrets)?;
         // A folder opened while the host started, after its command was made.
         started.name_workspaces(&opened_folders(&app));
+        // Its risky answers wait on its own approval desk, which takes only
+        // answers signed with the key it is told here.
+        if matches!(state.launch, Launch::Real) {
+            crate::agent_host_confirmer::register(&app, &started);
+        }
         let handshake = started.handshake().clone();
         *host = Some(started);
         Ok(Some(handshake))

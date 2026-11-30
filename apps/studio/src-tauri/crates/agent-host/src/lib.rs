@@ -51,7 +51,7 @@ pub use confirmer_key::ConfirmerKeyResult;
 use console_window::{new_command, without_console_window};
 pub use default_distro::halonic_is_default;
 pub use error::{AgentHostError, StartCause};
-pub use halonic_app_rules::{ANSWER_PATH, RiskyAnswer};
+pub use halonic_app_rules::ANSWER_PATH;
 use halonic_secrets::SecretBackend;
 use handshake::{FirstLine, read_first_line};
 pub use handshake::{Handshake, read_handshake};
@@ -62,7 +62,9 @@ pub use paperclip_keep::{
 };
 pub use paperclip_key_kept::{KeptRefusal, is_connection_name, paperclip_key_kept};
 pub use paperclip_restore::{HandOver, RestoreChecks, RestoreHost, restore_paperclip_keys};
-pub use paperclip_routes::{ANSWER_CONFIRMED, KEY_HAND_OVER, SIGN_IN_CANCEL, SIGN_IN_CONFIRM};
+pub use paperclip_routes::{
+    APPROVALS_ANSWER, APPROVALS_LIST, KEY_HAND_OVER, SIGN_IN_CANCEL, SIGN_IN_CONFIRM,
+};
 use relay::Relay;
 pub use route_kinds::{Answer, Method, Route};
 pub use routes::find_route;

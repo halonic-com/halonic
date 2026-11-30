@@ -24,7 +24,7 @@ export interface AnswerRouteDeps {
    * The approval desk a risky answer waits on. Without it, a risky answer is 409
    * `needs_confirmation` for the shell's own dialog, as before the desk.
    */
-  gate?: RiskyAnswerGate;
+  gate?: RiskyAnswerGate | undefined;
   /** Where the host writes what failed; never a key. */
   log: (text: string) => void;
 }

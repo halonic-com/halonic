@@ -1,20 +1,118 @@
 //! Requirement `risky-answer-confirm`: through `agent_host_request`, an
-//! answer that approves a risky item reaches the host again only after the
-//! person's yes in the shell's own dialog, built from the host's copy; the
-//! page can't send the confirmed answer itself. Against the stand-in host of
-//! `agent_host_tests.rs`, which asks for the yes as either engine's host
+//! answer that approves a risky item waits on the agent host's approval
+//! desk, and the shell answers the desk's approval with the person's yes or
+//! no from its own dialog, signed with its confirmer key; the page can name
+//! neither approval route. Against the stand-in host of `agent_host_tests.rs`,
+//! whose small desk holds the item `risky`'s answer as either engine's host
 //! does: the shell can't tell them apart, and needn't.
 
-use std::sync::mpsc::TryRecvError;
+use std::net::TcpStream;
+use std::sync::mpsc::{Sender, TryRecvError, channel};
 use std::sync::{Arc, Mutex};
 
 use halonic_agent_host::{Answer, find_route};
+use halonic_approval_confirmer::{Answer as Said, KeyStore};
+use halonic_secrets::SecretError;
 use serde_json::{Value, json};
 
 use tauri::Manager;
 
 use super::super::risky_answer::{TestAsk, send_answer};
-use super::{AfterHandshake, FakeHost, HostAnswer, HostRefusal, Seen, Shell, as_json, request};
+use super::{
+    ANSWERED, AfterHandshake, FakeHost, HostAnswer, HostRefusal, Seen, Shell, WAIT, as_json,
+    request, respond,
+};
+use crate::agent_host_confirmer::{ConfirmerState, LOCAL_HOST_ID};
+
+/// The digest the stand-in desk gives the item `risky`'s approval.
+const DIGEST: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+/// The stand-in desk's approval for the item `risky`, with the host's question.
+const APPROVAL: &str = r#"{"id":"approval-1","kind":"risky-answer","question":"Ada asks: Hire an agent\n- ACME_DEPLOY_TOKEN (gets a secret)","digest":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","expiresAt":"2026-11-30T12:00:00.000Z"}"#;
+
+/// The stand-in host's approval desk: an answer for the item `risky` waits
+/// on one approval until the shell answers it, and goes only on a yes.
+#[derive(Default)]
+pub(super) struct FakeDesk {
+    waiting: Mutex<Option<Sender<String>>>,
+}
+
+impl FakeDesk {
+    /// Answers the desk's routes and the item `risky`'s answer; `false` for
+    /// any other request.
+    pub(super) fn serve(&self, path: &str, body: &[u8], connection: &mut TcpStream) -> bool {
+        match path {
+            "/v1/messaging/answer"
+                if String::from_utf8_lossy(body).contains(r#""item":"risky""#) =>
+            {
+                let (answered, said) = channel();
+                *self.waiting.lock().expect("the desk") = Some(answered);
+                match said.recv_timeout(WAIT).as_deref() {
+                    Ok("yes") => respond(connection, 200, ANSWERED),
+                    _ => respond(
+                        connection,
+                        409,
+                        r#"{"error":{"kind":"not_approved"},"outcome":"declined"}"#,
+                    ),
+                }
+            }
+            "/v1/approvals/list" => {
+                let open = self.waiting.lock().expect("the desk").is_some();
+                let approvals = if open { APPROVAL } else { "" };
+                respond(
+                    connection,
+                    200,
+                    &format!(r#"{{"approvals":[{approvals}]}}"#),
+                );
+            }
+            "/v1/approvals/answer" => {
+                let command: Value = serde_json::from_slice(body).unwrap_or_default();
+                let answer = command["answer"].as_str().unwrap_or_default().to_owned();
+                let status = if answer == "yes" {
+                    "approved"
+                } else {
+                    "declined"
+                };
+                if let Some(waiting) = self.waiting.lock().expect("the desk").take() {
+                    let _ = waiting.send(answer);
+                }
+                respond(connection, 200, &format!(r#"{{"status":"{status}"}}"#));
+            }
+            _ => return false,
+        }
+        true
+    }
+}
+
+/// A keychain in memory, or one that can't be reached.
+#[derive(Default)]
+struct MemoryKeys {
+    kept: Mutex<Option<String>>,
+    unreachable: bool,
+}
+
+impl KeyStore for MemoryKeys {
+    fn read(&self) -> Result<Option<String>, SecretError> {
+        if self.unreachable {
+            return Err(SecretError::Unavailable);
+        }
+        Ok(self.kept.lock().expect("the keys").clone())
+    }
+
+    fn write(&self, key: &str) -> Result<(), SecretError> {
+        *self.kept.lock().expect("the keys") = Some(key.to_owned());
+        Ok(())
+    }
+}
+
+/// A shell whose confirmer key is kept in `keys`.
+fn shell_with(fake: &FakeHost, keys: MemoryKeys) -> Shell {
+    let shell = Shell::new(fake, AfterHandshake::WaitForInput);
+    shell
+        .handle()
+        .manage(ConfirmerState::with_store(Arc::new(keys)));
+    shell
+}
 
 /// The page's approve of `item`.
 fn approve(item: &str) -> Value {
@@ -48,22 +146,50 @@ fn answer_with(
     (answer, question)
 }
 
+/// The next request the fake host saw, past the shell's reads of the list.
 fn next_request(fake: &FakeHost) -> (String, Value) {
-    match fake.next() {
-        Seen::Request { route, body, .. } => (route, serde_json::from_str(&body).expect("JSON")),
-        Seen::HungUp(path) => panic!("a request, not a hang-up on {path}"),
+    loop {
+        match fake.next() {
+            Seen::Request { route, .. } if route == "POST /v1/approvals/list" => {}
+            Seen::Request { route, body, .. } => {
+                return (route, serde_json::from_str(&body).expect("JSON"));
+            }
+            Seen::HungUp(path) => panic!("a request, not a hang-up on {path}"),
+        }
     }
 }
 
-/// Whether the fake host saw nothing more.
+/// Whether the fake host saw nothing more than reads of the list.
 fn saw_nothing_more(fake: &FakeHost) -> bool {
-    matches!(fake.seen.try_recv(), Err(TryRecvError::Empty))
+    loop {
+        match fake.seen.try_recv() {
+            Ok(Seen::Request { route, .. }) if route == "POST /v1/approvals/list" => {}
+            Err(TryRecvError::Empty) => return true,
+            _ => return false,
+        }
+    }
+}
+
+/// The shell's signed answer the desk got, as its signature should read.
+fn signed(shell: &Shell, said: Said) -> Value {
+    let app = shell.handle();
+    let confirmer = app.state::<ConfirmerState>().confirmer().expect("a key");
+    let signature = confirmer
+        .sign(LOCAL_HOST_ID, "approval-1", DIGEST, said)
+        .expect("signed");
+    json!({
+        "id": "approval-1",
+        "digest": DIGEST,
+        "answer": said.as_str(),
+        "host": LOCAL_HOST_ID,
+        "signature": signature,
+    })
 }
 
 #[test]
-fn a_risky_approve_without_the_persons_yes_sends_nothing_more() {
+fn a_risky_approve_the_person_declines_ends_with_a_signed_no() {
     let fake = FakeHost::serve();
-    let shell = Shell::new(&fake, AfterHandshake::WaitForInput);
+    let shell = shell_with(&fake, MemoryKeys::default());
 
     let (answer, question) = answer_with(&shell, approve("risky"), false);
 
@@ -82,13 +208,20 @@ fn a_risky_approve_without_the_persons_yes_sends_nothing_more() {
         next_request(&fake),
         ("POST /v1/messaging/answer".to_owned(), approve("risky"))
     );
-    assert!(saw_nothing_more(&fake), "no confirmed answer was sent");
+    assert_eq!(
+        next_request(&fake),
+        (
+            "POST /v1/approvals/answer".to_owned(),
+            signed(&shell, Said::No)
+        )
+    );
+    assert!(saw_nothing_more(&fake), "nothing more reached the host");
 }
 
 #[test]
-fn a_risky_approve_after_the_persons_yes_goes_with_the_hosts_digest() {
+fn a_risky_approve_after_the_persons_yes_goes_with_a_signed_yes() {
     let fake = FakeHost::serve();
-    let shell = Shell::new(&fake, AfterHandshake::WaitForInput);
+    let shell = shell_with(&fake, MemoryKeys::default());
 
     let (answer, question) = answer_with(&shell, approve("risky"), true);
 
@@ -97,18 +230,40 @@ fn a_risky_approve_after_the_persons_yes_goes_with_the_hosts_digest() {
     assert_eq!(answer.body["result"]["outcome"], "answered");
     assert!(question.is_some(), "the shell asked");
     let _ = next_request(&fake);
-    let mut confirmed = approve("risky");
-    confirmed["digest"] = json!("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
     assert_eq!(
         next_request(&fake),
-        ("POST /v1/messaging/answer-confirmed".to_owned(), confirmed)
+        (
+            "POST /v1/approvals/answer".to_owned(),
+            signed(&shell, Said::Yes)
+        )
     );
+}
+
+#[test]
+fn without_a_key_even_a_yes_is_sent_as_an_unsigned_no() {
+    let fake = FakeHost::serve();
+    let keys = MemoryKeys {
+        unreachable: true,
+        ..MemoryKeys::default()
+    };
+    let shell = shell_with(&fake, keys);
+
+    let (answer, _) = answer_with(&shell, approve("risky"), true);
+
+    let answer = answer.expect("the host's answer");
+    assert_eq!(answer.status, 409);
+    assert_eq!(answer.body["error"]["kind"], "not_approved");
+    let _ = next_request(&fake);
+    let (route, sent) = next_request(&fake);
+    assert_eq!(route, "POST /v1/approvals/answer");
+    assert_eq!(sent["answer"], "no");
+    assert_eq!(sent["signature"], "");
 }
 
 #[test]
 fn any_other_answer_goes_through_without_asking() {
     let fake = FakeHost::serve();
-    let shell = Shell::new(&fake, AfterHandshake::WaitForInput);
+    let shell = shell_with(&fake, MemoryKeys::default());
 
     let answer = request(
         &shell.handle(),
@@ -126,20 +281,22 @@ fn any_other_answer_goes_through_without_asking() {
 }
 
 #[test]
-fn the_page_cant_send_a_confirmed_answer() {
+fn the_page_cant_name_the_approval_routes() {
     let fake = FakeHost::serve();
-    let shell = Shell::new(&fake, AfterHandshake::WaitForInput);
-    let mut body = approve("risky");
-    body["digest"] = json!("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+    let shell = shell_with(&fake, MemoryKeys::default());
 
-    let refusal = request(
-        &shell.handle(),
+    for route in [
+        "POST /v1/approvals/list",
+        "POST /v1/approvals/answer",
         "POST /v1/messaging/answer-confirmed",
-        Some(body),
-    )
-    .expect_err("only the shell confirms");
-
-    assert!(as_json(&refusal).contains(r#""kind":"unknown_route""#));
+    ] {
+        let refusal = request(&shell.handle(), route, Some(json!({})))
+            .expect_err("only the shell answers approvals");
+        assert!(
+            as_json(&refusal).contains(r#""kind":"unknown_route""#),
+            "{route}"
+        );
+    }
     // Refused before anything reached a host: none was even started.
     assert_eq!(shell.starts(), 0);
 }
@@ -147,7 +304,7 @@ fn the_page_cant_send_a_confirmed_answer() {
 #[test]
 fn the_page_command_asks_the_shell_before_a_risky_approve() {
     let fake = FakeHost::serve();
-    let shell = Shell::new(&fake, AfterHandshake::WaitForInput);
+    let shell = shell_with(&fake, MemoryKeys::default());
     let asked = Arc::new(Mutex::new(None));
     let recorded = Arc::clone(&asked);
     shell.handle().manage(TestAsk(Arc::new(move |question| {
@@ -166,11 +323,18 @@ fn the_page_command_asks_the_shell_before_a_risky_approve() {
     let question = asked.lock().expect("the question").take();
     assert!(
         question.is_some_and(|question| question.starts_with("Ada asks: Hire an agent\n")),
-        "the shell asked from the host's copy"
+        "the shell asked with the host's question"
     );
     assert_eq!(
         next_request(&fake),
         ("POST /v1/messaging/answer".to_owned(), approve("risky"))
     );
-    assert!(saw_nothing_more(&fake), "no confirmed answer was sent");
+    assert_eq!(
+        next_request(&fake),
+        (
+            "POST /v1/approvals/answer".to_owned(),
+            signed(&shell, Said::No)
+        )
+    );
+    assert!(saw_nothing_more(&fake), "nothing more reached the host");
 }

@@ -40,13 +40,12 @@ import {
   hostHarnesses,
   hostSecretsOf,
   logToError,
-  profileFileRoutes,
+  profileServices,
   sharedFoldersOf,
   shellChannelOf,
   wslRemoverOf,
 } from "./host-parts.ts";
 import { stopHost } from "./host-stop.ts";
-import { hostMessaging } from "./messaging/host-messaging.ts";
 import { messagingOnlyArgument, serveMessagingOnly } from "./messaging-only.ts";
 import { hostModelRoutes } from "./model/host-model-routes.ts";
 import { modelRoutes } from "./model/model-routes.ts";
@@ -324,7 +323,7 @@ async function hostServices(
   const ledger = remote === undefined ? undefined : new RunLedger();
   const runs = new RunTable(ledger);
   // Built before remote, so the gateway serves a paired phone the messaging Studio reads.
-  const messaging = hostMessaging(profile, connectors.workspaceRoots, logToError, pairings);
+  const { messaging, profileFiles } = profileServices(profile, connectors.workspaceRoots, pairings);
   const hostRemote = await openHostRemote(
     remote === undefined || ledger === undefined
       ? undefined
@@ -374,7 +373,6 @@ async function hostServices(
   const setupJobs = new SetupJobs(sandbox, undefined, wslRemover, (exitCode) =>
     setupAfterHelper(exitCode, () => sandbox.check()),
   );
-  const profileFiles = profileFileRoutes(profile, connectors.workspaceRoots);
   const routes = [
     healthRoute(version),
     // A session's temp folder, made with its harness profile, goes when the session closes.
