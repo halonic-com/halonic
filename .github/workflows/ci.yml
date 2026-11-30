@@ -3413,8 +3413,7 @@ jobs:
         run: pnpm --filter @halonicjs/app-agent-host build:sea
       - name: Pack the WSL runtime
         run: |
-          version="$(jq -r .version apps/studio/package.json)+$(git rev-parse --short=12 HEAD)"
-          infra/wsl-image/runtime-archive.sh apps/agent-host/dist/halonic-agent-host "$version" "$RUNNER_TEMP/wsl-runtime"
+          infra/wsl-image/runtime-archive.sh apps/agent-host/dist/halonic-agent-host "$(jq -r .version apps/studio/package.json)" "$RUNNER_TEMP/wsl-runtime"
           {
             echo "### WSL runtime"
             echo

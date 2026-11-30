@@ -17,9 +17,11 @@ installer (board, option A on HAL-16772): `build-installer.ps1 -Image` puts
 - `check.sh <image>`: checks config, packages, licence notice, that no setuid or
   setgid file and no file capability is left, that the tools start, and the
   runtime updater (below).
-- `runtime-archive.sh <halonic-agent-host> <version> <dir>`: packs the runtime
+- `runtime-archive.sh <halonic-agent-host> <release> <dir>`: packs the runtime
   (below) as `halonic-runtime.tar.gz`, and writes `halonic-runtime.json` with its
-  version, SHA-256 and size.
+  version, SHA-256 and size. The version is `<release>+` the archive's first 12
+  SHA-256 digits, so a build whose runtime didn't change keeps its version and
+  Studio's update downloads nothing for it (HAL-22101).
 - `Dockerfile`: the build container, `debian:trixie` pinned by digest. Dependabot
   proposes new digests.
 - `files/`: `/etc/wsl.conf` (interop off, automount and `/etc/fstab` mounts off, user `halonic`, systemd off),

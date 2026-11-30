@@ -334,7 +334,7 @@ jobs:
         env:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          infra/wsl-image/runtime-archive.sh apps/agent-host/dist/halonic-agent-host "$VERSION+$(git rev-parse --short=12 HEAD)" "$RUNNER_TEMP/wsl-runtime"
+          infra/wsl-image/runtime-archive.sh apps/agent-host/dist/halonic-agent-host "$VERSION" "$RUNNER_TEMP/wsl-runtime"
       # Its address on this release, checked against the app's allow-list.
       - name: Pin the WSL runtime
         env:
