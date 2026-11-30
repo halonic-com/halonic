@@ -3,6 +3,7 @@
 - Task: HAL-22128
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22128 (a team choice on CI tooling; the task names this fix and its "Done when" asks for a `tooling/check` test that fails when a `docsReaders` doc isn't a Turbo input)
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:pMfGkTXlKnthFS6GqzBIwxyoicqnoXngiwRw4XWHLx8gu/HLlaafLFOd51lCHEs8doI+OTD7ArTKbzV3vQK7DQ==
 
 ## What changes
 
