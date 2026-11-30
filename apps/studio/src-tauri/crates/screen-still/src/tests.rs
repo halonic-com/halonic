@@ -1,6 +1,11 @@
 //! Requirement `studio.src-tauri.crates.screen-still.screen-still`.
 
-use super::{CropBox, Still, still_from_bgra_rows};
+use std::cell::Cell;
+
+use super::display::{DisplayFrame, PointBox, source_box};
+use super::{
+    Access, CropBox, ScreenArea, Still, StillError, still_from_bgra_rows, take_when_allowed,
+};
 
 /// A 3 × 2 still whose every pixel names its own column and row.
 fn numbered_still() -> Still {
@@ -82,4 +87,117 @@ fn an_empty_box_or_one_reaching_outside_gives_no_crop() {
         };
         assert_eq!(still.crop(crop), None, "{crop:?}");
     }
+}
+
+/// A Retina laptop (1440 × 900 points, scale 2) and, to its right, a plain
+/// monitor (1920 × 1080 points, scale 1).
+fn two_displays() -> [DisplayFrame; 2] {
+    [
+        DisplayFrame {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        },
+        DisplayFrame {
+            x: 1440.0,
+            y: 0.0,
+            width: 1920.0,
+            height: 1080.0,
+        },
+    ]
+}
+
+fn area(left: i32, top: i32, width: u32, height: u32) -> ScreenArea {
+    scaled_area(left, top, width, height, 1.0)
+}
+
+fn scaled_area(left: i32, top: i32, width: u32, height: u32, scale_factor: f64) -> ScreenArea {
+    ScreenArea {
+        left,
+        top,
+        width,
+        height,
+        scale_factor,
+    }
+}
+
+#[test]
+fn a_window_on_a_retina_display_is_found_in_its_points() {
+    let found = source_box(&scaled_area(200, 100, 800, 600, 2.0), &two_displays());
+    let expected = PointBox {
+        x: 100.0,
+        y: 50.0,
+        width: 400.0,
+        height: 300.0,
+    };
+    assert_eq!(found, Some((0, expected)));
+}
+
+#[test]
+fn a_window_on_the_second_display_is_found_from_that_display_s_corner() {
+    let found = source_box(&area(1540, 20, 300, 200), &two_displays());
+    let expected = PointBox {
+        x: 100.0,
+        y: 20.0,
+        width: 300.0,
+        height: 200.0,
+    };
+    assert_eq!(found, Some((1, expected)));
+}
+
+#[test]
+fn a_window_on_no_display_or_with_no_scale_finds_nothing() {
+    assert_eq!(source_box(&area(-500, -500, 10, 10), &two_displays()), None);
+    for scale_factor in [0.0, -1.0, f64::NAN] {
+        let found = source_box(&scaled_area(0, 0, 10, 10, scale_factor), &two_displays());
+        assert_eq!(found, None, "{scale_factor}");
+    }
+}
+
+#[test]
+fn without_access_take_refuses_and_never_reads_or_asks() {
+    let captured = Cell::new(false);
+    let taken = take_when_allowed(&area(0, 0, 1, 1), Access::NotGranted, |_| {
+        captured.set(true);
+        Err(StillError::Unavailable)
+    });
+    assert_eq!(taken, Err(StillError::NoPermission));
+    assert!(!captured.get());
+}
+
+#[test]
+fn with_access_take_reads_the_screen() {
+    let still = Still {
+        width: 1,
+        height: 1,
+        rgba: vec![1, 2, 3, 0xff],
+    };
+    let taken = take_when_allowed(&area(0, 0, 1, 1), Access::Granted, |_| Ok(still.clone()));
+    assert_eq!(taken, Ok(still));
+}
+
+/// On a runner without Screen Recording, `take` refuses at once instead of
+/// asking or hanging; with it, it reads the corner of the main display.
+#[cfg(target_os = "macos")]
+#[test]
+fn on_macos_take_follows_the_screen_recording_setting() {
+    let corner = area(0, 0, 64, 32);
+    match super::access() {
+        Access::NotGranted => assert_eq!(super::take(&corner), Err(StillError::NoPermission)),
+        Access::Granted => {
+            let still = super::take(&corner).expect("a still");
+            assert_eq!(
+                (still.width, still.height, still.rgba.len()),
+                (64, 32, 64 * 32 * 4)
+            );
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn elsewhere_reading_the_screen_needs_no_permission() {
+    assert_eq!(super::access(), Access::Granted);
+    assert_eq!(super::request_access(), Access::Granted);
 }

@@ -6,7 +6,7 @@
 
 The feedback shortcut shall hold Ctrl, Alt or Super (⌘ on macOS). The command `plugin:feedback|shortcut_set` shall refuse one that holds none of them, such as `Shift+F` or `F`, as `invalid`.
 
-While a press's still is being taken, another press shall be refused as `busy`, and when taking them fails or panics, the next press shall take a capture again. Where no still can be taken, such as on macOS or Linux on Wayland, a press shall open the `feedback-unavailable` window, or bring it forward when it is open, and be refused as `unavailable`.
+While a press's still is being taken, another press shall be refused as `busy`, and when taking them fails or panics, the next press shall take a capture again. Where no still can be taken, such as on Linux on Wayland, on macOS before 14, or on macOS while Screen Recording isn't allowed for Studio, a press shall open the `feedback-unavailable` window, or bring it forward when it is open, and be refused as `unavailable`.
 
 `plugin:feedback|shortcut_set` shall save one change at a time; one it can't save shall be refused as `failed`.
 

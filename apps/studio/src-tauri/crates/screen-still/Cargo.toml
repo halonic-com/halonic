@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# Reading the screen needs `unsafe` on Windows. As in
+# Reading the screen needs `unsafe` on Windows and macOS. As in
 # window-caption, this crate turns the workspace's `unsafe_code = "forbid"`
 # off in its own Cargo.toml, every block has a `// SAFETY:` comment, and
 # nothing unsafe leaves the platform modules. These are the workspace lints
@@ -32,3 +32,39 @@ windows = { version = "=0.62.2", features = [
 # shortcut plugin (HAL-18778); its pure-Rust connection, no libxcb.
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { version = "=0.13.2", default-features = false }
+
+# macOS: ScreenCaptureKit's SCScreenshotManager (macOS 14 and later), as
+# CoreGraphics' capture is obsolete from macOS 15 on (HAL-18817). The
+# bindings are the one new crate, approved by Liam on HAL-22193; objc2,
+# block2 and the CoreGraphics and CoreFoundation bindings come with Tauri.
+# CoreGraphics also answers whether Screen Recording is allowed.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "=0.6.5"
+block2 = "=0.6.2"
+objc2-foundation = { version = "=0.3.2", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSError",
+] }
+objc2-core-foundation = { version = "=0.3.2", default-features = false, features = [
+  "std",
+  "CFCGTypes",
+] }
+objc2-core-graphics = { version = "=0.3.2", default-features = false, features = [
+  "std",
+  "CGBitmapContext",
+  "CGColorSpace",
+  "CGContext",
+  "CGImage",
+  "CGWindow",
+] }
+objc2-screen-capture-kit = { version = "=0.3.2", default-features = false, features = [
+  "std",
+  "SCShareableContent",
+  "SCScreenshotManager",
+  "SCStream",
+  "SCError",
+  "block2",
+  "objc2-core-graphics",
+  "objc2-core-foundation",
+] }

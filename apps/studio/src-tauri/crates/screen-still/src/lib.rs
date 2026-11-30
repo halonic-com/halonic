@@ -6,30 +6,70 @@
 //! Turning the system's rows into RGBA and cropping are plain functions
 //! that build and test anywhere; only reading the screen is per system.
 
+#[cfg(any(target_os = "macos", test))]
+mod display;
 #[cfg(windows)]
 mod gdi;
+#[cfg(target_os = "macos")]
+mod sck;
 #[cfg(target_os = "linux")]
 mod x11;
 #[cfg(windows)]
 use gdi::take as platform_take;
+#[cfg(target_os = "macos")]
+use sck::{access as platform_access, request_access as platform_request, take as platform_take};
 #[cfg(target_os = "linux")]
 use x11::take as platform_take;
 
-/// Any other system: no still yet. On macOS, CoreGraphics' capture is
-/// obsolete from macOS 15 on, and ScreenCaptureKit is its own change.
-#[cfg(not(any(windows, target_os = "linux")))]
+/// Any other system: no still yet.
+#[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
 fn platform_take(_area: &ScreenArea) -> Result<Still, StillError> {
     Err(StillError::Unavailable)
 }
 
-/// One screen as the shell's windows see it: its top-left corner on the
-/// desktop and its size, in device pixels.
+/// Only macOS asks the person before an app may read the screen.
+#[cfg(not(target_os = "macos"))]
+fn platform_access() -> Access {
+    Access::Granted
+}
+
+#[cfg(not(target_os = "macos"))]
+fn platform_request() -> Access {
+    Access::Granted
+}
+
+/// Whether this app may read the screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Access {
+    Granted,
+    NotGranted,
+}
+
+/// Whether this app may read the screen now. It never asks: on macOS it
+/// reads the Screen Recording setting without the system's prompt, and
+/// elsewhere reading is always allowed.
+pub fn access() -> Access {
+    platform_access()
+}
+
+/// Asks the system to let this app read the screen. On macOS that shows
+/// the system's prompt the first time, so Studio calls it only from its
+/// explainer's button, never on a key press. Elsewhere it is always granted.
+pub fn request_access() -> Access {
+    platform_request()
+}
+
+/// One screen as the shell's windows see it: its top-left corner on the
+/// desktop and its size, in device pixels, and the scale of the screen it
+/// is on. macOS places screens in points: a window's device pixels are its
+/// points times that scale, which only the window knows.
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ScreenArea {
     pub left: i32,
     pub top: i32,
     pub width: u32,
     pub height: u32,
+    pub scale_factor: f64,
 }
 
 /// A picture in memory: rows of RGBA, top row first, four bytes a pixel.
@@ -52,8 +92,12 @@ pub struct CropBox {
 /// Why no still was taken.
 #[derive(Debug, PartialEq, Eq)]
 pub enum StillError {
-    /// This system has no way in yet, such as macOS or Linux on Wayland.
+    /// This system has no way in yet, such as Linux on Wayland or macOS
+    /// before 14.
     Unavailable,
+    /// The person hasn't allowed this app to read the screen (macOS'
+    /// Screen Recording). Nothing was asked: Studio explains first.
+    NoPermission,
     /// The system call failed; the text says which one.
     Failed(String),
 }
@@ -62,6 +106,7 @@ impl std::fmt::Display for StillError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Unavailable => formatter.write_str("screen capture is not available here"),
+            Self::NoPermission => formatter.write_str("screen capture is not allowed for this app"),
             Self::Failed(reason) => write!(formatter, "screen capture failed: {reason}"),
         }
     }
@@ -69,9 +114,23 @@ impl std::fmt::Display for StillError {
 
 impl std::error::Error for StillError {}
 
-/// Takes one still of `area`.
+/// Takes one still of `area`, or refuses with `NoPermission` when the
+/// app may not read the screen. It never asks for that itself.
 pub fn take(area: &ScreenArea) -> Result<Still, StillError> {
-    platform_take(area)
+    take_when_allowed(area, access(), platform_take)
+}
+
+/// `capture` only when `access` is granted. Taking a still has no way to
+/// ask, so a key press can never bring up the system's prompt.
+fn take_when_allowed(
+    area: &ScreenArea,
+    access: Access,
+    capture: impl FnOnce(&ScreenArea) -> Result<Still, StillError>,
+) -> Result<Still, StillError> {
+    match access {
+        Access::Granted => capture(area),
+        Access::NotGranted => Err(StillError::NoPermission),
+    }
 }
 
 impl Still {
@@ -98,7 +157,7 @@ impl Still {
 }
 
 /// Rows of 32-bit BGRA or BGRX pixels, `stride` bytes apart, as a still:
-/// the order Windows' GDI and X11 at depth 24 hand back. The fourth
+/// the order Windows' GDI, X11 at depth 24 and macOS' bitmaps hand back. The fourth
 /// byte is ignored, because a screen has nothing behind it, so every pixel
 /// is opaque. `None` when `bytes` is too short for the size.
 pub fn still_from_bgra_rows(bytes: &[u8], width: u32, height: u32, stride: usize) -> Option<Still> {
