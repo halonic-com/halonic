@@ -179,6 +179,26 @@ describe("scanOffer on a recording", () => {
     ]);
   });
 
+  it("reads a link header built to make the link target pattern backtrack in linear time", () => {
+    const hostile = recordingFile({ headers: { link: "<".repeat(200_000) } });
+    const started = performance.now();
+    expect(scanOffer([hostile], noUserValues).findings).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it("reads a link target after many brackets, as the recorder does", () => {
+    const link = `${"<".repeat(1_000)}https://api.shop.test/?access_token=${shortPassword}>`;
+    const recording = recordingFile({ headers: { link } });
+    expect(scanOffer([recording], noUserValues).findings).toEqual([
+      {
+        kind: "secret-field",
+        field: "exchanges[0].request.headers.link.query.access_token",
+        file: recording.path,
+        line: undefined,
+      },
+    ]);
+  });
+
   it("blocks it when the recording leaves out its format line", () => {
     const recording = recordingFile({ url: `/orders?api_key=${shortPassword}` }, { format: false });
     expect(scanOffer([recording], noUserValues).findings).toEqual([
@@ -309,6 +329,63 @@ describe("scanOffer with the recorder's text scan", () => {
     expect(findings.map((finding) => finding.line)).toEqual(
       Array.from({ length: leaks }, (_, index) => index + 1),
     );
+  });
+
+  describe("for a user at acmecorp.com", () => {
+    const companyEmail = ["sam.rivers", "acmecorp.com"].join("@");
+    const companyUser: UserValues = { settings: [], profileName: undefined, profileEmail: companyEmail };
+
+    it("lets a URL on the company's domain through: a piece of the profile e-mail is no leak", () => {
+      const offer = file("backend/index.js", 'const base = "https://api.acmecorp.com/v1";');
+      expect(scanOffer([offer], companyUser).findings).toEqual([]);
+    });
+
+    it("still blocks the profile e-mail base64-encoded", () => {
+      const offer = file("OFFER.md", "Contact:", base64(companyEmail));
+      expect(scanOffer([offer], companyUser).findings).toContainEqual({
+        kind: "leak",
+        leak: "known-secret",
+        file: offer.path,
+        line: 2,
+      });
+    });
+
+    it("still finds a long piece of a setting value", () => {
+      const apiKey = filler(32);
+      const withSetting = { ...companyUser, settings: [{ name: "apiKey", value: apiKey }] };
+      const offer = file("backend/index.js", `const part = "${apiKey.slice(4, 20)}";`);
+      expect(scanOffer([offer], withSetting).findings).toEqual([
+        { kind: "leak", leak: "known-secret", file: offer.path, line: 1 },
+      ]);
+    });
+  });
+
+  it("scans lines built to make the oauth-code rule backtrack in linear time", () => {
+    const repeats = 20_000;
+    const offer = file(
+      "backend/index.js",
+      `grant_type=x&${"code=".repeat(repeats)}`,
+      `grant_type ${Array.from({ length: repeats }, () => `x.code="${filler(20)}"`).join(";")}`,
+      `${Array.from({ length: repeats }, () => `x.code="${filler(20)}"`).join(";")} grant_type`,
+    );
+    const started = performance.now();
+    const { findings } = scanOffer([offer], noUserValues);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(findings.filter((finding) => finding.kind === "secret")).toEqual([
+      { kind: "secret", rule: "oauth-code", file: offer.path, line: 1 },
+      ...Array.from({ length: repeats }, () => ({
+        kind: "secret",
+        rule: "oauth-code",
+        file: offer.path,
+        line: 2,
+      })),
+      ...Array.from({ length: repeats }, () => ({
+        kind: "secret",
+        rule: "oauth-code",
+        file: offer.path,
+        line: 3,
+      })),
+    ]);
   });
 
   it("scans a long whitespace run in linear time, and still finds a value after it", () => {

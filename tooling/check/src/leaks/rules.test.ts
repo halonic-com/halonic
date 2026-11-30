@@ -93,6 +93,16 @@ describe("secret rules", () => {
     expect(performance.now() - start).toBeLessThan(500);
   });
 
+  it("checks a long line with many code matches and a grant type quickly", () => {
+    // Looking across the line for `grant_type` from each of them would take seconds.
+    const codes = Array.from({ length: 5_000 }, () => `x.code="${filler(20)}"`).join(";");
+    for (const line of [`grant_type ${codes}`, `${codes} grant_type`]) {
+      const start = performance.now();
+      expect(secretRulesHit(line)).toEqual(["oauth-code"]);
+      expect(performance.now() - start).toBeLessThan(500);
+    }
+  });
+
   it("finds a code that is both in a query string and in a token request once", () => {
     const code = filler(40);
     const rule = secretRules.find(({ name }) => name === "oauth-code");

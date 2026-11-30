@@ -1,8 +1,9 @@
 /*
  * Ported from halonic-com/integrations at d04a951713eedbccef3b6ce1a3a0fa7b4722eebe,
- * `tooling/record/src/scrub/known-secrets.ts`. Two changes: the imports, and
+ * `tooling/record/src/scrub/known-secrets.ts`. Three changes: the imports,
  * the form encoding is written out in `encodeFormComponent`, because the
- * core has no `URLSearchParams`. The recorder finds the kit's key values
+ * core has no `URLSearchParams`, and the constructor takes `wholeOnly`
+ * values, for the offer scan's profile values. The recorder finds the kit's key values
  * with it, the offer scan before a recording leaves this computer: change
  * both.
  */
@@ -30,9 +31,17 @@ export class KnownSecrets {
   private readonly wholeValues: readonly string[];
   private readonly pieceSources: readonly string[];
 
-  constructor(secrets: readonly string[]) {
+  /**
+   * @param wholeOnly values found whole and encoded, never in pieces, such
+   * as the user's e-mail: a piece of it, like their company's domain, is
+   * ordinary text in a URL
+   */
+  constructor(secrets: readonly string[], wholeOnly: readonly string[] = []) {
     const nonEmpty = secrets.filter((secret) => secret.length > 0);
-    this.wholeValues = unique(nonEmpty.flatMap(encodingsOf)).sort((a, b) => b.length - a.length);
+    const wholeOnlyNonEmpty = wholeOnly.filter((value) => value.length > 0);
+    this.wholeValues = unique([...nonEmpty, ...wholeOnlyNonEmpty].flatMap(encodingsOf)).sort(
+      (a, b) => b.length - a.length,
+    );
     this.pieceSources = nonEmpty.filter((secret) => secret.length >= MIN_LENGTH_FOR_PIECES);
   }
 
