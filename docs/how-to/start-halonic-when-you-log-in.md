@@ -44,7 +44,7 @@ starts, so closing the windows one by one before you quit doesn't empty it.
 - If you open Halonic by clicking a run's notification, that window opens in
   front, even if it wasn't open when you quit.
 - Each window may reopen on what it showed when you quit.
-- To turn this off, set the host setting `windows.reopenOnStart` to `false`.
+- To turn this off, switch off **Reopen windows on start** in Settings › Startup (the host setting `windows.reopen-on-start`).
   Halonic then opens only its first window.
 
 ## Turn it on or off
