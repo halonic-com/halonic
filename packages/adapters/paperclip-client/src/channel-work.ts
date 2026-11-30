@@ -102,12 +102,12 @@ export class PaperclipChannelWork {
         query: { parentId: channel, limit: childPage },
       }),
     );
-    const children: ChannelChild[] = [];
-    for (const record of listed) {
-      const child = this.#child(await this.#whole(record), channel);
-      if (child !== undefined) children.push(child);
-    }
-    return children;
+    // Each read keeps its record's place, so the children stay in the order Paperclip listed them.
+    const children: (ChannelChild | undefined)[] = new Array(listed.length);
+    await eachLimited([...listed.entries()], childReadsAtOnce, async ([index, record]) => {
+      children[index] = this.#child(await this.#whole(record), channel);
+    });
+    return children.filter((child) => child !== undefined);
   }
 
   /** `record` with its whole description: the list cuts long ones, and the message line is last. */
@@ -200,10 +200,11 @@ function workLines(
     passedTo: agent(handOff.to),
     since: handOff.at,
   }));
-  const holder = child.assignee ?? handOffs.at(-1)?.to;
-  if (holder !== undefined) {
+  // No agent holds a task a person took over: the last hand-off's agent no longer works on it,
+  // and a line needs an agent, so there is no holder line.
+  if (child.assignee !== undefined) {
     const state = workLineStates[child.status] ?? "other";
-    lines.push({ agent: agent(holder), state, work, since: child.updatedAt });
+    lines.push({ agent: agent(child.assignee), state, work, since: child.updatedAt });
   }
   return lines;
 }

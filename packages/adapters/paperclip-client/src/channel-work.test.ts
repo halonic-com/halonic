@@ -168,6 +168,35 @@ verifies("paperclip-client.channel-work", () => {
     ]);
   });
 
+  it("gives no agent a holder line when a person holds the child task after a hand-off", async () => {
+    serve(
+      [child({ assigneeAgentId: null, assigneeUserId: me })],
+      [
+        // Ada gave the task to the person last: Paperclip records no agent as its new assignee.
+        {
+          action: "issue.updated",
+          actorType: "agent",
+          actorId: agentAda,
+          details: {
+            _previous: { assigneeAgentId: agentAda },
+            assigneeAgentId: null,
+            assigneeUserId: me,
+          },
+          createdAt: "2026-11-24T10:14:00.000Z",
+        },
+        handOff(agentBo, agentAda, "2026-11-24T10:13:00.000Z"),
+        handOff(agentAda, agentBo, "2026-11-24T10:12:00.000Z"),
+      ],
+    );
+    const [message] = await client().listMessages(channel);
+    expect(message?.work).toEqual([
+      { agent: ada, state: "passed-on", work, passedTo: bo, since: "2026-11-24T10:12:00.000Z" },
+      { agent: bo, state: "passed-on", work, passedTo: ada, since: "2026-11-24T10:13:00.000Z" },
+    ]);
+    const adaLines = message?.work?.filter((line) => line.agent === ada) ?? [];
+    expect(adaLines.map((line) => line.state)).toEqual(["passed-on"]);
+  });
+
   it.each([
     ["todo", "starting"],
     ["in_progress", "working"],
