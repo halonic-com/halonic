@@ -3,6 +3,7 @@
 - Task: HAL-21422
 - Approval: HAL-21422, from the flow check on HAL-21406 (item 10) and the plan on HAL-21411: the rail flows on HAL-20673, lines 7, 27 and 44, already say this; the reviewer of the pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:QdsMF3FwcsDLXUCV6CJrS/cvWoB6agA32gHuueSVhHyZPKRv1KLJ8ZSLIfVXeV/W8sSg5ndXbrRRvbrnyvQ8Ag==
 
 ## What changes
 
