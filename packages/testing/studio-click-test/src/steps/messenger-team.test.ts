@@ -95,11 +95,18 @@ verifies("studio-click-test.messenger-team-step", () => {
     });
   });
 
-  it("runs just before Messenger in Studio and needs the message step", () => {
+  it("runs just after the Messenger's account pins and needs the message step", () => {
     const ids = clickTestSteps.map((step) => step.id);
 
-    expect(ids.indexOf("messenger-team")).toBe(ids.indexOf("messenger-in-studio") - 1);
+    expect(ids.indexOf("messenger-team")).toBe(ids.indexOf("messenger-account-pins") + 1);
     expect(messengerTeam.needs).toEqual(["messenger-send"]);
     expect(messengerTeam.requirements).toEqual(["messenger.team-list"]);
+  });
+
+  it("runs while Paperclip is connected, before Disconnect, as the Team lists its agents (HAL-22081)", () => {
+    const ids = clickTestSteps.map((step) => step.id);
+
+    expect(ids.indexOf("messenger-team")).toBeGreaterThan(ids.indexOf("messenger-send"));
+    expect(ids.indexOf("messenger-team")).toBeLessThan(ids.indexOf("disconnect"));
   });
 });
