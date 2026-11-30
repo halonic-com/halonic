@@ -196,6 +196,47 @@ verifies("kit.card", () => {
   });
 });
 
+verifies("kit.card-head-wrap", () => {
+  it("lets the actions wrap under the name, 4px below it", () => {
+    const { container } = render(
+      <Card title="Payment account" actions={<span>Only owners can change this</span>}>
+        Connected
+      </Card>,
+    );
+    const name = nameElement(container.firstElementChild as HTMLElement);
+    const header = name.parentElement as HTMLElement;
+    expect(header.className).toContain("flex flex-wrap items-center gap-x-3 gap-y-1");
+    // The name takes the free room: the actions end a shared row and start a row of their own.
+    expect(name.className).toContain("min-w-0 grow");
+    const actions = header.lastElementChild as HTMLElement;
+    expect(actions.textContent).toBe("Only owners can change this");
+    expect(actions.className).toContain("shrink-0");
+    expect(actions.className).not.toContain("ml-auto");
+  });
+
+  it("lays a caption label's header out the same way", () => {
+    const { container } = render(
+      <Card label="When" actions={<span>On</span>}>
+        Weekdays at 07:30
+      </Card>,
+    );
+    const name = nameElement(container.firstElementChild as HTMLElement);
+    expect(name.className).toContain("min-w-0 grow");
+    expect((name.parentElement as HTMLElement).className).toContain("flex-wrap");
+    expect((name.nextElementSibling as HTMLElement).className).not.toContain("ml-auto");
+  });
+
+  it("keeps the actions of an unnamed header on the right", () => {
+    const { container } = render(
+      <Card title="" actions={<button type="button">Add</button>}>
+        No agents yet
+      </Card>,
+    );
+    const actions = container.querySelector("button")?.parentElement as HTMLElement;
+    expect(actions.className).toContain("ml-auto");
+  });
+});
+
 verifies("kit.switch-row-target", () => {
   it("makes a header with actions the box a row target covers, 48px on a phone", () => {
     const { container } = render(

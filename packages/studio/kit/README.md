@@ -371,7 +371,7 @@ card.
 | --- | --- |
 | `title` | The header's title in `text-section`, a heading (`headingLevel`, 3 by default) |
 | `label` | Instead of a title: a small caption label in capitals, such as the routine's When and Starts |
-| `actions` | On the right of the header: `sm` ghost buttons or a switch. Only with a `title` or `label` |
+| `actions` | On the right of the header, or under the name when both don't fit on one row: `sm` ghost buttons, a switch or a short note. Only with a `title` or `label` |
 | `onClick` | The whole card is one `<button>`: no header, nothing clickable, only phrasing content inside |
 | `state` | `disabled` for a Paused or Not connected card, which still says why; `error` |
 
@@ -379,6 +379,11 @@ A card with a title or a label is a `<section>` named by it. Write the label in 
 ("When"): CSS draws the capitals, so a screen reader says the word, not the letters. An empty
 title or label counts as none, but never takes the actions with it: they keep their header row,
 in an unnamed `<div>`.
+
+The name and the actions share one header row while both fit. When they don't, as with a note
+beside a title in a narrow window, the actions move to a second row under the name, left-aligned
+and 4px below it, so the name stays on one line. A name wraps only when it alone is wider than the
+card (`e2e/card-head.spec.ts`).
 
 Inside an interactive card put only phrasing content: text, `<span>`s and icons, never a `<div>`,
 `<p>` or heading, because it all sits inside a `<button>`.
@@ -2911,5 +2916,5 @@ await click(container.querySelector("button") as HTMLButtonElement);
 jsdom has no layout, so a class name can pass while the part is drawn wrong: the phone tab bar's
 6px running dot was drawn 20px wide, over its icon. When a part's size or place is the point, add an
 end-to-end test in `e2e/`, which measures it in a real Chromium and WebKit on a page in `e2e/pages`
-built with the kit's real CSS and Inter (`e2e/phone-tab-bar.spec.ts`). Only CI runs these, in its
+built with the kit's real CSS and Inter (`e2e/phone-tab-bar.spec.ts`, `e2e/card-head.spec.ts`). Only CI runs these, in its
 `e2e` job (`pnpm e2e`).
