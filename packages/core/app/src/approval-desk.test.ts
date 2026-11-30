@@ -16,6 +16,8 @@ function deskWith(
     beforeSchedule?: () => Promise<void>;
     /** Runs inside `verify` before it answers, to race it. */
     beforeVerify?: () => Promise<void>;
+    /** Runs inside `remove` before the approval goes, like a slow file store. */
+    beforeRemove?: () => Promise<void>;
   } = {},
 ) {
   const stored = new Map((options.left ?? []).map((each) => [each.id, each]));
@@ -35,7 +37,10 @@ function deskWith(
     open: {
       put: async (approval) => void stored.set(approval.id, approval),
       get: async (id) => stored.get(id),
-      remove: async (id) => void stored.delete(id),
+      remove: async (id) => {
+        await options.beforeRemove?.();
+        stored.delete(id);
+      },
       list: async () => [...stored.values()],
     },
     keys: {
@@ -256,5 +261,24 @@ verifies("app.approval-desk", () => {
     failing = false;
     await ask();
     expect(await desk.list()).toHaveLength(1);
+  });
+});
+
+verifies("app.approval-desk", () => {
+  it("opens a new request made right after an approval ends, while a slow store still removes it", async () => {
+    let release = () => {};
+    const removing = new Promise<void>((done) => {
+      release = done;
+    });
+    const { desk, ask, request, sign } = deskWith({ beforeRemove: () => removing });
+    const { outcome } = await ask();
+    const answered = desk.answer(sign("approval-1", "yes"));
+    await expect(outcome).resolves.toBe("approved");
+    const next = request();
+    release();
+    await answered;
+    await expect.poll(() => desk.list()).toHaveLength(1);
+    expect(await desk.answer(sign("approval-2", "no"))).toBe("declined");
+    await expect(next).resolves.toBe("declined");
   });
 });
