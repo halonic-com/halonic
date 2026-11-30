@@ -61,6 +61,47 @@ function liveness(
 
 const ready = (...changes: VcsChange[]): ChangesRead => ({ kind: "ready", changes });
 
+verifies("studio.workspace-routines-make-live", () => {
+  describe("WorkspaceLiveness.makeLivePaths", () => {
+    const workflow = "hubs/acme/workflows/reply.workflow.yaml";
+    const untracked = (one: string): VcsChange => ({
+      path: one,
+      status: "untracked",
+      staged: false,
+    });
+
+    it("gives only the item once the workspace has a version", async () => {
+      const { subject } = liveness(ready(untracked(path), untracked(workflow)), {});
+      expect(await subject.makeLivePaths(path)).toEqual([path]);
+    });
+
+    it("gives every changed item while the workspace has no version yet", async () => {
+      const { subject } = liveness(
+        ready(untracked(workflow), untracked(path)),
+        {},
+        { versions: [] },
+      );
+      expect(await subject.makeLivePaths(path)).toEqual([workflow, path]);
+      const without = liveness(ready(untracked(workflow)), {}, { versions: [] });
+      expect(await without.subject.makeLivePaths(path)).toEqual([path, workflow]);
+    });
+
+    it("leaves private entries out of a first version", async () => {
+      const { subject } = liveness(
+        ready(untracked(".envrc"), untracked(workflow), untracked("hubs/acme/.env")),
+        {},
+        { versions: [] },
+      );
+      expect(await subject.makeLivePaths(path)).toEqual([path, workflow]);
+    });
+
+    it("gives only the item in a folder that keeps no history", async () => {
+      const { subject } = liveness({ kind: "not-a-repository" }, {}, { versions: [] });
+      expect(await subject.makeLivePaths(path)).toEqual([path]);
+    });
+  });
+});
+
 verifies("studio.workspace-liveness", () => {
   describe("WorkspaceLiveness.liveState", () => {
     it("is live in a folder that keeps no history, or where git isn't there", async () => {

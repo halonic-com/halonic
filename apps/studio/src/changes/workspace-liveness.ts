@@ -6,7 +6,7 @@ import {
   type RoutineVersions,
   routineVersions,
 } from "@halonicjs/app";
-import type { DefinitionSource, VcsChange } from "@halonicjs/ports";
+import { type DefinitionSource, isPrivateWorkspacePath, type VcsChange } from "@halonicjs/ports";
 import type { ChangesSource, Version } from "@halonicjs/studio-feature-source-control/api";
 
 /** What {@link WorkspaceLiveness} reads. */
@@ -49,6 +49,25 @@ export class WorkspaceLiveness {
   async routineVersionsAt(): Promise<RoutineVersionsAt> {
     const input = await this.#input();
     return (path) => routineVersions(input, path);
+  }
+
+  /**
+   * The items Make live puts in Create version for the item at `path`: only that item once the
+   * workspace has a version. While it has none, every other changed item too, private entries such
+   * as `.env` left out, because a run reads the whole workspace at the newest version
+   * (`app.runs-read-latest-version`), and a first version of only a routine's file has no
+   * workflow, agent or provider for it to run (HAL-22201).
+   */
+  async makeLivePaths(path: string): Promise<readonly string[]> {
+    const { history } = this.#parts;
+    const changes = await history.read();
+    if (changes.kind !== "ready") return [path];
+    const [last] = await history.readHistory(1);
+    if (last !== undefined) return [path];
+    const changed = changes.changes
+      .map((change) => change.path)
+      .filter((one) => !isPrivateWorkspacePath(one));
+    return changed.includes(path) ? changed : [path, ...changed];
   }
 
   /**

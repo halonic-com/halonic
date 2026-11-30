@@ -54,6 +54,12 @@ export interface WorkspaceRoutinesParts {
     options?: { readonly name?: string },
   ) => Promise<"made" | "cancelled">;
   /**
+   * The items Make live puts in Create version for the routine at `path` (`WorkspaceLiveness`'s
+   * `makeLivePaths`): every changed item but private entries while the workspace has no version
+   * yet. Only the routine's own file when absent.
+   */
+  readonly makeLivePaths?: (path: string) => Promise<readonly string[]>;
+  /**
    * Starts what a routine runs, as the scheduler would start it. Absent where the app has no
    * engine, so there is no `runNow`. Rejects with `WindowCantStart` or `StartRefused` for what
    * the window can't start, with the engine's `InputRefused` for an input it can't take, and with
