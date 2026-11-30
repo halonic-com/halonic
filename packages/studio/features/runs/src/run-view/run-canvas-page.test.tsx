@@ -12,7 +12,7 @@ import { approvalAt, mondayMorning, summaryWith } from "../summary.test-helper.t
 import { render, unmountAll } from "../test-support/render.tsx";
 import { RunCanvasView, useRunCanvas } from "./run-canvas-page.tsx";
 import type { RunCanvasHost, RunCanvasProps } from "./run-canvas-service.tsx";
-import { RunPaneClose } from "./run-layout.tsx";
+import { RunPaneClose, runCloseWords } from "./run-layout.tsx";
 import { entered, logOf } from "./run-log.test-helper.ts";
 import type { RunViewProps } from "./run-page-props.ts";
 
@@ -79,7 +79,7 @@ verifies("runs.run-canvas", () => {
     expect(header?.textContent).toContain("Run 01jd8q · ");
     expect(header?.textContent).toContain("Needs you");
     await act(async () =>
-      root.querySelector<HTMLButtonElement>("[aria-label='Close the run']")?.click(),
+      root.querySelector<HTMLButtonElement>(`[aria-label='${runCloseWords.close}']`)?.click(),
     );
     expect(close).toHaveBeenCalledOnce();
   });
