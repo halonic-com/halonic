@@ -65,8 +65,10 @@ export interface ConnectorStatusHost {
   /** What the engine refused since Halonic started, newest first. Never more than 20 rows per connector. */
   refusals(connectorId: string): Promise<readonly RecordedRefusal[]>;
   /**
-   * The listed tools of a connector that wait for a person's approval, as the last chat turn
-   * left them out. Empty when none waits.
+   * The listed tools of a connector that wait for a person's approval: what this window's chats
+   * and runs left out, then what the agent host keeps as waiting (`studio.library-host-waiting`).
+   * Empty when none waits. The app may reject when it can't read them; the desktop app reports a
+   * host failure and lists this window's tools instead.
    */
   waiting(connectorId: string): Promise<readonly ChatTurnWaiting[]>;
   /** Calls `listener` whenever a connector's state or refusals may have changed. Returns a function that stops the calls. */

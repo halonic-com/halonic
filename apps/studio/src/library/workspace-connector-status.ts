@@ -41,6 +41,23 @@ export interface WorkspaceConnectorStatusOptions {
    * last call (`app.connector-trouble`). Absent without an agent host: no connector has a trouble.
    */
   readonly requestLogs?: RequestLogs | undefined;
+  /**
+   * The listed tools of one connector that the agent host keeps as waiting for approval, which a
+   * run noted before this window opened (`studio.library-host-waiting`). Absent without an agent
+   * host: only what this window's chats and runs left waiting is shown.
+   */
+  readonly hostWaiting?: ((connectorId: string) => Promise<readonly ChatTurnWaiting[]>) | undefined;
+  /**
+   * Called with the error when the agent host can't say what it keeps as waiting; the Studio logs
+   * it. The read then lists only what this window's chats and runs left waiting.
+   */
+  readonly onHostWaitingError?: (error: unknown) => void;
+  /**
+   * Calls its listener when the listed tools' approvals change, so a tool approved in the Library
+   * leaves the waiting list even when only the agent host had listed it; returns a function that
+   * stops it.
+   */
+  readonly onToolsChanged?: ((listener: () => void) => () => void) | undefined;
 }
 
 /** The state of a Google connector whose account has no setup record yet. */
@@ -194,8 +211,25 @@ export class WorkspaceConnectorStatus implements ConnectorStatusHost {
     return this.#options.refusals.refusals(connectorId);
   }
 
+  /**
+   * What this window's chats and runs left waiting, then what the agent host keeps as waiting and
+   * they didn't name, so a window that opened after the run still lists it. A host that can't
+   * answer costs only its part of the list: the error is reported, and the connector's page keeps
+   * its state, connection and secrets. The tools stay off either way.
+   */
   async waiting(connectorId: string): Promise<readonly ChatTurnWaiting[]> {
-    return this.#options.refusals.waiting(connectorId);
+    const seen = this.#options.refusals.waiting(connectorId);
+    const { hostWaiting } = this.#options;
+    if (hostWaiting === undefined) return seen;
+    let kept: readonly ChatTurnWaiting[];
+    try {
+      kept = await hostWaiting(connectorId);
+    } catch (error) {
+      this.#options.onHostWaitingError?.(error);
+      return seen;
+    }
+    const named = new Set(seen.map((tool) => tool.name));
+    return [...seen, ...kept.filter((tool) => !named.has(tool.name))];
   }
 
   subscribe(listener: () => void): () => void {
@@ -207,13 +241,17 @@ export class WorkspaceConnectorStatus implements ConnectorStatusHost {
     };
   }
 
-  /** Listens to the refusals, the Google accounts, the window's focus and the files, for as long as anyone listens. */
+  /**
+   * Listens to the refusals, the listed tools' approvals, the Google accounts, the window's focus
+   * and the files, for as long as anyone listens.
+   */
   #startWatching(): void {
     if (this.#stopWatching !== undefined) return;
     const tell = () => {
       for (const listener of [...this.#listeners]) listener();
     };
     const stopRefusals = this.#options.refusals.subscribe(tell);
+    const stopTools = this.#options.onToolsChanged?.(tell) ?? (() => {});
     const stopGoogle = this.#options.google.subscribe(tell);
     const stopFocus = this.#options.onFocus?.(tell) ?? (() => {});
     const reportWatchError = (error: unknown) => this.#options.onWatchError?.(error);
@@ -227,6 +265,7 @@ export class WorkspaceConnectorStatus implements ConnectorStatusHost {
       });
     this.#stopWatching = () => {
       stopRefusals();
+      stopTools();
       stopGoogle();
       stopFocus();
       void watch.then((open) => open?.close());
