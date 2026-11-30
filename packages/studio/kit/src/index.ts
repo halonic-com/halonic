@@ -153,6 +153,11 @@ export {
 } from "./field/field-announce.tsx";
 export { FormRows, type FormRowsProps } from "./field/form-rows.tsx";
 export {
+  FilterChip,
+  type FilterChipProps,
+  type FilterCount,
+} from "./filter-chips/filter-chip.tsx";
+export {
   FilterChips,
   type FilterChipsOneOf,
   type FilterChipsProps,

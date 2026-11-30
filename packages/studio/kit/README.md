@@ -2145,6 +2145,34 @@ scrolling row.
 />;
 ```
 
+### FilterChip
+
+One chip of the row, for a row a screen lays out itself because it needs more than `FilterChips`
+gives: the Inbox's project line, which stays on one line and puts the projects that don't fit
+behind "+2". It draws the same pill, so the two can't drift apart. Use `FilterChips` wherever its
+rows do the job; a hand-drawn chip is never the answer.
+
+```tsx
+<FilterChip label="All" name="All projects" pressed={all} count={waiting} onClick={showAll} />
+<FilterChip label="acme" pressed={picked} leading={<ProjectDot />} trailing={picked ? <CloseIcon /> : undefined} narrows onClick={pick} />
+<Menu trigger={(props) => <FilterChip label="+2" name="2 more projects" menu={props} />} entries={entries} />
+```
+
+| Prop | What it is |
+| --- | --- |
+| `label` | The chip's words. They end in an ellipsis at 160px. |
+| `name` | Its name for screen readers when the words alone don't say enough: "All projects" for "All". A count's name is read after it: "All projects, 7 waiting". |
+| `pressed` | On or off, for a chip that toggles: it gets `aria-pressed` and, when on, the on look. Leave it out for a chip that opens a menu, which always has the off look. |
+| `onClick` | Called when the user presses the chip. |
+| `leading` | A mark before the words that says what the chip stands for: a project's 8px colour dot. It sits in a 12px box and isn't read. |
+| `trailing` | A 12px icon after the words: the × on a picked chip that a press takes off. With one, the on chip has no check, since the icon already makes on and off differ in shape (23 A11). |
+| `count` | A count after the words, as on a one-of chip. |
+| `narrows` | In a row that doesn't wrap, the chip may get narrower than its words. Off by default: the chip keeps its width. |
+| `menu` | The trigger props a `Menu` hands out, for a chip that opens that menu. |
+
+The row is the screen's own: a `fieldset` with a name, 8px between chips, and the kit's 8px 16px
+padding.
+
 ## Field
 
 A label, a control and a line under it: the hint, or the error in its place. The Field gives the
