@@ -3,6 +3,7 @@
 - Task: HAL-21572
 - Approval: plan approved by Liam on HAL-22361 (the confirmer key, and a documented fix for a lost key instead of a dialog); Julian's security notes on #7353 asked for this note; Liam reviews the pull request and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:y32NrXQN+L29V4vljRCjlJQn8/Sms3RTeolGNz5q8cHlAOuu3dGhIrTUaRZMQaTAu9Y/Ow7PzFwT79K4w4OACg==
 
 ## What changes
 
