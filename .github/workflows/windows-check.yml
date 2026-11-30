@@ -1,0 +1,83 @@
+# windows-check Part A (HAL-10975, HAL-17808) on our Windows VM runner (infra/windows-runner):
+# links in a mounted Windows folder can't reach the PC's files, inside a real `halonic` WSL 2
+# distro. Builds the image from this commit, imports it, runs infra/windows-check/part-a.ps1 and
+# uploads its log and verdicts as the `windows-check-part-a` artifact.
+#
+# Started by hand only, on main: the runner's job-started hook refuses anything else. There is no
+# ref input on purpose, so both jobs check out the dispatched commit and nothing else.
+# Start: gh workflow run windows-check.yml --ref main
+name: Windows check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-check
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build the WSL image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and check
+        run: infra/wsl-image/build-in-docker.sh "$RUNNER_TEMP/wsl-image"
+      # The Windows job takes its script from here, so it needs no git on the VM.
+      - name: Bundle the image and the check
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundle"
+          cp "$RUNNER_TEMP/wsl-image/halonic-wsl.tar.gz" infra/windows-check/part-a.ps1 infra/windows-check/verdict.mjs "$RUNNER_TEMP/bundle/"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-check-bundle
+          path: ${{ runner.temp }}/bundle/*
+          retention-days: 1
+
+  part-a:
+    name: Part A (Windows-folder mounts)
+    needs: image
+    runs-on: [self-hosted, windows, halonic-win]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-check-bundle
+          path: ${{ runner.temp }}/bundle
+      # The import Studio's setup does (sandbox-srt's import-stream.ts): same name, same folder
+      # under LOCALAPPDATA, WSL 2. The setup's other steps record state and check the PC; they
+      # don't change what is in the distro, which is all Part A looks at.
+      - name: Import the halonic distro
+        run: |
+          $ErrorActionPreference = 'Stop'
+          wsl.exe --import halonic "$env:LOCALAPPDATA\Halonic\wsl\halonic" "$env:RUNNER_TEMP\bundle\halonic-wsl.tar.gz" --version 2
+          if ($LASTEXITCODE -ne 0) { throw "wsl --import exited with $LASTEXITCODE" }
+          wsl.exe --version
+          wsl.exe -l -v
+      - name: Part A
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP\bundle\part-a.ps1" -Out "$env:RUNNER_TEMP\part-a"
+          if ($LASTEXITCODE -ne 0) { throw "part-a.ps1 stopped with exit code $LASTEXITCODE" }
+      # Without a BOM: Windows PowerShell's Out-File would put one in the middle of the summary.
+      - name: Verdict
+        if: always()
+        run: |
+          $table = node "$env:RUNNER_TEMP\bundle\verdict.mjs" "$env:RUNNER_TEMP\part-a\part-a.log" "$env:RUNNER_TEMP\part-a\part-a.json" | Out-String
+          $code = $LASTEXITCODE
+          [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $table, (New-Object System.Text.UTF8Encoding $false))
+          if ($code -ne 0) { throw 'windows-check Part A failed: see the job summary' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-check-part-a
+          path: ${{ runner.temp }}/part-a/*
+          retention-days: 14
