@@ -113,6 +113,11 @@ function agentNamesOf(value: unknown): ReadonlyMap<string, string> | undefined {
   );
 }
 
+/** Whether `value` is a count: a whole number, not below 0. */
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 async function ask(
   options: ServedInboxRunsOptions,
   path: string,
@@ -172,6 +177,8 @@ export class ServedInboxRuns implements InboxRuns {
   #agentNames: ReadonlyMap<string, string> = new Map();
   /** By run id, what the lists said about each waiting run, kept after it goes so its answered card still has it. */
   readonly #contexts = new Map<string, InboxWaitContext>();
+  /** The open proposals on the computer as the last readable list counted them; 0 when it didn't. */
+  #openProposals = 0;
   /** Whether the last poll failed, so the next good one must tell the listeners. */
   #missed = false;
   #polling = false;
@@ -183,7 +190,7 @@ export class ServedInboxRuns implements InboxRuns {
 
   async waiting(): Promise<RunSummary[]> {
     const answer = await ask(this.#options, "/api/waiting-runs", "list what waits for you", true);
-    const { runs, agents, context } = (answer ?? {}) as Record<string, unknown>;
+    const { runs, agents, context, openProposals } = (answer ?? {}) as Record<string, unknown>;
     // One unreadable run rejects the whole list: the Inbox then shows "unavailable"
     // rather than a list with an item missing that someone is waiting on.
     if (!Array.isArray(runs) || !runs.every(isWaitingSummary)) {
@@ -196,7 +203,18 @@ export class ServedInboxRuns implements InboxRuns {
     this.#agentNames = agentNamesOf(agents) ?? this.#agentNames;
     // A host without `context` (an older one) says nothing, so the cards read as before.
     keepNewest(this.#contexts, waitContextsOf(context) ?? new Map(), runs);
+    // A host without the count (an older one, or one whose count failed) reads as none, so the line stays hidden.
+    this.#openProposals = isCount(openProposals) ? openProposals : 0;
     return runs;
+  }
+
+  /**
+   * The open proposals on the computer, as the waiting list counts them
+   * (`inbox.proposals-elsewhere-open`); 0 when it doesn't. Reads the list again.
+   */
+  async openProposalsElsewhere(): Promise<number> {
+    await this.waiting();
+    return this.#openProposals;
   }
 
   agentName(agentId: string): string | undefined {

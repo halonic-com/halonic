@@ -141,6 +141,23 @@ async function agentNamesOf(
   );
 }
 
+/**
+ * The waiting list's `openProposals` field: empty without the workspace's count, and empty, with
+ * the cause logged, when the count fails, so the list itself never fails for it.
+ */
+async function openProposalsOf(
+  workspace: WorkspaceInfo | undefined,
+  errorLog: ErrorLog,
+): Promise<{ openProposals?: number }> {
+  if (workspace?.openProposalCount === undefined) return {};
+  try {
+    return { openProposals: await workspace.openProposalCount() };
+  } catch (error) {
+    errorLog.record(error);
+    return {};
+  }
+}
+
 export function createRunRoutes({
   runs,
   runStore,
@@ -158,6 +175,7 @@ export function createRunRoutes({
       ...(waitFacts === undefined
         ? {}
         : { context: await waitContextOf(listed, waitFacts, runStore, errorLog) }),
+      ...(await openProposalsOf(workspace, errorLog)),
     });
   }
 

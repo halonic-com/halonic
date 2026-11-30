@@ -374,3 +374,28 @@ verifies("studio.served-inbox-runs", () => {
     });
   });
 });
+
+verifies("inbox.proposals-elsewhere-open", () => {
+  describe("openProposalsElsewhere", () => {
+    function servedWith(body: Record<string, unknown>): ServedInboxRuns {
+      return new ServedInboxRuns({ fetch: async () => Response.json({ runs: [], ...body }) });
+    }
+
+    it("gives the computer's count of open proposals", async () => {
+      expect(await servedWith({ openProposals: 2 }).openProposalsElsewhere()).toBe(2);
+    });
+
+    it("reads a list without the field, as an older computer sends it, as none", async () => {
+      expect(await servedWith({}).openProposalsElsewhere()).toBe(0);
+    });
+
+    it.each([["2"], [-1], [1.5], [null]])("reads %j as none", async (openProposals) => {
+      expect(await servedWith({ openProposals }).openProposalsElsewhere()).toBe(0);
+    });
+
+    it("fails when the list can't be read", async () => {
+      const runs = new ServedInboxRuns({ fetch: async () => new Response(null, { status: 500 }) });
+      expect(await errorOf(runs.openProposalsElsewhere())).toBeInstanceOf(KindedError);
+    });
+  });
+});
