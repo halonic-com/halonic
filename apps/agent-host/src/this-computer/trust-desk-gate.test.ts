@@ -34,7 +34,10 @@ let host: HostApprovalDesk;
 let confirmer: KeyPair;
 const grant = vi.fn(async () => {});
 const save = vi.fn(async () => {});
-const get = vi.fn(async () => null);
+const get = vi.fn<() => Promise<InstructionTrustRecord | null>>(async () => null);
+const log = vi.fn();
+/** Wake-ups the desk asked for; a test fires them instead of waiting on a clock. */
+let timers: Array<() => void>;
 
 beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "halonic-trust-gate-")));
@@ -42,25 +45,39 @@ beforeEach(async () => {
     platform: process.platform as ProfilePlatform,
     root: join(root, "profile"),
   };
-  host = await startHostApprovalDesk(profile, hostId, () => {});
+  timers = [];
+  host = await startHostApprovalDesk(
+    profile,
+    hostId,
+    () => {},
+    (callback) => {
+      timers.push(callback);
+      return () => {};
+    },
+  );
   confirmer = (await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"])) as KeyPair;
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", confirmer.publicKey));
   await host.keys.register(encodeBase64url(raw));
   grant.mockClear();
   save.mockClear();
+  get.mockReset();
+  get.mockResolvedValue(null);
+  log.mockClear();
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await host.close();
   await rm(root, { recursive: true, force: true });
 });
 
-function gate(waitMs = 60_000) {
+function gate() {
   return new TrustDeskGate({
     desk: host.desk,
-    waitMs,
+    waitMs: 60_000,
     trustStore: { grant },
     instructionTrust: { get, save },
+    log,
   });
 }
 
@@ -120,9 +137,45 @@ verifies("agent-host.trust-desk-gate", () => {
   });
 
   it("saves no instruction trust when nobody answers before the deadline", async () => {
-    const outcome = await gate(1).grantInstructions(instructionRecord);
-    expect(outcome).toEqual({ kind: "not_approved", outcome: "declined" });
+    const asked = nextApproval();
+    const outcome = gate().grantInstructions(instructionRecord);
+    await asked;
+    // The desk's deadline is checked against the clock, so move it past the wait.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 61_000);
+    for (const fire of timers.splice(0)) fire();
+    expect(await outcome).toEqual({ kind: "not_approved", outcome: "declined" });
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing for a second grant while the first still waits on the desk", async () => {
+    const asked = nextApproval();
+    const first = gate().grantInstructions(instructionRecord);
+    const approval = await asked;
+
+    const second = await gate().grantFolder({
+      record: folderRecord,
+      folder: "/work/acme",
+      place: "apart",
+    });
+
+    expect(second).toEqual({ kind: "not_approved", outcome: "busy" });
+    expect(grant).not.toHaveBeenCalled();
+    await answer(approval, "no");
+    await first;
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("logs why the earlier trust couldn't be read and still asks, naming it unreadable", async () => {
+    get.mockRejectedValue(new Error("EACCES: permission denied"));
+    const asked = nextApproval();
+    const outcome = gate().grantInstructions(instructionRecord);
+    const approval = await asked;
+
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("EACCES: permission denied"));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("hub/ada"));
+    await answer(approval, "no");
+    expect(await outcome).toEqual({ kind: "not_approved", outcome: "declined" });
   });
 
   it("asks nothing and saves nothing for a folder the rules refuse", async () => {

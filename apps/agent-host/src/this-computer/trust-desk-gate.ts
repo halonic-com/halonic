@@ -39,6 +39,8 @@ export interface TrustDeskGateOptions {
   readonly waitMs: number;
   readonly trustStore: Pick<TrustStore, "grant">;
   readonly instructionTrust: Pick<InstructionTrustStore, "get" | "save">;
+  /** Writes one line for the host's log, such as why a trust record couldn't be read. */
+  readonly log: (text: string) => void;
   /** The app's rules; the WebAssembly build unless a test swaps it. */
   readonly askRules?: (rule: string, args: Readonly<Record<string, unknown>>) => AppRuleAnswer;
 }
@@ -118,8 +120,13 @@ export class TrustDeskGate {
         agent: record.agent,
       });
       return trusted === null ? "never" : { pin: trusted.pin };
-    } catch {
-      // An unreadable record is a fact the question tells the person about.
+    } catch (error) {
+      // An unreadable record is a fact the question tells the person about;
+      // the cause goes to the log so the broken file can be found.
+      const cause = error instanceof Error ? error.message : String(error);
+      this.#options.log(
+        `halonic: couldn't read the instruction trust for ${record.agent} in ${record.location}: ${cause}\n`,
+      );
       return "unreadable";
     }
   }
