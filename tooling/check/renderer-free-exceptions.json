@@ -301,12 +301,6 @@
       ],
       "reason": "Imports React (useEffect) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/inbox/src/ui/use-see-usage.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/inbox/src/ui/use-sent-request-card.ts": {
       "uses": [
         "react"

@@ -4,7 +4,13 @@ import { Button, type CalloutHandle, StatusChip, waitingSince } from "@halonicjs
 import { useEffect, useId, useRef, useState } from "react";
 import { type AfterAnswer, afterAnswer, type InboxDecisions } from "../decide.ts";
 import type { WaitItem } from "../inbox-items.ts";
-import { planLimitWords, stillAtLimitLine, unitMessage } from "../plain/plan-limit-words.ts";
+import {
+  type PlanLimitMessage,
+  planLimitWords,
+  stillAtLimitLine,
+  unitMessage,
+} from "../plain/plan-limit-words.ts";
+import { planChanged, upgradeAddress } from "../plain/plan-upgrade.ts";
 import {
   CardHeader,
   cardBodyClasses,
@@ -19,6 +25,7 @@ import {
   wasDecidedElsewhere,
 } from "./card-parts.tsx";
 import { DecidedBar, type NextItem } from "./decided-bar.tsx";
+import type { PlanAccount } from "./use-plan-account.tsx";
 
 /** What {@link PlanLimitCard} shows: a run waiting at a plan limit. */
 export interface PlanLimitCardProps extends EngineState {
@@ -28,8 +35,8 @@ export interface PlanLimitCardProps extends EngineState {
   readonly onOpenRun?: ((runId: string) => void) | undefined;
   /** What started the run, after "Started by" in the header; without it the card has no such line. */
   readonly startedBy?: string | undefined;
-  /** Opens the customer's usage, the account page's plan; without it there's no **See usage**. */
-  readonly onSeeUsage?: (() => void) | undefined;
+  /** The customer's account, for **See usage** and **Upgrade**; without it there's neither. */
+  readonly account?: PlanAccount | undefined;
   /** Says a line where a screen reader hears it: "This run is still at your plan's limit…" after a Continue that changed nothing. */
   readonly announce?: ((line: string) => void) | undefined;
   /** The next item, or `null` when nothing else is waiting. */
@@ -53,9 +60,11 @@ type CardState =
 
 /**
  * The card for a run waiting at a plan limit (`inbox.plan-limit-card`, flow C3 as board 10 draws
- * it): the chip "Waiting: plan limit reached", C3's title and line, **Continue the run** and
- * **See usage**. Continue is always there: when there's still no room the run waits again at the
- * same stop, and the card stays as it was, with no new error, and says so in a quiet line.
+ * it): the chip "Waiting: plan limit reached", C3's title and line, **Continue the run**,
+ * **Upgrade** where a bigger plan raises the limit (`inbox.plan-limit-upgrade`) and **See usage**.
+ * Continue is always there: when there's still no room the run waits again at the same stop, and
+ * the card stays as it was, with no new error, and says so in a quiet line. Once the customer's plan
+ * is no longer the one the run stopped on, the card says it's ready to continue instead.
  */
 export function PlanLimitCard(props: PlanLimitCardProps) {
   const { item } = props;
@@ -65,7 +74,7 @@ export function PlanLimitCard(props: PlanLimitCardProps) {
   const continued = useRef<CalloutHandle>(null);
   const section = useRef<HTMLElement>(null);
   const [state, setState] = useState<CardState>({ kind: "open", failed: null, atLimitLine: null });
-  const message = unitMessage(item.limit);
+  const { message, links } = accountView(item.limit, props.account);
   useEveryMinute();
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   useEffect(() => {
@@ -129,12 +138,41 @@ export function PlanLimitCard(props: PlanLimitCardProps) {
           state={state}
           engine={props}
           onContinue={() => void continueRun()}
-          onSeeUsage={props.onSeeUsage}
+          links={links}
           onOpenRun={openRun}
         />
       ) : null}
     </section>
   );
+}
+
+/** The message once the customer's plan changed since the stop (C3, after an upgrade). */
+const readyMessage = { title: planLimitWords.readyTitle, line: planLimitWords.readyLine };
+
+/** The bar's links to the customer's account: **Upgrade** at `upgradeTo`, and **See usage**. */
+interface AccountLinks {
+  readonly onUpgrade: (() => void) | undefined;
+  readonly onSeeUsage: (() => void) | undefined;
+}
+
+/**
+ * The card's message and the bar's account links at `stop`: none without an account, no
+ * **Upgrade** without its address, and "Ready to continue" with no **Upgrade** once the plan changed.
+ */
+function accountView(
+  stop: PlanUnitStop,
+  account: PlanAccount | undefined,
+): { readonly message: Pick<PlanLimitMessage, "title" | "line">; readonly links: AccountLinks } {
+  if (account === undefined) {
+    return { message: unitMessage(stop), links: { onUpgrade: undefined, onSeeUsage: undefined } };
+  }
+  const onSeeUsage = () => account.open(account.planUrl);
+  if (planChanged(account.plan, stop)) {
+    return { message: readyMessage, links: { onUpgrade: undefined, onSeeUsage } };
+  }
+  const upgradeTo = upgradeAddress(account.plansUrl, stop);
+  const onUpgrade = upgradeTo === undefined ? undefined : () => account.open(upgradeTo);
+  return { message: unitMessage(stop), links: { onUpgrade, onSeeUsage } };
 }
 
 /** Whether `continue` left the run waiting at a plan limit, because there's still no room. */
@@ -152,12 +190,13 @@ interface ContinueBarProps {
   readonly state: Exclude<CardState, { kind: "continued" }>;
   readonly engine: EngineState;
   readonly onContinue: () => void;
-  readonly onSeeUsage: (() => void) | undefined;
+  readonly links: AccountLinks;
   readonly onOpenRun: (() => void) | undefined;
 }
 
-/** The bar: **Continue the run** primary and full width, then **See usage**; no Upgrade in S3. */
-function ContinueBar({ state, engine, onContinue, onSeeUsage, onOpenRun }: ContinueBarProps) {
+/** The bar: **Continue the run** primary and full width, then **Upgrade** and **See usage**. */
+function ContinueBar({ state, engine, onContinue, links, onOpenRun }: ContinueBarProps) {
+  const { onUpgrade, onSeeUsage } = links;
   const reasonId = useId();
   const unavailable = unavailableWhile(engine.answering ?? true, reasonId);
   const failed = state.kind === "open" ? state.failed : null;
@@ -181,6 +220,11 @@ function ContinueBar({ state, engine, onContinue, onSeeUsage, onOpenRun }: Conti
       >
         {planLimitWords.continueRun}
       </Button>
+      {onUpgrade === undefined ? null : (
+        <Button block onClick={onUpgrade}>
+          {planLimitWords.upgrade}
+        </Button>
+      )}
       {onSeeUsage === undefined ? null : (
         <Button block onClick={onSeeUsage}>
           {planLimitWords.seeUsage}

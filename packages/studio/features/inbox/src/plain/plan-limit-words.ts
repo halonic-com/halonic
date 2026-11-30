@@ -1,8 +1,8 @@
 // A run at a customer's plan limit, in the words of flow C3 (HAL-12484, revision 7, with Sofia's
 // changes on HAL-13563) as board 10 draws them (HAL-13521, round 5). They come from the stop's
-// code and detail (`app.run-plan-stop`), so every product gets the same words. In S3 no plan is
-// bigger (`canUpgrade` is false, S3-3), so nothing offers an upgrade: S4-16 adds it. Until Halonic
-// Cloud sends the seller's name and support contact, line 2 leaves out the contact sentence.
+// code and detail (`app.run-plan-stop`), so every product gets the same words. **Upgrade** shows
+// only where a bigger plan raises the limit (`inbox.plan-limit-upgrade`). Until Halonic Cloud
+// sends the seller's name and support contact, line 2 leaves out the contact sentence.
 
 import type { PlanRun, PlanStop, PlanUnitStop } from "@halonicjs/app";
 import { unitName } from "@halonicjs/studio-feature-account-menu/api";
@@ -18,6 +18,10 @@ export const planLimitWords = {
   continueRun: "Continue the run",
   continuing: "Continuing the run…",
   seeUsage: "See usage",
+  upgrade: "Upgrade",
+  /** The title once the customer's plan is no longer the one the run stopped on (C3, after an upgrade). */
+  readyTitle: "Ready to continue",
+  readyLine: "You can continue this run now · Your new plan has room for it.",
   /** After **Continue the run**, as the wait card says it after an answer. Words for 1–6 not in C3: Sofia, HAL-19057. */
   continues: "The run continues.",
   finished: "The run finished.",
