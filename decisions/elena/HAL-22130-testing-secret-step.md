@@ -3,7 +3,7 @@
 - Task: HAL-22130
 - Approval: Liam asked for these requirement changes on HAL-22130 (follow-up to his review of #7287); Liam signs this note
 - Kind: user-visible
-- Signature:
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:lqdb3dKO548D1AUJze+ss2JpfWUTo/DCVymHYkUj8rLxhofM5s97rac31sW64hvmuMmmir9e8xZdBHtjuEygDQ==
 
 ## What changes
 
