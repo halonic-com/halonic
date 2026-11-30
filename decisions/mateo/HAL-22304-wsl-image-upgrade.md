@@ -3,7 +3,7 @@
 - Task: HAL-22304
 - Approval: HAL-22304 (Liam's finding on #7355); Liam reviews it and signs this note as the CTO
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:N6gNkuLfgUvn+R82n0U0Xe1/Ti0M042CiQSl9ZTO74FnrA+BRj+CMWBjEFqwTBZd/8S6BVRDv0CLdSPEZawhBQ==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:g5asJyXMRlNodDk9aDvIyJOSwgQvBlsDmJJ9rVWYXMohJkbCswR6BidDrUKnyZjBSFDDdQ17BsF8UVvhmCFFAQ==
 
 ## What changes
 
