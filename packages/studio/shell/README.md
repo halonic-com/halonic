@@ -1272,6 +1272,9 @@ only it has the browsers: don't run them on the shared runner (HAL-2418). Read t
 [Screenshots of Studio from CI](../../../docs/guides/e2e-screenshots.md) says how to get a screen's
 light and dark pictures from a pull request.
 
+What a second renderer (web, phone) may use from the app, and how the `renderer-free` check keeps
+feature logic ready for it: [The app boundary](../../../docs/guides/app-boundary.md).
+
 ## Example
 
 Two features: _routines_ puts a Triggers section on the _agents_ feature's item page, and uses
