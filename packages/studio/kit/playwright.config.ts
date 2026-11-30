@@ -32,7 +32,12 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+      // WebKit has no forced-colours mode: Windows high contrast reaches Studio through WebView2.
+      grepInvert: /in forced colours/,
+    },
   ],
   webServer: {
     command: `vite build --config ${viteConfig} && vite preview --config ${viteConfig} --port ${port} --strictPort`,

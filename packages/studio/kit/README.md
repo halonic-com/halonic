@@ -91,7 +91,7 @@ The same minimum holds for every script the Studio page loads, not only for CSS.
 | the workflow canvas | `bg-canvas-grid` |
 | the focus ring (keyboard focus only) | `focus-ring`, `focus-ring-inset` for list rows and for a Button at a scrolling box's edge (its `ring="inset"`) |
 | a heading only code focuses (`tabindex="-1"`) | none: the theme rings it; never add `outline-none` |
-| a selected row's mark | `selected-bar`, `selected-forced` |
+| a selected row's mark | `selected-bar`, `selected-forced`; on a table row whose cells have the fills also `selected-forced-row`, with `selected-outline-under` and a `selected-outline-*` edge on each cell, as the List does |
 | Windows high-contrast mode only | `text-forced-disabled` |
 | `--breakpoint-wide` | `wide:`, `max-wide:` (compact) |
 | `--duration-*`, `--layer-*` (plain variables) | `duration-(--duration-base)`, `z-(--layer-toast)` |
@@ -1185,7 +1185,7 @@ rows hold a button.
 | Focus | An inset 2px `accent` ring, which the list's edge can't clip |
 | Unavailable | Title and icon `fg-disabled` (`GrayText` in high contrast), avatar at 45%, the reason in `fg-muted`. No hover, a `not-allowed` cursor. Still focusable, but doesn't open |
 | Error | The reason in `danger` in place of the meta line, and a `danger` chip. It still opens |
-| Selected | `accent-soft` and a 2px `accent` bar at the start (8px from a bordered box's corners), and an outline in high contrast; `aria-selected="true"`. A `current` row, the open one, has the `surface-muted` fill and no bar instead, as a plain List's, with the same outline in high contrast and `aria-current="true"`; a row that is both keeps the selected look. Not "where you are" in the sidebar: that's the shell's `halo-tint` |
+| Selected | `accent-soft` and a 2px `accent` bar at the start (8px from a bordered box's corners), and an outline in high contrast, with the bar 1px in, inside the outline, in forced colours; `aria-selected="true"`. A `current` row, the open one, has the `surface-muted` fill and no bar instead, as a plain List's, with the same outline in high contrast and `aria-current="true"`; a row that is both keeps the selected look. Not "where you are" in the sidebar: that's the shell's `halo-tint` |
 
 **On a phone** the list is `flush` and rows are at least 56px, padded 12px 16px; `dense` rows are
 48px, with a 20px icon. The More button is always there at 48px, and
