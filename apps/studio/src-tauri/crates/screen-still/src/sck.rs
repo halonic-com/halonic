@@ -54,14 +54,19 @@ pub(crate) fn request_access() -> Access {
     }
 }
 
-/// Reads `area` of the desktop, top row first. `lib.rs` checks Screen
-/// Recording first, so nothing here asks for it.
+/// Whether this macOS has `SCScreenshotManager`, which came in macOS 14:
+/// calling it before that would be an unknown selector. Studio's bundle
+/// keeps its lower minimum macOS, so the rest of Studio still runs there
+/// and only the feedback shortcut shows its not-available window
+/// (HAL-22290).
+pub(crate) fn supported() -> bool {
+    available!(macos = 14.0)
+}
+
+/// Reads `area` of the desktop, top row first. `lib.rs` checks that this
+/// macOS is `supported` and Screen Recording first, so nothing here asks
+/// for it.
 pub(crate) fn take(area: &ScreenArea) -> Result<Still, StillError> {
-    // SCScreenshotManager doesn't exist before macOS 14: calling it there
-    // would be an unknown selector.
-    if !available!(macos = 14.0) {
-        return Err(StillError::Unavailable);
-    }
     let (sender, receiver) = sync_channel::<Taken>(1);
     let wanted = *area;
     let on_content = RcBlock::new(

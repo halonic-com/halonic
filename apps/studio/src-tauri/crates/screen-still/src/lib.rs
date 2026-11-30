@@ -17,7 +17,10 @@ mod x11;
 #[cfg(windows)]
 use gdi::take as platform_take;
 #[cfg(target_os = "macos")]
-use sck::{access as platform_access, request_access as platform_request, take as platform_take};
+use sck::{
+    access as platform_access, request_access as platform_request, supported as platform_supported,
+    take as platform_take,
+};
 #[cfg(target_os = "linux")]
 use x11::take as platform_take;
 
@@ -36,6 +39,13 @@ fn platform_access() -> Access {
 #[cfg(not(target_os = "macos"))]
 fn platform_request() -> Access {
     Access::Granted
+}
+
+/// Only macOS has versions without a way in; elsewhere the reader itself
+/// refuses when it can't read, such as X11's on Wayland.
+#[cfg(not(target_os = "macos"))]
+fn platform_supported() -> bool {
+    true
 }
 
 /// Whether this app may read the screen.
@@ -114,20 +124,29 @@ impl std::fmt::Display for StillError {
 
 impl std::error::Error for StillError {}
 
-/// Takes one still of `area`, or refuses with `NoPermission` when the
-/// app may not read the screen. It never asks for that itself.
+/// Takes one still of `area`, or refuses with `Unavailable` where this
+/// system has no way in, and with `NoPermission` when the app may not read
+/// the screen. It never asks for that itself.
 pub fn take(area: &ScreenArea) -> Result<Still, StillError> {
-    take_when_allowed(area, access(), platform_take)
+    take_when_allowed(area, platform_supported(), access, platform_take)
 }
 
-/// `capture` only when `access` is granted. Taking a still has no way to
-/// ask, so a key press can never bring up the system's prompt.
+/// `capture` only on a system that has a way in and when `access` is
+/// granted. Taking a still has no way to ask, so a key press can never
+/// bring up the system's prompt. An unsupported system refuses before the
+/// permission is read, so macOS before 14 shows the not-available window
+/// rather than an explainer for a permission that couldn't help
+/// (HAL-22290).
 fn take_when_allowed(
     area: &ScreenArea,
-    access: Access,
+    supported: bool,
+    access: impl FnOnce() -> Access,
     capture: impl FnOnce(&ScreenArea) -> Result<Still, StillError>,
 ) -> Result<Still, StillError> {
-    match access {
+    if !supported {
+        return Err(StillError::Unavailable);
+    }
+    match access() {
         Access::Granted => capture(area),
         Access::NotGranted => Err(StillError::NoPermission),
     }
