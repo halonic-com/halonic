@@ -46,6 +46,7 @@ import { railCurrent } from "./steps/rail-current.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
+import { runCanvasFailed } from "./steps/run-canvas-failed.ts";
 import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
 import { runsFilters } from "./steps/runs-filters.ts";
 import { runsListColumn } from "./steps/runs-list-column.ts";
@@ -164,6 +165,7 @@ export const clickTestSteps: readonly Step[] = [
   changesPlainLists,
   changesPullRequests,
   changesHelpRow,
+  runCanvasFailed,
   librarySections,
   libraryListColumn,
   sandboxWslSetup,
