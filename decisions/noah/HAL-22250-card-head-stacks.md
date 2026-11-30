@@ -3,6 +3,7 @@
 - Task: HAL-22250
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22250 (the designer's spec for the kit `Card`, from the design check of cloud#301 on HAL-22249, after board 6's phone frames on HAL-13521; Nora reviews the pull request and Liam signs this note)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:gWD78cyNrxD/mYkAKmcN8cd9dZ82wiX12OoxKYyAmHjTVKQ3deJDdgGMZVREc+t9QnhtcKqqgp6KxXtFR+USCQ==
 
 ## What changes
 
