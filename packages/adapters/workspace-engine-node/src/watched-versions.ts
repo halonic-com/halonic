@@ -29,6 +29,7 @@ import {
   runDefinitionsOf,
   VersionSource,
 } from "@halonicjs/workspace";
+import { HistoryLater, RoutinesHistoryLater } from "./history-later.ts";
 import { agentFileIn, type LoadedVersion, skillTextIn } from "./loaded-version.ts";
 import type { TrustedVersion } from "./local-run-connectors.ts";
 import {
@@ -126,7 +127,8 @@ export class WatchedVersions {
   /** The routine scheduler's routines, targets and versions, as the Studio's reads them. */
   readonly routines: LiveRoutines;
   readonly #dir: WatchedFolder;
-  readonly #history: OpenedHistory | null;
+  /** The history, looked for again on each read while the workspace has none (HAL-22248). */
+  readonly #history: HistoryLater;
   /** Whether the version the watch started from is local only: the engine keeps that. */
   readonly #localOnly: boolean;
   /** Whether that is only because the saved workspace.yaml says on, not yet live. */
@@ -145,7 +147,8 @@ export class WatchedVersions {
 
   private constructor(
     dir: WatchedFolder,
-    history: OpenedHistory | null,
+    history: HistoryLater,
+    opened: OpenedHistory | null,
     first: WatchedVersion,
     atCommit: { readonly commit: string; readonly loaded: WatchedVersion } | undefined,
   ) {
@@ -158,13 +161,15 @@ export class WatchedVersions {
     const loaded =
       atCommit === undefined ? undefined : { commit: atCommit.commit, ...atCommit.loaded };
     this.#atCommit = loaded;
-    this.routines = new LiveRoutines({
-      vcs: history?.vcs ?? null,
+    const options = {
+      vcs: opened?.vcs ?? null,
       saved: dir.store,
       ...(loaded === undefined
         ? {}
         : { loaded: { commit: loaded.commit, workspace: loaded.workspace } }),
-    });
+    };
+    this.routines =
+      opened === null ? new RoutinesHistoryLater(options, history) : new LiveRoutines(options);
   }
 
   /**
@@ -184,10 +189,11 @@ export class WatchedVersions {
     } catch (error) {
       throw new VersionRefusedError({ reason: "history-unavailable" }, error);
     }
+    const later = new HistoryLater(dir.root, openHistory, history);
     try {
       if (history === null) {
         const saved = await loadWatched(dir.store, await savedIntegrations(dir));
-        return new WatchedVersions(dir, null, saved, undefined);
+        return new WatchedVersions(dir, later, null, saved, undefined);
       }
       const { vcs } = history;
       const live = await liveVersionOf(vcs);
@@ -205,10 +211,10 @@ export class WatchedVersions {
           : await savedIntegrations(dir);
       const loaded = await loadWatched(picked.source, integrations);
       if (picked.reads === "saved-files") {
-        return new WatchedVersions(dir, history, loaded, undefined);
+        return new WatchedVersions(dir, later, history, loaded, undefined);
       }
       const first = await withSavedLocalOnlyOf(loaded, dir.store);
-      return new WatchedVersions(dir, history, first, { commit: picked.commit, loaded });
+      return new WatchedVersions(dir, later, history, first, { commit: picked.commit, loaded });
     } catch (error) {
       await history?.close();
       throw error;
@@ -268,7 +274,7 @@ export class WatchedVersions {
    * committed (C715 #8). None with history off, where the saved files run.
    */
   async routinesNotLive(saved: LoadedWorkspace): Promise<LoadedFileOf<"routine">[]> {
-    const vcs = this.#history?.vcs;
+    const vcs = (await this.#history.now())?.vcs;
     if (vcs === undefined) return [];
     const input = { live: await liveVersionOf(vcs), vcs, saved: this.#dir.store };
     const notLive: LoadedFileOf<"routine">[] = [];
@@ -393,12 +399,12 @@ export class WatchedVersions {
 
   /** Closes the history. */
   async close(): Promise<void> {
-    await this.#history?.close();
+    await this.#history.close();
   }
 
   /** The live version's load, as {@link live} reads it. */
   async #liveVersion(): Promise<WatchedVersion> {
-    const live = await liveVersionOf(this.#history?.vcs ?? null);
+    const live = await liveVersionOf((await this.#history.now())?.vcs ?? null);
     return await this.#versionAt(runVersionOfLive(live));
   }
 
@@ -433,7 +439,7 @@ export class WatchedVersions {
     if (version.reads === "saved-files") {
       return await loadWatched(this.#dir.store, await savedIntegrations(this.#dir));
     }
-    const vcs = this.#history?.vcs;
+    const vcs = (await this.#history.now())?.vcs;
     if (vcs === undefined) {
       throw new VersionRefusedError({ reason: "no-history-for-version", commit: version.commit });
     }

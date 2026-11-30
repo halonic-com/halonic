@@ -1,4 +1,5 @@
 import { AgentRunsNotAvailable, RunTargetNotFound } from "@halonicjs/ports";
+import { KindedError } from "@halonicjs/std";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { placedRoutine, sendTo, testEngine } from "./engine-server.test-helper.ts";
@@ -145,6 +146,24 @@ verifies("server.engine-routines", () => {
       const notBuilt = new AgentRunsNotAvailable("not built yet");
       const agents = testEngine({ routines: [placedRoutine()], startFails: notBuilt });
       expect((await sendTo(agents.server, "POST", runNow)).status).toBe(501);
+    });
+
+    it("answers 409 in the start's own words when the start refuses with a conflict", async () => {
+      const nothingLive = new KindedError(
+        "conflict",
+        "Nothing is live yet, so there is nothing to run.",
+        {
+          fix: "Create a first version, then try again.",
+        },
+      );
+      const { server } = testEngine({ routines: [placedRoutine()], startFails: nothingLive });
+      const answer = await sendTo(server, "POST", runNow);
+      expect(answer.status).toBe(409);
+      expect(await answer.json()).toEqual({
+        code: "conflict",
+        message: "Nothing is live yet, so there is nothing to run.",
+        fix: "Create a first version, then try again.",
+      });
     });
 
     it("answers 400 with validate's reason for an input that names no trigger value, and starts nothing", async () => {

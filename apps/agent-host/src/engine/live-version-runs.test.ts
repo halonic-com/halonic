@@ -59,7 +59,12 @@ verifies("agent-host.engine-run-version", () => {
   it("starts nothing when no version is live", async () => {
     const { executor, starts } = recordingExecutor();
 
-    await expect(startsOnRunVersion(executor, async () => null).start(request)).rejects.toThrow();
+    await expect(
+      startsOnRunVersion(executor, async () => null).start(request),
+    ).rejects.toMatchObject({
+      kind: "conflict",
+      message: "Nothing is live yet, so there is nothing to run.",
+    });
     expect(starts).toEqual([]);
   });
 });
