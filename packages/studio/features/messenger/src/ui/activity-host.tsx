@@ -7,6 +7,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -96,7 +97,7 @@ export function ActivityHost({
           <ActivityPanel
             title={list.listing ? activityWords.steps.title : shown.title}
             chat={name}
-            shows={shown.activity === undefined ? "agents" : shown.activity.view?.kind}
+            shows={shownKey(shown, list.listing)}
             place={place}
             onClose={close}
             onBack={shown.back}
@@ -114,6 +115,16 @@ export function ActivityHost({
       </div>
     </ActivityToggleContext>
   );
+}
+
+/**
+ * What the panel's body shows, so it cross-fades when that changes: the channel's agents, an
+ * agent's activity in its state, or a run's list of steps (P6.2, 200 ms; 120 ms with reduced
+ * motion, P6.20).
+ */
+function shownKey(shown: ShownAgent, listing: boolean): string | undefined {
+  if (shown.activity === undefined) return "agents";
+  return listing ? "steps" : shown.activity.view?.kind;
 }
 
 /** The run whose list of steps shows, and the ways out of it. */
@@ -152,7 +163,28 @@ function useStepsList(
   useEffect(() => {
     if (!panelOpen) setListedRun(undefined);
   }, [panelOpen]);
-  return { listedRun, listing, open: setListedRun, back };
+  // The list and the activity share the panel's body, and the list jumps it to its end, so the
+  // activity comes back where the person left it (HAL-18567 review).
+  const activityScroll = useRef<number | undefined>(undefined);
+  const bodyOf = useCallback(
+    () => host.current?.querySelector<HTMLElement>("[data-activity-body]") ?? undefined,
+    [host],
+  );
+  const open = useCallback(
+    (run: MessagingId | undefined) => {
+      activityScroll.current = bodyOf()?.scrollTop;
+      setListedRun(run);
+    },
+    [bodyOf],
+  );
+  useLayoutEffect(() => {
+    const scrollTop = activityScroll.current;
+    const body = bodyOf();
+    if (listing || scrollTop === undefined || body === undefined) return;
+    activityScroll.current = undefined;
+    body.scrollTop = scrollTop;
+  }, [listing, bodyOf]);
+  return { listedRun, listing, open, back };
 }
 
 /**
