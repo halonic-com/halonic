@@ -1,6 +1,6 @@
 # settings.agent-sandbox-update-waiting
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-20594 (plan HAL-20583, design 5); `services.shell-runtime-update`, `studio.src-tauri.runtime-update-waiting`
 

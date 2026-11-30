@@ -1,6 +1,6 @@
 # services.shell-runtime-update
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-20594 (plan HAL-20583, design 5); the shell's side is `apps/studio/src-tauri/requirements/runtime-update-waiting.md`
 
