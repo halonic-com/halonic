@@ -210,3 +210,40 @@ verifies("paperclip.merge-watchers-author-nudge", () => {
     globalFetch.mockRestore();
   });
 });
+
+const reviewReady: Snapshot = {
+  ...snapshot,
+  repos: [repo([pull(701, { labels: [] })] satisfies SnapshotPull[])],
+};
+
+/** One live pass with HAL-701 read as Mateo's, while Paperclip has `holder` on it now. */
+async function reviewReadyPass(holder: string) {
+  const { host, writes } = fakeHost([
+    { id: "task-701", identifier: "HAL-701", status: "todo", assigneeAgentId: holder },
+  ]);
+  const context = fakeJobContext({ host, configs: { acme: {} }, answers: {} });
+  await runMergeWatchers(context.ctx, {
+    companyId: "acme",
+    snapshot: reviewReady,
+    repo: "acme/tools",
+    settings: live,
+    tasks: [
+      { ...blockedTask, id: "task-701", identifier: "HAL-701", parked: false, blocked: false },
+    ],
+    found: new Map([
+      ["HAL-701", [{ repo: "acme/tools", number: 701, branch: "mateo/HAL-701-thing" }]],
+    ]),
+    now: at(0),
+  });
+  return writes.filter((write) => write.issueId === "task-701").map((write) => write.kind);
+}
+
+verifies("paperclip.merge-watchers-author-nudge", () => {
+  test("nudges the author to hand on a review-ready task they still hold", async () => {
+    expect(await reviewReadyPass("agent-mateo")).toEqual(["comment", "wake"]);
+  });
+
+  test("sends no review_ready nudge once the task's holder, re-read before posting, is no longer the author (HAL-22095)", async () => {
+    expect(await reviewReadyPass("agent-julian")).toEqual([]);
+  });
+});
