@@ -59,7 +59,8 @@ export type OfferFindingKind =
   | { readonly kind: "secret-field"; readonly field: string }
   /**
    * What the recorder's text scan finds in any file: a setting value (also
-   * encoded, or a long piece of it), the fake-key marker, a token shape, an
+   * encoded, or a long piece of it), the profile name or e-mail (also
+   * encoded, never a piece of it), the fake-key marker, a token shape, an
    * e-mail address or a phone number, also inside base64 or URL-encoded text.
    */
   | { readonly kind: "leak"; readonly leak: TextLeakKind }
@@ -205,18 +206,33 @@ function findRecordingFields(file: OfferFile): OfferFinding[] {
   }));
 }
 
+/** The user values the text scan looks for as known secrets. */
+interface KnownUserSecrets {
+  /** The setting values, found whole, encoded and in long pieces. */
+  readonly withPieces: readonly string[];
+  /**
+   * The profile name and e-mail, found whole and encoded (also in base64)
+   * but not in pieces: a piece of them, such as the domain of a user at
+   * `acmecorp.com` in `https://api.acmecorp.com/v1`, is ordinary text.
+   */
+  readonly wholeOnly: readonly string[];
+}
+
 /**
- * The user values the text scan looks for as known secrets, so it also
- * finds them base64-encoded or in long pieces: the setting values, the
- * profile name and the profile e-mail. Only the ones long enough to check,
- * trimmed and made well-formed, because a lone surrogate would make
+ * The user values the text scan looks for. Only the ones long enough to
+ * check, trimmed and made well-formed, because a lone surrogate would make
  * URL-encoding them throw (the user value check still finds the typed form).
  */
-function knownUserSecrets(user: UserValues): string[] {
-  return [...user.settings.map(({ value }) => value), user.profileName, user.profileEmail]
-    .map((value) => value?.trim() ?? "")
-    .filter((value) => value.length >= shortestCheckedValue)
-    .map((value) => value.toWellFormed());
+function knownUserSecrets(user: UserValues): KnownUserSecrets {
+  const checked = (values: readonly (string | undefined)[]): string[] =>
+    values
+      .map((value) => value?.trim() ?? "")
+      .filter((value) => value.length >= shortestCheckedValue)
+      .map((value) => value.toWellFormed());
+  return {
+    withPieces: checked(user.settings.map(({ value }) => value)),
+    wholeOnly: checked([user.profileName, user.profileEmail]),
+  };
 }
 
 /**
@@ -242,9 +258,11 @@ const alreadyNamedBy: Record<TextLeakKind, readonly OfferFindingKind["kind"][]> 
  */
 function findFileTextLeaks(
   file: OfferFile,
-  knownSecrets: readonly string[],
+  knownSecrets: KnownUserSecrets,
   earlier: readonly OfferFinding[],
 ): OfferFinding[] {
+  const textLeaks = (text: string) =>
+    findTextLeaks(text, knownSecrets.withPieces, knownSecrets.wholeOnly);
   const named = new Set(
     earlier
       .filter((finding) => finding.file === file.path)
@@ -252,8 +270,8 @@ function findFileTextLeaks(
   );
   const lines = new LineIndex(file.text);
   const placed = [
-    ...findTextLeaks(file.path, knownSecrets).map((leak) => ({ leak, line: undefined })),
-    ...findTextLeaks(file.text, knownSecrets).map((leak) => ({
+    ...textLeaks(file.path).map((leak) => ({ leak, line: undefined })),
+    ...textLeaks(file.text).map((leak) => ({
       leak,
       line: lines.lineAt(leak.offset),
     })),

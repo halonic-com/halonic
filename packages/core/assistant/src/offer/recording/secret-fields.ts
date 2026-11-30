@@ -1,8 +1,9 @@
 /*
  * Ported from halonic-com/integrations at 8aff462f, `tooling/record/src/safety-net/secret-fields.ts`.
- * Three changes: the imports, `LINK_TARGET` lives here because this folder has
- * no header scrubber, and `checkUrl` reads the query with `queryParameters`,
- * because the core has no `URL` class. The recorder runs it before it saves a
+ * Three changes: the imports, `Link` targets are read here, in linear time by
+ * `linkTargets`, because this folder has no header scrubber, and `checkUrl`
+ * reads the query with `queryParameters`, because the core has no `URL`
+ * class. The recorder runs it before it saves a
  * recording, the offer scan before a recording leaves this computer: change both.
  */
 import { AUTH_SCHEME, PLACEHOLDER } from "./patterns.ts";
@@ -13,8 +14,26 @@ import { type FieldKind, isSecretName, jsonFieldKind } from "./secret-names.ts";
 /** Headers whose value is a URL, as the scrubber reads them. */
 const URL_HEADERS = ["location", "content-location", "referer"];
 
-/** A URL in angle brackets, as a `Link` header lists them (RFC 8288). */
-const LINK_TARGET = /<([^>]*)>/g;
+/**
+ * The URLs in angle brackets in a `Link` header (RFC 8288): from each `<`
+ * to the next `>`, as the recorder's `/<([^>]*)>/g` reads them. That regex
+ * runs from every `<` to the end of a value with no `>`, which takes
+ * quadratic time on `<<<<…`; this loop stops at the first `<` without a
+ * `>` after it, because no later `<` has one either.
+ */
+function linkTargets(value: string): string[] {
+  const targets: string[] = [];
+  let open = value.indexOf("<");
+  while (open !== -1) {
+    const close = value.indexOf(">", open + 1);
+    if (close === -1) {
+      break;
+    }
+    targets.push(value.slice(open + 1, close));
+    open = value.indexOf("<", close + 1);
+  }
+  return targets;
+}
 
 /**
  * The second half of the safety net: reads the finished file and checks that
@@ -68,7 +87,7 @@ function checkUrlHeader(lowerName: string, value: unknown, where: string, found:
   if (typeof value !== "string") {
     found.push(where);
   } else if (lowerName === "link") {
-    for (const [, url] of value.matchAll(LINK_TARGET)) {
+    for (const url of linkTargets(value)) {
       checkUrl(url, where, found);
     }
   } else {

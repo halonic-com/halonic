@@ -1,9 +1,10 @@
 /*
  * Ported from halonic-com/integrations at d04a951713eedbccef3b6ce1a3a0fa7b4722eebe,
- * `tooling/record/src/safety-net/find-leaks.ts`. Three changes: the imports;
+ * `tooling/record/src/safety-net/find-leaks.ts`. Four changes: the imports;
  * the text scan and its leak type are exported, as `findTextLeaks` and
  * `TextLeak`, so the offer scan can run it without the secret-field check,
- * which it already runs on its own; and `scan` is split into one function
+ * which it already runs on its own; `findTextLeaks` passes `wholeOnly`
+ * values to `KnownSecrets`; and `scan` is split into one function
  * per kind, for this repo's complexity limit, finding the same leaks in the
  * same order.
  * The recorder runs this before it saves a recording, the offer scan before
@@ -57,9 +58,16 @@ export function findLeaks(text: string, knownSecrets: readonly string[]): Leak[]
   return [...findTextLeaks(text, knownSecrets), ...fieldLeaks];
 }
 
-/** Text leaks in the order they appear. */
-export function findTextLeaks(text: string, knownSecrets: readonly string[]): TextLeak[] {
-  const secrets = new KnownSecrets(knownSecrets);
+/**
+ * Text leaks in the order they appear. `wholeOnly` values count as known
+ * secrets whole and encoded, never in pieces.
+ */
+export function findTextLeaks(
+  text: string,
+  knownSecrets: readonly string[],
+  wholeOnly: readonly string[] = [],
+): TextLeak[] {
+  const secrets = new KnownSecrets(knownSecrets, wholeOnly);
   const leaks = scan(text, secrets);
   for (const run of text.matchAll(CANDIDATE_RUN)) {
     const decoded = decodeBase64Text(run[0]);

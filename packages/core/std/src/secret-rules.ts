@@ -15,15 +15,20 @@ export interface SecretRule {
 }
 
 /**
- * A pattern that has to look across the whole line for a word, such as
- * `grant_type`. Looking costs the length of the line for each candidate, so
- * on a long line with many candidates and no such word it would take
- * quadratic time. A plain search for the word first rules those lines out.
+ * A secret that counts only when a word stands on the same line, before or
+ * after it, such as an authorization code in a token request that names its
+ * `grant_type`. A regex lookaround across the line would look again for each
+ * candidate, which takes quadratic time on a long hostile line. Instead the
+ * word is found once per line, and `pattern` consumes what it matches, so
+ * its matches never overlap: a line takes linear time.
  */
 export interface LineGatedPattern {
-  /** The word the line must contain before `pattern` runs on it. */
-  readonly word: string;
-  /** Matches the secret itself. Must have the `g` flag. */
+  /** The word, as a whole word. Must have the `g` flag. */
+  readonly word: RegExp;
+  /**
+   * Matches the secret with the name before it; the group named `secret`
+   * ends the match and holds the secret. Must have the `g` flag.
+   */
   readonly pattern: RegExp;
 }
 
@@ -39,13 +44,6 @@ const assigned = String.raw`(?:["']?\s*[:=]\s*["']|=)`;
 const oauthValue = String.raw`[A-Za-z0-9._~%/+=-]{16,}`;
 
 /**
- * The end of an OAuth value. A lookahead after a value must follow this, so
- * the regex engine can't shorten the value one character at a time and run
- * the lookahead again: on a long line that takes quadratic time.
- */
-const oauthValueEnd = String.raw`(?![A-Za-z0-9._~%/+=-])`;
-
-/**
  * `code` is a common word, so it counts only in the two places where it is
  * the OAuth authorization code: a query string or form body
  * (`?code=…`, `&code=…`), and a token request, which names a `grant_type`
@@ -54,18 +52,14 @@ const oauthValueEnd = String.raw`(?![A-Za-z0-9._~%/+=-])`;
 const oauthCodeInQuery = new RegExp(String.raw`(?<=[?&]code=)${oauthValue}`, "g");
 
 /**
- * The token-request part of `oauth-code`. Both alternatives look across the
- * line for `grant_type`, so they run only on lines that contain it.
+ * The token-request part of `oauth-code`: a code after `code`, with
+ * `grant_type` anywhere before or after it on the line. The pattern
+ * consumes `code=`, so in `code=code=code=…` it reads the value once, not
+ * once for each `code=` inside it.
  */
 const oauthCodeInTokenRequest: LineGatedPattern = {
-  word: "grant_type",
-  pattern: new RegExp(
-    [
-      String.raw`(?<=\bgrant_type\b.*\bcode${assigned})${oauthValue}`,
-      String.raw`(?<=\bcode${assigned})${oauthValue}${oauthValueEnd}(?=.*\bgrant_type\b)`,
-    ].join("|"),
-    "g",
-  ),
+  word: /\bgrant_type\b/g,
+  pattern: new RegExp(String.raw`\bcode${assigned}(?<secret>${oauthValue})`, "g"),
 };
 
 export const secretRules: readonly SecretRule[] = [
@@ -179,13 +173,45 @@ export const secretRules: readonly SecretRule[] = [
  * rule's pattern and its line-gated pattern match counts once.
  */
 export function findRuleMatches(rule: SecretRule, line: string): string[] {
-  const matches = [...line.matchAll(rule.pattern)];
-  const gated = rule.onLinesWith;
-  if (gated !== undefined && line.includes(gated.word)) {
-    matches.push(...line.matchAll(gated.pattern));
+  const found: FoundSecret[] = [...line.matchAll(rule.pattern)].map((match) => ({
+    index: match.index,
+    value: match[0],
+  }));
+  if (rule.onLinesWith !== undefined) {
+    found.push(...findLineGatedMatches(rule.onLinesWith, line));
   }
-  const byPosition = new Map(matches.map((match) => [match.index, match[0]]));
+  const byPosition = new Map(found.map(({ index, value }) => [index, value]));
   return [...byPosition.entries()].sort(([a], [b]) => a - b).map(([, value]) => value);
+}
+
+/** A secret on a line, at its character offset. */
+interface FoundSecret {
+  readonly index: number;
+  readonly value: string;
+}
+
+/**
+ * The line-gated secrets on a line: the word is looked for once, and a
+ * match counts when the first word ends before it or the last word starts
+ * after it.
+ */
+function findLineGatedMatches(gated: LineGatedPattern, line: string): FoundSecret[] {
+  const words = [...line.matchAll(gated.word)];
+  const firstWord = words.at(0);
+  const lastWord = words.at(-1);
+  if (firstWord === undefined || lastWord === undefined) {
+    return [];
+  }
+  const firstWordEnd = firstWord.index + firstWord[0].length;
+  const found: FoundSecret[] = [];
+  for (const match of line.matchAll(gated.pattern)) {
+    const end = match.index + match[0].length;
+    const secret = match.groups?.["secret"] ?? "";
+    if (firstWordEnd <= match.index || lastWord.index >= end) {
+      found.push({ index: end - secret.length, value: secret });
+    }
+  }
+  return found;
 }
 
 /**
