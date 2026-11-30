@@ -89,4 +89,11 @@ verifies("studio.runtime-version-by-content", () => {
       expect(lines.join("\n")).not.toContain("rev-parse");
     },
   );
+
+  it("studio-preview.yml adds the commit only for a script without the version line", () => {
+    const workflow = readFileSync(join(repoRoot, ".github/workflows/studio-preview.yml"), "utf8");
+    const probe = /grep -qF '([^']+)' infra\/wsl-image\/runtime-archive\.sh \|\| version=/.exec(workflow);
+    expect(probe?.[1]).toBeDefined();
+    expect(readFileSync(script, "utf8").split("\n")).toContain(probe?.[1]);
+  });
 });

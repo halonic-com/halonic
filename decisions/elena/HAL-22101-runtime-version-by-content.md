@@ -2,7 +2,6 @@
 
 - Approval: the task asks for this change (HAL-22101, the board's option B on HAL-20503: an update downloads the sandbox only when it changed); Liam approves and signs this note in review
 - Kind: internal
-- Signature:
 
 ## What changes
 
