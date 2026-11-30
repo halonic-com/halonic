@@ -6,6 +6,14 @@ import type { ServiceKey } from "@halonicjs/app";
 import { ShellError } from "./shell-error.ts";
 import type { Studio } from "./studio.ts";
 
+export {
+  FilesWithErrorsService,
+  type FilesWithErrorsSource,
+  type FileWithErrors,
+  type FileWithErrorsKind,
+  fileWithErrorsKinds,
+} from "./problems/files-with-errors.ts";
+
 /** What a feature author writes; see {@link defineFeature}. */
 export interface FeatureDefinition {
   /** Unique, lowercase, words joined by `-`, such as `agents` or `run-history`. */

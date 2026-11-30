@@ -3,9 +3,10 @@
  * other only through this file. Settings › Assistant and the status bar
  * reach the Models feature through `ModelsService`.
  */
+
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { Provider } from "@halonicjs/format";
 import type { SecretText } from "@halonicjs/studio-kit";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 /** Where on a provider's page the Studio should land. */
 export type ProviderPageTarget = "page" | "key";
