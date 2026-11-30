@@ -11,6 +11,6 @@ Rationale: the deployer learns of a folder too big for a cloud run before the de
 ## Examples
 
 - Given an agent `writer` whose working folder holds `notes.md`, `.drafts.md` and `keys/prod.pem`, when the workspace is deployed, then the deploy gives one warning naming the `.drafts.md` and `prod.pem` paths.
-- Given a working folder whose private `.env` is over the size cap, when the workspace is deployed, then the deploy neither fails nor names `.env`.
+- Given a working folder that holds `notes.md`, a private `big~1.md` of 1,048,577 bytes and `.git/config`, when the workspace is deployed, then the deploy goes on and gives no warning.
 - Given a working folder with a file of 1,048,577 bytes, when the workspace is deployed, then the deploy fails with `work-files-over-cap` and names that file first, before any resource is created.
 - Given a `codex` agent `coder` whose working folder holds a file of 1,048,577 bytes, when the workspace is deployed, then the deploy goes on and gives no warning for it.

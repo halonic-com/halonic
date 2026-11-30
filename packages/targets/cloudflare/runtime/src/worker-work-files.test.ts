@@ -29,7 +29,8 @@ function snapshot(files: Record<string, string>, broken: readonly string[] = [])
 
 /**
  * A session that records each script's path and input, and keeps the files written to it: a
- * read or an `exists` finds only those, or the copy's marker when `copied`. A write to `failing` fails.
+ * read or an `exists` finds only those, or the copy's marker when `copied`. A write to `failing`
+ * fails.
  */
 function recordingSession(
   copied = false,
@@ -59,12 +60,16 @@ function recordingSession(
       const entry = { path, text: "" };
       sent.push(entry);
       const script = command.args[1] ?? "";
-      const isRead = script.includes("exec cat") || script.includes("[ -e");
-      const missing = isRead && !written.has(path);
-      const failed = !isRead && path === failing;
-      if (!isRead && !failed) written.add(path);
+      // The writer's read runs `exec cat`, and its `exists` ends with this test; every script
+      // starts with the same guard, which has `[ -e` in it too.
+      const isRead = script.includes("exec cat");
+      const isExists = script.endsWith('[ -e "$1" ] || [ -L "$1" ]');
+      const isCheck = isRead || isExists;
+      const missing = isCheck && !written.has(path);
+      const failed = !isCheck && path === failing;
+      if (!isCheck && !failed) written.add(path);
       let code = 0;
-      if (missing) code = script.includes("[ -e") ? 1 : 3;
+      if (missing) code = isExists ? 1 : 3;
       if (failed) code = 1;
       return {
         stdin: new WritableStream<Uint8Array>({
