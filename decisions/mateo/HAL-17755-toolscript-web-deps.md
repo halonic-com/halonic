@@ -3,6 +3,7 @@
 - Task: HAL-17755
 - Approval: Liam approved the plan on HAL-21869 and pre-approved this split-out PR on HAL-17755
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:xIrgmEvXjw0MtWyJnTmh6gtNhSM59hfIxKRZPrG9VepG28FRyVCSYXOVzqQvk/1Dyck1J07efgXkrgcL+rchCA==
 
 ## What changes
 
