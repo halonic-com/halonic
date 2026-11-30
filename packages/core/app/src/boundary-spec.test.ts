@@ -17,6 +17,19 @@ verifies("app.boundary", () => {
     expect(file["$id"]).toBe(`https://halonic.com/spec/app/v${appBoundaryVersion}.schema.json`);
   });
 
+  it("has a released v1 copy, so pnpm check api-specs compares the spec with it", () => {
+    const released = join(
+      import.meta.dirname,
+      "..",
+      "spec",
+      "released",
+      "0.1.1",
+      "app.schema.json",
+    );
+    const file = JSON.parse(readFileSync(released, "utf8")) as Record<string, unknown>;
+    expect(file["$id"]).toBe("https://halonic.com/spec/app/v1.schema.json");
+  });
+
   it("describes every message under $defs", () => {
     expect(Object.keys(appBoundarySpec()["$defs"] ?? {})).toEqual([
       "jsonValue",
