@@ -117,10 +117,11 @@ The steps, in `src/steps/`:
 | 64 | Help shows below Changes' list | `shell.help-menu`, `shell.rail-frame` | in a 1280 × 800 window, Changes opened from the rail shows its list in the list column with a "Help" row below it, after the "Pull requests" row; the row opens the Help menu, and Escape closes it (`studio-click-test.changes-help-row`) |
 | 65 | Agents, Workflows and Routines are sections of the Library's list | `shell.list-column-sections`, `library.rail-entry` | in a 1280 × 800 window, the Inbox and then Library opened from the rail, Library shows Agents, Workflows and Routines rows below its list in the list column; clicking Agents keeps the Library's list there with the row marked as where you are, and no sidebar beside it lists any of the three (`studio-click-test.library-sections`) |
 | 66 | The Library's list column | `library.list-column` | in a 1280 × 800 window, the Inbox and then Library on the rail open the Library's page, whatever page the steps before left in the tab: its list is in the window's list column, at most 380px wide to within a pixel, and the page beside it draws its content pane and no list (`studio-click-test.library-list-column`) |
-| 67 | Code opens from the rail | `files.rail-entry`, `files.code-page`, `files.code-list-chips`, `files.code-pane-header`, `studio.folder-facts` | in a 1280 × 800 window, Library on the rail, then Code there, opens Code's page, whatever page the steps before left in the tab: the "Code" title over the tree in the list column, the Show chips with All and Problems, and "No file open" in the content pane; "writer" in its Search files and a click on `writer.agent.yaml`'s row show the file's head in the pane, its name as the heading over `hubs/support/agents` (`studio-click-test.code-page-step`) |
-| 68 | Code's Changed chip lists the file with the assistant's changes to review | `files.code-list-changed-chip`, `studio.workspace-file-review` | in a wide window, Library on the rail closes the Code page step 67 left open; a page script seeds a review record for `writer.agent.yaml`, then Code on the rail opens its page again and shows the Changed chip with "1 file to review"; with Changed picked, "writer" in Search files shows the file's row, which opens the file in the pane with its review bar, and Accept file takes it away (`studio-click-test.code-changed-chip-step`) |
-| 69 | A file with the assistant's changes to review shows its review bar | `files.ui.file-review`, `studio.workspace-file-review` | a page script seeds a review record for `writer.agent.yaml` through the shell's file commands; in a wide window, the sidebar's Files view opens the file, whose tab shows the review bar, and Accept file takes it away (`studio-click-test.file-review-steps`) |
-| 70 | A routine's failed run shows in Notices with the bell | `inbox.notice-bell`, `inbox.failed-run-notices` | with a reply the test model can't give put first in the Reporter's replies in the demo's `providers/mock.yaml` and the demo opened again, Weekly report's Run now (Routines reached through Library on the rail) says "Run started" (else `RUN_NOT_STARTED`) and its run fails, and the Inbox's "Weekly report failed at …" row starts with a 48px round, filled tile holding the bell, with no badge (`studio-click-test.chips-bell-look`); a missing row (`NO_NOTICE`) notes what Runs says of Weekly report's run; the file goes back as it was, pass or fail. It runs last, as it closes the demo and leaves the notice |
+| 67 | WSL sets up from the parts the pre-release holds | `settings.agent-sandbox-setup-download`, `settings.agent-sandbox-state` | with no sandbox part beside the app, Settings › Agent sandbox shows Needs setting up; Set up the sandbox downloads the parts its pins name and ends Ready, and the note names the bytes downloaded and the release; a part beside the app fails as `PARTS_BESIDE_APP`; Not available or Restart needed is "skipped", saying the runner can't run WSL 2 (`studio-click-test.sandbox-setup-step`) |
+| 68 | Code opens from the rail | `files.rail-entry`, `files.code-page`, `files.code-list-chips`, `files.code-pane-header`, `studio.folder-facts` | in a 1280 × 800 window, Library on the rail, then Code there, opens Code's page, whatever page the steps before left in the tab: the "Code" title over the tree in the list column, the Show chips with All and Problems, and "No file open" in the content pane; "writer" in its Search files and a click on `writer.agent.yaml`'s row show the file's head in the pane, its name as the heading over `hubs/support/agents` (`studio-click-test.code-page-step`) |
+| 69 | Code's Changed chip lists the file with the assistant's changes to review | `files.code-list-changed-chip`, `studio.workspace-file-review` | in a wide window, Library on the rail closes the Code page step 68 left open; a page script seeds a review record for `writer.agent.yaml`, then Code on the rail opens its page again and shows the Changed chip with "1 file to review"; with Changed picked, "writer" in Search files shows the file's row, which opens the file in the pane with its review bar, and Accept file takes it away (`studio-click-test.code-changed-chip-step`) |
+| 70 | A file with the assistant's changes to review shows its review bar | `files.ui.file-review`, `studio.workspace-file-review` | a page script seeds a review record for `writer.agent.yaml` through the shell's file commands; in a wide window, the sidebar's Files view opens the file, whose tab shows the review bar, and Accept file takes it away (`studio-click-test.file-review-steps`) |
+| 71 | A routine's failed run shows in Notices with the bell | `inbox.notice-bell`, `inbox.failed-run-notices` | with a reply the test model can't give put first in the Reporter's replies in the demo's `providers/mock.yaml` and the demo opened again, Weekly report's Run now (Routines reached through Library on the rail) says "Run started" (else `RUN_NOT_STARTED`) and its run fails, and the Inbox's "Weekly report failed at …" row starts with a 48px round, filled tile holding the bell, with no badge (`studio-click-test.chips-bell-look`); a missing row (`NO_NOTICE`) notes what Runs says of Weekly report's run; the file goes back as it was, pass or fail. It runs last, as it closes the demo and leaves the notice |
 
 Steps 4 to 8 cover the Connections requirements (`requirements/connections-steps.md`, HAL-18868).
 They and steps 9 to 36 come straight after Connect Paperclip: the restart after a failing step used
@@ -170,10 +171,15 @@ Step 63 opens Pull requests from the row under Changes' list (HAL-21417). It rea
 and the list show, so it works whether history is on or not.
 Step 64 finds Help below that list, after the Pull requests row, and opens and closes its menu
 (HAL-21703): from 900px the list takes the places' room, and Help stays with it.
-Step 66 reads the Library's list column (HAL-21710). It clicks the Inbox on the rail first, for the same reason step 67 clicks Library first: Library's entry holds Agents, Workflows and Routines as well as its page.
-Step 67 clicks Code on the rail (HAL-21076): it shows there for the demo the same way. It clicks Library first: Code's entry holds file tabs as well as its page, and a click on the selected entry leaves the tab as it is (HAL-21448).
-Steps 68 and 69 each seed a change to review in the demo's Writer file and accept it again: step 68
-through Code's Changed chip (HAL-21371), step 69 through the file's tab in the Files view (HAL-21350).
+Step 66 reads the Library's list column (HAL-21710). It clicks the Inbox on the rail first, for the same reason step 68 clicks Library first: Library's entry holds Agents, Workflows and Routines as well as its page.
+Step 67 sets up the WSL sandbox from the parts the pre-release holds (HAL-22125), which is
+HAL-20595's check that a release without the parts beside the app downloads them. The workflow
+turns WSL on first. The step comes late, as agents may run in the sandbox once it's ready, and before
+Code's steps, as step 71 stays last. When the runner can't run WSL 2 it is "skipped" with why, and
+the run exits 1 as for any step that didn't pass.
+Step 68 clicks Code on the rail (HAL-21076): it shows there for the demo the same way. It clicks Library first: Code's entry holds file tabs as well as its page, and a click on the selected entry leaves the tab as it is (HAL-21448).
+Steps 69 and 70 each seed a change to review in the demo's Writer file and accept it again: step 69
+through Code's Changed chip (HAL-21371), step 70 through the file's tab in the Files view (HAL-21350).
 Not covered: a toast with two actions on one row (`action` and `secondAction`, HAL-21125). Studio
 shows one only after a failure the click test can't bring about on a real install (a save that
 failed, a routine that couldn't start, an update that didn't install), so the kit's own tests check
@@ -183,7 +189,7 @@ the chips' row, HAL-21363). They are on the phone's screen of a paired computer,
 phone, not in the Windows app; the desktop app can't open it, and its Settings › Remote stays hidden
 until the host's pairing service lands, so the runner has no phone to pair. `remote`'s own tests
 check them.
-Step 70, a routine's failed run in Notices (HAL-20794), comes last because it
+Step 71, a routine's failed run in Notices (HAL-20794), comes last because it
 closes the demo.
 The app opens at 800 × 600, a narrow window
 where the sidebar sits behind ☰ Places and the tabs fold into "1 open tab ▾", so each basics step
@@ -195,7 +201,8 @@ that isn't a requirement file in the repo (HAL-18862). A new step names its requ
 
 After a failing step the suite restarts the app (it stops every Halonic process, starts Halonic from
 its shortcut again and attaches) and goes on, so one run lists every failure. A step that needs an
-earlier one that didn't pass is "skipped"; if the app won't restart, the rest are "not run". A
+earlier one that didn't pass is "skipped", and so is a step that finds the computer can't do what it
+checks, with why in its note; if the app won't restart, the rest are "not run". A
 step marked `restartsFirst` (step 6) gets the same restart before it runs. A
 failure's code is the words file's name for
 the error line on screen, such as `LIST_FAILED`. The expected text comes from the features' words

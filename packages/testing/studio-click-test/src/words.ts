@@ -364,20 +364,35 @@ export const settingsText = {
     text: "Couldn't check the sandbox: ",
     file: sandboxTextFile,
   },
+  sandboxSetUp: { text: "Set up the sandbox", file: sandboxTextFile },
+  sandboxDownloading: { text: "Downloading the agent sandbox…", file: sandboxTextFile },
+  // The chip while a setup runs, and its steps' "Setting up the agent sandbox…".
+  sandboxSettingUp: { text: "Setting up", file: sandboxStateFile },
+  sandboxNotSetUp: { text: "The sandbox isn't set up: ", file: sandboxTextFile },
+  sandboxCheckFailed: {
+    text: "The sandbox was set up, but didn't pass its check: ",
+    file: sandboxTextFile,
+  },
   about: { text: "About Halonic", file: aboutFile },
   checkNow: { text: "Check now", file: aboutFile },
   automatic: { text: "Update Halonic automatically", file: aboutFile },
   updaterDidntAnswer: { text: "Halonic's updater didn't answer.", file: aboutFile },
 } as const;
 
-/** The chips Settings › Agent sandbox can show once its check answered. */
-export const sandboxChips = [
-  "Needs setting up",
-  "Needs repair",
-  "Ready",
-  "Restart needed",
-  "Not available",
-].map((text) => ({ text, file: sandboxStateFile }));
+/** The chips Settings › Agent sandbox can show once its check answered, by state. */
+export const sandboxChipText = {
+  needsSetUp: "Needs setting up",
+  needsRepair: "Needs repair",
+  ready: "Ready",
+  restartNeeded: "Restart needed",
+  notAvailable: "Not available",
+} as const;
+
+/** The chips of {@link sandboxChipText}, each with the file that holds it. */
+export const sandboxChips = Object.values(sandboxChipText).map((text) => ({
+  text,
+  file: sandboxStateFile,
+}));
 
 /**
  * The error lines a step can find on screen, by the code the results table

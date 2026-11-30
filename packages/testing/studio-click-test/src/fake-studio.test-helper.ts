@@ -1,5 +1,6 @@
 import type { CardRecord } from "./card-seed.ts";
 import type { StepContext } from "./runner.ts";
+import type { SandboxPart } from "./sandbox-parts.ts";
 import type { TestPaperclip } from "./test-paperclip.ts";
 import type { KeyboardFocus } from "./top-level-windows.ts";
 import type { Driver, Focused, Point, Rect, WindowSize } from "./webdriver.ts";
@@ -92,6 +93,8 @@ export interface FakeStudio {
    * `pressKeys` ends in `DELETE /actions`, so it lets go too.
    */
   onRelease: () => void;
+  /** The sandbox parts `sandboxParts` reads; none by default. */
+  sandboxParts: SandboxPart[];
   readonly context: StepContext;
 }
 
@@ -134,6 +137,7 @@ export function fakeStudio(text = ""): FakeStudio {
     onDrag: () => undefined,
     dragHeld: false,
     onRelease: () => undefined,
+    sandboxParts: [],
     context: undefined as unknown as StepContext,
   };
   const window = () => studio.windows.get(studio.current) ?? { text: "", buttons: new Map() };
@@ -300,6 +304,7 @@ export function fakeStudio(text = ""): FakeStudio {
           studio.demoFiles.set(path, text);
         },
       },
+      sandboxParts: async () => studio.sandboxParts,
     } satisfies StepContext,
   });
   return studio;

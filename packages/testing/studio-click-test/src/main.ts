@@ -23,6 +23,7 @@ import { powershell, runPowershell } from "./powershell.ts";
 import { requirementFiles } from "./requirement-files.ts";
 import { allPassed, type LeftOut, resultsMarkdown } from "./results.ts";
 import { type DemoFiles, runSteps, type StepContext } from "./runner.ts";
+import { readSandboxParts, type SandboxPart } from "./sandbox-parts.ts";
 import { pressShellDialog } from "./shell-dialog.ts";
 import { clickTestSteps } from "./steps.ts";
 import { seedPaperclip, testPaperclip } from "./test-paperclip.ts";
@@ -129,7 +130,20 @@ async function contextFor(current: Driver): Promise<StepContext> {
     paperclip,
     demoFiles,
     setPaperclipReachable: (reachable) => board.setReachable(reachable),
+    sandboxParts,
   };
+}
+
+/**
+ * The sandbox parts beside the installed app, where the installer puts it, and kept in the
+ * profile's `parts` folder, where the setup downloads them (`agent-host/src/parts.rs`).
+ */
+function sandboxParts(): Promise<SandboxPart[]> {
+  const localAppData = required("LOCALAPPDATA");
+  return readSandboxParts(
+    join(localAppData, "Programs", "Halonic"),
+    join(localAppData, "halonic", "parts"),
+  );
 }
 
 /** The paths CLICK_TEST_CHANGED's file lists, or undefined when it isn't set: every step runs. */
