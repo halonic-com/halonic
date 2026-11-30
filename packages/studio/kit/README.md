@@ -1185,7 +1185,7 @@ rows hold a button.
 | Focus | An inset 2px `accent` ring, which the list's edge can't clip |
 | Unavailable | Title and icon `fg-disabled` (`GrayText` in high contrast), avatar at 45%, the reason in `fg-muted`. No hover, a `not-allowed` cursor. Still focusable, but doesn't open |
 | Error | The reason in `danger` in place of the meta line, and a `danger` chip. It still opens |
-| Selected | `accent-soft` and a 2px `accent` bar at the start (8px from a bordered box's corners), and an outline in high contrast; `aria-selected="true"`. A `current` row, the open one, has the `surface-muted` fill and no bar instead, as a plain List's, with the same outline in high contrast and `aria-current="true"`; a row that is both keeps the selected look. Not "where you are" in the sidebar: that's the shell's `halo-tint` |
+| Selected | `accent-soft` and a 2px `accent` bar at the start (8px from a bordered box's corners), and an outline in high contrast, with the bar 1px in, inside the outline, in forced colours; `aria-selected="true"`. A `current` row, the open one, has the `surface-muted` fill and no bar instead, as a plain List's, with the same outline in high contrast and `aria-current="true"`; a row that is both keeps the selected look. Not "where you are" in the sidebar: that's the shell's `halo-tint` |
 
 **On a phone** the list is `flush` and rows are at least 56px, padded 12px 16px; `dense` rows are
 48px, with a 20px icon. The More button is always there at 48px, and

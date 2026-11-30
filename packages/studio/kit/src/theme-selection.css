@@ -11,6 +11,8 @@
  * top and bottom. The row's accent-soft fill is faint in dark, and Windows high-contrast mode
  * drops fills altogether, so the bar is what shows the selection there. It takes the system's
  * Highlight colour in that mode. It's drawn by ::after, so a row's ::before divider stays free.
+ * It stands at the edge unless `--selected-bar-start` moves it in: a List's cell does that in
+ * forced colours, where its row's outline is drawn over the edge (`selected-outline-under`).
  */
 @utility selected-bar {
   position: relative;
@@ -19,7 +21,7 @@
     content: "";
     position: absolute;
     inset-block: 6px;
-    inset-inline-start: 0;
+    inset-inline-start: var(--selected-bar-start, 0);
     width: 2px;
     border-radius: 2px;
     background: var(--color-accent);
@@ -55,11 +57,13 @@
  * for the selected bar or a flush row's line, is painted after its row's outline and covered it
  * (HAL-22197). The two modes need two answers.
  *
- * Forced colours keep only outlines and borders, and only Chromium has the mode. There the row is
- * a stacking context of its own (`selected-forced-row`) and its cells go under it
- * (`selected-outline-under`), so the row's outline is drawn over them. The cell with keyboard
- * focus comes back up: its focus ring stays whole. Never use the cell's class without the row's:
- * the cell would sink under the page.
+ * Forced colours keep only outlines and borders, and of the desktop webviews only WebView2 has
+ * the mode. There the row is a stacking context of its own (`selected-forced-row`) and its cells
+ * go under it (`selected-outline-under`), so the row's outline is drawn over them. It would also
+ * be drawn over the first pixel of a picked row's 2px bar, the one mark that tells a picked row
+ * from the open one there, so the cell moves its bar 1px in: the whole bar stands inside the
+ * outline. The cell with keyboard focus comes back up: its focus ring stays whole. Never use the
+ * cell's class without the row's: the cell would sink under the page.
  */
 @utility selected-forced-row {
   @media (forced-colors: active) {
@@ -71,6 +75,7 @@
   @media (forced-colors: active) {
     position: relative;
     z-index: -1;
+    --selected-bar-start: 1px;
 
     @variant focus-visible {
       z-index: 0;
