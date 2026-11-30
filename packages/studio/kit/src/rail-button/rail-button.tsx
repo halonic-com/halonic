@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { shownCount } from "../count-cap/count-cap.ts";
 import { useTooltip } from "../tooltip/tooltip.tsx";
 
 /** The counter at a rail button: how many things wait in its app. */
@@ -125,9 +126,6 @@ export function RailButton({
   );
 }
 
-/** Past this the badge shows "99+", as the Messenger's rows do (`kit.rail-button-count-cap`). */
-const maxShownCount = 99;
-
 /**
  * The 20px badge, 3px above and 5px beyond the circle's top end, with a 2px ring in the
  * rail's colour (`canvas`). The button's name already says it, so it's hidden here.
@@ -138,7 +136,7 @@ function CountBadge({ value }: { readonly value: number }) {
       aria-hidden="true"
       className="absolute -end-1.25 -top-0.75 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-caption text-on-primary tabular-nums ring-2 ring-canvas"
     >
-      {value > maxShownCount ? `${maxShownCount}+` : value}
+      {shownCount(value)}
     </span>
   );
 }

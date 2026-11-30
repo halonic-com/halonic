@@ -124,6 +124,9 @@ load through `loadUpdateButton` in its `api.ts`.
 and Runs drawn with the Studio's own icons, Inbox picked with a one- or a two-digit count beside its
 icon, for the house-style check of HAL-19399's G13 (HAL-20644).
 `first-run-tab-bar-home-<light|dark>.png` is the same bar with Home picked and a count of 3 on the unpicked Inbox tab.
+`first-run-tab-bar-120-<light|dark>.png` shows a count of 120 as "99+", the count growing away
+from the icon and the pill growing for that tab only, and `first-run-tab-bar-problems-<12|120>-<light|dark>.png`
+the same tab with a problems count, its warning mark before the number (HAL-20667).
 
 ## An agent's question
 

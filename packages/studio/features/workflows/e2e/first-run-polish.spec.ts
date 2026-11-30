@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 /**
  * G13's phone tab bar from the first-run polish (HAL-19399), for the house-style check:
  * `first-run-tab-bar-<count>-<light|dark>.png` at 390×844 with a one- and a two-digit count, and
- * 120 shown as "99+" (HAL-20667; docs/guides/e2e-screenshots.md). The tab bar is phone-only, so there is no desktop size.
+ * 120 shown as "99+" (HAL-20667; docs/guides/e2e-screenshots.md). The tab bar is phone-only, so
+ * there is no desktop size.
  */
 for (const count of [1, 12, 120]) {
   for (const scheme of ["light", "dark"] as const) {

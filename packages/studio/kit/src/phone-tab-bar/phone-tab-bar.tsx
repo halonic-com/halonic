@@ -1,4 +1,5 @@
 import type { MouseEvent, ReactNode } from "react";
+import { shownCount } from "../count-cap/count-cap.ts";
 import { WarningIcon } from "../icons/warning-icon.tsx";
 import { StatusChip } from "../status-chip/status-chip.tsx";
 
@@ -50,8 +51,8 @@ export interface PhoneTabBarProps<Id extends string = string> {
  * with "Messenger" among them show whole at 320px (HAL-21386). In a narrower window the tabs give
  * way together and the longest name is cut first. The picked tab is `aria-current="page"`: the
  * filled icon in `accent` on a 56×28px halo pill and the label in `fg`, as the shell's bottom
- * navigation. A count follows the icon inside the pill, "99+" above 99, and the pill grows for it; the running dot at the icon's corner,
- * and a screen reader hears its words after the name.
+ * navigation. A count follows the icon inside the pill, "99+" above 99, and the pill grows for it;
+ * the running dot sits at the icon's corner, and a screen reader hears its words after the name.
  *
  * Use it for the views of one thing on a phone, such as a paired computer's Inbox and Agents; the
  * kit's `Tabs` is the row of a page's own views at the top.
@@ -155,9 +156,10 @@ function TabPill({
     : "text-fg-muted group-active:bg-surface-muted forced-colors:border forced-colors:border-[CanvasText]";
   // A count follows the icon in the pill, so it grows away from the icon and the pill grows with
   // it, for this tab only: 6px, icon 20px, ring 2px, count 20px or wider, ring 2px, 6px
-  // (HAL-19399 G13, Noah's check HAL-20644; HAL-20667). Two digits keep the pill at 56px.
+  // (HAL-19399 G13, Noah's check HAL-20644; HAL-20667). Two digits make the pill 56px by
+  // themselves; no minimum width, which would beat `max-w-full` at 195px (HAL-13895).
   const counted = signal?.kind === "count";
-  const shape = counted ? "min-w-14 gap-0.5 ps-1.5 pe-2" : "w-14";
+  const shape = counted ? "gap-0.5 ps-1.5 pe-2" : "w-14";
   return (
     <span
       className={`flex h-7 max-w-full shrink-0 items-center justify-center rounded-full ${shape} ${fill}`}
@@ -171,14 +173,6 @@ function TabPill({
       {signal?.kind === "count" ? <TabCount count={signal} /> : null}
     </span>
   );
-}
-
-/** The highest count shown as a number; above it the tab shows "99+" and its name the number. */
-const shownCountLimit = 99;
-
-/** The count's text: the number, or "99+" above 99 (HAL-20667). */
-function shownCount(value: number): string {
-  return value > shownCountLimit ? `${shownCountLimit}+` : String(value);
 }
 
 /**

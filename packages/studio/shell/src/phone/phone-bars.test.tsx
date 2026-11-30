@@ -172,7 +172,7 @@ verifies("shell.phone-bars", () => {
     // from the icon for "99+" or a warning mark (HAL-20667).
     expect(count?.className.split(" ")).toContain("w-icon-md");
     expect(count?.parentElement?.className.split(" ")).toEqual(
-      expect.arrayContaining(["min-w-14", "gap-0.5", "ps-1.5", "pe-2"]),
+      expect.arrayContaining(["gap-0.5", "ps-1.5", "pe-2"]),
     );
     // The running dot stays at the icon's corner, so that pill keeps its fixed 56px.
     expect(link("Runs").querySelector(".relative")?.nextElementSibling).toBeNull();

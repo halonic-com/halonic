@@ -63,17 +63,6 @@ verifies("kit.phone-tab-bar", () => {
     expect(onSelect).toHaveBeenCalledWith("agents");
   });
 
-  it('shows a count above 99 as "99+", while the name keeps the number', () => {
-    const { inbox } = renderBar(120);
-    expect(inbox.querySelector('span[aria-hidden="true"]')?.textContent).toMatch(/^99\+,/);
-    expect(inbox.getAttribute("aria-label")).toBe("Inbox, 120 waiting");
-  });
-
-  it("shows 99 itself as a number", () => {
-    const { inbox } = renderBar(99);
-    expect(inbox.querySelector('span[aria-hidden="true"]')?.textContent).toMatch(/^99,/);
-  });
-
   it("shows no count while it is 0", () => {
     const { inbox } = renderBar(0);
     expect(inbox.textContent).toBe("Inbox");
@@ -132,5 +121,30 @@ verifies("kit.phone-tab-bar", () => {
     await act(async () => runs.dispatchEvent(click));
     expect(click.defaultPrevented).toBe(true);
     expect(onSelect).toHaveBeenCalledWith("runs");
+  });
+});
+
+verifies("kit.phone-tab-bar-count-cap", () => {
+  it('shows a count above 99 as "99+", wider than the icon, while the name keeps the number', () => {
+    const { inbox } = renderBar(120);
+    const count = inbox.querySelector('span[aria-hidden="true"]');
+    expect(count?.textContent).toMatch(/^99\+,/);
+    // "99+" takes the chip's own width, growing away from the icon (HAL-20667).
+    expect(count?.className.split(" ")).toContain("min-w-icon-md");
+    expect(inbox.getAttribute("aria-label")).toBe("Inbox, 120 waiting");
+  });
+
+  it("shows 99 itself as a number in the icon's 20px box", () => {
+    const { inbox } = renderBar(99);
+    const count = inbox.querySelector('span[aria-hidden="true"]');
+    expect(count?.textContent).toMatch(/^99,/);
+    expect(count?.className.split(" ")).toContain("w-icon-md");
+  });
+
+  it("gives a counted pill no minimum width, so it still shrinks with its tab", () => {
+    const { inbox } = renderBar(120);
+    const pill = inbox.querySelector(".relative")?.parentElement;
+    expect(pill?.className.split(" ")).toContain("max-w-full");
+    expect(pill?.className).not.toMatch(/\bmin-w-/);
   });
 });
