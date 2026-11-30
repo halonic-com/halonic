@@ -54,6 +54,44 @@ interface ActionRouteBase {
   placeholders: Readonly<Record<string, string>>;
 }
 
+/** A field one earlier step of the same run kept, such as step 1's `owner.id`. */
+export interface ActionKeptRef {
+  /** The earlier step's number, from 1. */
+  step: number;
+  /** One of that step's `keep` fields. */
+  field: string;
+}
+
+/**
+ * A value the sender fills from an answer it received itself, earlier in the same run, and never
+ * from the page (HAL-21193). The sender refuses the
+ * send with `kept-missing` when that step hasn't answered in this run, and with `kept-mismatch`
+ * when the value's text doesn't match `pattern` or the same answer breaks `equals` or `equalsKept`.
+ * A kept id is held as the answer's own JSON text, never as a floating-point number.
+ */
+export interface ActionKeptPlaceholder extends ActionKeptRef {
+  /** The pattern the whole value, as text, must match, such as `^[0-9]{1,15}$`. */
+  pattern: string;
+  /** Other fields of the same answer and the values they must have, such as the GitHub App's `app_id`. */
+  equals?: Readonly<Record<string, ActionValue>>;
+  /** Other fields of the same answer and the field of another earlier step each must equal. */
+  equalsKept?: Readonly<Record<string, ActionKeptRef>>;
+}
+
+/**
+ * For a `GET` whose answer is a list: the one item the sender keeps fields from, the item whose
+ * `field` equals the placeholder's value. Only the answer's first page is read; when no item
+ * matches, the sender keeps nothing, so the check that needs it stops.
+ */
+export interface ActionListPick {
+  /** The answer's top-level field that holds the list, such as `installations`. */
+  list: string;
+  /** The item's field compared, such as `id`. */
+  field: string;
+  /** The route's placeholder it must equal, such as `installation_id`; the path needn't name it. */
+  placeholder: string;
+}
+
 /** A step that calls the service's API on its fixed origin. */
 export interface ActionCallRoute extends ActionRouteBase {
   kind: "call";
@@ -68,6 +106,13 @@ export interface ActionCallRoute extends ActionRouteBase {
    * sent, as a template over the route's own placeholders, such as `{owner}/{repo} run {runId}`.
    */
   target?: string;
+  /**
+   * Names in the path or the target the sender fills from what an earlier step of the same run kept,
+   * never from the page; none of them is in `placeholders`.
+   */
+  keptPlaceholders?: Readonly<Record<string, ActionKeptPlaceholder>>;
+  /** For a `GET` only: the list item its `keep` fields are read from. */
+  pick?: ActionListPick;
 }
 
 /** A guided step: a page on the service's own web origin that the sender opens in the user's browser. */
@@ -141,21 +186,48 @@ export interface ActionStepRef {
   placeholders: Readonly<Record<string, string>>;
 }
 
+/**
+ * Which run of an approved request a step belongs to (HAL-21193). The sender makes the run's `id`
+ * on the first step sent without one and ties it to `approval` and the step's `definition@version`;
+ * it keeps the run's answers in memory only, for 15 minutes at most, so a later step's
+ * {@link ActionKeptPlaceholder} comes from them.
+ */
+export interface ActionSendRun {
+  /** The approval the steps run under, such as the inbox item's id. */
+  approval: string;
+  /** The id the sender handed back for an earlier step of this approval; absent on the run's first step. */
+  id?: string;
+}
+
 /** A request to send one reviewed call or operation step. */
 export interface ActionSendRequest extends ActionStepRef {
   /** The step's body fields, except its `constant` and `secret-input` fields, which the sender fills. */
   body?: Readonly<Record<string, ActionValue | readonly number[]>>;
+  /** The run it belongs to; required when the step's route has `keptPlaceholders`. */
+  run?: ActionSendRun;
 }
 
 /**
  * Why a send or an open was refused before anything left the computer.
  * `not-in-catalog`: no route of that kind matches the step.
  * `bad-value`: a placeholder or body field is missing, extra, of the wrong kind or doesn't match its pattern, or a
- * placeholder is `.` or `..` or holds `/`, `\`, `?`, `#` or `%`.
+ * placeholder is `.` or `..` or holds `/`, `\`, `?`, `#` or `%`. A value the page sends for one of the route's
+ * `keptPlaceholders` is extra.
  * `signed-out`: the user isn't signed in to the step's service.
  * `too-often`: the sender opens a guided page once per step per click.
+ * `unknown-run`: the request's run id isn't one the sender made, is tied to another approval or definition, or
+ * has expired; or the route has `keptPlaceholders` and the request names no run.
+ * `kept-missing`: the step a kept placeholder comes from hasn't answered in this run.
+ * `kept-mismatch`: a kept value doesn't match its pattern, or its answer breaks the placeholder's `equals` or `equalsKept`.
  */
-export type ActionRefusal = "not-in-catalog" | "bad-value" | "signed-out" | "too-often";
+export type ActionRefusal =
+  | "not-in-catalog"
+  | "bad-value"
+  | "signed-out"
+  | "too-often"
+  | "unknown-run"
+  | "kept-missing"
+  | "kept-mismatch";
 
 /** What sending a step did. `cancelled`: the user closed the sender's native dialog, and nothing was sent. */
 export type ActionSendResult =
@@ -169,6 +241,8 @@ export type ActionSendResult =
        * anything that looks like a token dropped: untrusted text, shown quoted.
        */
       error?: string;
+      /** The run's id, when the request named a run: the one the sender made on its first step. */
+      run?: string;
     }
   | { outcome: "refused"; reason: ActionRefusal }
   | { outcome: "cancelled" }

@@ -9,8 +9,10 @@ import {
 } from "@halonicjs/ports";
 import { assert } from "@halonicjs/std";
 import { callTargetOf } from "./call-target.ts";
+import { assertKeptRef, keptPlaceholdersOf, pickOf } from "./kept-routes.ts";
 import type {
   CallBodyField,
+  CallStep,
   CheckStep,
   OperationStep,
   Step,
@@ -56,10 +58,24 @@ function fieldOf(fields: Fields, name: string, where: string): ParameterField {
   return field;
 }
 
-/** Each `{name}` in a template and its pattern. A placeholder always fills a segment, so its parameter can't be optional. */
-function placeholdersOf(template: string, fields: Fields, where: string): Record<string, string> {
+/** Each `{name}` in a template. */
+function namesIn(template: string): string[] {
+  return [...template.matchAll(placeholder)].map(([, name = ""]) => name);
+}
+
+/**
+ * Each `{name}` in a template and its pattern, except the `kept` names, which the shell fills
+ * itself. A placeholder always fills a segment, so its parameter can't be optional.
+ */
+function placeholdersOf(
+  template: string,
+  fields: Fields,
+  where: string,
+  kept: ReadonlySet<string> = new Set(),
+): Record<string, string> {
   const placeholders: Record<string, string> = {};
-  for (const [, name = ""] of template.matchAll(placeholder)) {
+  for (const name of namesIn(template)) {
+    if (kept.has(name)) continue;
     const field = fieldOf(fields, name, where);
     assert(field.optional !== true, `${where}: {${name}} can't be an optional parameter`);
     placeholders[name] = patternOf(name, field);
@@ -119,10 +135,17 @@ function bodyFieldOf(field: CallBodyField, fields: Fields, where: string): Actio
  * Each field a check's `requires` and `requiredExpect` name must be kept, and each parameter exist.
  * A `requiredExpect` name must also be plain, since a request's `expect` takes no dotted name.
  */
-function assertCheckNames(step: CheckStep, fields: Fields, where: string): void {
+function assertCheckNames(
+  steps: readonly Step[],
+  number: number,
+  step: CheckStep,
+  fields: Fields,
+  where: string,
+): void {
   for (const rule of step.requires ?? []) {
     assert(step.keep.includes(rule.name), `${where}: requires ${rule.name} isn't a kept field`);
     if ("equalsParameter" in rule) fieldOf(fields, rule.equalsParameter, where);
+    if ("equalsKept" in rule) assertKeptRef(steps, number, rule.equalsKept, where);
   }
   for (const name of step.requiredExpect ?? []) {
     assert(step.keep.includes(name), `${where}: requiredExpect ${name} isn't a kept field`);
@@ -185,6 +208,41 @@ function operationRouteOf(
   };
 }
 
+/**
+ * A call step's route. Its `kept` names fill the path or the target from an earlier step's
+ * answer, so they aren't placeholders the page fills, and the target may name them.
+ */
+function callRouteOf(
+  definition: StepperDefinition,
+  step: CallStep,
+  base: { definition: string; version: number; step: number },
+  fields: Fields,
+  where: string,
+): ActionCallRoute {
+  const keptNames = new Set(Object.keys(step.kept ?? {}));
+  const placeholders = placeholdersOf(step.path, fields, where, keptNames);
+  const body = step.body.map((field) => bodyFieldOf(field, fields, where));
+  const textFields = body.filter((field) => field.kind === "string").map(({ name }) => name);
+  const names = new Set([...Object.keys(placeholders), ...textFields, ...keptNames]);
+  const target = callTargetOf(step.target, definition.risk, names, where);
+  const used = new Set([...namesIn(step.path), ...namesIn(step.target ?? "")]);
+  const parameters = new Set(Object.keys(fields));
+  const kept = keptPlaceholdersOf(definition.steps, base.step, step, parameters, used, where);
+  return {
+    ...base,
+    kind: "call",
+    service: definition.service,
+    risk: definition.risk,
+    method: step.method,
+    path: step.path,
+    body,
+    keep: keptOf(step.keep, where),
+    placeholders,
+    ...(target === undefined ? {} : { target }),
+    ...(kept === undefined ? {} : { keptPlaceholders: kept }),
+  };
+}
+
 function routeOf(
   definition: StepperDefinition,
   step: Step,
@@ -206,32 +264,18 @@ function routeOf(
         placeholders,
       };
     }
-    case "call": {
-      const placeholders = placeholdersOf(step.path, fields, where);
-      const body = step.body.map((field) => bodyFieldOf(field, fields, where));
-      const textFields = body.filter((field) => field.kind === "string").map(({ name }) => name);
-      const names = new Set([...Object.keys(placeholders), ...textFields]);
-      const target = callTargetOf(step.target, definition.risk, names, where);
-      const route: ActionCallRoute = {
-        ...base,
-        kind: "call",
-        service,
-        risk: definition.risk,
-        method: step.method,
-        path: step.path,
-        body,
-        keep: keptOf(step.keep, where),
-        placeholders,
-        ...(target === undefined ? {} : { target }),
-      };
-      return route;
-    }
-    case "check":
+    case "call":
+      return callRouteOf(definition, step, base, fields, where);
+    case "check": {
       assert(
         step.changedAfterStart === undefined || step.keep.includes(step.changedAfterStart),
         `${where}: changedAfterStart "${step.changedAfterStart}" isn't a kept field`,
       );
-      assertCheckNames(step, fields, where);
+      assertCheckNames(definition.steps, number, step, fields, where);
+      const pick = pickOf(step, where);
+      // The pick's value is a parameter the path needn't name, as in `GET /user/installations`.
+      const picked = pick === undefined ? "" : `{${pick.placeholder}}`;
+      const placeholders = placeholdersOf(`${step.path}${picked}`, fields, where);
       // A read runs without the native dialog, whatever the definition's risk (ToolScript ADR, S9).
       return {
         ...base,
@@ -242,8 +286,10 @@ function routeOf(
         path: step.path,
         body: [],
         keep: keptOf(step.keep, where),
-        placeholders: placeholdersOf(step.path, fields, where),
+        placeholders,
+        ...(pick === undefined ? {} : { pick }),
       };
+    }
     case "operation":
       return operationRouteOf(definition, step, base, fields, where);
     case "input":
@@ -257,8 +303,10 @@ function routeOf(
  * The routes of a definition's steps, as the shell's generated route list
  * holds them (architecture note, 2.4): a `guided` step's address, a `call`
  * step's method, path, body, kept fields and, for an `irreversible` call, its
- * target over its placeholders and text body fields, and a `check` as a `GET` with no
- * body that runs without the native dialog, and an `operation` as the
+ * target over its placeholders, text body fields and kept names, and its `kept` names as
+ * `keptPlaceholders` the shell fills from an earlier step's answer, with the source check's fixed
+ * and kept-field rules (HAL-21193); a `check` as a `GET` with no
+ * body that runs without the native dialog, with its list `pick` if any, and an `operation` as the
  * operation's own placeholders and `secret-input` fields. Each placeholder and body field
  * takes its pattern from the parameter of the same name; a `parameter-list`
  * field is an `integer-list`, and a
@@ -272,7 +320,9 @@ function routeOf(
  *   than 3 dotted keys, or a list index), a list field whose parameter isn't an
  *   integer, a prefixed field whose prefix isn't 1 to 64 letters, digits, `/`, `_` or
  *   `-` or whose parameter is an integer or optional, a `requires` rule or `requiredExpect` name a field its check doesn't
- *   keep or a parameter that doesn't exist, a dotted `requiredExpect` name, an operation step whose
+ *   keep or a parameter that doesn't exist, a kept placeholder or `equalsKept` rule that names no
+ *   field an earlier check or call keeps, a kept name that is also a parameter, isn't used or has
+ *   no anchored pattern, a list `pick` over a field the check doesn't keep or a placeholder not in its path, a dotted `requiredExpect` name, an operation step whose
  *   definition isn't `admin`, isn't the operation's service or has parameters other than exactly the
  *   operation's placeholders, or the parameters weren't built with
  *   `strictParameters`: a bug in the reviewed definition, which the catalog's tests catch

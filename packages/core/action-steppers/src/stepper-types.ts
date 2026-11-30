@@ -75,6 +75,25 @@ export type CallBodyField =
   | { name: string; kind: "prefixed-parameter"; prefix: string; parameter: string }
   | { name: string; kind: "constant"; value: ActionValue };
 
+/** A field an earlier `check` or `call` step of the same definition keeps, such as step 1's `owner.id`. */
+export interface KeptRef {
+  /** The earlier step's number, from 1. */
+  step: number;
+  /** One of that step's `keep` fields. */
+  field: string;
+}
+
+/**
+ * A `call` step's placeholder that takes what an earlier step kept in the same run, such as the
+ * new repository's `id` (HAL-21193). The shell fills it from an answer it received itself and
+ * never takes it from the page; the rules of the source check's `requires` that the shell can
+ * check go with it on the route (see `routesOf`).
+ */
+export interface KeptPlaceholder extends KeptRef {
+  /** An anchored pattern (`^…$`) the value, as text, must match, such as `^[0-9]{1,15}$`. */
+  pattern: string;
+}
+
 /**
  * An API step that changes something (architecture note, 1.2): one request on
  * the service's fixed API origin, which the shell sends with the user's token
@@ -83,8 +102,13 @@ export type CallBodyField =
 export interface CallStep {
   kind: "call";
   method: Exclude<ActionMethod, "GET">;
-  /** The path with `{name}` placeholders, each a parameter, such as `/repos/{owner}/{repo}/actions/variables/{name}`. */
+  /**
+   * The path with `{name}` placeholders, such as `/repos/{owner}/{repo}/actions/variables/{name}`:
+   * each a parameter, or one of `kept`.
+   */
   path: string;
+  /** Names in the path or the target filled from what an earlier step kept, never from the request. */
+  kept?: Readonly<Record<string, KeptPlaceholder>>;
   body: readonly CallBodyField[];
   /** The fields of a successful answer to keep, each a plain value; a dotted name such as `triggering_actor.login` reads inside objects. */
   keep: readonly string[];
@@ -118,7 +142,35 @@ export type CheckRequirement =
       /** The parameter the kept value must equal. */
       equalsParameter: string;
       reason: string;
+    }
+  | {
+      /** A field the step keeps. */
+      name: string;
+      /**
+       * The field of an earlier step the kept value must equal, such as an installation's
+       * `account.id` and the new repository's `owner.id`, rather than a name in the request,
+       * whose case can differ.
+       */
+      equalsKept: KeptRef;
+      reason: string;
     };
+
+/**
+ * For a check whose answer is a list: the one item it keeps fields from, the item whose `field`
+ * equals the request's `placeholder`, such as the installation whose `id` is `installation_id` in
+ * `GET /user/installations?per_page=100`. Only the first page is read, so when no item matches,
+ * nothing is kept and the stepper stops with `reason`.
+ */
+export interface ListPick {
+  /** The answer's top-level field that holds the list, such as `installations`. */
+  list: string;
+  /** The item's field compared, one of the check's `keep`. */
+  field: string;
+  /** A parameter, which the route's placeholders hold even when the path doesn't name it. */
+  placeholder: string;
+  /** The definition's own sentence the stepper stops with when no item matches. */
+  reason: string;
+}
 
 /**
  * A read-only `GET` (architecture note, 1.2 and 6.2): it reads the state a
@@ -131,6 +183,8 @@ export interface CheckStep {
   path: string;
   /** The fields of the answer to keep, each a plain value; a dotted name such as `triggering_actor.login` reads inside objects. */
   keep: readonly string[];
+  /** For an answer that is a list: the item `keep` reads from. */
+  pick?: ListPick;
   /**
    * A kept field holding a time that must be later than when the stepper
    * opened, such as a secret's `updated_at` after a guided step where the
