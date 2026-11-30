@@ -120,9 +120,11 @@ const queryCredentialName = new RegExp(`${credentialName.source}|^key$|^code$|[-
  * A password after the user name in the URL's authority, before its `@` and
  * host. Like a query value, it counts only when it looks like a key: trust
  * already refuses any user info, with its own words for a short password
- * such as `ops:pw` (HAL-5569).
+ * such as `ops:pw` (HAL-5569). The user name stops at the first `:`, as the
+ * URL standard reads it, so an authority full of colons and without an `@`
+ * costs one pass instead of one per colon (HAL-22061).
  */
-const authorityPassword = /^[a-z][a-z0-9+.-]*:\/\/[^/?#@]*:([^/?#@]+)@/i;
+const authorityPassword = /^[a-z][a-z0-9+.-]*:\/\/[^/?#@:]*:([^/?#@]+)@/i;
 
 /** The `name=value` pairs of a URL's query and of its fragment. */
 function urlPairs(url: string): string[] {
