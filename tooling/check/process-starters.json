@@ -101,6 +101,14 @@
       "reason": "Reads the process table with /bin/ps or Windows PowerShell for halonic doctor's resource report.",
       "scriptsTest": "packages/adapters/system-node/src/run-program.test.ts"
     },
+    "packages/adapters/toolscript-quickjs-node/src/worker-process.ts": {
+      "reason": "Starts one worker process per ToolScript run, plus one spare ahead (ADR ToolScript 2.2 and 2.3, HAL-18669, HAL-19678): always this Node (process.execPath) with the fixed file worker-entry.ts next to it, no shell, three env keys, plain stdio pipes and a capped heap, and kills it when the run ends or overruns. It never starts a path a workspace or script names, so never a skill's scripts/ file.",
+      "scriptsTest": "packages/adapters/toolscript-quickjs-node/src/worker-isolate.starts.test.ts"
+    },
+    "packages/adapters/toolscript-quickjs-node/src/worker-watch.ts": {
+      "reason": "The parent's watch over a ToolScript worker process (HAL-19678). On macOS it runs the fixed programs /bin/ps and /usr/sbin/lsof with execFile, no shell, an empty env and a time limit, to read the worker's memory and open files; on Linux it only reads /proc. It never starts a skill's scripts/ file.",
+      "scriptsTest": "packages/adapters/toolscript-quickjs-node/src/worker-isolate.starts.test.ts"
+    },
     "packages/adapters/toolscript-quickjs-node/src/worker-entry.ts": {
       "reason": "A ToolScript run's worker thread (ADR ToolScript 2.2, HAL-18669). It imports node:worker_threads only for parentPort, to take the one request and send the result; it starts no worker, process or module itself, and runs the script only inside the QuickJS WASM isolate with no host functions.",
       "scriptsTest": "packages/adapters/toolscript-quickjs-node/src/worker-isolate.starts.test.ts"
