@@ -213,12 +213,11 @@ export class Inbox {
     if (this.#disposed) return;
     const load = ++this.#loads;
     const sources = [...this.#setupSources.keys()];
-    const [[runs, proposals, done, elsewhere], lists] = await Promise.all([
+    const [[runs, proposals, done], lists] = await Promise.all([
       Promise.allSettled([
         this.#runs.waiting(),
-        this.#runs.proposals?.() ?? [],
+        this.#proposalsAndElsewhere(),
         this.#runs.doneProposals?.() ?? [],
-        this.#runs.openProposalsElsewhere?.() ?? 0,
       ] as const),
       Promise.allSettled(sources.map((source) => source.list())),
     ]);
@@ -241,12 +240,6 @@ export class Inbox {
       return this.#setupItems.get(source) ?? [];
     });
     const nameOfItem = (id: string) => this.#runs.itemName?.(id) ?? id;
-    if (elsewhere.status === "fulfilled") {
-      this.#openElsewhere = elsewhere.value;
-    } else {
-      failedSource ??= "proposals";
-      error ??= elsewhere.reason;
-    }
     if (proposals.status === "fulfilled") {
       this.#proposals = proposalListsOf(proposals.value, nameOfItem);
       this.#leftOver ??= new Set(this.#proposals.decided.map((item) => item.runId));
@@ -343,10 +336,17 @@ export class Inbox {
     return this.#answers.get(key);
   }
 
-  /**
-   * Whether the computer reported an open run proposal at the last load, so a window that lists
-   * none itself says where they show (`inbox.proposals-elsewhere-open`).
-   */
+  /** The proposals this window lists, keeping the computer's count; either failing fails both. */
+  async #proposalsAndElsewhere(): Promise<readonly RunProposalEntry[]> {
+    const [listed, elsewhere] = await Promise.all([
+      this.#runs.proposals?.() ?? [],
+      this.#runs.openProposalsElsewhere?.() ?? 0,
+    ]);
+    this.#openElsewhere = elsewhere;
+    return listed;
+  }
+
+  /** Whether the computer had an open proposal at the last load (`inbox.proposals-elsewhere-open`). */
   get proposalsElsewhere(): boolean {
     return this.#openElsewhere > 0;
   }
