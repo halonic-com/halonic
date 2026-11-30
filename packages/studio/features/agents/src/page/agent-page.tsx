@@ -31,7 +31,8 @@ import {
   type ConfigurationPage,
   type ConfigurationStart,
 } from "../configuration/configuration.tsx";
-import { errorTotal, useConfigurationErrors } from "../configuration/configuration-errors.ts";
+import { errorTotal } from "../configuration/configuration-errors.ts";
+import { useConfigurationErrors } from "../configuration/use-configuration-errors.tsx";
 import { useConfigurationLoads } from "../configuration/use-configuration-loads.ts";
 import { PlacementProvider } from "../configuration/use-placement.ts";
 import { FlowView } from "../map/flow-view.tsx";

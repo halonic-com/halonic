@@ -1,13 +1,9 @@
-import { useMemo } from "react";
 import {
-  type AgentRef,
   type AgentSettings,
-  type AgentsHost,
   type AgentToolList,
   type AgentToolOption,
   agentToolLists,
 } from "../api.ts";
-import { type Load, useLoad } from "../page/use-load.ts";
 import { modelCheck } from "./model-page.tsx";
 
 /**
@@ -22,7 +18,8 @@ export interface ConfigurationErrors {
 /** No errors, also while what the count needs is still being read. */
 export const noConfigurationErrors: ConfigurationErrors = { model: 0, tools: 0 };
 
-type ToolOptions = Readonly<Record<AgentToolList, readonly AgentToolOption[]>>;
+/** The options each tool list offers, by list. */
+export type ToolOptions = Readonly<Record<AgentToolList, readonly AgentToolOption[]>>;
 
 /**
  * Counts the errors each page shows for what the agent's file says, by the pages' own checks. A
@@ -53,31 +50,4 @@ export function configurationErrors(
 /** The sum of the pages' errors, for the counter on the Configuration tab. */
 export function errorTotal(errors: ConfigurationErrors): number {
   return errors.model + errors.tools;
-}
-
-/** The value of a load once it is read; `undefined` while it is read or when it failed. */
-const readValue = <Value>(load: Load<Value>): Value | undefined =>
-  load.kind === "ready" ? load.value : undefined;
-
-/**
- * The agent's Configuration errors (`agents.configuration.error-counts`), read again when a file
- * changes, so the counters show before the person opens the page that has them.
- */
-export function useConfigurationErrors(
-  host: AgentsHost,
-  { hubId, id }: AgentRef,
-  settings: Load<AgentSettings>,
-  aliases: Load<readonly string[]>,
-): ConfigurationErrors {
-  const toolsSource = useMemo(
-    () => ({
-      fetch: () => host.toolOptions({ hubId, id }),
-      subscribe: (onChange: () => void) => host.subscribe(onChange),
-    }),
-    [host, hubId, id],
-  );
-  const toolOptions = useLoad<ToolOptions>(toolsSource);
-  const read = readValue(settings);
-  if (read === undefined) return noConfigurationErrors;
-  return configurationErrors(read, readValue(aliases), readValue(toolOptions.load));
 }
