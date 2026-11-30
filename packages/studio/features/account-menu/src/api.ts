@@ -2,7 +2,7 @@
  * The services and types other features may use. Features import each other only through this
  * file.
  */
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 
 /** The name a customer reads for a unit, for every screen that names one (the inbox's plan-limit card too). */
 export { unitName } from "./unit-words.ts";

@@ -9,7 +9,8 @@
       "default": "./src/index.ts"
     },
     "./feature": "./src/feature.ts",
-    "./welcome-words": "./src/welcome/welcome-start-words.ts"
+    "./welcome-words": "./src/welcome/welcome-start-words.ts",
+    "./announcer": "./src/announcer/announcer.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",

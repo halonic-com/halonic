@@ -5,7 +5,8 @@
   "description": "The Runs feature of the Studio: the runs list, the run page with its receipt, Home's Recent runs and Ctrl K's run rows.",
   "exports": {
     ".": "./src/index.ts",
-    "./api": "./src/api.ts"
+    "./api": "./src/api.ts",
+    "./service-keys": "./src/service-keys.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",

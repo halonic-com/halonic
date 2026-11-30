@@ -3953,6 +3953,9 @@ importers:
       '@halonicjs/action-steppers':
         specifier: workspace:*
         version: link:../../../core/action-steppers
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../../core/app
       '@halonicjs/events':
         specifier: workspace:*
         version: link:../../../core/events
@@ -4558,6 +4561,9 @@ importers:
       '@halonicjs/testing-contracts':
         specifier: workspace:*
         version: link:../../../testing/contracts
+      '@halonicjs/testing-headless-app':
+        specifier: workspace:*
+        version: link:../../../testing/headless-app
       '@halonicjs/testing-spec':
         specifier: workspace:*
         version: link:../../../testing/spec

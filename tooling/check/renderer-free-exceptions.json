@@ -241,18 +241,6 @@
       ],
       "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/inbox/src/sandbox/on-hold-setup-source.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/inbox/src/sandbox/sandbox-setup-source.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (createElement) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/inbox/src/ui/decision-guard.ts": {
       "uses": [
         "react"
