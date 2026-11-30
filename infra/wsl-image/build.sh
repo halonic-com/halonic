@@ -21,7 +21,8 @@ export HALONIC_SUITE="$DEBIAN_SUITE" HALONIC_SNAPSHOT="$DEBIAN_SNAPSHOT"
 
 # libcap2-bin: getcap and setcap for the updater, which removes file
 # capabilities an upgrade brings (HAL-7379). Neither is setuid.
-packages=(bubblewrap socat ripgrep git ca-certificates passwd libcap2-bin)
+# libatomic1: the agent host's Node binary links libatomic.so.1 (HAL-22188).
+packages=(bubblewrap socat ripgrep git ca-certificates passwd libcap2-bin libatomic1)
 
 mmdebstrap \
   --variant=minbase \
