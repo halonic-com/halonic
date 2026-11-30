@@ -15,6 +15,12 @@ export {
   removeUnhealthyWorkflows,
   type WorkflowAliases,
 } from "./health-rule.ts";
+export { type ExportPass, exportRunOutcomes, type RunPage } from "./outcome-export.ts";
+export {
+  RouteOutcomeStore,
+  type SqliteDatabase,
+  type SqliteStatement,
+} from "./outcome-store.ts";
 export { priceVersionOf } from "./price-version.ts";
 export {
   type CallResult,
