@@ -21,6 +21,7 @@ import { NewConnectorHostService } from "./new-connector-host.ts";
 import { requestNewConnector } from "./new-connector-request.ts";
 import { newConnectorWords } from "./new-connector-words.ts";
 import { NewSkillHostService } from "./new-skill-host.ts";
+import { PluginCountHostService } from "./plugin-count-host.ts";
 import { libraryRailEntry } from "./rail-entry.ts";
 import { sharedHubKey } from "./shared-hub-key.ts";
 import { SkillHostService } from "./skill-host.ts";
@@ -67,6 +68,8 @@ export const libraryFeature = defineFeature({
     NewCollectionHostService,
     NewConnectorHostService,
     NewSkillHostService,
+    // Only an agent host that lists plugins gives the phone's Plugins row its count (P8, HAL-13187).
+    PluginCountHostService,
     // The skill page's "Ask about this skill…" (assistant.chat.ask-about).
     ItemChatService,
     // A connector file that didn't load keeps its row, which opens and deletes the file itself (C348).
