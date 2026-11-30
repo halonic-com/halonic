@@ -19,7 +19,7 @@ export const runsColumnParts = {
   runInPane:
     "//div[@data-tab-page and not(@hidden)]//*[@data-part='run-pane' and not(.//*[@data-part='runs-table'])]",
   closeRun:
-    "//div[@data-tab-page and not(@hidden)]//*[@data-part='run-pane']//header//button[@aria-label='Close the run']",
+    "//div[@data-tab-page and not(@hidden)]//*[@data-part='run-pane']//header//button[@aria-label='Close run']",
   tableInPane:
     "//div[@data-tab-page and not(@hidden)]//*[@data-part='run-pane']//*[@data-part='runs-table']",
 } as const;

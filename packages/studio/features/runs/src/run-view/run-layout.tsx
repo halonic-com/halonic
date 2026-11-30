@@ -26,7 +26,7 @@ export function RunTitleOnPhone({ children }: { readonly children: ReactNode }) 
 
 /** The words of the run's close button in the Runs page's content pane (`runs.list-column`). */
 export const runCloseWords = {
-  close: "Close the run",
+  close: "Close run",
 } as const;
 
 /**

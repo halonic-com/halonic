@@ -1,5 +1,6 @@
 import { Callout } from "@halonicjs/studio-kit";
-import { useEffect, useState } from "react";
+import { focusSectionHeading } from "@halonicjs/studio-shell";
+import { useEffect, useRef, useState } from "react";
 import type { AgentSandboxHost, RuntimeUpdateFacts } from "../api.ts";
 import * as text from "./sandbox-text.ts";
 
@@ -20,6 +21,7 @@ export interface SandboxUpdateWaitingProps {
  */
 export function SandboxUpdateWaiting({ host, announce, onUpdated }: SandboxUpdateWaitingProps) {
   const [update, setUpdate] = useState<RuntimeUpdateFacts | null>(null);
+  const anchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let alive = true;
     void host.runtimeUpdate?.().then(
@@ -42,17 +44,22 @@ export function SandboxUpdateWaiting({ host, announce, onUpdated }: SandboxUpdat
       announce(text.UPDATE_STILL_WAITING);
       return false;
     }
+    // The Callout goes away with its focused **Try again**: the focus goes to the section's
+    // heading, not the page.
+    if (anchor.current?.contains(document.activeElement)) focusSectionHeading(anchor.current);
     announce(text.UPDATE_DONE);
     onUpdated();
     return true;
   };
   return (
-    <Callout
-      tone="warning"
-      action={{ label: text.TRY_AGAIN, busyLabel: text.UPDATING, onClick: retry }}
-    >
-      {update.hostStopped ? text.UPDATE_WAITING_STOPPED : text.UPDATE_WAITING_RUNNING}
-    </Callout>
+    <div ref={anchor}>
+      <Callout
+        tone="warning"
+        action={{ label: text.TRY_AGAIN, busyLabel: text.UPDATING, onClick: retry }}
+      >
+        {update.hostStopped ? text.UPDATE_WAITING_STOPPED : text.UPDATE_WAITING_RUNNING}
+      </Callout>
+    </div>
   );
 }
 

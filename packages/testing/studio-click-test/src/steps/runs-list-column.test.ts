@@ -93,7 +93,7 @@ verifies("studio-click-test.runs-list-column", () => {
     expect(runsColumnParts.inPage).toContain("@data-tab-page and not(@hidden)");
     expect(runsColumnParts.runInPane).toContain("not(.//*[@data-part='runs-table'])");
     expect(runsColumnParts.closeRun).toContain("@data-tab-page and not(@hidden)");
-    expect(runsColumnParts.closeRun).toContain("@aria-label='Close the run'");
+    expect(runsColumnParts.closeRun).toContain("@aria-label='Close run'");
     expect(runsColumnParts.tableInPane).toContain("@data-tab-page and not(@hidden)");
   });
 

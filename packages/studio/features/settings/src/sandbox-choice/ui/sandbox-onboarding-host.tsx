@@ -1,7 +1,7 @@
 import { preferenceStoreKey, type SandboxBackendId } from "@halonicjs/app";
 import { useModal, useToastStore } from "@halonicjs/studio-kit";
 import type { DialogHostProps, WorkspaceContext } from "@halonicjs/studio-shell";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { SandboxFlowService } from "../../agent-sandbox/sandbox-flow.ts";
 import { OPEN_SETTINGS } from "../../agent-sandbox/sandbox-text.ts";
 import { AgentSandboxService } from "../../api.ts";
@@ -17,6 +17,7 @@ import * as text from "../sandbox-choice-text.ts";
 import { sandboxChoiceView } from "../sandbox-choice-view.ts";
 import { type SandboxStatusInput, sandboxStatusView } from "../sandbox-status-view.ts";
 import { SandboxChoiceFlow } from "./sandbox-choice-flow.tsx";
+import { SandboxTitleId } from "./sandbox-modal.tsx";
 
 /** "Agents ask before running commands" stays off until the harness really asks (O4). */
 export const agentsAsk = false;
@@ -131,6 +132,9 @@ function OnboardingModal({
 }: OnboardingProps & SandboxChoiceSnapshot) {
   const toasts = useToastStore();
   const dialog = useRef<HTMLDialogElement>(null);
+  // The dialog takes its name from the title on screen, so More info, Other options and S6 are
+  // read by their own titles, not S1's.
+  const titleId = useId();
   useModal(dialog, { initial: () => dialog.current?.querySelector<HTMLElement>("h2") ?? null });
   const save = async (backend: SandboxBackendId | "none") => {
     try {
@@ -152,8 +156,7 @@ function OnboardingModal({
   return (
     <dialog
       ref={dialog}
-      aria-modal="true"
-      aria-label={text.TITLE}
+      aria-labelledby={titleId}
       className="m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 outline-none backdrop:bg-transparent open:flex"
       // Escape asks the dialog to cancel: the store closes it, so React and the dialog agree.
       onCancel={(event) => {
@@ -161,15 +164,17 @@ function OnboardingModal({
         store.close();
       }}
     >
-      <SandboxChoiceFlow
-        view={choiceViewOf(answer, platform)}
-        platform={platform}
-        onSetUp={(backend) => void setUp(backend)}
-        onContinueWithout={() => void save("none")}
-        promise={agentsAsk}
-        initialScreen={screen ?? "choose"}
-        key={screen ?? "choose"}
-      />
+      <SandboxTitleId.Provider value={titleId}>
+        <SandboxChoiceFlow
+          view={choiceViewOf(answer, platform)}
+          platform={platform}
+          onSetUp={(backend) => void setUp(backend)}
+          onContinueWithout={() => void save("none")}
+          promise={agentsAsk}
+          initialScreen={screen ?? "choose"}
+          key={screen ?? "choose"}
+        />
+      </SandboxTitleId.Provider>
     </dialog>
   );
 }
