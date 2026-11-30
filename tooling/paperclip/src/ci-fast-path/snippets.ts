@@ -1,4 +1,14 @@
-import type { EarlyChecks, FastPathOptions, JobKeys, QueueShards } from "./options.ts";
+import type {
+  EarlyChecks,
+  FastPathOptions,
+  JobKeys,
+  QueueShards,
+  SignatureReuse,
+} from "./options.ts";
+import { displayName, envList, findJob } from "./workflow.ts";
+
+/** Where the reuse snippet expects the repo's copy of `signature-reuse.ts`. */
+export const REUSE_SCRIPT = ".github/ci/signature-reuse.ts";
 
 /**
  * The workflow YAML a repo pastes in to wire a pattern (HAL-17911), filled
@@ -70,17 +80,92 @@ export function queueShardsSnippet(
 `;
 }
 
-/** The snippet for each pattern the repo turned on and that has one in this version. */
+/** A YAML single-quoted string. */
+const quotedYaml = (text: string) => `'${text.replaceAll("'", "''")}'`;
+
+/**
+ * Pattern 2: the reuse job, which runs the repo's copy of `signature-reuse.ts`.
+ * `names` are the run's names for `ci-ok` and the jobs that may fail, as the
+ * jobs API lists them.
+ */
+export function signatureReuseSnippet(
+  workflowPath: string,
+  keys: JobKeys,
+  reuse: SignatureReuse,
+  names: { readonly ciOk: string; readonly mayFail: readonly string[] },
+): string {
+  const mayFail = names.mayFail.map((name) => `\n            ${name}`).join("");
+  return `  ${reuse.job}:
+    name: Signature-only push
+    if: \${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: \${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: ${REUSE_SCRIPT}
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - id: check
+        env:
+          GH_TOKEN: \${{ github.token }}
+          REPO: \${{ github.repository }}
+          BEFORE: \${{ github.event.before }}
+          AFTER: \${{ github.event.after }}
+          HEAD_REF: \${{ github.head_ref }}
+          RUN_ID: \${{ github.run_id }}
+          ATTEMPT: \${{ github.run_attempt }}
+          DRAFT: \${{ github.event.pull_request.draft }}
+          REUSE_NOTE: ${quotedYaml(reuse.note)}
+          REUSE_LINE: ${quotedYaml(reuse.line)}
+          REUSE_WORKFLOW: ${quotedYaml(workflowPath.split("/").at(-1) ?? workflowPath)}
+          REUSE_CI_OK: ${quotedYaml(names.ciOk)}
+          REUSE_JOB: Signature-only push
+          REUSE_MAY_FAIL: |${mayFail}
+        run: node ${REUSE_SCRIPT}
+# ${REUSE_SCRIPT} is a copy of halonic's tooling/paperclip/src/ci-fast-path/signature-reuse.ts.
+# Then add ${reuse.job} to the needs of ${keys.ciOk} and ${keys.changes}, give ${keys.changes} if: \${{ !cancelled() }},
+# and add needs.${reuse.job}.outputs.run == '' to the if of ${reuse.skips.join(", ")}.
+`;
+}
+
+/** The run's name for a job, or its key when the workflow has no such job yet. */
+function nameOf(workflow: string, key: string): string {
+  const job = findJob(workflow, key);
+  return job ? displayName(job) : key;
+}
+
+/** The snippet for each pattern the repo turned on, filled in from its workflow. */
 export function snippetsFor(
   options: FastPathOptions,
-  lists: { readonly pullRequest: readonly string[]; readonly queue: readonly string[] },
-): Partial<Record<"earlyChecks" | "queueShards", string>> {
+  workflow: string,
+): Partial<Record<"earlyChecks" | "signatureReuse" | "queueShards", string>> {
+  const { jobs, earlyChecks, signatureReuse, queueShards } = options;
+  const mayFail = [jobs.failFast, ...(signatureReuse?.mayFail ?? [])].filter(
+    (key): key is string => key !== undefined,
+  );
   return {
-    ...(options.earlyChecks && {
-      earlyChecks: earlyChecksSnippet(options.jobs, options.earlyChecks),
+    ...(earlyChecks && { earlyChecks: earlyChecksSnippet(jobs, earlyChecks) }),
+    ...(signatureReuse && {
+      signatureReuse: signatureReuseSnippet(options.workflow, jobs, signatureReuse, {
+        ciOk: nameOf(workflow, jobs.ciOk),
+        mayFail: mayFail.map((key) => nameOf(workflow, key)),
+      }),
     }),
-    ...(options.queueShards && {
-      queueShards: queueShardsSnippet(options.queueShards, lists.pullRequest, lists.queue),
+    ...(queueShards && {
+      queueShards: queueShardsSnippet(
+        queueShards,
+        envList(workflow, queueShards.pullRequestList) ?? [],
+        envList(workflow, queueShards.queueList) ?? [],
+      ),
     }),
   };
 }

@@ -3,6 +3,7 @@ import { frontBotConfigProperties } from "../front-bot/settings.ts";
 import { workerAgentsRouteKey } from "../worker-agents/keys.ts";
 import { workerReadTables } from "../worker-agents/tables.ts";
 import { chiefLine } from "./chief-line-settings.ts";
+import { ciFastPathDeclaration } from "./ci-fast-path-declaration.ts";
 import { frontBotRoutes } from "./front-bot-notes.ts";
 import { capabilities } from "./manifest-capabilities.ts";
 import { mergeControlJob } from "./merge-control-declaration.ts";
@@ -378,6 +379,7 @@ export const manifest: PaperclipPluginManifestV1 = {
     trialResultsDeclaration,
     reviewVerdictDeclaration,
     reactDeclaration,
+    ciFastPathDeclaration,
   ],
 };
 

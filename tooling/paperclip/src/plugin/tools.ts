@@ -7,6 +7,8 @@ import type {
   ToolResult,
   ToolRunContext,
 } from "@paperclipai/plugin-sdk";
+import { gitHubRepoFiles } from "../ci-fast-path/github.ts";
+import { fastPathReport, formatReport } from "../ci-fast-path/report.ts";
 import { defaultSettings } from "../merge-control/state.ts";
 import { type CiTarget, ciFailures, ciFailuresText } from "../pr-tools/ci-failures.ts";
 import { prStatus, statusText } from "../pr-tools/pr-status.ts";
@@ -24,8 +26,8 @@ import { countingGet, type MetricsApi, writeMetrics } from "./metrics.ts";
 import { verdictGateOn } from "./review-verdict-declaration.ts";
 
 /**
- * The agent tools `pr_status`, `ci_failures`, `rebase_pr` and `queue_state`. Like the watcher,
- * `pr_status`, `ci_failures` and `rebase_pr` read GitHub with GET requests only, through `ctx.http`, with
+ * The agent tools `pr_status`, `ci_failures`, `rebase_pr`, `ci_fast_path` and `queue_state`. Like the watcher,
+ * `pr_status`, `ci_failures`, `rebase_pr` and `ci_fast_path` read GitHub with GET requests only, through `ctx.http`, with
  * the company's read-only token. `queue_state` reads the watcher's last
  * snapshot from plugin state and sends no request at all. `my_prs` moved to
  * the workspace plugin (HAL-17968).
@@ -104,6 +106,23 @@ export function readCiParams(params: unknown, repos: readonly string[]): CiTarge
     return `repo must be one of: ${repos.join(", ")}.`;
   }
   return { repo: chosen, sha: sha.toLowerCase() };
+}
+
+/** `ci_fast_path`'s repository, one of the watched ones, and a branch or commit (`main` by default). */
+export function readRepoRef(
+  params: unknown,
+  repos: readonly string[],
+): { repo: string; ref: string } | string {
+  const { repo, ref } = (params ?? {}) as { repo?: unknown; ref?: unknown };
+  const chosen = typeof repo === "string" && repo !== "" ? repo : repos[0];
+  if (chosen === undefined || !repos.includes(chosen)) {
+    return `repo must be one of: ${repos.join(", ")}.`;
+  }
+  if (ref === undefined || ref === "") return { repo: chosen, ref: "main" };
+  if (typeof ref !== "string" || !/^[\w./-]+$/.test(ref) || ref.split("/").includes("..")) {
+    return "ref must be a branch name or a commit.";
+  }
+  return { repo: chosen, ref };
 }
 
 /** A company's GitHub reader for one call, counting its requests, and its watched repositories. */
@@ -195,7 +214,7 @@ async function fromSnapshot(
   return recordCall(ctx, name, runCtx, result, 0);
 }
 
-/** Registers `pr_status`, `ci_failures`, `rebase_pr` and `queue_state` as the manifest declares them. */
+/** Registers `pr_status`, `ci_failures`, `rebase_pr`, `ci_fast_path` and `queue_state` as the manifest declares them. */
 export function registerTools(ctx: ToolsApi): void {
   const declared = new Map((manifest.tools ?? []).map((tool) => [tool.name, tool]));
   const declaration = (name: string) => {
@@ -247,6 +266,17 @@ export function registerTools(ctx: ToolsApi): void {
       }
       const check = rebaseCheck(await prStatus(get, target.repo, target.number), agent.urlKey);
       return { content: rebaseCheckText(check), data: check };
+    }),
+  );
+
+  ctx.tools.register("ci_fast_path", declaration("ci_fast_path"), (params, runCtx) =>
+    run(ctx, "ci_fast_path", runCtx, async (get, repos) => {
+      const target = readRepoRef(params, repos);
+      if (typeof target === "string") {
+        return { error: `ci_fast_path: ${target}` };
+      }
+      const report = await fastPathReport(gitHubRepoFiles(get, target.repo, target.ref));
+      return { content: formatReport(report), data: report };
     }),
   );
 

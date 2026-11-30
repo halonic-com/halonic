@@ -94,7 +94,12 @@ async function readManifest(
 }
 
 /** A file's text at a commit, from the contents API's base64 body. */
-async function fileAt(get: GitHubGet, repo: string, path: string, ref: string): Promise<string> {
+export async function fileAt(
+  get: GitHubGet,
+  repo: string,
+  path: string,
+  ref: string,
+): Promise<string> {
   // Each part encoded, like a branch name, so the path can't change the request.
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   const body = (await get(`/repos/${repo}/contents/${encoded}?ref=${encodeURIComponent(ref)}`)) as {

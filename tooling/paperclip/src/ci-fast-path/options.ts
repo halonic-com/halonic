@@ -98,6 +98,20 @@ class Reader {
     return [];
   }
 
+  /** A top-level path inside the repo: relative, with no `..` part, so a reader never leaves the root. */
+  repoPath(fields: Fields, key: string, fallback: string): string {
+    const value = fields[key] ?? fallback;
+    if (typeof value !== "string" || value.trim() === "") {
+      this.errors.push(`${key} must be a non-empty string.`);
+      return "";
+    }
+    const parts = value.split(/[\\/]/);
+    if (/^([\\/]|[A-Za-z]:)/.test(value) || parts.includes("..")) {
+      this.errors.push(`${key} must be a path inside the repo, without .. (it is ${value}).`);
+    }
+    return value;
+  }
+
   pattern(fields: Fields, where: string, key: string): string {
     const value = this.text(fields, where, key);
     try {
@@ -121,7 +135,7 @@ export function parseOptions(json: unknown): ParsedOptions {
   const options: {
     -readonly [K in keyof FastPathOptions]: FastPathOptions[K];
   } = {
-    workflow: read.text(json, "file", "workflow", ".github/workflows/ci.yml"),
+    workflow: read.repoPath(json, "workflow", ".github/workflows/ci.yml"),
     jobs: {
       changes: read.text(jobs, "jobs", "changes"),
       ciOk: read.text(jobs, "jobs", "ciOk"),
