@@ -151,7 +151,9 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
   const dot = useRef<HTMLSpanElement>(null);
   const glow = useRef<HTMLSpanElement>(null);
   const flight = useRef<LightFlight>(restOn(target));
-  const restSince = useRef(0);
+  // When the light came to rest; set by the first frame that finds it resting, so the float eases
+  // in from the dot's centre rather than starting part-way round.
+  const restSince = useRef<number | undefined>(undefined);
   const live = useRef({ visible: true, onScreen: true });
   const frame = useRef<number | undefined>(undefined);
 
@@ -161,12 +163,13 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
     let { x, y } = moved.position;
     let glowOpacity = 1;
     if (moved.flight.kind === "rest") {
+      restSince.current ??= now;
       const pose = restPose(now - restSince.current);
       x += pose.offset.x;
       y += pose.offset.y;
       glowOpacity = pose.glow;
     } else {
-      restSince.current = now;
+      restSince.current = undefined;
     }
     const element = dot.current;
     if (element === null) return;
@@ -183,6 +186,7 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
     if (run && frame.current === undefined) {
       // Coming back, it rests on where it was heading rather than playing catch-up.
       flight.current = restOn(goalOf(flight.current));
+      restSince.current = undefined;
       frame.current = requestAnimationFrame(loop);
     } else if (!run && frame.current !== undefined) {
       cancelAnimationFrame(frame.current);
@@ -219,6 +223,7 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
     // then finds the light there, not stuck on the old place.
     if (frame.current === undefined) {
       flight.current = restOn(goalOf(flight.current));
+      restSince.current = undefined;
       draw(performance.now());
     }
   }, [target.x, target.y]);

@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 
 import { verifies } from "@halonicjs/testing-spec";
-import { afterEach, expect, it } from "vitest";
+import { act } from "react";
+import { afterEach, expect, it, vi } from "vitest";
 import { reply } from "../page/page-fixtures.ts";
 import { WorkflowCanvas } from "../page/workflow-canvas.tsx";
 import { show, unmount } from "../test-support.tsx";
 
-afterEach(unmount);
+afterEach(() => {
+  unmount();
+  vi.useRealTimers();
+});
 
 /** Support reply's run waiting in "write" after "start": "done" is not reached. */
 const waiting = {
@@ -100,7 +104,11 @@ verifies("workflows.canvas.run-look", () => {
   });
 
   it("rests the light on the dot's centre, the card's corner, with a 48 px glow round it", async () => {
+    // The frames' clock is held still, and one frame runs before the check, as on a busy runner:
+    // the light's first frame at rest draws it on the dot's centre, before the float eases in.
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
     const page = await show(<WorkflowCanvas workflow={reply} look="run" {...waiting} />);
+    act(() => vi.advanceTimersToNextFrame());
     const write = card(page, "write");
     const lights = page.querySelectorAll<HTMLElement>("[data-testid=point-of-light]");
     expect(lights).toHaveLength(1);
