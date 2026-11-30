@@ -2,6 +2,7 @@
 
 - Approval: Liam approves this note by signing it
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:xtlFONdj7/e8cuSmJ9ncz/TL9PkEZTT+enY+IfQMdhqzK4c4IHHVIyPGJREAj3Vmy20ClmvmEWtnuoZQQyciCw==
 - Task: HAL-21876
 
 `runs.run-page` no longer puts the run page in the Runs page's content pane where
