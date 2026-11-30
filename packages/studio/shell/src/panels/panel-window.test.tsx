@@ -250,7 +250,7 @@ verifies("shell.title-bar", () => {
     expect(button()?.getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("has no button after the window tabs while no feature adds a panel window", async () => {
+  it("shows no panel button while no feature adds a panel window", async () => {
     const { button, container } = await renderWindow([]);
 
     expect(button()).toBeNull();
