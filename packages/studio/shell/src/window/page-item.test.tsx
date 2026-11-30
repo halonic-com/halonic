@@ -181,7 +181,7 @@ verifies("shell.page-item", () => {
       useEffect(() => setPageItem?.(open ? r1 : null), [open, setPageItem]);
       return (
         <button type="button" onClick={() => setOpen(false)}>
-          {"Close the run"}
+          {"Close run"}
         </button>
       );
     }
@@ -228,7 +228,7 @@ verifies("shell.page-item", () => {
       heard.count += 1;
     });
     const close = [...document.querySelectorAll("button")].find(
-      (button) => button.textContent === "Close the run",
+      (button) => button.textContent === "Close run",
     );
     act(() => close?.click());
 
