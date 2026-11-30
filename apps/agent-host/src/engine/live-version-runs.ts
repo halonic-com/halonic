@@ -7,6 +7,8 @@ import type { RunExecutor } from "@halonicjs/ports";
  * Without it the engine's own default was the files as they were when it
  * opened, so a change saved later never reached a run (HAL-22229).
  * Everything else goes to `executor` as it is.
+ * Its twin is `startsOnLiveVersion` in `apps/cli/src/commands/serve/live-version-runs.ts`
+ * for `halonic serve`: a change to one belongs in the other.
  *
  * @param runVersion the version a run started now reads; `null` while nothing is live
  * @throws from `start` when nothing is live, so no run is recorded
