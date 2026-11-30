@@ -10,7 +10,7 @@ import type { StepMark } from "../start/run-strip.ts";
 import { startWords } from "../start/start-words.ts";
 import type { ConnectTarget } from "./connect-port.tsx";
 import { pageWords } from "./page-words.ts";
-import { StatusDot } from "./status-dot.tsx";
+import { type CanvasLook, StatusDot } from "./status-dot.tsx";
 
 /** Props for {@link StepCard}. */
 export interface StepCardProps {
@@ -25,6 +25,12 @@ export interface StepCardProps {
   readonly failed?: boolean;
   /** How the step stands in the shown run: draws its status dot; absent when it was not reached. */
   readonly mark?: StepMark | undefined;
+  /** How the card is drawn: the editor's canvas, or Runs' one (`workflows.canvas.run-look`). */
+  readonly look?: CanvasLook | undefined;
+  /** The step the shown run is in: on Runs' canvas its border takes its mark's colour. */
+  readonly current?: boolean | undefined;
+  /** The shown run did not reach the step: on Runs' canvas its title is subtle. */
+  readonly unreached?: boolean | undefined;
   /** What the checks found in the step: its border and problem line (flow-workflows 4.4). */
   readonly problems?: ProblemMark | undefined;
   /** Take focus on mount, for the card a problem's link opened. */
@@ -56,6 +62,9 @@ export function StepCard({
   outlined,
   failed,
   mark,
+  look = "editor",
+  current,
+  unreached,
   problems,
   focusOnMount,
   waysOn,
@@ -77,6 +86,8 @@ export function StepCard({
     if (focusOnMount) button.current?.focus();
   }, [focusOnMount]);
   const ring = ringOf(failed === true, selected, problems?.severity, outlined === true);
+  const run = runLookOf({ look, current, failed: failed === true, mark, selected, unreached });
+  const edge = run.edge ?? ring;
   const outline = outlineOf(connectTarget);
   // The assistant's change to the step: an edge in its colour, as the mark above the canvas has,
   // and the same in words in its description (a11y check RV3).
@@ -97,7 +108,7 @@ export function StepCard({
         onPointerDown={(event) => event.stopPropagation()}
         style={{ left: box.x, top: box.y, width: box.width, height: box.height }}
         // Keyboard focus wears Studio's ring with its gap, outside the selection's border (C332 SC1).
-        className={`focus-ring absolute flex flex-col items-start justify-center gap-0.5 rounded-lg border bg-surface px-3 text-left ${ring} ${outline} ${changed}`}
+        className={`focus-ring absolute flex flex-col items-start justify-center gap-0.5 rounded-lg border bg-surface px-3 text-left ${edge} ${outline} ${changed}`}
       >
         <span id={part.kind} className="text-caption text-fg-muted">
           {pageWords.stepKind[step.type]}
@@ -113,21 +124,13 @@ export function StepCard({
         <span
           id={part.title}
           title={step.title ?? step.id}
-          className={`${step.type === "task" ? "truncate" : "line-clamp-2"} w-full min-w-0 break-words text-small font-medium text-fg`}
+          className={`${step.type === "task" ? "truncate" : "line-clamp-2"} w-full min-w-0 break-words text-small font-medium ${run.title}`}
         >
           {step.title ?? step.id}
         </span>
         {mark !== undefined && (
           <span id={part.mark} className="contents">
-            <StatusDot
-              mark={mark}
-              style={{
-                left: box.width - DOT_INSET - DOT / 2 - CARD_BORDER,
-                top: DOT_INSET - DOT / 2 - CARD_BORDER,
-                width: DOT,
-                height: DOT,
-              }}
-            />
+            <StatusDot mark={mark} look={look} style={dotPlace(box, look)} />
           </span>
         )}
         {failed && (
@@ -254,11 +257,54 @@ export function cardExtent(box: Box, parts: CardParts): Box {
   return { ...box, y: box.y - rise, height: box.height + rise + drop };
 }
 
-/** The status dot's size and its centre's distance from the card's top-right corner, in px. */
+/**
+ * The status dot's size and its centre's distance in from the card's top-right corner, in px. On
+ * Runs' canvas the dot is 18 px and centred on the corner, so it stands 9 px out of the card.
+ */
 export const DOT = 10;
-const DOT_INSET = 14;
+export const RUN_DOT = 18;
+const DOT_SIZE: Record<CanvasLook, number> = { editor: DOT, run: RUN_DOT };
+const DOT_INSET: Record<CanvasLook, number> = { editor: 14, run: 0 };
 /** The card's border width: an absolute child is placed from inside it, `dotCentre` from the outer edge. */
 export const CARD_BORDER = 1;
+
+/** The border of the step the run is in on Runs' canvas, in its mark's colour. */
+const CURRENT_BORDER: Record<StepMark, string> = {
+  done: "border-success",
+  running: "border-accent",
+  waiting: "border-warning",
+  failed: "border-danger",
+  stopped: "border-fg-muted",
+};
+
+/**
+ * What Runs' canvas changes on a card (`workflows.canvas.run-look`): the step the run is in wears
+ * its mark's colour, whatever the mark (HAL-22136), and keeps the selection's ring outside that
+ * border while picked; a failed one keeps its danger ring. A step the run did not reach has a
+ * subtle title. `edge` is absent where the card keeps its usual border.
+ */
+function runLookOf(
+  card: Pick<StepCardProps, "look" | "current" | "failed" | "mark" | "selected" | "unreached">,
+): { readonly edge: string | undefined; readonly title: string } {
+  if (card.look !== "run") return { edge: undefined, title: "text-fg" };
+  const title = card.unreached === true ? "text-fg-subtle" : "text-fg";
+  if (card.current !== true || card.failed === true || card.mark === undefined) {
+    return { edge: undefined, title };
+  }
+  const border = CURRENT_BORDER[card.mark];
+  return { edge: card.selected ? `${border} ring-2 ring-accent` : border, title };
+}
+
+/** Where the status dot sits on its card, from inside the card's border. */
+function dotPlace(box: Box, look: CanvasLook): React.CSSProperties {
+  const size = DOT_SIZE[look];
+  return {
+    left: box.width - DOT_INSET[look] - size / 2 - CARD_BORDER,
+    top: DOT_INSET[look] - size / 2 - CARD_BORDER,
+    width: size,
+    height: size,
+  };
+}
 
 /** The colour the point of light takes on a step's dot: the dot's own. */
 export const DOT_VAR: Record<StepMark, string> = {
@@ -270,8 +316,8 @@ export const DOT_VAR: Record<StepMark, string> = {
 };
 
 /** Where a step's status dot is centred, in the canvas surface's coordinates. */
-export function dotCentre(box: Box) {
-  return { x: box.x + box.width - DOT_INSET, y: box.y + DOT_INSET };
+export function dotCentre(box: Box, look: CanvasLook = "editor") {
+  return { x: box.x + box.width - DOT_INSET[look], y: box.y + DOT_INSET[look] };
 }
 
 /** A step a drop can land on has a light outline; the one under the pointer a stronger one. */

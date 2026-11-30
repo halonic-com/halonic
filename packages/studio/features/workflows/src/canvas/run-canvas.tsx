@@ -15,8 +15,9 @@ export interface RunCanvasViewProps extends RunCanvasProps {
 
 /**
  * One run on its workflow's canvas, read-only (`workflows.canvas.run-canvas`): no toolbar and no
- * editing, with the steps it went through in `accent`, a status dot on each and the point of light
- * on the step it is in. It reads the workflow again when the host says it changed, like the page.
+ * editing, with the path it took in `accent`, a status dot on each step it reached and the point
+ * of light on the step it is in, drawn so both read at once (`workflows.canvas.run-look`). It
+ * reads the workflow again when the host says it changed, like the page.
  */
 export function RunCanvas({ host, source, row, run, selectedStepId, onStep }: RunCanvasViewProps) {
   const { hubId, workflowId } = row;
@@ -48,6 +49,7 @@ export function RunCanvas({ host, source, row, run, selectedStepId, onStep }: Ru
       // A different run fits the canvas again.
       key={`${hubId}/${workflowId}/${run.summary.id}`}
       workflow={load.value}
+      look="run"
       failedStep={shown.failedStep}
       route={shown.route}
       marks={shown.marks}

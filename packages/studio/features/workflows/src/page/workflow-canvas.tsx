@@ -20,6 +20,7 @@ import { ConnectLine, ConnectPort, useConnectDrag } from "./connect-port.tsx";
 import { stepNamesOf } from "./page-view.ts";
 import { pageWords } from "./page-words.ts";
 import { PointOfLight } from "./point-of-light.tsx";
+import type { CanvasLook } from "./status-dot.tsx";
 import { cardExtent, DOT_VAR, dotCentre, StepCard } from "./step-card.tsx";
 import { waysOnFrom } from "./ways-on.ts";
 import { MinusIcon } from "./zoom-icons.tsx";
@@ -29,6 +30,9 @@ import { MinusIcon } from "./zoom-icons.tsx";
  * margin round them. A fit leaves it free, so no card sits under them.
  */
 const ZOOM_GUTTER = 56;
+
+/** The light's glow on Runs' canvas, in px: wide enough to show round its 18 px dot. */
+const RUN_LIGHT_GLOW = 48;
 
 /** What a viewport is taken to measure where the browser can't say (a test, a hidden tab). */
 const FALLBACK_VIEWPORT = { width: 800, height: 600 };
@@ -58,6 +62,7 @@ export function WorkflowCanvas({
   docked = false,
   onBackgroundClick,
   focus,
+  look = "editor",
 }: {
   readonly workflow: WorkflowView;
   /** The zoom and pan the canvas had when it was last shown; absent the first time. */
@@ -93,6 +98,8 @@ export function WorkflowCanvas({
   readonly onBackgroundClick?: (() => void) | undefined;
   /** Where focus goes once the page asks: a step's card, or the canvas itself. */
   readonly focus?: CanvasFocus | undefined;
+  /** How it is drawn: the editor's canvas, or Runs' read-only one (`workflows.canvas.run-look`). */
+  readonly look?: CanvasLook | undefined;
 }) {
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | undefined>(undefined);
@@ -283,6 +290,7 @@ export function WorkflowCanvas({
           route={route}
           problems={problems}
           stepName={stepName}
+          look={look}
         />
         {workflow.steps.map((step) => {
           const box = boxes.get(step.id);
@@ -302,6 +310,9 @@ export function WorkflowCanvas({
                 outlined={outlined?.includes(step.id) === true}
                 failed={failedStep === step.id}
                 mark={marks?.[step.id]}
+                look={look}
+                current={(active ?? failedStep) === step.id}
+                unreached={marks !== undefined && marks[step.id] === undefined}
                 problems={stepProblems}
                 focusOnMount={selectedStep === step.id}
                 waysOn={waysOnFrom(step.id, workflow, boxes)}
@@ -332,8 +343,9 @@ export function WorkflowCanvas({
           <ConnectLine connecting={connecting.connecting} boxes={boxes} />
         )}
         <PointOfLight
-          target={activeDot === undefined ? undefined : dotCentre(activeDot.box)}
+          target={activeDot === undefined ? undefined : dotCentre(activeDot.box, look)}
           color={activeDot === undefined ? "" : DOT_VAR[activeDot.mark]}
+          glow={look === "run" ? RUN_LIGHT_GLOW : undefined}
         />
       </div>
       <div data-canvas-controls className="absolute bottom-3 left-3 flex flex-col gap-1">
