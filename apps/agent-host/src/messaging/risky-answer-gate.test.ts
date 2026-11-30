@@ -56,6 +56,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await host.close();
   await server?.close();
   server = undefined;
   await rm(root, { recursive: true, force: true });

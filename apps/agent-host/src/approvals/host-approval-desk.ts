@@ -55,7 +55,13 @@ export async function startHostApprovalDesk(
     now: () => systemClock.now(),
     onListenerError: (error) => log(`An approval listener failed: ${describe(error)}\n`),
   });
-  await desk.start();
+  try {
+    await desk.start();
+  } catch (error) {
+    // The scheduler armed its wake-up when it was made; left open, it keeps the host running.
+    await scheduler.close();
+    throw error;
+  }
   return { desk, keys, close: () => scheduler.close() };
 }
 

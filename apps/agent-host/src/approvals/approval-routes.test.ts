@@ -1,4 +1,4 @@
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type ApprovalOutcome, approvalSignedText } from "@halonicjs/app";
@@ -174,6 +174,7 @@ verifies("agent-host.approval-desk-gate", () => {
     expect(await restarted.desk.list()).toEqual([]);
     expect(await restarted.desk.answer(await signed(id, "yes"))).toBe("unknown");
     expect(left.ran()).toBe(false);
+    await restarted.close();
   });
 
   it("keeps the routes behind the launch token and serves no key registration", async () => {
@@ -189,5 +190,15 @@ verifies("agent-host.approval-desk-gate", () => {
     const before = timers().length;
     await host.close();
     expect(timers().length).toBeLessThan(before);
+  });
+
+  it("stops its deadlines' wake-up when the desk fails to start", async () => {
+    const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout");
+    const broken: ProfileFolder = { ...profile, root: join(root, "broken") };
+    await mkdir(join(broken.root, "approvals"), { recursive: true });
+    await writeFile(join(broken.root, "approvals", "open-approvals.json"), "not a list");
+    const before = timers().length;
+    await expect(startHostApprovalDesk(broken, hostId, () => {})).rejects.toThrow();
+    expect(timers().length).toBe(before);
   });
 });

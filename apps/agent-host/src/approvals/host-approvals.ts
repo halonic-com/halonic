@@ -53,7 +53,7 @@ export function hostApprovalRoutes(
     },
     log,
   });
-  // A desk that never started has nothing to stop; its failure is logged above.
+  // A desk that failed to start already stopped its scheduler; its failure is logged above.
   const close = () =>
     started.then(
       (host) => host.close(),

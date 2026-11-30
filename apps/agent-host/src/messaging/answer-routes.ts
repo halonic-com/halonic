@@ -49,6 +49,10 @@ type Outcome =
  *   sends after the person's yes, sends the answer only while the item and the answer still give
  *   `digest`; otherwise it is 409 `item_changed` and sends nothing.
  *
+ * With the approval desk (`gate`), a risky answer waits on the desk instead: it is sent only after
+ * a signed yes while the item still gives the same digest, otherwise it is 409 `not_approved`, and
+ * `answer-confirmed` isn't served (`agent-host.approval-desk-gate`).
+ *
  * Both read the item again from the workspace's messaging first; an item it no longer lists is
  * refused with `not-found`, unsent. An approve whose reach is denied, such as one that sets a
  * variable on row C5's deny list, is refused with `bad-answer`, unsent and unasked.
