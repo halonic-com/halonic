@@ -3,6 +3,7 @@
 - Approval: Liam approved the plan on HAL-21957 (with HAL-21947 in the same PR), after Julian's
   security review of #7215 (HAL-21373); Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:qDN2J9sKgHrNfoAmaBgvtFPwcrRW8iYg/lbN8do2p+vEq1loR9mKpuhQeDnxVN1KCjfpaYxlAMXPzdvnZCcrBA==
 - Task: HAL-21957
 
 ## What changes
