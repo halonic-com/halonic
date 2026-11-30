@@ -20,17 +20,14 @@ let profile: ProfileFolder;
 let host: HostApprovalDesk;
 let server: HostServer | undefined;
 let token: string;
-let confirmer: CryptoKeyPair;
+let confirmer: KeyPair;
 
 beforeEach(async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), "halonic-approval-routes-")));
   profile = { platform: process.platform as ProfilePlatform, root: join(root, "profile") };
   logged.length = 0;
   host = await startHostApprovalDesk(profile, hostId, (text) => logged.push(text));
-  confirmer = (await crypto.subtle.generateKey("Ed25519", true, [
-    "sign",
-    "verify",
-  ])) as CryptoKeyPair;
+  confirmer = (await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"])) as KeyPair;
   const raw = new Uint8Array(await crypto.subtle.exportKey("raw", confirmer.publicKey));
   expect(await host.keys.register(encodeBase64url(raw))).toBe("registered");
   token = randomLaunchToken();
@@ -46,6 +43,12 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
+/** An Ed25519 key pair, as `generateKey` gives it. */
+type KeyPair = { privateKey: CryptoKey; publicKey: CryptoKey };
+
+/** What the routes answer, as far as these tests read it. */
+type Reply = { approvals: { id: string }[] } & Record<string, unknown>;
+
 async function post(path: string, body: unknown, bearer = token) {
   if (server === undefined) throw new Error("no host");
   const response = await fetch(`${server.url}${path}`, {
@@ -53,7 +56,7 @@ async function post(path: string, body: unknown, bearer = token) {
     headers: { authorization: `Bearer ${bearer}`, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: (await response.json()) as Reply };
 }
 
 /** An agent's risky action, run only when the desk says `approved`. */
@@ -133,7 +136,7 @@ verifies("agent-host.approval-desk-gate", () => {
     const stranger = (await crypto.subtle.generateKey("Ed25519", true, [
       "sign",
       "verify",
-    ])) as CryptoKeyPair;
+    ])) as KeyPair;
     const first = riskyAction();
     const id = await openId();
     expect(

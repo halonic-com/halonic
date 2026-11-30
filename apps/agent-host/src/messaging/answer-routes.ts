@@ -4,10 +4,9 @@ import type { AnswerResult, InboxAnswer } from "@halonicjs/ports";
 import { type Schema, s } from "@halonicjs/schema-kit";
 import { type HostRoute, sendError, sendJson } from "../server/host-server.ts";
 import { readCheckedBody } from "../server/json-body.ts";
-import { checkAnswer } from "./answer-checks.ts";
+import { type CheckedMessaging, checkAnswer } from "./answer-checks.ts";
 import { answerDigest, confirmationOf, needsConfirmation } from "./answer-confirmation.ts";
-import type { DesktopMessaging } from "./desktop-messaging.ts";
-import type { WorkspaceMessaging } from "./workspace-messaging.ts";
+import { askDesk, type RiskyAnswerGate } from "./risky-answer-gate.ts";
 
 const workspace = s.string().min(1).max(4096);
 const id = s.string().min(1).max(1024);
@@ -20,7 +19,12 @@ const confirmedBody = s
 
 /** What the answer routes reach. */
 export interface AnswerRouteDeps {
-  messaging: DesktopMessaging;
+  messaging: { of(folder: string): Promise<CheckedMessaging | undefined> };
+  /**
+   * The approval desk a risky answer waits on. Without it, a risky answer is 409
+   * `needs_confirmation` for the shell's own dialog, as before the desk.
+   */
+  gate?: RiskyAnswerGate;
   /** Where the host writes what failed; never a key. */
   log: (text: string) => void;
 }
@@ -28,7 +32,11 @@ export interface AnswerRouteDeps {
 /** The answer the host sends, or the refusal it answers. */
 type Outcome =
   | { status: 200; result: AnswerResult }
-  | { status: 409; kind: "needs_confirmation" | "item_changed"; body?: object };
+  | {
+      status: 409;
+      kind: "needs_confirmation" | "item_changed" | "not_approved";
+      body?: object;
+    };
 
 /**
  * The two routes that answer an inbox item (`agent-host.messaging-answer-route`,
@@ -62,17 +70,21 @@ export function answerRoutes(deps: AnswerRouteDeps): HostRoute[] {
           sendError(response, 404, "unknown_workspace", "The host serves no such workspace.");
           return;
         }
-        send(response, await answerOnce(messaging, body.item, body.answer, digestOf(body)));
+        send(
+          response,
+          await answerOnce(messaging, body.item, body.answer, digestOf(body), deps.gate),
+        );
       } catch (error) {
         deps.log(`Agent messaging failed at ${path}: ${describe(error)}\n`);
         sendError(response, 502, "messaging_failed", "The agents' sources couldn't be read.");
       }
     },
   });
-  return [
-    route("/v1/messaging/answer", answerBody, () => undefined),
-    route("/v1/messaging/answer-confirmed", confirmedBody, (body) => body.digest),
-  ];
+  const answer = route("/v1/messaging/answer", answerBody, () => undefined);
+  // With the desk, only a signed yes on it lets a risky answer go: the shell's unsigned confirmed
+  // send would go around it, so it isn't mounted.
+  if (deps.gate !== undefined) return [answer];
+  return [answer, route("/v1/messaging/answer-confirmed", confirmedBody, (body) => body.digest)];
 }
 
 /**
@@ -81,10 +93,11 @@ export function answerRoutes(deps: AnswerRouteDeps): HostRoute[] {
  * that digest; without one, an answer that needs the person's yes isn't sent.
  */
 async function answerOnce(
-  messaging: WorkspaceMessaging,
+  messaging: CheckedMessaging,
   item: string,
   rawAnswer: unknown,
   digest: string | undefined,
+  gate: RiskyAnswerGate | undefined,
 ): Promise<Outcome> {
   const answer: InboxAnswer | null = readInboxAnswer(rawAnswer);
   if (answer === null) return { status: 200, result: { outcome: "refused", reason: "bad-answer" } };
@@ -95,6 +108,11 @@ async function answerOnce(
     return { status: 409, kind: "item_changed" };
   }
   if (digest === undefined && needsConfirmation(found, answer)) {
+    if (gate !== undefined) {
+      const outcome = await askDesk(gate, messaging, found, answer);
+      if (outcome !== "approved") return { status: 409, kind: "not_approved", body: { outcome } };
+      return { status: 200, result: await messaging.messaging.answer(found.id, answer) };
+    }
     return {
       status: 409,
       kind: "needs_confirmation",
@@ -107,6 +125,7 @@ async function answerOnce(
 const refusalText = {
   needs_confirmation: "Approving this needs your yes in Studio's own window.",
   item_changed: "This changed since you confirmed it, so nothing was sent.",
+  not_approved: "Nobody approved this in time, so nothing was sent.",
 } as const;
 
 function send(response: ServerResponse, outcome: Outcome): void {

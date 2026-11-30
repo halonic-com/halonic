@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-22217 (step 5d part 2 of the plan on HAL-21548); `app.approval-desk`; `fs-node.approval-desk-files`
 
-Where the agent host has a profile folder, it shall keep its open approvals and the one confirmer key it trusts in the profile's `approvals` folder, and shall decline every approval left open by an earlier start before it serves a request. The host shall serve `POST /v1/approvals/list`, which answers the approvals that still wait, and `POST /v1/approvals/answer`, which takes a signed answer and answers how the approval ended, both behind the launch token. When an action waits on an approval, the host shall run it only when the desk ends that approval as approved: a signed no, an answer not signed with the confirmer's key, an answer for another approval, a replayed answer, a restart and no answer before the deadline shall each leave the action unrun. The host shall serve no route that registers a confirmer key: only the shell's start-up channel may register one, and the first key registered stays.
+Where the agent host has a profile folder, it shall keep its open approvals and the one confirmer key it trusts in the profile's `approvals` folder, and shall decline every approval left open by an earlier start before it serves a request. The host shall serve `POST /v1/approvals/list`, which answers the approvals that still wait, and `POST /v1/approvals/answer`, which takes a signed answer and answers how the approval ended, both behind the launch token. When an action waits on an approval, the host shall run it only when the desk ends that approval as approved: a signed no, an answer not signed with the confirmer's key, an answer for another approval, a replayed answer, a restart and no answer before the deadline shall each leave the action unrun. When the answer routes have the desk and an answer approves or accepts a risky inbox item, the host shall publish `approval.requested` and send the answer only when the desk ends that approval as approved and the item, read again, still gives the approval's digest, and shall not serve `POST /v1/messaging/answer-confirmed`. The host shall serve no route that registers a confirmer key: only the shell's start-up channel may register one, and the first key registered stays.
 
 ## Examples
 
@@ -20,3 +20,6 @@ Where the agent host has a profile folder, it shall keep its open approvals and 
 - Given a request with a wrong launch token,
   when it asks for the open approvals,
   then the answer is 401.
+- Given a risky approve sent to `POST /v1/messaging/answer` with the desk wired,
+  when a client posts the confirmer's signed no, or the item changes before a yes,
+  then the answer is 409 `not_approved` and nothing reaches the source.
