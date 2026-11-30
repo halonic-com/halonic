@@ -28,9 +28,13 @@ const done = summaryWith({
   endedAt: "2026-11-09T09:50:00.000Z",
 });
 
-/** A context whose app provides `appFeed` as `AllRunsService`, or none, as without an agent host. */
-async function contextWith(appFeed: AllRunsFeed | undefined) {
-  const { source } = fakeSource([done]);
+/**
+ * A context whose app provides `appFeed` as `AllRunsService`, or none, as without an agent host.
+ * With `readFails`, reading the workspace's runs fails, as while its engine isn't answering.
+ */
+async function contextWith(appFeed: AllRunsFeed | undefined, readFails = false) {
+  const { source, fail } = fakeSource([done]);
+  if (readFails) fail(new Error("The engine isn't answering"));
   const list = new RunsList(source);
   await act(() => list.refresh());
   const workspace = workspaceRunsFeed(source, "acme-ops");
@@ -63,6 +67,13 @@ class WorkspaceServices implements ServiceTarget {
 
 function rowCell(where: HTMLElement, id: string): HTMLElement | null {
   return where.querySelector<HTMLElement>(`[data-row-id="${id}"] td`);
+}
+
+/** The ✕ at the right of the open run's title in the content pane. */
+function closeButton(page: HTMLElement): HTMLButtonElement | null {
+  return page.querySelector<HTMLButtonElement>(
+    '[data-part="run-pane"] header button[aria-label="Close the run"]',
+  );
 }
 
 verifies("runs.list-column", () => {
@@ -126,15 +137,28 @@ verifies("runs.list-column", () => {
       await act(() => workspace.refresh());
       await act(async () => rowCell(listColumn, done.id)?.click());
 
-      await act(async () =>
-        page.querySelector<HTMLButtonElement>('header button[aria-label="Close the run"]')?.click(),
-      );
+      const close = closeButton(page);
+      // The ✕ ends the run's header.
+      expect(close?.parentElement?.lastElementChild).toBe(close);
+      await act(async () => close?.click());
 
       expect(page.querySelector('[data-part="run-pane"] [data-part="runs-table"]')).not.toBeNull();
       expect(rowCell(page, done.id)).not.toBeNull();
+      // The list's row, not the table's, which has the same id.
+      expect(listColumn.contains(document.activeElement)).toBe(true);
       expect(document.activeElement?.closest("[data-row-id]")?.getAttribute("data-row-id")).toBe(
         done.id,
       );
+    });
+
+    it("closes a kept run whose page couldn't load it with the same close button", async () => {
+      const { context } = await contextWith(undefined, true);
+      const { page } = runsWindowOf({ context, kept: `acme-ops/${done.id}` });
+      expect(page.textContent).toContain("Couldn't load run");
+
+      await act(async () => closeButton(page)?.click());
+
+      expect(page.querySelector('[data-part="run-pane"] [data-part="runs-table"]')).not.toBeNull();
     });
 
     it("lists the app's runs where it provides them", async () => {

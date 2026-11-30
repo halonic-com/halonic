@@ -24,7 +24,7 @@ export function RunTitleOnPhone({ children }: { readonly children: ReactNode }) 
   return <TitleOnPhone value={true}>{children}</TitleOnPhone>;
 }
 
-/** The words of the run header's close button in the Runs page's content pane (`runs.list-column`). */
+/** The words of the run's close button in the Runs page's content pane (`runs.list-column`). */
 export const runCloseWords = {
   close: "Close the run",
 } as const;
@@ -35,8 +35,8 @@ export const runCloseWords = {
  */
 const CloseRun = createContext<(() => void) | undefined>(undefined);
 
-/** Gives the run pages inside it the header's ✕, which closes the run with `close`. */
-export function RunCloseButton({
+/** Gives the run pages inside it the ✕ beside their title, which closes the run with `close`. */
+export function RunPaneClose({
   close,
   children,
 }: {
@@ -44,6 +44,18 @@ export function RunCloseButton({
   readonly children: ReactNode;
 }) {
   return <CloseRun value={close}>{children}</CloseRun>;
+}
+
+/**
+ * The ✕ at the right of the run page's title in the Runs page's content pane beside the list,
+ * whether the run shows or not yet (`runs.list-column`); nothing elsewhere.
+ */
+export function CloseRunButton() {
+  const close = useContext(CloseRun);
+  if (close === undefined) return null;
+  return (
+    <Button variant="ghost" icon={<CloseIcon />} label={runCloseWords.close} onClick={close} />
+  );
 }
 
 /** What stands where the receipt and Every step go while the log isn't read: a skeleton, or why not. */
@@ -102,7 +114,6 @@ export function RunLayout({
   const header = runHeader(run, context);
   const titleOnPhone = useContext(TitleOnPhone);
   const titleHidden = phone && !titleOnPhone;
-  const close = useContext(CloseRun);
   // Run again, in the header or in the failed banner, takes focus once Review has trusted the workspace.
   const page = useRef<HTMLDivElement>(null);
   const focusRunAgain = () =>
@@ -134,14 +145,7 @@ export function RunLayout({
             <p className="text-small text-fg-muted">{header.catchUpLine}</p>
           )}
         </div>
-        {close === undefined ? null : (
-          <Button
-            variant="ghost"
-            icon={<CloseIcon />}
-            label={runCloseWords.close}
-            onClick={close}
-          />
-        )}
+        <CloseRunButton />
       </header>
       <RunAgainFailed runAgain={runAgain} engine={engine} onTrusted={focusRunAgain} />
       {refreshError === undefined ? null : (
