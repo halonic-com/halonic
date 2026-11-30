@@ -211,7 +211,9 @@ verifies("messenger.activity-steps-follow", () => {
         const body = panelBody(page);
         expect(body.scrollTop).toBe(1_000);
         const resize = () =>
-          act(async () => resized.slice(watching).forEach((callback) => callback()));
+          act(async () => {
+            for (const callback of resized.slice(watching)) callback();
+          });
         vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1_400);
         // The jump's own scroll event lands after the list grew.
         await act(async () => body.dispatchEvent(new Event("scroll")));
