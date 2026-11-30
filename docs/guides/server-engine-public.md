@@ -81,7 +81,7 @@ loopback names and every other name.
 
 ## 2. Put Access in front of the name
 
-In Cloudflare Zero Trust, under Access, Applications, add a self-hosted
+In Cloudflare Zero Trust, under Access controls, Applications, add a self-hosted
 application:
 
 - Domain: `engine.<your domain>`, with no path, so it covers every path.
@@ -129,8 +129,11 @@ If the serve password may be known too, set a new one as in part 1's step 4.
 That ends every device session, pairing code and pairing request, so every
 desktop pairs again.
 
-When a token is rotated, enter the new pair in the same server setting on that
-desktop; it doesn't need to pair again.
+When a token is rotated, or the **Messaging engine** row says the server's
+access check refused this computer, press **Update access** in that row, enter
+the new client ID and secret and save. The desktop doesn't need to pair again.
+Saving both fields empty only stops Studio sending a token; it doesn't revoke
+the token at Cloudflare.
 
 ## 3. Limit pairing at Cloudflare
 
@@ -226,14 +229,18 @@ In a browser signed in to Access:
 On the server:
 
 6. The board makes the desktop's service token now, in the Cloudflare
-   dashboard under Access, Service auth, Service tokens: named after the
+   dashboard under Access controls, Service credentials, Service Tokens: named after the
    desktop, with the tag from step 2 (or added by name to the Service Auth
    policy, which the first token's turn creates, with step 2's check), and
    with an expiry, such as a year. Note on the deploy task the
    token's name and when it ends, never its ID or secret. Cloudflare shows the
    secret only once: paste the client ID and client secret straight into the
    desktop's pairing dialog, and keep them nowhere else, no file, note or
-   task. The desktop stores both in its keychain and sends them only to
+   task. In the **Pair with a server** dialog the two fields are **Access
+   client ID** and **Access client secret**: fill in both or leave both empty.
+   If only one is filled in, Studio refuses to pair. The desktop stores both in
+   its keychain, never in a file, a log or an answer, and sends them as
+   `CF-Access-Client-Id` and `CF-Access-Client-Secret` only to
    `https://engine.<your domain>`.
 
    Then make a pairing code with
