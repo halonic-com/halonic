@@ -34,6 +34,8 @@ export async function removeOldImage(
   if (exported.code !== 0) {
     return `wsl --export to ${file} ended with ${exported.code ?? "no start"}: ${firstLine(exported.output)}`;
   }
+  // An exit code alone isn't proof of a backup: the unregister below can't be undone.
+  if (!((await host.exportedSize(file)) ?? 0)) return `wsl --export left no backup at ${file}`;
   const gone = await host.unregisterDistro(distro);
   if (gone.code !== 0) {
     return `wsl --unregister ended with ${gone.code ?? "no start"}: ${firstLine(gone.output)}`;

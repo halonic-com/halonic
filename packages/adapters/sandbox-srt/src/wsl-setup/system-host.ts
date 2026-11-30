@@ -191,6 +191,7 @@ export function systemWslHost(
     importDistro: (name, location, rootfs) =>
       importFromStream(runWithInput, wsl, name, location, rootfs),
     exportDistro: (name, file) => run(wsl, ["--export", name, file]),
+    exportedSize: fileSize,
     unregisterDistro: (name) => run(wsl, ["--unregister", name]),
     runInDistro: (name, program) => run(wsl, ["-d", name, "--exec", ...program]),
     // Root in the distro goes only through Studio's shell, which checks the

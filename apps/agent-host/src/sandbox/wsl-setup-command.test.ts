@@ -60,6 +60,7 @@ function fakeWindows(options: { wslInstalled: boolean }) {
       calls.push(`wsl --export ${name} ${file}`);
       return ok();
     },
+    exportedSize: async () => 1024,
     unregisterDistro: async (name) => {
       calls.push(`wsl --unregister ${name}`);
       distros.splice(0, distros.length, ...distros.filter((distro) => distro.name !== name));

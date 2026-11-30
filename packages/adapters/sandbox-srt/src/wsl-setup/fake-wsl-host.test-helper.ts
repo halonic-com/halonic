@@ -37,6 +37,10 @@ export interface FakeWsl {
     statusFails: boolean;
     /** What `wsl --export` ends with. */
     exportCode: number;
+    /** The size of the backup `wsl --export` leaves; `null` is no file. */
+    exportedSize: number | null;
+    /** A line `wsl.exe` prints before the updater's `status` JSON, such as a warning. */
+    statusPreamble: string;
     /** What `wsl --unregister` ends with; anything but 0 keeps the distro. */
     unregisterCode: number;
     /** The SHA-256 of the bytes `wsl --import` reads, or `null` when it stops early. */
@@ -54,7 +58,12 @@ const runtimeStatus = (current: string | null, image: string): ProgramResult =>
 
 /** The runtime updater's `status` in the fake distro, or a failure when the machine says so. */
 const updaterStatus = (machine: FakeWsl["machine"]): ProgramResult =>
-  machine.statusFails ? { code: 1, output: "" } : runtimeStatus(machine.runtime, machine.image);
+  machine.statusFails
+    ? { code: 1, output: "" }
+    : withPreamble(machine.statusPreamble, runtimeStatus(machine.runtime, machine.image));
+
+const withPreamble = (preamble: string, result: ProgramResult): ProgramResult =>
+  preamble === "" ? result : { ...result, output: `${preamble}\n${result.output}` };
 
 export function fakeWsl(): FakeWsl {
   const fake: FakeWsl = {
@@ -80,6 +89,8 @@ export function fakeWsl(): FakeWsl {
       importedImage: "3",
       statusFails: false,
       exportCode: 0,
+      exportedSize: 1024,
+      statusPreamble: "",
       unregisterCode: 0,
       imageSha256: FAKE_IMAGE_SHA256,
       listFails: false,
@@ -141,6 +152,7 @@ export function fakeWsl(): FakeWsl {
       fake.calls.push(`wsl --export ${name} ${file}`);
       return { code: machine.exportCode, output: machine.exportCode === 0 ? "" : "export failed" };
     },
+    exportedSize: async () => machine.exportedSize,
     unregisterDistro: async (name) => {
       fake.calls.push(`wsl --unregister ${name}`);
       if (machine.unregisterCode !== 0) return { code: machine.unregisterCode, output: "in use" };

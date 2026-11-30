@@ -113,6 +113,28 @@ verifies("sandbox-srt.wsl-setup", () => {
       expect(unregisters(fake)).toHaveLength(0);
     });
 
+    it("keeps a current distro when wsl.exe prints a line before the status (HAL-22304)", async () => {
+      const fake = importedDistro("3");
+      fake.machine.statusPreamble = "wsl: A localhost proxy configuration was detected";
+
+      expect(await setupOn(fake, 3).run()).toEqual({ outcome: "done", residuals: [] });
+      expect(fake.calls.filter((call) => call.startsWith("wsl --export"))).toHaveLength(0);
+      expect(unregisters(fake)).toHaveLength(0);
+    });
+
+    it("keeps the distro and fails with image-upgrade-failed when the backup is empty", async () => {
+      const fake = importedDistro("2");
+      fake.machine.exportedSize = 0;
+
+      expect(await setupOn(fake, 3).run()).toMatchObject({
+        outcome: "failed",
+        code: "image-upgrade-failed",
+        reason: "other",
+      });
+      expect(unregisters(fake)).toHaveLength(0);
+      expect(imports(fake)).toHaveLength(0);
+    });
+
     it("upgrades once a run, and reports a pinned image that is still too old", async () => {
       const fake = importedDistro("2");
       fake.machine.importedImage = "2";
@@ -141,16 +163,25 @@ verifies("sandbox-srt.wsl-setup", () => {
       ).toBe(12);
     });
 
+    it("reads the status from its own line when wsl.exe prints another line too", () => {
+      expect(imageVersion('wsl: a warning\r\n{"current":"1.2.0","image":"3"}\r\n')).toBe(3);
+    });
+
     it.each([
       '{"current":"1.2.0","previous":"","securityUpdated":""}',
       '{"image":""}',
       '{"image":2}',
       '{"image":"2.1"}',
       '{"image":"-1"}',
-      "null",
-      "not json",
     ])("counts %j as image 0", (output) => {
       expect(imageVersion(output)).toBe(0);
     });
+
+    it.each(["", "null", "[]", "not json", "wsl: a warning\n"])(
+      "reads no image version from %j",
+      (output) => {
+        expect(imageVersion(output)).toBeNull();
+      },
+    );
   });
 });

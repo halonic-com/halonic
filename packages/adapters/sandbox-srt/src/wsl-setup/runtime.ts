@@ -64,19 +64,30 @@ export function currentRuntime(output: string): string | null {
 }
 
 /**
- * The `image` version in `halonic-runtime status`'s output. `0` when there is
- * none: an image from before HAL-15161, or output that isn't the updater's JSON.
+ * The `image` version in `halonic-runtime status`'s output: `0` for the
+ * updater's JSON without one (an image from before HAL-15161), `null` when no
+ * line is the updater's JSON. Other lines, such as a warning `wsl.exe` prints
+ * itself, are skipped, so they never make a current image look old (HAL-22304).
  */
-export function imageVersion(output: string): number {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(output.trim());
-  } catch {
-    return 0;
-  }
-  if (typeof parsed !== "object" || parsed === null || !("image" in parsed)) return 0;
-  const { image } = parsed;
+export function imageVersion(output: string): number | null {
+  const status = statusLine(output);
+  if (status === null) return null;
+  if (!("image" in status)) return 0;
+  const { image } = status;
   return typeof image === "string" && /^[0-9]{1,9}$/.test(image) ? Number(image) : 0;
+}
+
+function statusLine(output: string): object | null {
+  for (const line of output.split(/\r?\n/)) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line.trim());
+    } catch {
+      continue;
+    }
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) return parsed;
+  }
+  return null;
 }
 
 /** The distro's image version, `0` when `status` doesn't say. */
@@ -86,7 +97,7 @@ export async function installedImage(host: WslHost, distro: string): Promise<num
 
 /**
  * The distro's image version as `status` reports it, or `null` when `status`
- * fails: an image that can't be read is never taken for an old one.
+ * fails or prints no JSON: an image that can't be read is never taken for an old one.
  */
 export async function readImage(host: WslHost, distro: string): Promise<number | null> {
   const status = await host.runInDistro(distro, [RUNTIME_UPDATER, "status"]);
