@@ -5346,6 +5346,9 @@ importers:
       '@halonicjs/std':
         specifier: workspace:*
         version: link:../../../core/std
+      '@halonicjs/studio-feature-account-menu':
+        specifier: workspace:*
+        version: link:../account-menu
       '@halonicjs/studio-feature-agents':
         specifier: workspace:*
         version: link:../agents

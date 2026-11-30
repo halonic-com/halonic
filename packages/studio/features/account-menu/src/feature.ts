@@ -9,7 +9,8 @@ import { AccountMenuHostService } from "./api.ts";
  * the host, as in the desktop app, or the computer has no menu to show, it draws nothing. After
  * **Sign out**, its dialog host draws the signed-out page over the window in every layout
  * (`account-menu.sign-out`), since a phone draws the title bar's items only at a place's top.
- * A strip under the top bar shows the 80% usage banner (`account-menu.usage-banner`, flow C3).
+ * A strip under the top bar shows the 80% usage banner (`account-menu.usage-banner`, flow C3);
+ * another, the billing state Cloud picked (`account-menu.billing-banner`, S4-16).
  */
 export const accountMenuFeature = defineFeature({
   id: "account-menu",
@@ -29,6 +30,14 @@ export const accountMenuFeature = defineFeature({
       order: 30,
       view: "UsageBanner",
       load: () => import("./ui/usage-banner.tsx"),
+    });
+    // Just above the usage banner: a failed payment or a missing plan matters more than a unit
+    // near its limit.
+    studio.strips.add({
+      id: "account-menu.billing-banner",
+      order: 29,
+      view: "BillingBanner",
+      load: () => import("./ui/billing-banner.tsx"),
     });
     studio.dialogs.add({
       id: "account-menu.signed-out",
