@@ -4,6 +4,7 @@
   `deploy()`, before anything is created or written) and the OK to change `apps/cli`'s deploy
   message, after Julian's security review of #7215 (HAL-21373); Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:nUqpInTIKWuRjtRJgvhYkOeH5XraQAX9+lTmiqkkIThNNiYhx7lREtVsHTV34i5ge2Zg+YGE6udqW6aLIUhLAQ==
 - Task: HAL-21958
 
 ## What changes
