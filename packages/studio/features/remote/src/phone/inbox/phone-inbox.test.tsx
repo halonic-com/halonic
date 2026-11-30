@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { SKELETON_AFTER_MS, WifiIcon } from "@halonicjs/studio-kit";
+import { InfoIcon, SKELETON_AFTER_MS, WifiIcon } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -26,6 +26,7 @@ import {
 } from "../../test-support/phone-inbox-scene.tsx";
 import { render, unmountAll } from "../../test-support/render.tsx";
 import type { OwnerCheckReady } from "../gateway-client.ts";
+import { RECONNECT_TO_ANSWER, UPDATE_TO_ANSWER, waitForComputerToAnswer } from "../remote-view.ts";
 import { timeOf } from "./inbox-words.ts";
 import { PhoneInbox } from "./phone-inbox.tsx";
 
@@ -247,6 +248,13 @@ function holding(words: string): Element {
   return found;
 }
 
+/** The icon of the Callout that says `line`: the nearest box round the line that holds one. */
+function calloutIcon(line: string): string | undefined {
+  let box: Element | null = holding(line);
+  while (box !== null && box.querySelector("svg") === null) box = box.parentElement;
+  return box?.querySelector("svg")?.outerHTML;
+}
+
 const planned = item({
   question: "Ship phase 2 now?\nThe tests are green.",
   project: { id: "apps", name: "Halonic apps" },
@@ -315,6 +323,38 @@ verifies("remote.phone-inbox-parts", () => {
     expect(rowTitles()).toHaveLength(3);
   });
 
+  it("shows no chips when no card has a project", async () => {
+    await mountInbox([item(), hire]);
+    expect(document.querySelector('[role="radiogroup"]')).toBeNull();
+  });
+
+  it("keeps the picked chip after opening a card and going Back", async () => {
+    const ops = item({ id: "i-ops", question: "Restart the queue?", project: opsProject });
+    await mountInbox([planned, ops, hire]);
+    await pick("Ops");
+    await open("Restart the queue?");
+    await press("Inbox");
+    expect(rowTitles()).toEqual(["Restart the queue?"]);
+    expect(heading()).toBe("Needs you, 1 waiting");
+  });
+
+  it.each([
+    ["the others still wait", [planned, hire]],
+    ["the list is empty", []],
+  ])(
+    "goes back to All for good when the picked chip's last card leaves and %s",
+    async (_, left) => {
+      const ops = item({ id: "i-ops", question: "Restart the queue?", project: opsProject });
+      const { scene } = await mountInbox([planned, ops, hire]);
+      await pick("Ops");
+      await reread(scene, left);
+      // The project's next card doesn't narrow the list again without a tap.
+      await reread(scene, [planned, ops, hire]);
+      expect(rowTitles()).toHaveLength(3);
+      expect(heading()).toBe("Needs you, 3 waiting");
+    },
+  );
+
   it("offers Reply next to the options, which opens the reply box", async () => {
     await mountInbox([item()]);
     await open("Ship phase 2 now?");
@@ -332,13 +372,32 @@ verifies("remote.phone-inbox-parts", () => {
     const { scene } = await mountInbox([item()]);
     await open("Ship phase 2 now?");
     await step(() => scene.tunnel.status("unreachable"));
-    const callout = holding(
-      `You can answer once ${SCENE_COMPUTER} answers again. Nothing is sent later.`,
+    const wifi = renderToStaticMarkup(<WifiIcon />);
+    expect(calloutIcon(waitForComputerToAnswer(SCENE_COMPUTER))).toBe(wifi);
+    await step(() => scene.tunnel.status("phoneOffline"));
+    expect(calloutIcon(RECONNECT_TO_ANSWER)).toBe(wifi);
+  });
+
+  it("keeps the Callout's info icon on the update line, the connection being fine", async () => {
+    const scene = new GatewayScene(() => Promise.resolve({ approval: true, answer: true }));
+    scenes.push(scene);
+    const view = {
+      ...scene.client.view(),
+      canAnswer: false,
+      offReason: UPDATE_TO_ANSWER,
+      updateNeeded: true,
+    };
+    render(
+      <PhoneInbox
+        items={[item()]}
+        view={view}
+        messaging={scene.client.messaging}
+        computer={SCENE_COMPUTER}
+        onOpenSettings={() => undefined}
+      />,
     );
-    // The Callout's box: the nearest one round the line that holds an icon.
-    let box: Element | null = callout;
-    while (box !== null && box.querySelector("svg") === null) box = box.parentElement;
-    expect(box?.querySelector("svg")?.outerHTML).toBe(renderToStaticMarkup(<WifiIcon />));
+    await open("Ship phase 2 now?");
+    expect(calloutIcon(UPDATE_TO_ANSWER)).toBe(renderToStaticMarkup(<InfoIcon />));
   });
 
   it("says why the answers are off in a Callout above them, Open settings in it", async () => {

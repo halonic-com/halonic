@@ -50,6 +50,8 @@ type Off = { readonly reason: OffReason | undefined } | undefined;
 function offOf(item: InboxItem, view: RemoteView): Off {
   if (!view.canAnswer) {
     const line = view.offReason ?? RECONNECT_TO_ANSWER;
+    // The Wi-Fi mark is for a lost connection (p03g); an update line keeps the Callout's own icon.
+    if (view.updateNeeded) return { reason: { line, tone: "info" } };
     return { reason: { line, tone: "info", icon: <WifiIcon /> } };
   }
   if (!answersOnPhone(item, view)) {

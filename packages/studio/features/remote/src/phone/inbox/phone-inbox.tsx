@@ -53,6 +53,10 @@ export function PhoneInbox({
   const returnTo = useRef<string | undefined>(undefined);
   // The project chip, kept while a card is open so Back comes back to the same list.
   const [filter, setFilter] = useState<InboxProjectFilter>("all");
+  // A chip whose last card left is All again for good, even while a card is open or the list is
+  // empty, so that project's next card doesn't narrow the list again without a tap.
+  const kept = items === undefined ? filter : shownProjectFilter(filter, inboxProjectChips(items));
+  if (kept !== filter) setFilter(kept);
   if (opened !== undefined) {
     return (
       <InboxCard
