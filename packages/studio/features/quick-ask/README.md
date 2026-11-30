@@ -41,9 +41,12 @@ is in `quick-ask-words.ts`.
   place of the working line and without the waiting line below, until the source is back.
 - **Waiting:** "You can close this. The answer comes to your chat with {agent}." An earlier
   question's working or lost-connection line turns into this when a newer question goes out.
-- **Answered:** the answer in a polite live region, **Copy** in place of the hints, and "Reply to
-  {agent}" in the text box. When the answer holds a card: "{agent} asks you to choose" and the
-  card's question.
+- **Answered:** the answer in a polite live region, **Copy** and **Open in Messenger** in place of
+  the hints, and "Reply to {agent}" in the text box. When the answer holds a card: "{agent} asks
+  you to choose", the card's question and **Answer in Messenger** under it.
+- **Last answer:** when an answer came after the box closed, "Last answer: {agent}, {time} ›" opens
+  its chat in Messenger. `quick-ask.messenger` calls its place the hint row; it sits in the
+  footer, after the hints, only while no answer shows.
 - **Not sent:** the question edged in the danger colour, "Not sent · Try again" and
   "Couldn't reach {source}. Your question is still here."
 - **No agents:** "No agents yet", "Connect a workspace or a team in Studio to ask its agents." and
