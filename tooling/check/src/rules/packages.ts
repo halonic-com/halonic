@@ -308,7 +308,7 @@ function checkExports(
   }
   const keys = exportKeys(pkg.manifest.exports);
   const allowed = [
-    ...(place.isFeature ? [".", "./api"] : ["."]),
+    ...(place.isFeature ? [".", "./api", "./service-keys"] : ["."]),
     ...(extraExports.get(pkg.manifest.name ?? "") ?? []),
   ];
   if (keys === undefined) {
