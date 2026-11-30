@@ -36,8 +36,10 @@ verifies("ports.action-sender", () => {
 
   typeTest("names a reviewed step, never an address, a method or a header", () => {
     expectTypeOf<keyof ActionSendRequest>().toEqualTypeOf<
-      "definition" | "version" | "step" | "placeholders" | "body"
+      "definition" | "version" | "step" | "placeholders" | "body" | "run"
     >();
+    // The run names only the approval and the sender's own id, never a kept value (HAL-21193).
+    expectTypeOf<keyof NonNullable<ActionSendRequest["run"]>>().toEqualTypeOf<"approval" | "id">();
   });
 
   it("doesn't take an address or headers", () => {
