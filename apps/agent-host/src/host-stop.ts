@@ -7,6 +7,8 @@ export interface HostParts {
   readonly sessions: { closeAll(): Promise<void> };
   readonly programCopies: { close(): Promise<void> } | undefined;
   readonly bridges: { closeAll(): Promise<void> };
+  /** The approval desk, whose deadlines' scheduler would otherwise keep the host running. */
+  readonly approvals: { close(): Promise<void> };
   /** The harness folders: what the runs left, and the proposals' git, last. */
   readonly folders: { stop(): Promise<void> };
 }
@@ -29,6 +31,7 @@ export async function stopHost(parts: HostParts): Promise<void> {
   // No connector runs in a copy any more, so the copies and their git can go.
   await parts.programCopies?.close();
   await parts.bridges.closeAll();
+  await parts.approvals.close();
   // No program runs any more, so what the runs left can go.
   await parts.folders.stop();
 }

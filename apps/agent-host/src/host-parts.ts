@@ -6,6 +6,7 @@ import { WSL_SHARED_FOLDERS } from "@halonicjs/adapter-sandbox-srt";
 import { FileSecretStore } from "@halonicjs/adapter-secrets-file";
 import type { Harness, SecretStore } from "@halonicjs/ports";
 import { type ProfileFolder, secretsFile } from "@halonicjs/profile";
+import { confirmerKeyRegistration, hostApprovalRoutes } from "./approvals/host-approvals.ts";
 import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
 import type { HostKeychain } from "./secrets/host-keychain.ts";
@@ -73,22 +74,31 @@ export function shellChannelOf(
   log: (text: string) => void,
 ): HostConnection | undefined {
   if (keychain === undefined) return undefined;
-  return new ShellChannel(keychain.channel, (folder) => {
-    openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
-  });
+  return new ShellChannel(
+    keychain.channel,
+    (folder) => {
+      openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
+    },
+    profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
+  );
 }
 
 /**
  * The routes over files in the profile that every client reads through the
- * host: the integrations' request logs and the listed tool approvals. None
- * without a profile folder.
+ * host: the integrations' request logs, the listed tool approvals and the
+ * approval desk, and the call that stops the desk. None without a profile folder.
  */
 export function profileFileRoutes(
   profile: ProfileFolder | undefined,
   workspaceRoots: readonly string[],
-): HostRoute[] {
-  return [
-    ...requestLogRoutes(profile, workspaceRoots),
-    ...hostToolApprovalRoutes(profile, workspaceRoots, logToError),
-  ];
+): { routes: HostRoute[]; close(): Promise<void> } {
+  const approvals = hostApprovalRoutes(profile, logToError);
+  return {
+    routes: [
+      ...requestLogRoutes(profile, workspaceRoots),
+      ...hostToolApprovalRoutes(profile, workspaceRoots, logToError),
+      ...approvals.routes,
+    ],
+    close: approvals.close,
+  };
 }

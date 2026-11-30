@@ -374,6 +374,7 @@ async function hostServices(
   const setupJobs = new SetupJobs(sandbox, undefined, wslRemover, (exitCode) =>
     setupAfterHelper(exitCode, () => sandbox.check()),
   );
+  const profileFiles = profileFileRoutes(profile, connectors.workspaceRoots);
   const routes = [
     healthRoute(version),
     // A session's temp folder, made with its harness profile, goes when the session closes.
@@ -426,7 +427,7 @@ async function hostServices(
     ),
     ...harnessRoutes({ harnesses, sessions, bridges, runs, unfenced }),
     ...folders.routes,
-    ...profileFileRoutes(profile, connectors.workspaceRoots),
+    ...profileFiles.routes,
     ...connectorRoutes(connectorDeps),
     ...(programCopies === undefined ? [] : programCopyRoutes(programCopies)),
     ...modelRoutes(
@@ -463,17 +464,14 @@ async function hostServices(
     }),
     ...remoteRoutes(hostRemote.control),
   ];
+  const hostParts = { runs, plugins, sessions, programCopies, bridges, folders };
   const stop = async () => {
     await messaging.stop();
     await stopHost({
+      ...hostParts,
       remote: hostRemote,
-      runs,
       connectors: connectorTable,
-      plugins,
-      sessions,
-      programCopies,
-      bridges,
-      folders,
+      approvals: profileFiles,
     });
   };
   return { routes, stop, listeningOn: (port) => listeningPorts.add(port) };
