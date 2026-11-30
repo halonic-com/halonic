@@ -1,5 +1,5 @@
 import { type RunsSource, useRunModelPath } from "@halonicjs/studio-feature-runs/api";
-import type { EngineWords, ItemRef, OpenItemOptions } from "@halonicjs/studio-shell";
+import type { EngineWords, ItemRef, OpenItemOptions, ViewRef } from "@halonicjs/studio-shell";
 import { useEffect, useState } from "react";
 import type { Inbox } from "../inbox.ts";
 import type { InboxItem } from "../inbox-items.ts";
@@ -42,6 +42,8 @@ export interface OpenCardProps {
   readonly signedOut: boolean;
   readonly words: EngineWords;
   readonly close: () => void;
+  /** Close on a view that took an answered card's place, with its source's `afterClose`. */
+  readonly closeAnswered: (afterClose: ViewRef | undefined) => void;
 }
 
 /**
@@ -58,6 +60,7 @@ export function OpenCard({
   signedOut,
   words,
   close,
+  closeAnswered,
   items,
   focus,
   openNewConnector,
@@ -194,7 +197,7 @@ export function OpenCard({
       words={words}
       waiting={items.some((waiting) => waiting.key === item.key)}
       trust={trust}
-      answeredViews={{ inbox, close, openItem: openPage }}
+      answeredViews={{ inbox, close: closeAnswered, openItem: openPage }}
       sample={modelPath === "sample" || facts?.sample === true}
       workflow={facts?.workflow}
       quote={quote}

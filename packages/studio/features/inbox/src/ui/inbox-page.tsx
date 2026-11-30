@@ -25,6 +25,7 @@ import {
 import { waits } from "../inbox-count.ts";
 import { mergeNotices } from "../notices/merge-notices.ts";
 import { agentServicesOf } from "./agent-services.ts";
+import { AfterClose } from "./answered-view.tsx";
 import { DoneSection } from "./done-proposals.tsx";
 import {
   commandButtons,
@@ -60,6 +61,7 @@ import { ProposalsElsewhere } from "./proposals-elsewhere.tsx";
 import { itemMark } from "./row-marks.tsx";
 import { useActionChecks } from "./use-action-checks.ts";
 import { useAgentItems } from "./use-agent-items.tsx";
+import { useCloseItem } from "./use-close-item.tsx";
 import { useItemSteps } from "./use-item-steps.ts";
 import { useCheckAgain, useInboxOpen, useOnePane } from "./use-opened.tsx";
 import { usePlanAccount } from "./use-plan-account.tsx";
@@ -245,27 +247,22 @@ export function InboxView({
   useSettleLeftOver(rowsInList(part, state.leftOver), proposals, retry);
   useCheckAgain(inbox, part);
   const needsYouHeading = useRef<HTMLHeadingElement>(null);
-  // Not now and Back to Inbox: the pane empties and focus goes back to the row the item, or the
-  // agent's card, was open from.
-  const close = () => {
-    const row = listRows(list.current)?.querySelector<HTMLElement>(
-      'tr[aria-current="true"] [role="gridcell"]',
-    );
-    // With one pane the list is hidden until the item closes, and a hidden row can't take focus.
-    const render = () =>
-      flushSync(() => {
-        openItem(null);
-        closeAgent();
-      });
-    paneMotion(listPane.current, render, "back");
-    row?.focus();
-  };
   const failedFirst = !state.loaded && state.error !== undefined;
   const phone = usePresentation() === "phone";
   // A phone or a narrow window: one pane at a time, the list or the open item (HAL-17822).
   const onePane = useOnePane(part, phone);
   // An agent's card takes the pane as the Inbox's own items do (a11y IN1, HAL-18073).
   const anyOpen = open !== null || agent.openKey !== undefined;
+  const { close, closeAnswered, afterClose } = useCloseItem({
+    list,
+    needsYouHeading,
+    anyOpen,
+    empty: () => {
+      openItem(null);
+      closeAgent();
+    },
+    slideBack: (render) => paneMotion(listPane.current, render, "back"),
+  });
   const itemPage = onePane && anyOpen;
   const requestSheetOpen = useRef(false);
   const itemPane = useRef<HTMLDivElement>(null);
@@ -439,9 +436,11 @@ export function InboxView({
             {open === null ? (
               agent.card(
                 now,
-                <NothingOpen loaded={state.loaded} waiting={state.items.length}>
-                  {request.form}
-                </NothingOpen>,
+                <AfterClose view={afterClose} openItem={openPage}>
+                  <NothingOpen loaded={state.loaded} waiting={state.items.length}>
+                    {request.form}
+                  </NothingOpen>
+                </AfterClose>,
               )
             ) : (
               <OpenCard
@@ -465,6 +464,7 @@ export function InboxView({
                 signedOut={isSignedOut(state.error)}
                 words={openItemWords(state.error, words)}
                 close={close}
+                closeAnswered={closeAnswered}
               />
             )}
           </div>

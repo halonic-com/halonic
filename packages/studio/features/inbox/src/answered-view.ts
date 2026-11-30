@@ -20,13 +20,29 @@ export interface InboxAnsweredView {
    * can't load, the card stays with its decided bar.
    */
   readonly view: ViewRef;
+  /**
+   * The view the item pane shows once you close the answered view, such as first-run's empty line
+   * with **Run again**, in place of what it shows with nothing open (the request form), until
+   * another item opens (`inbox.answered-view-close`). Its module exports a component that takes
+   * {@link AfterCloseViewProps}. Left out, the pane shows what it shows with nothing open.
+   */
+  readonly afterClose?: ViewRef | undefined;
+}
+
+/** What an answered view's `afterClose` view gets from the Inbox. */
+export interface AfterCloseViewProps {
+  /** Opens an item's page, or a part of it; left out where the page can't open one. */
+  readonly openItem?: ((item: ItemRef, options?: OpenItemOptions) => void) | undefined;
 }
 
 /** What an answered view gets from the card it replaces. */
 export interface AnsweredViewProps {
   /** The item you answered. It has left the Inbox's list by now. */
   readonly item: WaitItem;
-  /** Closes the view and leaves the pane empty, as **Not now** does for an item. */
+  /**
+   * Closes the view and leaves the pane empty, or showing the source's `afterClose`, with focus on
+   * the Needs you heading: the answered item has no row to go back to.
+   */
   readonly close: () => void;
   /**
    * Opens an item's page, such as Support reply, or a part of it (`step`), such as its Run form;
