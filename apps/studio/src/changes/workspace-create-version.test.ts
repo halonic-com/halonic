@@ -229,3 +229,72 @@ verifies("source-control.create-version", () => {
     });
   });
 });
+
+verifies("source-control.private-entries", () => {
+  describe("WorkspaceChanges and private entries", () => {
+    it("leaves private entries out of the add and the commit, even when they are passed (HAL-22225)", async () => {
+      const calls: (readonly string[])[] = [];
+      const { changes } = history(async (args) => {
+        calls.push(args);
+        return args[0] === "ls-files" ? answer("a.md\0") : answer("");
+      });
+      await changes.createVersion({
+        message: "m",
+        paths: ["a.md", ".envrc", "sub/.env", "sub/.env.local", ".git/config"],
+      });
+      expect(calls).toEqual([
+        ["ls-files", "-z", "--others", "--exclude-standard", "--", "a.md"],
+        ["add", "--", "a.md"],
+        ["commit", "-m", "m", "--", "a.md"],
+      ]);
+    });
+
+    it("runs no git at all when every path given is private", async () => {
+      const calls: (readonly string[])[] = [];
+      const { changes } = history(async (args) => {
+        calls.push(args);
+        return answer("");
+      });
+      await expect(
+        changes.createVersion({ message: "m", paths: [".envrc", "sub/.env"] }),
+      ).rejects.toThrow("There is nothing to record");
+      expect(calls).toEqual([]);
+    });
+
+    it("neither lists nor commits an untracked .envrc or an unignored sub/.env in a real repository (HAL-22225)", async () => {
+      const dir = mkdtempSync(join(tmpdir(), "version-"));
+      try {
+        const git = (...args: string[]) =>
+          execFileSync("git", ["-c", "user.name=T", "-c", "user.email=t@example.com", ...args], {
+            cwd: dir,
+            encoding: "utf8",
+          });
+        git("init", "--quiet");
+        mkdirSync(join(dir, "sub"));
+        writeFileSync(join(dir, ".envrc"), "export ACME_TOKEN=placeholder\n");
+        writeFileSync(join(dir, "sub", ".gitignore"), "build/\n");
+        writeFileSync(join(dir, "sub", ".env"), "ACME_TOKEN=placeholder\n");
+        writeFileSync(join(dir, "notes.md"), "hello\n");
+        const { changes } = history(async (args) => {
+          const run = spawnSync(
+            "git",
+            ["-c", "user.name=T", "-c", "user.email=t@example.com", ...args],
+            { cwd: dir, encoding: "utf8" },
+          );
+          return { code: run.status, stdout: run.stdout, stderr: run.stderr };
+        });
+        const read = await changes.read();
+        expect(
+          read.kind === "ready" ? read.changes.map((change) => change.path).sort() : [],
+        ).toEqual(["notes.md", "sub/.gitignore"]);
+        await changes.createVersion({
+          message: "first",
+          paths: ["notes.md", "sub/.gitignore", ".envrc", "sub/.env"],
+        });
+        expect(git("ls-files").split("\n").sort()).toEqual(["", "notes.md", "sub/.gitignore"]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+});

@@ -207,7 +207,16 @@ export class WorkspaceChanges implements ChangesSource {
     return versionsFromLog(log.stdout, (path) => !isUnversionedPath(path));
   }
 
-  async createVersion({ message, paths }: VersionInput): Promise<void> {
+  async createVersion({ message, paths: given }: VersionInput): Promise<void> {
+    // A private entry (`.env`, `.envrc`, `.git`, …) never goes into a version, whoever passes it
+    // (HAL-22225). With nothing left, `commit --` would take whatever is staged, so stop here.
+    const paths = given.filter((path) => !isPrivateWorkspacePath(path));
+    if (paths.length === 0) {
+      throw new KindedError(
+        "unavailable",
+        "There is nothing to record: these changes are already in a version.",
+      );
+    }
     // `commit -- <paths>` takes tracked, renamed and deleted files by itself; only the new files
     // need adding, and `git add` refuses a path that is neither in the index nor on disk.
     const others = await this.#run([
@@ -420,9 +429,12 @@ function isFolderNotOpened(error: unknown): boolean {
   );
 }
 
-/** Files in Halonic's own folders, such as review records, aren't versions of the workspace. */
+/**
+ * Files in Halonic's own folders, such as review records, aren't versions of the workspace, and
+ * neither are private entries such as `.env` or `.envrc`, ignored or not (HAL-22225).
+ */
 function isVersioned(change: VcsChange): boolean {
-  return !isUnversionedPath(change.path);
+  return !isUnversionedPath(change.path) && !isPrivateWorkspacePath(change.path);
 }
 
 function isUnversionedPath(path: string): boolean {

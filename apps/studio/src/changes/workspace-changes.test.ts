@@ -353,3 +353,24 @@ verifies("source-control.changes-page", () => {
     });
   });
 });
+
+verifies("source-control.private-entries", () => {
+  describe("WorkspaceChanges.read", () => {
+    it("never offers a private entry such as .envrc or a .env no .gitignore lists (HAL-22225)", async () => {
+      const status = [
+        `1 .M N... 100644 100644 100644 ${hash} ${hash} hubs/sales/hub.yaml`,
+        "? .envrc",
+        "? sub/.env",
+        "? sub/.env.local",
+        "",
+      ].join("\0");
+      const { changes } = history(async (args) =>
+        args[0] === "rev-parse" ? answer("true\n") : answer(status),
+      );
+      expect(await changes.read()).toEqual({
+        kind: "ready",
+        changes: [{ path: "hubs/sales/hub.yaml", status: "modified", staged: false }],
+      });
+    });
+  });
+});
