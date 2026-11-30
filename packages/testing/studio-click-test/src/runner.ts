@@ -1,10 +1,14 @@
+import type { SandboxPart } from "./sandbox-parts.ts";
 import type { TestPaperclip } from "./test-paperclip.ts";
 import type { KeyboardFocus } from "./top-level-windows.ts";
 import type { Driver } from "./webdriver.ts";
 
-/** What one step found: passed, or failed with the error code the screen showed. */
+/**
+ * What one step found: passed, or failed with the error code the screen showed. A step that finds
+ * the computer can't do what it checks, such as run WSL 2, is `skipped`, with why in its note.
+ */
 export type StepOutcome =
-  | { passed: true; note?: string }
+  | { passed: true; note?: string; skipped?: true }
   | { passed: false; code: string; note: string };
 
 /** What a step gets to work with. */
@@ -54,6 +58,8 @@ export interface StepContext {
   readonly setPaperclipReachable: (reachable: boolean) => void;
   /** The files of the demo Open demo made, so a step can seed what no click brings about. */
   readonly demoFiles: DemoFiles;
+  /** The sandbox parts as the WSL setup would find them: their pins, beside the app or kept. */
+  readonly sandboxParts: () => Promise<SandboxPart[]>;
 }
 
 /** Reads and writes a file of the demo's folder, by its path in the demo, such as `providers/mock.yaml`. */
@@ -188,7 +194,7 @@ async function runAndRecord(
   const saved = await takeScreenshot(context.driver, saveScreenshot, screenshot);
   const note = [outcome.note, saved].filter((part) => part !== undefined && part !== "").join(" ");
   const base = { ...row, screenshot, ...(note === "" ? {} : { note }) };
-  if (outcome.passed) return { ...base, verdict: "passed" };
+  if (outcome.passed) return { ...base, verdict: outcome.skipped === true ? "skipped" : "passed" };
   return { ...base, verdict: "failed", code: outcome.code };
 }
 

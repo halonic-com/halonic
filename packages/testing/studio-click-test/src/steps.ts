@@ -50,6 +50,7 @@ import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
 import { runsFilters } from "./steps/runs-filters.ts";
 import { runsListColumn } from "./steps/runs-list-column.ts";
 import { runsReady } from "./steps/runs-ready.ts";
+import { sandboxWslSetup } from "./steps/sandbox-wsl-setup.ts";
 import { overviewRecap, searchTask } from "./steps/search-overview.ts";
 import { settingsFormats, settingsTheme } from "./steps/settings-display.ts";
 import { settingsHostSections } from "./steps/settings-host.ts";
@@ -84,7 +85,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
  * (HAL-20944), then Changes' plain rows (HAL-21397), late because it turns on the demo's history,
- * then the Library's list column in a wide window (HAL-21710), then Code's page from the rail
+ * then the Library's list column in a wide window (HAL-21710), then the WSL setup from the
+ * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
+ * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
  * which each seed a change to review and accept it, then a routine's failed run in Notices
  * (HAL-20794), last because it closes the demo and leaves a notice in the Inbox. The Paperclip
@@ -159,6 +162,7 @@ export const clickTestSteps: readonly Step[] = [
   changesHelpRow,
   librarySections,
   libraryListColumn,
+  sandboxWslSetup,
   codePage,
   codeChangedChip,
   fileReviewBar,

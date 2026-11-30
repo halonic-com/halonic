@@ -30,16 +30,27 @@ export const settingsHostSections: Step = {
 async function sandboxState(context: StepContext): Promise<StepOutcome> {
   const opened = await openSection(context, settingsText.agentSandbox.text);
   if (!opened.passed) return opened;
+  const state = await sandboxChip(context);
+  if (state.value === undefined) return failure("NO_SANDBOX_STATE", state.text);
+  if (state.value === "SANDBOX_NOT_CHECKED") return failure(state.value, state.text);
+  return { passed: true };
+}
+
+/**
+ * The chip Settings › Agent sandbox shows once its check answered, `SANDBOX_NOT_CHECKED` when the
+ * check couldn't run, or undefined when neither showed in time; with the screen's text.
+ */
+export async function sandboxChip(
+  context: StepContext,
+): Promise<{ value: string | undefined; text: string }> {
   const { sandboxNotChecked, sandboxChecking } = settingsText;
   // A chip's word, such as Ready, can show elsewhere in the window, so the
   // check counts as answered only once its "Checking the sandbox…" is gone.
-  const state = await waitForText(context, sandboxCheckWaitMs, (text) => {
+  return waitForText(context, sandboxCheckWaitMs, (text) => {
     if (text.includes(sandboxNotChecked.text)) return "SANDBOX_NOT_CHECKED";
     if (text.includes(sandboxChecking.text)) return undefined;
-    return sandboxChips.some((chip) => text.includes(chip.text)) ? "shown" : undefined;
+    return sandboxChips.find((chip) => text.includes(chip.text))?.text;
   });
-  if (state.value === "shown") return { passed: true };
-  return failure(state.value ?? "NO_SANDBOX_STATE", state.text);
 }
 
 async function updateStatus(context: StepContext): Promise<StepOutcome> {
