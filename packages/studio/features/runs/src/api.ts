@@ -57,9 +57,18 @@ export { RunView } from "./run-view/run-page.tsx";
 export { RunsList, RunsListService, type RunsListState } from "./runs-list.ts";
 export { cantRunWords } from "./sandbox-cant-run/cant-run-words.ts";
 export {
+  EarlyPressLine,
+  type EarlyPressLineProps,
+} from "./sandbox-cant-run/early-press-line.tsx";
+export {
   SandboxCantRunCallout,
   type SandboxCantRunCalloutProps,
 } from "./sandbox-cant-run/sandbox-cant-run-callout.tsx";
+export {
+  type EarlyPress,
+  type EarlyPressOptions,
+  useEarlyPress,
+} from "./sandbox-cant-run/use-early-press.tsx";
 export {
   type CheckOutcome,
   type SandboxStart,

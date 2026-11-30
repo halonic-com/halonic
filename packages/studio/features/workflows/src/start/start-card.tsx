@@ -1,4 +1,9 @@
 import {
+  EarlyPressLine,
+  type SandboxStart,
+  useEarlyPress,
+} from "@halonicjs/studio-feature-runs/api";
+import {
   Button,
   type ButtonUnavailable,
   Callout,
@@ -39,6 +44,13 @@ export interface StartRunCardProps {
    * a card opened before the check refused keeps its input, but can't start the run.
    */
   readonly unavailable?: ButtonUnavailable | undefined;
+  /**
+   * The page's sandbox check and the `id` of its Callout's first line: a **Start run** pressed
+   * before the check answered waits for it (`runs.sandbox-cant-run`). Absent, it never waits.
+   */
+  readonly sandbox?: { readonly start: SandboxStart; readonly cantRunId: string } | undefined;
+  /** Reads a line to screen readers, such as when a waiting **Start run** starts. */
+  readonly announce?: ((line: string) => void) | undefined;
   readonly onStarted: (runId: string) => void;
   readonly onClose: () => void;
 }
@@ -49,6 +61,9 @@ export interface StartProblems {
   readonly errors: number;
   readonly onOpen: () => void;
 }
+
+/** A check that has answered and refuses nothing: without the page's check, a press never waits. */
+const answered = { starting: false, refused: undefined } as const;
 
 /** The input text as an object, or `undefined` when it isn't JSON for one. */
 function parseInput(text: string): Record<string, unknown> | undefined {
@@ -74,7 +89,8 @@ function parseInput(text: string): Record<string, unknown> | undefined {
  * Trusted from the status bar instead, the failure goes too and **Start run** comes back, but focus
  * stays where the person trusted it, as on the run page (C596 #3).
  * While the workflow has errors, a danger Callout says how many, with **Open Problems**, in place
- * of **Start run** (X2).
+ * of **Start run** (X2). A **Start run** pressed while the agent host starts waits, busy, with the
+ * input from the press, and starts by itself once the sandbox check passes (HAL-21951).
  */
 export function StartRunCard({
   workflowName,
@@ -85,6 +101,8 @@ export function StartRunCard({
   notAnswering,
   problems,
   unavailable,
+  sandbox,
+  announce,
   onStarted,
   onClose,
 }: StartRunCardProps) {
@@ -100,6 +118,12 @@ export function StartRunCard({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | undefined>();
   const [failure, setFailure] = useState<{ readonly error: unknown } | undefined>();
+  // The card's own Cancel closes it, which drops a waiting press too.
+  const early = useEarlyPress(sandbox?.start ?? answered, {
+    cantRunId: sandbox?.cantRunId ?? "",
+    announce,
+  });
+  const waiting = early.since !== undefined;
   useEffect(() => heading.current?.focus(), []);
   // The input starts from the first test's; typing before it has been read wins over it.
   useEffect(() => {
@@ -138,13 +162,17 @@ export function StartRunCard({
     setTrusted((count) => count + 1);
   };
 
-  const submit = async () => {
+  // The input is read at the press, so a press that waits for the agent host starts with it.
+  const submit = () => {
     const input = parseInput(text);
     if (input === undefined) {
       setProblem(words.inputNotObject);
       setRejected((count) => count + 1);
       return;
     }
+    early.press(() => void begin(input));
+  };
+  const begin = async (input: Record<string, unknown>) => {
     setBusy(true);
     setFailure(undefined);
     try {
@@ -185,7 +213,7 @@ export function StartRunCard({
         <TextArea
           ref={field}
           value={text}
-          readOnly={busy}
+          readOnly={busy || waiting}
           submitOnCtrlEnter
           onChange={(event) => {
             typed.current = true;
@@ -215,10 +243,10 @@ export function StartRunCard({
             ref={startButton}
             variant="primary"
             size="sm"
-            busy={busy}
+            busy={busy || waiting}
             busyLabel={words.starting}
             unavailable={unavailable}
-            onClick={() => void submit()}
+            onClick={submit}
           >
             {words.startRun}
           </Button>
@@ -227,6 +255,7 @@ export function StartRunCard({
           {words.cancel}
         </Button>
       </div>
+      <EarlyPressLine press={early} cancellable={false} />
     </aside>
   );
 }

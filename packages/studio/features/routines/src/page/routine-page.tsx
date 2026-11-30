@@ -1,5 +1,5 @@
 import { type SandboxStartCheck, sandboxStartCheckKey } from "@halonicjs/app";
-import { SandboxCantRunCallout } from "@halonicjs/studio-feature-runs/api";
+import { EarlyPressLine, SandboxCantRunCallout } from "@halonicjs/studio-feature-runs/api";
 import {
   ActionBar,
   Button,
@@ -141,7 +141,7 @@ export function RoutineScreen({
   const routine = load.kind === "ready" ? load.routine : undefined;
   const runs = useRoutineRuns(host, routine);
   const gate = useRunNowGate(host, routine, sandboxStartCheck);
-  const runNow = useRunNow(host, routine, gate, openRun, runs.retry);
+  const runNow = useRunNow(host, routine, gate, openRun, runs.retry, announce);
   const views = routineTabs(runs.load, routine);
   // After Undo brings a deleted routine back, its name takes the focus once the page is drawn again.
   const trash = useRoutineTrash(host, load, focusTitle);
@@ -177,6 +177,7 @@ export function RoutineScreen({
             announce={announce}
             onReady={() => gate.runNow.current?.focus()}
           />
+          <EarlyPressLine press={runNow.early} />
           <AgentRoutineNotice
             routine={load.routine}
             noticeId={gate.agentNoticeId}

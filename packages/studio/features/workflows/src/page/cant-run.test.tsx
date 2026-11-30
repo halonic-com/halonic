@@ -130,8 +130,8 @@ verifies("workflows.page.cant-run", () => {
     const describedBy = () =>
       document.getElementById(start().getAttribute("aria-describedby") ?? "")?.textContent;
     await edit(reply());
-    expect(start().getAttribute("aria-disabled")).toBe("true");
-    expect(describedBy()).toBe("The engine is still starting…");
+    // While the check runs, Start run stays on: a press would wait for it (HAL-21951).
+    expect(start().hasAttribute("aria-disabled")).toBe(false);
     await act(async () => answer(bubblewrapMissing));
     expect(page.textContent).toContain("START A RUN");
     expect(start().getAttribute("aria-disabled")).toBe("true");
@@ -142,20 +142,37 @@ verifies("workflows.page.cant-run", () => {
     expect(page.querySelector("textarea")?.value).toBe("{}");
   });
 
-  it("keeps Run unavailable, saying the engine is still starting, until the check answers", async () => {
+  it("keeps Run on until the check answers; Start run waits, busy, then starts by itself", async () => {
+    let answer: (result: SandboxStartResult) => void = () => {};
+    const pending = new Promise<SandboxStartResult>((resolve) => {
+      answer = resolve;
+    });
+    const announce = vi.fn();
+    const { page } = await open({ pending, announce });
+    expect(runOf(page)?.hasAttribute("aria-disabled")).toBe(false);
+    expect(page.textContent).not.toContain(firstLine);
+    act(() => runOf(page)?.click());
+    const start = () => buttonNamed(page, "Start run") as HTMLButtonElement;
+    await act(async () => start().click());
+    expect(start().getAttribute("aria-busy")).toBe("true");
+    expect(page.querySelector("textarea")?.readOnly).toBe(true);
+    expect(page.textContent).not.toContain("Run started");
+    await act(async () => answer({ ok: true }));
+    expect(announce).toHaveBeenCalledWith("Runs are ready. Starting now.");
+    expect(page.textContent).not.toContain("START A RUN");
+  });
+
+  it("starts nothing from a waiting Start run when the check refuses, and focuses the Callout", async () => {
     let answer: (result: SandboxStartResult) => void = () => {};
     const pending = new Promise<SandboxStartResult>((resolve) => {
       answer = resolve;
     });
     const { page } = await open({ pending });
-    const run = runOf(page) as HTMLButtonElement;
-    expect(run.getAttribute("aria-disabled")).toBe("true");
-    expect(document.getElementById(run.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "The engine is still starting…",
-    );
-    await act(async () => answer({ ok: true }));
-    expect(runOf(page)?.hasAttribute("aria-disabled")).toBe(false);
-    expect(page.textContent).not.toContain("The engine is still starting…");
+    act(() => runOf(page)?.click());
+    await act(async () => buttonNamed(page, "Start run")?.click());
+    await act(async () => answer(bubblewrapMissing));
+    expect(page.textContent).toContain("START A RUN");
+    expect(document.activeElement?.textContent).toBe(firstLine);
   });
 
   it("ends with the step, its program and the agent's settings, which open the agent", async () => {

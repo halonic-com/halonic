@@ -88,22 +88,32 @@ verifies("routines.page.cant-run", () => {
     ]);
   });
 
-  it("keeps Run now unavailable, saying the engine is still starting, until the check answers", async () => {
+  it("keeps Run now on until the check answers; a press waits, busy, then starts by itself", async () => {
+    let answer: (result: SandboxStartResult) => void = () => {};
+    const pending = new Promise<SandboxStartResult>((resolve) => {
+      answer = resolve;
+    });
+    const { page, runNow, announce } = await open({ pending });
+    expect(runNowButton(page)?.hasAttribute("aria-disabled")).toBe(false);
+    await act(async () => runNowButton(page)?.click());
+    await act(async () => runNowButton(page)?.click());
+    expect(runNowButton(page)?.getAttribute("aria-busy")).toBe("true");
+    expect(runNow).not.toHaveBeenCalled();
+    await act(async () => answer({ ok: true }));
+    expect(runNow).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith("Runs are ready. Starting now.");
+  });
+
+  it("starts nothing from a waiting press when the check refuses, and focuses the Callout", async () => {
     let answer: (result: SandboxStartResult) => void = () => {};
     const pending = new Promise<SandboxStartResult>((resolve) => {
       answer = resolve;
     });
     const { page, runNow } = await open({ pending });
-    const button = runNowButton(page) as HTMLButtonElement;
-    expect(button.getAttribute("aria-disabled")).toBe("true");
-    expect(
-      document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent,
-    ).toBe("The engine is still starting…");
-    await act(async () => button.click());
+    await act(async () => runNowButton(page)?.click());
+    await act(async () => answer(refused));
     expect(runNow).not.toHaveBeenCalled();
-    await act(async () => answer({ ok: true }));
-    expect(runNowButton(page)?.hasAttribute("aria-disabled")).toBe(false);
-    expect(page.textContent).not.toContain("The engine is still starting…");
+    expect(document.activeElement?.textContent).toBe(firstLine);
   });
 
   it("keeps Run now unavailable and focusable on a phone", async () => {

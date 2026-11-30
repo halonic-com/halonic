@@ -13,8 +13,8 @@ export interface RunGate {
   /** The `id` of the Callout's first line, which describes Run while it is unavailable. */
   readonly cantRunId: string;
   /**
-   * Run's `unavailable` while the sandbox can't start or its first check hasn't answered;
-   * `undefined` while it can.
+   * Run's `unavailable` while the sandbox can't start; `undefined` while it can, and while its
+   * first check hasn't answered, when the start card's **Start run** waits for it.
    */
   readonly unavailable: ButtonUnavailable | undefined;
 }
@@ -22,8 +22,8 @@ export interface RunGate {
 /**
  * Whether the workflow page's Run can start a run: it needs the sandbox only when a step starts a
  * program, which it knows once the workflow is read. A check that refuses makes it unavailable
- * (checklist 3.1), and so does a first check that hasn't answered, while the agent host starts
- * (HAL-19614).
+ * (checklist 3.1). While the agent host starts, Run stays on and opens the start card, whose
+ * **Start run** waits for the first check (HAL-21951).
  */
 export function useRunGate(
   load: WorkflowLoad,

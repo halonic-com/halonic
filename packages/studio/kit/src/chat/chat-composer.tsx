@@ -23,6 +23,11 @@ export interface ChatComposerProps {
    * answering. The message stays in the box.
    */
   readonly sendUnavailable?: ButtonUnavailable | undefined;
+  /**
+   * Send's busy state, while a sent message waits to go out, such as for the agent host: a spinner,
+   * and presses and Enter do nothing.
+   */
+  readonly sendBusy?: boolean | undefined;
   /** The line under the box, when something stops the message: a `ChatBoxLine`. */
   readonly line?: ReactNode;
   /** The box itself, so the feature can put focus in it after Try again or New chat. */
@@ -71,7 +76,8 @@ const MAX_ROWS = 8;
  */
 export function ChatComposer(props: ChatComposerProps) {
   const { value, answering, sendUnavailable } = props;
-  const canSend = !answering && sendUnavailable === undefined && value.trim() !== "";
+  const canSend =
+    !answering && sendUnavailable === undefined && props.sendBusy !== true && value.trim() !== "";
   const picker = useChatPicker(props.picker);
 
   function send() {
@@ -122,6 +128,7 @@ export function ChatComposer(props: ChatComposerProps) {
               round
               icon={<ArrowUpIcon />}
               label="Send"
+              busy={props.sendBusy === true}
               unavailable={sendUnavailable}
               onClick={send}
             />

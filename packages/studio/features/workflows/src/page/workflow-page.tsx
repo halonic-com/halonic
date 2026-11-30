@@ -375,6 +375,7 @@ export function WorkflowScreen({
         problems={{ errors, onOpen: problemsAsk.open }}
         notAnswering={notAnswering}
         startUnavailable={runUnavailable}
+        sandbox={{ start: gate.sandbox, cantRunId: gate.cantRunId }}
         shown={shown}
         shownRuns={shownRuns}
         onDock={setDock}

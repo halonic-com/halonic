@@ -86,6 +86,7 @@ verifies("kit.chat-composer", () => {
     ["the message is blank", { value: "  \n " }],
     ["a reply is being written", { answering: true }],
     ["Send waits", { sendUnavailable: { reason: "engine-line" } }],
+    ["Send is busy", { sendBusy: true }],
   ])("sends nothing on Enter when %s, and keeps the text", (_, overrides) => {
     const { props, element } = composer(overrides);
     const { container } = render(element);
@@ -102,6 +103,15 @@ verifies("kit.chat-composer", () => {
     expect(send.getAttribute("aria-disabled")).toBe("true");
     expect(send.getAttribute("aria-describedby")).toBe("engine-line");
     expect(send.hasAttribute("disabled")).toBe(false);
+    await click(send);
+    expect(props.onSend).not.toHaveBeenCalled();
+  });
+
+  it("shows a busy Send that ignores clicks", async () => {
+    const { props, element } = composer({ sendBusy: true });
+    const { container } = render(element);
+    const send = container.querySelector("button") as HTMLButtonElement;
+    expect(send.getAttribute("aria-busy")).toBe("true");
     await click(send);
     expect(props.onSend).not.toHaveBeenCalled();
   });

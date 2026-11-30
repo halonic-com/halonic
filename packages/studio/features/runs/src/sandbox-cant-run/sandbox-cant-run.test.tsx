@@ -233,26 +233,13 @@ verifies("runs.sandbox-cant-run", () => {
     expect(runOf(none).hasAttribute("aria-disabled")).toBe(false);
   });
 
-  it("keeps Run off, saying the engine is still starting, until the first check answers", async () => {
+  it("keeps Run on, with no line, until the first check answers, then follows it", async () => {
     let answer: (result: SandboxStartResult) => void = () => {};
     const check = vi.fn(() => new Promise<SandboxStartResult>((resolve) => (answer = resolve)));
     const root = await open(<Page check={{ check }} />);
-    const run = runOf(root);
-    expect(run.getAttribute("aria-disabled")).toBe("true");
-    const why = document.getElementById(run.getAttribute("aria-describedby") ?? "");
-    expect(why?.textContent).toBe("The engine is still starting…");
-    expect(root.textContent).not.toContain("can't run");
-    await act(async () => answer({ ok: true }));
     expect(runOf(root).hasAttribute("aria-disabled")).toBe(false);
-    expect(root.textContent).not.toContain("The engine is still starting…");
-  });
-
-  it("goes from the starting line to the Callout when the first check refuses", async () => {
-    let answer: (result: SandboxStartResult) => void = () => {};
-    const check = vi.fn(() => new Promise<SandboxStartResult>((resolve) => (answer = resolve)));
-    const root = await open(<Page check={{ check }} />);
+    expect(root.textContent).toBe("Run");
     await act(async () => answer(refused("bubblewrap-missing")));
-    expect(root.textContent).not.toContain("The engine is still starting…");
     expect(root.textContent).toContain("Support reply can't run");
     expect(runOf(root).getAttribute("aria-disabled")).toBe("true");
   });
