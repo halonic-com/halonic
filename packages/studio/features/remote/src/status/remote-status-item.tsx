@@ -1,7 +1,7 @@
 import { Button } from "@halonicjs/studio-kit";
 import type { StatusBarItemProps } from "@halonicjs/studio-shell";
 import { RemoteControlService } from "../api.ts";
-import { useRemoteState } from "../remote-state.ts";
+import { useRemoteState } from "../use-remote-state.tsx";
 import { type StatusDot, statusWords } from "./status-words.ts";
 
 /** The look of each dot; `none` draws none. */

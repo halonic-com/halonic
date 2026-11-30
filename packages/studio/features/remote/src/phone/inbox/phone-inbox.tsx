@@ -16,7 +16,7 @@ import type { RemoteView } from "../remote-view.ts";
 import { answersOnPhone, InboxCard } from "./inbox-card.tsx";
 import { askerLine, cardTitle } from "./inbox-text.ts";
 import { inboxWords } from "./inbox-words.ts";
-import type { PhoneInboxItems } from "./use-phone-inbox.ts";
+import type { PhoneInboxItems } from "./phone-inbox-reads.ts";
 
 /** The built risky row hint: the card's line without its full stop (wording p02a). */
 const riskyRowHint = "Answer this on your computer";

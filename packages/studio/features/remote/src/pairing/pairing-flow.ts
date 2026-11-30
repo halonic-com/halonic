@@ -1,5 +1,4 @@
 import type { PairedPhone, PairingEvent, PairingSession, RemoteControl } from "@halonicjs/ports";
-import { useCallback, useEffect, useRef, useState } from "react";
 import { followStream } from "../remote-state.ts";
 
 /** A code to show: waiting for a phone to scan or type it. */
@@ -55,108 +54,113 @@ function stepOf(
   return viewOf(event, refused, lastCode);
 }
 
-/** What {@link usePairing} gives the dialog. */
-export interface Pairing {
-  readonly view: PairingView;
-  /** Ends this code and makes a new one. */
-  readonly newCode: () => Promise<void>;
-  /** Pairs the phone on Check the code; rejects when the host does. */
-  readonly allow: () => Promise<void>;
-  /** Refuses the phone on Check the code; rejects when the host does. */
-  readonly deny: () => Promise<void>;
-  /** Ends the pairing, as closing the dialog does. */
-  readonly close: () => Promise<void>;
-}
-
 /**
- * Opens a pairing on `remote` while the dialog is open and follows it step by step. Unmounting
- * closes the pairing, so a dialog that goes away never leaves a code working (decision 10). A
+ * One Pair a phone dialog's pairing on `remote`, step by step, as plain data: `start` opens it
+ * and `close` ends it, so a dialog that goes away never leaves a code working (decision 10). A
  * pairing the person ended themselves (`closed`) shows nothing more. New code asks the open
  * pairing for a new code, so remote stays on (HAL-14060); only a pairing that has ended, or never
- * opened, is started again.
+ * opened, is started again. `subscribe` tells a screen each new {@link PairingFlow.view}.
  */
-export function usePairing(remote: RemoteControl): Pairing {
-  const [view, setView] = useState<PairingView>({ stage: "starting" });
+export class PairingFlow {
+  private shown: PairingView = { stage: "starting" };
+  private readonly listeners = new Set<() => void>();
   // The open pairing, until it ends; a code that stops working leaves it open.
-  const session = useRef<PairingSession | undefined>(undefined);
-  // Each start bumps it; a session that opens after a newer start, or after unmount, is closed.
-  const generation = useRef(0);
-  const stopFollowing = useRef<() => void>(() => undefined);
+  private session: PairingSession | undefined;
+  // Each start bumps it; a session that opens after a newer start, or after the end, is closed.
+  private generation = 0;
+  private stopFollowing: () => void = () => undefined;
   // Set by Don't allow: the next code comes with the reason it is new.
-  const refused = useRef(false);
+  private refused = false;
   // The code that showed last, which an ending keeps on screen, faded (C529-2).
-  const lastCode = useRef<CodeEvent | undefined>(undefined);
+  private lastCode: CodeEvent | undefined;
+  private readonly remote: RemoteControl;
 
-  const show = useCallback((step: PairingView) => {
-    if (step.stage === "code") lastCode.current = step.code;
-    setView(step);
-  }, []);
+  constructor(remote: RemoteControl) {
+    this.remote = remote;
+  }
 
-  const start = useCallback(() => {
-    const mine = ++generation.current;
-    setView({ stage: "starting" });
-    lastCode.current = undefined;
-    remote.startPairing().then(
+  /** The step to show now. */
+  get view(): PairingView {
+    return this.shown;
+  }
+
+  /** Calls `listener` after each new step; the function it gives back stops that. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** Opens a pairing and follows it. */
+  start(): void {
+    const mine = ++this.generation;
+    this.setView({ stage: "starting" });
+    this.lastCode = undefined;
+    this.remote.startPairing().then(
       (opened) => {
-        if (mine !== generation.current) {
+        if (mine !== this.generation) {
           void opened.close();
           return;
         }
-        session.current = opened;
-        stopFollowing.current = followStream(opened.events(), (event) => {
-          if (event.type === "paired" || event.type === "ended") session.current = undefined;
-          const step = stepOf(event, refused.current, lastCode.current);
-          if (step === "refused") {
-            refused.current = true;
-            opened.newCode().catch(() => {
-              if (mine === generation.current) setView({ stage: "failed" });
-            });
-          } else if (step !== undefined) {
-            refused.current = false;
-            show(step);
-          }
-        });
+        this.session = opened;
+        this.stopFollowing = followStream(opened.events(), (event) =>
+          this.take(event, opened, mine),
+        );
       },
       () => {
-        if (mine === generation.current) setView({ stage: "failed" });
+        if (mine === this.generation) this.setView({ stage: "failed" });
       },
     );
-  }, [remote, show]);
+  }
 
-  const end = useCallback(async () => {
-    generation.current++;
-    stopFollowing.current();
-    refused.current = false;
-    const open = session.current;
-    session.current = undefined;
-    await open?.close();
-  }, []);
-
-  useEffect(() => {
-    start();
-    return () => void end();
-  }, [start, end]);
-
-  const newCode = useCallback(async () => {
-    const open = session.current;
-    refused.current = false;
+  /** Ends this code and makes a new one. */
+  readonly newCode = async (): Promise<void> => {
+    const open = this.session;
+    this.refused = false;
     if (open === undefined) {
-      await end();
-      start();
+      await this.close();
+      this.start();
       return;
     }
     // A pairing that ended meanwhile can't give a code; a new pairing can.
     await open.newCode().catch(async () => {
-      await end();
-      start();
+      await this.close();
+      this.start();
     });
-  }, [end, start]);
-
-  return {
-    view,
-    newCode,
-    allow: () => session.current?.allow() ?? Promise.resolve(),
-    deny: () => session.current?.deny() ?? Promise.resolve(),
-    close: end,
   };
+
+  /** Pairs the phone on Check the code; rejects when the host does. */
+  readonly allow = (): Promise<void> => this.session?.allow() ?? Promise.resolve();
+
+  /** Refuses the phone on Check the code; rejects when the host does. */
+  readonly deny = (): Promise<void> => this.session?.deny() ?? Promise.resolve();
+
+  /** Ends the pairing, as closing the dialog does. */
+  readonly close = async (): Promise<void> => {
+    this.generation++;
+    this.stopFollowing();
+    this.refused = false;
+    const open = this.session;
+    this.session = undefined;
+    await open?.close();
+  };
+
+  private take(event: PairingEvent, opened: PairingSession, mine: number): void {
+    if (event.type === "paired" || event.type === "ended") this.session = undefined;
+    const step = stepOf(event, this.refused, this.lastCode);
+    if (step === "refused") {
+      this.refused = true;
+      opened.newCode().catch(() => {
+        if (mine === this.generation) this.setView({ stage: "failed" });
+      });
+    } else if (step !== undefined) {
+      this.refused = false;
+      if (step.stage === "code") this.lastCode = step.code;
+      this.setView(step);
+    }
+  }
+
+  private setView(view: PairingView): void {
+    this.shown = view;
+    for (const listener of [...this.listeners]) listener();
+  }
 }

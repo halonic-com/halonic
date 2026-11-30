@@ -1,7 +1,6 @@
 import type { Conversation, MessagingAgent, MessagingId, MessagingSource } from "@halonicjs/ports";
 import { EmptyState, FilterChips } from "@halonicjs/studio-kit";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { useChatDrafts } from "./chat-drafts.ts";
 import type { MessagingClient } from "./messaging-client.ts";
 import { OlderComputerPanel } from "./older-computer-note.tsx";
 import { PhoneChat } from "./phone-chat.tsx";
@@ -14,6 +13,7 @@ import {
 } from "./phone-chat-rows.tsx";
 import { type ReadFailure, phoneMessengerWords as words } from "./phone-messenger-words.ts";
 import { ReadFailedLine, type ReadFailedLineProps } from "./read-failed-line.tsx";
+import { useChatDrafts } from "./use-chat-drafts.tsx";
 
 /** What the Messenger tab asks of the computer: the client's reads, its send and reactions. */
 export type PhoneMessaging = Pick<

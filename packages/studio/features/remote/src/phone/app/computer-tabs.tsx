@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { AgentsList } from "../agents-list.tsx";
 import { inboxWords } from "../inbox/inbox-words.ts";
 import { PhoneInbox } from "../inbox/phone-inbox.tsx";
-import type { PhoneInboxItems } from "../inbox/use-phone-inbox.ts";
+import type { PhoneInboxItems } from "../inbox/phone-inbox-reads.ts";
 import { OlderComputerPanel } from "../older-computer-note.tsx";
 import { PhoneMessenger } from "../phone-messenger.tsx";
 import { phoneMessengerWords } from "../phone-messenger-words.ts";

@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { phoneReactionWords as words } from "./phone-reaction-words.ts";
-import { chipsOf, isMine } from "./use-phone-reactions.ts";
+import { chipsOf, isMine } from "./phone-reactions-store.ts";
 
 /** How long a finger rests on a message, without moving, before its sheet opens. */
 export const LONG_PRESS_MS = 500;

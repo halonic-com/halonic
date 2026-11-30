@@ -28,7 +28,7 @@ import { type ReadFailure, phoneMessengerWords as words } from "./phone-messenge
 import { phoneReactionWords } from "./phone-reaction-words.ts";
 import { ReactionSheet } from "./phone-reactions.tsx";
 import { ReadFailedLine } from "./read-failed-line.tsx";
-import { usePhoneReactions } from "./use-phone-reactions.ts";
+import { usePhoneReactions } from "./use-phone-reactions.tsx";
 
 /** What a chat on the phone needs. */
 export interface PhoneChatProps {

@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { linkRowClasses } from "./first-reach.tsx";
 import { MarkedText } from "./marked-text.tsx";
 import type { NearbyComputers } from "./nearby-computers.ts";
+import type { NearbyView } from "./nearby-view.ts";
 import { pairWords } from "./pair-words.ts";
 import {
   cleanTypedCode,
@@ -12,7 +13,7 @@ import {
 } from "./pairing-flow.ts";
 import type { TypedStep as TypedView } from "./pairing-screens.tsx";
 import type { KeysUnavailable, ListedComputer, PairedComputer } from "./phone-tunnel.ts";
-import { type NearbyView, useNearby } from "./use-nearby.ts";
+import { useNearby } from "./use-nearby.tsx";
 
 /** How many characters a pairing code has, without spaces. */
 const CODE_LENGTH = 12;
