@@ -246,10 +246,15 @@ function CardAnswers({
   useEffect(() => {
     if (replying && opensOnReply.current) replyBox.current?.focus();
   }, [replying]);
+  const replyBoxId = useId();
+  const reply = text.trim();
   const reason = off?.reason;
   let unavailable: { readonly reason: string } | undefined;
   if (offBy !== undefined) unavailable = { reason: offBy };
   else if (off !== undefined) unavailable = { reason: reasonId };
+  // An empty box is its own reason, with no new words: the button points at it, and with no text
+  // there's no tooltip.
+  const sendUnavailable = unavailable ?? (reply === "" ? { reason: replyBoxId } : undefined);
   return (
     <div className="flex flex-col gap-2">
       {reason === undefined ? null : (
@@ -279,20 +284,23 @@ function CardAnswers({
       ))}
       {replying ? (
         <>
-          <TextArea
-            ref={replyBox}
-            aria-label={inboxWords.reply}
-            value={text}
-            readOnly={offBy !== undefined}
-            onChange={(event) => setText(event.target.value)}
-          />
+          {/* The box owns its own id, so the empty box's reason is this wrapper. */}
+          <div id={replyBoxId}>
+            <TextArea
+              ref={replyBox}
+              aria-label={inboxWords.reply}
+              value={text}
+              readOnly={offBy !== undefined}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </div>
           <Button
             // Next to the options, whose first is filled, sending the reply stays secondary.
             variant={item.options.length === 0 ? "primary" : "secondary"}
             size="touch"
-            unavailable={unavailable}
+            unavailable={sendUnavailable}
             busy={sending === "reply"}
-            onClick={() => onSend("reply", text, { kind: "reply", text })}
+            onClick={() => onSend("reply", reply, { kind: "reply", text: reply })}
           >
             {inboxWords.reply}
           </Button>

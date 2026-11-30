@@ -97,7 +97,8 @@ export function answerFitsItem(item: InboxItem, answer: InboxAnswer): boolean {
   if (item.questions !== undefined) {
     return answer.kind === "answers" && questionsAnswerFits(item.questions, answer);
   }
-  return answer.kind === "reply";
+  // A reply of only spaces says nothing, so no app may send one (HAL-22313).
+  return answer.kind === "reply" && answer.text.trim() !== "";
 }
 
 const stepOutcomes: readonly string[] = ["succeeded", "failed", "skipped"];
