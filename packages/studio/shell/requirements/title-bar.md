@@ -20,6 +20,6 @@ The shell shall put no toolbar row above the page. The desktop title bar shall s
 - Given the _assistant_ feature adds the panel window "Assistant" with the keys "Ctrl+Alt+I", on Windows,
   then the title bar ends with the "Assistant" button, not expanded, with `aria-keyshortcuts` "Control+Alt+I" and the tooltip "Assistant" with Ctrl Alt I; pressing it opens the panel and the button is expanded.
 - Given no feature adds a panel window,
-  then the title bar has no button after the window tabs.
+  then the title bar shows no panel button.
 - Given the status bar,
   then "Not trusted yet", when it applies, comes first, the other items follow and "✓ Saved" is at the right end.
