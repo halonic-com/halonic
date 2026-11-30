@@ -80,6 +80,9 @@ class MemoryApprovals implements ToolApprovalStore {
   async noteWaiting(_key: ToolApprovalKey, version: WaitingVersion): Promise<WaitingVersion[]> {
     return [version];
   }
+  async forgetWaitingExcept(): Promise<void> {
+    // Keeps no waiting versions, so there is nothing to forget.
+  }
 }
 
 function keyOf(key: ToolApprovalKey): string {

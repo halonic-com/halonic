@@ -58,6 +58,22 @@ export class TestToolApprovalStore implements ToolApprovalStore {
     return kept.versions;
   }
 
+  async forgetWaitingExcept(
+    location: string,
+    source: string,
+    listedNames: readonly string[],
+  ): Promise<void> {
+    const waiting = this.waitingOf({ location, source });
+    for (const name of [...waiting.keys()]) {
+      if (!listedNames.includes(name)) waiting.delete(name);
+    }
+  }
+
+  /** For tests: the names of one source's tools with waiting versions, sorted. */
+  waitingNames(location: string, source: string): string[] {
+    return [...this.waitingOf({ location, source }).keys()].sort((a, b) => (a < b ? -1 : 1));
+  }
+
   /**
    * Makes the approval for `name` unreadable from now on, as a damaged file
    * would be: `get` throws naming it, and `list` throws naming it only when

@@ -341,6 +341,37 @@ function waitingCases(make: MakeToolApprovalStore): void {
     expect(await store.noteWaiting(search, waitingVersion(4, 1))).toEqual([waitingVersion(4, 1)]);
   });
 
+  it("forgets the waiting versions of a source's tools that aren't listed, and keeps approvals", async () => {
+    const { store } = await make();
+    const search = { ...lookup, name: "search" };
+    const inMail = { ...lookup, source: "mail" };
+    await store.approve(toolApproval(search));
+    await store.noteWaiting(lookup, waitingVersion(1, 0));
+    await store.noteWaiting(search, waitingVersion(2, 0));
+    await store.noteWaiting(inMail, waitingVersion(3, 0));
+
+    await store.forgetWaitingExcept(lookup.location, lookup.source, ["lookup"]);
+
+    expect(await store.noteWaiting(lookup, waitingVersion(4, 1))).toEqual([
+      waitingVersion(1, 0),
+      waitingVersion(4, 1),
+    ]);
+    expect(await store.noteWaiting(search, waitingVersion(5, 1))).toEqual([waitingVersion(5, 1)]);
+    expect(await store.noteWaiting(inMail, waitingVersion(6, 1))).toEqual([
+      waitingVersion(3, 0),
+      waitingVersion(6, 1),
+    ]);
+    expect(await store.get(search)).toEqual(toolApproval(search));
+  });
+
+  it("forgets every waiting version of a source for an empty listing, and minds no source", async () => {
+    const { store } = await make();
+    await store.forgetWaitingExcept(lookup.location, "nothing-noted", []);
+    await store.noteWaiting(lookup, waitingVersion(1, 0));
+    await store.forgetWaitingExcept(lookup.location, lookup.source, []);
+    expect(await store.noteWaiting(lookup, waitingVersion(2, 1))).toEqual([waitingVersion(2, 1)]);
+  });
+
   it("keeps waiting keys structured too", async () => {
     const { store } = await make();
     await store.noteWaiting({ ...lookup, source: "a", name: "b/c" }, waitingVersion(1, 0));

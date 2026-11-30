@@ -10,7 +10,13 @@ import type { Schema } from "@halonicjs/schema-kit";
 import { type HostRoute, sendError, sendJson } from "../server/host-server.ts";
 import { readCheckedBody } from "../server/json-body.ts";
 import { namedWorkspace } from "../server/named-workspace.ts";
-import { approveBody, keyBody, noteWaitingBody, sourceBody } from "./tool-approval-schemas.ts";
+import {
+  approveBody,
+  forgetWaitingBody,
+  keyBody,
+  noteWaitingBody,
+  sourceBody,
+} from "./tool-approval-schemas.ts";
 
 /** What the tool approval routes reach. */
 export interface ToolApprovalRouteDeps {
@@ -58,6 +64,8 @@ export function hostToolApprovalRoutes(
  * - `…/list` with `{ location, source }` answers `{ approvals }`, sorted by name;
  * - `…/approve` with `{ approval }` and `…/revoke` with `{ location, source, name }` answer `{}`;
  * - `…/note-waiting` with the key and `{ version }` answers `{ versions }`, oldest first;
+ * - `…/forget-waiting` with `{ location, source, listedNames }` forgets the waiting versions
+ *   of the source's other tools, and answers `{}`;
  * - `…/waiting` with `{ location, source }` answers `{ tools }`: each tool that waits for a
  *   person's approval, with its versions. A client that connects late lists them here.
  *
@@ -110,6 +118,16 @@ export function toolApprovalRoutes(deps: ToolApprovalRouteDeps): HostRoute[] {
           body.version,
         ),
       }),
+      ownLocation,
+    ),
+    route(
+      deps,
+      "/v1/tool-approvals/forget-waiting",
+      forgetWaitingBody,
+      async (body, location) => {
+        await store.forgetWaitingExcept(location, body.source, body.listedNames);
+        return {};
+      },
       ownLocation,
     ),
     route(

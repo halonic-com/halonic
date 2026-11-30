@@ -92,9 +92,10 @@ verifies("agent-host.tool-approval-routes", () => {
       await ask("revoke", lookupIn(other)),
       await ask("note-waiting", { ...lookupIn(other), version: waitingVersion }),
       await ask("waiting", { location: other, source: "notes" }),
+      await ask("forget-waiting", { location: other, source: "notes", listedNames: [] }),
     ];
 
-    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404, 404]);
+    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404, 404, 404]);
     expect(answers[0]?.body).toMatchObject({ error: { kind: "unknown_workspace" } });
     expect(await readdir(root)).toEqual(["acme", "globex"]);
   });
@@ -208,5 +209,24 @@ verifies("agent-host.tool-approval-routes", () => {
       tools: [],
     });
     expect(await readFile(approvalFileIn(approvalsRoot, key), "utf8")).toContain('"lookup"');
+  });
+
+  it("forgets what waits except the listed names, and makes no folder for a source with none", async () => {
+    const where = { location: workspace, source: "notes" };
+    expect(await ask("forget-waiting", { ...where, listedNames: [] })).toEqual({
+      status: 200,
+      body: {},
+    });
+    expect(await readdir(root)).toEqual(["acme"]);
+
+    await ask("note-waiting", { ...lookupIn(workspace), version: waitingVersion });
+    await ask("note-waiting", { ...lookupIn(workspace), name: "old", version: waitingVersion });
+    expect(await ask("forget-waiting", { ...where, listedNames: ["lookup"] })).toEqual({
+      status: 200,
+      body: {},
+    });
+    expect((await ask("waiting", where)).body).toEqual({
+      tools: [{ name: "lookup", versions: [waitingVersion] }],
+    });
   });
 });

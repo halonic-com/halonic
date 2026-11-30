@@ -130,6 +130,18 @@ verifies("agent-host-client.tool-approval-store", () => {
       expect(host.calls[0]?.body).toEqual({ ...key, version });
     });
 
+    it("asks the host to forget what waits except the listed names", async () => {
+      const host = new FakeHost().answer("POST /v1/tool-approvals/forget-waiting", ok({}));
+      const store = new AgentHostToolApprovalStore(host);
+      await store.forgetWaitingExcept(key.location, key.source, ["lookup"]);
+      expect(host.calls).toEqual([
+        {
+          route: "POST /v1/tool-approvals/forget-waiting",
+          body: { location: key.location, source: key.source, listedNames: ["lookup"] },
+        },
+      ]);
+    });
+
     it("lists what waits, and refuses an answer of another shape", async () => {
       const tools = [{ name: "lookup", versions: [version] }];
       const host = new FakeHost().answer("POST /v1/tool-approvals/waiting", ok({ tools }));

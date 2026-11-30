@@ -49,9 +49,9 @@ const approval: ToolApproval = {
 };
 
 verifies("ports.listed-tool-approval", () => {
-  typeTest("only stores: get, approve, revoke, list and noteWaiting", () => {
+  typeTest("only stores: get, approve, revoke, list, noteWaiting and forgetWaitingExcept", () => {
     expectTypeOf<keyof ToolApprovalStore>().toEqualTypeOf<
-      "get" | "approve" | "revoke" | "list" | "noteWaiting"
+      "get" | "approve" | "revoke" | "list" | "noteWaiting" | "forgetWaitingExcept"
     >();
     expectTypeOf<ToolApprovalStore["get"]>().parameters.toEqualTypeOf<[key: ToolApprovalKey]>();
     expectTypeOf<ToolApprovalStore["get"]>().returns.toEqualTypeOf<Promise<ToolApproval | null>>();
@@ -68,6 +68,10 @@ verifies("ports.listed-tool-approval", () => {
     expectTypeOf<ToolApprovalStore["noteWaiting"]>().returns.toEqualTypeOf<
       Promise<WaitingVersion[]>
     >();
+    expectTypeOf<ToolApprovalStore["forgetWaitingExcept"]>().parameters.toEqualTypeOf<
+      [location: string, source: string, listedNames: readonly string[]]
+    >();
+    expectTypeOf<ToolApprovalStore["forgetWaitingExcept"]>().returns.toEqualTypeOf<Promise<void>>();
   });
 
   typeTest("hashes through a Digest port, not through code of its own", () => {

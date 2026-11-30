@@ -174,6 +174,21 @@ export interface ToolApprovalStore {
    * changing.
    */
   noteWaiting(key: ToolApprovalKey, version: WaitingVersion): Promise<WaitingVersion[]>;
+  /**
+   * Forgets the waiting versions of every tool of one source whose name
+   * isn't in `listedNames`, the names its latest listing holds, so a tool
+   * its server no longer lists stops waiting for a person. An empty
+   * `listedNames` forgets all of the source's waiting versions. Approvals
+   * stay, as they do whenever a tool is no longer listed. A source with
+   * nothing waiting is not an error.
+   *
+   * @param listedNames - names as the server listed them, without the source's id in front
+   */
+  forgetWaitingExcept(
+    location: string,
+    source: string,
+    listedNames: readonly string[],
+  ): Promise<void>;
 }
 
 /**
