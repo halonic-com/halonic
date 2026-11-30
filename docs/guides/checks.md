@@ -161,10 +161,12 @@ To let a file start processes, add an entry with its repo-relative path:
 an existing test file that shows it refuses to start a file under a
 skill's `scripts/` folder. An entry needs Liam's review. CI checks a pull
 request against the base's list, so a new entry merges before its code, and
-an entry goes after the code that stops starting processes: the rule warns
-about an entry whose file doesn't exist yet, and about one whose file no
-longer imports any of these modules (or loads one the check can't follow).
-Remove a stale entry in the next pull request.
+an entry goes in the same pull request as the code that stops starting
+processes. The rule warns about an entry whose file doesn't exist yet. An
+entry whose file no longer imports any of these modules (or loads one the
+check can't follow) fails against the tree's own list, so that pull request
+removes it, and only warns against the base's list (`--lists-from`), which
+still names it until the pull request merges.
 
 A listed file also passes `windowsHide: true` in an options object
 literal to every `child_process` function it starts a program with

@@ -148,12 +148,13 @@ function checkEntry(
     return;
   }
   // The other way round: the code that stops starting processes merges
-  // while the base's list still names it, so a stale entry only warns too.
+  // while the base's list still names it. So against the base's list a stale
+  // entry only warns; against the tree's own list it fails, so the pull
+  // request removes it and no open slot is left behind.
   if (!starts) {
-    report.warning(
-      startersPath,
-      `${at}: the file no longer imports child_process, worker_threads, cluster or vm or loads a module the check can't follow (or is exempt). Remove the entry. ${guide}`,
-    );
+    const message = `${at}: the file no longer imports child_process, worker_threads, cluster or vm or loads a module the check can't follow (or is exempt). Remove the entry. ${guide}`;
+    if (context.listsFromBase === true) report.warning(startersPath, message);
+    else report.error(startersPath, message);
   }
   if (!isTestFile(starter.scriptsTest) || !context.files.includes(starter.scriptsTest)) {
     report.error(

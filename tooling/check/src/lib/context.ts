@@ -34,6 +34,8 @@ export interface CheckContext {
   readonly packagesByName: ReadonlyMap<string, WorkspacePackage>;
   /** Package folders the trace check is limited to (`--package`); none means every package. */
   readonly traceFolders?: readonly string[];
+  /** Whether the allow-lists come from another checkout (`--lists-from`, the base's copy in CI). */
+  readonly listsFromBase?: boolean;
   readonly policy: Policy;
   readonly dependencyList: DependencyList;
   readonly policyPath: string;
@@ -115,6 +117,7 @@ export function loadContext(
     packages,
     packagesByName,
     traceFolders,
+    listsFromBase: listsRoot !== undefined,
     policy: parsePolicy(policyPath, readJson(listPath(policyPath))),
     dependencyList: parseDependencyList(dependencyListPath, readJson(listPath(dependencyListPath))),
     policyPath,

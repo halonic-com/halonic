@@ -12,14 +12,18 @@ processes. #7251 (ToolScript worker threads to worker processes) needs both
 directions.
 
 - `tooling/check/src/rules/process-starts.ts`: an entry whose file no longer
-  starts processes is a warning instead of an error. A file that starts
-  processes without an entry is still an error, so the check is no weaker
-  for what it guards. The stale entry goes in the next pull request.
+  starts processes is a warning only when the lists come from the base
+  (`--lists-from`, the base's copy in CI). Against the tree's own list it is
+  still an error, so the pull request that stops a file starting processes
+  removes its entry and no open slot stays behind (Liam's review on #7261).
+  A file that starts processes without an entry is an error in both runs.
+  `CheckContext` gets `listsFromBase` for this.
 - `tooling/check/process-starters.json`: adds `worker-process.ts` and
   `worker-watch.ts` of `toolscript-quickjs-node` ahead of #7251, with the
   reasons Liam reviewed there.
 
-The test for a stale entry now expects a warning; no other test changed.
+The stale-entry test now covers both runs: an error against the tree's own
+list, a warning against the base's. No other test changed.
 
 ## Covers
 

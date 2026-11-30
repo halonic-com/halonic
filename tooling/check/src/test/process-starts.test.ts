@@ -158,18 +158,33 @@ describe("tooling/check: process-starts", () => {
     expect(problems([testing, withTest])).toEqual([]);
   });
 
-  it("only warns about a stale entry, so the code can stop starting processes before its entry goes", () => {
+  it("fails on a stale entry in the tree's own list", () => {
     const pkg = adapter({ "src/launch.ts": "export const run = 1;\n", "src/launch.test.ts": "" });
     const root = writeFixtureRepo([pkg], {
       extraFiles: { [startersPath]: starters({ [launcher]: validEntry }) },
     });
     try {
       const found = checkProcessStarts(loadContext(root)).problems;
-      expect(found).toHaveLength(1);
-      expect(found[0]?.severity).toBe("warning");
+      expect(found.map((problem) => problem.severity)).toEqual(["error"]);
       expect(found[0]?.message).toContain("no longer imports");
     } finally {
       removeFixtureRepo(root);
+    }
+  });
+
+  it("only warns about a stale entry in the base's list, so the code can stop starting processes first", () => {
+    const pkg = adapter({ "src/launch.ts": "export const run = 1;\n", "src/launch.test.ts": "" });
+    const root = writeFixtureRepo([pkg]);
+    const base = writeFixtureRepo([], {
+      extraFiles: { [startersPath]: starters({ [launcher]: validEntry }) },
+    });
+    try {
+      const found = checkProcessStarts(loadContext(root, base)).problems;
+      expect(found.map((problem) => problem.severity)).toEqual(["warning"]);
+      expect(found[0]?.message).toContain("no longer imports");
+    } finally {
+      removeFixtureRepo(root);
+      removeFixtureRepo(base);
     }
   });
 
