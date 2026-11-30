@@ -208,4 +208,8 @@ verifies("ports.agent-messaging-actions", () => {
     expect(answerFitsItem(item, succeeded)).toBe(false);
     expect(answerFitsItem(item, { kind: "reply", text: "Not yet" })).toBe(true);
   });
+
+  it.each(["", "   ", "\n\t"])("refuses a reply with no text, here %j", (text) => {
+    expect(answerFitsItem(item, { kind: "reply", text })).toBe(false);
+  });
 });
