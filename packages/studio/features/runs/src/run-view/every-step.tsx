@@ -21,6 +21,7 @@ import { runLogLines } from "./run-log-model.ts";
 import { stepSandboxes } from "./sandbox-model.ts";
 import { sandboxLineText, sayText } from "./sandbox-panel.tsx";
 import { stepBlockedSites } from "./step-events-model.ts";
+import { StepLine, stepMarkAttribute } from "./step-line.tsx";
 
 const timelineColumns: readonly ListColumn[] = [{ kind: "main" }, { kind: "time", key: "time" }];
 const dockedColumns: readonly ListColumn[] = [{ kind: "main" }];
@@ -142,7 +143,7 @@ function Timeline({
   if (entries.length === 0) {
     return null;
   }
-  return (
+  const list = (
     <List
       {...(docked
         ? { label: everyStepWords.heading, flush: true }
@@ -157,7 +158,7 @@ function Timeline({
           id: entry.id,
           title: entry.name,
           ...timeOf(entry.line, entry.time, docked),
-          icon: <StepDot mark={entry.mark} />,
+          icon: <StepDot mark={entry.mark} onLine={docked} />,
           label: entry.label,
         },
         ...sandboxRows(entry, log, place),
@@ -172,6 +173,14 @@ function Timeline({
         })),
       ])}
     />
+  );
+  if (!docked) return list;
+  // Docked, a line joins the marks and no rule parts the steps: the kit's flush rows draw theirs
+  // as the main cell's `::before` (HAL-22134).
+  return (
+    <div className="[&_td]:before:hidden">
+      <StepLine>{list}</StepLine>
+    </div>
   );
 }
 
@@ -291,10 +300,15 @@ export function PauseGlyph({ size }: { readonly size?: string }) {
   return <Glyph path="M6 4.5v7m4-7v7" {...(size === undefined ? {} : { size })} />;
 }
 
+/** The × of a failed step; a failed run's strip draws it larger (`size`). */
+export function CrossGlyph({ size }: { readonly size?: string }) {
+  return <Glyph path="M4.5 4.5l7 7m0-7-7 7" {...(size === undefined ? {} : { size })} />;
+}
+
 /** The mark inside each dot: ✓, ×, ‖, the 6px live dot, the 6px square. */
 const dotMarks: Record<StepMark, ReactNode> = {
   done: <Glyph path="M3 8.5 6.5 12 13 4.5" />,
-  failed: <Glyph path="M4.5 4.5l7 7m0-7-7 7" />,
+  failed: <CrossGlyph />,
   "needs-you": <PauseGlyph />,
   running: (
     <span className="size-1.5 rounded-full bg-current forced-color-adjust-none forced-colors:bg-[CanvasText]" />
@@ -304,14 +318,33 @@ const dotMarks: Record<StepMark, ReactNode> = {
   ),
 };
 
-/** The 16px timeline dot with its mark; colour is never alone (23 A11). */
-export function StepDot({ mark }: { readonly mark: StepMark }) {
-  return (
+/**
+ * The 16px timeline dot with its mark; colour is never alone (23 A11). `onLine`, a step's mark in
+ * the docked card, which the step line runs through: it sits on the surface, so the line doesn't
+ * show through a soft fill or a ring, and a layer over the line.
+ */
+export function StepDot({
+  mark,
+  onLine = false,
+}: {
+  readonly mark: StepMark;
+  readonly onLine?: boolean;
+}) {
+  const dot = (
     <span
       className={`flex size-4 shrink-0 items-center justify-center rounded-full ${dotLooks[mark]}`}
       data-mark={mark}
     >
       {dotMarks[mark]}
+    </span>
+  );
+  if (!onLine) return dot;
+  return (
+    <span
+      {...{ [stepMarkAttribute]: "" }}
+      className="relative z-[1] grid rounded-full bg-surface *:size-full"
+    >
+      {dot}
     </span>
   );
 }

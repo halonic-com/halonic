@@ -13,9 +13,9 @@ import type { RunPageContext } from "./run-page-model.ts";
 import { routineOf, startedVersion } from "./run-page-shared.tsx";
 
 /**
- * The card docked at the canvas's right: Every step, a hairline, then Details. It is the kit's
- * `SidePanel` frame (header, scrolling body, hairline at its left) without the panel's focus on
- * mount: the card is part of the page, so opening a run, a run that shows after loading, or a step
+ * The card docked at the canvas's right: Every step, a hairline, then Details, both headed in
+ * small capitals. It is the kit's `SidePanel` frame (scrolling body, hairline at its left) without
+ * a header row or the panel's focus on mount: the card is part of the page, so opening a run, a run that shows after loading, or a step
  * panel closing leaves focus where it was. While a step panel stands in its place it stays mounted
  * but hidden, so the panel's close can give focus back to the row that opened it.
  */
@@ -50,13 +50,12 @@ export function DockedCard({
       // The class too: a `flex` class would otherwise outrank the attribute's `display: none`.
       className={`${hidden ? "hidden" : "flex"} min-h-0 w-panel shrink-0 flex-col border-s border-border bg-surface text-fg`}
     >
-      <header className="flex h-12 shrink-0 items-center border-b border-border pr-2.5 pl-4">
-        <h2 id={titleId} className="min-w-0 flex-1 truncate text-section">
-          {everyStepWords.heading}
-        </h2>
-      </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         <div className="flex flex-col gap-4">
+          {/* Headed as Details is, with no header row of its own (HAL-22134). */}
+          <h2 id={titleId} className="text-label uppercase text-fg-muted">
+            {everyStepWords.heading}
+          </h2>
           {log === undefined ? (
             <LogUnread failure={logRead.failure} retry={logRead.retry} engine={engine} />
           ) : (

@@ -236,8 +236,9 @@ verifies("runs.run-canvas", () => {
     });
     unmountAll();
     const { root: page } = await openOnCanvas(failed.id, {}, fakeSource([failed]));
-    const banner = page.querySelector("section[aria-label]")?.closest("div.border-b");
-    expect(banner?.className).toContain("py-3");
+    // A failed run's banner is a strip with its own hairline (`runs.run-canvas-looks`).
+    const banner = page.querySelector("section[aria-label].bg-danger-soft");
+    expect(banner?.className).toContain("border-b");
   });
 
   it("gives focus back to the Every step row or the canvas card that opened a step", async () => {

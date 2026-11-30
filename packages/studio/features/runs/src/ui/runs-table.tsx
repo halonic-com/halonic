@@ -129,6 +129,7 @@ function TableBody({
         label={runsTableWords.title}
         rows={[]}
         columns={runColumns}
+        flush
         loading
         loadingLabel={emptyListWords.loading}
       />
@@ -147,6 +148,9 @@ function TableBody({
           rows: group.runs.map((row) => tableRow(row, { timeZone, locale })),
         }))}
         groupHeadingLevel={3}
+        // No card round a day's rows: a hairline parts them and the day's heading stands on the
+        // pane (`runs.runs-table-rows`, design HAL-20742).
+        flush
         columns={runColumns}
         empty={{ title: emptyListWords.noRunsTitle }}
         onOpen={onOpen}

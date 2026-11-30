@@ -10,7 +10,7 @@ import { useRunLog } from "./every-step.tsx";
 import { entryIdOfStep, everyStep, type StepEntry } from "./every-step-model.ts";
 import { useFailedChild } from "./failed-child.ts";
 import { useHasVersions } from "./has-versions.ts";
-import { bannerOffersRunAgain, PageBanner } from "./page-banner.tsx";
+import { bannerOffersRunAgain, failedBannerShows, PageBanner } from "./page-banner.tsx";
 import { pageContext } from "./page-context.ts";
 import { type RunAgain, useRunAgain } from "./run-again.ts";
 import { RunAgainFailed } from "./run-again-failed.tsx";
@@ -184,27 +184,40 @@ function CanvasBanner({ props, shown, run, context, entries }: PartProps) {
       </>
     );
   }
+  const failed = failedBannerShows(run, context, shown.log, entries, {
+    asksTrust: true,
+    phone: false,
+    failedChild: shown.failedChild,
+  });
+  const banner = (
+    <PageBanner
+      run={run}
+      context={context}
+      log={shown.log}
+      entries={entries}
+      reviewInInbox={props.reviewInInbox}
+      openRun={props.openRun}
+      instructionTrust={{ host: props.instructionTrust }}
+      sandboxStartCheck={props.sandboxStartCheck}
+      announce={props.announce}
+      runAgain={shown.runAgain}
+      openModels={props.openModels}
+      openBudget={props.openBudget}
+      phone={false}
+      onSeeStep={shown.setOpenEntry}
+      failedChild={shown.failedChild}
+      strip
+    />
+  );
+  // A failed run's banner is a strip across the pane, as a waiting run's is (HAL-22134).
   return (
-    <div className={bannerBlock}>
-      <PageBanner
-        run={run}
-        context={context}
-        log={shown.log}
-        entries={entries}
-        reviewInInbox={props.reviewInInbox}
-        openRun={props.openRun}
-        instructionTrust={{ host: props.instructionTrust }}
-        sandboxStartCheck={props.sandboxStartCheck}
-        announce={props.announce}
-        runAgain={shown.runAgain}
-        openModels={props.openModels}
-        openBudget={props.openBudget}
-        phone={false}
-        onSeeStep={shown.setOpenEntry}
-        failedChild={shown.failedChild}
-      />
-      <DamagedLogBanner line={shown.logRead.damagedLine} />
-    </div>
+    <>
+      {failed ? banner : null}
+      <div className={bannerBlock}>
+        {failed ? null : banner}
+        <DamagedLogBanner line={shown.logRead.damagedLine} />
+      </div>
+    </>
   );
 }
 
