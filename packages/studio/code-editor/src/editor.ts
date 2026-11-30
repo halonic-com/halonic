@@ -40,7 +40,7 @@ export type CodeEditorOptions = {
   readonly readOnly?: boolean;
   /** Called with the whole text after every change the user makes. */
   readonly onChange?: (text: string) => void;
-  /** Called when Tab starts or stops moving focus (Ctrl M, or Esc then Tab). */
+  /** Called when Tab starts or stops moving focus through the shortcut (Ctrl M, Shift Alt M on macOS). */
   readonly onTabFocusChange?: (tabMovesFocus: boolean) => void;
   /** Called with the problem F8 or Shift F8 moved the cursor to, so its owner can read it out. */
   readonly onProblemJump?: (problem: EditorProblem) => void;
