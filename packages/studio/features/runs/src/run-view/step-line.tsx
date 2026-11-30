@@ -25,7 +25,9 @@ export function stepLineIn(box: HTMLElement): StepLineBox | undefined {
   const origin = box.getBoundingClientRect();
   const top = first.top + first.height / 2 - origin.top;
   return {
-    left: first.left + first.width / 2 - origin.left,
+    // A whole pixel, so the 1px line draws as one sharp pixel at 100%: a mark's centre is a pixel
+    // edge, and the line from it would straddle two at half strength (Noah on HAL-22150).
+    left: Math.floor(first.left + first.width / 2 - origin.left),
     top,
     height: last.top + last.height / 2 - origin.top - top,
   };
@@ -69,7 +71,7 @@ export function StepLine({ children }: { readonly children: ReactNode }) {
         <span
           aria-hidden="true"
           data-part="step-line"
-          className="pointer-events-none absolute w-px -translate-x-1/2 bg-border forced-colors:bg-[CanvasText]"
+          className="pointer-events-none absolute w-px bg-border forced-colors:bg-[CanvasText]"
           style={{ left: line.left, top: line.top, height: line.height }}
         />
       )}

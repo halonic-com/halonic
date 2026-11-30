@@ -3,6 +3,7 @@ import { Callout } from "@halonicjs/studio-kit";
 import { runPageWords } from "../run-words.ts";
 import { BlockedSitesBannerText, seeTheStepText } from "./blocked-sites.tsx";
 import type { StepEntry } from "./every-step-model.ts";
+import { FailedStrip } from "./failed-strip.tsx";
 import { noConnectionProven } from "./sandbox-model.ts";
 import { type AgentBlockedSites, stepBlockedSites } from "./step-events-model.ts";
 
@@ -34,26 +35,39 @@ export function blockedFailure(
     : { entryId: failed.id, blocked, noConnectionProven: noConnectionProven(log, failed.id) };
 }
 
-/** The failed banner for a run the sandbox stopped: which sites, and **See the step**. */
+/**
+ * The failed banner for a run the sandbox stopped: which sites, and **See the step**. On the
+ * canvas (`strip`) it is a strip across the pane, as the run's other failed banners are.
+ */
 export function BlockedFailureBanner({
   failure,
   onSeeStep,
+  strip = false,
 }: {
   readonly failure: BlockedFailure;
   readonly onSeeStep: (entryId: string) => void;
+  readonly strip?: boolean;
 }) {
   const { entryId, blocked, noConnectionProven: proven } = failure;
+  const action = { label: seeTheStepText(), onClick: () => onSeeStep(entryId) };
+  const words = (
+    <BlockedSitesBannerText
+      step={blocked.sites}
+      agent={blocked.agent}
+      noConnectionProven={proven}
+    />
+  );
+  if (strip) {
+    return (
+      <FailedStrip name={runPageWords.failedName} actions={[action]}>
+        {words}
+      </FailedStrip>
+    );
+  }
   return (
     <section aria-label={runPageWords.failedName}>
-      <Callout
-        tone="danger"
-        action={{ label: seeTheStepText(), onClick: () => onSeeStep(entryId) }}
-      >
-        <BlockedSitesBannerText
-          step={blocked.sites}
-          agent={blocked.agent}
-          noConnectionProven={proven}
-        />
+      <Callout tone="danger" action={action}>
+        {words}
       </Callout>
     </section>
   );

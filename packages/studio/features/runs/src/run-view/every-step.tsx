@@ -176,9 +176,10 @@ function Timeline({
   );
   if (!docked) return list;
   // Docked, a line joins the marks and no rule parts the steps: the kit's flush rows draw theirs
-  // as the main cell's `::before` (HAL-22134).
+  // as the main cell's `::before` (HAL-22134). The focused row's cells sit a layer over the line,
+  // so it doesn't notch the ring their inset shadow draws (Noah on HAL-22150).
   return (
-    <div className="[&_td]:before:hidden">
+    <div className="[&_td]:before:hidden [&_tr:has(>td:focus-visible)>td]:relative [&_tr:has(>td:focus-visible)>td]:z-[2]">
       <StepLine>{list}</StepLine>
     </div>
   );

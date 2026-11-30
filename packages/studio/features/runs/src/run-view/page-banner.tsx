@@ -121,7 +121,7 @@ export function PageBanner({
     );
   }
   if (chosen.kind === "blocked") {
-    return <BlockedFailureBanner failure={chosen.failure} onSeeStep={onSeeStep} />;
+    return <BlockedFailureBanner failure={chosen.failure} onSeeStep={onSeeStep} strip={strip} />;
   }
   const call = log === undefined ? undefined : lastModelCall(log, context.providerKind);
   return (
@@ -246,7 +246,9 @@ export function bannerOffersRunAgain(
 
 /**
  * Whether the page's banner is a failed (danger) one, which the canvas draws as a strip across the
- * pane rather than in its inset banner block (`runs.run-canvas-looks`).
+ * pane rather than in its inset banner block (`runs.run-canvas-looks`): the banner for the run's
+ * cause, or the one for a run the sandbox stopped. The sandbox check's banner for a run it refused
+ * keeps its card, as it turns into a ready note in place (HAL-22134).
  */
 export function failedBannerShows(
   run: SourcedRun,
@@ -256,6 +258,7 @@ export function failedBannerShows(
   choice: BannerChoice,
 ): boolean {
   const chosen = chooseBanner(run, context, log, entries, choice);
+  if (chosen.kind === "blocked") return true;
   return (
     chosen.kind === "banner" && chosen.banner?.kind === "callout" && chosen.banner.tone === "danger"
   );
@@ -337,8 +340,17 @@ function Banner({
           ...buttonsOf(banner.afterDetails),
         ];
   const action = [...(own === undefined ? [] : [own]), ...fixes, ...retry, ...links, ...copy];
+  const words = lines.map((line) => (
+    <span key={line} className="block">
+      {line}
+    </span>
+  ));
   if (strip && banner.tone === "danger") {
-    return <FailedStrip name={banner.name} title={banner.title} lines={lines} actions={action} />;
+    return (
+      <FailedStrip name={banner.name} title={banner.title} actions={action}>
+        {words}
+      </FailedStrip>
+    );
   }
   return (
     <section aria-label={banner.name}>
@@ -350,11 +362,7 @@ function Banner({
         // what the banner says (C461 BN1).
         describeActions
       >
-        {lines.map((line) => (
-          <span key={line} className="block">
-            {line}
-          </span>
-        ))}
+        {words}
       </Callout>
     </section>
   );

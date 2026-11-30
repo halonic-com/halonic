@@ -3,6 +3,7 @@ import {
   type CalloutAction,
   Tooltip,
   type TooltipTriggerProps,
+  useDoneLabel,
 } from "@halonicjs/studio-kit";
 import { type ReactNode, useId, useState } from "react";
 import { CrossGlyph } from "./every-step.tsx";
@@ -16,14 +17,15 @@ import { CrossGlyph } from "./every-step.tsx";
 export function FailedStrip({
   name,
   title,
-  lines,
   actions,
+  children,
 }: {
   /** The region's name, the banner's hidden title. */
   readonly name: string;
-  readonly title: ReactNode;
-  readonly lines: readonly string[];
+  readonly title?: ReactNode;
   readonly actions: readonly CalloutAction[];
+  /** The banner's words under its title. */
+  readonly children: ReactNode;
 }) {
   const wordsId = useId();
   return (
@@ -36,11 +38,7 @@ export function FailedStrip({
       </span>
       <div id={wordsId} className="min-w-0 flex-1 text-body">
         {title === undefined ? null : <p className="text-body-strong">{title}</p>}
-        {lines.map((line) => (
-          <span key={line} className="block">
-            {line}
-          </span>
-        ))}
+        {children}
       </div>
       {actions.length === 0 ? null : (
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
@@ -58,9 +56,15 @@ export function FailedStrip({
   );
 }
 
+/** Puts focus on an action that asks for it when it is drawn, as a Callout's does. */
+function focusOnMount(button: HTMLButtonElement | null): void {
+  button?.focus();
+}
+
 /**
- * One of the strip's buttons, busy while the promise its action returns runs, as a Callout's is,
- * with ↗ and its tooltip for one that leaves Studio.
+ * One of the strip's buttons, as a Callout's is: busy while the promise its action returns runs,
+ * its done label for a while after, focus when it asks for it, and ↗ with its tooltip for one that
+ * leaves Studio.
  */
 function StripButton({
   action,
@@ -72,13 +76,19 @@ function StripButton({
   readonly describedBy: string;
 }) {
   const [busy, setBusy] = useState(false);
+  const done = useDoneLabel(action.label, action.doneLabel);
   const description = [action.describedBy, describedBy].filter((id) => id !== undefined).join(" ");
   function run() {
     const result = action.onClick();
     if (result === undefined) return;
     setBusy(true);
     // A rejection is the screen's to report; `finally` passes it on rather than hide it.
-    return result.finally(() => setBusy(false));
+    return result
+      .then((outcome) => {
+        if (outcome === false) return;
+        done.show();
+      })
+      .finally(() => setBusy(false));
   }
   const button = (trigger: TooltipTriggerProps) => (
     <Button
@@ -87,9 +97,10 @@ function StripButton({
       busyLabel={action.busyLabel}
       onClick={() => void run()}
       aria-describedby={description}
+      {...(action.focus === true ? { ref: focusOnMount } : {})}
       {...trigger}
     >
-      {action.label}
+      {done.label}
       {action.opens === undefined ? null : (
         <>
           <span aria-hidden="true"> ↗</span>
