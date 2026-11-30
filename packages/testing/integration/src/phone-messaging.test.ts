@@ -47,7 +47,14 @@ function desktopMessaging(paperclip: FakePaperclip) {
   });
   const rates = new PhoneRateLimits({ now });
   return {
-    view: phoneMessaging(messaging, team, messaging.reactions()),
+    view: phoneMessaging({
+      messaging,
+      team,
+      reactions: messaging.reactions(),
+      // The provider has no cache: each read asks the fake Paperclip, so it is the fresh read.
+      freshInboxItem: async (item) =>
+        (await messaging.listInboxItems()).find((each) => each.id === item),
+    }),
     rateLimitFor: (phoneKey: Uint8Array) => rates.forPhone(phoneKey),
   };
 }
