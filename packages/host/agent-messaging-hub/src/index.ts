@@ -7,6 +7,7 @@ export {
   type NamedMessagingProvider,
 } from "./messaging-hub.ts";
 export {
+  keyMatches,
   type PaperclipBinding,
   type PaperclipConnectionNow,
   type PaperclipKeyEntry,

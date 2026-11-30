@@ -1,6 +1,6 @@
 import type { ConnectionRowState } from "@halonicjs/adapter-agent-host-client";
 import type { PaperclipConnection } from "@halonicjs/format";
-import { type PaperclipConnectionNow, paperclipOrigin } from "@halonicjs/host-agent-messaging-hub";
+import { keyMatches, type PaperclipConnectionNow } from "@halonicjs/host-agent-messaging-hub";
 import type { MessagingId, MessagingSource, MessagingSourceState } from "@halonicjs/ports";
 
 /**
@@ -22,8 +22,7 @@ export function fileMatchesKey(
   held: PaperclipConnectionNow | undefined,
   file: PaperclipConnection,
 ): boolean {
-  if (held === undefined) return true;
-  return paperclipOrigin(file.address) === held.address && file.company === held.company;
+  return held === undefined || keyMatches(held, file);
 }
 
 /** A connected source's state; offline when its sources couldn't be read. */
