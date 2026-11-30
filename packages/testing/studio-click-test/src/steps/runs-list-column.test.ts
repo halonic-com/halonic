@@ -2,7 +2,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { screenText } from "../words.ts";
-import { drawnLook } from "./run-canvas-look.test-helper.ts";
+import { drawnLook, undrawn } from "./run-canvas-look.test-helper.ts";
 import { runCanvasParts } from "./run-canvas-look.ts";
 import { runsColumnParts, runsInListColumn, runsListColumn } from "./runs-list-column.ts";
 
@@ -55,6 +55,14 @@ verifies("studio-click-test.runs-list-column", () => {
       code: "RUN_NOT_ON_CANVAS",
     });
     expect(studio.clicks).toEqual([runsColumnParts.firstRow]);
+  });
+
+  it("waits for the canvas to be drawn before judging it", async () => {
+    const studio = fakeStudio("Runs");
+    drawList(studio, true, "closes", undrawn);
+    studio.scriptAnswers.push(drawnLook);
+    await expect(runsInListColumn(studio.context)).resolves.toEqual({ passed: true });
+    expect(studio.scripts).toEqual([[runCanvasParts.pane], [runCanvasParts.pane]]);
   });
 
   it("fails with the canvas's look when it isn't drawn as its looks say, before closing it", async () => {

@@ -20,3 +20,6 @@ export const drawnLook: CanvasLook = {
   ],
   dots: [{ step: "write", card: 160, dot: 14.4, dx: 0.4, dy: -0.4 }],
 };
+
+/** The docked card as it first shows: the canvas and Every step's marks not drawn yet. */
+export const undrawn: CanvasLook = { ...drawnLook, line: null, marks: [], arrows: [], dots: [] };

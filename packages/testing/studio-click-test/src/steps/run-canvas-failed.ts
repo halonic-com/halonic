@@ -39,7 +39,7 @@ const stripLeastHeight = 48;
 export const runCanvasFailed: Step = {
   id: "run-canvas-failed",
   title:
-    "A failed run on its canvas shows its banner as a strip under the header, and a narrow pane shows the run page",
+    "The runs table's rows lie flat, a failed run on its canvas shows its banner as a strip under the header, and a narrow pane shows the run page",
   requirements: ["runs.runs-table-rows", "runs.run-canvas-looks", "runs.run-canvas"],
   // The notice bell's step leaves the demo's one failed run, Weekly report's.
   needs: ["notice-bell"],

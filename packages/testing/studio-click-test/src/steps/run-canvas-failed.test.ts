@@ -88,16 +88,6 @@ verifies("studio-click-test.run-canvas-failed", () => {
 
   it.each([
     ["no runs table in the pane", { table: false }, "NO_RUNS_TABLE"],
-    [
-      "a day's rows in a box",
-      { rows: { ...flatRows, sides: { left: "1px", right: "1px" } } },
-      "ROWS_BOXED",
-    ],
-    [
-      "no line between two runs of one day",
-      { rows: { ...flatRows, parting: "0px" } },
-      "NO_ROW_LINE",
-    ],
     ["no Weekly report run in the list", { filtered: false }, "NO_FAILED_RUN"],
     ["a run that isn't on its canvas", { onCanvas: false }, "RUN_NOT_ON_CANVAS"],
     ["no failed strip", { strip: undefined }, "NO_FAILED_STRIP"],
@@ -113,6 +103,23 @@ verifies("studio-click-test.run-canvas-failed", () => {
     const { studio, outcome } = await outcomeOf(drawn);
     expect(outcome).toMatchObject({ passed: false, code });
     expect(studio.windowSize).toEqual({ width: 800, height: 600 });
+  });
+
+  it.each([
+    [
+      "a day's rows in a box",
+      { rows: { ...flatRows, sides: { left: "1px", right: "1px" } } },
+      "ROWS_BOXED",
+    ],
+    [
+      "no line between two runs of one day",
+      { rows: { ...flatRows, parting: "0px" } },
+      "NO_ROW_LINE",
+    ],
+  ])("fails %s before it types the filter", async (_case, drawn, code) => {
+    const { studio, outcome } = await outcomeOf(drawn);
+    expect(outcome).toMatchObject({ passed: false, code });
+    expect(studio.typed).toEqual([]);
   });
 
   it("fails as NO_RUNS when Places has no Runs", async () => {

@@ -3,7 +3,6 @@
 - Task: HAL-21965
 - Approval: Liam (CTO) signs it. Follow-ups from Nora's reviews of #7212, #7227, #7292 and #7295 (HAL-21876, HAL-22136, HAL-22134); no board card.
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:xJxoHG/jTk6yVh1lVXDJDuAIJ9GAx3lFog0j6ucnBkq54NwywVllXf6tB8EvjBFDkdYCive3u7lFZgPCv5ILCg==
 
 ## What changes
 
@@ -16,9 +15,11 @@ dots and marks, and judges the last read:
 - the docked card's two headings are alike in capitals, and Every step's line is 1px wide from
   the first mark to the last (`runs.run-canvas-looks`);
 - the path taken is 2 wide and every other arrow 1.5, and each status dot is 18 : 200 of its card,
-  centred on its top-right corner (`workflows.canvas.run-look`).
+  centred on its top-right corner (`workflows.canvas.run-look`);
+- Every step draws at least one step mark, so its line is never left unread.
 
-Each check has its own fail code. Its earlier checks and fail codes stay as they were.
+Each check has its own fail code. The step now needs the wait card's step, so a change to the
+Workflows canvas alone still gives it a run to open. Its earlier checks and fail codes stay as they were.
 
 The new `studio-click-test.run-canvas-failed` step comes after the Changes steps. While Support
 reply's and Weekly report's runs are both today, it reads that the runs table's rows have no sides

@@ -46,6 +46,8 @@ export const runsListColumn: Step = {
     "runs.run-canvas-looks",
     "workflows.canvas.run-look",
   ],
+  // The wait card's run gives the list a run to open, even when only the canvas changed.
+  needs: ["wait-card"],
   run: (context) => inWideWindow(context, () => opensRunsColumn(context)),
 };
 
@@ -65,7 +67,7 @@ async function opensRunsColumn(context: StepContext): Promise<StepOutcome> {
  * column in the page too as `TWO_LIST_COLUMNS`; a run whose page doesn't replace the runs table
  * within 30 seconds as `RUN_NOT_IN_PANE`, and one with no docked Every step card, so not on its
  * workflow's canvas (`runs.run-canvas`), as `RUN_NOT_ON_CANVAS`. The canvas's look is read once
- * it is drawn, within 30 seconds (`canvasLookFailure`). The run's ✕ then closes it: a run with no
+ * it is drawn, within 30 seconds (`canvasLookFailure`), and fails as `NO_STEP_MARKS` with no step mark. The run's ✕ then closes it: a run with no
  * ✕ fails as `NO_CLOSE_BUTTON`, and a table that doesn't come back within 30 seconds as
  * `TABLE_NOT_BACK`. With no run listed there is nothing to open, and the note says so.
  */

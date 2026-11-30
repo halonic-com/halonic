@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { fakeStudio } from "../fake-studio.test-helper.ts";
-import { drawnLook, label } from "./run-canvas-look.test-helper.ts";
+import { drawnLook, label, undrawn } from "./run-canvas-look.test-helper.ts";
 import {
   canvasLookFailure,
   canvasLookOf,
@@ -24,9 +24,6 @@ async function outcomeOf(...answers: unknown[]) {
   return { outcome, reads: studio.scripts.length };
 }
 
-/** The docked card as it first shows: the canvas and Every step's marks not drawn yet. */
-const undrawn = { ...drawnLook, line: null, marks: [], arrows: [], dots: [] };
-
 verifies("studio-click-test.runs-list-column", () => {
   describe("the run on its canvas", () => {
     it("passes a canvas drawn as its looks say, read once", async () => {
@@ -35,6 +32,17 @@ verifies("studio-click-test.runs-list-column", () => {
 
     it("reads the canvas again until it is drawn, and judges that read", async () => {
       await expect(outcomeOf(undrawn, drawnLook)).resolves.toEqual({
+        outcome: undefined,
+        reads: 2,
+      });
+    });
+
+    it.each([
+      ["no step mark", { ...drawnLook, marks: [], line: null }],
+      ["no status dot", { ...drawnLook, dots: [] }],
+      ["no arrow", { ...drawnLook, arrows: [] }],
+    ])("reads the canvas again when its first read has %s", async (_case, firstRead) => {
+      await expect(outcomeOf(firstRead, drawnLook)).resolves.toEqual({
         outcome: undefined,
         reads: 2,
       });
@@ -89,6 +97,7 @@ verifies("studio-click-test.runs-list-column", () => {
       ["a path taken 1.5 wide", { arrows: [{ taken: true, width: "1.5" }] }, "ARROW_WIDTHS_OFF"],
       ["another arrow 2 wide", { arrows: [{ taken: false, width: "2" }] }, "ARROW_WIDTHS_OFF"],
       ["no dot", { dots: [] }, "NO_STATUS_DOT"],
+      ["no step mark", { marks: [], line: null }, "NO_STEP_MARKS"],
       [
         "a 10 : 200 dot",
         { dots: [{ step: "write", card: 200, dot: 10, dx: 0, dy: 0 }] },

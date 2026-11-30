@@ -71,7 +71,13 @@ export async function canvasLookFailure(
     const note = `The run's canvas couldn't be read (${JSON.stringify(answer) ?? "no answer"}).`;
     return { passed: false, code: "CANVAS_UNREAD", note };
   }
-  return headingsFailure(look) ?? stepLineFailure(look) ?? arrowsFailure(look) ?? dotsFailure(look);
+  return (
+    headingsFailure(look) ??
+    stepLineFailure(look) ??
+    arrowsFailure(look) ??
+    dotsFailure(look) ??
+    marksFailure(look)
+  );
 }
 
 /** Reads the pane until its canvas has every part drawn, and gives the last look read. */
@@ -170,6 +176,16 @@ export function dotsFailure(look: CanvasLook): StepOutcome | undefined {
   if (offCorner === undefined) return undefined;
   const note = `${offCorner.step}'s dot is centred ${offCorner.dx}, ${offCorner.dy} from its card's top-right corner.`;
   return { passed: false, code: "DOT_OFF_CORNER", note };
+}
+
+/**
+ * At least one step mark in Every step. Checked last, so a canvas that never draws fails on its
+ * arrows first; without it, a log that is never read would pass with the line unchecked.
+ */
+export function marksFailure(look: CanvasLook): StepOutcome | undefined {
+  if (look.marks.length > 0) return undefined;
+  const note = `${runCanvasText.everyStep.text} draws no step mark, so its line wasn't read.`;
+  return { passed: false, code: "NO_STEP_MARKS", note };
 }
 
 /** The page script's answer as a {@link CanvasLook}, or `undefined` when it isn't one. */
