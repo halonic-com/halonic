@@ -19,6 +19,8 @@ own types, IDs or addresses: it gets the port from `AgentMessagingService` in `s
 Messages are written by agents, so the kit's `ChatText` draws them: no raw HTML, scripts, images or
 `javascript:` links, and web links open in the browser with their address shown.
 
+An open card with `answerElsewhere`, one Halonic can't take an answer to (such as Paperclip's card that asks to connect an app), shows what it asks with no answer buttons and doesn't say that answering here answers it in the Inbox. Its one link says "Answer in Paperclip" instead of "Open in Paperclip"; with no page to link to it says "Answer in Paperclip" as plain words (requirement `messenger.answer-elsewhere`).
+
 A channel is one conversation with several agents of one source. Its box says who a message goes
 to: the lead, or the members the person picked with `@`, which become chips. Only a pick names an
 agent; text is never read as a name or an instruction. Each message shows its author as the source
