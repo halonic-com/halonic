@@ -16,9 +16,16 @@ import { startWorker, workerArgs, workerSpawnOptions } from "./worker-process.ts
 // and /usr/sbin/lsof, on macOS.
 
 // Every `import … from`, side-effect `import "…"` and `export … from`, over
-// several lines, with comments, any name and import attributes too.
+// several lines, with comments, any name and import attributes too. A
+// comment or a quoted string is read as one whole piece, so a quote or `;`
+// inside it doesn't end the clause; each piece can match only one way, so the
+// run time stays linear even on a long comment run with no `from` (HAL-22185).
 const moduleReference =
-  /^(?:import|export)\b[^;"']*?\bfrom\s*["']([^"']+)["']|^import\s*["']([^"']+)["']/gmu;
+  /^(?:import|export)\b(?:[^;"'/]|\/(?![/*])|\/\/[^\n]*(?![^\n])|\/\*(?:[^*]|\*(?!\/))*\*\/|"[^"\n]*"|'[^'\n]*')*?\bfrom\s*["']([^"']+)["']|^import\s*["']([^"']+)["']/gmu;
+
+// Ways to start a process or load a module by name without an import of its own.
+const startsWithoutImport =
+  /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule|process\.binding|process\.execve/u;
 
 function importsOf(source: string): string[] {
   return [...source.matchAll(moduleReference)].map((match) => match[1] ?? match[2] ?? "");
@@ -57,6 +64,35 @@ verifies("toolscript-quickjs-node.worker-isolate", () => {
     ]);
   });
 
+  it("finds a quoted import name, a quoted re-export name and a quote or ; in a comment", () => {
+    const source = [
+      'import { "Worker" as W } from "acme-one";',
+      'export * as "ns" from "acme-two";',
+      "import {",
+      "  // don't; this is a comment",
+      "  a,",
+      '} from "acme-three";',
+      'import /* it\'s; here */ b from "acme-four";',
+    ].join("\n");
+    expect(importsOf(source)).toEqual(["acme-one", "acme-two", "acme-three", "acme-four"]);
+  });
+
+  it("reads a long run of comments with no from in linear time", () => {
+    const source = ["import x", ...Array.from({ length: 16 }, () => "// a"), ";"].join("\n");
+    const started = performance.now();
+    expect(importsOf(source)).toEqual([]);
+    // Backtracking would take seconds here; a linear pattern takes well under a millisecond.
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it("flags a worker file that starts a process through process.binding", () => {
+    expect('process.binding("spawn_sync").spawn({});').toMatch(startsWithoutImport);
+  });
+
+  it("flags a worker file that replaces itself with another program through process.execve", () => {
+    expect('process.execve("acme-program", ["acme-program"]);').toMatch(startsWithoutImport);
+  });
+
   it("starts only worker-entry.ts in this package as a worker, never a scripts/ file", () => {
     const entry = fileURLToPath(workerEntry).replaceAll("\\", "/");
     expect(entry).toMatch(/\/toolscript-quickjs-node\/src\/worker-entry\.ts$/u);
@@ -85,14 +121,10 @@ verifies("toolscript-quickjs-node.worker-isolate", () => {
       "./worker-frames.ts",
       "./worker-serve.ts",
     ]);
-    expect(source).not.toMatch(
-      /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule/u,
-    );
+    expect(source).not.toMatch(startsWithoutImport);
     const serve = await readFile(new URL("./worker-serve.ts", workerEntry), "utf8");
     expect(importsOf(serve)).toEqual(["@halonicjs/adapter-toolscript-quickjs", "@halonicjs/ports"]);
-    expect(serve).not.toMatch(
-      /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule/u,
-    );
+    expect(serve).not.toMatch(startsWithoutImport);
   });
 });
 

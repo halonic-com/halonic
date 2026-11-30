@@ -23,17 +23,22 @@ HAL-19678). The OS sandbox around that process comes next (bwrap and seccomp on 
   limit is over it (`src/worker-serve.ts`).
 - **No host functions.** A request with any is refused with `toolscript.failed`, and an input that isn't
   plain data (a secret handle included) with `toolscript.bad-input`, before a worker starts. That fits
-  `rule` steps, which run with `functions: {}`. Forwarding host functions over the port comes with the
+  `rule` steps, which run with `functions: {}`. Forwarding host functions over the pipes comes with the
   agent ToolScript host (T9).
 - **The parent decides.** It checks the result's shape with `@halonicjs/schema-kit`, measures the output itself against
   `outputBytes`, and reports its own limits, never the worker's.
 - **Hard kill.** From `started`, the parent kills the worker process at its CPU limit plus
   `workerKillGraceMs` (500 ms) with `limit.cpu`, for a native operation that never reaches QuickJS's
-  interrupt check, at its wall clock with `limit.wall-clock`, when its memory or open files grow past
-  the parent's watch with `limit.memory`, and on cancel. Every way out kills it.
-  Both this kill and QuickJS's own CPU meter measure wall-clock time, so on a very busy machine a run
+  interrupt check, and at its wall clock with `limit.wall-clock`. It also kills it on cancel. Every
+  way out kills it.
+  On Linux and macOS the parent also watches the worker's memory and open files from the moment it
+  sends the run (`src/worker-run.ts`), before `started`, and kills it with `limit.memory` when they
+  grow past the watch's limits. On other systems there is no such watch (`usageReader` in
+  `src/worker-watch.ts`); on Windows only the 64 MiB V8 heap cap and QuickJS's fixed-size WASM memory
+  bound a worker's memory.
+  Both the CPU kill and QuickJS's own CPU meter measure wall-clock time, so on a very busy machine a run
   that stops on another limit (memory, say) can still end on `limit.cpu`. Now that the compile is
-  outside the window that is rare; if it shows up, look at the machine's load first.
+  outside the window, that is rare; if it shows up, look at the machine's load first.
 - **A cap on workers.** At most `maxWorkers` run at once (4, or fewer cores), the rest waiting in order;
   their limits start only when their worker has started.
 
