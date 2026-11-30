@@ -7,7 +7,7 @@ import { defineFeature } from "../feature.ts";
 import type { PlaceSlotProps } from "../points/frame.ts";
 import { listOwnersOf } from "../rail/window-rail.tsx";
 import { createShell } from "../shell.ts";
-import { currentLocation } from "../tabs/tab-set.ts";
+import { currentLocation, tabHistory } from "../tabs/tab-set.ts";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
 import { FakeTimers } from "../test-support/fake-timers.ts";
@@ -285,7 +285,7 @@ verifies("shell.list-column-sections", () => {
         new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }),
       );
     });
-    expect(tabs.state.tabs.map((tab) => tab.history.at(-1)?.key)).toEqual([
+    expect(tabs.state.tabs.map((tab) => tabHistory(tab).at(-1)?.key)).toEqual([
       "changes",
       "pull-requests",
     ]);

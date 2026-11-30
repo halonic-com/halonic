@@ -392,10 +392,12 @@ export {
   homeLocation,
   type OpenedTab,
   type OpenInNewTabOptions,
+  type PlaceName,
   reopenableTabs,
   type TabLocation,
   TabSet,
   type TabSetState,
+  tabHistory,
   type WindowTab,
 } from "./tabs/tab-set.ts";
 export { useWindowKeys, type WindowKeysOptions } from "./tabs/use-window-keys.ts";

@@ -2,7 +2,7 @@
 
 import { KindedError } from "@halonicjs/std";
 import { createToastStore } from "@halonicjs/studio-kit";
-import { createShell, StudioWorkspace } from "@halonicjs/studio-shell";
+import { createShell, StudioWorkspace, tabHistory, type WindowTab } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -143,11 +143,12 @@ verifies("workspace.try-sample", () => {
     await act(async () => openDemo()?.click());
 
     const tab = switcher.open.shown?.value.workspace.tabs.active;
-    expect(tab?.history.slice(-2).map((location) => location.key)).toEqual([
-      "workflows",
-      "workflow/support/support-reply",
-    ]);
-    expect(tab?.position).toBe((tab?.history.length ?? 0) - 1);
+    expect(
+      tabHistory(tab as WindowTab)
+        .slice(-2)
+        .map((location) => location.key),
+    ).toEqual(["workflows", "workflow/support/support-reply"]);
+    expect(tab?.navigation.position).toBe((tab?.navigation.entries.length ?? 0) - 1);
   });
 
   it("opens a remembered demo that isn't open yet on Support reply too", async () => {
@@ -156,9 +157,9 @@ verifies("workspace.try-sample", () => {
 
     await act(async () => openDemo()?.click());
 
-    expect(switcher.open.shown?.value.workspace.tabs.active.history.at(-1)?.key).toBe(
-      "workflow/support/support-reply",
-    );
+    expect(
+      tabHistory(switcher.open.shown?.value.workspace.tabs.active as WindowTab).at(-1)?.key,
+    ).toBe("workflow/support/support-reply");
   });
 
   it("opens a workspace from Recent that isn't the demo on Home", async () => {
@@ -169,7 +170,9 @@ verifies("workspace.try-sample", () => {
     await act(async () => element.querySelector<HTMLButtonElement>("li button")?.click());
 
     expect(
-      switcher.open.shown?.value.workspace.tabs.active.history.map((location) => location.key),
+      tabHistory(switcher.open.shown?.value.workspace.tabs.active as WindowTab).map(
+        (location) => location.key,
+      ),
     ).toEqual(["home"]);
   });
 

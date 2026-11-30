@@ -14,7 +14,7 @@ import type {
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
 import { searchPauseMs } from "../search/use-paused-words.ts";
-import { currentLocation, type TabLocation, TabSet } from "../tabs/tab-set.ts";
+import { currentLocation, type TabLocation, TabSet, tabHistory } from "../tabs/tab-set.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
 import { FakeTimers } from "../test-support/fake-timers.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
@@ -270,7 +270,7 @@ verifies("shell.palette-wiring", () => {
     expect(palette.box()).toBeNull();
     // The window moves focus to the page's `h1` after the tab shows it.
     expect(palette.openedHere).toEqual(["Refund checker"]);
-    expect(palette.tabs.active.history.at(-1)).toEqual({
+    expect(tabHistory(palette.tabs.active).at(-1)).toEqual({
       key: "agent/acme/refund-checker",
       title: "Refund checker",
       kind: "agent",
