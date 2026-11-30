@@ -103,22 +103,24 @@ verifies("paperclip.merge-watchers-reviewer-wake", () => {
 
   test("routes by the path rules: Julian's paths wake Julian, Liam's wake Liam, a liam/ branch still wakes Julian (HAL-17987)", async () => {
     const files: Record<number, string[]> = {
-      320: ["packages/studio/acme-panel/src/panel.ts"],
+      320: ["packages/studio/acme-panel/src/index.ts"],
       321: [".github/workflows/ci.yml"],
       322: [".github/workflows/ci.yml"],
+      323: ["packages/studio/acme-panel/src/panel.ts"],
     };
     const snapshot = snapshotOf(
       waiting(320),
       waiting(321),
       waiting(322, {}, { branch: "liam/HAL-322-thing" }),
+      waiting(323),
     );
+    const branches = new Map(snapshot.repos[0]?.pulls.map((listed) => [listed.number, listed.branch]));
     const routed = await withReviewers(snapshot, {
       repo: watched,
       before: emptyReviewerCache,
       read: async (_, number) => {
-        const branch = number === 322 ? "liam/HAL-322-thing" : `mateo/HAL-${number}-thing`;
-        const paths = { files: files[number] ?? [], changedLines: 10, sensitive: false };
-        return { head, reviewer: reviewerOfPull(paths, branchOwner(branch)) };
+        const paths = { files: files[number] ?? [], changedLines: 10, sensitive: false, ours: true };
+        return { head, reviewer: reviewerOfPull(paths, branchOwner(branches.get(number) ?? "")) };
       },
       log: () => {},
     });
@@ -129,6 +131,7 @@ verifies("paperclip.merge-watchers-reviewer-wake", () => {
     expect(due?.map((wake) => [wake.reviewer, wake.pulls.map((listed) => listed.number)])).toEqual([
       ["Julian", [320, 322]],
       ["Liam", [321]],
+      ["Nora", [323]],
     ]);
   });
 
