@@ -8,7 +8,7 @@ import { activityWords } from "../activity-words.ts";
 import type { Messenger } from "../messenger.ts";
 import { EarlierRuns, NextTasks } from "./activity-lists.tsx";
 import { ActivitySkeleton, PullRequests, Section, Status, TaskCard } from "./activity-parts.tsx";
-import { OpenSteps, StepsList, StepsPreview } from "./activity-steps.tsx";
+import { CantReadSteps, OpenSteps, StepsList, StepsPreview } from "./activity-steps.tsx";
 import type { ActivityRead } from "./use-activity.ts";
 import { type StepsRead, useRunSteps } from "./use-run-steps.tsx";
 
@@ -160,7 +160,6 @@ function EndedBody({
   readonly steps: StepsRead;
   readonly onSteps: () => void;
 }) {
-  const count = steps.steps?.readable === true ? steps.steps.total : 0;
   const finishedAt = view.task.finishedAt;
   const at = finishedAt === undefined ? "" : decidedAt(finishedAt);
   const failed = view.outcome === "failed";
@@ -177,13 +176,21 @@ function EndedBody({
       )}
       <Section title={activityWords.lastRun}>
         <TaskCard task={view.task} state={view.outcome} />
-        {count === 0 ? null : (
-          <OpenSteps label={activityWords.steps.ofLastRun(count)} onOpen={onSteps} />
-        )}
+        <LastRunSteps steps={steps} onSteps={onSteps} />
       </Section>
       <PullRequests pulls={view.pullRequests} />
     </>
   );
+}
+
+/** The **Last run** card's way into its steps, or "Couldn't read the commands." with Try again. */
+function LastRunSteps({ steps, onSteps }: Omit<StepsProps, "showingLast">) {
+  if (steps.steps === undefined && steps.failure !== undefined) {
+    return <CantReadSteps readNow={steps.readNow} />;
+  }
+  const count = steps.steps?.readable === true ? steps.steps.total : 0;
+  if (count === 0) return null;
+  return <OpenSteps label={activityWords.steps.ofLastRun(count)} onOpen={onSteps} />;
 }
 
 /**

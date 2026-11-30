@@ -113,9 +113,9 @@ verifies("messenger.activity-steps", () => {
       expect(preview).toHaveLength(3);
       expect(preview[0]?.textContent).toContain("Failed");
       expect(preview[1]?.querySelector("code")?.textContent).toBe(
-        "curl -H 'X-Acme-Key: •••' acme.test",
+        "curl -H 'X-Acme-Key: •••Hidden' acme.test",
       );
-      expect(preview[1]?.querySelector("[title='Hidden']")?.textContent).toBe("•••");
+      expect(preview[1]?.querySelector("[title='Hidden']")?.textContent).toBe("•••Hidden");
       expect(preview[2]?.textContent).toContain("Running");
 
       const all = buttonNamed(page, "All 5 steps");
@@ -125,7 +125,7 @@ verifies("messenger.activity-steps", () => {
         "14:02Read 4 files",
         "14:03Ran a command",
         "14:04Failedpnpm build",
-        "14:05curl -H 'X-Acme-Key: •••' acme.test",
+        "14:05curl -H 'X-Acme-Key: •••Hidden' acme.test",
         "14:06pnpm testRunning",
       ]);
       expect(panel(page).textContent).toContain("ACME-9 · run 3f9c2a");
@@ -296,6 +296,48 @@ verifies("messenger.activity-steps", () => {
         typeof value === "function" ? String(value) : value,
       );
       expect(shown).not.toMatch(/safe|secure|redact|filter|secrets removed/i);
+    });
+  });
+});
+
+verifies("messenger.activity-steps-details", () => {
+  describe("the details of commands and thinking", () => {
+    it("links the list from the first step", async () => {
+      const { page } = await liamsChat(working, answer([command(3, "pnpm test")]));
+      await press(buttonNamed(page, "All 1 step"));
+      expect(panel(page).querySelector("ol[aria-label]")).not.toBeNull();
+    });
+
+    it("says it couldn't read an ended run's commands under Last run, and tries again", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => undefined);
+      let fails = true;
+      const { page } = await liamsChat(ended, async (query) => {
+        if (fails) throw new Error("acme host down");
+        return answer([command(3, "pnpm lint")])(query);
+      });
+      expect(panel(page).textContent).toContain("Couldn't read the commands.");
+      fails = false;
+      await press(buttonNamed(page, "Try again"));
+      await settle();
+      expect(buttonNamed(page, "Commands and thinking · 1 step")).toBeDefined();
+    });
+
+    it("reads a hidden value to a screen reader as Hidden, and a command as one block", async () => {
+      const { page } = await liamsChat(working, answer(fiveSteps));
+      const code = [...panel(page).querySelectorAll("code")].find((each) =>
+        each.textContent?.startsWith("curl"),
+      );
+      expect(code?.children).toHaveLength(1);
+      expect(code?.firstElementChild?.tagName).toBe("BDI");
+      const hidden = code?.querySelector("[title='Hidden']");
+      expect(hidden?.querySelector("[aria-hidden='true']")?.textContent).toBe("•••");
+      expect(hidden?.querySelector(".sr-only")?.textContent).toBe("Hidden");
+    });
+
+    it("counts repeated Paperclip tasks", () => {
+      expect(activityWords.steps.tool["read-task"](3)).toBe("Read 3 Paperclip tasks");
+      expect(activityWords.steps.tool["read-task"](1)).toBe("Read a Paperclip task");
+      expect(activityWords.steps.tool["updated-task"](2)).toBe("Updated 2 Paperclip tasks");
     });
   });
 });

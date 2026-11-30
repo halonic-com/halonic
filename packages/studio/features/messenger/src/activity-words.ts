@@ -83,7 +83,7 @@ export const activityWords = {
   steps: {
     title: "Commands and thinking",
     /** The preview's way into the list: "All 11 steps ›". */
-    all: (count: number) => `All ${count} steps`,
+    all: (count: number) => `All ${count} ${count === 1 ? "step" : "steps"}`,
     /** The **Last run** card's way into the list: "Commands and thinking · 11 steps ›". */
     ofLastRun: (count: number) =>
       `Commands and thinking · ${count} ${count === 1 ? "step" : "steps"}`,
@@ -111,8 +111,11 @@ export const activityWords = {
       "read-file": (count: number) => (count === 1 ? "Read a file" : `Read ${count} files`),
       "edited-file": (count: number) => (count === 1 ? "Edited a file" : `Edited ${count} files`),
       "searched-files": () => "Searched the files",
-      "read-task": () => "Read a Paperclip task",
-      "updated-task": () => "Updated a Paperclip task",
+      // Repeats show their count, as the file labels do (Nina's words check, HAL-21856).
+      "read-task": (count: number) =>
+        count === 1 ? "Read a Paperclip task" : `Read ${count} Paperclip tasks`,
+      "updated-task": (count: number) =>
+        count === 1 ? "Updated a Paperclip task" : `Updated ${count} Paperclip tasks`,
       "used-github": () => "Used GitHub",
       "asked-helper": () => "Asked a helper agent",
       "used-tool": () => "Used a tool",
