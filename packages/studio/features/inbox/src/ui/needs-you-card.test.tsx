@@ -205,6 +205,24 @@ verifies("inbox.home", () => {
     expect(openInbox).toHaveBeenCalledTimes(1);
   });
 
+  it("shows three rows on a computer too, then See all N in Inbox", async () => {
+    const inbox = new Inbox(fakeRuns(many(5)).runs);
+    const openInbox = vi.fn();
+    const root = await renderSuspending(<OnHome inbox={inbox} openInbox={openInbox} />);
+    await settled();
+    expect(rows(root)).toHaveLength(3);
+    await click(button(root, "See all 5 in Inbox"));
+    expect(openInbox).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows no See all link for three items or fewer", async () => {
+    const inbox = new Inbox(fakeRuns(many(3)).runs);
+    const root = await renderSuspending(<OnHome inbox={inbox} openInbox={() => {}} />);
+    await settled();
+    expect(rows(root)).toHaveLength(3);
+    expect(root.textContent).not.toContain("See all");
+  });
+
   it("says nothing is waiting for you when nothing waits", async () => {
     const inbox = new Inbox(fakeRuns([]).runs);
     const root = await renderSuspending(<OnHome inbox={inbox} openInbox={() => {}} />);
