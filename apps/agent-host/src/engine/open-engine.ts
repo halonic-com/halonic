@@ -45,6 +45,7 @@ import { type EngineListener, listenForEngine } from "./engine-listener.ts";
 import type { EngineRoleParts, RunningEngine } from "./engine-role.ts";
 import { engineTrustSentences } from "./engine-trust-sentences.ts";
 import { openGitHistory } from "./git-history.ts";
+import { startsOnRunVersion } from "./live-version-runs.ts";
 import { runUpdatesFeed } from "./run-updates-feed.ts";
 import { EngineSchedule, runningEngine } from "./running-engine.ts";
 import type { SecretRedactor } from "./secret-redactor.ts";
@@ -199,7 +200,7 @@ async function openEngine(
     const opened = local;
     const token = randomLaunchToken();
     const ports: EngineServerPorts = {
-      runs: opened.executor,
+      runs: startsOnRunVersion(opened.executor, () => versions.routines.runVersion()),
       runStore: opened.runs,
       trust: workspaceTrustGate(dir, machine, () => versions.liveVersion(), engineTrustSentences),
       modelSettings: workspaceModelSettings(() => versions.trustedLive()),
