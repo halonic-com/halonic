@@ -1,7 +1,8 @@
 import type { Message, MessageWork, MessagingAgent } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
-import { pickable, pickerQuery, toLine, withoutQuery, workLines } from "./channel.ts";
+import { pickable, pickerQuery, toLine, withoutQuery } from "./channel.ts";
+import { workLines } from "./channel-work-lines.ts";
 import type { ConversationRow } from "./messenger.ts";
 
 function agent(id: string, name: string): MessagingAgent {

@@ -1,16 +1,10 @@
 import type { MessagingId } from "@halonicjs/ports";
 import type { ChatOpens } from "@halonicjs/studio-services";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { followChatOpens } from "../chat-opens.ts";
 
 /**
- * The hand-overs whose waiting chat has opened, so a page that starts again, as React's checks
- * start it twice, or after the workspace changed, doesn't open it twice.
- */
-const pendingOpened = new WeakSet<ChatOpens>();
-
-/**
- * Opens the chats quick ask's box hands over (requirement `messenger.open-from-quick-ask`): the
- * one that opened the window once the page starts, then every later one. Once the chat shows, at
+ * Opens the chats quick ask's box hands over ({@link followChatOpens}). Once the chat shows, at
  * its newest message as every chat opens, the focus goes in its box, so the person can answer at
  * once. Without hand-overs, as in a browser, it does nothing.
  *
@@ -33,22 +27,10 @@ export function useChatOpens(
   current.current = open;
   useEffect(() => {
     if (opens === undefined) return;
-    let stopped = false;
-    const handOver = (conversation: MessagingId) => {
-      if (stopped) return;
+    return followChatOpens(opens, (conversation) => {
       current.current(conversation);
       setFocusFor(conversation);
-    };
-    void opens.takePending().then((pending) => {
-      if (pending === undefined || stopped || pendingOpened.has(opens)) return;
-      pendingOpened.add(opens);
-      handOver(pending);
     });
-    const stopHearing = opens.subscribe(handOver);
-    return () => {
-      stopped = true;
-      stopHearing();
-    };
   }, [opens]);
   useEffect(() => {
     if (focusFor === undefined || focusFor !== shown) return;

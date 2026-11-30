@@ -15,7 +15,7 @@ import {
   useChannelAddress,
 } from "./channel-address.tsx";
 import { AttachFileButton, DraftFileList, pastedFiles } from "./draft-files-bar.tsx";
-import { useMembers } from "./use-members.ts";
+import { useMembers } from "./use-members.tsx";
 
 /** The props of {@link ChatBox}. */
 export interface ChatBoxProps {

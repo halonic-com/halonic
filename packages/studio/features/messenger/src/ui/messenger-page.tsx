@@ -24,12 +24,12 @@ import { ConversationView } from "./conversation-view.tsx";
 import { useFadeIn } from "./load-states.tsx";
 import { ChatsList, type ChatsListPlace, chatsListOf } from "./messenger-list.tsx";
 import { NeedsYouPanel } from "./needs-you.tsx";
-import { useChatOpens } from "./use-chat-opens.ts";
+import { useChatOpens } from "./use-chat-opens.tsx";
 import { type ChatPinning, ChatPinsProvider } from "./use-chat-pins.tsx";
-import { useLeft } from "./use-left.ts";
+import { useLeft } from "./use-left.tsx";
 import { useListedChats } from "./use-listed-chats.ts";
 import { type OpenChatSlot, useOpenChat } from "./use-open-chat.tsx";
-import { useShownChat } from "./use-shown-chat.ts";
+import { useShownChat } from "./use-shown-chat.tsx";
 
 /** The props of {@link MessengerPage}. */
 export interface MessengerPageProps {
