@@ -25,7 +25,9 @@ import { describesRow } from "./row-parts.tsx";
 /**
  * `fill` goes on the cells, not the row, so the corner cells' radius keeps it inside the box.
  * Selected also has the 2px accent bar on the main cell and, on the row, a high-contrast outline:
- * on the cells it would draw a line between the main cell and the More cell.
+ * on the cells it would draw a line between the main cell and the More cell. The current row, the
+ * open one, has the muted fill and that outline but no bar, as a plain List's: "open" and "picked"
+ * look different, and every list column marks its open row the same way (HAL-22137).
  */
 const rowStateClasses = {
   default: {
@@ -34,6 +36,7 @@ const rowStateClasses = {
     main: "",
   },
   selected: { fill: "bg-accent-soft", row: "selected-forced", main: "selected-bar" },
+  current: { fill: "bg-surface-muted", row: "selected-forced", main: "" },
   // No hover or press: it can't be opened.
   unavailable: { fill: "bg-surface", row: "", main: "" },
   // No hover or press: a click does nothing, as there's no `onOpen` and no selection.
@@ -107,18 +110,37 @@ function cornerBarClasses(look: ListLook, top: boolean, last: boolean): string {
   return [top ? "after:top-2" : "", last ? "after:bottom-2" : ""].filter(Boolean).join(" ");
 }
 
-function rowState(
-  isUnavailable: boolean,
-  isInert: boolean,
-  isSelected: boolean,
-): keyof typeof rowStateClasses & keyof typeof plainStateClasses {
-  if (isUnavailable) {
+type RowStateName = keyof typeof rowStateClasses & keyof typeof plainStateClasses;
+
+/** A picked row that is also the open one keeps the picked look: the selection is what a click changes. */
+function rowState(options: {
+  readonly isUnavailable: boolean;
+  readonly isInert: boolean;
+  readonly isSelected: boolean;
+  readonly isCurrent: boolean;
+}): RowStateName {
+  if (options.isUnavailable) {
     return "unavailable";
   }
-  if (isSelected) {
+  if (options.isSelected) {
     return "selected";
   }
-  return isInert ? "inert" : "default";
+  if (options.isCurrent) {
+    return "current";
+  }
+  return options.isInert ? "inert" : "default";
+}
+
+/**
+ * How a row marks its muted fill, so an Avatar's neutral tile on it steps up with `on-muted:`
+ * (`kit.avatar-on-row-fill`): a plain row as `plainFillMarks` says, and the current row of any
+ * other List, which has the muted fill too.
+ */
+function fillMarks(look: ListLook, stateName: RowStateName): Record<string, string> {
+  if (look === "plain") {
+    return plainFillMarks[stateName];
+  }
+  return stateName === "current" ? { "data-fill": "muted" } : {};
 }
 
 function cursorOf(isUnavailable: boolean, isInert: boolean): string {
@@ -264,7 +286,7 @@ export function Row<Id extends string>({ row, place, shared }: RowProps<Id>) {
   // Being current only changes the row's look: its `aria-selected` and checkbox follow the selection.
   const isInert = isRowInert(row, shared);
   const states = look === "plain" ? plainStateClasses : rowStateClasses;
-  const stateName = rowState(isUnavailable, isInert, isSelected || isCurrent);
+  const stateName = rowState({ isUnavailable, isInert, isSelected, isCurrent });
   const state = states[stateName];
   const cells = cellClasses({ look, ...place, state, hasCheck, hasMore });
   const label = look === "plain" ? plainRowLabel(row.label, row.unread) : row.label;
@@ -283,7 +305,7 @@ export function Row<Id extends string>({ row, place, shared }: RowProps<Id>) {
       aria-selected={selection === undefined ? undefined : isSelected}
       aria-current={isCurrent ? true : undefined}
       aria-disabled={isUnavailable ? true : undefined}
-      {...(look === "plain" ? plainFillMarks[stateName] : {})}
+      {...fillMarks(look, stateName)}
       className={`group ${state.row}`}
     >
       {hasCheck && selection !== undefined ? (

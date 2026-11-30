@@ -45,6 +45,8 @@ interface AgentsProps {
   readonly selected?: boolean;
   /** Opens and selects, so each row starts with its checkbox cell. */
   readonly check?: boolean;
+  /** The first row is the open one: the muted fill, no bar (HAL-22137). */
+  readonly current?: boolean;
 }
 
 /** The sheet's List: two agents, with the row's state on the first one. */
@@ -53,6 +55,7 @@ function Agents({
   heading = false,
   selected = false,
   check = false,
+  current = false,
 }: AgentsProps) {
   return (
     <div className="w-80 phone:w-full">
@@ -64,6 +67,7 @@ function Agents({
           : {})}
         // A list that only selects has no checkbox cell, so Selected stays as it was.
         {...(selected && !check ? {} : { onOpen: ignore })}
+        {...(current ? { current: first.id } : {})}
       />
     </div>
   );
@@ -140,6 +144,7 @@ export const listSection: PartSection = {
     { name: "Default", copies: () => <Agents heading /> },
     { name: "Selected", copies: () => <Agents selected /> },
     { name: "Open and select", copies: () => <Agents check selected /> },
+    { name: "Current", copies: () => <Agents current /> },
     { name: "Loading", copies: () => <LoadingAgents /> },
     { name: "Empty", copies: () => <NoAgents /> },
     { name: "Hover", force: "hover", target: firstRow, copies: () => <Agents /> },

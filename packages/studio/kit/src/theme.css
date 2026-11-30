@@ -220,6 +220,9 @@
   --text-heading: 18px; /* dialog and panel titles */
   --text-heading--line-height: 26px;
   --text-heading--font-weight: 600;
+  --text-list-title: 22px; /* a list column's title: "Inbox", "Runs" (HAL-22137) */
+  --text-list-title--line-height: 28px;
+  --text-list-title--font-weight: 400;
   --text-title: 28px; /* page titles */
   --text-title--line-height: 36px;
   --text-title--font-weight: 400;
