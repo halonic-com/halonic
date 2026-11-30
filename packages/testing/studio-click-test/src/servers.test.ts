@@ -188,7 +188,7 @@ verifies("studio-click-test.steps", () => {
       }
     });
 
-    it("keeps the key Studio sends, for step 13", async () => {
+    it("keeps the key Studio sends, for the account pins step", async () => {
       const paperclip = await fakeServer(() => ({ status: 200, json: [] }));
       const board = await startPaperclipBoard(paperclip.url);
       try {

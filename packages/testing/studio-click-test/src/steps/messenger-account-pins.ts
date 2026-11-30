@@ -35,7 +35,7 @@ import { onWorkspace, onWorkspaceWithoutSettings } from "./open-demo.ts";
 
 /** The parts of the switcher and the Messenger this step reads. */
 export const accountPinsParts = {
-  /** Step 3's account, the switcher's first row: Connections lists it first. */
+  /** The Connect Paperclip step's account, the switcher's first row: Connections lists it first. */
   firstAccount: accountRows.first,
   /** The account this step adds, the switcher's last row. */
   secondAccount: accountRows.second,
@@ -59,10 +59,10 @@ const [ledger, scout, tally] = seedNames.otherAgents;
 const firstAccountPins = [seedNames.agent, ledger, scout] as const;
 
 /**
- * Step 13: a pin in another account neither counts toward the first account's 3 nor goes when
+ * A pin in another account neither counts toward the first account's 3 nor goes when
  * the first fills them, and once that account is removed its pin still doesn't count while the
  * first account's 3 do (`messenger.pinned-chats`, `studio-click-test.messenger-account-pins`).
- * The step adds a second account again, as step 8 does, and disconnects it again whatever the
+ * The step adds a second account again, as the add-account step does, and disconnects it again whatever the
  * pins read; it unpins the first account's chats last.
  */
 export const messengerAccountPins: Step = {
@@ -83,7 +83,7 @@ export const messengerAccountPins: Step = {
   },
 };
 
-/** The source of the Messenger's chats while step 3's account is the only one connected. */
+/** The source of the Messenger's chats while the Connect Paperclip step's account is the only one connected. */
 async function firstSource(context: StepContext): Promise<string | StepOutcome> {
   let found: string | undefined;
   const read = await inWideMessenger(context, async () => {
@@ -96,7 +96,7 @@ async function firstSource(context: StepContext): Promise<string | StepOutcome> 
   return found ?? read;
 }
 
-/** Signs in a second account from Settings › Connections, as step 8 does. */
+/** Signs in a second account from Settings › Connections, as the add-account step does. */
 async function addSecondAccount(context: StepContext): Promise<StepOutcome> {
   const workspace = await onWorkspace(context);
   if (!workspace.passed) return workspace;
@@ -235,8 +235,8 @@ async function fourthPinRefused(context: StepContext, name: string): Promise<Ste
 }
 
 /**
- * Unpins the first account's chats, then opens the seeded chat again, as step 12 leaves it: a
- * window in one pane shows only the open chat, and step 16's Start menu shortcut looks for the
+ * Unpins the first account's chats, then opens the seeded chat again, as the pin step leaves it: a
+ * window in one pane shows only the open chat, and the Start menu shortcuts step's shortcut looks for the
  * seeded chat's name (run 46257561401 left Acme Scout open and failed it).
  */
 async function unpinAndLeave(context: StepContext): Promise<StepOutcome> {
@@ -269,7 +269,7 @@ async function unpinChat(context: StepContext, name: string): Promise<StepOutcom
 
 /**
  * Disconnects the account this step added, the last Disconnect in Settings › Connections, and
- * waits for one more row that can't be used, as step 8 does.
+ * waits for one more row that can't be used, as the add-account step does.
  */
 async function disconnectSecondAccount(context: StepContext): Promise<StepOutcome> {
   const workspace = await onWorkspace(context);
@@ -307,7 +307,7 @@ async function inAccount(
 ): Promise<StepOutcome> {
   const workspace = await onWorkspaceWithoutSettings(context);
   if (!workspace.passed) return workspace;
-  // The sidebar may sit behind ☰ Places on a narrow window, as in step 4.
+  // The sidebar may sit behind ☰ Places on a narrow window, as in the account switcher step.
   const opened =
     (await clickXPath(context, switcherTrigger, 3)) ||
     ((await clickWhenShown(context, screenText.places.text, 10_000)) &&

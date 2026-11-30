@@ -6,7 +6,7 @@ import { onWorkspace, openConnections } from "./open-demo.ts";
 const connectedWaitMs = 60_000;
 
 /**
- * Step 3: Settings › Connections › Connect Paperclip with the throwaway
+ * Settings › Connections › Connect Paperclip with the throwaway
  * Paperclip's address, approved there as its board, until the row says
  * Connected.
  */

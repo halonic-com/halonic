@@ -6,7 +6,7 @@ import { openDemo } from "./open-demo.ts";
 
 /** How long the engine may take to answer the first message. */
 const replyWaitMs = 90_000;
-/** What step 1 sends. */
+/** What the engine step sends. */
 export const probeMessage = "Click test: are you there?";
 /** Each Try it reply's hidden heading. */
 const replyHeading = `${screenText.writer.text}${screenText.said.text}`;
@@ -14,7 +14,7 @@ const replyHeading = `${screenText.writer.text}${screenText.said.text}`;
 export const busyReply = `//*[@aria-busy='true'][contains(., '${replyHeading}')]`;
 
 /**
- * Step 1 (Tomas, HAL-18317): the engine answers. Opens the demo from Welcome,
+ * The engine step (Tomas, HAL-18317): the engine answers. Opens the demo from Welcome,
  * then the demo's Writer agent, whose Try it chat is open on its page, and
  * sends one message. The demo's mock model needs no key and answers with its
  * own canned line, not the message (run 45675354530), so the step passes once

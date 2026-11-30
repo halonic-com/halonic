@@ -8,7 +8,7 @@ import { chatHeaderLook, composerLook } from "./conversation-look.ts";
 import { onWorkspace } from "./open-demo.ts";
 import { sidebarRowSize } from "./plain-row-size.ts";
 
-/** What step 10 sends. */
+/** What the messenger send step sends. */
 export const messengerProbe = "Click test: hello from Messenger";
 
 /** A kit Avatar whose picture is drawn says so; the initials never do (`kit.avatar-picture`). */
@@ -23,7 +23,7 @@ export const agentChatHeader = `//header[.//h2[contains(normalize-space(), '${se
 /** The open chat's message box. */
 export const agentComposer = `//textarea[@aria-label='${words.messengerComposer(seedNames.agent)}']`;
 
-/** Where step 9 looks for the seeded agent's picture: its chat row and the open chat's header. */
+/** Where the inbox answer step looks for the seeded agent's picture: its chat row and the open chat's header. */
 export const agentPictureIn = {
   "chat row": `${agentChatRow}${drawnPicture}`,
   header: `${agentChatHeader}${drawnPicture}`,
@@ -39,7 +39,7 @@ export const openRowFillOf = {
 const pictureWaitMs = 10_000;
 
 /**
- * Step 10: in Halonic Messenger, the seeded chat with Acme Clicky takes a
+ * In Halonic Messenger, the seeded chat with Acme Clicky takes a
  * message, and the test Paperclip has it as a comment on that chat. The
  * chat's row and its header show Acme Clicky's picture, which Paperclip gives
  * every agent, not its initials (HAL-19151). On the open chat's filled row,
@@ -66,7 +66,7 @@ export const messengerSend: Step = {
     // A restarted app is on Welcome, whose windows have no workspace and so no connection.
     const workspace = await onWorkspace(context);
     if (!workspace.passed) return workspace;
-    // Step 2's window may still be open: the shortcut brings it back, and it must now list the
+    // The Messenger empty state step's window may still be open: the shortcut brings it back, and it must now list the
     // chat. WebDriver closing it instead left the shortcut with no window (run 45730163649).
     const window = await openAppWindow(context, "Halonic Messenger", (text) =>
       text.includes(seedNames.agent),

@@ -21,7 +21,7 @@ import { screenText } from "./words.ts";
  * events: the board proxy (`paperclip-board.ts`) forwards with `fetch`, which can't pass the
  * events socket's upgrade, and the stock Paperclip turns board keys away there too. So the host
  * only polls, every 2 minutes while no Studio window reports focus (`pollRates.down` in
- * `@halonicjs/host-paperclip-sync`; all windows share one focus flag), as after step 13 opens
+ * `@halonicjs/host-paperclip-sync`; all windows share one focus flag), as after the account pins step opens
  * the focused apps' windows. The wait covers one such poll and a margin.
  */
 export const cardWaitMs = 150_000;
@@ -136,7 +136,7 @@ export function detailsOf(fixture: SeedFixture): readonly string[] {
 /**
  * The main window's Inbox, with the copy's row clicked open. The card step before can leave its
  * answered card open, and in the 800 px window that card hides the list, so the step goes back to
- * the list first, as step 9 does (run 46006509779). A row that doesn't show its prompt is found
+ * the list first, as the inbox answer step does (run 46006509779). A row that doesn't show its prompt is found
  * by `rowText`, then opened on the copy that shows the prompt.
  */
 export async function openInInbox(
@@ -226,7 +226,7 @@ async function openedShowing(context: StepContext, row: string, prompt: string):
 
 /**
  * Halonic Messenger, with the seeded agent's chat open. Its window is found by its label: the
- * Inbox window step 13 left open names the agent too, once a card of its is waiting (run
+ * Inbox window the account pins step left open names the agent too, once a card of its is waiting (run
  * 46000541525).
  */
 export async function openInChat(context: StepContext): Promise<StepOutcome> {

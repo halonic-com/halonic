@@ -135,7 +135,7 @@ verifies("studio-click-test.sandbox-setup-step", () => {
     });
 
     it("ends Ready while the sandbox choice's row still says Needs setting up", async () => {
-      // Step 1 closes the first-start modal choosing nothing, so the choice's row above the
+      // The engine step closes the first-start modal choosing nothing, so the choice's row above the
       // section's chip keeps Needs setting up after the setup (Preview run 46425915940).
       const row = sandboxChipText.needsSetUp;
       const { context } = studioWithSandbox(`${row} ${sandboxChipText.needsSetUp}`, [

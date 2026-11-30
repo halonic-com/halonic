@@ -47,7 +47,7 @@ interface Faults {
 }
 
 /**
- * A fake Studio with step 3's account connected, whose Add another account signs in a second
+ * A fake Studio with the Connect Paperclip step's account connected, whose Add another account signs in a second
  * one, and whose Messenger keeps each account's pins and draws the shown account's: a pin of an
  * account that isn't shown or connected neither shows nor counts.
  */
@@ -168,7 +168,7 @@ verifies("studio-click-test.messenger-account-pins", () => {
     it("passes when another account's pin neither counts nor goes, nor a removed one's", async () => {
       const { studio, pins, disconnects, state } = studioWithAccounts();
       await expect(messengerAccountPins.run(studio.context)).resolves.toEqual({ passed: true });
-      // The seeded chat is left open, as step 12 leaves it, for the Start menu step.
+      // The seeded chat is left open, as the pin step leaves it, for the Start menu step.
       expect(state.open).toBe(seedNames.agent);
       expect(disconnects).toHaveLength(2);
       expect([...pins.first]).toEqual([]);

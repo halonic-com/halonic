@@ -4,7 +4,7 @@ export interface TextInFile {
   readonly file: string;
 }
 
-/** One sidebar place step 16 opens: its name, the text its page shows, and its load failure. */
+/** One sidebar place the places step opens: its name, the text its page shows, and its load failure. */
 export interface PlacePage {
   /** The place's name in the Places list. */
   readonly place: TextInFile;
@@ -42,17 +42,17 @@ const changesOnePage: readonly TextInFile[] = [
   { text: "Halonic needs git to keep versions.", file: changesWords },
 ];
 
-/** The Inbox's New request, which opens its request form; step 34 clicks it too. */
+/** The Inbox's New request, which opens its request form; the wait card step clicks it too. */
 export const newRequestText: TextInFile = {
   text: "New request",
   file: "packages/studio/features/inbox/src/ui/use-request-pane.tsx",
 };
 
-/** The desktop Runs place's name in the Places list; step 33 opens it with the keyboard. */
+/** The desktop Runs place's name in the Places list; the focus ring step opens it with the keyboard. */
 export const runsPlaceText: TextInFile = { text: "Runs", file: placeNames };
 
 /**
- * The places step 16 opens, in its order, with the text that tells their pages apart. No words
+ * The places the places step opens, in its order, with the text that tells their pages apart. No words
  * entry point exports these, so `places-open.test.ts` checks each is still in its file.
  */
 export const placePages: readonly PlacePage[] = [

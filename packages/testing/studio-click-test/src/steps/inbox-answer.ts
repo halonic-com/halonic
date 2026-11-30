@@ -69,7 +69,7 @@ async function backToList(
 }
 
 /**
- * Step 9: the Inbox shows the seeded board card, and Approve answers it. The
+ * The Inbox shows the seeded board card, and Approve answers it. The
  * row shows the card's type; the card shows its title, from a fresh read: no
  * line says the Inbox shows what it read last, over the card or over the list after the answer
  * (HAL-19190). The card's row is exactly 72px high with a 48px avatar (HAL-20558, HAL-20675),
@@ -112,7 +112,7 @@ export const inboxAnswer: Step = {
     if (listed.value !== true) {
       return { passed: false, code: "NO_CARD", note: lastWords(listed.text) };
     }
-    // A wrong size is returned after the answer: an unanswered card would fail step 13 too.
+    // A wrong size is returned after the answer: an unanswered card would fail the account pins step too.
     const size = await sidebarRowSize(context, "The Inbox's card row", cardRowParts);
     const fit = await inboxRowFit(context, "The Inbox's card row", cardRowParts);
     if (!fit.passed) return fit;

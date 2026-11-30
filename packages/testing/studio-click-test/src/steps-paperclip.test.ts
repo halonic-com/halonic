@@ -63,7 +63,7 @@ function shortcutsOpen(studio: FakeStudio, texts: Record<string, string>) {
 }
 
 verifies("studio-click-test.paperclip-steps", () => {
-  describe("step 8, the Inbox card", () => {
+  describe("the add-account step, the Inbox card", () => {
     /**
      * A card whose Approve reaches the test Paperclip, or, with `reaches` false, doesn't. With
      * `staleLine`, the Inbox shows that line over it; with `staleAfter`, over the list after the
@@ -181,7 +181,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     });
 
     it("fails as STALE_INBOX when the line shows over the list after the answer, naming the load", async () => {
-      // Run 45807805141: the card hid the list and its line, so step 8 passed over a stale Inbox.
+      // Run 45807805141: the card hid the list and its line, so the add-account step passed over a stale Inbox.
       const studio = studioWithCard(true, "", `${screenText.engineShowingLast.text} `);
       studio.rootAttributes.set("data-failed", "proposals host_unavailable");
       await expect(inboxAnswer.run(studio.context)).resolves.toMatchObject({
@@ -238,7 +238,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     });
   });
 
-  describe("step 9, a Messenger message", () => {
+  describe("the inbox answer step, a Messenger message", () => {
     /** A Messenger whose sent message reaches Paperclip, drawing the agent's picture `where`. */
     function studioSending(where: readonly (keyof typeof agentPictureIn)[]): FakeStudio {
       const studio = fakeStudio("Acme");
@@ -334,8 +334,8 @@ verifies("studio-click-test.paperclip-steps", () => {
       await expect(overviewRecap.run(studio.context)).resolves.toEqual({ passed: true });
     });
 
-    it("opens Overview from the Places list when step 10 left Overview as the open tab", async () => {
-      // Step 10's search lands on the Overview, so the closed "1 open tab" menu holds a hidden
+    it("opens Overview from the Places list when the messenger send step left Overview as the open tab", async () => {
+      // The messenger send step's search lands on the Overview, so the closed "1 open tab" menu holds a hidden
       // Overview button before the Places list (runs 45736847707, 45740666285).
       const studio = connectedStudio({
         [screenText.overview.text]: () => {
@@ -356,7 +356,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     });
   });
 
-  describe("step 12, the Start menu shortcuts", () => {
+  describe("the pin step, the Start menu shortcuts", () => {
     it("needs a new Inbox window and the Messenger window with the chat", async () => {
       const studio = fakeStudio("Acme");
       studio.windows.set("messenger", { text: seedNames.agent, buttons: new Map() });
@@ -446,7 +446,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     });
   });
 
-  describe("step 13, Disconnect", () => {
+  describe("the account pins step, Disconnect", () => {
     function studioToDisconnect(revokes: boolean): FakeStudio {
       const studio = fakeStudio("Acme");
       button(studio, "main", buttonLabels.settings.text, () => {

@@ -11,7 +11,7 @@ export interface PaperclipBoard {
     waitMs: number,
     sleep: (milliseconds: number) => Promise<void>,
   ): Promise<string | undefined>;
-  /** The key Studio last sent, so step 13 can check Paperclip revoked it. */
+  /** The key Studio last sent, so the account pins step can check Paperclip revoked it. */
   studioKey(): string | undefined;
   /**
    * Lets Studio's calls through, or drops each one's connection unanswered, as a Paperclip that

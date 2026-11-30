@@ -99,7 +99,7 @@ export async function seedCard(
  * Has the agent make `ask.posts` in a run: writes them to its cards file before each wake, wakes
  * it with a message on its chat, and waits until `found` gives what they made, which it returns.
  * The run that reads the file empties it (`card-agent.ts`), so one run makes each batch, and it is
- * emptied after too: a later wake, such as step 10's message or one an answer brings, posts
+ * emptied after too: a later wake, such as the messenger send step's message or one an answer brings, posts
  * nothing. Throws when it never came.
  */
 export async function askAgent<T>(

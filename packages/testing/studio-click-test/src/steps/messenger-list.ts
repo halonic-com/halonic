@@ -55,7 +55,7 @@ export function menuEntry(text: string): string {
 export const listWaitMs = 10_000;
 
 /**
- * Step 11: in a 1280 × 800 Messenger window, the list column is 34% of the page, within 208 to
+ * In a 1280 × 800 Messenger window, the list column is 34% of the page, within 208 to
  * 380px, and ends in a 1px line in the border colour, the page's own line
  * (`studio-click-test.messenger-list`).
  */
@@ -68,7 +68,7 @@ export const messengerFramedList: Step = {
 };
 
 /**
- * Step 12: Pin chat in the open chat's ··· menu puts its row first, under "Pinned"; Unpin chat
+ * Pin chat in the open chat's ··· menu puts its row first, under "Pinned"; Unpin chat
  * takes "Pinned" away again, so the pin doesn't outlive the step
  * (`studio-click-test.messenger-list`).
  */

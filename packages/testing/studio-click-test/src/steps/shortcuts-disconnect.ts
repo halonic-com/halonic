@@ -7,12 +7,12 @@ import { openAppWindow } from "./app-window.ts";
 import { closeDialogs, onWorkspace, openConnections, openDialog } from "./open-demo.ts";
 
 /**
- * Step 13: with Halonic running, the Start menu's Halonic Inbox and Halonic
+ * With Halonic running, the Start menu's Halonic Inbox and Halonic
  * Messenger shortcuts each show their window. The single-instance plugin
  * hands the second start's arguments to the running app, so the windows show
  * up in this session. No step opened the Inbox window before, so it must be a
- * new one, showing Needs you (empty after step 9's answer); Messenger's, open
- * since step 9, must show the seeded chat. The test never closes the app's
+ * new one, showing Needs you (empty after the inbox answer step's answer); Messenger's, open
+ * since the inbox answer step, must show the seeded chat. The test never closes the app's
  * windows: WebDriver's close left a shortcut with no window (run 45730163649).
  * Each page must sit in its app's frame (HAL-20480): one top-level window of
  * `<shortcut>.exe`, no new top-level window of Halonic.exe, and a second start
@@ -27,7 +27,7 @@ export const startMenuShortcuts: Step = {
     const workspace = await onWorkspace(context);
     if (!workspace.passed) return workspace;
     // The Inbox shows Needs you either empty or still holding the seeded card, so a failed
-    // step 9 doesn't keep the frame checks below from running (run 46170466401).
+    // the inbox answer step doesn't keep the frame checks below from running (run 46170466401).
     const shortcuts = [
       {
         name: "Halonic Inbox",
@@ -112,7 +112,7 @@ async function inItsFrame(
 }
 
 /**
- * Step 14: Settings › Connections › Disconnect, confirmed, says the key is
+ * Settings › Connections › Disconnect, confirmed, says the key is
  * revoked, and the test Paperclip refuses the key Studio signed in with.
  */
 export const disconnect: Step = {
