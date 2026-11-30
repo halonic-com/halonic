@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22371
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:zpJHyQ9S0HZjRbNZ27WjIP+lEEgfMoIsh+JT7923aAwQ55LihPlz5TWTATLf0Rbk232WUsvZPluxRBRpch12CA==
 
 Since #7367, the Paperclip provider refused an agent join whose `agentDefaultsPayload` is `null`
 as `envUnreadable`. Paperclip sends exactly that for a join accepted without defaults, so the
