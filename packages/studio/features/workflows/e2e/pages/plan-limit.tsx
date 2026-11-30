@@ -5,7 +5,9 @@ import { createRoot } from "react-dom/client";
 /*
  * The Inbox card of a made-up run waiting at its customer's plan limit (flow C3, board 10,
  * HAL-19051): `?state=waiting` at this month's usage, `?state=reserve` before a step that needs
- * more agent time than is left. **See usage** is there, as in a served Studio with Cloud sign-in.
+ * more agent time than is left, `?state=upgrade` at agent time a bigger plan raises, `?state=ready`
+ * once the plan changed since the stop. **See usage** is there, as in a served Studio with Cloud
+ * sign-in.
  */
 
 const asked = new Date(2026, 10, 25, 14, 2);
@@ -16,6 +18,7 @@ const usedUp = {
   member: false,
   usedPercent: 100,
   resetsAt: "2026-12-02T00:00:00.000Z",
+  planName: "Starter",
   canUpgrade: false,
 } as const;
 
@@ -28,7 +31,29 @@ const reserve = {
   reserve: { neededPercent: 8, leftPercent: 3, needed: 48, left: 18 },
 } as const;
 
+const upgradable = {
+  ...usedUp,
+  unit: "harnessMinutes",
+  used: 600,
+  limit: 600,
+  canUpgrade: true,
+} as const;
+
 const state = new URLSearchParams(window.location.search).get("state");
+
+/** The stop for `?state=`. */
+function limitOf(name: string | null): PlanLimitCardProps["item"]["limit"] {
+  if (name === "reserve") return reserve;
+  if (name === "upgrade" || name === "ready") return upgradable;
+  return usedUp;
+}
+
+const account: PlanLimitCardProps["account"] = {
+  plan: state === "ready" ? "Pro" : "Starter",
+  planUrl: "https://account.acme.example/prod_acme#plan",
+  plansUrl: "https://account.acme.example/prod_acme/plans?from=app",
+  open: () => undefined,
+};
 
 const item: PlanLimitCardProps["item"] = {
   kind: "wait",
@@ -42,7 +67,7 @@ const item: PlanLimitCardProps["item"] = {
   since: asked.toISOString(),
   waitingAt: asked.toISOString(),
   movesOnAt: null,
-  limit: state === "reserve" ? reserve : usedUp,
+  limit: limitOf(state),
 };
 
 const root = document.getElementById("root");
@@ -60,7 +85,7 @@ createRoot(root).render(
         now={() => new Date(asked.getTime() + 3 * 60_000)}
         startedBy="you, with Run"
         onOpenRun={() => undefined}
-        onSeeUsage={() => undefined}
+        account={account}
       />
     </div>
   </StrictMode>,

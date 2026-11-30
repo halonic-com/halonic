@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 /**
  * The Inbox card of a run waiting at a plan limit (HAL-19051, flow C3 as board 10 draws it), for
- * the design check: `plan-limit-<waiting|reserve>-<width>-<light|dark>.png`, on a desktop and a
+ * the design check: `plan-limit-<waiting|reserve|upgrade|ready>-<width>-<light|dark>.png`, on a desktop and a
  * 390 px phone (docs/guides/e2e-screenshots.md). Nothing may scroll sideways on the phone.
  */
 const sizes = [
@@ -13,6 +13,8 @@ const sizes = [
 const states = [
   { name: "waiting", title: "This run stopped: you've used this month's usage" },
   { name: "reserve", title: "This step can't start: not enough agent time left this month" },
+  { name: "upgrade", title: "This run stopped: you've used this month's agent time" },
+  { name: "ready", title: "Ready to continue" },
 ] as const;
 
 for (const size of sizes) {
