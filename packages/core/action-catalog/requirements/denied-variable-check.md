@@ -14,6 +14,9 @@ The action-catalog package shall tell whether a variable name is on row C5's den
 - Given `node_options`, `Ld_Preload` or `docker_host`,
   when it is checked,
   then it is denied.
+- Given `OPENCODE_CONFIG_CONTENT`, `AZURE_API_BASE`, `RUSTC_WRAPPER` or `RUSTFLAGS`,
+  when it is checked,
+  then it is denied.
 - Given `github_token`,
   when it is checked,
   then it is not denied.
