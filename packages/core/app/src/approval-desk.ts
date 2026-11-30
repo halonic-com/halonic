@@ -93,6 +93,8 @@ export class ApprovalDesk {
     Pick<ApprovalRequest, "currentDigest"> & { settle: (outcome: ApprovalOutcome) => void }
   >();
 
+  /** Removals of ended approvals still on their way to the store; a new request waits for them. */
+  private readonly ending = new Set<Promise<void>>();
   private readonly parts: ApprovalDeskParts;
 
   constructor(parts: ApprovalDeskParts) {
@@ -135,6 +137,8 @@ export class ApprovalDesk {
 
   /** Stores the approval and its deadline, or removes it again when that fails. */
   private async open(approval: OpenApproval): Promise<void> {
+    // An approval that just ended is still in a slow store until its removal lands; it isn't busy.
+    await Promise.allSettled(this.ending);
     // An approval left by an earlier start keeps the desk busy until `start` declines it.
     if ((await this.parts.open.list()).length > 0) {
       this.waiting.get(approval.id)?.settle("busy");
@@ -202,10 +206,20 @@ export class ApprovalDesk {
     if (waiter === undefined) return "unknown";
     this.waiting.delete(id);
     waiter.settle(outcome);
-    await this.parts.open.remove(id);
-    await this.parts.scheduler.cancel(approvalTimerKey, id);
+    const removal = this.removeEnded(id);
+    this.ending.add(removal);
+    try {
+      await removal;
+    } finally {
+      this.ending.delete(removal);
+    }
     this.events.emit("approval.answered", { id, outcome });
     return outcome;
+  }
+
+  private async removeEnded(id: string): Promise<void> {
+    await this.parts.open.remove(id);
+    await this.parts.scheduler.cancel(approvalTimerKey, id);
   }
 }
 
