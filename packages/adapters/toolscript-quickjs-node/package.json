@@ -2,7 +2,7 @@
   "name": "@halonicjs/adapter-toolscript-quickjs-node",
   "private": true,
   "type": "module",
-  "description": "Runs each ToolScript in the QuickJS isolate inside a worker_threads worker of its own, killed at its CPU limit.",
+  "description": "Runs each ToolScript in the QuickJS isolate inside a worker process of its own, killed at its limits.",
   "exports": {
     ".": "./src/index.ts"
   },

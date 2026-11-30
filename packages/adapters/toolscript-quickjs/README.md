@@ -24,7 +24,7 @@ Runs a Halonic ToolScript in a fresh QuickJS-ng isolate, compiled to WebAssembly
   pending promises, input, output, log and the wall clock are counted by the host.
 
 Every isolate passes `@halonicjs/testing-toolscript-fence`. On Node, `@halonicjs/adapter-toolscript-quickjs-node`
-keeps the isolate off the main thread, in a `worker_threads` worker per run; a Web Worker wrapper with its CSP
+keeps the isolate off the main thread, in a worker process per run; a Web Worker wrapper with its CSP
 comes in a follow-up.
 
 ## The engine

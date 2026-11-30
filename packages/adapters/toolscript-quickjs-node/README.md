@@ -1,8 +1,10 @@
 # @halonicjs/adapter-toolscript-quickjs-node
 
 Runs each ToolScript in the QuickJS isolate (`@halonicjs/adapter-toolscript-quickjs`) inside a
-`worker_threads` worker of its own, so a busy script never holds the Node process's event loop
-(ADR "Halonic ToolScript", sections 2.2 and 2.3).
+worker process of its own that talks to the parent over its stdio pipes only, so a busy or broken
+script never holds or shares the Node process (ADR "Halonic ToolScript", sections 2.2 and 2.3;
+HAL-19678). The OS sandbox around that process comes next (bwrap and seccomp on Linux,
+`sandbox-exec` on macOS).
 
 - **Layer:** adapters
 - **Owner:** tomas
