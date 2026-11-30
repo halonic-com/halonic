@@ -25,6 +25,11 @@ export interface StepPanelProps {
   readonly onClose: () => void;
   /** On a phone the panel fills the screen over the page, with Back, instead of standing beside it. */
   readonly phone?: boolean;
+  /**
+   * In the docked card's place beside a run's canvas (`runs.run-canvas`): it fills the column and
+   * scrolls inside, as the card does, instead of sticking to the top of the run page.
+   */
+  readonly inCanvas?: boolean;
   /** Whether the run is still going, for the sandbox list's "can" or "could". */
   readonly live?: boolean;
 }
@@ -55,6 +60,7 @@ export function StepPanel({
   openPlugin,
   onClose,
   phone = false,
+  inCanvas = false,
   live = false,
 }: StepPanelProps) {
   const { modelCalls, toolCalls, connectorsNotStarted } = useMemo(
@@ -82,12 +88,7 @@ export function StepPanel({
     return () => element?.removeEventListener("keydown", onKeyDown);
   }, [onClose]);
   return (
-    <div
-      ref={frame}
-      className={
-        phone ? "fixed inset-0 z-40 bg-surface" : "sticky top-0 w-panel shrink-0 self-start"
-      }
-    >
+    <div ref={frame} className={panelFrame(phone, inCanvas)}>
       <SidePanel
         title={entry.name}
         onClose={onClose}
@@ -231,4 +232,12 @@ function StepAnswer({ answers }: { readonly answers: readonly string[] }) {
       ))}
     </section>
   );
+}
+
+/** Where the panel stands: over a phone's page, in a run canvas's column, or beside the run page. */
+function panelFrame(phone: boolean, inCanvas: boolean): string {
+  if (phone) return "fixed inset-0 z-40 bg-surface";
+  return inCanvas
+    ? "flex min-h-0 w-panel shrink-0 flex-col"
+    : "sticky top-0 w-panel shrink-0 self-start";
 }

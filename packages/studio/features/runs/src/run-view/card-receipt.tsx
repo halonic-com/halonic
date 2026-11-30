@@ -20,8 +20,8 @@ import {
 } from "./receipt-model.ts";
 import { useRunAgain } from "./run-again.ts";
 import { RunAgainFailed } from "./run-again-failed.tsx";
-import { DamagedLogBanner } from "./run-page.tsx";
 import { modelsOf } from "./run-page-model.ts";
+import { DamagedLogBanner } from "./run-page-shared.tsx";
 import { RunWaitingLine } from "./run-waiting-line.tsx";
 
 /** The props of `RunCardReceipt`. */
