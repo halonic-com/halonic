@@ -10,7 +10,7 @@ import {
 import { Button } from "../button/button.tsx";
 import { ListHeading, type ListHeadingProps } from "../list-heading/list-heading.tsx";
 import { SkeletonBar, type SkeletonBarWidth } from "../skeleton-bar/skeleton-bar.tsx";
-import { boxClasses, type ListLook, lineClasses, PLAIN_ROW_WITHOUT_AVATAR } from "./list-lines.ts";
+import { boxClasses, type ListLook, PLAIN_ROW_WITHOUT_AVATAR, rowLines } from "./list-lines.ts";
 import type { ListColumn } from "./list-props.ts";
 import { columnKey, columnWidthClasses } from "./row-columns.tsx";
 
@@ -125,7 +125,7 @@ export function ListSkeleton({
               {/* The heading is the box's first line, as in the real List. */}
               {heading === undefined ? null : <HeadingBar look={look} />}
               {barWidths.map((widths, index) => {
-                const line = index === 0 ? "" : lineClasses[look].main;
+                const line = rowLines(look, index === 0).main;
                 const row = (
                   <SkeletonRow
                     widths={widths}
@@ -207,7 +207,7 @@ function SkeletonRow({
   readonly widths: { title: SkeletonBarWidth; meta: SkeletonBarWidth };
   readonly phone: boolean;
   readonly shape: ListSkeletonShape;
-  /** The line above it: none on the first row. */
+  /** Its line: above it and none on the first row, or below it in a `flush-rounded` List. */
   readonly line: string;
   readonly look: ListLook;
 }) {

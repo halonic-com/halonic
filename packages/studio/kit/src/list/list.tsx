@@ -242,9 +242,12 @@ function headingInset(look: ListLook): ListHeadingInset {
 }
 
 /** The rows' look: `plain` over `flush`, else the bordered box. */
-function lookOf(plain: boolean, flush: boolean): ListLook {
+function lookOf(plain: boolean, flush: boolean | "rounded"): ListLook {
   if (plain) {
     return "plain";
+  }
+  if (flush === "rounded") {
+    return "flush-rounded";
   }
   return flush ? "flush" : "bordered";
 }

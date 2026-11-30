@@ -3,7 +3,7 @@ import { Button } from "../button/button.tsx";
 import type { GridNavigation } from "../grid-navigation/use-grid-navigation.ts";
 import { MoreIcon } from "../icons/more-icon.tsx";
 import { CheckCell, checkColumnWidth } from "./check-cell.tsx";
-import { type ListLook, lineClasses } from "./list-lines.ts";
+import { type ListLook, rowLines } from "./list-lines.ts";
 import {
   plainCorners,
   plainFillMarks,
@@ -94,6 +94,10 @@ function cornerClasses(
   if (look === "flush") {
     return "";
   }
+  if (look === "flush-rounded") {
+    // Every row, as there's no box: the fill under the pointer is its own 8px shape on the pane.
+    return side === "left" ? "rounded-l-sm" : "rounded-r-sm";
+  }
   const topCorner = side === "left" ? "rounded-tl-md" : "rounded-tr-md";
   const bottomCorner = side === "left" ? "rounded-bl-md" : "rounded-br-md";
   return `${top ? topCorner : ""} ${last ? bottomCorner : ""}`;
@@ -174,7 +178,7 @@ interface CellOptions extends RowPlace {
 function cellClasses(options: CellOptions): { start: string; main: string; end: string } {
   const { look, first, top, last, boxed, state, hasCheck, hasMore } = options;
   // In a drawn box the first row's line is the box's top edge.
-  const lines = first && !boxed ? { main: "", more: "" } : lineClasses[look];
+  const lines = rowLines(look, first && !boxed);
   const bottom = boxed && last ? boxEdgeClasses.bottom : "";
   const bar = state.main === "" ? "" : `${state.main} ${cornerBarClasses(look, top, last)}`;
   const focus = focusClasses(hasCheck, hasMore);

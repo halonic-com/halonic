@@ -284,8 +284,13 @@ interface ListBase<Id extends string> {
    * `aria-selected` and checkbox still follow the selection. Enter and a click still call `onOpen`.
    */
   readonly current?: Id;
-  /** No outer border or radius and lines from 16px. On by default on a phone. */
-  readonly flush?: boolean;
+  /**
+   * No outer border or radius and lines from 16px. On by default on a phone. `"rounded"` is for a
+   * flush List that stands on a pane with room at its sides, as the Runs table (HAL-22167): a
+   * row's fill then has 8px corners, and every row has its line below it, a group's last too.
+   * Rows that run to their container's edge, as a phone's or a column's, keep `true`.
+   */
+  readonly flush?: boolean | "rounded";
   /**
    * Rows as `PlainList`'s, as the Inbox's Needs you (HAL-19192): no box or lines, each row rounded
    * and 4px apart, a regular title, and the muted fill on hover and on the `current` row. Its rows
