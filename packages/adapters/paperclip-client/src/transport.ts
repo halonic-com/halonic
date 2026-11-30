@@ -121,7 +121,7 @@ const jsonBody: BodyReader = {
  * in flight, so a read that stalls on a dead connection would hold them all until the platform's
  * `fetch` gives up, which takes minutes.
  */
-export const defaultReadLimitMs = 30_000;
+const defaultReadLimitMs = 30_000;
 
 const statusFailures: ReadonlyMap<number, PaperclipFailure> = new Map([
   [401, "signed-out"],

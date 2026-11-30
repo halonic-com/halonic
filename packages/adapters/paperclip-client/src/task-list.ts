@@ -247,7 +247,10 @@ export class PaperclipTaskList {
   }
 }
 
-/** `map` applied to each of `items`, at most `atOnce` at a time; the results keep their order. */
+/**
+ * `map` applied to each of `items`, at most `atOnce` at a time; the results keep their order. After
+ * the first failure no item is started, so the next caller's workers don't run beside leftover reads.
+ */
 async function mapFewAtATime<Item, Result>(
   items: readonly Item[],
   atOnce: number,
@@ -255,11 +258,17 @@ async function mapFewAtATime<Item, Result>(
 ): Promise<Result[]> {
   const results: Result[] = new Array(items.length);
   let next = 0;
+  let failed = false;
   const worker = async (): Promise<void> => {
-    while (next < items.length) {
+    while (!failed && next < items.length) {
       const index = next;
       next += 1;
-      results[index] = await map(items[index] as Item);
+      try {
+        results[index] = await map(items[index] as Item);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
     }
   };
   await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, worker));

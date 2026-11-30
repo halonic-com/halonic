@@ -9,7 +9,7 @@ import {
   questionCard,
   testKey,
 } from "./acme-data.test-helper.ts";
-import { cardFileMaxBytes, cardFileReadLimitMs, cardFilesMax, typeOfBytes } from "./card-files.ts";
+import { cardFileMaxBytes, cardFilesMax, typeOfBytes } from "./card-files.ts";
 import type { PaperclipMessaging } from "./client.ts";
 import {
   cardId as card,
@@ -270,7 +270,7 @@ verifies("paperclip-client.read-time-limit", () => {
       const end = servePictureSlowly();
       const read = messaging.readAttachment(fileId(plainTask, "f-light"));
 
-      await vi.advanceTimersByTimeAsync(cardFileReadLimitMs - 1);
+      await vi.advanceTimersByTimeAsync(299_999);
       end();
 
       expect(await read).toEqual({ outcome: "read", bytes: png, type: "image/png" });
@@ -283,7 +283,7 @@ verifies("paperclip-client.read-time-limit", () => {
       servePictureSlowly();
       const read = messaging.readAttachment(fileId(plainTask, "f-light"));
 
-      await vi.advanceTimersByTimeAsync(cardFileReadLimitMs);
+      await vi.advanceTimersByTimeAsync(300_000);
 
       expect(await read).toEqual({ outcome: "refused", reason: "offline" });
     });
