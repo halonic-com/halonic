@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ApprovalDesk } from "@halonicjs/app";
 import type { Placement } from "@halonicjs/engine";
 import {
   type SandboxedAsksAgent,
@@ -19,6 +20,8 @@ import { type HostRoute, sendError, sendJson } from "../server/host-server.ts";
 import { readCheckedBody } from "../server/json-body.ts";
 import { type NdjsonStream, startNdjsonStream } from "../server/ndjson-stream.ts";
 import { OpenLimit } from "../server/open-limit.ts";
+import { gatedApprovals } from "./approval-gate.ts";
+import { approvalRoutes } from "./approval-routes.ts";
 import {
   answerBody,
   bridgeBody,
@@ -75,11 +78,18 @@ interface OpenBridge {
  * (see {@link BridgeTable.reserve}).
  */
 export class BridgeTable {
+  /** Every bridge's approvals wait here, for any client to see and answer (`agent-host.approval-desk`). */
+  readonly approvals = new ApprovalDesk((error) => {
+    process.stderr.write(`An approval client failed: ${String(error)}\n`);
+  });
+  /** How long an approval waits for an answer before it is "no"; the gate's default when unset. */
+  readonly approvalWaitMs: number | undefined;
   private readonly bridges = new Map<string, OpenBridge>();
   private readonly closing = new Map<string, Promise<void>>();
   private readonly openLimit: OpenLimit;
 
-  constructor(options: { maxBridges?: number } = {}) {
+  constructor(options: { maxBridges?: number; approvalWaitMs?: number } = {}) {
+    this.approvalWaitMs = options.approvalWaitMs;
     const maxBridges = options.maxBridges ?? defaultMaxBridges;
     this.openLimit = new OpenLimit(maxBridges, () => this.bridges.size);
   }
@@ -213,6 +223,7 @@ export function bridgeRoutes(
         else sendError(response, 404, "unknown_bridge", unknownBridgeMessage);
       },
     },
+    ...approvalRoutes(bridges.approvals),
   ];
 }
 
@@ -272,8 +283,17 @@ async function openBridge(
     keys,
   );
   const services = studioServices(channel, observerFor?.(body.runId, body.agentId));
+  const decided = gatedApprovals(bridges.approvals, {
+    runId: body.runId,
+    agentId: body.agentId,
+    studio: services.approvals,
+    // Other clients can still answer; without one, the wait runs out and the answer is "no".
+    studioFailed: (error) =>
+      process.stderr.write(`Studio's approval dialog failed: ${keys.scrub(String(error))}\n`),
+    ...(bridges.approvalWaitMs === undefined ? {} : { waitMs: bridges.approvalWaitMs }),
+  });
   const asks = sandboxedAsks(asksAgentOf(body), {
-    inner: services.approvals,
+    inner: decided,
     recorder: services.recorder,
     paths,
     failed: reportError,
