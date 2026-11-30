@@ -28,7 +28,7 @@ function studioInDark(values: Readonly<Record<string, string>> = {}): FakeStudio
       button(studio, "main", settingsText.appearance.text, () => {
         button(studio, "main", settingsText.themeDark.text, () => {
           studio.rootAttributes.set("data-theme", "dark");
-          if (values.nodrawing === undefined) {
+          if (values["nodrawing"] === undefined) {
             drawStyles(studio, solid, { fill: drawn.fill, stroke: drawn.edge });
           }
           drawStyles(studio, glass, { color: drawn.text });
