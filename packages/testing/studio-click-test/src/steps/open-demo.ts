@@ -45,16 +45,17 @@ const onboardingShownScript = `const done = arguments[arguments.length - 1];
 /**
  * Closes the first-start sandbox modal with Escape when it shows (`settings.sandbox-onboarding`).
  * On a fresh profile it covers the window once; Escape chooses nothing, so the steps after it find
- * the sandbox as before. A profile with the page's mark has seen it already, so there is no wait;
- * without the mark, not showing within the wait is fine too: the app doesn't offer the sandbox.
+ * the sandbox as before. The page writes its mark as it opens the modal, so with the mark the step
+ * reads the screen once without waiting: a modal on it is this start's (HAL-21233), and none means
+ * an earlier start showed it. Without the mark, not showing within the wait is fine too: the app
+ * doesn't offer the sandbox.
  */
 async function closeSandboxOnboarding(context: StepContext): Promise<StepOutcome> {
   if (onboardingLooked) return { passed: true };
   onboardingLooked = true;
   const seen = await context.driver.runAsync(onboardingShownScript, []).catch(() => false);
-  if (seen === true) return { passed: true };
   const title = screenText.sandboxOnboarding.text;
-  const shown = await waitForText(context, onboardingWaitMs, (read) =>
+  const shown = await waitForText(context, seen === true ? 0 : onboardingWaitMs, (read) =>
     read.includes(title) ? true : undefined,
   );
   if (shown.value === undefined) return { passed: true };
