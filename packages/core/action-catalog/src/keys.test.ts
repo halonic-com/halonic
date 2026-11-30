@@ -5,8 +5,10 @@ describe("shippedKeys", () => {
   it("lists every definition file under src/<service>/", () => {
     expect(shippedKeys).toEqual([
       "anthropic/create-key",
+      "cloudflare/add-email-route",
       "cloudflare/create-token",
       "cloudflare/enable-email-routing",
+      "cloudflare/set-dns-record",
       "device/check-android-build",
       "device/check-phone-pairing",
       "device/check-windows-build",

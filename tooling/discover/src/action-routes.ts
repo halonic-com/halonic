@@ -14,9 +14,11 @@ const routeListFormat = "halonic.action-routes/1";
  * The services the shell sends to and signs in with (`action-send`'s
  * `services.rs`). The shell refuses the whole list for one route it can't
  * read, so a definition of any other service stays out of it until the shell
- * knows that service: its steps keep their manual guide.
+ * knows that service: its steps keep their manual guide. `cloudflare` joined
+ * once the shell read its base path, query and envelope (HAL-17530, PR 11a)
+ * and refused a list answer of more than one (HAL-20267).
  */
-export const shellServices: readonly string[] = ["github"];
+export const shellServices: readonly string[] = ["github", "cloudflare"];
 
 /** A host a guided step opens, as the shell's list names it. */
 interface WebOrigin {

@@ -1,4 +1,5 @@
 import { type StepperDefinition, strictParameters } from "@halonicjs/action-steppers";
+import { cloudflareId, cloudflareZone } from "../cloudflare-parameters.ts";
 
 /**
  * Turns on Email Routing for a Cloudflare zone (inventory row 4, guided part
@@ -15,10 +16,8 @@ export const definition: StepperDefinition<Record<string, string | number>> = {
   summary: "Turns on Email Routing for a domain in your Cloudflare account.",
   // Adds MX and TXT records to the zone, which can be removed again.
   risk: "admin",
-  parameters: strictParameters({
-    accountId: { kind: "text", pattern: /^[0-9a-f]{32}$/ },
-    zone: { kind: "text", pattern: /^[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,3}$/ },
-  }),
+  // The shell checks these once `cloudflare` is in its route list, so they use its pattern subset.
+  parameters: strictParameters({ accountId: cloudflareId, zone: cloudflareZone }),
   steps: [
     {
       kind: "guided",

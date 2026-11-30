@@ -26,6 +26,18 @@ const shellPattern = new RegExp(String.raw`^\^(?:${item}${quantifier})*\$$`);
 // A placeholder fills a whole segment and an address has no query or fragment (`template.rs`).
 const plainTemplate = /^(?:https:\/\/[a-z0-9.-]+)?(?:\/(?:\{[A-Za-z][A-Za-z0-9_]*\}|[^/{}?#]*))+$/;
 
+// A call's path may end in a query of fixed keys, each value one whole placeholder
+// (`template.rs`, `parse_call_path`), such as `?type={type}&name.exact={name}`.
+const queryPair = String.raw`[A-Za-z0-9._-]+=\{[A-Za-z][A-Za-z0-9_]*\}`;
+const fixedQuery = new RegExp(String.raw`^\?${queryPair}(?:&${queryPair})*$`);
+
+/** Whether a template is a plain path or address, then for a call at most a fixed-key query. */
+function isShellTemplate(template: string, isCall: boolean): boolean {
+  const [path = "", query] = template.split(/(?=\?)/, 2);
+  if (!plainTemplate.test(path)) return false;
+  return query === undefined || (isCall && fixedQuery.test(query));
+}
+
 const callOnlyFields = ["method", "path", "body", "keep", "find", "target"];
 
 // A body field name (`template.rs`, `is_name`): a letter, then letters, digits or `_`.
@@ -168,8 +180,8 @@ verifies("discover.action-routes", () => {
     it("writes only patterns and templates the shell can read", () => {
       const routes = actionRouteList(shipped).routes;
       const templates = routes.flatMap((route) => {
-        if (route.kind === "guided") return [route.address];
-        return route.kind === "call" ? [route.path] : [];
+        if (route.kind === "guided") return [{ template: route.address, isCall: false }];
+        return route.kind === "call" ? [{ template: route.path, isCall: true }] : [];
       });
       const patterns = routes.flatMap((route) => [
         ...Object.values(route.placeholders),
@@ -177,7 +189,9 @@ verifies("discover.action-routes", () => {
           field.kind === "string" ? [field.pattern] : [],
         ),
       ]);
-      expect(templates.filter((template) => !plainTemplate.test(template))).toEqual([]);
+      expect(
+        templates.filter(({ template, isCall }) => !isShellTemplate(template, isCall)),
+      ).toEqual([]);
       expect(patterns.filter((pattern) => !shellPattern.test(pattern ?? ""))).toEqual([]);
     });
 
@@ -279,7 +293,10 @@ verifies("discover.action-routes", () => {
 
     it("names each guided host once, with no browser prefixes", () => {
       const { webOrigins } = actionRouteList(shipped);
-      expect(webOrigins).toEqual([{ service: "github", host: "github.com", pathPrefixes: [] }]);
+      expect(webOrigins).toEqual([
+        { service: "cloudflare", host: "dash.cloudflare.com", pathPrefixes: [] },
+        { service: "github", host: "github.com", pathPrefixes: [] },
+      ]);
     });
   });
 
