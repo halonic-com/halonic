@@ -39,6 +39,8 @@ verifies("app.boundary", () => {
       "listRange",
       "listPage",
       "listChange",
+      "route",
+      "navigationView",
     ]);
   });
 
