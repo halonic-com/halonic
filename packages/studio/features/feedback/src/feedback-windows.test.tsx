@@ -118,9 +118,12 @@ verifies("feedback.permission", () => {
         command === "plugin:feedback|permission_request" ? "not_granted" : null,
       ),
     );
+    const restartLine = element.querySelector('[aria-live="polite"]');
+    expect(restartLine?.textContent).toBe("");
     await act(async () => button("Continue")?.click());
     expect(commands(shell)).toEqual(["plugin:feedback|permission_request"]);
-    expect(element.textContent).toContain("only after it restarts");
+    expect(element.querySelector('[aria-live="polite"]')).toBe(restartLine);
+    expect(restartLine?.textContent).toContain("only after Studio restarts.");
     await act(async () => button("Open System Settings")?.click());
     expect(commands(shell)).toContain("plugin:feedback|permission_settings");
     expect(commands(shell)).not.toContain("plugin:feedback|end");
@@ -140,7 +143,7 @@ verifies("feedback.permission", () => {
   it("once Continue was used, offers System Settings instead, and Not now or Esc closes", async () => {
     const shell = await mount({ ...firstTime, asked: true });
     expect(button("Continue")).toBeUndefined();
-    expect(element.textContent).toContain("only after it restarts");
+    expect(element.textContent).toContain("only after Studio restarts.");
     act(() => button("Not now")?.click());
     act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(commands(shell)).toEqual(["plugin:feedback|end", "plugin:feedback|end"]);
