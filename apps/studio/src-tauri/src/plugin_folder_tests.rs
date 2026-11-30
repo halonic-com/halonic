@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use halonic_git_guard::plain_path;
 use serde_json::{Value, json};
 
 use super::{entries, folder_to_reveal, location, read};
@@ -107,13 +108,13 @@ fn plugin_folder_commands_reveals_the_plugins_folder_and_an_installed_plugin_onl
     scratch.write("stray.txt", "not a plugin\n");
     let root = scratch.plugins();
 
+    // The plain form, as the folder reader gives it: no `\\?\` on Windows
+    // (HAL-22368).
+    let real = |path: &Path| PathBuf::from(plain_path(&std::fs::canonicalize(path).expect("real")));
     let all = folder_to_reveal(&root, None).expect("the folder");
-    assert_eq!(all, Some(std::fs::canonicalize(&root).expect("real")));
+    assert_eq!(all, Some(real(&root)));
     let one = folder_to_reveal(&root, Some("acme-weather")).expect("the plugin");
-    assert_eq!(
-        one,
-        Some(std::fs::canonicalize(root.join("acme-weather")).expect("real"))
-    );
+    assert_eq!(one, Some(real(&root.join("acme-weather"))));
     assert_eq!(folder_to_reveal(&root, Some("stray.txt")), Ok(None));
     assert_eq!(folder_to_reveal(&root, Some("acme-other")), Ok(None));
 }

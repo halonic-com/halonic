@@ -9,6 +9,7 @@
 
 mod support;
 
+use halonic_git_guard::plain_path;
 use halonic_workspace_files::{EntryKind, Fence, FileError, FolderEntry, FolderReader};
 use support::Scratch;
 
@@ -166,9 +167,43 @@ fn folder_reader_gives_the_real_location_of_the_folder_and_of_an_entry() {
         .location_of(Some("acme"))
         .expect("it locates")
         .expect("it is there");
-    assert_eq!(root, scratch.path().to_str().expect("Unicode"));
-    assert_eq!(acme, scratch.at("acme").to_str().expect("Unicode"));
+    assert_eq!(
+        root,
+        plain_path(scratch.path()).into_string().expect("Unicode")
+    );
+    assert_eq!(
+        acme,
+        plain_path(&scratch.at("acme"))
+            .into_string()
+            .expect("Unicode")
+    );
     assert_eq!(reader.location_of(Some("missing")), Ok(None));
+}
+
+/// Windows canonicalises to `\\?\C:\…`, and the trust store refuses that
+/// form, so trusting a workspace from its location failed (HAL-22368).
+#[cfg(windows)]
+#[test]
+fn folder_reader_gives_a_location_without_the_long_path_prefix() {
+    let scratch = Scratch::new("reader-plain-location");
+    scratch.put("acme/plugin.yaml", "id: acme\n");
+    assert!(
+        scratch
+            .path()
+            .to_str()
+            .expect("Unicode")
+            .starts_with(r"\\?\")
+    );
+    let reader = FolderReader::new(scratch.path().to_owned());
+
+    for path in [None, Some("acme")] {
+        let location = reader
+            .location_of(path)
+            .expect("it locates")
+            .expect("it is there");
+        assert!(!location.starts_with(r"\\?\"), "{location:?}");
+        assert!(std::path::Path::new(&location).is_dir(), "{location:?}");
+    }
 }
 
 #[test]

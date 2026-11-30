@@ -8,6 +8,10 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+# `plain_path`, so a location the page gets is the form the trust store keys
+# records by: no `\\?\` on Windows (HAL-22368).
+halonic-git-guard = { path = "../git-guard" }
+
 # The digest `expected` names (`sha256:` and the hex SHA-256 of the text).
 # The same exception as in trust-store and profile (Liam, HAL-2652): the
 # shell already builds it, and it is pinned to the version in Cargo.lock, so

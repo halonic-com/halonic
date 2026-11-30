@@ -2077,6 +2077,7 @@ dependencies = [
 name = "halonic-workspace-files"
 version = "0.2.0"
 dependencies = [
+ "halonic-git-guard",
  "libc",
  "serde_json",
  "sha2",
