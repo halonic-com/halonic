@@ -64,6 +64,7 @@ const unreadablePaths = [
   "adapterConfig.env.NODE_OPTIONS",
   "env.",
   "env.ACME.TOKEN",
+  "env.1_TOKEN",
   "env/ACME_DEPLOY_TOKEN",
   " env.ACME_DEPLOY_TOKEN",
 ];
@@ -75,6 +76,7 @@ verifies("paperclip-client.risky-reach-unreadable", () => {
         const item = secretProposalToItem(context, binding(configPath));
         expect(item?.reach?.envUnreadable, configPath).toBe(true);
         expect(item?.reach?.secret?.name, configPath).toBe("Acme deploy token");
+        expect(item?.reach?.secret?.denied, configPath).toBe(true);
         expect(reachIsDenied(item?.reach), configPath).toBe(true);
         const unnamed = secretProposalToItem(context, binding(configPath, false));
         expect(unnamed?.reach, configPath).toEqual({ agent: "Bo", envUnreadable: true });
@@ -92,6 +94,7 @@ verifies("paperclip-client.risky-reach-unreadable", () => {
       for (const configPath of unreadablePaths) {
         const item = cardToItem(context, "t0000000-0000-4000-8000-000000000001", card(configPath));
         expect(item?.reach?.envUnreadable, configPath).toBe(true);
+        expect(item?.reach?.secret?.denied, configPath).toBe(true);
         expect(reachIsDenied(item?.reach), configPath).toBe(true);
       }
     });

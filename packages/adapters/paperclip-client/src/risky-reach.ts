@@ -117,9 +117,10 @@ const envSettingPath = /^env\.([A-Za-z_][A-Za-z0-9_]*)$/;
  * variable, such as `ACME_REGION` in `env.ACME_REGION`, is key-shaped: a bound secret is always a
  * key, so the plain settings don't apply, and row C5's deny list is checked too. The check reads
  * the path as Paperclip sent it, not as it is shown. A path that is missing or isn't exactly
- * `env.<NAME>` (`env[NODE_OPTIONS]`, `adapterConfig.env.NODE_OPTIONS`) can't be checked, and a
- * denied path without a secret's name to show it under can't be shown: either is
- * `envUnreadable`, so the approve still fails closed (`paperclip-client.risky-reach-unreadable`).
+ * `env.<NAME>` (`env[NODE_OPTIONS]`, `adapterConfig.env.NODE_OPTIONS`) can't be checked, so its
+ * secret is `denied` too, and a denied path without a secret's name to show it under can't be
+ * shown: either is `envUnreadable`, so the approve still fails closed
+ * (`paperclip-client.risky-reach-unreadable`).
  */
 function boundSecret(
   name: string | undefined,
@@ -127,9 +128,9 @@ function boundSecret(
 ): Pick<ReachParts, "secret" | "envUnreadable"> {
   const variable = configPath === undefined ? undefined : envSettingPath.exec(configPath)?.[1];
   const unreadable = variable === undefined;
-  const denied = variable !== undefined && !isKeyShapedVariable(variable);
+  const denied = variable === undefined || !isKeyShapedVariable(variable);
   if (name === undefined) {
-    return unreadable || denied ? { envUnreadable: true } : {};
+    return denied ? { envUnreadable: true } : {};
   }
   const settingPath = shown(configPath);
   return {
