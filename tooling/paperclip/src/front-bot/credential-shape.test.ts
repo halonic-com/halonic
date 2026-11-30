@@ -60,6 +60,18 @@ verifies("paperclip.front-bot-grounding", () => {
     expect(findCredentialShape(`grant_type=x\rcode=${value}`)).toBe(undefined);
   });
 
+  test("a URL password still counts on a diff line", () => {
+    expect(findCredentialShape(["+https://agent", random].join(":") + "@example.test")).toBe(
+      "url-password",
+    );
+  });
+
+  test("a URL password still counts after a dotted word", () => {
+    expect(findCredentialShape(["see x.https://agent", random].join(":") + "@example.test")).toBe(
+      "url-password",
+    );
+  });
+
   test("a long earlier comment that names grant_type is checked quickly", () => {
     // Every earlier comment in a chat goes through this check, not only the
     // short reply. A search across the line instead of from grant_type took seconds.
@@ -75,6 +87,9 @@ verifies("paperclip.front-bot-grounding", () => {
       // and a line that fails both ways round.
       `${codes}-grant_type`,
       `${"code=".repeat(20_000)}-grant_type`,
+      // Token prefixes and URL schemes that never complete.
+      "ghs_-".repeat(20_000),
+      "a.".repeat(50_000),
     ];
     for (const comment of comments) {
       const start = performance.now();
