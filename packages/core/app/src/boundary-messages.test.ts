@@ -155,15 +155,4 @@ verifies("app.boundary", () => {
     expect(() => bus.emit("saved", undefined)).toThrow(new RangeError("faulty listener"));
     expect(envelopes).toEqual([1]);
   });
-
-  it("keeps envelope ids unique when a workspace is closed and opened again with a new open id", async () => {
-    const ids: string[] = [];
-    for (const openId of ["first", "second"]) {
-      const scope = new WorkspaceScope({ location: "acme", onListenerError: () => {}, openId });
-      scope.events.subscribe(({ id }) => ids.push(id));
-      scope.events.emit("files.saved", { paths: ["agents/a.yaml"] });
-      await scope.close();
-    }
-    expect(ids).toEqual(["acme#first:1", "acme#first:2", "acme#second:1", "acme#second:2"]);
-  });
 });

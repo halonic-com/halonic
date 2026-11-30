@@ -21,16 +21,26 @@ the reference transport: other transports carry the same messages.
 
 The messages inside the frames are the ones in `packages/core/app/spec/app.schema.json`.
 
+**stdout carries only frames.** The app's process must send its logs and warnings to stderr: the
+client counts every other line on stdout as a problem, and a stray write without a newline joins
+the next frame, so that frame's call never gets its reply.
+
+**A broken connection never ends a process.** When either stream fails or ends, waiting calls
+reject with `AppConnectionClosed` (error kind `unavailable`), nothing more is written, and the
+app's `ended` settles with the stream's error. A client's event listener that throws goes to
+`onListenerError` (or into `problems`), and the other listeners carry on. `problems` keeps the
+newest 100; `droppedProblems` counts the rest.
+
 | API | What it does | Requirement |
 | --- | --- | --- |
 | `serveApp` | serves a workspace scope (its `commands` and `events`) to one client over a stream pair, such as `process.stdin` and `process.stdout` | `app-stdio.transport` |
-| `connectApp` | the client: `call(command, args)`, `subscribe(listener)`, `problems`, `close()`; waiting calls reject with `AppConnectionClosed` when the app's output ends | `app-stdio.transport` |
+| `connectApp` | the client: `call(command, args)`, `subscribe(listener)`, `problems`, `droppedProblems`, `close()`, and the option `onListenerError`; waiting calls reject with `AppConnectionClosed` when the connection ends or fails | `app-stdio.transport` |
 
 ## Example
 
 ```ts
 // The app's process:
-await serveApp({ app: scope, input: process.stdin, output: process.stdout }).ended;
+const error = await serveApp({ app: scope, input: process.stdin, output: process.stdout }).ended;
 
 // The client's process:
 const child = spawn(process.execPath, ["serve-app.ts"], { stdio: ["pipe", "pipe", "inherit"] });

@@ -2,12 +2,15 @@ import type { Readable, Writable } from "node:stream";
 import type { CommandReply, EventEnvelope } from "@halonicjs/app";
 import type { JsonValue } from "@halonicjs/schema-kit";
 import { Emitter } from "@halonicjs/std";
+import type { ErrorKind } from "@halonicjs/std/error-kind";
 import { type ClientFrame, type ServerFrame, serverFrame } from "./frames.ts";
-import { readFrames, writeFrame } from "./lines.ts";
+import { FrameWriter, readFrames } from "./lines.ts";
+import { ProblemLog } from "./problem-log.ts";
 
-/** Thrown for a call that can't be answered: the app's output ended, or the client was closed. */
+/** Thrown for a call that can't be answered: the connection ended or failed, or the client was closed. */
 export class AppConnectionClosed extends Error {
-  override name = "AppConnectionClosed";
+  override readonly name = "AppConnectionClosed";
+  readonly kind: ErrorKind = "unavailable";
 }
 
 /** What {@link connectApp} needs. */
@@ -16,6 +19,11 @@ export interface ConnectAppOptions {
   readonly input: Readable;
   /** Where the client's frames go, such as a child process's `stdin`. */
   readonly output: Writable;
+  /**
+   * Receives the error of an event listener that threw; the other listeners
+   * and the connection carry on. Without it the error is kept in `problems`.
+   */
+  readonly onListenerError?: (error: unknown) => void;
 }
 
 /** A client of an app served with `serveApp`, in another process or on the other end of a pipe. */
@@ -23,7 +31,7 @@ export interface AppClient {
   /**
    * Runs a command in the app.
    *
-   * @throws AppConnectionClosed (as a rejection) when the connection ends before the reply
+   * @throws AppConnectionClosed (as a rejection) when the connection ends or fails before the reply
    */
   call(command: string, args?: JsonValue): Promise<CommandReply>;
   /**
@@ -33,8 +41,14 @@ export interface AppClient {
    * @returns a function that removes the listener again
    */
   subscribe(listener: (envelope: EventEnvelope) => void): () => void;
-  /** Lines from the app this client couldn't read, and the app's refusals of this client's lines. */
+  /**
+   * The newest 100 problems, oldest first: lines from the app this client
+   * couldn't read, the app's refusals of this client's lines, a failed stream,
+   * and listener errors when there is no `onListenerError`.
+   */
   readonly problems: readonly string[];
+  /** How many older problems were dropped from {@link problems}. */
+  readonly droppedProblems: number;
   /** Ends the client's output; calls still waiting reject with {@link AppConnectionClosed}. */
   close(): void;
 }
@@ -45,7 +59,9 @@ interface Pending {
 }
 
 /**
- * Connects to an app served with `serveApp` over a byte stream.
+ * Connects to an app served with `serveApp` over a byte stream. A failed
+ * stream ends the connection, never the process: waiting calls reject and
+ * nothing more is written.
  *
  * @example
  * const child = spawn(process.execPath, ["serve-app.ts"], { stdio: ["pipe", "pipe", "inherit"] });
@@ -57,19 +73,26 @@ export function connectApp(options: ConnectAppOptions): AppClient {
   const { input, output } = options;
   const pending = new Map<string, Pending>();
   const stream = new Emitter<{ envelope: EventEnvelope }>();
-  const problems: string[] = [];
+  const log = new ProblemLog();
+  const onListenerError =
+    options.onListenerError ??
+    ((error: unknown) => log.add(`An event listener threw: ${String(error)}`));
   let listeners = 0;
   let nextId = 1;
   let closed = false;
-  const send = (frame: ClientFrame) => writeFrame(output, frame);
 
-  const failPending = (reason: string) => {
+  const fail = (reason: string) => {
     closed = true;
     for (const { reject } of pending.values()) {
       reject(new AppConnectionClosed(reason));
     }
     pending.clear();
   };
+  const writer = new FrameWriter(output, (error) => {
+    log.add(`Writing to the app failed: ${error.message}`);
+    fail(`Writing to the app failed: ${error.message}`);
+  });
+  const send = (frame: ClientFrame) => !closed && writer.write(frame);
 
   const onFrame = (frame: ServerFrame) => {
     if (frame.kind === "event") {
@@ -78,27 +101,35 @@ export function connectApp(options: ConnectAppOptions): AppClient {
       pending.get(frame.reply.id)?.resolve(frame.reply);
       pending.delete(frame.reply.id);
     } else {
-      problems.push(frame.reason);
+      log.add(frame.reason);
     }
   };
   void readFrames(input, serverFrame, {
     onFrame,
-    onUnreadable: (reason) => problems.push(reason),
-  }).then(() => failPending("The app's output ended before it answered."));
+    onUnreadable: (reason) => log.add(reason),
+  }).then((error) => {
+    if (error !== undefined) {
+      log.add(`Reading from the app failed: ${error.message}`);
+    }
+    fail(error ? `Reading from the app failed: ${error.message}` : "The app's output ended.");
+  });
 
   return {
-    problems,
+    get problems() {
+      return log.problems;
+    },
+    get droppedProblems() {
+      return log.dropped;
+    },
     call(command, args) {
-      if (closed) {
-        return Promise.reject(new AppConnectionClosed("The connection to the app is closed."));
-      }
       const id = String(nextId++);
+      const message = args === undefined ? { id, command } : { id, command, args };
       return new Promise((resolve, reject) => {
         pending.set(id, { resolve, reject });
-        send({
-          kind: "call",
-          message: args === undefined ? { id, command } : { id, command, args },
-        });
+        if (!send({ kind: "call", message })) {
+          pending.delete(id);
+          reject(new AppConnectionClosed("The connection to the app is closed."));
+        }
       });
     },
     subscribe(listener) {
@@ -106,7 +137,14 @@ export function connectApp(options: ConnectAppOptions): AppClient {
       if (listeners === 1) {
         send({ kind: "subscribe" });
       }
-      const off = stream.on("envelope", listener);
+      // A listener's error must not escape into the input's `data` event, where it would end the process.
+      const off = stream.on("envelope", (envelope) => {
+        try {
+          listener(envelope);
+        } catch (error) {
+          onListenerError(error);
+        }
+      });
       let removed = false;
       return () => {
         if (removed) {
@@ -115,14 +153,14 @@ export function connectApp(options: ConnectAppOptions): AppClient {
         removed = true;
         off();
         listeners -= 1;
-        if (listeners === 0 && !closed) {
+        if (listeners === 0) {
           send({ kind: "unsubscribe" });
         }
       };
     },
     close() {
-      failPending("The client closed the connection.");
-      output.end();
+      fail("The client closed the connection.");
+      writer.end();
     },
   };
 }
