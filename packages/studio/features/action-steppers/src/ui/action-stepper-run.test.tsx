@@ -104,13 +104,14 @@ verifies("action-steppers.run", () => {
       const { root, copied } = show(
         withOutcomes(routineRequest(), [{ kind: "succeeded" }, outcome]),
       );
-      const words =
-        "The service found more than one match, and this step works on exactly one. (status 200)";
+      const words = "GitHub found more than one match, and this step works on exactly one.";
       const line = root.querySelectorAll("ol > li")[1]?.textContent;
-      expect(line).toContain(`Failed. ${words}`);
+      expect(line).toContain(`Failed: ${words}`);
       expect(line).not.toContain("refused");
+      // The status stays only in Copy details (HAL-21767).
+      expect(line).not.toContain("status");
       await click(button(root, "Copy details"));
-      expect(copied).toEqual([words]);
+      expect(copied).toEqual([`Status 200. ${words}`]);
     });
 
     it("starts nothing while a step runs, and says why its buttons can't be used", async () => {

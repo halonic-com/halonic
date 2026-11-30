@@ -100,7 +100,7 @@ function StepOutcomeLine({
   const text = outcomeText(step.outcome, service);
   if (text === null) return null;
   if (step.outcome.kind === "failed") {
-    const details = failureDetails(step.outcome.status, step.outcome.message, service);
+    const details = failureDetails(step.outcome, service);
     return (
       <Callout
         tone="danger"
