@@ -4,6 +4,7 @@
 - Approval: Liam asked for these requirement changes in his review of this pull request on HAL-17797;
   a team decision with no board card (HAL-2282 rule); Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:4ql2yvBqUviPhZDyS1F+gdRMPN31ktjBF5r8PS/yP+1PiqBGpFiWRcH5nXH7rClLBzHF3CEQX0bBGm3myx/vBQ==
 
 ## What changes
 
