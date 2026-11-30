@@ -3,6 +3,7 @@
 - Task: HAL-21561
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21548 (the board asked for a versioned, plain-data boundary; plan row 1b names the spec file and a released copy under the `api-specs` check)
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:3wfeaF1EIcS4z0IrkacsF+TrNSPlJOp3S1ZVbTfTy2/IW5eOTtjY/trKxUzHNI+RndvCCYZrlhho6vBccSs7Aw==
 
 ## What changes
 
