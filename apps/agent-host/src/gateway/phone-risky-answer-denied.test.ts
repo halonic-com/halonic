@@ -1,17 +1,10 @@
-import { GatewayConnection } from "@halonicjs/adapter-remote-gateway";
-import {
-  gatewayProtocolVersion,
-  type InboxItem,
-  type MessagingSource,
-  type PhoneMessaging,
-} from "@halonicjs/ports";
+import type { InboxItem } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type Desktop, startDesktop } from "../messaging/desktop-messaging.test-helper.ts";
-import { answered, risky } from "../messaging/risky-answer.test-helper.ts";
+import { answered, approve, risky } from "../messaging/risky-answer.test-helper.ts";
+import { online, phoneAnswers } from "./phone-answer.test-helper.ts";
 import { phoneWorkspaceMessaging } from "./phone-workspace.ts";
-
-const encoder = new TextEncoder();
 
 let desktop: Desktop | undefined;
 
@@ -30,52 +23,7 @@ const hire: InboxItem = risky("hire", "Hire an agent", {
   },
 });
 
-const online = {
-  id: "paperclip:halonic",
-  state: { kind: "online" },
-} as unknown as MessagingSource;
-
-/** Sends `msg-answer` for `option` after `hello`, risky answers allowed, and gives the reply frame. */
-async function phoneAnswers(view: PhoneMessaging, option: string): Promise<unknown> {
-  let reply: unknown;
-  let settle = () => {};
-  const done = new Promise<void>((resolve) => {
-    settle = resolve;
-  });
-  const connection = new GatewayConnection({
-    source: {
-      list: () => [],
-      watch: () => ({ kind: "unknown-session" }),
-      approvalRisk: () => undefined,
-      answerApproval: async () => undefined,
-      sendPrompt: async () => undefined,
-    },
-    policy: { allowRiskyRemotely: () => true },
-    transport: {
-      send: (json) => {
-        if (!json.includes('"replyTo":"a1"')) return;
-        reply = JSON.parse(json);
-        settle();
-      },
-      bufferedBytes: () => 0,
-      close: settle,
-    },
-    messaging: { view, rateLimit: { take: () => true } },
-  });
-  const answer = {
-    type: "msg-answer",
-    id: "a1",
-    item: hire.id,
-    answer: { kind: "option", option },
-    confirmed: true,
-  };
-  for (const frame of [{ type: "hello", id: "h1", version: gatewayProtocolVersion }, answer]) {
-    connection.receive({ binary: false, bytes: encoder.encode(JSON.stringify(frame)) });
-  }
-  await done;
-  connection.close();
-  return reply;
-}
+const reject = { kind: "option", option: "reject" } as const;
 
 verifies("agent-host.risky-answer-denied", () => {
   describe("a paired phone's answer", () => {
@@ -91,10 +39,10 @@ verifies("agent-host.risky-answer-denied", () => {
       const answer = vi.spyOn(workspace.messaging, "answer").mockResolvedValue(answered);
       const view = phoneWorkspaceMessaging(async () => workspace);
 
-      expect(JSON.stringify(await phoneAnswers(view, "approve"))).toContain("bad-answer");
+      expect(JSON.stringify(await phoneAnswers(view, hire.id, approve))).toContain("bad-answer");
       expect(fresh).toHaveBeenCalledWith(hire.id);
       expect(answer).not.toHaveBeenCalled();
-      expect(JSON.stringify(await phoneAnswers(view, "reject"))).not.toContain("refused");
+      expect(JSON.stringify(await phoneAnswers(view, hire.id, reject))).not.toContain("refused");
       expect(answer).toHaveBeenCalledOnce();
     });
   });

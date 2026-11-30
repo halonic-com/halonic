@@ -19,11 +19,11 @@ export type AnswerCheck =
 /**
  * The checks every answer passes before it reaches a source, whether Studio or a paired phone
  * sent it, so the two paths can't drift apart: the item is read again (fresh from its source when
- * it is risky or `confirmed`), an item no longer listed is refused with `not-found`, an answer
- * that doesn't fit the item (`answerFitsItem`, such as a reply with no text) and an
- * approve of an option the item doesn't offer, or whose reach sets a variable on row C5's deny
- * list, is refused with `bad-answer` (`agent-host.risky-answer-denied`). A failed fresh read
- * throws, so nothing is sent on an old copy.
+ * it is risky or `confirmed`), an item no longer listed is refused with `not-found`, and an answer
+ * that doesn't fit the item (`answerFitsItem`, such as a reply with no text;
+ * `agent-host.answer-fits-item`) and an approve of an option the item doesn't offer, or whose
+ * reach sets a variable on row C5's deny list (`agent-host.risky-answer-denied`), are refused with
+ * `bad-answer`. A failed fresh read throws, so nothing is sent on an old copy.
  */
 export async function checkAnswer(
   messaging: CheckedMessaging,
@@ -33,7 +33,8 @@ export async function checkAnswer(
 ): Promise<AnswerCheck> {
   const found = await freshItem(messaging, item, confirmed);
   if (found === undefined) return refused("not-found");
-  // The port's own fit check, so an empty reply is refused here too and not only by the apps (HAL-22322).
+  // The port's own fit check, so an empty reply is refused here too and not only by the apps
+  // (HAL-22322).
   if (!answerFitsItem(found, answer)) return refused("bad-answer");
   // An option the item doesn't offer never reaches the shell's dialog, so no page text does.
   const unoffered = answer.kind === "option" && offeredOption(found, answer.option) === undefined;

@@ -62,7 +62,10 @@ const actionCard: InboxItem = {
   },
 };
 
-/** The card an answer of this kind goes to: the host refuses an answer that doesn't fit its card. */
+/**
+ * The card an answer of this kind goes to: the host refuses an answer that doesn't fit its card
+ * (`agent-host.answer-fits-item`).
+ */
 function cardFor(answer: InboxAnswer): InboxItem {
   if (answer.kind === "answers") return questionCard;
   if (answer.kind === "action-result") return actionCard;
