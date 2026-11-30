@@ -19,6 +19,8 @@ const branch = "mateo/HAL-42-acme-widget";
 const head = "4242aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const newHead = "4242bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 const runUrl = "https://github.com/acme/tools/actions/runs/7042";
+const failedGroup = "eee0e61aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const newerGroup = "dff980edfaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
 function issue(status: string): FakeIssue {
   return { id: "task-42", identifier: "HAL-42", status, assigneeAgentId: "agent-mateo" };
@@ -48,7 +50,12 @@ function hold(error: string | null): HeldHead {
 }
 
 /** Watcher passes through the host adapter, one per pull request head; Paperclip keeps each pass's comments. */
-async function passes(status: string, held: readonly HeldHead[], heads: readonly string[]) {
+async function passes(
+  status: string,
+  held: readonly HeldHead[],
+  heads: readonly string[],
+  queued: Partial<PullFacts> = {},
+) {
   const comments: Record<string, FakeComment[]> = {};
   const { host, writes } = fakeHost([issue(status)], comments);
   const counts: number[] = [];
@@ -56,7 +63,8 @@ async function passes(status: string, held: readonly HeldHead[], heads: readonly
     const summary = await tick({
       paperclip: paperclipHost(host, "acme"),
       discover: async () => new Map([["HAL-42", [{ repo, number: 42, branch }]]]),
-      facts: async (refs) => new Map(refs.map((ref) => [pullKey(ref), openPull(at)] as const)),
+      facts: async (refs) =>
+        new Map(refs.map((ref) => [pullKey(ref), { ...openPull(at), ...queued }] as const)),
       dryRun: false,
       log: () => undefined,
       now: new Date("2026-11-25T04:00:00Z"),
@@ -154,5 +162,37 @@ verifies("paperclip.pr-watcher-held", () => {
     expect(heldHeads({ version: 2, state: { version: 1 } }, repo)).toEqual([]);
     const older = { version: 1, state: { version: 1, failedHeads: { "42": head } } };
     expect(heldHeads(older, repo)).toEqual([]);
+  });
+});
+
+verifies("paperclip.pr-watcher-held-requeued", () => {
+  const groupHold: HeldHead = { ...hold("boom"), group: failedGroup };
+
+  test("a failed run on a superseded group, the pull request queued on a newer one: no held nudge", async () => {
+    const { counts, writes } = await passes("in_progress", [groupHold], [head], {
+      inQueue: true,
+      queueGroup: newerGroup,
+    });
+    expect(counts).toEqual([0]);
+    expect(writes).toEqual([]);
+  });
+
+  test("still queued on the failed group itself: the author hears it", async () => {
+    const { counts, writes } = await passes("in_progress", [groupHold], [head], {
+      inQueue: true,
+      queueGroup: failedGroup,
+    });
+    expect(counts).toEqual([1]);
+    expect(writes.map((write) => write.kind)).toEqual(["update", "comment", "wake"]);
+  });
+
+  test("a hold kept before its group was recorded wakes nobody while the pull request is queued", async () => {
+    const { counts } = await passes("in_progress", [hold("boom")], [head], { inQueue: true });
+    expect(counts).toEqual([0]);
+  });
+
+  test("out of the queue, the hold stands", async () => {
+    const { counts } = await passes("in_progress", [groupHold], [head]);
+    expect(counts).toEqual([1]);
   });
 });

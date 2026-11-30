@@ -118,7 +118,13 @@ function hold(context: PassContext, run: GroupRun, row: GateRow, where: string):
   const jobs = run.failedJobs.map((job) => job.name);
   // Its own group may have held it first: that run is the one to show.
   if (state.failedHeads[key] !== head || state.heldRuns[key]?.head !== head) {
-    state.heldRuns[key] = { head, url: run.url, jobs, error: errorLine(run) };
+    state.heldRuns[key] = {
+      head,
+      url: run.url,
+      jobs,
+      error: errorLine(run),
+      ...(run.headSha === undefined ? {} : { group: run.headSha }),
+    };
   }
   state.failedHeads[key] = head;
   logLine(

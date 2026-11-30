@@ -205,6 +205,7 @@ export async function groupRunsOf(
       branch: run.head_branch ?? "",
       url: run.html_url,
       createdAt: run.created_at,
+      headSha: run.head_sha,
       failedJobs,
     });
   }
