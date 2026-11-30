@@ -24,7 +24,7 @@
 - 76ce5c5: An agent's Configuration now shows how many errors each page has, such as a model that isn't an alias in the workspace, and the Configuration tab shows their total.
 - 05e3198: An agent's file may now say `harness: opencode`; OpenCode runs only at the exact version Halonic has tested.
 - c12fae6: An agent's Harness page shows and changes its Working folder and Allowed sites, and refuses a folder or site the sandbox can't give.
-- fb24ffb: The agent host and the engine start faster: they load their code from one prebuilt file instead of nearly two thousand separate files.
+- fb24ffb: The agent host and the engine now load Halonic's own code from one prebuilt file instead of one file per module.
 - 51ddfd1: On a computer with Tailscale installed, the desktop agent host now offers remote, so the remote switch appears in Studio. Remote stays off until you turn it on, it is reachable only on your own tailnet (never through Tailscale Funnel), and each new phone still needs your Allow on the desktop.
 - 70c717e: The agent map shows its sides one under the other whenever its panel is too narrow for all three columns, so nothing is cut off at the right, and Pick a model opens with the focus on its heading.
 - 4f51472: An agent's Model page shows the picked alias's provider, model and price under the picker, and the alias name opens it in Models.
