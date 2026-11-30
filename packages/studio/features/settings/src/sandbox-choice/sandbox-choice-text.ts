@@ -246,8 +246,11 @@ export const couldntChangeLine = (reason: string) =>
   `Couldn't change the sandbox: ${afterColon(reason).replace(/\.$/, "")}.`;
 /** The onboarding modal's toast when the pick, or Continue without sandbox, didn't save. */
 export const COULDNT_SAVE_TITLE = "Couldn't save your sandbox choice";
-/** The toast's line under that title: the host's reason as one sentence, as in Settings. */
-export const couldntSaveLine = (reason: string) => `${afterColon(reason).replace(/\.$/, "")}.`;
+/**
+ * The toast's line under that title: the host's reason as one sentence. It stands on its own line,
+ * not after a colon, so it keeps its capital.
+ */
+export const couldntSaveLine = (reason: string) => `${reason.trim().replace(/\.$/, "")}.`;
 
 /** First words that are names or abbreviations, so they keep their capitals after a colon. */
 const names = new Set([
