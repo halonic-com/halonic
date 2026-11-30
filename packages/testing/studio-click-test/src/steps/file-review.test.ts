@@ -49,9 +49,11 @@ function expectSeededThenRemoved(studio: FakeStudio): void {
 }
 
 verifies("studio-click-test.file-review-steps", () => {
-  it("comes right before the notice bell's step, which closes the demo", () => {
+  // The notice bell's step, which closes the demo, now runs before Changes turns history on
+  // (HAL-21233), so this step is last.
+  it("comes last, after Code's Changed chip step", () => {
     const ids = clickTestSteps.map((step) => step.id);
-    expect(ids.indexOf("file-review-bar")).toBe(ids.length - 2);
+    expect(ids.indexOf("file-review-bar")).toBe(ids.length - 1);
   });
 
   describe("the file tab's review bar", () => {
