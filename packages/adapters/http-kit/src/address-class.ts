@@ -99,9 +99,12 @@ const ipv4Blocks: readonly Block[] = [
   block([240], 4, "reserved"),
 ];
 
-// AWS's IPv6 metadata address sits in the private block, so it comes first.
+// The IPv6 metadata addresses of AWS, Google Cloud and Oracle Cloud sit in the private block, so
+// they come first.
 const ipv6Blocks: readonly Block[] = [
   block([0xfd, 0x00, 0x0e, 0xc2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02, 0x54], 128, "metadata"),
+  block([0xfd, 0x20, 0x00, 0xce, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02, 0x54], 128, "metadata"),
+  block([0xfd, 0x00, 0x00, 0xc1, 0, 0, 0, 0, 0, 0, 0, 0, 0xa9, 0xfe, 0xa9, 0xfe], 128, "metadata"),
   block(new Array<number>(16).fill(0), 128, "unspecified"),
   block([...new Array<number>(15).fill(0), 1], 128, "loopback"),
   block([0x01, 0x00, 0, 0, 0, 0, 0, 0], 64, "reserved"),

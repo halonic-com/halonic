@@ -44,6 +44,8 @@ verifies("http-kit.address-classes", () => {
     "100.100.100.200",
     "fd00:ec2::254",
     "[fd00:ec2::254]",
+    "fd20:ce::254",
+    "fd00:c1::a9fe:a9fe",
   ])("counts %s as metadata, not the block around it", (address) => {
     expect(classifyAddress(address)).toBe("metadata");
   });
@@ -117,6 +119,9 @@ verifies("http-kit.host-class-rule", () => {
     "169.254.169.254",
     "100.100.100.100",
     "100.100.100.200",
+    "fd00:ec2::254",
+    "fd20:ce::254",
+    "fd00:c1::a9fe:a9fe",
   ])("refuses %s for a home-network host (A9)", (address) => {
     expect(addressAllowedFor("private", address)).toBe(false);
   });
