@@ -7,7 +7,8 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import type { AgentRef } from "../api.ts";
 import { memoryAgentsHost } from "../memory-host.ts";
-import { buttonNamed, openDialogsInJsdom, show, unmount } from "../test-support.tsx";
+import { buttonNamed, openDialogsInJsdom, redraw, show, unmount } from "../test-support.tsx";
+import { createAgentCards } from "./agent-cards.ts";
 import { AgentScreen } from "./agent-page.tsx";
 
 beforeEach(openDialogsInJsdom);
@@ -168,5 +169,46 @@ verifies("agents.page.cards", () => {
     });
     expect(topCard(page)).not.toBeNull();
     expect(chart()).toBeNull();
+  });
+
+  it("starts with no cards when the page switches to another agent", async () => {
+    const agents = host();
+    const { page, closeStack, said } = await openSubagents(agents);
+    await openCardOf(page, "Writer");
+    expect(topCard(page)).not.toBeNull();
+    await redraw(
+      <ToastStoreProvider store={createToastStore()}>
+        <AgentScreen
+          host={agents}
+          hubId="acme"
+          id="writer"
+          closeStack={closeStack}
+          announce={(text) => said.push(text)}
+        />
+      </ToastStoreProvider>,
+    );
+    expect(topCard(page)).toBeNull();
+  });
+
+  it("watches the host only between start and stop, not when made", () => {
+    const agents = host();
+    let watching = 0;
+    const counted = {
+      ...agents,
+      subscribe: (listener: () => void) => {
+        watching += 1;
+        const stop = agents.subscribe(listener);
+        return () => {
+          watching -= 1;
+          stop();
+        };
+      },
+    };
+    const store = createAgentCards(counted, { hubId: "acme", id: "triage" }, undefined);
+    expect(watching).toBe(0);
+    store.start();
+    expect(watching).toBe(1);
+    store.stop();
+    expect(watching).toBe(0);
   });
 });

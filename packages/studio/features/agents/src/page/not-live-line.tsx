@@ -3,7 +3,7 @@ import { errorReasonFor } from "@halonicjs/studio-shell";
 import { useEffect, useMemo, useRef } from "react";
 import type { AgentLiveState, AgentRef, AgentsHost } from "../api.ts";
 import { pageWords } from "./page-words.ts";
-import { useLoad } from "./use-load.ts";
+import { useLoad } from "./use-load.tsx";
 
 /** Props for {@link NotLiveLine}. */
 export interface NotLiveLineProps {

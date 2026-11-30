@@ -26,7 +26,7 @@ import type {
   AgentsHost,
   AgentToolList,
 } from "../api.ts";
-import type { Load } from "../page/use-load.ts";
+import type { Load } from "../page/use-load.tsx";
 import { PageMarks } from "../review/review-marks.tsx";
 import { AgentStepsPage } from "./agent-steps-page.tsx";
 import type { OpenAlias } from "./alias-line.tsx";
@@ -37,7 +37,7 @@ import { HarnessPage } from "./harness-page.tsx";
 import { ModelPage } from "./model-page.tsx";
 import { SubagentsPage } from "./subagents-page.tsx";
 import { ToolsPage } from "./tools-page.tsx";
-import { useNarrowPanel } from "./use-narrow-panel.ts";
+import { useNarrowPanel } from "./use-narrow-panel.tsx";
 
 /** Props for {@link Configuration}. */
 export interface ConfigurationProps {

@@ -31,9 +31,10 @@ import {
   type ConfigurationPage,
   type ConfigurationStart,
 } from "../configuration/configuration.tsx";
-import { errorTotal, useConfigurationErrors } from "../configuration/configuration-errors.ts";
-import { useConfigurationLoads } from "../configuration/use-configuration-loads.ts";
-import { PlacementProvider } from "../configuration/use-placement.ts";
+import { errorTotal } from "../configuration/configuration-errors.ts";
+import { useConfigurationErrors } from "../configuration/use-configuration-errors.tsx";
+import { useConfigurationLoads } from "../configuration/use-configuration-loads.tsx";
+import { PlacementProvider } from "../configuration/use-placement.tsx";
 import { FlowView } from "../map/flow-view.tsx";
 import { pageOfChange, ReviewMarksContext } from "../review/review-marks.tsx";
 import { AgentReviewService } from "../review-api.ts";
@@ -42,7 +43,8 @@ import { useAgentTrash } from "../trash/use-agent-trash.tsx";
 import { WHERE_IT_RUNS_STEP } from "../where-it-runs-step.ts";
 import { AgentPhoneFrame } from "./agent-phone-frame.tsx";
 import { AgentRead } from "./agent-read.tsx";
-import type { AgentScreenProps } from "./agent-screen-props.ts";
+import type { AgentScreenProps } from "./agent-screen-props.tsx";
+import { type AgentView, agentTabs } from "./agent-tabs.ts";
 import { FullAccessChip } from "./full-access-chip.tsx";
 import { libraryTabCommands } from "./library-tabs.ts";
 import { nameProblem } from "./name-check.ts";
@@ -51,11 +53,11 @@ import { PageCard } from "./page-card.tsx";
 import { pageWords } from "./page-words.ts";
 import { RunsView } from "./runs-view.tsx";
 import { showInChatEntry } from "./show-in-chat-entry.ts";
-import { useAgentCards } from "./use-agent-cards.ts";
-import { type AgentView, agentTabs, useAgentView } from "./use-agent-view.ts";
-import { useLoad } from "./use-load.ts";
-import { useRenamePlaces } from "./use-rename-places.ts";
-import { useTakenNames } from "./use-taken-names.ts";
+import { useAgentCards } from "./use-agent-cards.tsx";
+import { useAgentView } from "./use-agent-view.tsx";
+import { useLoad } from "./use-load.tsx";
+import { useRenamePlaces } from "./use-rename-places.tsx";
+import { useTakenNames } from "./use-taken-names.tsx";
 import { focusAfterAdd, focusedIn, mapAdds, pickedPageTab } from "./view-opening.ts";
 
 /** The step that opens an agent's page at its model, as `openItem(agent, { step: "model" })`. */
@@ -360,7 +362,7 @@ export function AgentScreen({
             openWorkflow={openWorkflow}
             openRoutine={openRoutine}
             openTool={openLibrary}
-            {...mapAdds(sections, Sections, (start) =>
+            {...mapAdds(sections, Sections !== undefined, (start) =>
               openView("configuration", () => focusAfterAdd(viewBox.current), start),
             )}
           />

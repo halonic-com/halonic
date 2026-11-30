@@ -9,8 +9,9 @@ import type { AgentHarnessId } from "../api.ts";
 import type { HarnessStrip } from "../configuration/harness-strip.ts";
 import { buttonNamed, redraw, show, unmount } from "../test-support.tsx";
 import { TryItChatView } from "./try-it-chat.tsx";
+import type { TryItChat } from "./try-it-session.ts";
 import { Chat, memorySessions, scriptedHost, sendMessage, sorter } from "./try-it-test-support.tsx";
-import { type TryItChat, useTryItChat } from "./use-try-it-chat.ts";
+import { useTryItChat } from "./use-try-it-chat.tsx";
 
 afterEach(() => unmount());
 

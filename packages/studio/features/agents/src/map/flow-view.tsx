@@ -2,7 +2,7 @@ import { EmptyState, SkeletonBar } from "@halonicjs/studio-kit";
 import { useMemo } from "react";
 import type { AgentRef, AgentsHost } from "../api.ts";
 import { pageWords } from "../page/page-words.ts";
-import { useLoad } from "../page/use-load.ts";
+import { useLoad } from "../page/use-load.tsx";
 import { deleteWords } from "../trash/delete-words.ts";
 import { AgentMap, type AgentMapProps } from "./agent-map.tsx";
 import { mapWords as words } from "./map-words.ts";

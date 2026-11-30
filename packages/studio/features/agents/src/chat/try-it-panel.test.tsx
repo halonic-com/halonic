@@ -3,7 +3,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AgentSettings } from "../api.ts";
 import { memoryAgentsHost } from "../memory-host.ts";
-import type { Load } from "../page/use-load.ts";
+import type { Load } from "../page/use-load.tsx";
 import { show, unmount } from "../test-support.tsx";
 import { TryItPanel } from "./try-it-panel.tsx";
 

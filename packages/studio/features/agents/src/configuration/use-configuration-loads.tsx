@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { AgentRef, AgentSettings, AgentsHost } from "../api.ts";
-import { type Load, useLoad } from "../page/use-load.ts";
+import { type Load, useLoad } from "../page/use-load.tsx";
 
 /** What an agent's Configuration reads, each read again when a file changes. */
 export interface ConfigurationLoads {

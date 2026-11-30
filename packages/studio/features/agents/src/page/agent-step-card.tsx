@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import type { AgentRef, AgentSettings, AgentStep, AgentsHost } from "../api.ts";
 import { configurationWords as words } from "../configuration/configuration-words.ts";
 import { modelCheck } from "../configuration/model-page.tsx";
-import { useLoad } from "./use-load.ts";
+import { useLoad } from "./use-load.tsx";
 
 /** The key of an agent step's card in the agent page's stack. */
 export const agentStepCardKey = ({ id }: Pick<AgentStep, "id">): string => `step/${id}`;

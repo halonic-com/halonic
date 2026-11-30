@@ -1,7 +1,7 @@
 import { Callout } from "@halonicjs/studio-kit";
 import type { AgentsHost } from "../api.ts";
 import { configurationWords } from "../configuration/configuration-words.ts";
-import { useOnHoldAgents } from "./use-on-hold-agents.ts";
+import { useOnHoldAgents } from "./use-on-hold-agents.tsx";
 
 const words = configurationWords.whereItRuns;
 

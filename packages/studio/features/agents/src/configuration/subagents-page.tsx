@@ -24,7 +24,7 @@ import {
   handOffPath,
 } from "../api.ts";
 import { newAgentWords } from "../new/new-agent-words.ts";
-import { useLoad } from "../page/use-load.ts";
+import { useLoad } from "../page/use-load.tsx";
 import { configurationWords as words } from "./configuration-words.ts";
 
 /** Props for {@link SubagentsPage}. */

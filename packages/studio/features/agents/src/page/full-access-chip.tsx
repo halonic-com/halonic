@@ -1,7 +1,7 @@
 import { ShieldIcon, StatusChip } from "@halonicjs/studio-kit";
 import type { AgentRef, AgentsHost } from "../api.ts";
 import { configurationWords } from "../configuration/configuration-words.ts";
-import { usePlacement } from "../configuration/use-placement.ts";
+import { usePlacement } from "../configuration/use-placement.tsx";
 
 const words = configurationWords.whereItRuns;
 

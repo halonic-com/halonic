@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { type AgentHarnessId, type AgentsHost, agentHarnessIds } from "../api.ts";
+import { type AgentHarnessId, type AgentRef, type AgentsHost, agentHarnessIds } from "../api.ts";
 import type { HarnessCheck } from "./harness-strip.ts";
 
 /** What the checks found of each program; a program not checked yet is absent. */
 export type HarnessChecks = Partial<Record<AgentHarnessId, HarnessCheck>>;
 
-/** What {@link useHarnessCheck} hands the Harness page. */
-export interface HarnessCheckState {
+/** What {@link watchHarnessCheck} hands on: the answers so far, and whether a check is out. */
+export interface HarnessCheckFindings {
   readonly found: HarnessChecks;
   readonly checking: boolean;
-  /** Asks the host again; resolves when the answers are in, and never rejects. */
-  readonly check: () => Promise<void>;
 }
 
 /**
@@ -30,7 +27,7 @@ interface KeptChecks {
 let checksStarted = 0;
 
 /** The answers kept for the agent (`hubId/id`), or none. */
-function keptFor(host: AgentsHost, agent: string): HarnessChecks {
+export function keptFor(host: AgentsHost, agent: string): HarnessChecks {
   return lastFound.get(host)?.get(agent)?.found ?? {};
 }
 
@@ -68,22 +65,37 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** A running {@link watchHarnessCheck}. */
+export interface HarnessCheckWatch {
+  /** Asks the host again; resolves when the answers are in, and never rejects. */
+  readonly check: () => Promise<void>;
+  /** Stops hearing answers and drops any check still on its way. */
+  readonly stop: () => void;
+}
+
 /**
- * Checks Claude Code and Codex on this computer when the page opens and on `check`, starting
- * from the last answers this Studio got for the agent. A program whose check throws is
- * `unreachable`, with the reason, and the others keep their answers.
+ * Checks Claude Code and Codex on this computer at once and on `check`, starting from the last
+ * answers this Studio got for the agent, and hands `show` each new state. A program whose check
+ * throws is `unreachable`, with the reason, and the others keep their answers.
  */
-export function useHarnessCheck(host: AgentsHost, hubId: string, id: string): HarnessCheckState {
+export function watchHarnessCheck(
+  host: AgentsHost,
+  { hubId, id }: AgentRef,
+  show: (state: HarnessCheckFindings) => void,
+): HarnessCheckWatch {
   const agent = `${hubId}/${id}`;
-  const [found, setFound] = useState<HarnessChecks>(() => keptFor(host, agent));
-  const [checking, setChecking] = useState(false);
+  let state: HarnessCheckFindings = { found: keptFor(host, agent), checking: false };
+  const update = (change: Partial<HarnessCheckFindings>) => {
+    state = { ...state, ...change };
+    show(state);
+  };
   // Counts the checks, so only the newest one's answer is used: a slow answer for another agent,
-  // or one that arrives after the page is left, is dropped.
-  const newestCheck = useRef(0);
-  const check = useCallback(async () => {
-    const mine = ++newestCheck.current;
+  // or one that arrives after the watch stopped, is dropped.
+  let newestCheck = 0;
+  const check = async () => {
+    const mine = ++newestCheck;
     const started = ++checksStarted;
-    setChecking(true);
+    update({ checking: true });
     const answers = await Promise.all(
       checkedIds.map((each) =>
         // A host that throws at once is caught the same as one that rejects.
@@ -98,20 +110,19 @@ export function useHarnessCheck(host: AgentsHost, hubId: string, id: string): Ha
       checkedIds.map((each, index) => [each, answers[index]]),
     );
     keep(host, agent, { started, found: next });
-    if (mine === newestCheck.current) {
+    if (mine === newestCheck) {
       // The newest answers kept, which are another check's when it started after this one.
-      setFound(keptFor(host, agent));
-      setChecking(false);
+      update({ found: keptFor(host, agent), checking: false });
     }
-  }, [host, hubId, id, agent]);
+  };
   // Answers another check got for the agent show here too.
-  useEffect(() => hearAnswers(host, agent, () => setFound(keptFor(host, agent))), [host, agent]);
-  useEffect(() => {
-    setFound(keptFor(host, agent));
-    void check();
-    return () => {
-      newestCheck.current += 1;
-    };
-  }, [check, host, agent]);
-  return { found, checking, check };
+  const stopHearing = hearAnswers(host, agent, () => update({ found: keptFor(host, agent) }));
+  void check();
+  return {
+    check,
+    stop: () => {
+      stopHearing();
+      newestCheck += 1;
+    },
+  };
 }

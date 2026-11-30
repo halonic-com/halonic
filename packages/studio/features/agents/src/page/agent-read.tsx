@@ -1,6 +1,6 @@
 import { Button, EmptyState, SkeletonBar } from "@halonicjs/studio-kit";
 import { pageWords } from "./page-words.ts";
-import type { Load } from "./use-load.ts";
+import type { Load } from "./use-load.tsx";
 
 /**
  * The agent while it is read, whichever view is open: a skeleton after 300 ms, then "Still

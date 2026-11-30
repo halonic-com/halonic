@@ -2,14 +2,14 @@ import type { SandboxStartCheck } from "@halonicjs/app";
 import { type ReactNode, useMemo } from "react";
 import type { AgentRef, AgentSettings, AgentsHost } from "../api.ts";
 import { harnessStrip } from "../configuration/harness-strip.ts";
-import { useHarnessCheck } from "../configuration/use-harness-check.ts";
-import type { Load } from "../page/use-load.ts";
+import { useHarnessCheck } from "../configuration/use-harness-check.tsx";
+import type { Load } from "../page/use-load.tsx";
 import type { BoxLineActions } from "./box-line.tsx";
 import { TryItChangesLine, type WatchTryItChanges } from "./try-it-changes-line.tsx";
 import { TryItChatView } from "./try-it-chat.tsx";
-import { useBudgetReached } from "./use-budget-reached.ts";
-import { useModelKey } from "./use-model-key.ts";
-import { useTryItChat } from "./use-try-it-chat.ts";
+import { useBudgetReached } from "./use-budget-reached.tsx";
+import { useModelKey } from "./use-model-key.tsx";
+import { useTryItChat } from "./use-try-it-chat.tsx";
 
 /** The props of {@link TryItPanel}. */
 export interface TryItPanelProps {

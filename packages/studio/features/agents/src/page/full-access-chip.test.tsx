@@ -5,7 +5,7 @@ import { act } from "react";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import type { AgentsHost } from "../api.ts";
 import { configurationWords } from "../configuration/configuration-words.ts";
-import { PlacementProvider } from "../configuration/use-placement.ts";
+import { PlacementProvider } from "../configuration/use-placement.tsx";
 import { WhereItRuns } from "../configuration/where-it-runs.tsx";
 import { memoryAgentsHost } from "../memory-host.ts";
 import { buttonNamed, openDialogsInJsdom, show, unmount } from "../test-support.tsx";

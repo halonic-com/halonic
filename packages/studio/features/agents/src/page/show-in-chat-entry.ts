@@ -1,5 +1,5 @@
 import type { MenuItem } from "@halonicjs/studio-kit";
-import type { AgentScreenProps } from "./agent-screen-props.ts";
+import type { AgentScreenProps } from "./agent-screen-props.tsx";
 
 /**
  * The page ⋮'s **Show in chat** (`assistant.chat.show-in-chat`), first in the menu. None without

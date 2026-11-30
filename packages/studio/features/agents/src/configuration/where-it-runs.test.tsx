@@ -8,7 +8,7 @@ import type { AgentsHost } from "../api.ts";
 import { memoryAgentsHost } from "../memory-host.ts";
 import { buttonNamed, openDialogsInJsdom, show, unmount } from "../test-support.tsx";
 import { configurationWords } from "./configuration-words.ts";
-import { PlacementProvider } from "./use-placement.ts";
+import { PlacementProvider } from "./use-placement.tsx";
 import { WhereItRuns } from "./where-it-runs.tsx";
 
 const words = configurationWords.whereItRuns;

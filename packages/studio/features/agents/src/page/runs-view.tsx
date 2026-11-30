@@ -2,7 +2,7 @@ import { inlineLinkClasses } from "@halonicjs/studio-kit";
 import { useMemo } from "react";
 import type { AgentRef, AgentsHost, AgentUser } from "../api.ts";
 import { pageWords } from "./page-words.ts";
-import { type Load, useLoad } from "./use-load.ts";
+import { type Load, useLoad } from "./use-load.tsx";
 
 /** Props for {@link RunsView}. */
 export interface RunsViewProps {
