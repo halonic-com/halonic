@@ -105,7 +105,7 @@ verifies("account-menu.usage-banner", () => {
       const host = fakeHost(Promise.resolve(facts([agentTime])));
       const container = await renderBanner(host);
       expect(bannerText(container)).toBe(
-        "You've used 82% of your agent time · It resets on 2 Dec 2026.",
+        "You've used 82% of your plan's agent time · It resets on 2 Dec 2026.",
       );
       await act(async () => button(container, usageBannerWords.seeUsage)?.click());
       expect(host.open).toHaveBeenCalledWith("https://account.example.com/acme#plan");
@@ -117,7 +117,7 @@ verifies("account-menu.usage-banner", () => {
       const region = container.querySelector("section[aria-labelledby]");
       const name = document.getElementById(region?.getAttribute("aria-labelledby") ?? "");
       expect(name?.textContent).toBe(
-        "You've used 82% of your agent time · It resets on 2 Dec 2026.",
+        "You've used 82% of your plan's agent time · It resets on 2 Dec 2026.",
       );
       expect(container.querySelector("[aria-live]")).toBeNull();
     });
@@ -139,16 +139,16 @@ verifies("account-menu.usage-banner", () => {
     it("shows the highest unit, then the next one once that is closed", async () => {
       const tokens = { unit: "tokens", percent: 91, resetsAt: december };
       const container = await renderBanner(fakeHost(Promise.resolve(facts([agentTime, tokens]))));
-      expect(bannerText(container)).toContain("your tokens");
+      expect(bannerText(container)).toContain("your plan's tokens");
       await act(async () => button(container, usageBannerWords.close)?.click());
-      expect(bannerText(container)).toContain("your agent time");
+      expect(bannerText(container)).toContain("your plan's agent time");
     });
 
     it("reads the cost unit as a percentage of usage, never money", async () => {
       const cost = { unit: "cost", percent: 85, resetsAt: december };
       const container = await renderBanner(fakeHost(Promise.resolve(facts([cost]))));
       const text = bannerText(container);
-      expect(text).toBe("You've used 85% of your usage · It resets on 2 Dec 2026.");
+      expect(text).toBe("You've used 85% of your plan's usage · It resets on 2 Dec 2026.");
       expect(text).not.toMatch(/[€$£]|cost|EUR|USD/);
     });
 
