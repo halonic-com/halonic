@@ -42,29 +42,48 @@ const oauthValueEnd = `(?![A-Za-z0-9._~%/+=-])`;
 /**
  * `code` is a common word, so, as in the leak guard, it counts only as a
  * sign-in code: in a query string or form body (`?code=…`, `&code=…`), or in
- * a token request that names `grant_type` on the same line.
+ * a token request that names `grant_type` on the same line, before the code
+ * or after its value.
  *
  * The check runs on every earlier comment in a chat, not only on the short
- * reply. Both token-request alternatives look across the line, so, as in the
- * leak guard, they run one line at a time and only on lines that name
- * `grant_type`; otherwise a long comment takes seconds.
+ * reply, so it takes time in proportion to the length: it finds `grant_type`
+ * first and then searches once for a code after the first one and once for
+ * a code whose value ends before the last one. A pattern that looks across
+ * the line instead retries from every `code=` and takes seconds.
  */
 const oauthCodeInQuery = new RegExp(`[?&]code=${oauthValue}`);
-const grantType = /\bgrant_type\b/;
-const oauthCodeInTokenRequest = new RegExp(
-  [
-    String.raw`\bgrant_type\b.*\bcode${assigned}${oauthValue}`,
-    String.raw`\bcode${assigned}${oauthValue}${oauthValueEnd}.*\bgrant_type\b`,
-  ].join("|"),
-);
+const grantType = /\bgrant_type\b/g;
+const codeAssignment = new RegExp(String.raw`\bcode${assigned}${oauthValue}${oauthValueEnd}`, "g");
+
+/** A line break of any platform: a line ending in `\r` alone is still its own line. */
+const lineBreak = /\r?\n|\r/;
+
+function firstMatchFrom(pattern: RegExp, text: string, from: number): RegExpExecArray | null {
+  pattern.lastIndex = from;
+  return pattern.exec(text);
+}
+
+function hasCodeNearGrantType(line: string): boolean {
+  const grantTypes = [...line.matchAll(grantType)];
+  const first = grantTypes[0];
+  const last = grantTypes.at(-1);
+  if (first === undefined || last === undefined) {
+    return false;
+  }
+  if (firstMatchFrom(codeAssignment, line, first.index + first[0].length) !== null) {
+    return true;
+  }
+  // Every value runs to the end of its run of value characters, so the first
+  // code's value ends no later than any other's.
+  const earliest = firstMatchFrom(codeAssignment, line, 0);
+  return earliest !== null && earliest.index + earliest[0].length <= last.index;
+}
 
 function hasOAuthCode(text: string): boolean {
   if (oauthCodeInQuery.test(text)) {
     return true;
   }
-  return text
-    .split("\n")
-    .some((line) => grantType.test(line) && oauthCodeInTokenRequest.test(line));
+  return text.split(lineBreak).some(hasCodeNearGrantType);
 }
 
 const extraPatterns: ReadonlyArray<readonly [ExtraShape, RegExp]> = [

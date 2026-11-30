@@ -51,11 +51,31 @@ verifies("paperclip.front-bot-grounding", () => {
     expect(findCredentialShape(`code: ${random.repeat(3)}`)).toBe(undefined);
   });
 
+  test("grant_type counts before the code or after its value, and not inside it", () => {
+    const value = random.repeat(3);
+    expect(findCredentialShape(`grant_type=x\r\ncode=${value}`)).toBe(undefined);
+    expect(findCredentialShape(`code=${value} grant_type=authorization_code`)).toBe("oauth-code");
+    expect(findCredentialShape(`code=${value}-grant_type`)).toBe(undefined);
+    expect(findCredentialShape(`code=a-grant_type-code=${value}`)).toBe("oauth-code");
+    expect(findCredentialShape(`grant_type=x\rcode=${value}`)).toBe(undefined);
+  });
+
   test("a long earlier comment that names grant_type is checked quickly", () => {
     // Every earlier comment in a chat goes through this check, not only the
     // short reply. Without the per-line gate and the value's end, this took seconds.
     const codes = `${"code=".repeat(800)}${random.repeat(3)}`;
-    const comments = [`grant_type\n${codes}`, `${codes} grant_typ`, `${codes}\ngrant_type`];
+    const comments = [
+      `grant_type\n${codes}`,
+      `${codes} grant_typ`,
+      `${codes}\ngrant_type`,
+      // One protection at a time: a long comment that names grant_type on its first line,
+      `grant_type\n${"word ".repeat(20_000)}`,
+      // a line that ends in a bare carriage return,
+      `grant_type\r${codes}`,
+      // and a line that fails both ways round.
+      `${codes}-grant_type`,
+      `${"code=".repeat(20_000)}-grant_type`,
+    ];
     for (const comment of comments) {
       const start = performance.now();
       findCredentialShape(comment);
