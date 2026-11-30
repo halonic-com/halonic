@@ -44,7 +44,7 @@ export function errorRows(
     {
       code: "Error 400: redirect_uri_mismatch",
       fix: `Your client is the wrong type. Create a new one with Application type Desktop app (step ${steps.client}) and paste its ID and secret.`,
-      // Step 5 already holds the ID and secret fields, so one button is enough.
+      // The client step already holds the ID and secret fields, so one button is enough.
       actions: [{ kind: "open-step", step: "client", label: `Open step ${steps.client}` }],
     },
   ];

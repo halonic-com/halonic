@@ -40,9 +40,13 @@ export const secretSaveFailed = "Couldn't save the secret. Nothing was saved.";
 /** Under the new-secret field: the saved secret keeps working until Google accepts the new one. */
 export const replaceStaged = "The saved secret stays in use until Google accepts the new one.";
 
-/** Under the new-secret field before the first sign-in, when there is nothing to check it with. */
-export const replaceBeforeSignIn =
-  "Not signed in yet, so the new secret replaces the old one now. Step 7 checks it.";
+/**
+ * Under the new-secret field before the first sign-in, when there is nothing to check it with.
+ * `signInStep` is the sign-in's number: 7, or 6 for a personal app in Testing, which has no Scopes step.
+ */
+export function replaceBeforeSignIn(signInStep: number): string {
+  return `Not signed in yet, so the new secret replaces the old one now. Step ${signInStep} checks it.`;
+}
 
 /** Google refused the new secret. The field stays open for another try. */
 export const replaceRefused =
@@ -52,8 +56,10 @@ export const replaceRefused =
 export const replaceNoNetwork =
   "Couldn't reach Google to check the new secret. The old one is still in use. Try again when you're online.";
 
-/** Said once the secret was replaced straight away, before the first sign-in. */
-export const replacedNow = "Saved the new secret. Step 7 checks it.";
+/** Said once the secret was replaced straight away, before the first sign-in, which `signInStep` is. */
+export function replacedNow(signInStep: number): string {
+  return `Saved the new secret. Step ${signInStep} checks it.`;
+}
 
 /**
  * Said once Google accepted the new secret. When accounts share the client, it names them, since
@@ -80,17 +86,19 @@ export interface FieldWords {
 /**
  * @param replacing - the field is for a new secret while one is saved
  * @param beforeFirstSignIn - the setup hasn't been signed in, so a new secret replaces the old now
+ * @param signInStep - the sign-in step's number, which checks a secret replaced before it
  * @param retry - the last send failed or couldn't reach Google, so the same value goes again
  * @param answering - the engine answers
  */
 export function fieldWords(options: {
   readonly replacing: boolean;
   readonly beforeFirstSignIn: boolean;
+  readonly signInStep: number;
   readonly keptOn: KeptOn;
   readonly retry: boolean;
   readonly answering: boolean;
 }): FieldWords {
-  const { replacing, beforeFirstSignIn, keptOn, retry, answering } = options;
+  const { replacing, beforeFirstSignIn, signInStep, keptOn, retry, answering } = options;
   const unavailable = answering ? "" : "Can't save while the engine isn't answering.";
   if (!replacing) {
     return {
@@ -100,7 +108,7 @@ export function fieldWords(options: {
     };
   }
   return {
-    hint: beforeFirstSignIn ? replaceBeforeSignIn : replaceStaged,
+    hint: beforeFirstSignIn ? replaceBeforeSignIn(signInStep) : replaceStaged,
     unavailable: answering ? "Paste the new secret to save it." : unavailable,
     button: retry ? "Try again" : "Save new secret",
   };

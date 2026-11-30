@@ -54,6 +54,28 @@ function buttons(element: HTMLElement): string[] {
   return [...element.querySelectorAll("button")].map((b) => b.textContent ?? "");
 }
 
+async function typeSecret(container: HTMLElement, text: string): Promise<void> {
+  const field = container.querySelector<HTMLInputElement>('input[type="password"]');
+  if (field === null) throw new Error("No secret field");
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+  await act(async () => {
+    set?.call(field, text);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+/** Replaces a saved secret before the first sign-in, and returns what the field said on the way. */
+async function replaceBeforeSignIn(setup: Parameters<typeof open>[0]) {
+  const { container } = await open(setup, { replaceSecret: async () => ({ kind: "replaced" }) });
+  await press(button(container, "Replace secret"));
+  const hint = container.textContent ?? "";
+  await typeSecret(container, "fake-new-secret");
+  await press(button(container, "Save new secret"));
+  return { container, hint };
+}
+
+const secretSaved = { clientSecret: { clientRef: "gclient_1", savedAt: at } };
+
 verifies("google-setup.personal-testing-step", () => {
   it("names steps 5 and 4 in the error list, the numbers the progress shows", async () => {
     const { container } = await open(inTesting(), { startSignIn: async () => address });
@@ -114,5 +136,35 @@ verifies("google-setup.personal-testing-step", () => {
     );
     await press(button(container, "Check again"));
     expect(container.textContent).toContain("Check them in step 5, then sign in again.");
+  });
+});
+
+verifies("google-setup.secret-replace", () => {
+  it("says step 6 checks a secret replaced before the first sign-in", async () => {
+    const setup = account(
+      record(["project", "apis", "consent", "client"], {
+        ...ready,
+        ...secretSaved,
+        inProductionTickedAt: null,
+        personalApp: { publishing: "testing", testUserTickedAt: at, sharedApp: false },
+      }),
+    );
+    const { container, hint } = await replaceBeforeSignIn(setup);
+    expect(container.textContent).toContain("Step 5 of 6");
+    expect(hint).toContain(
+      "Not signed in yet, so the new secret replaces the old one now. Step 6 checks it.",
+    );
+    expect(container.textContent).toContain("Saved the new secret. Step 6 checks it.");
+    expect(container.textContent).not.toContain("Step 7");
+  });
+
+  it("still says step 7 with seven steps", async () => {
+    const setup = account(
+      record(["project", "apis", "consent", "scopes", "client"], { ...ready, ...secretSaved }),
+    );
+    const { container, hint } = await replaceBeforeSignIn(setup);
+    expect(container.textContent).toContain("Step 6 of 7");
+    expect(hint).toContain("Step 7 checks it.");
+    expect(container.textContent).toContain("Saved the new secret. Step 7 checks it.");
   });
 });

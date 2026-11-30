@@ -38,6 +38,7 @@ function show(props: Partial<SecretFieldProps> = {}) {
       onSave={onSave}
       onReplace={onReplace}
       beforeFirstSignIn={false}
+      signInStep={7}
       startReplacing={false}
       clientsLink={null}
       onTyped={() => {}}

@@ -62,6 +62,9 @@ export function CredentialsBody(props: CredentialsBodyProps) {
   const { step, entry } = props;
   const secret = useRef<SecretFieldHandle>(null);
   const wantsFocus = props.focusSecret === true && step.id === "credentials";
+  // The sign-in comes right after the credentials step, which comes right after the client step,
+  // whose body shows these fields too.
+  const signInStep = step.number + (step.id === "credentials" ? 1 : 2);
   useEffect(() => {
     if (wantsFocus) secret.current?.focus();
   }, [wantsFocus]);
@@ -83,6 +86,7 @@ export function CredentialsBody(props: CredentialsBodyProps) {
           onSave={props.onSaveSecret}
           onReplace={props.onReplaceSecret}
           beforeFirstSignIn={props.beforeFirstSignIn}
+          signInStep={signInStep}
           startReplacing={props.needsNewSecret && props.secretSavedAt !== null}
           clientsLink={<ConsoleLink step={step} page="clients" />}
           onTyped={props.onSecretTyped}

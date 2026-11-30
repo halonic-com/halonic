@@ -31,9 +31,9 @@ const problemText: Readonly<Record<Problem, string>> = {
 };
 
 /** What was said when the last replacement went through, until the next one starts. */
-function answerText(answer: SecretReplaceAnswer): string | null {
+function answerText(answer: SecretReplaceAnswer, signInStep: number): string | null {
   if (answer.kind === "accepted") return replaceAccepted(answer.usedBy);
-  if (answer.kind === "replaced") return replacedNow;
+  if (answer.kind === "replaced") return replacedNow(signInStep);
   return null;
 }
 
@@ -61,6 +61,8 @@ export interface SecretFieldProps {
   readonly onReplace: (secret: SecretText) => Promise<SecretReplaceAnswer>;
   /** The setup hasn't been signed in yet, so a new secret replaces the old one at once. */
   readonly beforeFirstSignIn: boolean;
+  /** The sign-in step's number, which checks a secret replaced before the first sign-in. */
+  readonly signInStep: number;
   /** Opens already in **Replace secret**'s field: Google refused the saved secret. */
   readonly startReplacing: boolean;
   /** The link to the client's page in Google Cloud, shown next to **Replace secret**. */
@@ -78,7 +80,7 @@ export interface SecretFieldProps {
  */
 export function SecretField(props: SecretFieldProps) {
   const { savedAt, keptOn, plainHttp, answering, handle, onSave, onTyped } = props;
-  const { onReplace, beforeFirstSignIn, startReplacing, clientsLink } = props;
+  const { onReplace, beforeFirstSignIn, signInStep, startReplacing, clientsLink } = props;
   const input = useRef<HTMLInputElement>(null);
   const reason = useId();
   // Only whether something is typed, never what, so Save knows if it can go on.
@@ -128,7 +130,7 @@ export function SecretField(props: SecretFieldProps) {
           field.focus();
           return;
         }
-        setAnswer(answerText(result));
+        setAnswer(answerText(result, signInStep));
         setReplacing(false);
         focusNext.current = "answer";
       } else {
@@ -196,6 +198,7 @@ export function SecretField(props: SecretFieldProps) {
   const words = fieldWords({
     replacing,
     beforeFirstSignIn,
+    signInStep,
     keptOn,
     retry: problem === "failed" || problem === "no-network",
     answering,
