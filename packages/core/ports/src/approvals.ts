@@ -6,7 +6,7 @@ export type ApprovalKind = "folder-trust" | "instruction-trust" | "risky-answer"
 
 /** One approval that waits for a signed answer, as plain data any client can show. */
 export interface OpenApproval {
-  /** Unique on its host: letters, digits, `_` and `-`, at most 64. */
+  /** Never reused on its host, across restarts too: letters, digits, `_` and `-`, at most 64. */
   id: string;
   kind: ApprovalKind;
   /** What the person is asked, as the host words it from its own copy of the item. */
@@ -39,7 +39,7 @@ export interface OpenApprovals {
  */
 export interface ConfirmerKeys {
   /**
-   * Whether `signature` (base64url) is a valid Ed25519 signature over the
+   * Whether `signature` (base64url without padding) is a valid Ed25519 signature over the
    * UTF-8 `message` by any registered key. Never throws for a malformed
    * signature: that is `false`.
    */

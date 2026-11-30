@@ -8,12 +8,24 @@ const otherDigest = "b".repeat(64);
 const hostId = "acme-host";
 
 /** A desk on in-memory ports; `sign` stands in for a registered confirmer's key. */
-function deskWith(options: { now?: () => Date; left?: OpenApproval[] } = {}) {
+function deskWith(
+  options: {
+    now?: () => Date;
+    left?: OpenApproval[];
+    /** Runs inside `schedule` before the deadline is kept, to race it. */
+    beforeSchedule?: () => Promise<void>;
+    /** Runs inside `verify` before it answers, to race it. */
+    beforeVerify?: () => Promise<void>;
+  } = {},
+) {
   const stored = new Map((options.left ?? []).map((each) => [each.id, each]));
   const timers = new Map<string, string>();
   const signed = new Set<string>();
   const scheduler: Scheduler = {
-    schedule: async (_key, timerId, at) => void timers.set(timerId, at),
+    schedule: async (_key, timerId, at) => {
+      await options.beforeSchedule?.();
+      timers.set(timerId, at);
+    },
     cancel: async (_key, timerId) => void timers.delete(timerId),
     pending: async () => [],
   };
@@ -26,7 +38,12 @@ function deskWith(options: { now?: () => Date; left?: OpenApproval[] } = {}) {
       remove: async (id) => void stored.delete(id),
       list: async () => [...stored.values()],
     },
-    keys: { verify: async (message, signature) => signed.has(`${signature}|${message}`) },
+    keys: {
+      verify: async (message, signature) => {
+        await options.beforeVerify?.();
+        return signed.has(`${signature}|${message}`);
+      },
+    },
     scheduler,
     hostId,
     newId: () => `approval-${++nextId}`,
@@ -189,4 +206,55 @@ verifies("app.approval-desk", () => {
       await expect(outcome).resolves.toBe("declined");
     });
   }
+});
+
+verifies("app.approval-desk", () => {
+  it("opens only one of two requests made at the same moment", async () => {
+    const { desk, request } = deskWith();
+    const outcomes = [request(), request()];
+    await expect(outcomes[1]).resolves.toBe("busy");
+    expect(await desk.list()).toHaveLength(1);
+  });
+
+  it("settles an approval answered while its deadline is being set, without publishing it", async () => {
+    let answerNow = async () => {};
+    const { desk, seen, timers, request, sign } = deskWith({
+      beforeSchedule: () => answerNow(),
+    });
+    answerNow = async () => {
+      expect(await desk.answer(sign("approval-1", "no"))).toBe("declined");
+    };
+    await expect(request()).resolves.toBe("declined");
+    expect(seen).toEqual(["approval.answered"]);
+    expect(timers.size).toBe(0);
+  });
+
+  it("ends an approval once when its deadline passes during a yes", async () => {
+    let racer = async () => {};
+    const { desk, seen, ask, sign } = deskWith({ beforeVerify: () => racer() });
+    const { outcome } = await ask();
+    racer = () =>
+      desk.onTimer({
+        key: approvalTimerKey,
+        timerId: "approval-1",
+        at: "2026-11-30T10:01:00.000Z",
+      });
+    expect(await desk.answer(sign("approval-1", "yes"))).toBe("unknown");
+    await expect(outcome).resolves.toBe("declined");
+    expect(seen).toEqual(["approval.requested", "approval.answered"]);
+  });
+
+  it("removes the approval again when its deadline can't be set", async () => {
+    let failing = true;
+    const { desk, ask, request } = deskWith({
+      beforeSchedule: async () => {
+        if (failing) throw new Error("scheduler down");
+      },
+    });
+    await expect(request()).rejects.toThrow("scheduler down");
+    expect(await desk.list()).toEqual([]);
+    failing = false;
+    await ask();
+    expect(await desk.list()).toHaveLength(1);
+  });
 });

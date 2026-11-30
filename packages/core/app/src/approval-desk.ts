@@ -67,7 +67,10 @@ export interface ApprovalDeskParts {
   scheduler: Scheduler;
   /** This host's id, which every signed answer names. */
   hostId: string;
-  /** A fresh approval id in the {@link OpenApproval} id format. */
+  /**
+   * A fresh approval id in the {@link OpenApproval} id format, never reused, across
+   * restarts too: a signed yes names only the id, so a reused id would replay it.
+   */
   newId: () => string;
   now: () => Date;
   /** Receives a listener's error, so a faulty client never breaks an approval. */
@@ -100,13 +103,16 @@ export class ApprovalDesk {
   /** Declines every approval left open by an earlier start: nobody waits for it any more. */
   async start(): Promise<void> {
     for (const left of await this.parts.open.list()) {
-      await this.end(left.id, "declined");
+      await this.parts.open.remove(left.id);
+      await this.parts.scheduler.cancel(approvalTimerKey, left.id);
+      this.events.emit("approval.answered", { id: left.id, outcome: "declined" });
     }
   }
 
   /** Publishes the request and resolves with its outcome, `busy` at once when another approval is open. */
   async request(request: ApprovalRequest): Promise<ApprovalOutcome> {
-    if ((await this.parts.open.list()).length > 0) return "busy";
+    // The slot is taken before the first await, so two requests made together can't both open.
+    if (this.waiting.size > 0) return "busy";
     const approval: OpenApproval = {
       id: this.parts.newId(),
       kind: request.kind,
@@ -114,13 +120,37 @@ export class ApprovalDesk {
       digest: request.digest,
       expiresAt: new Date(this.parts.now().getTime() + request.waitMs).toISOString(),
     };
-    await this.parts.open.put(approval);
-    await this.parts.scheduler.schedule(approvalTimerKey, approval.id, approval.expiresAt);
     const outcome = new Promise<ApprovalOutcome>((settle) => {
       this.waiting.set(approval.id, { currentDigest: request.currentDigest, settle });
     });
-    this.events.emit("approval.requested", approval);
+    try {
+      await this.open(approval);
+    } catch (error) {
+      this.waiting.delete(approval.id);
+      throw error;
+    }
+    if (this.waiting.has(approval.id)) this.events.emit("approval.requested", approval);
     return outcome;
+  }
+
+  /** Stores the approval and its deadline, or removes it again when that fails. */
+  private async open(approval: OpenApproval): Promise<void> {
+    // An approval left by an earlier start keeps the desk busy until `start` declines it.
+    if ((await this.parts.open.list()).length > 0) {
+      this.waiting.get(approval.id)?.settle("busy");
+      this.waiting.delete(approval.id);
+      return;
+    }
+    await this.parts.open.put(approval);
+    try {
+      await this.parts.scheduler.schedule(approvalTimerKey, approval.id, approval.expiresAt);
+    } catch (error) {
+      await this.parts.open.remove(approval.id);
+      throw error;
+    }
+    // An answer that came while the deadline was being set already ended it.
+    if (!this.waiting.has(approval.id))
+      await this.parts.scheduler.cancel(approvalTimerKey, approval.id);
   }
 
   /** The approvals that still wait, so a client that connects late can show and answer them. */
@@ -139,14 +169,15 @@ export class ApprovalDesk {
     if (approval === undefined) return "unknown";
     const answer = await this.signedAnswer(command, approval);
     if (answer !== "yes") return this.end(approval.id, "declined");
-    const current = await this.waiting.get(approval.id)?.currentDigest();
+    const waiter = this.waiting.get(approval.id);
+    if (waiter === undefined) return "unknown";
+    const current = await waiter.currentDigest();
     return this.end(approval.id, current === approval.digest ? "approved" : "item_changed");
   }
 
   /** A deadline from the scheduler: the approval, if still open, ends as declined. */
   async onTimer(timer: ScheduledTimer): Promise<void> {
     if (timer.key !== approvalTimerKey) return;
-    if ((await this.parts.open.get(timer.timerId)) === undefined) return;
     await this.end(timer.timerId, "declined");
   }
 
@@ -162,12 +193,17 @@ export class ApprovalDesk {
     return (await this.parts.keys.verify(text, command.signature)) ? command.answer : undefined;
   }
 
-  private async end(id: string, outcome: ApprovalOutcome): Promise<ApprovalOutcome> {
+  /**
+   * Ends the approval once. The waiter is taken before the first await, so an
+   * answer or deadline that loses the race gets `unknown` and sends no event.
+   */
+  private async end(id: string, outcome: ApprovalOutcome): Promise<AnswerApprovalStatus> {
+    const waiter = this.waiting.get(id);
+    if (waiter === undefined) return "unknown";
+    this.waiting.delete(id);
+    waiter.settle(outcome);
     await this.parts.open.remove(id);
     await this.parts.scheduler.cancel(approvalTimerKey, id);
-    const waiter = this.waiting.get(id);
-    this.waiting.delete(id);
-    waiter?.settle(outcome);
     this.events.emit("approval.answered", { id, outcome });
     return outcome;
   }
