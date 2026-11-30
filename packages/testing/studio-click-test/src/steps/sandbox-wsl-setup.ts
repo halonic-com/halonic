@@ -32,7 +32,7 @@ export const sandboxWslSetup: Step = {
     const { sandboxSetUp } = settingsText;
     if (!(await clickWhenShown(context, sandboxSetUp.text, 10_000)))
       return failure("NO_SET_UP", chip.text, `No ${sandboxSetUp.text} button.`);
-    return setupEnding(context, parts);
+    return setupEnding(context, parts, chip.text);
   },
 };
 
@@ -68,20 +68,27 @@ function partsUnfit(parts: readonly SandboxPart[]): StepOutcome | undefined {
   return undefined;
 }
 
-/** Waits for the setup to end Ready, fail, or ask for a restart. */
+/**
+ * Waits for the setup to end Ready, fail, or ask for a restart. `before` is the screen before the
+ * press: the sandbox choice's row above the chip says Needs setting up too while no choice is
+ * saved, and the setup saves none, so only the section's own Needs setting up has to go.
+ */
 async function setupEnding(
   context: StepContext,
   parts: readonly SandboxPart[],
+  before: string,
 ): Promise<StepOutcome> {
   const { sandboxDownloading, sandboxSettingUp, sandboxChecking } = settingsText;
+  const needsSetUpBefore = countOf(before, sandboxChipText.needsSetUp);
   let downloadShown = false;
   const ending = await waitForText(context, setupWaitMs, (text) => {
     if (text.includes(sandboxDownloading.text)) downloadShown = true;
     if (text.includes(settingsText.sandboxNotSetUp.text)) return "SETUP_FAILED";
     if (text.includes(settingsText.sandboxCheckFailed.text)) return "SETUP_CHECK_FAILED";
     // Until the busy chip shows, the chip before it does; Ready counts only once both are gone.
-    const busy = [sandboxSettingUp.text, sandboxChecking.text, sandboxChipText.needsSetUp];
+    const busy = [sandboxSettingUp.text, sandboxChecking.text];
     if (busy.some((words) => text.includes(words))) return undefined;
+    if (countOf(text, sandboxChipText.needsSetUp) >= needsSetUpBefore) return undefined;
     if (text.includes(sandboxChipText.restartNeeded)) return "RESTART_NEEDED";
     return text.includes(sandboxChipText.ready) ? "READY" : undefined;
   });
@@ -105,6 +112,10 @@ function downloadNote(parts: readonly SandboxPart[], downloadShown: boolean): st
   const unseen = downloadShown ? "" : " The download went by between two reads of the screen.";
   const release = first.url.slice(0, first.url.lastIndexOf("/"));
   return `Downloaded ${bytes(total)} from ${release}: ${each}.${unseen}`;
+}
+
+function countOf(text: string, words: string): number {
+  return text.split(words).length - 1;
 }
 
 function bytes(size: number): string {
