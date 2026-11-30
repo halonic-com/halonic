@@ -252,7 +252,8 @@ fn a_failed_write_without_a_reason_says_what_to_do_not_the_status() {
         SendResult::Answered {
             status: 500,
             kept: serde_json::Map::new(),
-            error: Some("Paperclip couldn't save the secret. Try again in a moment.".to_owned())
+            error: Some("Paperclip couldn't save the secret. Try again in a moment.".to_owned()),
+            unusable: None
         }
     );
 }
