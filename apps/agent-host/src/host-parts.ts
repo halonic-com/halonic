@@ -86,15 +86,19 @@ export function shellChannelOf(
 /**
  * The routes over files in the profile that every client reads through the
  * host: the integrations' request logs, the listed tool approvals and the
- * approval desk. None without a profile folder.
+ * approval desk, and the call that stops the desk. None without a profile folder.
  */
 export function profileFileRoutes(
   profile: ProfileFolder | undefined,
   workspaceRoots: readonly string[],
-): HostRoute[] {
-  return [
-    ...requestLogRoutes(profile, workspaceRoots),
-    ...hostToolApprovalRoutes(profile, workspaceRoots, logToError),
-    ...hostApprovalRoutes(profile, logToError),
-  ];
+): { routes: HostRoute[]; close(): Promise<void> } {
+  const approvals = hostApprovalRoutes(profile, logToError);
+  return {
+    routes: [
+      ...requestLogRoutes(profile, workspaceRoots),
+      ...hostToolApprovalRoutes(profile, workspaceRoots, logToError),
+      ...approvals.routes,
+    ],
+    close: approvals.close,
+  };
 }

@@ -38,6 +38,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  await host.close();
   await server?.close();
   server = undefined;
   await rm(root, { recursive: true, force: true });
@@ -181,5 +182,12 @@ verifies("agent-host.approval-desk-gate", () => {
     expect(
       (await post("/v1/approvals/confirmer-key", { publicKey: encodeBase64url(raw) })).status,
     ).toBe(404);
+  });
+
+  it("stops its deadlines' wake-up on close, so the host can exit", async () => {
+    const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout");
+    const before = timers().length;
+    await host.close();
+    expect(timers().length).toBeLessThan(before);
   });
 });

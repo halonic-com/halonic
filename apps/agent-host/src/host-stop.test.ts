@@ -15,6 +15,7 @@ function recordingParts(stopped: string[]): HostParts {
     sessions: { closeAll: step("sessions") },
     programCopies: { close: step("program copies and their git") },
     bridges: { closeAll: step("bridges") },
+    approvals: { close: step("approval desk") },
     folders: { stop: step("harness folders and the proposals' git") },
   };
 }
@@ -31,6 +32,7 @@ verifies("agent-host.program-copy-routes", () => {
       "sessions",
       "program copies and their git",
       "bridges",
+      "approval desk",
       "harness folders and the proposals' git",
     ]);
   });
@@ -44,6 +46,7 @@ verifies("agent-host.program-copy-routes", () => {
       "connectors",
       "sessions",
       "bridges",
+      "approval desk",
       "harness folders and the proposals' git",
     ]);
   });

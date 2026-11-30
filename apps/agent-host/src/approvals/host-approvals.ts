@@ -17,6 +17,12 @@ import {
  */
 export const localApprovalHostId = "this-computer";
 
+/** The approval desk's routes, and the call that stops its desk with the host. */
+export interface HostApprovalRoutes {
+  readonly routes: HostRoute[];
+  close(): Promise<void>;
+}
+
 /**
  * The approval desk's routes for a host with a profile folder (`agent-host.approval-desk-gate`);
  * none without one. The desk starts now, in the background, and each route waits for it, so the
@@ -28,8 +34,8 @@ export const localApprovalHostId = "this-computer";
 export function hostApprovalRoutes(
   profile: ProfileFolder | undefined,
   log: (text: string) => void,
-): HostRoute[] {
-  if (profile === undefined) return [];
+): HostApprovalRoutes {
+  if (profile === undefined) return { routes: [], close: async () => {} };
   const started: Promise<HostApprovalDesk> = startHostApprovalDesk(
     profile,
     localApprovalHostId,
@@ -40,13 +46,20 @@ export function hostApprovalRoutes(
       `The approval desk didn't start: ${error instanceof Error ? error.message : "an unknown error"}\n`,
     ),
   );
-  return approvalRoutes({
+  const routes = approvalRoutes({
     desk: {
       list: async () => (await started).desk.list(),
       answer: async (command) => (await started).desk.answer(command),
     },
     log,
   });
+  // A desk that never started has nothing to stop; its failure is logged above.
+  const close = () =>
+    started.then(
+      (host) => host.close(),
+      () => {},
+    );
+  return { routes, close };
 }
 
 /**

@@ -16,6 +16,8 @@ export interface HostApprovalDesk {
   desk: ApprovalDesk;
   /** Only the shell's start-up channel may register a key; the first one wins. */
   keys: FileConfirmerKeys;
+  /** Stops the deadlines' scheduler, whose wake-up would otherwise keep the host running. */
+  close(): Promise<void>;
 }
 
 /**
@@ -54,7 +56,7 @@ export async function startHostApprovalDesk(
     onListenerError: (error) => log(`An approval listener failed: ${describe(error)}\n`),
   });
   await desk.start();
-  return { desk, keys };
+  return { desk, keys, close: () => scheduler.close() };
 }
 
 /** The error's name and message, never a key. */
