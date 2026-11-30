@@ -222,8 +222,9 @@ async function search(context: Context, message: MessageOf<"msg-search">): Promi
 }
 
 /**
- * Answers an inbox item. Its risk and its source's state are read again here,
- * from the provider, never from what the phone sent; an offline source is
+ * Answers an inbox item. Its risk, its `reach` and its source's state are read
+ * again here from the host's view, never from what the phone sent; an approve
+ * whose `reach` is denied is refused; an offline source is
  * refused before `answer`, so nothing can wait in an outbox. An answer is a
  * Paperclip write, so it counts against the phone's sends (HAL-20736).
  */
