@@ -19,21 +19,23 @@ export function useAgentCards(
   const latestAnnounce = useRef(announce);
   latestAnnounce.current = announce;
   const { hubId, id } = agent;
-  // A fresh store per agent; the first one is made while drawing so the cards show at once.
-  const [store, setStore] = useState(() =>
-    createAgentCards(host, { hubId, id }, (text) => latestAnnounce.current?.(text)),
-  );
-  const first = useRef(true);
+  // A fresh store per agent. Making one has no side effects, so it is made while drawing (the
+  // cards show at once) and the effect starts and stops it.
+  const [current, setCurrent] = useState(() => ({
+    host,
+    hubId,
+    id,
+    store: createAgentCards(host, { hubId, id }, (text) => latestAnnounce.current?.(text)),
+  }));
+  let store = current.store;
+  if (current.host !== host || current.hubId !== hubId || current.id !== id) {
+    store = createAgentCards(host, { hubId, id }, (text) => latestAnnounce.current?.(text));
+    setCurrent({ host, hubId, id, store });
+  }
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return store.stop;
-    }
-    const started = createAgentCards(host, { hubId, id }, (text) => latestAnnounce.current?.(text));
-    setStore(started);
-    return started.stop;
-    // `store` is left out on purpose: a new store is made only when the agent changes.
-  }, [host, hubId, id]);
+    store.start();
+    return store.stop;
+  }, [store]);
   const stack = useSyncExternalStore(store.subscribe, store.getStack);
   useItemCardTaker((item) => showsCards() && store.takeTeamAgent(item));
   return {

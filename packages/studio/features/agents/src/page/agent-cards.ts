@@ -22,7 +22,9 @@ export interface AgentCardsStore extends Omit<AgentCards, "stack"> {
   readonly subscribe: (listener: () => void) => () => void;
   /** Takes `item` as a subagent's card when it is in the page's team; says whether it did. */
   readonly takeTeamAgent: (item: { kind: string; hub?: string; id: string }) => boolean;
-  /** Stops watching the host. */
+  /** Starts reading the team and watching the host; making the store does neither. */
+  readonly start: () => void;
+  /** Stops watching the host; `start` may follow again. */
   readonly stop: () => void;
 }
 
@@ -30,7 +32,9 @@ export interface AgentCardsStore extends Omit<AgentCards, "stack"> {
  * The cards stacked on the agent page's panel (flow-agents 7): a subagent and an agent step open
  * as cards, and a card whose agent or agent step is gone drops with every card above it, saying
  * so to screen readers through `announce`. The team is read at the start and each time the host
- * says the agents changed, so `takeTeamAgent` has its answer ready when the window asks.
+ * says the agents changed, so `takeTeamAgent` has its answer ready when the window asks. Making
+ * the store has no side effects, so a renderer may make one and throw it away; `start` begins the
+ * watching and `stop` ends it.
  */
 export function createAgentCards(
   host: AgentsHost,
@@ -39,7 +43,8 @@ export function createAgentCards(
 ): AgentCardsStore {
   let stack: CardStack = noCards;
   let team: readonly AgentTeamMember[] = [];
-  let live = true;
+  let live = false;
+  let unsubscribe: (() => void) | undefined;
   const listeners = new Set<() => void>();
   const set = (next: CardStack) => {
     if (next === stack) return;
@@ -78,12 +83,6 @@ export function createAgentCards(
     announce?.(pageWords.cardRemoved(removed.title));
   };
 
-  void readTeam();
-  const unsubscribe = host.subscribe(() => {
-    void readTeam();
-    void dropGone();
-  });
-
   return {
     getStack: () => stack,
     set,
@@ -101,10 +100,19 @@ export function createAgentCards(
       openSubagent(member);
       return true;
     },
+    start: () => {
+      if (live) return;
+      live = true;
+      void readTeam();
+      unsubscribe = host.subscribe(() => {
+        void readTeam();
+        void dropGone();
+      });
+    },
     stop: () => {
       live = false;
-      unsubscribe();
-      listeners.clear();
+      unsubscribe?.();
+      unsubscribe = undefined;
     },
   };
 }
