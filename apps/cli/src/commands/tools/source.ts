@@ -4,11 +4,7 @@
 
 import { realpath } from "node:fs/promises";
 import { FileToolApprovalStore } from "@halonicjs/adapter-fs-node";
-import {
-  allowsTool,
-  checkConnectorTools,
-  type ListedToolApprovalCheck,
-} from "@halonicjs/app/listed-tools";
+import { allowsTool, checkConnectorTools, type ListedToolApprovalCheck } from "@halonicjs/app";
 import type { Connector } from "@halonicjs/format";
 import type { Digest, ToolApprovalStore } from "@halonicjs/ports";
 import { profileFolder, toolApprovalFolder } from "@halonicjs/profile";

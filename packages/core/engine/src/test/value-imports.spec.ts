@@ -71,7 +71,7 @@ function packageFolders(): Map<string, string> {
   return folders;
 }
 
-/** The file a package specifier such as `@halonicjs/app/spend` points at, through the package's `exports`. */
+/** The file a package specifier such as `@halonicjs/format/agent` points at, through the package's `exports`. */
 function packageFile(specifier: string, folders: Map<string, string>): string | undefined {
   for (const [name, folder] of folders) {
     if (specifier !== name && !specifier.startsWith(`${name}/`)) continue;

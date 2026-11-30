@@ -2,14 +2,14 @@
 // call goes through `checkToolCall`, the same rules a host applies to calls
 // from outside a run, so a refusal reaches the model as the call's result.
 
+import { type Connector, needsApproval } from "@halonicjs/format/connector";
 import {
   checkToolCall,
   type OfferedDeclaredTool,
   type OfferedListedTool,
   type OfferedTool,
   UntrustedText,
-} from "@halonicjs/app/listed-tools";
-import { type Connector, needsApproval } from "@halonicjs/format/connector";
+} from "@halonicjs/kernel-base";
 import type { ToolCall } from "@halonicjs/ports";
 import type { CallCheck, CallChecker } from "./check-call-before-run.ts";
 import type { HalonicTool, TurnTool } from "./turn-tools.ts";

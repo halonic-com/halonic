@@ -4,6 +4,7 @@
 // beside the routine scheduler, on the same ticks, since no workflow step
 // reads workspace files; the host turns its reports into inbox items.
 
+import { tokensCheckedKey } from "@halonicjs/kernel-base";
 import type { Clock, Coordination } from "@halonicjs/ports";
 import {
   readTokens,
@@ -12,7 +13,6 @@ import {
   tokenDue,
   tokensFileName,
 } from "@halonicjs/workspace";
-import { tokensCheckedKey } from "./routine-ids.ts";
 
 /** What one day's check found. */
 export type TokensReport =

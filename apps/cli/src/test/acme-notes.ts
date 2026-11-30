@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileToolApprovalStore, FileTrustStore } from "@halonicjs/adapter-fs-node";
 import { MemoryTokenStore } from "@halonicjs/adapter-memory";
-import type { ListedToolApprovalCheck } from "@halonicjs/app/listed-tools";
+import type { ListedToolApprovalCheck } from "@halonicjs/app";
 import type { ToolApprovalStore } from "@halonicjs/ports";
 import { fixedClock } from "@halonicjs/std";
 import type { CliCommand } from "../command.ts";

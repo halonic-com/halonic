@@ -1,6 +1,6 @@
+import { lastRunIndexKey, lastRunKey, routineRunId, shortHash } from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { lastRunIndexKey, lastRunKey, routineRunId, shortHash } from "./routine-ids.ts";
 import {
   ids,
   setUp,

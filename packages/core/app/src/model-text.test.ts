@@ -1,14 +1,18 @@
+import { createRequire } from "node:module";
 import { join } from "node:path";
+import * as modelText from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { forbiddenImportsOf } from "./entry-imports.spec.ts";
 import * as root from "./index.ts";
-import * as modelText from "./model-text.ts";
+
+/** `@halonicjs/kernel-base`'s entry point, which the engine imports. */
+const baseEntry = createRequire(import.meta.url).resolve("@halonicjs/kernel-base");
 
 // Only value names are compared: type-only names don't exist at runtime.
 verifies("ports.untrusted-tool-listings", () => {
   it("reaches no yaml, no package root and no workspace past trust-url", () => {
-    expect(forbiddenImportsOf(join(import.meta.dirname, "model-text.ts"))).toEqual([]);
+    expect(forbiddenImportsOf(baseEntry)).toEqual([]);
   });
 
   it("finds the format and workspace roots through the main entry point, so the check above can fail", () => {

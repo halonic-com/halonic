@@ -1,10 +1,14 @@
+import {
+  type OfferedDeclaredTool,
+  type OfferedTool,
+  readToolListing,
+} from "@halonicjs/kernel-base";
 import type { ConnectionKey, ToolRisk } from "@halonicjs/ports";
 import { typeTest, verifies } from "@halonicjs/testing-spec";
 import { expect, expectTypeOf, it } from "vitest";
 import { ConnectionSettings, type SendingSettings } from "./connection-settings.ts";
 import { checkOutsideRunCall, type OutsideRunCall } from "./outside-run-gate.ts";
 import { TestConnectionSettingsStore } from "./testing/test-connection-settings-store.ts";
-import { type OfferedDeclaredTool, type OfferedTool, readToolListing } from "./tool-listing.ts";
 
 const mail: ConnectionKey = { location: "/workspaces/acme", connector: "mail" };
 

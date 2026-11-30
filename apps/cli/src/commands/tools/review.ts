@@ -10,7 +10,7 @@ import {
   type ListedToolReview,
   type ReviewedTool,
   reviewListedTools,
-} from "@halonicjs/app/listed-tools";
+} from "@halonicjs/app";
 import type {
   CommandContext,
   CommandFailure,

@@ -2,7 +2,7 @@
 // are as the server wrote them, since JSON escapes them itself, and
 // fingerprints are always in full.
 
-import type { ListedToolReview, ReviewedTool, WaitingTool } from "@halonicjs/app/listed-tools";
+import type { ListedToolReview, ReviewedTool, WaitingTool } from "@halonicjs/app";
 import type { JsonFields } from "../../command.ts";
 
 /**

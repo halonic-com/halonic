@@ -8,7 +8,7 @@ import {
   approveNamedTool,
   type ListedToolApprovalCheck,
   type NamedToolApproval,
-} from "@halonicjs/app/listed-tools";
+} from "@halonicjs/app";
 import type { ListedToolFingerprint } from "@halonicjs/ports";
 import {
   type CommandContext,

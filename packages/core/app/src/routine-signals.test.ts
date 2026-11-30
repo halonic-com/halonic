@@ -1,9 +1,9 @@
 import type { RunTrigger } from "@halonicjs/events";
 import { parseFile } from "@halonicjs/format";
+import { signalRunId } from "@halonicjs/kernel-base";
 import type { PlacedRoutine } from "@halonicjs/routines";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { signalRunId } from "./routine-ids.ts";
 import { TestCoordination } from "./testing/memory-coordination.ts";
 import { TestExecutor } from "./testing/test-executor.ts";
 import { workspaceRoutineScheduler } from "./workspace-routines.ts";

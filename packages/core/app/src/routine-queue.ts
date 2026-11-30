@@ -1,7 +1,7 @@
 // The stored queue of the routine scheduler (`overlap: queue`): how it is
 // written to and read from one `Coordination` value, and summed up per routine.
 
-import { utf8Length } from "./routine-ids.ts";
+import { utf8Length } from "@halonicjs/kernel-base";
 import type { OverlapDecision } from "./routine-overlap.ts";
 
 /** A due time as the queue keeps it: the routine key and the due time. */

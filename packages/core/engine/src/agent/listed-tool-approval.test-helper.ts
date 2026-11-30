@@ -2,7 +2,7 @@
 // their kits use `reviewedTools`; the tests of the gate itself use a
 // `ApprovalDesk`, which keeps approvals the way a person's would be kept.
 
-import { approveAllShown, approveListedTools, readToolListing } from "@halonicjs/app/listed-tools";
+import { approveAllShown, approveListedTools, readToolListing } from "@halonicjs/kernel-base";
 import type {
   ChatTurnWaiting,
   ConnectorClient,

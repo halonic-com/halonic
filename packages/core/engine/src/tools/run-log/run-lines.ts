@@ -1,5 +1,5 @@
-import { fenceUntrusted } from "@halonicjs/app/model-text";
 import { type RunEvent, upgradeEvent } from "@halonicjs/events";
+import { fenceUntrusted } from "@halonicjs/kernel-base";
 import { shortText } from "../tool-args.ts";
 
 // Arguments and results can be long; the model gets the start of them.

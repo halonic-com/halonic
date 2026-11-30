@@ -9,7 +9,7 @@ import {
   readToolListing,
   type ToolListing,
   type ToolRefusal,
-} from "@halonicjs/app/listed-tools";
+} from "@halonicjs/kernel-base";
 import type {
   ChatTurnRefusal,
   ChatTurnWaiting,

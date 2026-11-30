@@ -1,5 +1,98 @@
-// The public API of @halonicjs/app. Everything else in src/ is internal,
-// except `listed-tools.ts`, the `@halonicjs/app/listed-tools` entry point.
+// The public API of @halonicjs/app. Everything else in src/ is internal. The
+// yaml-free part the engine loads lives in @halonicjs/kernel-base and is re-exported here.
+export {
+  type ApproveAllResult,
+  allowedToolsCheck,
+  allowsTool,
+  approveAllShown,
+  approveListedTools,
+  approveNamedTool,
+  approveWaitingTool,
+  ConnectorFactories,
+  type ConnectorKind,
+  type ConnectorToolCheckInput,
+  changesBeforeQuiet,
+  changeWindowMs,
+  checkConnectorTools,
+  checkToolCall,
+  connectorConfigOf,
+  connectorToolServer,
+  escapeListedText,
+  type FencedTextsRequest,
+  fencedTextsNotice,
+  fenceEnd,
+  fenceStart,
+  fenceUntrusted,
+  type HiddenChange,
+  hasToolApproval,
+  httpToolServer,
+  type KeptListedTool,
+  keepsChanging,
+  knowledgeDocForModel,
+  knowledgeHitForModel,
+  type ListedToolApprovalCheck,
+  type ListedToolApprovalInput,
+  type ListedToolChange,
+  type ListedToolChangeLabel,
+  type ListedToolReview,
+  lastMonths,
+  lastRunIndexKey,
+  lastRunKey,
+  lastRunKeyByHash,
+  lastTickKey,
+  listedToolChangeLabel,
+  listedToolChanges,
+  listedToolFingerprint,
+  listedToolFingerprintPrefix,
+  listedToolName,
+  listedToolText,
+  type MonthSpend,
+  maxKnowledgeRefLength,
+  monthOf,
+  monthStartOf,
+  type NamedToolApproval,
+  type NamedToolRevoke,
+  NotShownToolError,
+  type OfferedDeclaredTool,
+  type OfferedListedTool,
+  type OfferedTool,
+  queueKey,
+  queueLostKey,
+  type RefusedListedTool,
+  type RefusedToolInReview,
+  type ReviewedTool,
+  readListedTool,
+  readToolListing,
+  reviewListedTools,
+  revokeNamedTool,
+  routineRunId,
+  routineRunPrefix,
+  sameToolServer,
+  shortHash,
+  signalRunId,
+  signalsKey,
+  skipsKeyByHash,
+  spendByMonth,
+  stdioToolServer,
+  strictCanonicalJson,
+  type ToolCallCheck,
+  type ToolListing,
+  type ToolListingInput,
+  type ToolRefusal,
+  tokensCheckedKey,
+  toolForModel,
+  toolResultForModel,
+  treeCost,
+  treeUnpriced,
+  treeUsage,
+  type UnreadableApproval,
+  UntrustedText,
+  utf8Length,
+  type WaitingState,
+  type WaitingTool,
+  workspaceRisksOf,
+  writtenDigest,
+} from "@halonicjs/kernel-base";
 export {
   AgentPlacement,
   type AgentPlacementOptions,
@@ -47,11 +140,6 @@ export {
   type SendingSettings,
 } from "./connection-settings.ts";
 export { connectorBaseEnv, connectorInheritedEnv } from "./connector-base-env.ts";
-export {
-  ConnectorFactories,
-  type ConnectorKind,
-  connectorConfigOf,
-} from "./connector-factories.ts";
 export { connectorFiles, unreadableConnectorFile } from "./connector-files.ts";
 export {
   type ConnectorPause,
@@ -235,11 +323,6 @@ export {
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./integration-log/index.ts";
 export {
-  knowledgeDocForModel,
-  knowledgeHitForModel,
-  maxKnowledgeRefLength,
-} from "./knowledge-for-model.ts";
-export {
   editKnowledgeText,
   type KnowledgeChange,
   type KnowledgeLookupMode,
@@ -271,7 +354,6 @@ export {
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./model-choice-exports.ts";
 export { defaultCurrency, type MoneyAmountOptions, moneyAmount } from "./money-amount.ts";
-export { lastMonths, type MonthSpend, monthOf, monthStartOf, spendByMonth } from "./month-spend.ts";
 export {
   type NewAgentsRun,
   newAgentPlacement,
@@ -517,25 +599,6 @@ export {
   type SkillTextError,
 } from "./skill-text.ts";
 export { type TokensReport, TokensRoutine, type TokensRoutineOptions } from "./tokens-routine.ts";
-export { checkToolCall, type ToolCallCheck } from "./tool-call-check.ts";
-export {
-  type FencedTextsRequest,
-  fencedTextsNotice,
-  toolForModel,
-  toolResultForModel,
-} from "./tool-for-model.ts";
-export {
-  listedToolName,
-  type OfferedDeclaredTool,
-  type OfferedListedTool,
-  type OfferedTool,
-  readToolListing,
-  type ToolListing,
-  type ToolListingInput,
-  type ToolRefusal,
-  workspaceRisksOf,
-} from "./tool-listing.ts";
-export { treeCost, treeUnpriced, treeUsage } from "./tree-cost.ts";
 export type {
   PersonTrustOrigin,
   TrustRefusal,
@@ -561,7 +624,6 @@ export {
   type TrustedRunnerSubject,
 } from "./trusted-runner-start.ts";
 export { UndoHistory, undoLimit } from "./undo-history.ts";
-export { fenceEnd, fenceStart, fenceUntrusted } from "./untrusted-fence.ts";
 export { type ActiveRun, type Wait, waitsInProgress } from "./waits-in-progress.ts";
 export {
   type ItemUsage,

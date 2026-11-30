@@ -1,14 +1,17 @@
-import { join } from "node:path";
+import { createRequire } from "node:module";
+import * as factories from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import * as factories from "./connector-factories.ts";
 import { forbiddenImportsOf } from "./entry-imports.spec.ts";
 import * as root from "./index.ts";
+
+/** `@halonicjs/kernel-base`'s entry point, which the engine imports. */
+const baseEntry = createRequire(import.meta.url).resolve("@halonicjs/kernel-base");
 
 // Only value names are compared: type-only names don't exist at runtime.
 verifies("app.connector-factories", () => {
   it("reaches no yaml, no package root and no workspace past trust-url", () => {
-    expect(forbiddenImportsOf(join(import.meta.dirname, "connector-factories.ts"))).toEqual([]);
+    expect(forbiddenImportsOf(baseEntry)).toEqual([]);
   });
 
   it("connects with the main entry point's own class and function", () => {

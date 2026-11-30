@@ -1,9 +1,9 @@
 import { parseFile } from "@halonicjs/format";
+import { lastRunKey, lastTickKey, queueKey, routineRunId } from "@halonicjs/kernel-base";
 import type { DefinitionStore } from "@halonicjs/ports";
 import type { PlacedRoutine } from "@halonicjs/routines";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { lastRunKey, lastTickKey, queueKey, routineRunId } from "./routine-ids.ts";
 import { TestCoordination } from "./testing/memory-coordination.ts";
 import { TestDefinitionStore } from "./testing/memory-definition-store.ts";
 import { TestExecutor } from "./testing/test-executor.ts";

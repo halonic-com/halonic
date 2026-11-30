@@ -1,6 +1,6 @@
+import { queueKey, routineRunId, utf8Length } from "@halonicjs/kernel-base";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { queueKey, routineRunId, utf8Length } from "./routine-ids.ts";
 import { MAX_QUEUED } from "./routine-overlap.ts";
 import { TestCoordination } from "./testing/memory-coordination.ts";
 import {

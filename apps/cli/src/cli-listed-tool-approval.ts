@@ -4,7 +4,7 @@
 // connector's address from the same place (`connectorToolServer`) and its
 // pin from the trust record, so an approval given there matches a run.
 
-import { connectorToolServer } from "@halonicjs/app/listed-tools";
+import { connectorToolServer } from "@halonicjs/app";
 import type { ConnectorToolAddress, ListedToolApprovalStore } from "@halonicjs/engine";
 import type {
   ChatTurnWaiting,

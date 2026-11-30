@@ -5,6 +5,7 @@
 // The tokens are read from the same summaries' `usage`, subscription calls
 // included (requirement `engine.budget-tokens`).
 
+import { addUsage } from "@halonicjs/events";
 import {
   lastMonths,
   type MonthSpend,
@@ -13,8 +14,7 @@ import {
   spendByMonth,
   treeCost,
   treeUsage,
-} from "@halonicjs/app/spend";
-import { addUsage } from "@halonicjs/events";
+} from "@halonicjs/kernel-base";
 import type { RunStore } from "@halonicjs/ports";
 import type { RunState } from "../kernel/run-state.ts";
 import type { Spend } from "./budget.ts";

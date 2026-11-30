@@ -2,7 +2,7 @@
 // `Coordination` value per workspace: the signals it already decided not to
 // start, and those queued (`overlap: queue`).
 
-import { utf8Length } from "./routine-ids.ts";
+import { utf8Length } from "@halonicjs/kernel-base";
 import { MAX_QUEUED } from "./routine-overlap.ts";
 
 /** A queued signal start: the signal's id (`<runId>:<seq>`) and when it was sent. */

@@ -20,8 +20,7 @@ import {
 } from "@halonicjs/adapter-fs-node";
 import type { LocalEngine } from "@halonicjs/adapter-workspace-engine-node";
 import { engineLockFile } from "@halonicjs/adapter-workspace-models";
-import { RunHistory, WorkflowRuns } from "@halonicjs/app";
-import { approveAllShown, checkConnectorTools } from "@halonicjs/app/listed-tools";
+import { approveAllShown, checkConnectorTools, RunHistory, WorkflowRuns } from "@halonicjs/app";
 import {
   type ConnectorClient,
   type HttpClient,

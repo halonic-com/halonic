@@ -1,4 +1,5 @@
 import type { RunSummary } from "@halonicjs/events";
+import { lastTickKey, queueKey, routineRunId, routineRunPrefix } from "@halonicjs/kernel-base";
 import type {
   Clock,
   Coordination,
@@ -9,7 +10,6 @@ import type {
 } from "@halonicjs/ports";
 import type { DueRun, PlacedRoutine, TickPolicy } from "@halonicjs/routines";
 import type { EventBus } from "./event-bus.ts";
-import { lastTickKey, queueKey, routineRunId, routineRunPrefix } from "./routine-ids.ts";
 import { LastRuns, type StoredLastRun } from "./routine-last-runs.ts";
 import { applyOverlap, type OverlapDecision, type RoutineOverlap } from "./routine-overlap.ts";
 import { notPassed, passOnce, type RoutinePassResult } from "./routine-pass.ts";
