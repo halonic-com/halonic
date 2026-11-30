@@ -14,6 +14,8 @@ use std::fs::{self, File, Metadata, OpenOptions};
 use std::io;
 use std::path::Path;
 
+use halonic_git_guard::plain_path;
+
 use crate::error::FileError;
 use crate::fence::Fence;
 use crate::limits::{check_depth, read_at_most};
@@ -140,7 +142,9 @@ impl FolderReader {
     /// The real location of the entry at `path`, with every link resolved:
     /// of the folder itself for `None`. `None` when nothing is at `path`. A
     /// link, or a path through one, is refused. A location that isn't
-    /// Unicode is an error, since the page couldn't name it.
+    /// Unicode is an error, since the page couldn't name it. It comes in
+    /// the plain form (see `plain_path`): the page hands it to the trust
+    /// store, which refuses a `\\?\` location on Windows (HAL-22368).
     pub fn location_of(&self, path: Option<&str>) -> Result<Option<String>, FileError> {
         let located = match path {
             None => {
@@ -156,10 +160,10 @@ impl FolderReader {
             }
         };
         match fs::canonicalize(&located) {
-            Ok(real) => real
-                .to_str()
-                .map(|text| Some(text.to_owned()))
-                .ok_or_else(|| FileError::Io {
+            Ok(real) => plain_path(&real)
+                .into_string()
+                .map(Some)
+                .map_err(|_| FileError::Io {
                     message: "the location isn't valid Unicode".to_owned(),
                 }),
             Err(error) if is_missing(&error) => Ok(None),
