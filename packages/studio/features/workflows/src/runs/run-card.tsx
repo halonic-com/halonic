@@ -84,7 +84,7 @@ export function RunCard({
 }: RunCardProps) {
   const read = useRunLog(source, run.summary.id, run.summary.lastSeq, run);
   // Read again as the run moves on: a waiting run may still call a model once it is answered.
-  const modelPath = useRunModelPath(source, run.summary.id);
+  const modelPath = useRunModelPath(source, run.summary.id, run.summary.lastSeq);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus(), []);
   const onKeyDown = (event: KeyboardEvent) => {

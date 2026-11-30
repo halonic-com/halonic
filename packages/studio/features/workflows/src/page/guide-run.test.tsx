@@ -52,7 +52,8 @@ const listedAs: Record<"running" | "failed" | "waiting", Parameters<typeof runSu
 
 /**
  * Support reply's page, with run 01jd8q started from its Run form and listed as `status`, drawn
- * for a phone when `phone` is set, and with `reviewInInbox` as the page's way to the Inbox.
+ * for a phone when `phone` is set, and with `reviewInInbox` as the page's way to the Inbox. With
+ * `calledLater`, the run's model call to it comes only after the card shows, as on a first run.
  */
 async function pageWithRun(
   guide: WorkflowGuide | undefined,
@@ -61,7 +62,13 @@ async function pageWithRun(
     phone = false,
     reviewInInbox,
     calledProvider,
-  }: { phone?: boolean; reviewInInbox?: (runId: string) => void; calledProvider?: string } = {},
+    calledLater,
+  }: {
+    phone?: boolean;
+    reviewInInbox?: (runId: string) => void;
+    calledProvider?: string;
+    calledLater?: string;
+  } = {},
 ) {
   const runs = memoryRuns();
   if (calledProvider !== undefined) onProvider(runs.source, calledProvider);
@@ -82,6 +89,10 @@ async function pageWithRun(
   await act(async () => exactButton(page, "Run")?.click());
   await act(async () => buttonNamed(page, "Start run")?.click());
   await act(async () => runs.change([runSummary(listedAs[status])]));
+  if (calledLater !== undefined) {
+    onProvider(runs.source, calledLater);
+    await act(async () => runs.change([runSummary({ ...listedAs[status], lastSeq: 1 })]));
+  }
   return page;
 }
 
@@ -211,6 +222,12 @@ verifies("workflows.guided-run-header", () => {
     const page = await pageWithRun(undefined, "waiting", { calledProvider: "mock" });
     await act(async () => {});
     expect(cardOf(page)?.textContent).toContain("Needs you");
+    expect(cardOf(page)?.textContent).toContain("Sample answers");
+  });
+
+  it("adds Sample answers once a run that showed before its first model call makes one", async () => {
+    const page = await pageWithRun(undefined, "waiting", { calledLater: "mock" });
+    await act(async () => {});
     expect(cardOf(page)?.textContent).toContain("Sample answers");
   });
 

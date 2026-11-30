@@ -305,6 +305,28 @@ verifies("inbox.answered-header", () => {
     expect(header.querySelector('[data-mark="done"]')).not.toBeNull();
     expect(header.querySelector("h2 + p")?.textContent).toMatch(/^Rejected by you/);
   });
+
+  it("drops the answer when the run comes back to the same step and waits again", async () => {
+    const fake = fakeRuns([notes, review]);
+    const { root, inbox } = await openInbox(fake.runs);
+    await open(rowTitled(root, "Approve this reply?"));
+    await act(async () => {
+      buttonNamed(root, "Reject")?.click();
+    });
+    await settled();
+    const answered = inbox.state.items.find((item) => item.key.startsWith("r2:"));
+    expect(answered).toBeUndefined();
+
+    const again = waitingRun("r2", {
+      lastWaitingAt: at(9, 30),
+      waitingFor: { title: "Approve this reply?", body: "" },
+    });
+    fake.change([notes, again]);
+    await act(() => inbox.refresh());
+    const waitingAgain = inbox.state.items.find((item) => item.key.startsWith("r2:"));
+    expect(waitingAgain).toBeDefined();
+    expect(inbox.answerOf(waitingAgain?.key ?? "")).toBeUndefined();
+  });
 });
 
 verifies("inbox.stale-callout", () => {

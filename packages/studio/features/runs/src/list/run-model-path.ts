@@ -17,10 +17,10 @@ export type RunModelPath = "sample" | "local" | "cloud";
 /** The chip's one name, on the Runs row and the Inbox card, as the header chip says it. */
 export const sampleAnswersWord = "Sample answers";
 
-/** The answers for ended runs, by source, so two open workspaces never share one. */
 /** What a run's model path is read from: its log, and what the workspace says of each provider. */
 export type ModelPathSource = Pick<RunsSource, "log" | "providerKind" | "isTestModel">;
 
+/** The answers for ended runs, by source, so two open workspaces never share one. */
 const endedPaths = new WeakMap<ModelPathSource, Map<string, RunModelPath | undefined>>();
 
 const endEvents: ReadonlySet<RunEvent["type"]> = new Set([
@@ -92,12 +92,13 @@ function pathOf(
 }
 
 /**
- * The model path of one run, read when the run or the source changes; `undefined` until it is
- * read, without a source or run, and when the log can't be read (logged to the console).
+ * The model path of one run, read when the run, the source or `version` (such as the run's last
+ * event's seq, so a model call that comes later shows) changes; `undefined` until it is read, without a source or run, and when the log can't be read (logged to the console).
  */
 export function useRunModelPath(
   source: ModelPathSource | undefined,
   runId: string | undefined,
+  version?: number,
 ): RunModelPath | undefined {
   const [read, setRead] = useState<{ readonly runId: string; readonly path?: RunModelPath }>();
   useEffect(() => {
@@ -112,7 +113,7 @@ export function useRunModelPath(
     return () => {
       current = false;
     };
-  }, [source, runId]);
+  }, [source, runId, version]);
   return read !== undefined && read.runId === runId ? read.path : undefined;
 }
 

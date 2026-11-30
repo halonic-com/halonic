@@ -251,10 +251,13 @@ export class Inbox {
     const items = inboxItems(runs.value, (id) => this.#runs.agentName?.(id) ?? id);
     const listed = new Set(items.map(answerId));
     for (const id of this.#answered) if (!listed.has(id)) this.#answered.delete(id);
+    const waiting = items.filter((item) => !this.#answered.has(answerId(item)));
+    // A run that came back to a step you answered waits again: its header shows the wait.
+    for (const item of waiting) this.#answers.delete(item.key);
     this.#set({
       items: needsYouOrder(
         setups,
-        items.filter((item) => !this.#answered.has(answerId(item))),
+        waiting,
         this.#proposals.open,
       ),
       done: this.#doneItems,
@@ -451,7 +454,7 @@ export class Inbox {
     return {
       approve: (item) => settle(item, "approve", decisions.approve(item)),
       reject: (item) => settle(item, "reject", decisions.reject(item)),
-      askForChanges: (item, note) => settle(item, "reject", decisions.askForChanges(item, note)),
+      askForChanges: (item, note) => settle(item, "ask-for-changes", decisions.askForChanges(item, note)),
       answer: (item, event) => settle(item, event, decisions.answer(item, event)),
     };
   }
