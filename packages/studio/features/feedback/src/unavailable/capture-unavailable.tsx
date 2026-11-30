@@ -11,8 +11,8 @@ export interface CaptureUnavailableProps {
 }
 
 /**
- * The small window a press opens where no still can be taken yet, such as macOS or Linux on
- * Wayland (`feedback.unavailable`): it says so, and "Not now" or Esc closes it. "Send without a
+ * The small window a press opens where no still can be taken yet, such as macOS before 14 or Linux
+ * on Wayland (`feedback.unavailable`): it says so, and "Not now" or Esc closes it. "Send without a
  * screenshot", on the left as in the sketch on HAL-18562 §4, closes it and shows the Send feedback
  * dialog without a crop in the Studio window where the shortcut was pressed.
  */

@@ -2,7 +2,7 @@
 
 When something in Studio looks wrong or could be better, you can show it in seconds. Press the shortcut, drag a box around what you mean, write a line, and Studio sends it to Paperclip as a task.
 
-Send feedback is there while Studio is connected to Paperclip. It works in the desktop app on Windows and on Linux with X11. See "Where it doesn't work" below for the rest.
+Send feedback is there while Studio is connected to Paperclip. It works in the desktop app on Windows, on macOS 14 and later once you allow Screen Recording, and on Linux with X11. See "Where it doesn't work" below for the rest.
 
 ## Send feedback
 
