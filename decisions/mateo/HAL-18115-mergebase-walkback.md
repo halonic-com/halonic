@@ -3,7 +3,7 @@
 - Task: HAL-18115
 - Approval: HAL-18115 (follow-up from HAL-18064, #5893); Liam reviews it and signs this note as the CTO
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:HceUrByhF/Ik3Cp/ivLUo+wE9o4tNb+SjOCQKcuctmMLh6h33Yjtm32nl9k3YVkPdnbC9uybhVqZViAVjySJBA==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:9wk6TvlC+m18lz5XOEUHqIpUd5O6JKF5MtpFoed7W5WrCYcnIDF259wyoBT15TueQ5Y7D4ykpt/luBY9ciEVCw==
 
 ## What changes
 
