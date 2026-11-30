@@ -172,7 +172,7 @@ engine trust --dir /srv/halonic-engine/workspace
 ```
 
 `validate` ends with `No problems.` `trust` usually asks for a yes at a prompt.
-This workspace reaches no model, so `trust` says
+This workspace reaches only the test model, so `trust` says
 `Server engine needs no trust: it reaches only the test model and starts nothing.`,
 asks nothing and saves nothing: there is nothing to answer. When you add a
 routine that reaches a model, a connector or Paperclip, `trust` lists what it
@@ -278,8 +278,8 @@ query, a header or a body, so no code, pending ID or token appears in it.
 
    This lists at least 2 runs of `Serve check`, each `✓ Done`. `serve` runs
    rule steps from commit `8b4fd7c21b` (26 Nov 2026) on. If a run fails at
-   `count` with "rule steps can't run here yet", the pinned commit is older:
-   deploy a newer one.
+   `count`, `engine runs show <id>` gives its error; "rule steps can't run here
+   yet" means the pinned commit is older: deploy a newer one.
 
 ## The Paperclip key
 

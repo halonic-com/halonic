@@ -23,7 +23,10 @@ const runbookUrl = new URL("../../../../../docs/guides/server-engine.md", import
 /** The first start opens the engine and the listener from cold imports. */
 const slowTest = { timeout: 60_000 };
 
-/** The files of the runbook's step 5, by their path in the workspace: each a name line, then its code block. */
+/**
+ * The files of the runbook's step 5, by their path in the workspace: each a
+ * name line, then its code block.
+ */
 function workspaceFiles(runbook: string): Record<string, string> {
   const step = runbook.slice(
     runbook.indexOf("### 5. Write the test routine"),
@@ -54,7 +57,7 @@ afterEach(async () => {
 });
 
 /** Starts `halonic serve` on the workspace and gives its address. */
-async function serveWorkspace(): Promise<string> {
+async function startServe(): Promise<string> {
   const io = captureIo(acmeRuns.acme);
   const signals = fakeSignals();
   const command = serveCommandWith({ ...acmeRunsSetup(acmeRuns), studioFolder: null });
@@ -72,7 +75,7 @@ async function statusOf(address: string, id: string): Promise<string> {
   return ((await (await fetch(`${address}/api/runs/${id}`)).json()) as { status: string }).status;
 }
 
-verifies("cli.commands.serve.loopback-runbook", () => {
+verifies("cli.commands.serve.loopback-runbook-routine", () => {
   it(
     "runs the test routine's workflow to completed under serve, with no model",
     slowTest,
@@ -87,7 +90,7 @@ verifies("cli.commands.serve.loopback-runbook", () => {
       ]);
       await writeFiles(acmeRuns.acme, files);
 
-      const address = await serveWorkspace();
+      const address = await startServe();
       const started = await fetch(`${address}/api/runs`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -103,6 +106,7 @@ verifies("cli.commands.serve.loopback-runbook", () => {
 
       expect(await statusOf(address, id)).toBe("completed");
       const events = await (await openWorkspaceRuns(acmeRuns.acme, acmeRuns.profile)).events(id);
+      expect(events.length).toBeGreaterThan(0);
       expect(events.filter((event) => event.type.startsWith("llm."))).toEqual([]);
     },
   );
