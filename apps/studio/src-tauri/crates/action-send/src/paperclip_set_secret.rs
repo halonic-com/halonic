@@ -281,8 +281,9 @@ impl<T: Transport, K: Keychain, C: Clock, D: Dialogs> SetSecret<'_, T, K, C, D> 
             return Err(self.answered(&answer, &[admin.key.as_str()]));
         }
         // The status is 200 here, so the port allows no text: Studio words
-        // the failure itself (HAL-21318). Nothing was written yet, since
-        // every read comes before the dialog and the write.
+        // the failure itself (HAL-21318). Nothing was written: the reads run
+        // before the dialog, and the one after it, the catalog re-read when
+        // a create answered 409, follows a create that wrote nothing.
         serde_json::from_slice(&answer.body).map_err(|_| SendResult::Answered {
             status: answer.status,
             kept: Map::new(),

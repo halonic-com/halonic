@@ -363,6 +363,41 @@ fn an_unreadable_answer_carries_no_text_and_writes_nothing() {
 }
 
 #[test]
+fn an_unreadable_catalog_after_a_conflict_carries_no_text_and_sends_only_the_create() {
+    let keys = keys(true);
+    let garbled = Answer {
+        status: 200,
+        content_type: Some("application/json".to_owned()),
+        body: b"{ not json".to_vec(),
+        ..Answer::default()
+    };
+    let outcome = set_secret(
+        &keys,
+        STEP,
+        typing_the_value(),
+        vec![
+            me(),
+            company(),
+            catalog(json!([])),
+            answer(409, json!({ "error": "Secret key already exists" })),
+            garbled,
+        ],
+    );
+    assert_eq!(
+        outcome.result,
+        SendResult::Answered {
+            status: 200,
+            kept: serde_json::Map::new(),
+            error: None,
+            unusable: Some(Unusable::Unreadable)
+        }
+    );
+    let bodies = outcome.network.bodies();
+    assert_eq!(bodies.len(), 1);
+    assert_eq!(bodies[0].0, "/api/companies/c0ffee00-acme/secrets");
+}
+
+#[test]
 fn a_deleted_secret_of_that_name_is_created_anew() {
     let keys = keys(true);
     let deleted = json!([

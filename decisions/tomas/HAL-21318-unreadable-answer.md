@@ -32,9 +32,11 @@ error text, and rejects it on any other status as `malformed-answer`.
 `ActionStepFailure` in `@halonicjs/events` gains `unreadable`, and the
 shell's record check and the shared golden take it too.
 
-Nothing has been written when this answer comes back: set-secret's reads
-(who the key is, the company and the catalog) all run before its dialog and
-its write.
+Nothing has been written when this answer comes back. Set-secret's reads
+(who the key is, the company and the catalog) run before its dialog and its
+write. The one read after the dialog, the catalog read once more when a
+create answered `409`, follows a create that wrote nothing, and no rotate
+is sent after it.
 
 ## Covers
 
