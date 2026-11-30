@@ -5,6 +5,7 @@
   OK'd the kit plan on HAL-21921. A design-check fix (HAL-21867, item 5) to the approved design
   HAL-20742; no board card.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:mQTyyD0VIpB9aVNKRcJcfsgiDsOEawtg5IuZntdcup9h1q7yWTjqx0YLOzqwkDa86xbwOpr3xgOMKd/nCEV3Bg==
 
 ## What changes
 
