@@ -98,7 +98,9 @@ export function WorkflowCanvas({
   const drag = useRef<{ x: number; y: number } | undefined>(undefined);
   const [view, setView] = useState<View>(saved ?? { zoom: 1, pan: { x: 0, y: 0 } });
   useEffect(() => onView?.(view), [view, onView]);
-  const [selected, setSelected] = useState<string | undefined>(selectedStep);
+  // A page that only picks (`picked`, as Runs does) starts on its pick, but its card never takes
+  // focus: `selectedStep` alone does that, for a card a problem's link opened.
+  const [selected, setSelected] = useState<string | undefined>(selectedStep ?? picked);
   // Only a change of the page's pick moves the selection, so a card a problem's link selected stays.
   const lastPicked = useRef(picked);
   useEffect(() => {

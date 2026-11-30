@@ -1,6 +1,7 @@
-import { Avatar, Button, ContentHeader, RefreshIcon, StatusChip } from "@halonicjs/studio-kit";
+import { Button, ContentHeader, RefreshIcon, StatusChip } from "@halonicjs/studio-kit";
 import { useId } from "react";
 import type { SourcedRun } from "../api.ts";
+import { WorkflowTile } from "../app/run-tile.tsx";
 import { runPageWords } from "../run-words.ts";
 import { PauseGlyph } from "./every-step.tsx";
 import type { RunAgain } from "./run-again.ts";
@@ -27,7 +28,7 @@ export function RunCanvasHeader({
   return (
     <ContentHeader
       edge="hairline"
-      picture={<Avatar name={row.workflow} size="header" />}
+      picture={<WorkflowTile size="header" />}
       title={row.workflow}
       line={canvasHeaderLine(run, context)}
       actions={

@@ -3,7 +3,7 @@
 import { KindedError } from "@halonicjs/std";
 import type { RunRow } from "@halonicjs/studio-feature-runs/api";
 import { verifies } from "@halonicjs/testing-spec";
-import { act } from "react";
+import { act, useState } from "react";
 import { afterEach, expect, it } from "vitest";
 import { reply } from "../page/page-fixtures.ts";
 import { memoryHost, memoryRuns, runSummary, show, unmount } from "../test-support.tsx";
@@ -77,6 +77,37 @@ verifies("workflows.canvas.run-canvas", () => {
     expect(card("start")?.getAttribute("aria-pressed")).toBe("true");
     await act(async () => (card("write") as HTMLButtonElement).click());
     expect(picked).toEqual(["write"]);
+  });
+
+  it("follows Runs' pick without taking focus from where it is", async () => {
+    const { host } = memoryHost([], [], [reply]);
+    const Picker = () => {
+      const [pick, setPick] = useState<string>();
+      return (
+        <>
+          <button type="button" onClick={() => setPick("write")}>
+            Pick Write
+          </button>
+          <RunCanvas
+            host={host}
+            source={runs}
+            row={rowOf("running")}
+            run={runIn("write")}
+            selectedStepId={pick}
+          />
+        </>
+      );
+    };
+    const page = await show(<Picker />);
+    const outside = [...page.querySelectorAll("button")].find(
+      (button) => button.textContent === "Pick Write",
+    );
+    act(() => outside?.focus());
+    await act(async () => outside?.click());
+    expect(page.querySelector("button[data-step=write]")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(document.activeElement).toBe(outside);
   });
 
   it("says why the workflow couldn't be read, with Try again", async () => {

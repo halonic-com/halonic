@@ -1,7 +1,7 @@
 import { type RunEvent, summarize } from "@halonicjs/events";
 import { usePresentation } from "@halonicjs/studio-kit";
 import { type EngineWords, engineWordsOf, type ItemViewProps } from "@halonicjs/studio-shell";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RunFileSaveHost, SourcedRun } from "../api.ts";
 import type { RunsList } from "../runs-list.ts";
 import { Details, type DetailsProps, DetailsRow } from "./details.tsx";
@@ -24,7 +24,7 @@ import {
   summaryLine,
 } from "./receipt-model.ts";
 import { useRunAgain } from "./run-again.ts";
-import { RunCanvasView, useRunCanvas } from "./run-canvas-page.tsx";
+import { RunCanvasView, type RunCanvasViewProps, useRunCanvas } from "./run-canvas-page.tsx";
 import { rejectedAfterAgentSaid, runEnding } from "./run-ending.ts";
 import { LogUnread, RunLayout } from "./run-layout.tsx";
 import { RunNotShown, useRunGone } from "./run-not-shown.tsx";
@@ -34,6 +34,7 @@ import { DamagedLogBanner, routineOf, startedVersion, useOpenEntry } from "./run
 import { RunWaitingLine } from "./run-waiting-line.tsx";
 import { slowStepDueAt } from "./slow-step.ts";
 import { StepPanel } from "./step-panel.tsx";
+import { useElementWidth } from "./use-element-width.tsx";
 import { useRunChanges } from "./use-run-changes.ts";
 
 /**
@@ -48,7 +49,29 @@ export function RunPage(props: Pick<ItemViewProps, "item" | "context" | "step" |
   return canvas === undefined ? (
     <RunView {...viewProps} />
   ) : (
-    <RunCanvasView {...viewProps} canvas={canvas} />
+    <RunCanvasOrPage {...viewProps} canvas={canvas} />
+  );
+}
+
+/**
+ * The narrowest content pane the canvas shows in: below it the canvas beside the 360px card would
+ * be narrower than the card, too narrow to read a step (Noah's look check of #7212).
+ */
+export const narrowestCanvasPane = 720;
+
+/**
+ * The run on its canvas, or on the run page while the content pane is narrower than
+ * {@link narrowestCanvasPane}. It measures the pane itself, so the switch follows the window and the
+ * list column's edge.
+ */
+export function RunCanvasOrPage(props: RunCanvasViewProps) {
+  const pane = useRef<HTMLDivElement>(null);
+  const width = useElementWidth(pane);
+  const narrow = width !== undefined && width < narrowestCanvasPane;
+  return (
+    <div ref={pane} className={narrow ? "w-full" : "flex h-full min-h-0 w-full flex-col"}>
+      {narrow ? <RunView {...props} /> : <RunCanvasView {...props} />}
+    </div>
   );
 }
 
