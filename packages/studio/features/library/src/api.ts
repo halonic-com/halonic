@@ -78,6 +78,11 @@ export {
   NewSkillHostService,
   type NewSkillHub,
 } from "./new-skill-host.ts";
+export {
+  type PluginCount,
+  type PluginCountHost,
+  PluginCountHostService,
+} from "./plugin-count-host.ts";
 export { RefusalsFeed } from "./refusals-feed.ts";
 export {
   type SkillFile,

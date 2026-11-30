@@ -18,6 +18,7 @@ import { proxySetting } from "../proxy-setting.ts";
 import type { HostRoute } from "../server/host-server.ts";
 import { hostPluginBackends, unavailablePluginBackends } from "./host-plugin-backends.ts";
 import { hostPluginMachine, runnerTimeLimitMs } from "./host-plugin-machine.ts";
+import { type ListedPlugin, listPlugins, pluginListRoute } from "./plugin-list-route.ts";
 import { pluginRoutes } from "./plugin-routes.ts";
 import { pluginRunStateRoutes } from "./plugin-run-state-routes.ts";
 import { PluginRunStates } from "./plugin-run-states.ts";
@@ -47,6 +48,8 @@ export interface HostPlugins {
   readonly unfenced: UnfencedRunsSource;
   /** Which plugins' runners stopped because the sandbox failed, for the plugin page's R15. */
   readonly runStates: PluginRunStates;
+  /** The added plugins and whether each is trusted, for the Library's count line; none in the single executable. */
+  readonly list?: () => Promise<readonly ListedPlugin[]>;
   /** The sign-ins of the plugin called `name`, for the host's sign-ins; `undefined` where no plugin runs. */
   signIns(name: string): SignInIntegration | undefined;
   /** Stops every runner, drops the secrets and removes the temp folders of the starts. */
@@ -126,6 +129,7 @@ export function hostPlugins(
     http: createNodeHttpClient({ hostClass: () => "public", proxy: proxySetting }),
     trust: null,
   };
+  const startTrust = { plugins: machine.plugins, digest: machine.digest, trust: machine.trust };
   // Each local tool runs in a sandbox session of its own, from a copy of the files the person trusted,
   // and never reaches the person's credential folders or Halonic's profile, which holds every plugin.
   const localTools = pluginLocalToolsSource({
@@ -141,7 +145,7 @@ export function hostPlugins(
     path: process.env["PATH"] ?? "",
     timeLimitMs: runnerTimeLimitMs,
     clientInfo: { name: "halonic", version },
-    startTrust: { plugins: machine.plugins, digest: machine.digest, trust: machine.trust },
+    startTrust,
     settings: (plugin) => machine.settings(plugin),
     onReleaseFailed: (error) =>
       logToError(
@@ -157,6 +161,7 @@ export function hostPlugins(
     secretValues,
     unfenced,
     runStates,
+    list: async () => await listPlugins(startTrust),
     signIns: pluginSignIns({ machine, secrets: secretValues.secrets, log: logToError }),
     stop: async () => {
       await table.closeAll();
@@ -176,6 +181,7 @@ export function hostPluginRoutes(
     ...unfencedRunsRoutes(plugins.unfenced, log),
     ...pluginRunStateRoutes(plugins.runStates),
     pluginToolsRoute(plugins.toolsInThisBuild),
+    ...(plugins.list === undefined ? [] : [pluginListRoute(plugins.list, log)]),
   ];
 }
 

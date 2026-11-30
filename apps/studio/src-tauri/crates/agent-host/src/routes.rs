@@ -361,6 +361,12 @@ const ROUTES: &[(&str, Route)] = &[
             Answer::Json,
         ),
     ),
+    // The added plugins, each by id with whether it is trusted (HAL-13187):
+    // no path and no manifest, for the phone Library's Plugins count line.
+    (
+        "GET /v1/plugins/list",
+        route(Method::Get, "/v1/plugins/list", Answer::Json),
+    ),
     // Whether this build runs plugin tools at all (HAL-17815): a code only,
     // so Studio leaves out plugin cards and commands the host would refuse.
     (

@@ -1,5 +1,6 @@
 import type { LibraryItemKind } from "@halonicjs/app";
-import { countLine, libraryKinds, tabLabel } from "../library-words.ts";
+import { countLine, libraryKinds, pluginCountLine, tabLabel } from "../library-words.ts";
+import type { PluginCount } from "../plugin-count-host.ts";
 import { PlainList } from "./plain-list.tsx";
 
 /** The props of {@link LibraryKindList}. */
@@ -11,6 +12,8 @@ export interface LibraryKindListProps {
   readonly onOpenKind: (kind: LibraryItemKind) => void;
   /** The Plugins row's action. Without it, the list has no Plugins row. */
   readonly onOpenPlugins?: () => void;
+  /** How many plugins there are; not read yet (or failed) shows no line under Plugins (P9). */
+  readonly plugins?: PluginCount;
 }
 
 const rowClass =
@@ -26,6 +29,7 @@ export function LibraryKindList({
   blockedConnectors = 0,
   onOpenKind,
   onOpenPlugins,
+  plugins,
 }: LibraryKindListProps) {
   return (
     <div>
@@ -49,7 +53,14 @@ export function LibraryKindList({
         {onOpenPlugins !== undefined && (
           <li>
             <button type="button" className={rowClass} onClick={onOpenPlugins}>
-              <span className="text-body">Plugins</span>
+              <span className="flex min-w-0 flex-col">
+                <span className="text-body">Plugins</span>
+                {plugins !== undefined && (
+                  <span className="text-small text-fg-muted">
+                    {pluginCountLine(plugins.total, plugins.notTrusted)}
+                  </span>
+                )}
+              </span>
               <span aria-hidden="true">›</span>
             </button>
           </li>

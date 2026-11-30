@@ -1,4 +1,4 @@
-import type { AgentHostTransport } from "@halonicjs/adapter-agent-host-client";
+import { AgentHostPluginList, type AgentHostTransport } from "@halonicjs/adapter-agent-host-client";
 import {
   TauriDefinitionStore,
   type TauriFileShell,
@@ -15,6 +15,7 @@ import {
   ConnectorSecretsService,
   ConnectorStatusHostService,
   ListedToolsHostService,
+  PluginCountHostService,
   type RefusalsFeed,
 } from "@halonicjs/studio-feature-library/api";
 import { secretsKey, shellKeychain, tokenStoreKey } from "@halonicjs/studio-services";
@@ -69,6 +70,16 @@ export function provideLibraryServices(
     }),
   );
   if (parts.transport === undefined) return;
+  const pluginList = new AgentHostPluginList(parts.transport);
+  services.provide(PluginCountHostService, {
+    count: async () => {
+      const plugins = await pluginList.list();
+      return {
+        total: plugins.length,
+        notTrusted: plugins.filter((plugin) => !plugin.trusted).length,
+      };
+    },
+  });
   services.provide(ConnectorSecretsService, workspaceSecretWriter(shellKeychain(parts.ipc)));
   services.provide(
     ListedToolsHostService,
