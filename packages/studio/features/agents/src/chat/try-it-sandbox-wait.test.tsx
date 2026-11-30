@@ -230,6 +230,16 @@ verifies("agents.chat.sandbox", () => {
     expect(box(page).value).toBe(key);
   });
 
+  it("brings up the Callout with focus on its first line when a reply's button waited under a held message and the check refuses", async () => {
+    const { page, requests, answer } = await savedChatWhileStarting();
+    await sendMessage(page, key);
+    await act(async () => buttonNamed(page, choice)?.click());
+    await answer(refused);
+    expect(page.textContent).not.toContain("Send anyway");
+    expect(document.activeElement?.textContent).toBe(cantRun);
+    expect(requests).toHaveLength(0);
+  });
+
   it("keeps a waiting message in the box when it can't go once the check passes", async () => {
     const { host, requests } = scriptedHost();
     const held = heldCheck();
