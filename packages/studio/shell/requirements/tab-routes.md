@@ -1,7 +1,7 @@
 # shell.tab-routes
 
 - Status: active
-- Since: 0.1.0
+- Since: unreleased
 - Source: HAL-21567 (renderer prep 4a, plan HAL-21548)
 
 The shell shall keep each window tab's history as the app's navigation (`@halonicjs/app`): a list of routes, `{ view, params }`, and the position the tab shows. The shell shall turn a place into a route and back without loss: the first segment of the place's key shall be the view and the rest of the key the `path` parameter, and a step and its count shall be the `step` and `asked` parameters. When a key doesn't start with a view name, the shell shall use the view `place` with the whole key in the `key` parameter. A tab's history shall keep at most 100 places; when a tab goes to a new place past that, the shell shall drop the oldest place.
