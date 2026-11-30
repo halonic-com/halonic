@@ -2,6 +2,7 @@
 
 - Approval: Liam reviews and signs this note on HAL-22081
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:DIsI+8WjKu6n4rJOHaJx4uGYOaq4hjED7CRVwVqC1vs/rLotliJxzrhT3ZndXs2oItHtJfFqCJAFfgcKbjxQBw==
 
 ## What changes
 
