@@ -614,6 +614,35 @@ jobs:
           $table = Join-Path $env:RUNNER_TEMP 'click-test/results.md'
           if (Test-Path $table) { Get-Content $table -Raw >> $env:GITHUB_STEP_SUMMARY }
           else { "### Click test`n`nNo results: the suite didn't get to run its steps. See the job log." >> $env:GITHUB_STEP_SUMMARY }
+      # What the app did, such as its WSL setup, is only in its own logs: the
+      # shell's studio/shell.log, which also holds what the host and the
+      # setup printed, and any other log in the profile (HAL-22188). The
+      # parts folder is listed, not copied: its archives are hundreds of MB.
+      - name: Keep the app's logs and its parts folder's listing
+        if: always()
+        run: |
+          $halonic = Join-Path $env:LOCALAPPDATA 'halonic'
+          $logs = Join-Path $env:RUNNER_TEMP 'click-test/app-logs'
+          New-Item -ItemType Directory -Force $logs | Out-Null
+          if (Test-Path $halonic) {
+            Get-ChildItem $halonic -Recurse -File -Filter '*.log' | ForEach-Object {
+              $relative = [IO.Path]::GetRelativePath($halonic, $_.FullName)
+              $target = Join-Path $logs $relative
+              New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+              Copy-Item $_.FullName $target
+            }
+          }
+          $parts = Join-Path $halonic 'parts'
+          $listing = if (Test-Path $parts) {
+            Get-ChildItem $parts -Recurse -File | ForEach-Object { "$($_.Length)`t$($_.LastWriteTimeUtc.ToString('o'))`t$([IO.Path]::GetRelativePath($parts, $_.FullName))" }
+          } else { "No parts folder at $parts" }
+          Set-Content (Join-Path $logs 'parts.txt') -Value $listing -Encoding utf8NoBOM
+          # wsl.exe prints UTF-16; this asks it for UTF-8.
+          $env:WSL_UTF8 = '1'
+          wsl --list --verbose *> (Join-Path $logs 'wsl-list.txt')
+          "wsl --list --verbose exited $LASTEXITCODE" >> (Join-Path $logs 'wsl-list.txt')
+          # Its exit code is in the file; the logs are kept either way.
+          exit 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -106,15 +106,18 @@ pub async fn sandbox_wsl_setup<R: Runtime>(
         let answer = tauri::async_runtime::spawn_blocking(move || run_setup(&run_app, progress))
             .await
             .map_err(|error| error.to_string())??;
-        if answer != WslSetupAnswer::Done {
-            return Ok(answer);
-        }
-        Ok(
+        let answer = if answer == WslSetupAnswer::Done {
             match crate::agent_host::start_host_after_setup(&app).await {
                 Ok(()) => WslSetupAnswer::Done,
                 Err((reason, message)) => host_refused(reason, message),
-            },
-        )
+            }
+        } else {
+            answer
+        };
+        if let Some(line) = ending_log_line(&answer) {
+            halonic_shell_log::record("wsl", line);
+        }
+        Ok(answer)
     }
     #[cfg(not(windows))]
     {
@@ -228,12 +231,24 @@ fn host_refused(reason: Option<&'static str>, message: String) -> WslSetupAnswer
     }
 }
 
+/// The log's line for how the setup ended, `None` when it is done. The page
+/// shows the reason only; the code and details are what support needs.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn ending_log_line(answer: &WslSetupAnswer) -> Option<String> {
+    if *answer == WslSetupAnswer::Done {
+        return None;
+    }
+    let said = serde_json::to_string(answer)
+        .unwrap_or_else(|error| format!("{answer:?} (not JSON: {error})"));
+    Some(format!("the setup ended: {said}"))
+}
+
 #[cfg(test)]
 mod tests {
     use halonic_agent_host::WslSetupEnd;
     use serde_json::{Value, json};
 
-    use super::{WslSetupAnswer, answer_of_end, host_refused};
+    use super::{WslSetupAnswer, answer_of_end, ending_log_line, host_refused};
 
     #[test]
     fn sandbox_wsl_setup_command_answers_each_ending() {
@@ -314,6 +329,28 @@ mod tests {
         ] {
             assert_eq!(serde_json::to_value(answer).unwrap(), expected);
         }
+    }
+
+    #[test]
+    fn sandbox_wsl_setup_command_logs_every_ending_but_done() {
+        // HAL-22188: the page shows only the reason; the code and details go
+        // to the log, or a failed setup on a test runner says nothing why.
+        assert_eq!(ending_log_line(&WslSetupAnswer::Done), None);
+        let failed = WslSetupAnswer::Failed {
+            reason: "distro-missing".to_owned(),
+            code: Some("import-failed".to_owned()),
+            details: "exit 1: d".to_owned(),
+        };
+        assert_eq!(
+            ending_log_line(&failed).as_deref(),
+            Some(
+                r#"the setup ended: {"outcome":"failed","reason":"distro-missing","code":"import-failed","details":"exit 1: d"}"#
+            )
+        );
+        assert_eq!(
+            ending_log_line(&WslSetupAnswer::TimedOut).as_deref(),
+            Some(r#"the setup ended: {"outcome":"timed_out"}"#)
+        );
     }
 
     #[test]

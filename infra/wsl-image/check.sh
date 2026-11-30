@@ -96,8 +96,13 @@ done
 chroot "$root" dpkg --purge acme-libs acme-docs >/dev/null
 rm -rf "$acme"
 
-for pkg in bubblewrap socat ripgrep git ca-certificates; do
+for pkg in bubblewrap socat ripgrep git ca-certificates libatomic1; do
   grep -q "^$pkg	" "$root/usr/share/doc/halonic-image/packages.txt" || fail "package $pkg missing"
+done
+# The libraries the agent host (a Node single executable) loads beyond libc
+# (HAL-22188): without libatomic.so.1 it exits 127 before it starts.
+for lib in libatomic.so.1 libstdc++.so.6 libgcc_s.so.1; do
+  chroot "$root" ldconfig -p | grep -qF "$lib " || fail "library $lib missing"
 done
 # Nothing we don't want: no init system, no editors, no Windows interop helpers.
 for bad in systemd nano vim curl wget sudo; do

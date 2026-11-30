@@ -133,6 +133,20 @@ verifies("studio-click-test.sandbox-setup-step", () => {
 
       expect(outcome).toMatchObject({ passed: false, code: "SETUP_TIMED_OUT" });
     });
+
+    it("ends Ready while the sandbox choice's row still says Needs setting up", async () => {
+      // Step 1 closes the first-start modal choosing nothing, so the choice's row above the
+      // section's chip keeps Needs setting up after the setup (Preview run 46425915940).
+      const row = sandboxChipText.needsSetUp;
+      const { context } = studioWithSandbox(`${row} ${sandboxChipText.needsSetUp}`, [
+        `${row} ${settingUp}`,
+        `${row} ${sandboxChipText.ready} Checked today at 13:59`,
+      ]);
+
+      const outcome = await sandboxWslSetup.run(context);
+
+      expect(outcome).toMatchObject({ passed: true });
+    });
   });
 
   it("the results table shows a step that skipped itself as skipped, with its reason", async () => {

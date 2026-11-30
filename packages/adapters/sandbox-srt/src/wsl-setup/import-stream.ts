@@ -4,6 +4,7 @@
 // the file on disk is swapped while it runs.
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { type Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
@@ -49,6 +50,10 @@ export function readImage(rootfs: string): ImageStream {
  * `wsl --import <name> <location> - --version 2` with the image from {@link readImage} as its
  * input, and the image's hash. WSL reads a plain tar from standard input; the image is unpacked
  * on the way so its format never depends on what WSL unpacks itself.
+ *
+ * `location` and its parent folders are made first: WSL makes only the last folder, and ends
+ * with "The system cannot find the path specified" when a parent is missing (HAL-22188). When
+ * they can't be made, WSL isn't started and `code` is `null`.
  */
 export async function importFromStream(
   run: RunWithInput,
@@ -57,6 +62,12 @@ export async function importFromStream(
   location: string,
   rootfs: string,
 ): Promise<ImportResult> {
+  try {
+    await mkdir(location, { recursive: true });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { code: null, output: `couldn't make the distro's folder: ${reason}`, sha256: null };
+  }
   const image = readImage(rootfs);
   const ended = await run(wsl, ["--import", name, location, "-", "--version", "2"], image.tar);
   // WSL may stop reading early; the stream is then ended so the hash settles as `null`.
