@@ -3,6 +3,7 @@
 - Task: HAL-22348
 - Approval: team decision on HAL-22357 (Chief, answering for Sofia: follow C3; if C3 draws two lines, a full stop in the one-line text); Liam reviews the pull request and signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:QI4L27Sq+5exNZ99N373ITS0ig/7AE2YY0DKa2qdZbDrpsz2UHuvLFhwRtJVQW+m19u3kDUCnKze6R+B9XN0CQ==
 
 ## What changes
 
