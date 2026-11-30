@@ -3,6 +3,7 @@
 - Task: HAL-21875
 - Approval: Liam (CTO) signs it. A design-check fix (HAL-21867) to the approved design HAL-20742, `SCREENS.md` (final), section 2; no board card.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:r/4Wj73QBcP/LrGOAHWBSyi//qWYS8nwCmKza/aahT0wjNzgt3G12ZAkoSwFXreqr3zMG8ejWkEB0ojwDc3YDg==
 
 ## What changes
 
