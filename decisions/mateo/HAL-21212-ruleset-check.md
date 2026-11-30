@@ -2,6 +2,7 @@
 
 - Approval: HAL-22378 (plan D1–D3 with Liam's conditions) and HAL-22383 (option A, `@2` in place), on Paperclip task HAL-21212
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:5aZepELo4VQk4ENevBiaGvzCxM6soWQ0WXJDCK7QPzdV2MvaXSntAwoI2vJQA568KBpW+VpP6MH/WJdVAwLsBQ==
 
 Follow-ups from the reviews of #6974. A `check` gets a `find`, so it can read one item of a list answer, and
 `github.create-repository` checks after the ruleset step that an active ruleset `main` for branches was saved.
