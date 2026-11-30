@@ -2,6 +2,7 @@
 
 - Approval: Liam's plan OK on HAL-22006 (row C5 option B, from Liam's call on HAL-21995)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Hw18zkqBtJlcXCGJmsqTGYhVYloiblAQJnG98oiUGg1i3wQelpQoPJFjajLkijZYIZP86t8Z4opp74J+wk4vDg==
 
 ## What changes
 
