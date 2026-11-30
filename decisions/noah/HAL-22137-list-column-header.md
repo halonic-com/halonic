@@ -3,6 +3,7 @@
 - Task: HAL-22137
 - Approval: team decision on an approved design (the list frames on HAL-20742 show the grey tint with no bar in every list column); the maintainer's OK of the plan on HAL-22138, who reviews the pull request and signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7yelHwdMxJfvXDOshP3sp7venXfSxz6FtF8InSBU/Ep/KrIfli047JoMbXSpodpTbVwBdrsnkK2HSyf7teFsBg==
 
 ## What changes
 
