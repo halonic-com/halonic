@@ -17,7 +17,10 @@ export const inboxListName = "inbox";
 
 /** One Inbox item as plain data, for a renderer that reads the Inbox by range. */
 export interface InboxRow {
-  /** The item's key, unique in the Inbox. */
+  /**
+   * Unique in the Inbox: the item's key, and for a wait also when it began (`<run>:<state>@<time>`),
+   * so a later wait at the same step is a new row and an answer by the old id is refused.
+   */
   readonly id: string;
   readonly kind: InboxItem["kind"];
   /** The row's title, as the Inbox page shows it. */
@@ -66,10 +69,18 @@ function titleOf(item: InboxItem): string {
   return item.title;
 }
 
+/**
+ * A row's id. A wait's key is `<run>:<state>`, which a run that waits at the same step again keeps,
+ * so its id adds when the wait began: an answer by id then reaches only the wait the renderer read.
+ */
+function rowId(item: InboxItem): string {
+  return item.kind === "wait" ? `${item.key}@${item.waitingAt}` : item.key;
+}
+
 /** An item as an {@link InboxRow}. */
 export function inboxRow(item: InboxItem): InboxRow {
   return {
-    id: item.key,
+    id: rowId(item),
     kind: item.kind,
     title: titleOf(item),
     runId: item.kind === "setup" ? null : item.runId,
@@ -88,7 +99,7 @@ export function inboxRow(item: InboxItem): InboxRow {
 export function inboxReader(inbox: Inbox): InboxReader {
   const rows = () => inbox.state.items.map(inboxRow);
   const waitingItem = (id: string): RunItem => {
-    const item = inbox.state.items.find((each) => each.key === id);
+    const item = inbox.state.items.find((each) => rowId(each) === id);
     if (item === undefined || !isRunItem(item)) {
       throw new InboxItemGoneError(`No item "${id}" waits for an answer in the Inbox.`);
     }
