@@ -92,7 +92,7 @@ export function unitMessage(stop: PlanUnitStop): Pick<PlanLimitMessage, "title" 
  * limit resets when the stop says it.
  *
  * @example
- * stillAtLimitLine(stop); // "This run is still at your plan's limit. It resets on 2 December."
+ * stillAtLimitLine(stop); // "This run is still at your plan's limit. It resets on 2 Dec 2026."
  */
 export function stillAtLimitLine(stop: PlanStop): string {
   const day =
@@ -125,13 +125,11 @@ function stoppedMessage(stop: PlanStop): PlanLimitMessage | undefined {
   }
 }
 
-/** "2 December": the day a limit resets, in UTC, as the period ends there; `undefined` when unreadable. */
+/** "2 Dec 2026": the day a limit resets, in UTC, as the period ends there; `undefined` when unreadable. */
 function dayOf(iso: string): string | undefined {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return undefined;
-  return at.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
+  return at
+    .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+    .replace("Sept", "Sep");
 }
