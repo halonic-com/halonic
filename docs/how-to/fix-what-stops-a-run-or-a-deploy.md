@@ -51,8 +51,8 @@ several it gives one line each and says "Fix them".
 
 **Why:** a deploy sends the last commit. If a file in it has an error, such as
 a pasted key, the deploy refuses it and doesn't upload the file. The key is
-already in your commit, though: move it into a secret, and if the commit was
-pushed or shared, replace the key at its provider.
+already in your commit, though, and fixing the file in a new commit keeps it in
+the history. Move it into a secret and always replace the key at its provider.
 
 **What to do:** run `halonic validate` to see where, fix the files, commit, and
 run `halonic deploy` again.
