@@ -41,16 +41,28 @@ function markOf(index: number, current: number, failed: boolean): BarMark {
 }
 
 /**
+ * How long a run goes before the bar offers **Something wrong?** next to **Cancel run**
+ * (first-run-flow 3.4 and 5): a first run that takes this long may be stuck on the computer.
+ */
+export const SOMETHING_WRONG_AFTER_MS = 10_000;
+
+/** Whether the first run is at Run and its run is going: not failed, cancelled or rejected. */
+export function isRunGoing(state: Extract<FirstRunState, { kind: "on" }>): boolean {
+  return state.step === "run" && state.failed !== true && state.ended !== true;
+}
+
+/**
  * The ways out at the bar's right for the step the first run is at, in the order they show
  * (first-run-flow 5): **Skip, I'll explore** on the demo screen; **Something wrong?**, which opens
- * Check this computer, and **Set up later** on Pick a model; **Cancel run** while the run is going,
- * where the engine can cancel one (`canCancel`); and **Something wrong?** at once after the run
- * failed, and while it waits for your answer. A run that is going has its **Something wrong?** in
- * its waiting line from 10 seconds, so the bar doesn't offer it twice.
+ * Check this computer, and **Set up later** on Pick a model; while the run is going,
+ * **Something wrong?** once it has gone {@link SOMETHING_WRONG_AFTER_MS} (`goingLong`) and
+ * **Cancel run** where the engine can cancel one (`canCancel`); and **Something wrong?** at once
+ * after the run failed, and while it waits for your answer.
  */
 export function barWayOut(
   state: Extract<FirstRunState, { kind: "on" }>,
   canCancel: boolean,
+  goingLong = false,
 ): readonly BarWayOut[] {
   switch (state.step) {
     case "demo":
@@ -63,6 +75,9 @@ export function barWayOut(
       if (state.failed === true) return ["something-wrong"];
       // Cancelled or rejected is no fault: the guide card's Run again is the way on.
       if (state.ended === true) return [];
-      return canCancel ? ["cancel"] : [];
+      return [
+        ...(goingLong ? ["something-wrong" as const] : []),
+        ...(canCancel ? ["cancel" as const] : []),
+      ];
   }
 }

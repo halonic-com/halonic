@@ -8,9 +8,9 @@ When the Studio window first draws in the phone layout and the workspace opened 
 
 ## Examples
 
-- Given a narrow window and **Open demo**, which opens the demo on Support reply,
+- Given a window at the phone width and **Open demo**, which opens the demo on Support reply,
   when the window first draws,
   then it shows Support reply's page with the focus on its title, and **Back** leads to Workflows.
-- Given a narrow window and a workspace that opened on Home,
+- Given a window at the phone width and a workspace that opened on Home,
   when the window first draws,
   then it shows Home, with no **Back**.

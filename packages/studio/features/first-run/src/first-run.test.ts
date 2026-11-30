@@ -198,6 +198,26 @@ verifies("first-run.state", () => {
     expect(firstRun.state).toMatchObject({ kind: "on", step: "approve" });
   });
 
+  it("takes its first win while paused from Pick a model with Set up later", async () => {
+    const { firstRun, runs } = started(runsList({ run_1: answered("approve") }));
+    firstRun.pickModel();
+    firstRun.send({ kind: "left" });
+    expect(firstRun.state).toMatchObject({ kind: "paused", step: "model" });
+    runs.show(supportRun({ status: "completed" }));
+    await settle();
+    expect(firstRun.state).toEqual({ kind: "done", folder });
+    expect(firstRun.isFirstRun("run_1")).toBe(true);
+  });
+
+  it("shows the guide card, not Pick a model, when Continue takes up a first run left there", () => {
+    const { firstRun } = started();
+    firstRun.pickModel();
+    firstRun.send({ kind: "left" });
+    firstRun.send({ kind: "resumed" });
+    expect(firstRun.state).toMatchObject({ kind: "on", step: "model" });
+    expect(firstRun.isPicking).toBe(false);
+  });
+
   it("tells its listeners about a change, and nothing after dispose", () => {
     const { firstRun } = started();
     const heard: string[] = [];

@@ -88,7 +88,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
  * (HAL-20944), then the first run in a phone-wide window (HAL-22374), which closes the demo to
- * start the first run over, so before Changes turns history on, then a routine's failed run in Notices (HAL-20794), which closes the demo and
+ * start the first run over, then a routine's failed run in Notices (HAL-20794), which closes the
+ * demo and
  * leaves a notice in the Inbox, before Changes turns history on: with history on and no version,
  * Run now asks to make the routine live (HAL-21233), then Changes' plain rows (HAL-21397), late
  * because it turns on the demo's history,

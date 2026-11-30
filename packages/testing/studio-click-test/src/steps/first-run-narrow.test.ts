@@ -80,12 +80,79 @@ verifies("studio-click-test.first-run-narrow-step", () => {
     expect(outcome.passed ? "" : outcome.note).toContain(`no "${setUpLater.text}"`);
   });
 
+  it("waits for the window's title to name Support reply's page", async () => {
+    const studio = welcome();
+    const titles = ["Home · Acme demo · Halonic", "Home · Acme demo · Halonic"];
+    studio.context.driver.title = async () => titles.shift() ?? studio.title;
+    await expect(firstRunNarrow.run(studio.context)).resolves.toEqual({ passed: true });
+    expect(titles).toEqual([]);
+  });
+
+  it("fails as NO_GUIDE_CARD when Support reply's page has no Run your first workflow", async () => {
+    const studio = welcome();
+    studio.windows.get("main")?.buttons.delete(runFirstWorkflow.text);
+    await expect(firstRunNarrow.run(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "NO_GUIDE_CARD",
+      note: `${phone} No ${runFirstWorkflow.text} on Support reply's page.`,
+    });
+  });
+
+  it("fails as NO_WAY_OUT when the bar's Something wrong? or Set up later can't be clicked", async () => {
+    for (const way of [somethingWrong.text, setUpLater.text]) {
+      const studio = welcome();
+      studio.windows.get("main")?.buttons.delete(way);
+      await expect(firstRunNarrow.run(studio.context)).resolves.toEqual({
+        passed: false,
+        code: "NO_WAY_OUT",
+        note: `${phone} ${way} can't be clicked.`,
+      });
+    }
+  });
+
   it("fails as NO_CHECK_COMPUTER when Something wrong? opens no dialog", async () => {
     const studio = welcome();
     button(studio, "main", somethingWrong.text);
     await expect(firstRunNarrow.run(studio.context)).resolves.toMatchObject({
       passed: false,
       code: "NO_CHECK_COMPUTER",
+    });
+  });
+
+  it("fails as NO_CHECK_COMPUTER when its words show with no open dialog", async () => {
+    const studio = welcome();
+    button(studio, "main", somethingWrong.text, () => {
+      const main = studio.windows.get("main");
+      if (main !== undefined) main.text = `${checkThisComputer.text} Engine`;
+    });
+    await expect(firstRunNarrow.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_CHECK_COMPUTER",
+    });
+  });
+
+  it("fails as NO_CHECK_COMPUTER when the dialog that opens isn't Check this computer", async () => {
+    const studio = welcome();
+    button(studio, "main", somethingWrong.text, () => studio.elements.set(openDialog, 1));
+    await expect(firstRunNarrow.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_CHECK_COMPUTER",
+    });
+  });
+
+  it("fails as WINDOW_NOT_RESTORED when a passed step can't give the window its size back", async () => {
+    const studio = welcome();
+    const setSize = studio.context.driver.setWindowSize;
+    let phoneSized = false;
+    studio.context.driver.setWindowSize = async (size) => {
+      if (phoneSized) throw new Error("no such window");
+      phoneSized = size.width === 390;
+      return setSize(size);
+    };
+    await expect(firstRunNarrow.run(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "WINDOW_NOT_RESTORED",
+      note: "The window kept 390 × 800 (no such window).",
     });
   });
 

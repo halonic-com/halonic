@@ -4,13 +4,18 @@ import type { WindowSize } from "../webdriver.ts";
 import { basicsText, screenText } from "../words.ts";
 import { onWelcome } from "./focus-ring.ts";
 import { closeDialogs, openDemo, openDialog } from "./open-demo.ts";
-import { inWideWindow } from "./wide-window.ts";
+import { inSizedWindow, inWideWindow, type WindowSizing } from "./wide-window.ts";
 
 /** A phone-wide window, as the first-run flow check walked it (HAL-22363). */
 export const phoneWindow: WindowSize = { width: 390, height: 800 };
 
-/** Below this width Studio shows its phone layout (`shell.layout-points`). */
-const phoneBelowWidth = 600;
+/** Below 600px wide Studio shows its phone layout (`shell.layout-points`). */
+const phoneSizing: WindowSizing = {
+  size: phoneWindow,
+  fits: (size) => size.width < 600,
+  code: "NO_PHONE_WINDOW",
+  unfit: "too wide for the phone layout",
+};
 
 /** How long the demo may take to show its page, and the bar its ways out. */
 const showWaitMs = 30_000;
@@ -44,7 +49,7 @@ export const firstRunNarrow: Step = {
     if (reset !== "reset") {
       return { passed: false, code: "FIRST_RUN_NOT_RESET", note: `The page said: ${reset}.` };
     }
-    return inPhoneWindow(context, () => checkFirstRun(context));
+    return inSizedWindow(context, phoneSizing, () => checkFirstRun(context));
   },
 };
 
@@ -108,47 +113,4 @@ async function supportReplyShown(context: StepContext): Promise<StepOutcome> {
   }
   const note = `Open demo showed "${title}", not ${screenText.supportReply.text}'s page.`;
   return { passed: false, code: "DEMO_NOT_ON_SUPPORT_REPLY", note };
-}
-
-/**
- * Runs `step` in a phone-wide window, then gives the window its size back. Fails as
- * `NO_PHONE_WINDOW` when the window can't be made that narrow, and as `WINDOW_NOT_RESTORED` when
- * a step that passed can't give the size back.
- */
-async function inPhoneWindow(
-  context: StepContext,
-  step: () => Promise<StepOutcome>,
-): Promise<StepOutcome> {
-  const { driver } = context;
-  const sized = await driver
-    .windowSize()
-    .then(async (before) => ({ before, phone: await driver.setWindowSize(phoneWindow) }))
-    .catch(String);
-  if (typeof sized === "string") {
-    return {
-      passed: false,
-      code: "NO_PHONE_WINDOW",
-      note: `The window can't be sized (${sized}).`,
-    };
-  }
-  const { before, phone } = sized;
-  const restore = () => driver.setWindowSize(before).then(() => undefined, String);
-  if (phone.width >= phoneBelowWidth) {
-    await restore();
-    const note = `The window stayed ${phone.width} × ${phone.height}, too wide for the phone layout.`;
-    return { passed: false, code: "NO_PHONE_WINDOW", note };
-  }
-  let whyNot: string | undefined;
-  let outcome: StepOutcome;
-  try {
-    outcome = await step();
-  } finally {
-    whyNot = await restore();
-  }
-  // The size comes first: a note can end in quoted screen text with no closing mark.
-  const ranIn = `It ran in a ${phone.width} × ${phone.height} window.`;
-  if (!outcome.passed) return { ...outcome, note: `${ranIn} ${outcome.note}` };
-  if (whyNot === undefined) return outcome;
-  const note = `The window kept ${phone.width} × ${phone.height} (${whyNot}).`;
-  return { passed: false, code: "WINDOW_NOT_RESTORED", note };
 }

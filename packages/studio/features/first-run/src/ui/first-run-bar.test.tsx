@@ -174,6 +174,8 @@ verifies("first-run.bar", () => {
   it("offers Cancel run while the run is going, where the engine can cancel", () => {
     expect(barWayOut(on("run"), true)).toEqual(["cancel"]);
     expect(barWayOut(on("run"), false)).toEqual([]);
+    expect(barWayOut(on("run"), true, true)).toEqual(["something-wrong", "cancel"]);
+    expect(barWayOut(on("run"), false, true)).toEqual(["something-wrong"]);
     expect(barWayOut(on("run", { failed: true }), true)).toEqual(["something-wrong"]);
     expect(barWayOut(on("run", { ended: true }), true)).toEqual([]);
     expect(barWayOut(on("approve"), true)).toEqual(["something-wrong"]);

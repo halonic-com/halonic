@@ -251,7 +251,7 @@ export class FirstRun {
       if (reloaded) this.#changed();
       return;
     }
-    this.#state = next;
+    this.#take(next);
     this.#device.write(text);
     // A save that failed leaves the old text, which then isn't another folder's change.
     this.#seen = this.#device.read();
@@ -286,8 +286,18 @@ export class FirstRun {
     this.#seen = text;
     const saved = parseFirstRun(text);
     if (serializeFirstRun(saved) === serializeFirstRun(this.#state)) return false;
-    this.#state = saved;
+    this.#take(saved);
     return true;
+  }
+
+  /**
+   * Takes `next` as the state. Pick a model closes once the first run isn't on, as with **Set up
+   * later** on it: left open, it would keep the paused first run from following its runs, and
+   * Continue then shows the guide card, as after a restart.
+   */
+  #take(next: FirstRunState): void {
+    this.#state = next;
+    if (next.kind !== "on") this.#picking = false;
   }
 
   /** Whether `event` may change the state: one about the first run's folder only from there. */

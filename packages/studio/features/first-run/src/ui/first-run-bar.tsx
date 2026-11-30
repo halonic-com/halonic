@@ -6,7 +6,14 @@ import {
   type StripProps,
   startFailedWords,
 } from "@halonicjs/studio-shell";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { FirstRunService } from "../api.ts";
 import { type FirstRun, SUPPORT_HUB, SUPPORT_WORKFLOW } from "../first-run.ts";
 import {
@@ -15,6 +22,8 @@ import {
   type BarWayOut,
   barSteps,
   barWayOut,
+  isRunGoing,
+  SOMETHING_WRONG_AFTER_MS,
   wonBarSteps,
 } from "../first-run-bar.ts";
 import { type FirstRunStart, FirstRunStartService } from "../first-run-start.ts";
@@ -39,6 +48,8 @@ export function FirstRunBar({ context }: StripProps) {
   const cancelled = useLastCancelled(firstRun, start);
   // On a phone the strip can wrap, and a rail would start a line, so it has none there.
   const rails = usePresentation() !== "phone";
+  const focusPageStartAfterDraw = usePageStartFocusAfterDraw();
+  const goingLong = useGoingLong(state.kind === "on" && firstRun.isOnHere && isRunGoing(state));
   if (showsWin) {
     return (
       <section aria-label={barWords.label} className={barClasses}>
@@ -49,24 +60,30 @@ export function FirstRunBar({ context }: StripProps) {
   if (state.kind !== "on" || !firstRun.isOnHere) {
     return null;
   }
-  const wayOut = barWayOut(state, start.canCancel);
+  const wayOut = barWayOut(state, start.canCancel, goingLong);
   // Said at Run until another run starts; the button goes as soon as the engine answers.
   const saysCancelled = cancelled && state.step === "run" && state.failed !== true;
   const backToSupportReply = () =>
     context.openItem?.({ kind: "workflow", hub: SUPPORT_HUB, id: SUPPORT_WORKFLOW });
   // Skip and Set up later both pause the first run, and the bar goes with the focus it had.
   const leave = () => {
+    focusPageStartAfterDraw();
     firstRun.send({ kind: "left" });
-    focusPageStart();
   };
   const checkComputer = () => context.runCommand?.(checkComputerCommand);
   return (
     <section aria-label={barWords.label} className={barClasses}>
       <Strip steps={barSteps(state)} rails={rails} />
-      <WayOutButtons wayOut={wayOut} leave={leave} checkComputer={checkComputer} />
-      {wayOut.includes("cancel") && !saysCancelled ? (
-        <CancelRun start={start} onCancelled={backToSupportReply} />
-      ) : null}
+      <WayOuts
+        wayOut={wayOut}
+        leave={leave}
+        checkComputer={checkComputer}
+        cancelRun={
+          wayOut.includes("cancel") && !saysCancelled ? (
+            <CancelRun start={start} onCancelled={backToSupportReply} />
+          ) : undefined
+        }
+      />
       {/* Always there, so a screen reader hears the line when it fills. */}
       <p role="status" className={saysCancelled ? "ms-auto shrink-0 text-fg-muted" : "sr-only"}>
         {saysCancelled ? barWords.cancelled : ""}
@@ -105,18 +122,23 @@ const wayOutLabels: Record<ButtonWayOut, string> = {
   "something-wrong": barWords.somethingWrong,
 };
 
-/** The bar's ways out other than **Cancel run**, which keeps its own busy and failure states. */
-function WayOutButtons({
+/**
+ * The bar's ways out, together at its right: the plain buttons, then `cancelRun`, the **Cancel run**
+ * that keeps its own busy and failure states.
+ */
+function WayOuts({
   wayOut,
   leave,
   checkComputer,
+  cancelRun,
 }: {
   readonly wayOut: readonly BarWayOut[];
   readonly leave: () => void;
   readonly checkComputer: () => void;
+  readonly cancelRun: ReactNode;
 }) {
   const shown = wayOut.filter((each): each is ButtonWayOut => each !== "cancel");
-  if (shown.length === 0) return null;
+  if (shown.length === 0 && cancelRun === undefined) return null;
   const actions: Record<ButtonWayOut, () => void> = {
     skip: leave,
     "set-up-later": leave,
@@ -129,6 +151,7 @@ function WayOutButtons({
           {wayOutLabels[each]}
         </Button>
       ))}
+      {cancelRun}
     </div>
   );
 }
@@ -181,7 +204,7 @@ function CancelRun({
     cancelButton.current?.focus();
   };
   return (
-    <div className="ms-auto flex shrink-0 items-center gap-3">
+    <div className="flex shrink-0 items-center gap-3">
       {failed === undefined ? null : (
         <p role="alert" className="text-danger">
           {failed.line}
@@ -207,6 +230,21 @@ export function useFirstRunState(firstRun: FirstRun) {
   );
 }
 
+/**
+ * Whether the run has been going {@link SOMETHING_WRONG_AFTER_MS} since the bar saw it start. A new
+ * run, after a failed, cancelled or rejected one, counts from its own start.
+ */
+function useGoingLong(going: boolean): boolean {
+  const [goingLong, setGoingLong] = useState(false);
+  useEffect(() => {
+    setGoingLong(false);
+    if (!going) return;
+    const timer = setTimeout(() => setGoingLong(true), SOMETHING_WRONG_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [going]);
+  return goingLong;
+}
+
 /** Whether **Cancel run** ended the last run, read again at every change, a new run's too. */
 function useLastCancelled(firstRun: FirstRun, start: FirstRunStart) {
   return useSyncExternalStore(
@@ -220,6 +258,24 @@ function useLastCancelled(firstRun: FirstRun, start: FirstRunStart) {
     },
     () => start.lastCancelled,
   );
+}
+
+/**
+ * Asks for {@link focusPageStart} once the next draw is in. Set up later on Pick a model swaps the
+ * screen for Support reply's page in that draw, so focusing at the click would focus the screen's
+ * own `h1`, which then goes away.
+ */
+function usePageStartFocusAfterDraw(): () => void {
+  const pending = useRef(false);
+  // No dependencies: it looks after every draw, and acts only on the one after a request.
+  useLayoutEffect(() => {
+    if (!pending.current) return;
+    pending.current = false;
+    focusPageStart();
+  });
+  return () => {
+    pending.current = true;
+  };
 }
 
 /**

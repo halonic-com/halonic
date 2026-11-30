@@ -2,7 +2,7 @@
 import { PresentationProvider } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
-import { act } from "react";
+import { act, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { FirstRun, type FirstRunRuns } from "../first-run.ts";
@@ -46,7 +46,18 @@ const on = (step: Extract<FirstRunState, { kind: "on" }>["step"], extra = {}): F
   ...extra,
 });
 
-/** The bar of `firstRun`, with the window's command runner `runCommand`. */
+/** A stand-in page: Pick a model while it is open, else Support reply's page. */
+function Page({ firstRun }: { readonly firstRun: FirstRun }) {
+  const picking = useSyncExternalStore(
+    (listener) => firstRun.subscribe(listener),
+    () => firstRun.isPicking,
+  );
+  return (
+    <main>{picking ? <h1 key="picker">Pick a model</h1> : <h1 key="page">Support reply</h1>}</main>
+  );
+}
+
+/** The bar of `firstRun`, with the window's command runner `runCommand`, above a stand-in page. */
 function renderBar(firstRun: FirstRun, runCommand = vi.fn()) {
   const start = new FirstRunStart(firstRun, undefined);
   const get = (key: unknown) => (key === FirstRunStartService ? start : firstRun);
@@ -59,6 +70,7 @@ function renderBar(firstRun: FirstRun, runCommand = vi.fn()) {
     root.render(
       <PresentationProvider presentation="desktop">
         <FirstRunBar context={context} />
+        <Page firstRun={firstRun} />
       </PresentationProvider>,
     ),
   );
@@ -95,6 +107,46 @@ verifies("first-run.bar", () => {
       "Step 2 of 4 · Model",
     );
     expect(bar.querySelector("section")).toBeNull();
+  });
+
+  it("gives focus to the page's h1 that shows once Set up later closes Pick a model", () => {
+    const firstRun = firstRunOf(on("model"));
+    act(() => firstRun.pickModel());
+    const { bar } = renderBar(firstRun);
+    expect(bar.querySelector("h1")?.textContent).toBe("Pick a model");
+    press(bar, "Set up later");
+    expect(bar.querySelector("h1")?.textContent).toBe("Support reply");
+    expect(document.activeElement).toBe(bar.querySelector("h1"));
+  });
+
+  it("adds Something wrong? once the run has been going 10 seconds", () => {
+    vi.useFakeTimers();
+    try {
+      const { bar } = renderBar(firstRunOf(on("run")));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => vi.advanceTimersByTime(9_999));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => vi.advanceTimersByTime(1));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts the 10 seconds again for a new run after one that ended", () => {
+    vi.useFakeTimers();
+    try {
+      const firstRun = firstRunOf(on("run", { ended: true }));
+      const { bar } = renderBar(firstRun);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => firstRun.send({ kind: "run-started" }));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("offers Something wrong? while the run waits for your answer", () => {
