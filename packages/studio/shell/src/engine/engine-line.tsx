@@ -21,7 +21,7 @@ export interface EngineLineProps {
  */
 export function EngineLine({ engine, starting }: EngineLineProps) {
   const stale = useEngineStale(engine);
-  const startingNow = useStarting(starting);
+  const startingNow = useEngineStarting(starting);
   const line = lineOf(engine, stale, startingNow);
   if (line === undefined) {
     return null;
@@ -45,8 +45,11 @@ function useEngineStale(engine: ShellEngine): boolean {
   return useSyncExternalStore(subscribe, () => engine.stale);
 }
 
-/** Whether the workspace's engine still starts, kept up to date until it has started. */
-function useStarting(starting: EngineStarting | undefined): boolean {
+/**
+ * Whether the workspace's engine still starts, kept up to date until it has started. The status
+ * bar's "Getting runs ready…" hides while it does, so the two never show at once.
+ */
+export function useEngineStarting(starting: EngineStarting | undefined): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => starting?.subscribe(onChange) ?? (() => undefined),
     [starting],

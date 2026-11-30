@@ -1,7 +1,7 @@
 import { buildChatWords } from "@halonicjs/studio-feature-assistant/words";
 import * as connections from "@halonicjs/studio-feature-connections/words";
 import { messengerWords } from "@halonicjs/studio-feature-messenger/words";
-import { welcomeStartWords } from "@halonicjs/studio-shell/welcome-words";
+import { runsReadyWords, welcomeStartWords } from "@halonicjs/studio-shell/welcome-words";
 
 /**
  * The words the steps look for, from the features' own words files, so a
@@ -12,6 +12,7 @@ export const words = {
   engineNotAnswering: buildChatWords.engineNotAnswering,
   chatHeading: buildChatWords.heading,
   engineFailed: welcomeStartWords.failedTitle,
+  runsGettingReady: runsReadyWords.gettingReady,
   messengerEmpty: messengerWords.noConnections,
   connectionsSection: connections.SECTION_TITLE,
   listFailed: connections.LIST_FAILED,

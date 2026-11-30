@@ -36,9 +36,9 @@ import { WindowTabStrip } from "../tabs/window-tab-strip.tsx";
 import { HistoryButtons } from "../title-bar/history-buttons.tsx";
 import { TitleBarBrand } from "../title-bar/title-bar-brand.tsx";
 import { TitleBarItems } from "../title-bar/title-bar-items.tsx";
+import type { WelcomeStart } from "../welcome/start-status.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { shownPageOf } from "./active-item.ts";
-import { DesktopResourceItem } from "./desktop-resource-item.tsx";
 import { useClosingGoneItemTabs } from "./gone-item-tabs.ts";
 import { useOpenPageAcrossLayouts } from "./layout-crossing.ts";
 import { placeStackMoves } from "./place-stack-moves.ts";
@@ -47,6 +47,7 @@ import { useShownPlaces } from "./shown-places.ts";
 import { useShownReaders } from "./shown-title.ts";
 import { StudioPage } from "./studio-page.tsx";
 import { StudioPhonePage, StudioPhoneTopBar } from "./studio-phone.tsx";
+import { StudioStatusBar } from "./studio-status-bar.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
 import { TitleBarStart, useSidebarWidth } from "./title-bar-start.tsx";
 import { useWindowColumn } from "./window-column.tsx";
@@ -100,6 +101,8 @@ export interface StudioWindowProps {
    * space. The desktop app passes it; a served browser and a phone don't show the item.
    */
   readonly resources?: ResourceWatch | undefined;
+  /** Halonic's start, for the status bar's "Getting runs ready…"; only the desktop app passes it. */
+  readonly start?: WelcomeStart | undefined;
   /**
    * This place has no host settings yet, so Settings and Ctrl K leave out the `host` sections
    * (Assistant, Agent sandbox, About Halonic): a served browser until `halonic serve` gives the
@@ -362,10 +365,11 @@ function StudioWindowBody(props: StudioWindowProps) {
       rail={column.rail}
       sidebar={column.sidebar}
       statusBar={
-        <>
-          <StatusBarItems items={contributions.statusBar.list()} contextFor={contextFor} />
-          <DesktopResourceItem host={host} resources={props.resources} />
-        </>
+        <StudioStatusBar
+          {...props}
+          items={<StatusBarItems items={contributions.statusBar.list()} contextFor={contextFor} />}
+          engineStarting={workspace.engineStarting}
+        />
       }
       phoneTopBar={
         <StudioPhoneTopBar

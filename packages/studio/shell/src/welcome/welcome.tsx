@@ -24,7 +24,7 @@ import {
   trySampleWords,
   type WelcomeSampleProblem,
 } from "./welcome-sample.tsx";
-import { useWelcomeStart, WelcomeStartArea, type WelcomeStartState } from "./welcome-start.tsx";
+import { useWelcomeStart, WelcomeStartArea } from "./welcome-start.tsx";
 
 /** The Welcome screen's Recent list and what its rows do. */
 export interface WelcomeRecentList {
@@ -88,11 +88,6 @@ async function untilAnswered<T>(
     }
     await new Promise((resolve) => setTimeout(resolve, engineRetryMs));
   }
-}
-
-/** How a press waits for the start: a Recent row only for the engine, not the agent host (HAL-19599). */
-function holdFor(start: WelcomeStartState, what: Opening): WelcomeStartState["afterStart"] {
-  return what.from === "recent" ? start.afterEngine : start.afterStart;
 }
 
 /** The Recent row that is opening, else the one the window reopens by itself, and its step. */
@@ -210,11 +205,9 @@ export function Welcome({
     setShownProblem(undefined);
     setSampleProblem(undefined);
     try {
-      // The picker's folder is retried by whoever opens it, so the picker isn't shown again.
-      const problem = await holdFor(
-        startState,
-        what,
-      )(() =>
+      // A press waits only for the engine, not the agent host (HAL-19599, HAL-21485). The picker's
+      // folder is retried by whoever opens it, so the picker isn't shown again.
+      const problem = await startState.afterEngine(() =>
         what.from === "recent"
           ? untilAnswered(open, (answer) => answer?.kind === "unavailable")
           : open(),
@@ -247,7 +240,7 @@ export function Welcome({
     setSampleProblem(undefined);
     try {
       setSampleProblem(
-        await startState.afterStart(() =>
+        await startState.afterEngine(() =>
           inChosen ? copy() : untilAnswered(copy, (answer) => answer?.unavailable === true),
         ),
       );
