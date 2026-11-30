@@ -120,4 +120,39 @@ verifies("app.boundary", () => {
     });
     expect(structuredClone(tick)).toEqual(tick);
   });
+
+  it("throws both errors when a listener and a stream subscriber throw on a bus without a handler", () => {
+    const bus = new EventBus<{ saved: undefined }>();
+    const envelopes: number[] = [];
+    bus.on("saved", () => {
+      throw new Error("faulty listener");
+    });
+    bus.subscribe(({ seq }) => {
+      envelopes.push(seq);
+      throw new Error("faulty client");
+    });
+    let thrown: unknown;
+    try {
+      bus.emit("saved", undefined);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(AggregateError);
+    expect((thrown as AggregateError).errors.map((error: Error) => error.message)).toEqual([
+      "faulty listener",
+      "faulty client",
+    ]);
+    expect(envelopes).toEqual([1]);
+  });
+
+  it("throws a listener's own error, and still streams the envelope, on a bus without a handler", () => {
+    const bus = new EventBus<{ saved: undefined }>();
+    const envelopes: number[] = [];
+    bus.on("saved", () => {
+      throw new RangeError("faulty listener");
+    });
+    bus.subscribe(({ seq }) => envelopes.push(seq));
+    expect(() => bus.emit("saved", undefined)).toThrow(new RangeError("faulty listener"));
+    expect(envelopes).toEqual([1]);
+  });
 });

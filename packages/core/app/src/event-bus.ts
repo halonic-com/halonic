@@ -67,11 +67,24 @@ export class EventBus<Events extends EventMap<Events>> {
       event: String(name),
       payload: payload as EventEnvelope["payload"],
     };
+    // The stream gets the envelope even when a listener's error is thrown,
+    // so it has no gap; then every error is thrown, none replaced.
+    const errors: unknown[] = [];
     try {
       this.emitter.emit(name, payload);
-    } finally {
-      // Even when a listener's error is thrown, so the stream has no gap.
+    } catch (error) {
+      errors.push(error);
+    }
+    try {
       this.stream.emit("envelope", envelope);
+    } catch (error) {
+      errors.push(error);
+    }
+    if (errors.length === 1) {
+      throw errors[0];
+    }
+    if (errors.length > 1) {
+      throw new AggregateError(errors, `Listeners of the event "${String(name)}" failed.`);
     }
   }
 

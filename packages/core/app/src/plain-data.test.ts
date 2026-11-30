@@ -40,6 +40,9 @@ verifies("app.boundary", () => {
     [{ big: 1n }, "$.big is a bigint, which is not plain data."],
     [{ key: Symbol("k") }, "$.key is a symbol, which is not plain data."],
     [{ ratio: Number.NaN }, "$.ratio is NaN, which JSON can't carry."],
+    [{ list: [1, undefined] }, "$.list[1] is undefined, which JSON turns into null."],
+    // biome-ignore lint/suspicious/noSparseArray: the hole is the case under test
+    [{ list: [, 1] }, "$.list[0] is undefined, which JSON turns into null."],
     [{ ratio: Number.POSITIVE_INFINITY }, "$.ratio is Infinity, which JSON can't carry."],
   ])("names where %o stops being plain data", (value, problem) => {
     expect(plainDataProblem(value)).toBe(problem);

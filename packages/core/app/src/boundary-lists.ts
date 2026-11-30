@@ -51,9 +51,44 @@ export function pageOf<Item extends Identified>(
 }
 
 /**
+ * Which of `positions` (each item's place in the old list, in the new list's
+ * order) form the longest run that is still in order: those items stay where
+ * they are, every other kept item has moved.
+ */
+function longestInOrder(positions: readonly number[]): Set<number> {
+  // Patience sorting: `tails[k]` is the index (into `positions`) of the
+  // smallest last position of an in-order run of length k + 1.
+  const tails: number[] = [];
+  const previous: number[] = [];
+  positions.forEach((position, index) => {
+    let low = 0;
+    let high = tails.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if ((positions[tails[middle] ?? 0] ?? 0) < position) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    previous[index] = low > 0 ? (tails[low - 1] ?? -1) : -1;
+    tails[low] = index;
+  });
+  const staying = new Set<number>();
+  for (let index = tails.at(-1) ?? -1; index !== -1; index = previous[index] ?? -1) {
+    staying.add(index);
+  }
+  return staying;
+}
+
+/**
  * How a list changed from `before` to `after`, by id, for a change event that
  * doesn't resend the whole list. Items are compared by their plain-data
- * content; a client applies `removed`, then `added` in order, then `updated`.
+ * content. A kept item whose order among the kept items changed, such as one
+ * that rose to the top of a list sorted by time, is sent as removed and added
+ * again; the longest run of kept items still in order stays in place. A
+ * client applies `removed`, then `added` in order, then `updated`, and has
+ * `after`.
  *
  * @example
  * changesBetween("inbox", [{ id: "a" }], [{ id: "b" }, { id: "a" }]);
@@ -64,18 +99,28 @@ export function changesBetween<Item extends Identified>(
   before: readonly Item[],
   after: readonly Item[],
 ): ListChange<Item> {
-  const old = new Map(before.map((item) => [item.id, item]));
-  const kept = new Set(after.map((item) => item.id));
+  const oldPlace = new Map(before.map((item, index) => [item.id, index]));
+  const keptInNewOrder = after.flatMap((item) => {
+    const place = oldPlace.get(item.id);
+    return place === undefined ? [] : [{ item, place }];
+  });
+  const staying = longestInOrder(keptInNewOrder.map(({ place }) => place));
+  const moved = new Set(
+    keptInNewOrder.filter((_kept, order) => !staying.has(order)).map(({ item }) => item.id),
+  );
+  const kept = new Set(keptInNewOrder.map(({ item }) => item.id));
   const added: { index: number; item: Item }[] = [];
   const updated: Item[] = [];
   after.forEach((item, index) => {
-    const previous = old.get(item.id);
-    if (previous === undefined) {
+    const place = oldPlace.get(item.id);
+    if (place === undefined || moved.has(item.id)) {
       added.push({ index, item });
-    } else if (JSON.stringify(previous) !== JSON.stringify(item)) {
+    } else if (JSON.stringify(before[place]) !== JSON.stringify(item)) {
       updated.push(item);
     }
   });
-  const removed = before.filter((item) => !kept.has(item.id)).map((item) => item.id);
+  const removed = before
+    .filter((item) => !kept.has(item.id) || moved.has(item.id))
+    .map((item) => item.id);
   return { list, total: after.length, added, updated, removed };
 }

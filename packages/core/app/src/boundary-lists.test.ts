@@ -2,11 +2,38 @@ import { parse } from "@halonicjs/schema-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { changesBetween, ListCursorError, pageOf } from "./boundary-lists.ts";
-import { listChange, listPage, listRange, maxRangeCount } from "./boundary-schema.ts";
+import {
+  type ListChange,
+  listChange,
+  listPage,
+  listRange,
+  maxRangeCount,
+} from "./boundary-schema.ts";
 
 interface Message {
   readonly id: string;
   readonly text: string;
+}
+
+/** What a client holds after applying `change` to `before`: removed, then added in order, then updated. */
+function applied(before: readonly Message[], change: ListChange<Message>): Message[] {
+  const removed = new Set(change.removed);
+  const result = before.filter((item) => !removed.has(item.id));
+  for (const { index, item } of change.added) {
+    result.splice(index, 0, item);
+  }
+  const updates = new Map(change.updated.map((item) => [item.id, item]));
+  return result.map((item) => updates.get(item.id) ?? item);
+}
+
+/** Every order of `items`. */
+function orders<T>(items: readonly T[]): T[][] {
+  if (items.length <= 1) {
+    return [[...items]];
+  }
+  return items.flatMap((item, index) =>
+    orders([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
+  );
 }
 
 const newestFirst: Message[] = [
@@ -82,5 +109,47 @@ verifies("app.ranged-lists", () => {
       updated: [],
       removed: [],
     });
+  });
+
+  it("sends a swapped item as removed and added again", () => {
+    const before: Message[] = [
+      { id: "a", text: "first" },
+      { id: "b", text: "second" },
+    ];
+    const after = [before[1], before[0]] as Message[];
+    const change = changesBetween("chats", before, after);
+    expect(change.removed).toHaveLength(1);
+    expect(change.added).toHaveLength(1);
+    expect(change.updated).toEqual([]);
+    expect(applied(before, change)).toEqual(after);
+  });
+
+  it("sends an item edited and moved to the top as removed and added with its new content", () => {
+    const before: Message[] = [
+      { id: "a", text: "first" },
+      { id: "b", text: "second" },
+      { id: "c", text: "third" },
+    ];
+    const edited = { id: "c", text: "third, edited" };
+    const after = [edited, before[0], before[1]] as Message[];
+    const change = changesBetween("inbox", before, after);
+    expect(change).toEqual({
+      list: "inbox",
+      total: 3,
+      added: [{ index: 0, item: edited }],
+      updated: [],
+      removed: ["c"],
+    });
+    expect(applied(before, change)).toEqual(after);
+  });
+
+  it("gives the new list for every order of five items, with some added, edited and removed", () => {
+    const before: Message[] = ["a", "b", "c", "d", "e"].map((id) => ({ id, text: id }));
+    for (const order of orders(before)) {
+      const after = [{ id: "new", text: "new" }, ...order.slice(1)].map((item, index) =>
+        index === 2 ? { ...item, text: `${item.text}, edited` } : item,
+      );
+      expect(applied(before, changesBetween("chats", before, after))).toEqual(after);
+    }
   });
 });
