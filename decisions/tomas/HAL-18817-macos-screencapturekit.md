@@ -3,6 +3,7 @@
 - Task: HAL-18817
 - Approval: Liam approved the crate and the plan on HAL-22193 (https://paperclip.halonic.com/HAL/issues/HAL-22193), a follow-up to his condition on HAL-18781. Julian reviews the security and Liam signs this note in review.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:bezdzBVH5zHSChI0I0U0v9SsiYm/2gHd8JTOfRGAA2VmLh8eANWR/KKDDGK9izW8ixRTI5FmHJamdauxGT4+DA==
 
 ## What changes
 
