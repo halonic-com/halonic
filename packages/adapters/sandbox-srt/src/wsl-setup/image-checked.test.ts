@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -124,11 +124,13 @@ verifies("sandbox-srt.wsl-image-checked", () => {
       await writeFile(image, packed);
       const seen = { args: [] as string[], bytes: Buffer.alloc(0) };
 
-      const result = await importFromStream(readsAll(seen), "wsl.exe", "halonic", "loc", image);
+      const location = join(folder, "loc");
+
+      const result = await importFromStream(readsAll(seen), "wsl.exe", "halonic", location, image);
 
       expect(result.sha256).toBe(createHash("sha256").update(packed).digest("hex"));
       expect(result.code).toBe(0);
-      expect(seen.args).toEqual(["--import", "halonic", "loc", "-", "--version", "2"]);
+      expect(seen.args).toEqual(["--import", "halonic", location, "-", "--version", "2"]);
       expect(seen.bytes.equals(tar)).toBe(true);
     });
 
@@ -138,7 +140,9 @@ verifies("sandbox-srt.wsl-image-checked", () => {
       await writeFile(image, gzipSync(randomish(4 * 1024 * 1024)));
       const stopsEarly: RunWithInput = async () => ({ code: 1, output: "stopped" });
 
-      const result = await importFromStream(stopsEarly, "wsl.exe", "halonic", "loc", image);
+      const location = join(folder, "loc");
+
+      const result = await importFromStream(stopsEarly, "wsl.exe", "halonic", location, image);
 
       expect(result.sha256).toBeNull();
       expect(result.code).toBe(1);
@@ -148,9 +152,57 @@ verifies("sandbox-srt.wsl-image-checked", () => {
       const seen = { args: [] as string[], bytes: Buffer.alloc(0) };
       const missing = join(folder, "missing.tar.gz");
 
-      const result = await importFromStream(readsAll(seen), "wsl.exe", "halonic", "loc", missing);
+      const location = join(folder, "loc");
+
+      const result = await importFromStream(
+        readsAll(seen),
+        "wsl.exe",
+        "halonic",
+        location,
+        missing,
+      );
 
       expect(result.sha256).toBeNull();
+    });
+
+    // HAL-22188: WSL makes only the last folder of the location; with `Halonic\wsl` missing it
+    // ended with "The system cannot find the path specified" and no distro.
+    it("makes the location and its missing parent folders before WSL starts", async () => {
+      const image = join(folder, "halonic-wsl.tar.gz");
+      await writeFile(image, gzipSync(Buffer.from("acme tar bytes")));
+      const location = join(folder, "Halonic", "wsl", "halonic");
+      let existedAtStart = false;
+      const checksFolder: RunWithInput = async (file, args, input) => {
+        existedAtStart = (await stat(location)).isDirectory();
+        return readsAll({ args: [], bytes: Buffer.alloc(0) })(file, args, input);
+      };
+
+      const result = await importFromStream(checksFolder, "wsl.exe", "halonic", location, image);
+
+      expect(existedAtStart).toBe(true);
+      expect(result.code).toBe(0);
+    });
+
+    it("doesn't start WSL and says why when the location can't be made", async () => {
+      const image = join(folder, "halonic-wsl.tar.gz");
+      await writeFile(image, gzipSync(Buffer.from("acme tar bytes")));
+      // A file where a parent folder should be.
+      const blocked = join(folder, "Halonic");
+      await writeFile(blocked, "acme");
+      const seen = { args: [] as string[], bytes: Buffer.alloc(0) };
+
+      const result = await importFromStream(
+        readsAll(seen),
+        "wsl.exe",
+        "halonic",
+        join(blocked, "wsl", "halonic"),
+        image,
+      );
+
+      expect(seen.args).toEqual([]);
+      expect(result.code).toBeNull();
+      expect(result.sha256).toBeNull();
+      expect(result.output).toMatch(/couldn't make the distro's folder/);
     });
   });
 });
