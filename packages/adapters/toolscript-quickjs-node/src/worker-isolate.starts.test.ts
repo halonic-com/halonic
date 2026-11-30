@@ -25,7 +25,7 @@ const moduleReference =
 
 // Ways to start a process or load a module by name without an import of its own.
 const startsWithoutImport =
-  /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule|process\.binding/u;
+  /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule|process\.binding|process\.execve/u;
 
 function importsOf(source: string): string[] {
   return [...source.matchAll(moduleReference)].map((match) => match[1] ?? match[2] ?? "");
@@ -87,6 +87,10 @@ verifies("toolscript-quickjs-node.worker-isolate", () => {
 
   it("flags a worker file that starts a process through process.binding", () => {
     expect('process.binding("spawn_sync").spawn({});').toMatch(startsWithoutImport);
+  });
+
+  it("flags a worker file that replaces itself with another program through process.execve", () => {
+    expect('process.execve("acme-program", ["acme-program"]);').toMatch(startsWithoutImport);
   });
 
   it("starts only worker-entry.ts in this package as a worker, never a scripts/ file", () => {

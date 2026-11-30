@@ -36,7 +36,7 @@ HAL-19678). The OS sandbox around that process comes next (bwrap and seccomp on 
   grow past the watch's limits. On other systems there is no such watch (`usageReader` in
   `src/worker-watch.ts`); on Windows only the 64 MiB V8 heap cap and QuickJS's fixed-size WASM memory
   bound a worker's memory.
-  Both this kill and QuickJS's own CPU meter measure wall-clock time, so on a very busy machine a run
+  Both the CPU kill and QuickJS's own CPU meter measure wall-clock time, so on a very busy machine a run
   that stops on another limit (memory, say) can still end on `limit.cpu`. Now that the compile is
   outside the window, that is rare; if it shows up, look at the machine's load first.
 - **A cap on workers.** At most `maxWorkers` run at once (4, or fewer cores), the rest waiting in order;
