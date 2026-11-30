@@ -97,7 +97,8 @@ export class WorkspaceRoutines implements RoutinesHost {
     }
     if (versionDialog !== undefined) {
       // Only the routine's own file, so the version holds nothing else the person changed; but a
-      // first version holds every changed item, or Run now's run would find nothing (HAL-22201).
+      // first version holds every changed item but private entries, or Run now's run would find
+      // nothing (HAL-22201).
       this.makeLive = async (ref, options) => {
         const path = routinePath(ref);
         return versionDialog((await makeLivePaths?.(path)) ?? [path], options);
