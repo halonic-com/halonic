@@ -38,6 +38,7 @@ verifies("studio.try-sample", () => {
       folder: "/docs/Documents/Acme demo",
       name: "Acme demo",
       trust: { kind: "trusted" },
+      place: "Documents",
     });
     const files = await store.list();
     expect(files).toContain("workspace.yaml");
@@ -139,6 +140,7 @@ verifies("studio.try-sample-chosen-folder", () => {
       folder: "/docs/Projects/Acme demo",
       name: "Acme demo",
       trust: { kind: "trusted" },
+      place: "Projects",
     });
     expect(await store.list()).toContain("workspace.yaml");
     expect(trust).toHaveBeenCalledWith("/docs/Projects/Acme demo");
@@ -175,5 +177,15 @@ verifies("studio.try-sample-chosen-folder", () => {
     expect(await host.createInChosen?.([])).toBeUndefined();
     expect(await store.list()).toEqual([]);
     expect(calls.some(([command]) => command === "create_workspace_folder")).toBe(false);
+  });
+});
+
+verifies("workspace.sample-created-where", () => {
+  it("says which folder the demo went to, by its real name", async () => {
+    const { host } = hostOf([]);
+
+    const made = await host.create([]);
+
+    expect(made.kind === "created" ? made.place : undefined).toBe("Documents");
   });
 });

@@ -8,6 +8,8 @@ export type CreatedSample =
       readonly folder: string;
       readonly name: string;
       readonly trust: CreatedTrust;
+      /** The parent folder's own name, such as "Documents", for the toast that says where it went. */
+      readonly place?: string;
     }
   /** A sample the device already knows is in this folder, so nothing was written. */
   | { readonly kind: "existing"; readonly folder: string }

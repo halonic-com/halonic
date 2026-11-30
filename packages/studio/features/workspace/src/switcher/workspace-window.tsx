@@ -29,7 +29,12 @@ import { createdLine } from "../new-workspace/new-workspace-text.ts";
 import type { FreshCopyAsks } from "../sample/fresh-copy-asks.ts";
 import { SampleChip } from "../sample/sample-chip.tsx";
 import type { CreatedSample, SampleHost } from "../sample/sample-host.ts";
-import { freshCopyFailedLine, freshCopyLine, freshCopyTryAgain } from "../sample/sample-text.ts";
+import {
+  freshCopyFailedLine,
+  freshCopyLine,
+  freshCopyTryAgain,
+  sampleCreatedLine,
+} from "../sample/sample-text.ts";
 import { WorkspaceTrustBadge } from "../trust/workspace-trust-badge.tsx";
 import { CloseWorkspaceDialog } from "./close-workspace-dialog.tsx";
 import { workspaceMenu } from "./workspace-menu.ts";
@@ -138,7 +143,8 @@ export function WorkspaceWindow({
         ...(made.unavailable === true ? { unavailable: true as const } : {}),
       };
     }
-    await openSample(made, createdLine);
+    const place = made.kind === "created" ? made.place : undefined;
+    await openSample(made, (name, trustFailure) => sampleCreatedLine(name, place, trustFailure));
     return undefined;
   };
   const trySample =

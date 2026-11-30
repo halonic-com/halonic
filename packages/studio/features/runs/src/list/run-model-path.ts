@@ -17,8 +17,11 @@ export type RunModelPath = "sample" | "local" | "cloud";
 /** The chip's one name, on the Runs row and the Inbox card, as the header chip says it. */
 export const sampleAnswersWord = "Sample answers";
 
+/** What a run's model path is read from: its log, and what the workspace says of each provider. */
+export type ModelPathSource = Pick<RunsSource, "log" | "providerKind" | "isTestModel">;
+
 /** The answers for ended runs, by source, so two open workspaces never share one. */
-const endedPaths = new WeakMap<RunsSource, Map<string, RunModelPath | undefined>>();
+const endedPaths = new WeakMap<ModelPathSource, Map<string, RunModelPath | undefined>>();
 
 const endEvents: ReadonlySet<RunEvent["type"]> = new Set([
   "run.completed",
@@ -37,7 +40,7 @@ const endEvents: ReadonlySet<RunEvent["type"]> = new Set([
  * await runModelPath(source, "01JD8Q…"); // "sample"
  */
 export async function runModelPath(
-  source: RunsSource,
+  source: ModelPathSource,
   runId: string,
 ): Promise<RunModelPath | undefined> {
   const kept = endedPaths.get(source);
@@ -51,7 +54,7 @@ export async function runModelPath(
 }
 
 /** The log as far as it can be read: a damaged line still leaves the calls before it. */
-async function readLog(source: RunsSource, runId: string): Promise<readonly RunEvent[]> {
+async function readLog(source: ModelPathSource, runId: string): Promise<readonly RunEvent[]> {
   try {
     return await source.log(runId);
   } catch (error) {
@@ -65,7 +68,7 @@ async function readLog(source: RunsSource, runId: string): Promise<readonly RunE
  * provider it doesn't know (its files not read yet, or removed) counts as `cloud`, unkept.
  */
 function pathOf(
-  source: RunsSource,
+  source: ModelPathSource,
   log: readonly RunEvent[],
 ): { readonly path: RunModelPath | undefined; readonly known: boolean } {
   const isTestModel = (providerId: string) => source.isTestModel?.(providerId) === true;
@@ -89,12 +92,13 @@ function pathOf(
 }
 
 /**
- * The model path of one run, read when the run or the source changes; `undefined` until it is
- * read, without a source or run, and when the log can't be read (logged to the console).
+ * The model path of one run, read when the run, the source or `version` (such as the run's last
+ * event's seq, so a model call that comes later shows) changes; `undefined` until it is read, without a source or run, and when the log can't be read (logged to the console).
  */
 export function useRunModelPath(
-  source: RunsSource | undefined,
+  source: ModelPathSource | undefined,
   runId: string | undefined,
+  version?: number,
 ): RunModelPath | undefined {
   const [read, setRead] = useState<{ readonly runId: string; readonly path?: RunModelPath }>();
   useEffect(() => {
@@ -109,7 +113,7 @@ export function useRunModelPath(
     return () => {
       current = false;
     };
-  }, [source, runId]);
+  }, [source, runId, version]);
   return read !== undefined && read.runId === runId ? read.path : undefined;
 }
 

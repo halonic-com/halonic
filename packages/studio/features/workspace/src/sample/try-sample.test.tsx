@@ -302,3 +302,37 @@ verifies("workspace.try-sample", () => {
     );
   });
 });
+
+verifies("workspace.sample-created-where", () => {
+  it("says where the demo went: Created Acme demo in Documents.", async () => {
+    const { shell } = start({
+      kind: "created",
+      folder: "/docs/Documents/Acme demo",
+      name: "Acme demo",
+      trust: { kind: "trusted" },
+      place: "Documents",
+    });
+
+    await act(async () => openDemo()?.click());
+
+    expect(shell.toasts.list().map((toast) => toast.title)).toEqual([
+      "Created Acme demo in Documents.",
+    ]);
+  });
+
+  it("puts the trust failure after the sentence", async () => {
+    const { shell } = start({
+      kind: "created",
+      folder: "/docs/Projects/Acme demo",
+      name: "Acme demo",
+      trust: { kind: "not-saved", reason: "the disk is full." },
+      place: "Projects",
+    });
+
+    await act(async () => openDemo()?.click());
+
+    expect(shell.toasts.list().map((toast) => toast.title)).toEqual([
+      "Created Acme demo in Projects. Couldn't save trust: the disk is full.",
+    ]);
+  });
+});

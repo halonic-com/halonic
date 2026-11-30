@@ -18,6 +18,17 @@ export function freshCopyLine(name: string, trustFailure?: string): string {
     : `${sentence} Couldn't save trust: ${trustFailure.replace(/\.$/, "")}.`;
 }
 
+/**
+ * The toast after Open demo made a copy: "Created Acme demo in Documents.", naming where it went
+ * when the host says (`workspace.sample-created-where`), else "Created Acme demo".
+ */
+export function sampleCreatedLine(name: string, place?: string, trustFailure?: string): string {
+  const created = place === undefined ? `Created ${name}` : `Created ${name} in ${place}.`;
+  if (trustFailure === undefined) return created;
+  const sentence = created.endsWith(".") ? created : `${created}.`;
+  return `${sentence} Couldn't save trust: ${trustFailure.replace(/\.$/, "")}.`;
+}
+
 /** The toast when a fresh copy couldn't be written; the reason ends the line, with a full stop (microcopy 5). */
 export function freshCopyFailedLine(reason: string): string {
   return `Couldn't create a fresh copy of the demo: ${reason.replace(/\.$/, "")}.`;

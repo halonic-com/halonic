@@ -123,6 +123,10 @@ export class Inbox {
    * lists them. The time tells a step the run came back to from the one you answered.
    */
   readonly #answered = new Set<string>();
+  /** Each item you answered here, by key, with its event, for its header (`inbox.answered-header`). */
+  readonly #answers = new Map<string, string>();
+  /** The open proposals the computer last reported, for a window that lists none itself. */
+  #openElsewhere = 0;
   #loads = 0;
   #disposed = false;
   #toOpen: string | undefined;
@@ -212,7 +216,7 @@ export class Inbox {
     const [[runs, proposals, done], lists] = await Promise.all([
       Promise.allSettled([
         this.#runs.waiting(),
-        this.#runs.proposals?.() ?? [],
+        this.#proposalsAndElsewhere(),
         this.#runs.doneProposals?.() ?? [],
       ] as const),
       Promise.allSettled(sources.map((source) => source.list())),
@@ -247,12 +251,11 @@ export class Inbox {
     const items = inboxItems(runs.value, (id) => this.#runs.agentName?.(id) ?? id);
     const listed = new Set(items.map(answerId));
     for (const id of this.#answered) if (!listed.has(id)) this.#answered.delete(id);
+    const waiting = items.filter((item) => !this.#answered.has(answerId(item)));
+    // A run that came back to a step you answered waits again: its header shows the wait.
+    for (const item of waiting) this.#answers.delete(item.key);
     this.#set({
-      items: needsYouOrder(
-        setups,
-        items.filter((item) => !this.#answered.has(answerId(item))),
-        this.#proposals.open,
-      ),
+      items: needsYouOrder(setups, waiting, this.#proposals.open),
       done: this.#doneItems,
       decided: this.#proposals.decided,
       leftOver: this.#proposals.decided.filter((item) => this.#leftOver?.has(item.runId)),
@@ -324,6 +327,29 @@ export class Inbox {
     this.#setAside.set(key, note);
   }
 
+  /**
+   * The event you answered the item `key` with in this window, such as "approve", or `undefined`
+   * when you didn't (`inbox.answered-header`).
+   */
+  answerOf(key: string): string | undefined {
+    return this.#answers.get(key);
+  }
+
+  /** The proposals this window lists, keeping the computer's count; either failing fails both. */
+  async #proposalsAndElsewhere(): Promise<readonly RunProposalEntry[]> {
+    const [listed, elsewhere] = await Promise.all([
+      this.#runs.proposals?.() ?? [],
+      this.#runs.openProposalsElsewhere?.() ?? 0,
+    ]);
+    this.#openElsewhere = elsewhere;
+    return listed;
+  }
+
+  /** Whether the computer had an open proposal at the last load (`inbox.proposals-elsewhere-open`). */
+  get proposalsElsewhere(): boolean {
+    return this.#openElsewhere > 0;
+  }
+
   /** What the runs' host said about a waiting run; `undefined` when it says nothing. */
   waitContext(runId: string): InboxWaitContext | undefined {
     return this.#runs.waitContext?.(runId);
@@ -383,6 +409,7 @@ export class Inbox {
     this.#setupSources.clear();
     this.#setupItems.clear();
     this.#answeredViews.clear();
+    this.#answers.clear();
     this.#setAside.clear();
     this.#listeners.clear();
   }
@@ -401,7 +428,7 @@ export class Inbox {
    * the count drops before the next load. A failed answer leaves it in.
    */
   #answering(decisions: InboxDecisions): InboxDecisions {
-    const settle = async (item: RunItem, sent: Promise<RunSummary>) => {
+    const settle = async (item: RunItem, event: string, sent: Promise<RunSummary>) => {
       let summary: RunSummary;
       try {
         summary = await withTimeout(sent);
@@ -412,6 +439,7 @@ export class Inbox {
         throw error;
       }
       this.#answered.add(answerId(item));
+      this.#answers.set(item.key, event);
       this.#set({
         ...this.#state,
         items: this.#state.items.filter((shown) => shown.key !== item.key),
@@ -420,10 +448,11 @@ export class Inbox {
       return summary;
     };
     return {
-      approve: (item) => settle(item, decisions.approve(item)),
-      reject: (item) => settle(item, decisions.reject(item)),
-      askForChanges: (item, note) => settle(item, decisions.askForChanges(item, note)),
-      answer: (item, event) => settle(item, decisions.answer(item, event)),
+      approve: (item) => settle(item, "approve", decisions.approve(item)),
+      reject: (item) => settle(item, "reject", decisions.reject(item)),
+      askForChanges: (item, note) =>
+        settle(item, "ask-for-changes", decisions.askForChanges(item, note)),
+      answer: (item, event) => settle(item, event, decisions.answer(item, event)),
     };
   }
 }

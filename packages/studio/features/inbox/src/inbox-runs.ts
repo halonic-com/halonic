@@ -36,6 +36,12 @@ export interface InboxRuns {
    * (HAL-11945 Q10). Without it Done stays empty.
    */
   doneProposals?(): Promise<readonly RunProposalEntry[]>;
+  /**
+   * How many run proposals are open on the computer, for a window that lists none itself (a served
+   * Studio or a phone): the line that says where they show appears only when there is one
+   * (`inbox.proposals-elsewhere-open`). Without it the line stays hidden.
+   */
+  openProposalsElsewhere?(): Promise<number>;
   /** An item's name as its file says; `undefined` when it can't be read, and the Inbox shows the id. */
   itemName?(itemId: string): string | undefined;
 }

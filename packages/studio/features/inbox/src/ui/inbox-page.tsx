@@ -292,7 +292,8 @@ export function InboxView({
   const place = placeOf(openKey, waitingOrder);
   // Drawn twice, J and K still step once: the second view skips a key the first one handled.
   const steps = useItemSteps(waitingOrder, openKey, (key) => openRow(key, agent, listed, openItem));
-  const heading = openHeading(open, place !== null, agent.heading, now(), runFacts);
+  const answer = open === null ? undefined : inbox.answerOf(open.key);
+  const heading = openHeading(open, place !== null, agent.heading, now(), runFacts, answer);
   const request = useRequestPane({
     inbox,
     requests,
@@ -395,7 +396,7 @@ export function InboxView({
               />
             )}
             {agent.settlers}
-            {state.loaded && !failedFirst && proposals === undefined ? (
+            {state.loaded && !failedFirst && proposals === undefined && inbox.proposalsElsewhere ? (
               <ProposalsElsewhere />
             ) : null}
             {failedFirst ? null : (
