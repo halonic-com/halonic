@@ -97,7 +97,10 @@ export class LocalExecutor implements RunExecutor {
       runs === undefined
         ? undefined
         : new LocalRuns(
-            runs,
+            // A rule stops as a model call does: through the host's `abortOnStop`.
+            options.abortOnStop === undefined
+              ? runs
+              : { abortOnStop: options.abortOnStop, ...runs },
             options.clock,
             (run, call, stop) => this.callModel(run, call, stop),
             connectorCalls === undefined

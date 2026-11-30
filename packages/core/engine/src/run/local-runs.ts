@@ -133,6 +133,7 @@ export class LocalRuns {
       folders: this.#folders,
       modelCalls: this.#modelCalls,
       harnessCalls: this.#harnessCalls,
+      rules: { stop: (runId) => this.#rules.stop(runId) },
       connectors,
       meter: this.#limits.meter,
       tellParentOf: (runId) => this.#tellParentOf(runId),
@@ -161,7 +162,8 @@ export class LocalRuns {
       now: () => this.#now(),
       isClosed: () => this.#closed,
     };
-    this.#rules = new RunRules({ ...noModel, isolate: options.toolScriptIsolate });
+    const { toolScriptIsolate: isolate, abortOnStop } = options;
+    this.#rules = new RunRules({ ...noModel, isolate, abortOnStop });
     this.#toolChecks = new RunToolChecks({ ...noModel, checkTool });
   }
 
@@ -278,12 +280,14 @@ export class LocalRuns {
   /**
    * Stops running runs in this process: every harness run going on is
    * stopped, with its session and bridge, and this resolves once they all
-   * have. What they were doing isn't recorded, so their runs stay `running`
+   * have. Every rule running or waiting for the isolate is stopped too.
+   * What they were doing isn't recorded, so their runs stay `running`
    * in the log and end as `interrupted` when an engine next starts on the
    * store: a harness run can't be resumed.
    */
   async close(): Promise<void> {
     this.#closed = true;
+    this.#rules.stopAll();
     await Promise.all([this.#harnessCalls.stopAll(), this.#modelCalls.stopAll()]);
   }
 

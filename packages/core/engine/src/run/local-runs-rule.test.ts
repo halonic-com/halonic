@@ -6,8 +6,9 @@ import {
   toolScriptDefaultLimits,
 } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { KernelRuns } from "../kernel/kernel-test-kit.test-helper.ts";
+import type { AbortOnStop } from "./abort-on-stop.ts";
 import { type RunsSetup, runsOn } from "./local-runs-test-kit.test-helper.ts";
 
 const rulePath = "rules/match.rule.js";
@@ -56,7 +57,33 @@ class FakeIsolate implements ToolScriptIsolate {
   }
 }
 
+/** An isolate that answers each request only once its signal aborts, as `toolscript.cancelled`. */
+class HeldIsolate implements ToolScriptIsolate {
+  readonly limits = toolScriptDefaultLimits.user;
+  readonly requests: ToolScriptIsolateRequest[] = [];
+
+  run(request: ToolScriptIsolateRequest): Promise<ToolScriptIsolateResult> {
+    this.requests.push(request);
+    return new Promise((resolve) => {
+      request.signal?.addEventListener("abort", () =>
+        resolve({ ok: false, reason: "toolscript.cancelled", ...trace }),
+      );
+    });
+  }
+}
+
 const trace = { log: [], limits: toolScriptDefaultLimits.agent };
+
+/** What a host passes: an `AbortController` per call, aborted on its stop. */
+const abortOnStop: AbortOnStop = async (stop, work) => {
+  const controller = new AbortController();
+  const remove = stop.onStop(() => controller.abort(stop.reason));
+  try {
+    return await work(controller.signal);
+  } finally {
+    remove();
+  }
+};
 
 /** The watch workflow's runs, on an engine whose every model call fails. */
 function watchRuns(setup: RunsSetup) {
@@ -119,6 +146,38 @@ verifies("engine.rule-state", () => {
       state: "match",
       error: 'Rule step "match" failed with limit.cpu: 2 s of CPU',
     });
+  });
+
+  it("stops a rule running in the isolate when its run is cancelled", async () => {
+    const isolate = new HeldIsolate();
+    const { executor, runs, scheduler } = watchRuns({ toolScriptIsolate: isolate, abortOnStop });
+
+    await executor.start(watchStart);
+    const due = scheduler.runDue();
+    await vi.waitFor(() => expect(isolate.requests).toHaveLength(1));
+    await executor.cancel("run_1");
+    await due;
+
+    expect(isolate.requests[0]?.signal?.aborted).toBe(true);
+    expect(runs.logs.get("run_1")?.at(-1)).toMatchObject({
+      type: "run.failed",
+      reason: "cancelled",
+    });
+  });
+
+  it("stops a rule running in the isolate when the engine closes, and records nothing", async () => {
+    const isolate = new HeldIsolate();
+    const { executor, runs, scheduler } = watchRuns({ toolScriptIsolate: isolate, abortOnStop });
+
+    await executor.start(watchStart);
+    const due = scheduler.runDue();
+    await vi.waitFor(() => expect(isolate.requests).toHaveLength(1));
+    const before = runs.logs.get("run_1")?.length;
+    await executor.close();
+    await due;
+
+    expect(isolate.requests[0]?.signal?.aborted).toBe(true);
+    expect(runs.logs.get("run_1")).toHaveLength(before ?? -1);
   });
 
   it("fails the run when its definitions hold no code for the rule", async () => {

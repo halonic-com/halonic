@@ -90,7 +90,19 @@ class WorkerRun implements WorkerHandler {
   }
 
   result(message: WorkerResultMessage): void {
-    this.#finish(checkedResult(message, this.#limits));
+    let result: ToolScriptIsolateResult;
+    try {
+      result = checkedResult(message, this.#limits);
+    } catch {
+      // Called from the worker's pipe: a throw here would reach the server's
+      // event loop and leave the run without a result (HAL-19681).
+      result = failedRun(
+        "toolscript.failed",
+        this.#limits,
+        "The run's result couldn't be checked.",
+      );
+    }
+    this.#finish(result);
   }
 
   broken(): void {
