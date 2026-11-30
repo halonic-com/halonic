@@ -57,8 +57,9 @@ const codeAssignment = new RegExp(String.raw`\bcode${assigned}${oauthValue}${oau
 
 /**
  * A line break of any platform: a line ending in `\r` alone is still its own line.
- * The trade-off: a code whose `=` or `:` is followed by a bare `\r` now splits across
- * two lines and isn't flagged; the leak guard accepts the same per-line limit.
+ * The trade-off: a code with a bare `\r` between `code` and its value splits
+ * across two lines and isn't flagged. The leak guard splits lines only on `\n`,
+ * so it still flags such a code when its value is quoted.
  */
 const lineBreak = /\r?\n|\r/;
 
