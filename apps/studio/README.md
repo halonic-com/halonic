@@ -255,5 +255,13 @@ removal needs a desktop Windows machine. Signing is not built yet.
 `WorkspaceListedTools` (`src/library/`) reviews and approves a connector's listed tools the way
 `halonic tools review` and `approve` do. It checks the folder's trust as it is now, starts nothing
 if it isn't trusted, reads the server again through the agent host (`src/connect/`) and keeps
-approvals in the profile's `tool-approvals`, which the CLI reads too. It starts no `http`
-connector yet (`studio.workspace-listed-tools`).
+approvals in the profile's `tool-approvals`, which the CLI on the same system reads too (for the
+WSL sandbox, see below). It starts no `http` connector yet (`studio.workspace-listed-tools`).
+
+On Windows with the WSL sandbox, the agent host runs in Halonic's distro with the distro's own
+profile, so Studio's approvals live there, in a folder every sandbox session is denied. The
+`halonic` CLI in a Windows terminal keeps its own approvals in your Windows profile. The two
+never meet, so you approve a tool once in Studio and once in the CLI. That is on purpose: sharing
+one store would mean mounting a folder of your Windows profile into the distro, which mounts no
+Windows drive, and anything that got out of a session there could then forge approvals the
+Windows side trusts (HAL-22205).
