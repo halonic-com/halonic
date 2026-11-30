@@ -19,6 +19,7 @@
     "@halonicjs/plugin-build": "workspace:*",
     "@halonicjs/ports": "workspace:*",
     "@halonicjs/routines": "workspace:*",
+    "@halonicjs/schema-kit": "workspace:*",
     "@halonicjs/std": "workspace:*",
     "@halonicjs/workspace": "workspace:*",
     "@halonicjs/yaml": "workspace:*"

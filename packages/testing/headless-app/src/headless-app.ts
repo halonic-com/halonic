@@ -8,6 +8,7 @@ import {
   ServiceRegistry,
 } from "@halonicjs/app";
 import type { Feature, ServiceFactory, ServiceLookup } from "@halonicjs/studio-shell";
+import { requirePlainData } from "./plain-data.ts";
 import { type Contribution, recordingStudio } from "./recording-studio.ts";
 
 /** An in-memory stand-in for a service the app (`studio-services`) provides in the Studio. */
@@ -60,7 +61,7 @@ export class HeadlessApp<
 > {
   /** Commands a test (or the features' bridge to the app) registers and sends. */
   readonly commands = new CommandBus<Commands>();
-  /** Events; each one emitted is also kept in {@link emitted}. */
+  /** Events; each one emitted is also kept in {@link emitted}, and must be plain data. */
   readonly events = new EventBus<Events>();
   /** What the features added to Studio points, as data. */
   readonly contributions: readonly Contribution[];
@@ -73,6 +74,7 @@ export class HeadlessApp<
     this.contributions = contributions;
     const emit = this.events.emit.bind(this.events);
     this.events.emit = (name, payload) => {
+      requirePlainData(payload, `The payload of the event "${String(name)}"`);
       this.seen.push({ name: String(name), payload });
       emit(name, payload);
     };
@@ -106,12 +108,18 @@ export class HeadlessApp<
     return this.registry.get(key);
   }
 
-  /** Runs a command and returns what its handler returns. */
-  send<Name extends keyof Commands>(
+  /**
+   * Runs a command and returns what its handler returns.
+   *
+   * @throws NotPlainDataError (as a rejection) when the result isn't plain data
+   */
+  async send<Name extends keyof Commands>(
     name: Name,
     ...input: CommandInput<Commands[Name]>
   ): Promise<Commands[Name]["output"]> {
-    return this.commands.execute(name, ...input);
+    const result = await this.commands.execute(name, ...input);
+    requirePlainData(result, `The result of the command "${String(name)}"`);
+    return result;
   }
 
   /** Every event emitted so far, oldest first. */

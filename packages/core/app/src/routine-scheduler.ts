@@ -29,6 +29,7 @@ import {
   nothing,
   type RoutineFailure,
   type RoutineTickResult,
+  tickEventOf,
   timeOf,
 } from "./routine-tick-result.ts";
 import { type DroppedRange, TickSkips } from "./routine-tick-skips.ts";
@@ -312,7 +313,7 @@ export class RoutineScheduler<
     if (signalsStored && (await this.storeQueue(storedQueue, plan.queue))) {
       await coordination.compareAndSet(this.lastTickKey, stored, now.toISOString());
     }
-    events?.emit("routines.ticked", { at: now.toISOString(), ...result });
+    events?.emit("routines.ticked", tickEventOf(result, now.toISOString()));
     return result;
   }
 
