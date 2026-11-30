@@ -28,9 +28,9 @@ import type { HarnessStrip } from "../configuration/harness-strip.ts";
 import { type BoxLineActions, boxProblem, makesSendWait, TryItBoxLine } from "./box-line.tsx";
 import { ReplyText, type ReplyUi } from "./reply-ui.tsx";
 import { type ChatTurn, type ReplyEnd, type ReplyStep, shownSteps } from "./transcript.ts";
+import type { TryItChat } from "./try-it-session.ts";
 import { toolInWords, tryItWords } from "./try-it-words.ts";
 import type { ModelKeyCheck } from "./use-model-key.tsx";
-import type { TryItChat } from "./use-try-it-chat.ts";
 
 /** The props of {@link TryItChatView}. */
 export interface TryItChatViewProps {

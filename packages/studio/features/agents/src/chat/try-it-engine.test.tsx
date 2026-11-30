@@ -8,8 +8,8 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { AgentChatRequest } from "../api.ts";
 import { memoryAgentsHost } from "../memory-host.ts";
 import { buttonNamed, show, unmount } from "../test-support.tsx";
+import { ASK_ENGINE_EVERY_MS } from "./try-it-session.ts";
 import { Chat, said, scriptedHost, sendMessage, sorter } from "./try-it-test-support.tsx";
-import { ASK_ENGINE_EVERY_MS } from "./use-try-it-chat.ts";
 
 /** Text shaped like a key, so Send holds it and offers Send anyway. */
 const key = `sk-${"a1B2".repeat(6)}`;

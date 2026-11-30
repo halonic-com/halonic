@@ -8,7 +8,7 @@ import { buttonNamed, typeIntoArea } from "../test-support.tsx";
 import { TryItChatView, type TryItChatViewProps } from "./try-it-chat.tsx";
 import { useBudgetReached } from "./use-budget-reached.tsx";
 import { useModelKey } from "./use-model-key.tsx";
-import { useTryItChat } from "./use-try-it-chat.ts";
+import { useTryItChat } from "./use-try-it-chat.tsx";
 
 export const sorter = {
   hubId: "acme",
