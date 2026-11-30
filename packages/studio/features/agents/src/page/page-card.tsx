@@ -2,7 +2,7 @@ import type { StackedCard } from "@halonicjs/studio-shell";
 import type { AgentListing, AgentRef, AgentSettings, AgentsHost } from "../api.ts";
 import { AgentStepCard, agentStepOfCard } from "./agent-step-card.tsx";
 import { SubagentCard, subagentOfCard } from "./subagent-card.tsx";
-import type { Load } from "./use-load.ts";
+import type { Load } from "./use-load.tsx";
 
 /** A card on the page's stack: an agent step of this agent, or a subagent. */
 export function PageCard({

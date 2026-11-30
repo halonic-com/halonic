@@ -3,7 +3,7 @@ import { type ReactNode, useMemo } from "react";
 import type { AgentRef, AgentSettings, AgentsHost } from "../api.ts";
 import { harnessStrip } from "../configuration/harness-strip.ts";
 import { useHarnessCheck } from "../configuration/use-harness-check.tsx";
-import type { Load } from "../page/use-load.ts";
+import type { Load } from "../page/use-load.tsx";
 import type { BoxLineActions } from "./box-line.tsx";
 import { TryItChangesLine, type WatchTryItChanges } from "./try-it-changes-line.tsx";
 import { TryItChatView } from "./try-it-chat.tsx";

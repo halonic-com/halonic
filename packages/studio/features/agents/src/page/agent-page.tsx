@@ -55,7 +55,7 @@ import { RunsView } from "./runs-view.tsx";
 import { showInChatEntry } from "./show-in-chat-entry.ts";
 import { useAgentCards } from "./use-agent-cards.ts";
 import { useAgentView } from "./use-agent-view.tsx";
-import { useLoad } from "./use-load.ts";
+import { useLoad } from "./use-load.tsx";
 import { useRenamePlaces } from "./use-rename-places.tsx";
 import { useTakenNames } from "./use-taken-names.tsx";
 import { focusAfterAdd, focusedIn, mapAdds, pickedPageTab } from "./view-opening.ts";

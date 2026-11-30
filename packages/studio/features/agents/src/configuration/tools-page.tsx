@@ -17,7 +17,7 @@ import {
   agentToolLists,
   type ConnectorKeys,
 } from "../api.ts";
-import { useLoad } from "../page/use-load.ts";
+import { useLoad } from "../page/use-load.tsx";
 import { configurationWords as words } from "./configuration-words.ts";
 import { AsksFirst, ConnectorKeyLines } from "./connector-parts.tsx";
 

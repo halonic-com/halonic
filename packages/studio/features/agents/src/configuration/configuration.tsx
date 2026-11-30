@@ -26,7 +26,7 @@ import type {
   AgentsHost,
   AgentToolList,
 } from "../api.ts";
-import type { Load } from "../page/use-load.ts";
+import type { Load } from "../page/use-load.tsx";
 import { PageMarks } from "../review/review-marks.tsx";
 import { AgentStepsPage } from "./agent-steps-page.tsx";
 import type { OpenAlias } from "./alias-line.tsx";
