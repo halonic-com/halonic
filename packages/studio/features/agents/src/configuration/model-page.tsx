@@ -12,7 +12,7 @@ import { ReviewMark } from "../review/review-marks.tsx";
 import { AliasLine, type OpenAlias } from "./alias-line.tsx";
 import { configurationWords as words } from "./configuration-words.ts";
 import { MoreSettings } from "./more-settings.tsx";
-import { useAliasSummary } from "./use-alias-summary.ts";
+import { useAliasSummary } from "./use-alias-summary.tsx";
 
 /** The model call limit a file gets when the field is left empty (`agents.editor.max-steps-default`). */
 export const DEFAULT_TURN_LIMIT = 6;

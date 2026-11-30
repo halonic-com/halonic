@@ -8,7 +8,7 @@ import type { AgentListing, AgentRoutine, AgentsHost, AgentUser } from "../api.t
 import { memoryAgentsHost } from "../memory-host.ts";
 import { show, typeInto, unmount } from "../test-support.tsx";
 import { AgentScreen } from "./agent-page.tsx";
-import { renamePlaces } from "./use-rename-places.ts";
+import { renamePlaces } from "./rename-places.ts";
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => {

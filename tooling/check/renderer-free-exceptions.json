@@ -31,12 +31,6 @@
       ],
       "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/agents/src/configuration/use-alias-summary.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/agents/src/configuration/use-configuration-loads.ts": {
       "uses": [
         "react"
@@ -55,12 +49,6 @@
       ],
       "reason": "Imports React (createContext, createElement, ReactNode, useCallback and more) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/agents/src/confirm-again/use-on-hold-agents.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/agents/src/page/use-agent-cards.ts": {
       "uses": [
         "react"
@@ -78,12 +66,6 @@
         "react"
       ],
       "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/agents/src/page/use-rename-places.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
     "packages/studio/features/assistant/src/api.ts": {
       "uses": [
