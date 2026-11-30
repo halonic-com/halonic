@@ -10,7 +10,7 @@ name, address or key.
 
 ## Open it
 
-Open **Settings** and choose **Sync diagnostics**, next to Connections. Halonic
+Open **Settings** and choose **Sync diagnostics**, next to **Connections**. Halonic
 reads the numbers when you open it. Press **Read again** for fresh ones. If the
 read fails, it says "Sync diagnostics couldn't be read." with **Try again**.
 
@@ -20,7 +20,7 @@ zero when Halonic restarts.
 
 ## What it shows
 
-**Connection.** Either "Live updates are on", or Halonic checks Paperclip
+Connection. Either "Live updates are on", or Halonic checks Paperclip
 for changes regularly, because live updates are off or Paperclip doesn't allow
 them. Checks run in both cases, just less often with live updates on.
 
@@ -45,9 +45,9 @@ them. Checks run in both cases, just less often with live updates on.
 - **Time with live updates**, **Time checking only** and **Time live updates
   weren't allowed**.
 
-**Calls** to Paperclip: for each **Route**, the calls, how many **Failed**, the
-**Typical** and **Slowest 5%** times, and the **Data read** (only what Paperclip sent back). With nothing yet
-it says "No calls to Paperclip yet."
+**Paperclip calls**: for each **Route**, the **Calls**, how many **Failed**, the
+**Typical** and **Slowest 5%** times, and the **Data** read (only what Paperclip
+sent back). With nothing yet it says "No calls to Paperclip yet."
 
 ## Also in the logs
 
