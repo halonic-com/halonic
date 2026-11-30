@@ -100,6 +100,12 @@ export type PairingStep =
       readonly pairing: PairingId;
       readonly checkCode: string;
       readonly computerName: string;
+      /**
+       * Whether the person says on the phone that the codes are the same
+       * ({@link PhoneTunnel.checkCodes}): every route but the scanned one, whose code carries the
+       * computer's key. Until they do, the phone pins and lists nothing.
+       */
+      readonly asksCodesCheck: boolean;
     }
   | TunnelPairingProblem
   | PhoneKeyProblem;
@@ -110,7 +116,7 @@ export type PairingStep =
  */
 export type PairingOutcome =
   | { readonly kind: "paired"; readonly computer: PairedComputer }
-  | { readonly kind: "refused" | "timeout" }
+  | { readonly kind: "refused" | "timeout" | "codes-different" }
   | TunnelPairingProblem
   | KeysUnavailable;
 
@@ -138,6 +144,11 @@ export interface PhoneTunnel {
   startPairing(start: TunnelPairingStart): Promise<PairingStep>;
   /** After the check code: waits for Allow on the computer (2 minutes). */
   waitForAllow(pairing: PairingId): Promise<PairingOutcome>;
+  /**
+   * The person's answer at the check code, where the step asks: whether the computer shows the
+   * same code. A different code ends the pairing, and a waiting call answers `codes-different`.
+   */
+  checkCodes(pairing: PairingId, same: boolean): Promise<void>;
   /** The person left the check-code screen; a waiting call ends. */
   cancelPairing(pairing: PairingId): Promise<void>;
   pairedComputers(): Promise<readonly ListedComputer[] | KeysUnavailable>;

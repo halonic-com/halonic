@@ -12,6 +12,7 @@
     "allow-phone-pair-start",
     "allow-phone-pair-wait",
     "allow-phone-pair-cancel",
+    "allow-phone-pair-check-codes",
     "allow-phone-computers",
     "allow-phone-forget",
     "allow-phone-connect",

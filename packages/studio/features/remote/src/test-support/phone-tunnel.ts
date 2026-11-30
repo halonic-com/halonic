@@ -32,6 +32,7 @@ export class FakePhoneTunnel implements PhoneTunnel {
     pairing: "pairing-1" as PairingId,
     checkCode: "4F72KQ",
     computerName: "Tim's laptop",
+    asksCodesCheck: false,
   };
   nextOutcome: PairingOutcome | "paired" = "paired";
   private readonly statuses = new Map<ComputerId, PhoneStatus>();
@@ -65,6 +66,10 @@ export class FakePhoneTunnel implements PhoneTunnel {
   private endpoints(): string[] {
     if (this.start?.route !== "typed") return [];
     return "nearby" in this.start ? [`tcp://${this.start.nearby}.lan:4100`] : [this.start.endpoint];
+  }
+
+  async checkCodes(pairing: PairingId, same: boolean): Promise<void> {
+    this.calls.push(`codes ${same ? "same" : "different"} ${pairing}`);
   }
 
   async cancelPairing(pairing: PairingId): Promise<void> {

@@ -31,8 +31,11 @@ pub enum Problem {
     RateLimited,
     /// Don't allow was pressed on the computer.
     Denied,
-    /// Allow wasn't pressed in time.
+    /// Allow wasn't pressed in time, or the person didn't say in time
+    /// whether the codes are the same.
     TimedOut,
+    /// The person said the computer shows a different check code.
+    CodesDifferent,
     /// The computer that answered isn't the one in the QR code.
     HandshakeFailed,
     CantReach {
@@ -65,6 +68,7 @@ impl From<PairingProblem> for Problem {
             PairingProblem::Session(error) => Self::from_session(error),
             PairingProblem::Denied => Self::Denied,
             PairingProblem::TimedOut => Self::TimedOut,
+            PairingProblem::CodesDifferent => Self::CodesDifferent,
         }
     }
 }
@@ -171,6 +175,7 @@ enum Done<'a> {
     Check {
         computer_name: &'a str,
         check_code: &'a str,
+        asks_codes_check: bool,
     },
     Paired {
         computer: &'a ComputerView,
@@ -189,6 +194,9 @@ pub enum PairingStep {
     Check {
         computer_name: String,
         check_code: String,
+        /// Whether the page asks the person if the codes are the same, and
+        /// answers with `pair_check_codes`: every route but the QR code's.
+        asks_codes_check: bool,
     },
     Stopped(Problem),
 }
@@ -227,9 +235,11 @@ impl Serialize for PairingStep {
             Self::Check {
                 computer_name,
                 check_code,
+                asks_codes_check,
             } => Done::Check {
                 computer_name,
                 check_code,
+                asks_codes_check: *asks_codes_check,
             }
             .serialize(serializer),
             Self::Stopped(problem) => problem.serialize(serializer),

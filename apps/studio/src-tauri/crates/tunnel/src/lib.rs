@@ -40,8 +40,8 @@ pub use handshake::{
 };
 pub use keys::{KEY_BYTES, PhoneKeys, fill_random};
 pub use pairing_run::{
-    ALLOW_TIMEOUT, Paired, PairingAtCheck, PairingOptions, PairingProblem, PairingRequest,
-    start_pairing,
+    ALLOW_TIMEOUT, CodesCheck, Paired, PairingAtCheck, PairingOptions, PairingProblem,
+    PairingRequest, start_pairing,
 };
 pub use phone::{
     HANDSHAKE_TIMEOUT, PairedComputer, PhoneConnection, PhoneEvent, PhoneOptions, PhoneStatus,

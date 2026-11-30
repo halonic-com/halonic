@@ -1,7 +1,8 @@
 //! One pairing over the network (requirement `phone-pairing`): a single
 //! connection to an endpoint from the QR code or the typed address, the
 //! pairing handshake on it, the check code, and the computer's answer once
-//! the person has pressed Allow or not (ADR "Pairing and the end-to-end
+//! the person has pressed Allow or not, and on the typed and nearby routes
+//! the person's own check on the phone that both codes are the same (ADR "Pairing and the end-to-end
 //! session", pairing rules).
 //!
 //! A pairing never reconnects: the host counts a pairing handshake that
@@ -51,6 +52,8 @@ pub enum PairingProblem {
     Session(SessionError),
     /// The computer's answer: Allow wasn't pressed.
     Denied,
+    /// The person said on the phone that the check codes are different.
+    CodesDifferent,
     /// No answer in time, the computer's 2 minutes or the phone's own limit.
     TimedOut,
 }
@@ -59,6 +62,14 @@ impl From<SessionError> for PairingProblem {
     fn from(error: SessionError) -> Self {
         Self::Session(error)
     }
+}
+
+/// What the person said on the phone about the check code: whether the
+/// computer shows the same one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CodesCheck {
+    Same,
+    Different,
 }
 
 /// The timings of a pairing; [`PairingOptions::DEFAULT`] in the app.
@@ -92,6 +103,10 @@ pub struct PairingAtCheck {
     session: Session,
     link: Link,
     allow_timeout: Duration,
+    /// Every route but the QR's: only the QR carries the computer's key, so
+    /// elsewhere the person's check of the codes is what tells the computer
+    /// from anyone else who has its pairing code.
+    asks_codes_check: bool,
 }
 
 /// A pairing the computer allowed: the key to pin and the phone's key pair
@@ -111,6 +126,7 @@ pub async fn start_pairing(
     dialer: Dialer,
     options: PairingOptions,
 ) -> Result<PairingAtCheck, PairingProblem> {
+    let asks_codes_check = !matches!(request.route, PairingRoute::Qr { .. });
     let keys = PhoneKeys::generate()?;
     let (pairing, frame1) = Pairing::start(&keys, &request.code, request.route, &request.phone)?;
     let (mut link, endpoint) = Link::open(request.endpoints, dialer, options.timeouts).await?;
@@ -130,15 +146,73 @@ pub async fn start_pairing(
         session: check.session,
         link,
         allow_timeout: options.allow_timeout,
+        asks_codes_check,
     })
 }
 
 impl PairingAtCheck {
-    /// Waits for the computer's answer: `paired` once Allow is pressed, or
-    /// why not. A wrong code is known only now, since the code is mixed in
-    /// at message 3.
-    pub async fn wait_for_allow(mut self) -> Result<Paired, PairingProblem> {
+    /// Whether the phone asks the person if the codes are the same before
+    /// it pins the computer's key: on every route but the QR's.
+    pub fn asks_codes_check(&self) -> bool {
+        self.asks_codes_check
+    }
+
+    /// Waits for the computer's answer and, where [`Self::asks_codes_check`],
+    /// for the person's answer in `codes`, in either order: `paired` only
+    /// once Allow is pressed and the person said the codes are the same.
+    /// A wrong code is known only now, since the code is mixed in at
+    /// message 3.
+    pub async fn wait_for_allow(
+        mut self,
+        codes: impl Future<Output = CodesCheck>,
+    ) -> Result<Paired, PairingProblem> {
         let deadline = tokio::time::Instant::now() + self.allow_timeout;
+        if self.asks_codes_check {
+            self.allowed_and_same(deadline, codes).await?;
+        } else {
+            self.allowed(deadline).await?;
+        }
+        Ok(Paired {
+            host_name: self.host_name,
+            endpoint: self.endpoint,
+            host_key: self.host_key,
+            keys: self.keys,
+        })
+    }
+
+    /// Both answers, whichever comes first. "Different" ends the pairing at
+    /// once, without waiting for the computer.
+    async fn allowed_and_same(
+        &mut self,
+        deadline: tokio::time::Instant,
+        codes: impl Future<Output = CodesCheck>,
+    ) -> Result<(), PairingProblem> {
+        let allowed = self.allowed(deadline);
+        tokio::pin!(allowed, codes);
+        let check_first = tokio::select! {
+            answer = &mut allowed => {
+                answer?;
+                None
+            }
+            check = &mut codes => Some(check),
+        };
+        let check = match check_first {
+            Some(check) => check,
+            None => tokio::time::timeout_at(deadline, codes)
+                .await
+                .map_err(|_| PairingProblem::TimedOut)?,
+        };
+        if check == CodesCheck::Different {
+            return Err(PairingProblem::CodesDifferent);
+        }
+        if check_first.is_some() {
+            allowed.await?;
+        }
+        Ok(())
+    }
+
+    /// The computer's answer: `Ok` once Allow is pressed, or why not.
+    async fn allowed(&mut self, deadline: tokio::time::Instant) -> Result<(), PairingProblem> {
         loop {
             let frame = self
                 .link
@@ -149,12 +223,7 @@ impl PairingAtCheck {
                 Opened::Rekeyed => continue,
             };
             return match read_answer(&message) {
-                Answer::Paired => Ok(Paired {
-                    host_name: self.host_name,
-                    endpoint: self.endpoint,
-                    host_key: self.host_key,
-                    keys: self.keys,
-                }),
+                Answer::Paired => Ok(()),
                 Answer::Denied => Err(PairingProblem::Denied),
                 Answer::TimedOut => Err(PairingProblem::TimedOut),
                 Answer::Other => Err(SessionError::Unreadable.into()),

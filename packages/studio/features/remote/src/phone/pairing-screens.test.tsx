@@ -57,7 +57,7 @@ function setUp() {
       onFocusTitle={onFocusTitle}
     />,
   );
-  return { tunnel, scanner, screen, camera, onOpenAgents, onOpenSettings, onFocusTitle };
+  return { tunnel, scanner, flow, screen, camera, onOpenAgents, onOpenSettings, onFocusTitle };
 }
 
 const button = (screen: HTMLElement, name: string) =>
@@ -211,6 +211,50 @@ verifies("remote.phone-pairing", () => {
   });
 });
 
+/** Pairs on the typed route up to a check code that asks whether the codes are the same. */
+async function typedCheck() {
+  const set = setUp();
+  set.tunnel.nextStep = {
+    kind: "check",
+    pairing: "pairing-1" as never,
+    checkCode: "4F72KQ",
+    computerName: "Tim's laptop",
+    asksCodesCheck: true,
+  };
+  set.tunnel.waitForAllow = () => new Promise(() => undefined);
+  const laptop = { name: "Tim's laptop", endpoint: "192.168.1.20:4100", wifi: true };
+  await act(async () => set.flow.pairTyped("7KQ2M4XD9TH6", laptop));
+  return set;
+}
+
+verifies("remote.phone-pairing", () => {
+  it("asks on the typed route whether the codes are the same, then moves focus to the wait line", async () => {
+    const { tunnel, screen } = await typedCheck();
+    expect(screen.textContent).toContain("Is this the same code as on Tim's laptop?");
+    expect(button(screen, "Cancel")).toBeUndefined();
+    expect(screen.querySelector('[role="status"]')).toBeNull();
+    await press(screen, "Yes, same code");
+    expect(tunnel.calls).toContain("codes same pairing-1");
+    const waitLine = screen.querySelector('[role="status"]');
+    expect(waitLine?.textContent).toBe("Waiting for you to press Allow on Tim's laptop…");
+    expect(document.activeElement).toBe(waitLine);
+    expect(screen.textContent).toContain(
+      "Press Allow on Tim's laptop. Nothing is shared until you do.",
+    );
+    expect(screen.textContent).not.toContain("If the codes differ");
+    expect(button(screen, "Cancel")).toBeDefined();
+  });
+
+  it("ends the pairing on No, different code, with Type a code again", async () => {
+    const { tunnel, screen } = await typedCheck();
+    await press(screen, "No, different code");
+    expect(tunnel.calls).toContain("codes different pairing-1");
+    expect(screen.querySelector("h2")?.textContent).toBe("The codes were different");
+    expect(screen.textContent).toContain("Pairing stopped and nothing was shared.");
+    expect(button(screen, "Type a code again")).toBeDefined();
+  });
+});
+
 verifies("remote.phone-pairing-problems", () => {
   it("draws a problem screen whose Try again sends the same code", async () => {
     const { tunnel, scanner, screen } = setUp();
@@ -223,6 +267,7 @@ verifies("remote.phone-pairing-problems", () => {
       pairing: "pairing-2" as never,
       checkCode: "4F72KQ",
       computerName: "Tim's laptop",
+      asksCodesCheck: false,
     };
     await press(screen, "Try again");
     expect(tunnel.started).toHaveLength(2);

@@ -30,7 +30,12 @@ export const pairWords = {
     question: (computer: string) => `Is this the same code as on ${computer}?`,
     hint: (computer: string) =>
       `Press **Allow** on ${computer}. Nothing is shared until you do. If the codes differ, press Cancel.`,
+    /** After **Yes, same code**: the person has already compared the codes (HAL-22260). */
+    hintSame: (computer: string) =>
+      `Press **Allow** on ${computer}. Nothing is shared until you do.`,
     waiting: (computer: string) => `Waiting for you to press Allow on ${computer}…`,
+    same: "Yes, same code",
+    different: "No, different code",
     cancel: "Cancel",
   },
   done: {
@@ -75,6 +80,15 @@ export const pairWords = {
       `Another phone used it first. If ${computer} asks you to allow a phone now, press **Don't allow**: it isn't yours.`,
     next: "Then scan the new code your computer shows.",
     nextTyped: "Then type in the new code your computer shows.",
+  },
+  /**
+   * **No, different code** on the check code (HAL-22260). "Different", not "match", so it doesn't
+   * sound like a wrong pairing code (`typed.wrong`). Typed route only, so its button is Type a
+   * code again.
+   */
+  codesDifferent: {
+    title: "The codes were different",
+    body: "Pairing stopped and nothing was shared. To try again, type in the new code your computer shows.",
   },
   refused: {
     title: (computer: string) => `${computer} didn't allow this phone`,

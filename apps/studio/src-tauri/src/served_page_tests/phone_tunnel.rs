@@ -19,10 +19,11 @@ use super::{CONNECT_PAGE, SERVED_PAGE, app_window, invoke};
 use crate::navigation::{ConfirmedAddress, on_navigation};
 use crate::phone_tunnel_events::{TunnelEvent, end_page_watch, tell, watch, watching};
 
-const COMMANDS: [&str; 13] = [
+const COMMANDS: [&str; 14] = [
     "phone_pair_start",
     "phone_pair_wait",
     "phone_pair_cancel",
+    "phone_pair_check_codes",
     "phone_computers",
     "phone_forget",
     "phone_connect",

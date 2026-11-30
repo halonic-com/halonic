@@ -39,6 +39,7 @@ const problemSchema = s.discriminatedUnion("kind", [
         "rate-limited",
         "denied",
         "timed-out",
+        "codes-different",
         "handshake-failed",
         "unreadable",
         "bad-start",
@@ -66,7 +67,14 @@ const computerSchema = s
 type ShellComputer = Infer<typeof computerSchema>;
 
 const stepSchema = s.union([
-  s.object({ kind: s.literal("check"), computerName: s.string(), checkCode: s.string() }).strict(),
+  s
+    .object({
+      kind: s.literal("check"),
+      computerName: s.string(),
+      checkCode: s.string(),
+      asksCodesCheck: s.boolean(),
+    })
+    .strict(),
   problemSchema,
 ]);
 const outcomeSchema = s.union([
@@ -164,7 +172,13 @@ export function readPairingStep(answer: unknown, pairing: PairingId, report: Rep
   const step = parsed.value;
   switch (step.kind) {
     case "check":
-      return { kind: "check", pairing, checkCode: step.checkCode, computerName: step.computerName };
+      return {
+        kind: "check",
+        pairing,
+        checkCode: step.checkCode,
+        computerName: step.computerName,
+        asksCodesCheck: step.asksCodesCheck,
+      };
     case "no-local-network":
       return step;
     case "key-unreadable":
@@ -194,6 +208,8 @@ export function readPairingOutcome(answer: unknown, report: Report): PairingOutc
       return { kind: "refused" };
     case "timed-out":
       return { kind: "timeout" };
+    case "codes-different":
+      return { kind: "codes-different" };
     case "keys-unavailable":
       return keysUnavailable;
     default:

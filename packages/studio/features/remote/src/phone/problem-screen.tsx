@@ -59,6 +59,8 @@ export function problemWords(
       ]);
     case "refused":
       return again(pairWords.refused.title(computer), [pairWords.refused.body]);
+    case "codesDifferent":
+      return again(pairWords.codesDifferent.title, [pairWords.codesDifferent.body]);
     case "unreadable":
       return again(pairWords.unreadable.title(computer), [pairWords.unreadable.body]);
     case "generic":

@@ -380,6 +380,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             phone_tunnel::phone_pair_start,
             phone_tunnel::phone_pair_wait,
             phone_tunnel::phone_pair_cancel,
+            phone_tunnel::phone_pair_check_codes,
             phone_tunnel::phone_computers,
             phone_tunnel::phone_forget,
             phone_tunnel::phone_connect,

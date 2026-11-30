@@ -3,8 +3,9 @@
 mod common;
 
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
-use common::support::{FakeHost, read_handshake};
+use common::support::{FakeHost, read_handshake, seal};
 use common::{CODE, Gateway, NOW_MS, OTHER_CODE, Phone, binary, closed, send, start};
 use halonic_blob_store::base64url;
 use halonic_device_keys::{ComputerId, DeviceKeyStore};
@@ -13,6 +14,7 @@ use halonic_phone_tunnel::{
 };
 use halonic_tunnel::{FrameKind, check_code, frame};
 use serde_json::json;
+use tokio::time::timeout;
 
 #[tokio::test]
 async fn phone_tunnel_pairing_lists_the_computer_once_allowed() {
@@ -27,10 +29,12 @@ async fn phone_tunnel_pairing_lists_the_computer_once_allowed() {
         PairingStep::Check {
             computer_name: "Desk".to_owned(),
             check_code: check_code(noise.get_handshake_hash()).as_str().to_owned(),
+            asks_codes_check: true,
         }
     );
     let phone_key: [u8; 32] = noise.get_remote_static().unwrap().try_into().unwrap();
 
+    phone.tunnel.pair_check_codes(true);
     let (outcome, ()) = tokio::join!(
         phone.tunnel.pair_wait(),
         gateway.answer_paired(server, noise)
@@ -55,6 +59,62 @@ async fn phone_tunnel_pairing_lists_the_computer_once_allowed() {
     assert_eq!(kept.public, phone_key);
     // Loopback needs no local network question.
     assert_eq!(phone.host.asked.load(Ordering::Relaxed), 0);
+}
+
+#[tokio::test]
+async fn phone_tunnel_pairing_lists_nothing_on_allow_until_the_codes_are_the_same() {
+    let phone = Phone::new("pairing-codes-same", LocalNetwork::Allowed);
+    let gateway = Gateway::start().await;
+    let (step, (server, noise)) = tokio::join!(
+        phone.tunnel.pair_start(gateway.typed_start()),
+        gateway.run_to_message_3(CODE)
+    );
+    assert!(matches!(step, PairingStep::Check { .. }), "{step:?}");
+    let waiting = phone.tunnel.pair_wait();
+    tokio::pin!(waiting);
+    gateway.answer_paired(server, noise).await;
+
+    let early = timeout(Duration::from_millis(200), &mut waiting).await;
+    assert!(early.is_err(), "no answer on Allow alone: {early:?}");
+    assert_eq!(
+        phone.tunnel.computers().await,
+        ComputersAnswer::Computers(Vec::new())
+    );
+
+    phone.tunnel.pair_check_codes(true);
+    assert!(matches!(waiting.await, PairingOutcome::Paired(_)));
+}
+
+#[tokio::test]
+async fn phone_tunnel_pairing_lists_nothing_when_the_codes_are_different() {
+    for allowed in [true, false] {
+        let phone = Phone::new("pairing-codes-different", LocalNetwork::Allowed);
+        let gateway = Gateway::start().await;
+        let (step, (mut server, noise)) = tokio::join!(
+            phone.tunnel.pair_start(gateway.typed_start()),
+            gateway.run_to_message_3(CODE)
+        );
+        assert!(matches!(step, PairingStep::Check { .. }), "{step:?}");
+        if allowed {
+            let mut session = noise.into_transport_mode().unwrap();
+            let paired = seal(&mut session, FrameKind::Message, br#"{"type":"paired"}"#);
+            send(&mut server, paired).await;
+        }
+        let (outcome, ()) = tokio::join!(phone.tunnel.pair_wait(), async {
+            tokio::task::yield_now().await;
+            phone.tunnel.pair_check_codes(false);
+        });
+
+        assert_eq!(outcome, PairingOutcome::Stopped(Problem::CodesDifferent));
+        assert!(
+            closed(&mut server).await,
+            "the computer sees the pairing end"
+        );
+        assert_eq!(
+            phone.tunnel.computers().await,
+            ComputersAnswer::Computers(Vec::new())
+        );
+    }
 }
 
 #[tokio::test]
@@ -148,6 +208,7 @@ async fn phone_tunnel_pairing_a_new_start_ends_the_earlier_one() {
     );
     assert!(matches!(step, PairingStep::Check { .. }), "{step:?}");
     assert!(closed(&mut first_server).await, "the first pairing ended");
+    phone.tunnel.pair_check_codes(true);
     let (outcome, ()) = tokio::join!(
         phone.tunnel.pair_wait(),
         second.answer_paired(server, noise)

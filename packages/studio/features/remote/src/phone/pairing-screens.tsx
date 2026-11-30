@@ -104,6 +104,9 @@ export function PairingScreens({
         <CheckStep
           checkCode={view.checkCode}
           computerName={view.computerName}
+          codes={view.codes}
+          onSame={() => flow.codesSame()}
+          onDifferent={() => flow.codesDifferent()}
           onCancel={() => flow.cancel()}
         />
       );
