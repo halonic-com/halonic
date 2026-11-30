@@ -6,6 +6,7 @@ import { WSL_SHARED_FOLDERS } from "@halonicjs/adapter-sandbox-srt";
 import { FileSecretStore } from "@halonicjs/adapter-secrets-file";
 import type { Harness, SecretStore } from "@halonicjs/ports";
 import { type ProfileFolder, secretsFile } from "@halonicjs/profile";
+import { hostApprovalRoutes } from "./approvals/host-approvals.ts";
 import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
 import type { HostKeychain } from "./secrets/host-keychain.ts";
@@ -80,8 +81,8 @@ export function shellChannelOf(
 
 /**
  * The routes over files in the profile that every client reads through the
- * host: the integrations' request logs and the listed tool approvals. None
- * without a profile folder.
+ * host: the integrations' request logs, the listed tool approvals and the
+ * approval desk. None without a profile folder.
  */
 export function profileFileRoutes(
   profile: ProfileFolder | undefined,
@@ -90,5 +91,6 @@ export function profileFileRoutes(
   return [
     ...requestLogRoutes(profile, workspaceRoots),
     ...hostToolApprovalRoutes(profile, workspaceRoots, logToError),
+    ...hostApprovalRoutes(profile, logToError),
   ];
 }
