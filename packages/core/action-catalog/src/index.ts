@@ -1,6 +1,6 @@
 // The public API of @halonicjs/action-catalog. Everything else in src/ is internal.
 
-export { isAllowedAgentVariable } from "./agent-variables.ts";
+export { isAllowedAgentVariable, isKeyShapedVariable } from "./agent-variables.ts";
 export {
   type CatalogEntry,
   shippedCatalog,

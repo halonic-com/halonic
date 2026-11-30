@@ -1,4 +1,4 @@
-import { isAllowedAgentVariable, isDeniedVariable } from "@halonicjs/action-catalog";
+import { isAllowedAgentVariable, isKeyShapedVariable } from "@halonicjs/action-catalog";
 import {
   type InboxReach,
   type InboxReachEnv,
@@ -37,19 +37,33 @@ function shown(value: string | undefined): string | undefined {
 }
 
 /**
- * Whether a hire's or a join's variable `name` is refused: on row C5's deny list, or neither
- * key-shaped nor a plain setting (`action-catalog.agent-variable-check`).
+ * Whether a binding counts as binding a secret. A plain binding is `type: "plain"` or a legacy
+ * bare string: only `type` is read. Any other shape, such as a binding type Paperclip adds later,
+ * counts as binding a secret.
  */
-function refusedVariable(name: string): boolean {
-  return !isAllowedAgentVariable(name);
+function bindsSecret(binding: unknown): boolean {
+  return typeof binding !== "string" && text(asRecord(binding), "type") !== "plain";
 }
 
 /**
- * The variables of an `env` setting by name, with which bind a secret and which are refused (on
- * row C5's deny list or not allowed), and how many it left out: those past the port's limit and
- * those whose name can't be shown as it is. Refused names come first, so the limit never hides
- * one. An `env` that isn't a set of names, or a refused name left out all the same, is
- * `envUnreadable`, so the approve fails closed (`paperclip-client.risky-reach-denied`).
+ * Whether a hire's or a join's variable `name` is refused (`paperclip-client.risky-reach-denied`):
+ * a key binds a secret, and a setting holds a plain value. So a secret bound to a name that isn't
+ * key-shaped is refused, and so is a plain value under a key-shaped name or a name that isn't
+ * allowed at all (`action-catalog.agent-variable-check`), row C5's deny list included.
+ */
+function refusedVariable(name: string, secret: boolean): boolean {
+  if (secret) {
+    return !isKeyShapedVariable(name);
+  }
+  return !isAllowedAgentVariable(name) || isKeyShapedVariable(name);
+}
+
+/**
+ * The variables of an `env` setting by name, with which bind a secret and which are refused
+ * ({@link refusedVariable}), and how many it left out: those past the port's limit and those
+ * whose name can't be shown as it is. Refused names come first, so the limit never hides one. An
+ * `env` that isn't a set of names, or a refused name left out all the same, is `envUnreadable`,
+ * so the approve fails closed (`paperclip-client.risky-reach-denied`).
  */
 function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut" | "envUnreadable"> {
   if (env === undefined) {
@@ -59,23 +73,24 @@ function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut" | "envUnr
   if (bindings === undefined) {
     return { envUnreadable: true };
   }
-  const names = Object.keys(bindings);
-  const shownNames = names.filter((name) => reachNameFits(name));
+  const variables = Object.keys(bindings).map((name) => {
+    const secret = bindsSecret(field(bindings, name));
+    return { name, bindsSecret: secret, refused: refusedVariable(name, secret) };
+  });
+  const shownVariables = variables.filter((each) => reachNameFits(each.name));
   const named: InboxReachEnv[] = [
-    ...shownNames.filter((name) => refusedVariable(name)),
-    ...shownNames.filter((name) => !refusedVariable(name)),
+    ...shownVariables.filter((each) => each.refused),
+    ...shownVariables.filter((each) => !each.refused),
   ]
     .slice(0, inboxReachEnvMax)
-    .map((name) => {
-      // A plain binding is `type: "plain"` or a legacy bare string: only `type` is read. Any other
-      // shape, such as a binding type Paperclip adds later, counts as binding a secret.
-      const binding = field(bindings, name);
-      const plain = typeof binding === "string" || text(asRecord(binding), "type") === "plain";
-      return { name, bindsSecret: !plain, ...(refusedVariable(name) ? { denied: true } : {}) };
-    });
-  const leftOut = names.length - named.length;
+    .map(({ name, bindsSecret: secret, refused }) => ({
+      name,
+      bindsSecret: secret,
+      ...(refused ? { denied: true } : {}),
+    }));
+  const leftOut = variables.length - named.length;
   const deniedNamed = named.filter((each) => each.denied === true).length;
-  const deniedLeftOut = names.filter((name) => refusedVariable(name)).length > deniedNamed;
+  const deniedLeftOut = variables.filter((each) => each.refused).length > deniedNamed;
   return {
     ...(named.length === 0 ? {} : { env: named }),
     ...(leftOut === 0 ? {} : { envLeftOut: leftOut }),
@@ -95,9 +110,10 @@ function reachOf(parts: ReachParts): InboxReach | undefined {
 }
 
 /**
- * The secret a binding gives an agent, with its setting path, marked `denied` when the path's
- * variable, its last part such as `NODE_OPTIONS` in `env.NODE_OPTIONS`, is on row C5's deny list.
- * The check reads the path as Paperclip sent it, not as it is shown. A denied path without a
+ * The secret a binding gives an agent, with its setting path, marked `denied` unless the path's
+ * variable, its last part such as `ACME_REGION` in `env.ACME_REGION`, is key-shaped: a bound
+ * secret is always a key, so the plain settings don't apply, and row C5's deny list is checked
+ * too. The check reads the path as Paperclip sent it, not as it is shown. A denied path without a
  * secret's name to show it under is `envUnreadable`, so the approve still fails closed.
  */
 function boundSecret(
@@ -105,7 +121,7 @@ function boundSecret(
   configPath: string | undefined,
 ): Pick<ReachParts, "secret" | "envUnreadable"> {
   const variable = configPath?.split(".").at(-1);
-  const denied = variable !== undefined && isDeniedVariable(variable);
+  const denied = variable !== undefined && !isKeyShapedVariable(variable);
   if (name === undefined) {
     return denied ? { envUnreadable: true } : {};
   }

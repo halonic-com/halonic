@@ -26,7 +26,7 @@ function hireEnv(): JsonRecord {
     ACME_DEPLOY_TOKEN: { type: "secret_ref", secretId: plantedSecretId, version: "latest" },
     ACME_USER_TOKEN: { type: "user_secret_ref", key: "acme-user-token" },
     LOG_LEVEL: { type: "plain", value: plantedValue },
-    ACME_LEGACY_TOKEN: plantedValue,
+    TZ: plantedValue,
   };
 }
 
@@ -60,7 +60,7 @@ verifies("paperclip-client.risky-reach", () => {
           { name: "ACME_DEPLOY_TOKEN", bindsSecret: true },
           { name: "ACME_USER_TOKEN", bindsSecret: true },
           { name: "LOG_LEVEL", bindsSecret: false },
-          { name: "ACME_LEGACY_TOKEN", bindsSecret: false },
+          { name: "TZ", bindsSecret: false },
         ],
       });
       expect(item !== undefined && inboxItemFits(item)).toBe(true);
@@ -95,14 +95,14 @@ verifies("paperclip-client.risky-reach", () => {
         status: "pending_approval",
         agentName: "Cy",
         adapterType: "process",
-        agentDefaultsPayload: { apiKey: plantedValue, env: { ACME_TOKEN: plantedValue } },
+        agentDefaultsPayload: { apiKey: plantedValue, env: { LOG_LEVEL: plantedValue } },
         createdAt: "2026-11-27T09:42:00.000Z",
       };
       const item = joinRequestToItem(context, join);
       expect(item?.reach).toEqual({
         agent: "Cy",
         adapter: "process",
-        env: [{ name: "ACME_TOKEN", bindsSecret: false }],
+        env: [{ name: "LOG_LEVEL", bindsSecret: false }],
       });
       expect(JSON.stringify(item)).not.toContain(plantedValue);
       const person = joinRequestToItem(context, { ...join, requestType: "human" });
@@ -148,7 +148,7 @@ verifies("paperclip-client.risky-reach", () => {
       });
       expect(hireReach({ name: "I".repeat(300) })?.agent).toBe(`${"I".repeat(199)}…`);
       const many = Object.fromEntries(
-        Array.from({ length: 120 }, (_, index) => [`ACME_${index}_TOKEN`, { type: "plain" }]),
+        Array.from({ length: 120 }, (_, index) => [`ACME_${index}_TOKEN`, { type: "secret_ref" }]),
       );
       expect(hireReach({ adapterConfig: { env: many } })).toMatchObject({ envLeftOut: 20 });
       const reach = hireReach({ adapterConfig: { env: { "BAD\nNAME": "x", ...many } } });
