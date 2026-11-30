@@ -109,19 +109,26 @@ function reachOf(parts: ReachParts): InboxReach | undefined {
   return Object.keys(reach).length === 0 ? undefined : reach;
 }
 
+/** A setting path that names one variable: exactly `env.` and the variable's name. */
+const envSettingPath = /^env\.([A-Za-z_][A-Za-z0-9_]*)$/;
+
 /**
  * The secret a binding gives an agent, with its setting path, marked `denied` unless the path's
- * variable, its last part such as `ACME_REGION` in `env.ACME_REGION`, is key-shaped: a bound
- * secret is always a key, so the plain settings don't apply, and row C5's deny list is checked
- * too. The check reads the path as Paperclip sent it, not as it is shown. A denied path without a
- * secret's name to show it under is `envUnreadable`, so the approve still fails closed.
+ * variable, such as `ACME_REGION` in `env.ACME_REGION`, is key-shaped: a bound secret is always a
+ * key, so the plain settings don't apply, and row C5's deny list is checked too. The check reads
+ * the path as Paperclip sent it, not as it is shown. A path that is missing or isn't exactly
+ * `env.<NAME>` (`env[NODE_OPTIONS]`, `adapterConfig.env.NODE_OPTIONS`) can't be checked, so its
+ * secret is `denied` too, and a denied path without a secret's name to show it under can't be
+ * shown: either is `envUnreadable`, so the approve still fails closed
+ * (`paperclip-client.risky-reach-unreadable`).
  */
 function boundSecret(
   name: string | undefined,
   configPath: string | undefined,
 ): Pick<ReachParts, "secret" | "envUnreadable"> {
-  const variable = configPath?.split(".").at(-1);
-  const denied = variable !== undefined && !isKeyShapedVariable(variable);
+  const variable = configPath === undefined ? undefined : envSettingPath.exec(configPath)?.[1];
+  const unreadable = variable === undefined;
+  const denied = variable === undefined || !isKeyShapedVariable(variable);
   if (name === undefined) {
     return denied ? { envUnreadable: true } : {};
   }
@@ -132,16 +139,34 @@ function boundSecret(
       ...(settingPath === undefined ? {} : { settingPath }),
       ...(denied ? { denied: true } : {}),
     },
+    ...(unreadable ? { envUnreadable: true } : {}),
   };
+}
+
+/**
+ * The variables of a hire's `adapterConfig` or a join's `agentDefaultsPayload`. Settings that are
+ * present but not an object (a string, a list, `null`) are `envUnreadable`, so the approve fails
+ * closed (`paperclip-client.risky-reach-unreadable`).
+ */
+function settingsReach(
+  settings: unknown,
+): Pick<InboxReach, "env" | "envLeftOut" | "envUnreadable"> {
+  if (settings === undefined) {
+    return {};
+  }
+  const record = asRecord(settings);
+  if (record === undefined) {
+    return { envUnreadable: true };
+  }
+  return envReach(field(record, "env"));
 }
 
 /** What approving a `hire_agent` approval reaches: the agent hired, its adapter and its variables. */
 export function hireReach(payload: JsonRecord | undefined): InboxReach | undefined {
-  const adapterConfig = asRecord(field(payload, "adapterConfig"));
   return reachOf({
     agent: shown(text(payload, "name")),
     adapter: shown(text(payload, "adapterType")),
-    ...envReach(field(adapterConfig, "env")),
+    ...settingsReach(field(payload, "adapterConfig")),
   });
 }
 
@@ -153,11 +178,10 @@ export function joinReach(record: JsonRecord): InboxReach | undefined {
   if (text(record, "requestType") !== "agent") {
     return undefined;
   }
-  const defaults = asRecord(field(record, "agentDefaultsPayload"));
   return reachOf({
     agent: shown(text(record, "agentName")),
     adapter: shown(text(record, "adapterType")),
-    ...envReach(field(defaults, "env")),
+    ...settingsReach(field(record, "agentDefaultsPayload")),
   });
 }
 

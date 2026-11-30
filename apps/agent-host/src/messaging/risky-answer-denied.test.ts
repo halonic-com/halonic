@@ -64,6 +64,42 @@ verifies("agent-host.risky-answer-denied", () => {
       expect(on.paperclip.seen.filter((seen) => seen.method === "POST")).toEqual([]);
     });
 
+    it("refuses the approve of a binding proposal whose setting path isn't env.<NAME>", async () => {
+      desktop = await startDesktop();
+      const on = desktop;
+      on.paperclip.servesInbox = true;
+      on.paperclip.secretProposals = ["env[NODE_OPTIONS]", "adapterConfig.env.NODE_OPTIONS"].map(
+        (configPath, index) => ({
+          id: `5e000000-0000-4000-8000-00000000000${index + 2}`,
+          kind: "binding",
+          status: "pending",
+          secretName: "Acme deploy token",
+          target: { id: "agent-bo", name: "Bo" },
+          configPath,
+          proposedByAgentId: "agent-ada",
+          createdAt: "2026-11-27T09:40:00.000Z",
+          updatedAt: "2026-11-27T09:40:00.000Z",
+        }),
+      );
+      await on.paperclipKey.handOver({
+        workspace: on.workspace,
+        connection: "halonic",
+        key: testKey,
+        ...acme,
+      });
+      await on.wait(30_000);
+      const items = (await on.studio.listInboxItems()).filter((each) => each.risk === "risky");
+      expect(items.map((each) => each.reach?.envUnreadable)).toEqual([true, true]);
+
+      for (const item of items) {
+        const body = { workspace: on.workspace, item: item.id, answer: approve };
+        expect(await on.transport.request("POST /v1/messaging/answer", body)).toMatchObject(
+          refused,
+        );
+      }
+      expect(on.paperclip.seen.filter((seen) => seen.method === "POST")).toEqual([]);
+    });
+
     it("refuses the approve of a hire with a denied variable, and lets its Reject through", async () => {
       desktop = await startDesktop();
       const started = desktop;
