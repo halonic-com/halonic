@@ -152,3 +152,34 @@ verifies("inbox.narrow-window", () => {
     expect(document.activeElement).toBe(rowCell(root, 2));
   });
 });
+
+verifies("inbox.list-header", () => {
+  const classesOf = (element: Element | null | undefined) => (element?.className ?? "").split(" ");
+
+  it("heads the list with the kit's list column header at 1280 × 800: a 64px bar and the title", async () => {
+    const root = await openInbox("1280 × 800");
+    const header = pane(root, "list").querySelector("header");
+    const heading = header?.querySelector("h1");
+    expect(pane(root, "list").firstElementChild).toBe(header);
+    expect(classesOf(header?.firstElementChild)).toEqual(expect.arrayContaining(["h-16", "px-5"]));
+    expect(heading?.textContent).toBe("Inbox");
+    expect(classesOf(heading)).toContain("text-list-title");
+    expect(classesOf(heading)).not.toContain("text-body-strong");
+  });
+
+  it("keeps the same bar at 640 × 400, where a narrow window has no top bar", async () => {
+    const root = await openInbox("640 × 400");
+    const header = pane(root, "list").querySelector("header");
+    expect(classesOf(header?.firstElementChild)).toEqual(expect.arrayContaining(["h-16", "px-5"]));
+    expect(classesOf(header?.querySelector("h1"))).toContain("text-list-title");
+  });
+
+  it("draws no bar on a phone: the heading is for screen readers only", async () => {
+    const root = await openInbox("390 × 844");
+    const header = pane(root, "list").querySelector("header");
+    expect(classesOf(header)).toContain("sr-only");
+    expect(header?.querySelector("h1")?.textContent).toBe("Inbox");
+    expect(root.querySelector(".h-16")).toBeNull();
+    expect(root.querySelector(".text-list-title")).toBeNull();
+  });
+});

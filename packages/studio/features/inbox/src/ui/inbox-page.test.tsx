@@ -146,8 +146,8 @@ verifies("inbox.page", () => {
     it("names Needs you with its count, lists newest first and opens nothing", async () => {
       const { root } = await openPage(fakeRuns([review, notes]).runs);
       expect(root.querySelector("h1")?.textContent).toBe("Inbox");
-      // The sidebar's heading, as the Messenger's "Chats" (HAL-20395).
-      expect(root.querySelector("h1")?.className).toContain("text-body-strong");
+      // The list column's title, as over the Runs list (`inbox.list-header`, HAL-22137).
+      expect(root.querySelector("h1")?.className).toContain("text-list-title");
       const grid = root.querySelector('[role="grid"]');
       expect(nameOf(root, grid)).toBe("Needs you, 2 waiting, 2 new");
       // The agent by its id until the Studio knows agents' names.
