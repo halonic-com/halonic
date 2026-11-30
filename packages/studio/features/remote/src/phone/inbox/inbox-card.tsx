@@ -254,7 +254,9 @@ function CardAnswers({
   else if (off !== undefined) unavailable = { reason: reasonId };
   // An empty textarea's description is its empty value, so the empty box's reason is a line of its
   // own: hidden from sight, said by screen readers and shown by the button's tooltip (HAL-22348).
-  const sendUnavailable = unavailable ?? (reply === "" ? { reason: emptyReasonId } : undefined);
+  // Drawn only when it is Send's reason, so it never sits beside another one.
+  const emptyBox = unavailable === undefined && reply === "";
+  const sendUnavailable = unavailable ?? (emptyBox ? { reason: emptyReasonId } : undefined);
   return (
     <div className="flex flex-col gap-2">
       {reason === undefined ? null : (
@@ -291,7 +293,7 @@ function CardAnswers({
             readOnly={offBy !== undefined}
             onChange={(event) => setText(event.target.value)}
           />
-          {reply === "" ? (
+          {emptyBox ? (
             <span id={emptyReasonId} className="sr-only">
               {inboxWords.typeReplyFirst}
             </span>

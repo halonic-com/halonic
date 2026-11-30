@@ -7,8 +7,10 @@ import {
   disposeScenes,
   item,
   mountInbox,
+  noScreenLock,
   open,
   press,
+  text,
 } from "../../test-support/phone-inbox-scene.tsx";
 import { type } from "../../test-support/phone-messenger-scene.tsx";
 import { unmountAll } from "../../test-support/render.tsx";
@@ -61,6 +63,13 @@ verifies("remote.phone-inbox-parts", () => {
     expect(description(button("Reply"))).toBe("Type a reply first.");
     type("Ship it");
     expect(button("Reply").getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("says only the other reason while Reply is off for one and the box is empty", async () => {
+    await mountInbox([withoutOptions], { screenLock: false });
+    await openReply(withoutOptions);
+    expect(description(button("Reply"))).toContain(noScreenLock);
+    expect(text()).not.toContain("Type a reply first.");
   });
 
   it.each([

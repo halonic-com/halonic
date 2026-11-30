@@ -22,7 +22,10 @@ export const inboxWords = {
   /** The card's back button: the phone's back label names where it goes. */
   back: "Inbox",
   reply: "Reply",
-  /** Why Send is off while the reply box is empty; said and shown in its tooltip, not drawn. HAL-22348. */
+  /**
+   * Why Send is off while the reply box is empty; said and shown in its tooltip, not drawn.
+   * HAL-22348.
+   */
   typeReplyFirst: "Type a reply first.",
   next: "Next",
   youChose: (answer: string, iso: string) => `You chose: ${answer} · ${timeOf(iso)}`,
