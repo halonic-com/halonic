@@ -170,13 +170,15 @@
       "category": "dev-tooling",
       "allowedIn": [
         "@halonicjs/studio-*",
-        "@halonicjs/app-studio"
+        "@halonicjs/app-studio",
+        "@halonicjs/adapter-toolscript-quickjs-web"
       ],
       "layers": [
         "studio",
-        "apps"
+        "apps",
+        "adapters"
       ],
-      "reason": "Runs the Studio's end-to-end tests in a real Chromium, for what jsdom can't show, such as a tab dragged with a real pointer (UX checklist 1.2). Apache-2.0, tests only. Its browser is installed only in CI's e2e job, never in the runner container. Approved by Liam on HAL-3996 (plan section 7)."
+      "reason": "Runs the Studio's end-to-end tests in a real Chromium, for what jsdom can't show, such as a tab dragged with a real pointer (UX checklist 1.2). Apache-2.0, tests only. Its browser is installed only in CI's e2e and toolscript-web jobs, never in the runner container. Approved by Liam on HAL-3996 (plan section 7). In adapter-toolscript-quickjs-web it runs the Web Worker isolate in Chromium under the worker's CSP, behind its own test:browser script that only the toolscript-web job runs (Liam on HAL-21869)."
     },
     "@stryker-mutator/core": {
       "category": "dev-tooling",
@@ -305,7 +307,8 @@
         "@halonicjs/tooling-publish",
         "@halonicjs/target-cloudflare-testing",
         "@halonicjs/tooling-paperclip",
-        "@halonicjs/target-paperclip-runtime"
+        "@halonicjs/target-paperclip-runtime",
+        "@halonicjs/adapter-toolscript-quickjs-web"
       ],
       "layers": [
         "adapters",
@@ -314,7 +317,7 @@
         "targets",
         "apps"
       ],
-      "reason": "Bundles a sample integration against the packed integration kit, so check:bundle can prove the kit brings nothing into a cloud bundle (HAL-1216). Its metafile is what check:bundle reads. In the integration runner it builds the runner into the one file Node may read inside the fence (design HAL-958, HAL-983); that file imports only Node's own modules, and esbuild never ships. No dependencies beyond its own platform binaries. Build and tests only. In target-cloudflare-testing it bundles a port contract suite into the test Worker that runs it inside workerd, with vitest swapped for our own small shim (HAL-197 part 1). In tooling-paperclip it bundles the Agent tools plugin's worker and manifest for Paperclip (HAL-15359). The Paperclip plugin runtime builds its worker.js with it (HAL-18001). In the agent host it bundles the host and our packages into the one file the executable loads, at build time only (HAL-21483)."
+      "reason": "Bundles a sample integration against the packed integration kit, so check:bundle can prove the kit brings nothing into a cloud bundle (HAL-1216). Its metafile is what check:bundle reads. In the integration runner it builds the runner into the one file Node may read inside the fence (design HAL-958, HAL-983); that file imports only Node's own modules, and esbuild never ships. No dependencies beyond its own platform binaries. Build and tests only. In target-cloudflare-testing it bundles a port contract suite into the test Worker that runs it inside workerd, with vitest swapped for our own small shim (HAL-197 part 1). In tooling-paperclip it bundles the Agent tools plugin's worker and manifest for Paperclip (HAL-15359). The Paperclip plugin runtime builds its worker.js with it (HAL-18001). In the agent host it bundles the host and our packages into the one file the executable loads, at build time only (HAL-21483). In adapter-toolscript-quickjs-web's browser test it builds the worker and test page into the classic scripts the test server serves, tests only (Liam on HAL-21869)."
     },
     "fast-check": {
       "category": "dev-tooling",
