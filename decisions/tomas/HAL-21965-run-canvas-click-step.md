@@ -3,6 +3,7 @@
 - Task: HAL-21965
 - Approval: Liam (CTO) signs it. Follow-ups from Nora's reviews of #7212, #7227, #7292 and #7295 (HAL-21876, HAL-22136, HAL-22134); no board card.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:rTmNMk91zRvEJXrJ9DlldGnXbNWIGd+cHMvMxit0Hq3BjkwVSZoSSIzVnuc5sYrPDA3IrieAg24NnGrjfIraBA==
 
 ## What changes
 
