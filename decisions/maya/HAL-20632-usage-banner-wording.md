@@ -3,6 +3,7 @@
 - Task: HAL-20632
 - Approval: the team decides this on HAL-20632, on Nina's words check of HAL-20021 (team decision, no board card, HAL-2282 rule)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:dg7y8IvQ9V1/jYDiqOw8Opo+LsG/Up+7NMbXe9dQcuJjxMQbckEwUoTM3XfouvBCKjapxczRX41Emmfo487JDA==
 
 ## What changes
 
