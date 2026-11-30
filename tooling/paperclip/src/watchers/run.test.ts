@@ -1,6 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, test, vi } from "vitest";
-import { now, pull, repo } from "../fast-track/fast-track.test-helper.ts";
+import { liamApproved, now, pull, repo } from "../fast-track/fast-track.test-helper.ts";
 import { fakeHost, fakeJobContext } from "../plugin/fake-host.test-helper.ts";
 import { readTaskWatchSettings } from "../plugin/task-watch-settings.ts";
 import type { TaskRow } from "../pr-watcher/paperclip.ts";
@@ -211,39 +211,113 @@ verifies("paperclip.merge-watchers-author-nudge", () => {
   });
 });
 
-const reviewReady: Snapshot = {
-  ...snapshot,
-  repos: [repo([pull(701, { labels: [] })] satisfies SnapshotPull[])],
+/** A task's pass: its pulls, its status, and the branch its found pull names. */
+interface NudgeCase {
+  readonly snapshot: Snapshot;
+  readonly number: number;
+  readonly status: "todo" | "blocked";
+  readonly settings?: WatchersSettings;
+}
+
+const reviewReady: NudgeCase = {
+  snapshot: { ...snapshot, repos: [repo([pull(701, { labels: [] })] satisfies SnapshotPull[])] },
+  number: 701,
+  status: "todo",
 };
 
-/** One live pass with HAL-701 read as Mateo's, while Paperclip has `holder` on it now. */
-async function reviewReadyPass(holder: string) {
+const conflict: NudgeCase = {
+  snapshot: {
+    ...snapshot,
+    repos: [repo([pull(702, { labels: [], mergeable: "no" })] satisfies SnapshotPull[])],
+  },
+  number: 702,
+  status: "blocked",
+};
+
+const stackBaseMerged: NudgeCase = { snapshot: stacked, number: 601, status: "blocked" };
+
+/** #801 green and unreviewed; #802 approved on a branch only a person may queue. */
+const handQueue: NudgeCase = {
+  snapshot: {
+    ...snapshot,
+    repos: [
+      repo([
+        pull(801, { labels: [] }),
+        pull(802, { labels: [], ...liamApproved }, { branch: "mateo/HAL-801-hand" }),
+      ] satisfies SnapshotPull[]),
+    ],
+  },
+  number: 801,
+  status: "todo",
+  settings: { ...live, handQueueBranches: ["mateo/HAL-801-hand"] },
+};
+
+/** One pass with the task read as Mateo's, while Paperclip has `holder` on it now. */
+async function nudgePass(nudge: NudgeCase, holder: string) {
+  const identifier = `HAL-${nudge.number}`;
+  const id = `task-${nudge.number}`;
+  const parked = nudge.status === "blocked";
   const { host, writes } = fakeHost([
-    { id: "task-701", identifier: "HAL-701", status: "todo", assigneeAgentId: holder },
+    { id, identifier, status: nudge.status, assigneeAgentId: holder },
   ]);
   const context = fakeJobContext({ host, configs: { acme: {} }, answers: {} });
   await runMergeWatchers(context.ctx, {
     companyId: "acme",
-    snapshot: reviewReady,
+    snapshot: nudge.snapshot,
     repo: "acme/tools",
-    settings: live,
-    tasks: [
-      { ...blockedTask, id: "task-701", identifier: "HAL-701", parked: false, blocked: false },
-    ],
+    settings: nudge.settings ?? live,
+    tasks: [{ ...blockedTask, id, identifier, parked, blocked: parked }],
     found: new Map([
-      ["HAL-701", [{ repo: "acme/tools", number: 701, branch: "mateo/HAL-701-thing" }]],
+      [
+        identifier,
+        [{ repo: "acme/tools", number: nudge.number, branch: `mateo/${identifier}-thing` }],
+      ],
     ]),
     now: at(0),
   });
-  return writes.filter((write) => write.issueId === "task-701").map((write) => write.kind);
+  const mine = writes.filter((write) => write.issueId === id);
+  const nudgeLogs = context.logs.filter((log) => log.message.startsWith("Author nudge"));
+  return { kinds: mine.map((write) => write.kind), writes: mine, nudgeLogs };
 }
 
 verifies("paperclip.merge-watchers-author-nudge", () => {
-  test("nudges the author to hand on a review-ready task they still hold", async () => {
-    expect(await reviewReadyPass("agent-mateo")).toEqual(["comment", "wake"]);
+  test.each([
+    ["review_ready", reviewReady, ["comment", "wake"]],
+    ["conflict", conflict, ["update", "comment", "wake"]],
+    ["stack_base_merged", stackBaseMerged, ["update", "comment", "wake"]],
+  ] as const)(
+    "sends the %s nudge to the author who still holds the task",
+    async (_kind, nudge, kinds) => {
+      expect((await nudgePass(nudge, "agent-mateo")).kinds).toEqual(kinds);
+    },
+  );
+
+  test.each([
+    ["review_ready", reviewReady],
+    ["conflict", conflict],
+    ["stack_base_merged", stackBaseMerged],
+  ] as const)(
+    "sends no %s nudge once the task's holder, re-read before posting, is no longer the author (HAL-22095)",
+    async (_kind, nudge) => {
+      expect((await nudgePass(nudge, "agent-julian")).kinds).toEqual([]);
+    },
+  );
+
+  test("keeps the needs_hand_queue nudge, and only it, when the holder changed", async () => {
+    const { kinds, writes } = await nudgePass(handQueue, "agent-julian");
+    expect(kinds).toEqual(["comment", "wake"]);
+    const [comment] = writes;
+    const body = comment?.kind === "comment" ? comment.body : "";
+    expect(body).toContain("#802");
+    expect(body).not.toContain("#801");
   });
 
-  test("sends no review_ready nudge once the task's holder, re-read before posting, is no longer the author (HAL-22095)", async () => {
-    expect(await reviewReadyPass("agent-julian")).toEqual([]);
+  test("in a dry run logs no nudge a live pass would drop", async () => {
+    const { kinds, nudgeLogs } = await nudgePass(
+      { ...reviewReady, settings: { ...live, dryRun: true } },
+      "agent-julian",
+    );
+    expect(kinds).toEqual([]);
+    expect(nudgeLogs).toEqual([]);
   });
 });

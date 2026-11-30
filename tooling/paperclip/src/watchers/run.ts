@@ -140,12 +140,13 @@ async function nudgeTasks(ctx: WatchersApi, input: WatchersInput): Promise<Map<s
   return tasks;
 }
 
-/** The nudges that only the author gets: every kind but `needs_hand_queue`. */
-const authorOnlyKinds: ReadonlySet<NudgeKind> = new Set([
-  "stack_base_merged",
-  "conflict",
-  "review_ready",
-]);
+/** Whether only the author gets a nudge of each kind; a new kind must decide. */
+const authorOnlyKinds: Readonly<Record<NudgeKind, boolean>> = {
+  stack_base_merged: true,
+  conflict: true,
+  review_ready: true,
+  needs_hand_queue: false,
+};
 
 /**
  * A task's nudges, re-reading its holder first: the pass's tasks were read
@@ -158,14 +159,14 @@ async function stillForHolder(
   row: TaskRow,
   nudges: readonly AuthorNudge[],
 ): Promise<readonly AuthorNudge[]> {
-  if (!nudges.some((nudge) => authorOnlyKinds.has(nudge.kind))) {
+  if (!nudges.some((nudge) => authorOnlyKinds[nudge.kind])) {
     return nudges;
   }
   const current = await ctx.issues.get(row.id, companyId);
   if (current !== null && current.assigneeAgentId === row.assigneeAgentId) {
     return nudges;
   }
-  return nudges.filter((nudge) => !authorOnlyKinds.has(nudge.kind));
+  return nudges.filter((nudge) => !authorOnlyKinds[nudge.kind]);
 }
 
 /** Wakes each task its nudges name, one comment per task, or only logs in a dry run. */
@@ -180,15 +181,16 @@ async function sendNudges(
   const paperclip = paperclipHost(ctx, companyId, ctx.state);
   for (const [task, all] of byTask) {
     const row = rows.get(task);
-    if (settings.dryRun || row === undefined) {
-      ctx.logger.info(`Author nudge for ${task} (dry run): ${authorNudgeText(all)}`, { companyId });
-      continue;
-    }
-    const list = await stillForHolder(ctx, companyId, row, all);
+    // Re-read before the dry-run branch too, so a dry run logs what a live pass writes.
+    const list = row === undefined ? all : await stillForHolder(ctx, companyId, row, all);
     if (list.length === 0) {
       continue;
     }
     const body = authorNudgeText(list);
+    if (settings.dryRun || row === undefined) {
+      ctx.logger.info(`Author nudge for ${task} (dry run): ${body}`, { companyId });
+      continue;
+    }
     const taskId = row.id;
     const key = list
       .map((nudge) => `${nudge.kind}#${nudge.number}@${nudge.head.slice(0, 7)}`)
