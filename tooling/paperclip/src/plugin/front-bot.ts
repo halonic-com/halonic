@@ -95,6 +95,9 @@ function recordKind(record: FrontBotLogRecord): { label: string; metric: string 
     return { label: "first reply", metric: "front_bot.first_reply" };
   }
   if (record.callType === "memory") return { label: "memory", metric: "front_bot.memory" };
+  if (record.callType === "write_request") {
+    return { label: "write request", metric: "front_bot.write_request" };
+  }
   return { label: "lookup", metric: "front_bot.lookup" };
 }
 
@@ -110,7 +113,10 @@ interface Ready extends Budget {
   readonly started: Date;
 }
 
-/** A board user's message on a chat task with the bot on: the settings, what the bot read, and its records' ids. */
+/**
+ * A board user's message on a chat task with the bot on: the settings, what
+ * the bot read, and its records' ids.
+ */
 interface Message {
   readonly settings: FrontBotSettings;
   readonly scene: Scene;

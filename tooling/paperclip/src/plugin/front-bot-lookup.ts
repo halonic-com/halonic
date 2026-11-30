@@ -39,7 +39,7 @@ export interface LookupDeps {
    * watched repository, read from GitHub with GET requests only and the
    * company's read-only token ({@link gitHubPrStatus}).
    */
-  readonly readPrStatus: (companyId: string, pr: number) => Promise<PrStatusResult>;
+  readonly readPrStatus: (companyId: string, pr: number) => Promise<PrStatusResult | HandOver>;
 }
 
 /**
@@ -71,6 +71,9 @@ export function prStatusResult(status: PrStatus): PrStatusResult {
  * The repository a bare PR number is on: the company's one watched
  * repository. With more than one, "#45" could be either, and the answer
  * doesn't say which, so there is none and the question goes to the agent.
+ * The question takes no `owner/name#45` on purpose (HAL-19287): a repository
+ * name would be the answer's one value from outside its fixed phrases, and
+ * the agent reads any repository anyway.
  */
 export function onlyWatchedRepo(repos: readonly string[]): string | undefined {
   return repos.length === 1 ? repos[0] : undefined;
@@ -79,6 +82,8 @@ export function onlyWatchedRepo(repos: readonly string[]): string | undefined {
 /**
  * The PR status source: the `pr_status` tool's own read, on the company's
  * only watched repository, with its read-only token and GET requests only.
+ * With several watched, it reads nothing and hands over as unreadable, so
+ * the record doesn't count a refusal as a failed read.
  */
 export function gitHubPrStatus(
   ctx: Pick<ToolsApi, "config" | "secrets" | "http">,
@@ -87,7 +92,7 @@ export function gitHubPrStatus(
     const github = await companyGitHub(ctx, companyId);
     const repo = onlyWatchedRepo(github.repos);
     if (repo === undefined) {
-      throw new Error("a PR number names a pull request only when one repository is watched.");
+      return "lookup_unreadable";
     }
     return prStatusResult(await prStatus(github.get, repo, pr));
   };
@@ -161,7 +166,7 @@ export async function answerLookup(
   if (!match.matched) {
     // Asking for an action is worth a record; any other message isn't a lookup's business.
     return match.reason === "write_request"
-      ? record(base, "lookup", "handed_over", "write_request", 0)
+      ? record(base, "write_request", "handed_over", "write_request", 0)
       : undefined;
   }
   const { question } = match;

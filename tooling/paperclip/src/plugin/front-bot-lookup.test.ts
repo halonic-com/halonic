@@ -140,10 +140,24 @@ verifies("paperclip.front-bot-lookups", () => {
       `*Assistant:* ${firstReply.reply}`,
     ]);
     expect(records(harness.logs)[0]).toMatchObject({
-      callType: "lookup",
+      callType: "write_request",
       outcome: "handed_over",
       reason: "write_request",
     });
+  });
+
+  test("a write attempt is counted as a write request, never as a lookup", async () => {
+    const harness = await ask("Please merge #6129");
+    const names = harness.written.map((metric) => metric.name);
+    expect(names).toContain("front_bot.write_request");
+    expect(names).not.toContain("front_bot.lookup");
+  });
+
+  test("a real lookup is counted as a lookup", async () => {
+    const harness = await ask("Is #6129 merged?");
+    expect(harness.written).toContainEqual(
+      expect.objectContaining({ name: "front_bot.lookup", value: 1 }),
+    );
   });
 
   test("must-fail: a question outside the list reads nothing and leaves no lookup record", async () => {
@@ -248,10 +262,30 @@ verifies("paperclip.front-bot-lookups", () => {
       return { read: gitHubPrStatus(ctx), fetch };
     }
 
-    test("two watched repositories: refused before any GitHub request", async () => {
+    test("two watched repositories: unreadable, before any GitHub request", async () => {
       const { read, fetch } = source(["halonic-com/halonic", "halonic-com/cloud"]);
-      await expect(read("acme", 45)).rejects.toThrow("one repository");
+      await expect(read("acme", 45)).resolves.toBe("lookup_unreadable");
       expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("two watched repositories: the bot hands over as unreadable, not as a failed read", async () => {
+      const harness = await ask("Is #6129 merged?", {
+        pulls: { 6129: "lookup_unreadable" },
+      });
+      expect(harness.posted().map((comment) => comment.body)).toEqual([
+        `*Assistant:* ${firstReply.reply}`,
+      ]);
+      expect(records(harness.logs)[0]).toMatchObject({
+        callType: "lookup_pr_status",
+        outcome: "handed_over",
+        reason: "lookup_unreadable",
+      });
+    });
+
+    test("a repository-qualified PR is no lookup question", async () => {
+      const harness = await ask("Is halonic-com/cloud#45 merged?");
+      expect(harness.sourceReads).toEqual([]);
+      expect(records(harness.logs).map((record) => record["callType"])).toEqual(["first_reply"]);
     });
 
     test("one watched repository: the request goes to that repository", async () => {

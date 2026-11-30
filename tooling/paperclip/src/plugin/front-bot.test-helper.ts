@@ -73,8 +73,11 @@ export interface HarnessOptions {
   readonly conversationAgentId?: string | null;
   /** Comments the agent writes while Haiku answers (must-fail test 3). */
   readonly agentAnswersDuringCall?: boolean;
-  /** What GitHub's PR status source gives per pull request; any other number fails (HAL-19222). */
-  readonly pulls?: Readonly<Record<number, PrStatusResult | "hangs">>;
+  /**
+   * What GitHub's PR status source gives per pull request; any other number
+   * fails (HAL-19222). `lookup_unreadable` is a company watching several repositories.
+   */
+  readonly pulls?: Readonly<Record<number, PrStatusResult | "lookup_unreadable" | "hangs">>;
   /** Runs at each pause between a reply's lines, such as the agent answering meanwhile. */
   readonly onPause?: () => void;
   /** Posting fails from this line on (1-based), as if the host refused the comment. */
