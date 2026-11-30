@@ -86,6 +86,15 @@ verifies("studio.workspace-routines-make-live", () => {
       expect(await without.subject.makeLivePaths(path)).toEqual([path, workflow]);
     });
 
+    it("leaves private entries out of a first version", async () => {
+      const { subject } = liveness(
+        ready(untracked(".envrc"), untracked(workflow), untracked("hubs/acme/.env")),
+        {},
+        { versions: [] },
+      );
+      expect(await subject.makeLivePaths(path)).toEqual([path, workflow]);
+    });
+
     it("gives only the item in a folder that keeps no history", async () => {
       const { subject } = liveness({ kind: "not-a-repository" }, {}, { versions: [] });
       expect(await subject.makeLivePaths(path)).toEqual([path]);

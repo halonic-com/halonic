@@ -55,8 +55,8 @@ export interface WorkspaceRoutinesParts {
   ) => Promise<"made" | "cancelled">;
   /**
    * The items Make live puts in Create version for the routine at `path` (`WorkspaceLiveness`'s
-   * `makeLivePaths`): every changed item while the workspace has no version yet. Only the
-   * routine's own file when absent.
+   * `makeLivePaths`): every changed item but private entries while the workspace has no version
+   * yet. Only the routine's own file when absent.
    */
   readonly makeLivePaths?: (path: string) => Promise<readonly string[]>;
   /**
