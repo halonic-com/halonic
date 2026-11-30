@@ -19,7 +19,7 @@ import type {
 import {
   copyWorkFiles,
   type WorkFileText,
-  workFolderIsEmpty,
+  workCopyDone,
   workingFolderOf,
 } from "./worker-work-files.ts";
 
@@ -150,10 +150,10 @@ export function workerClaudeCode(
             await writer.write(posixPath.join(folder, file.name), file.text);
           }
         }
-        // Every file is read and checked before the first one lands in /work, so a failed copy
-        // leaves /work empty.
+        // Every file is read and checked before the first one lands in /work; a write that
+        // stops partway leaves no marker, so the next step copies again.
         const workingFolder = instructions.workingFolderOf(task);
-        if (workingFolder === undefined || !(await workFolderIsEmpty(session))) return;
+        if (workingFolder === undefined || (await workCopyDone(session))) return;
         await copyWorkFiles(session, await readWork(workingFolder));
       });
       return claudeCodeWebHarness({ ...parts, settings }).start(task, session, bridge);

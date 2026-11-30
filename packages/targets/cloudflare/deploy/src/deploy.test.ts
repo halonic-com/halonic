@@ -279,7 +279,7 @@ verifies("deploy.work-files-check", () => {
 
   it("gives the deployer the files left out among the deploy's warnings", async () => {
     const { api, options } = setup({ accounts: [], resources: owned, deployment: live });
-    const files = acmeWithWriter({ "files/agents/writer/.env": "KEY=not-real" });
+    const files = acmeWithWriter({ "files/agents/writer/.drafts.md": "draft" });
     const done = await deploy(api, {
       ...options,
       source: { ...options.source, files: async () => files },
@@ -288,7 +288,7 @@ verifies("deploy.work-files-check", () => {
     expect(done).toMatchObject({
       mode: "deployed",
       warnings: [
-        "files/agents/writer: cloud runs don't copy these files into /work: files/agents/writer/.env.",
+        "files/agents/writer: cloud runs don't copy these files into /work: files/agents/writer/.drafts.md.",
       ],
     });
   });

@@ -3,7 +3,12 @@ import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it, vi } from "vitest";
 import { WorkerInstructionFiles, workerClaudeCode } from "./worker-claude-code.ts";
 import { workerInstructionsFolder } from "./worker-instructions.ts";
-import { copyWorkFiles, readWorkFiles, workFolderIsEmpty } from "./worker-work-files.ts";
+import {
+  copyWorkFiles,
+  readWorkFiles,
+  workCopiedMarker,
+  workCopyDone,
+} from "./worker-work-files.ts";
 
 const folder = "files/agents/writer";
 
@@ -22,10 +27,16 @@ function snapshot(files: Record<string, string>, broken: readonly string[] = [])
   };
 }
 
-/** A session that records each script's path and input; `listed` is what a list of `/work` gives back. */
+/**
+ * A session that records each script's path and input, and keeps the files written to it: a
+ * read or an `exists` finds only those, or the copy's marker when `copied`. A write to `failing`
+ * fails.
+ */
 function recordingSession(
-  listed = "",
+  copied = false,
+  failing: string | null = null,
 ): SandboxSession & { sent: { path: string; text: string }[] } {
+  const written = new Set<string>(copied ? [workCopiedMarker] : []);
   const sent: { path: string; text: string }[] = [];
   const stream = (text: string) =>
     new ReadableStream<Uint8Array>({
@@ -48,16 +59,31 @@ function recordingSession(
       const path = command.args[3] ?? command.program;
       const entry = { path, text: "" };
       sent.push(entry);
-      const isList = command.args[1]?.includes("for entry in") ?? false;
+      const script = command.args[1] ?? "";
+      // The writer's read runs `exec cat`, and its `exists` ends with this test; every script
+      // starts with the same guard, which has `[ -e` in it too.
+      const isRead = script.includes("exec cat");
+      const isExists = script.endsWith('[ -e "$1" ] || [ -L "$1" ]');
+      const isCheck = isRead || isExists;
+      const missing = isCheck && !written.has(path);
+      const failed = !isCheck && path === failing;
+      if (!isCheck && !failed) written.add(path);
+      let code = 0;
+      if (missing) code = isExists ? 1 : 3;
+      if (failed) code = 1;
       return {
         stdin: new WritableStream<Uint8Array>({
           write: (chunk) => {
             entry.text += new TextDecoder().decode(chunk);
           },
         }),
-        stdout: stream(isList ? listed : ""),
+        stdout: stream(""),
         stderr: stream(""),
-        exited: Promise.resolve({ code: 0, signal: null, reason: "exited" }),
+        exited: Promise.resolve({
+          code,
+          signal: null,
+          reason: "exited",
+        }),
         kill: async () => undefined,
       };
     },
@@ -141,12 +167,33 @@ verifies("runtime.worker-work-files", () => {
       expect(session.sent).toEqual([
         { path: "/work/notes.md", text: "Call Acme." },
         { path: "/work/drafts/reply.md", text: "Hello" },
+        { path: workCopiedMarker, text: "" },
       ]);
     });
 
-    it("tells whether /work holds anything yet", async () => {
-      expect(await workFolderIsEmpty(recordingSession())).toBe(true);
-      expect(await workFolderIsEmpty(recordingSession("reply.md\0"))).toBe(false);
+    it("writes only the marker for an empty working folder, so later steps don't read it again", async () => {
+      const session = recordingSession();
+
+      await copyWorkFiles(session, []);
+
+      expect(session.sent).toEqual([{ path: workCopiedMarker, text: "" }]);
+    });
+
+    it("tells whether the copy has finished", async () => {
+      expect(await workCopyDone(recordingSession())).toBe(false);
+      expect(await workCopyDone(recordingSession(true))).toBe(true);
+    });
+
+    it("copies again after a copy that stopped partway", async () => {
+      const session = recordingSession(false, "/work/drafts/reply.md");
+      const files = [
+        { name: "notes.md", text: "Call Acme." },
+        { name: "drafts/reply.md", text: "Hello" },
+      ];
+
+      await expect(copyWorkFiles(session, files)).rejects.toThrow();
+
+      expect(await workCopyDone(session)).toBe(false);
     });
 
     it("writes the instruction files first and /work's files before Claude Code's own settings", async () => {
@@ -174,22 +221,23 @@ verifies("runtime.worker-work-files", () => {
         url: "http://bridge.halonic.invalid",
         token: "acme-token-not-real",
       });
-      await expect.poll(() => session.sent.length).toBeGreaterThan(3);
+      await expect.poll(() => session.sent.length).toBeGreaterThan(4);
       await run.cancel();
 
-      expect(session.sent.slice(0, 3).map((sent) => sent.path)).toEqual([
+      expect(session.sent.slice(0, 4).map((sent) => sent.path)).toEqual([
         "/halonic/temp/instructions/AGENTS.md",
-        "/work",
+        workCopiedMarker,
         "/work/notes.md",
+        workCopiedMarker,
       ]);
-      expect(session.sent[3]?.path).not.toMatch(/^\/work/);
+      expect(session.sent[4]?.path).not.toMatch(/^\/work/);
     });
 
-    it("doesn't read the snapshot again when /work already holds files", async () => {
+    it("doesn't read the snapshot again once the copy has finished", async () => {
       const instructions = new WorkerInstructionFiles({ open: async () => null });
       const agent = { runId: "run_1", hubId: "acme", agentId: "writer" };
       await instructions.open({ ...agent, harness: "claude-code", file: {} } as never);
-      const session = recordingSession("reply.md\0");
+      const session = recordingSession(true);
       const task: HarnessTask = { ...agent, instructions: "", prompt: "Reply to support" };
       const read: string[] = [];
       const readWork = async (workingFolder: string) => {
@@ -224,8 +272,8 @@ verifies("runtime.worker-work-files", () => {
       });
       await expect(run[Symbol.asyncIterator]().next()).rejects.toThrow(/over the cloud/);
 
-      // Only the list of /work ran: nothing was written.
-      expect(session.sent).toEqual([{ path: "/work", text: "" }]);
+      // Only the check for the copy's marker ran: nothing was written.
+      expect(session.sent).toEqual([{ path: workCopiedMarker, text: "" }]);
     });
   });
 });

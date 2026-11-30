@@ -1,8 +1,9 @@
 // The files a cloud run starts with in its container's `/work` (requirement
 // `runtime.worker-work-files`): the agent's working folder from the snapshot this Worker
 // version serves, chosen by `chooseWorkFiles`, read whole and checked against the caps before
-// anything is written, then written once per container. Errors give counts only: in a scoped
-// deployment they reach the run's user, and a file's name can say what the folder holds.
+// anything is written, then written once per container, ending with a marker. Errors give
+// counts only: in a scoped deployment they reach the run's user, and a file's name can say what
+// the folder holds.
 
 import {
   chooseWorkFiles,
@@ -104,20 +105,29 @@ function workFolderSession(session: SandboxSession): SandboxSession {
 }
 
 /**
- * Whether the container's `/work` holds nothing yet. The copy runs only then, once per
+ * The file a finished copy leaves, outside `/work` so the agent's own files never clash with it.
+ * It's written after every file of the copy, so a copy that stopped partway has none. It sits in
+ * the program's temp folder, which the agent may clean: once it's gone, the next step copies the
+ * snapshot over `/work` again, replacing the files it names and bringing back deleted ones.
+ */
+export const workCopiedMarker = posixPath.join(containerFolders.temp, "halonic-work-copied");
+
+/**
+ * Whether this container's `/work` copy has finished. The copy runs only until it has, once per
  * container before its first step, so a later step or a second agent of the run finds `/work`
- * as the earlier one left it, and doesn't read the folder from the snapshot again.
+ * as the earlier one left it, and doesn't read the folder from the snapshot again. A copy that
+ * stopped partway runs again whole.
  *
  * @example
- * const work = (await workFolderIsEmpty(session)) ? await readWorkFiles(definitions, folder) : [];
+ * const work = (await workCopyDone(session)) ? [] : await readWorkFiles(definitions, folder);
  */
-export async function workFolderIsEmpty(session: SandboxSession): Promise<boolean> {
-  const writer = sessionSettingsFolder(workFolderSession(session));
-  return (await writer.list(containerFolders.working)).length === 0;
+export async function workCopyDone(session: SandboxSession): Promise<boolean> {
+  return await sessionSettingsFolder(session).exists(workCopiedMarker);
 }
 
 /**
- * Writes `files` into the container's `/work`. Call it only when {@link workFolderIsEmpty} said so.
+ * Writes `files` into the container's `/work`, then {@link workCopiedMarker}. Call it only when
+ * {@link workCopyDone} says the copy hasn't finished.
  *
  * @example
  * await copyWorkFiles(session, await readWorkFiles(definitions, "files/agents/writer"));
@@ -126,7 +136,6 @@ export async function copyWorkFiles(
   session: SandboxSession,
   files: readonly WorkFileText[],
 ): Promise<void> {
-  if (files.length === 0) return;
   const writer = sessionSettingsFolder(workFolderSession(session));
   for (let start = 0; start < files.length; start += writesAtOnce) {
     const batch = files.slice(start, start + writesAtOnce);
@@ -136,4 +145,5 @@ export async function copyWorkFiles(
       ),
     );
   }
+  await sessionSettingsFolder(session).write(workCopiedMarker, "");
 }
