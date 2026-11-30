@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "../button/button.tsx";
 import { Card } from "../card/card.tsx";
 import { ExternalLink } from "../external-link/external-link.tsx";
-import { AgentButtons, AgentForm, type ChatUiSend } from "./chat-ui-controls.tsx";
+import { AgentButtons, AgentForm, type ControlProps } from "./chat-ui-controls.tsx";
 import { list, prop, text } from "./chat-ui-values.ts";
 
 /**
@@ -16,24 +16,17 @@ import { list, prop, text } from "./chat-ui-values.ts";
 export const CHAT_UI_ROWS_SHOWN = 20;
 
 /** One part of a reply's `Stack`, by its type. A part it can't draw throws, for the boundary. */
-export function ChatUiPart({
-  part,
-  onSend,
-  answered,
-}: {
-  readonly part: OpenUiComponent;
-  readonly onSend: ChatUiSend;
-  readonly answered: string | undefined;
-}) {
+export function ChatUiPart(props: ControlProps) {
+  const { part } = props;
   switch (part.type) {
     case "Card":
       return <AgentCard part={part} />;
     case "Table":
       return <AgentTable part={part} />;
     case "Form":
-      return <AgentForm part={part} onSend={onSend} answered={answered} />;
+      return <AgentForm {...props} />;
     case "Buttons":
-      return <AgentButtons part={part} onSend={onSend} answered={answered} />;
+      return <AgentButtons {...props} />;
     default:
       throw new TypeError(`Chat can't draw a ${part.type}.`);
   }

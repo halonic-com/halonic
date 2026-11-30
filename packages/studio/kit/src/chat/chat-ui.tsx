@@ -26,6 +26,12 @@ export interface ChatUiProps {
    * earlier reply. Only the newest reply's controls work, so only it leaves this out.
    */
   readonly answered?: string | undefined;
+  /**
+   * The id of the line that says why the reply's buttons and form can't be used, when the page
+   * shows one (a press waiting for the agent host). Without it, their own line under them is the
+   * reason. A record (`answered`) always keeps its own line.
+   */
+  readonly unavailableReason?: string | undefined;
 }
 
 /**
@@ -46,7 +52,7 @@ export function ChatUi(props: ChatUiProps) {
   );
 }
 
-function ChatUiTree({ result, source, sender, onSend, answered }: ChatUiProps) {
+function ChatUiTree({ result, source, sender, onSend, answered, unavailableReason }: ChatUiProps) {
   if (result.kind !== "tree" || result.root === null) {
     const missing = result.kind === "tree" && !result.incomplete && result.errors.length > 0;
     return result.kind !== "tree" || missing ? (
@@ -59,7 +65,13 @@ function ChatUiTree({ result, source, sender, onSend, answered }: ChatUiProps) {
   return (
     <div className="flex flex-col gap-4" data-chat-ui="">
       {((result.root.props["children"] ?? []) as OpenUiComponent[]).map((part, index) => (
-        <ChatUiPart key={index} part={part} onSend={onSend} answered={answered} />
+        <ChatUiPart
+          key={index}
+          part={part}
+          onSend={onSend}
+          answered={answered}
+          unavailableReason={unavailableReason}
+        />
       ))}
       {images === 0 ? null : (
         <LineFrame icon={<FileIcon />} muted>

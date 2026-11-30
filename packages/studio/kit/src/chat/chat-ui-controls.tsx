@@ -38,15 +38,27 @@ export function buttonSentLine(label: string): string {
   return `You sent “${label}”.`;
 }
 
-interface ControlProps {
+/** The props of a reply's part that sends a message: its buttons or its form. */
+export interface ControlProps {
   readonly part: OpenUiComponent;
   readonly onSend: ChatUiSend;
   /** The message sent after this reply: its controls are a record, the one it came from ticked. */
   readonly answered: string | undefined;
+  /** The id of the line that says why unanswered controls are off; their own line otherwise. */
+  readonly unavailableReason?: string | undefined;
+}
+
+/**
+ * Why a control that can't be used is off: a record's own line says what was sent; an unanswered
+ * one points to the page's reason when it gives one (a press waiting for the agent host).
+ */
+function reasonFor(lineId: string, { answered, unavailableReason }: ControlProps): string {
+  return answered === undefined ? (unavailableReason ?? lineId) : lineId;
 }
 
 /** A button's words go out as the message; without `onSend` the buttons can't be used. */
-export function AgentButtons({ part, onSend, answered }: ControlProps) {
+export function AgentButtons(props: ControlProps) {
+  const { part, onSend, answered } = props;
   const lineId = useId();
   const labels = list<OpenUiComponent>(prop(part, "buttons")).map((button) =>
     text(prop(button, "label")),
@@ -64,7 +76,7 @@ export function AgentButtons({ part, onSend, answered }: ControlProps) {
             key={index}
             variant="secondary"
             size="sm"
-            unavailable={live ? undefined : { reason: lineId }}
+            unavailable={live ? undefined : { reason: reasonFor(lineId, props) }}
             icon={used && label === answered ? <TickIcon /> : undefined}
             onClick={() => onSend?.(label)}
           >
@@ -85,7 +97,8 @@ type Answer = string | boolean;
  * The form sends one message: the send button's words, then `Label: answer` per field, a tick
  * box as `yes` or `no` and an unanswered field empty.
  */
-export function AgentForm({ part, onSend, answered }: ControlProps) {
+export function AgentForm(props: ControlProps) {
+  const { part, onSend, answered } = props;
   const lineId = useId();
   const fields = list<OpenUiComponent>(prop(part, "fields"));
   const submit = text(prop(part, "submit"));
@@ -124,7 +137,7 @@ export function AgentForm({ part, onSend, answered }: ControlProps) {
         <div className="flex flex-col items-start gap-2">
           <Button
             variant="secondary"
-            unavailable={live ? undefined : { reason: lineId }}
+            unavailable={live ? undefined : { reason: reasonFor(lineId, props) }}
             icon={used ? <TickIcon /> : undefined}
             onClick={send}
           >

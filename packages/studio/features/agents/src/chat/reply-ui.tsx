@@ -17,6 +17,8 @@ export interface ReplyUi {
   readonly onSend: ChatUiSend;
   /** The message the person sent after this reply, so its controls show as a record. */
   readonly answered: string | undefined;
+  /** The id of the line that says why its controls are off, when it isn't their own line. */
+  readonly unavailableReason?: string | undefined;
   /** The reply ended, so its text is read whole rather than as far as it got. */
   readonly ended: boolean;
 }
@@ -82,6 +84,7 @@ export function ReplyText({ text, ui }: { readonly text: string; readonly ui?: R
         sender={ui.sender}
         onSend={ui.onSend}
         answered={ui.answered}
+        unavailableReason={ui.unavailableReason}
       />
       {parts.after === "" ? null : <ChatText>{parts.after}</ChatText>}
     </>

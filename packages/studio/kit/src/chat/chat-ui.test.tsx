@@ -190,6 +190,38 @@ verifies("kit.chat-ui", () => {
     }
   });
 
+  it("points the unavailable controls to the page's reason when it gives one, not a record's", () => {
+    const source =
+      'root = Stack([Buttons([Button("Yes")]), Form("F", [Field("Name", "text")], "Send")])';
+    const result = readOpenUi(source, library);
+    const { container } = render(
+      <>
+        <p id="waiting-line">Getting runs ready…</p>
+        <ChatUi
+          result={result}
+          source={source}
+          sender="Support desk"
+          unavailableReason="waiting-line"
+        />
+      </>,
+    );
+    for (const name of ["Yes", "Send"]) {
+      expect(buttonNamed(container, name)?.getAttribute("aria-describedby")).toBe("waiting-line");
+    }
+    const { container: record } = render(
+      <ChatUi
+        result={result}
+        source={source}
+        sender="Support desk"
+        answered="Yes"
+        unavailableReason="waiting-line"
+      />,
+    );
+    const yes = buttonNamed(record, "Yes");
+    const reason = record.querySelector(`[id="${yes?.getAttribute("aria-describedby")}"]`);
+    expect(reason?.textContent).toBe(buttonSentLine("Yes"));
+  });
+
   it.each([
     ["over the size limit", "x".repeat(OPENUI_MAX_CHARS + 1)],
     ["with state", '$x = "a"\nroot = Stack([Card("A")])'],
