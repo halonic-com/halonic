@@ -1,6 +1,7 @@
 import { type InboxItem, inboxItemKind } from "@halonicjs/ports";
 import {
   EmptyState,
+  FilterChips,
   HandIcon,
   HelpIcon,
   ListHeading,
@@ -10,10 +11,16 @@ import {
   StatusChip,
   waitingFor,
 } from "@halonicjs/studio-kit";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MessagingClient } from "../messaging-client.ts";
 import type { RemoteView } from "../remote-view.ts";
 import { answersOnPhone, InboxCard } from "./inbox-card.tsx";
+import {
+  filteredByProject,
+  type InboxProjectFilter,
+  inboxProjectChips,
+  shownProjectFilter,
+} from "./inbox-projects.ts";
 import { askerLine, cardTitle } from "./inbox-text.ts";
 import { inboxWords } from "./inbox-words.ts";
 import type { PhoneInboxItems } from "./phone-inbox-reads.ts";
@@ -44,6 +51,8 @@ export function PhoneInbox({
   const [opened, setOpened] = useState<InboxItem | undefined>(undefined);
   // The card the person came back from, whose row takes the focus once the list is back.
   const returnTo = useRef<string | undefined>(undefined);
+  // The project chip, kept while a card is open so Back comes back to the same list.
+  const [filter, setFilter] = useState<InboxProjectFilter>("all");
   if (opened !== undefined) {
     return (
       <InboxCard
@@ -61,7 +70,16 @@ export function PhoneInbox({
   }
   if (items === undefined) return <InboxLoading />;
   if (items.length === 0) return <EmptyInbox returnTo={returnTo} />;
-  return <InboxList items={items} view={view} returnTo={returnTo} onOpen={setOpened} />;
+  return (
+    <InboxList
+      items={items}
+      view={view}
+      filter={filter}
+      onFilter={setFilter}
+      returnTo={returnTo}
+      onOpen={setOpened}
+    />
+  );
 }
 
 /**
@@ -121,15 +139,22 @@ function InboxLoading() {
   );
 }
 
-/** `p02a`: the open cards under "Needs you · n waiting", each a flat row that opens it. */
+/**
+ * `p02a`: the project chips, then the open cards the picked chip keeps under "Needs you · n
+ * waiting", each a flat row that opens it.
+ */
 function InboxList({
   items,
   view,
+  filter,
+  onFilter,
   returnTo,
   onOpen,
 }: {
   readonly items: readonly InboxItem[];
   readonly view: RemoteView;
+  readonly filter: InboxProjectFilter;
+  readonly onFilter: (filter: InboxProjectFilter) => void;
   /** The card the person came back from: its row, or the title once it is gone, takes the focus. */
   readonly returnTo: RefObject<string | undefined>;
   readonly onOpen: (item: InboxItem) => void;
@@ -140,6 +165,10 @@ function InboxList({
   // Whether the returned-to row has had the focus yet. While it keeps it, `returnTo` holds its id,
   // so a read that drops the row (its answer landed) moves the focus to the title, not the page.
   const placed = useRef(false);
+  const chips = useMemo(() => inboxProjectChips(items), [items]);
+  const shown = shownProjectFilter(filter, chips);
+  // Kept between renders, so the focus effect below runs only when the rows change.
+  const rows = useMemo(() => filteredByProject(items, shown), [items, shown]);
   useEffect(() => {
     const id = returnTo.current;
     if (id === undefined) return;
@@ -155,19 +184,27 @@ function InboxList({
     if (row !== undefined) return;
     returnTo.current = undefined;
     if (!placed.current || focusFell(section.current)) heading.current?.focus();
-  }, [returnTo, items]);
+  }, [returnTo, rows]);
   const now = new Date();
   return (
     // The rows run edge to edge, their rules across the whole screen.
     <section ref={section} aria-labelledby={titleId} className="-mx-4 -mt-4 flex flex-col">
+      {chips.length === 0 ? null : (
+        <FilterChips
+          label={inboxWords.projects}
+          options={chips}
+          value={shown}
+          onChange={onFilter}
+        />
+      )}
       <ListHeading
         id={titleId}
         headingRef={heading}
         name={inboxWords.needsYou}
-        detail={inboxWords.waiting(items.length)}
+        detail={inboxWords.waiting(rows.length)}
       />
       <ul className="flex flex-col">
-        {items.map((item) => (
+        {rows.map((item) => (
           <li key={item.id} className="border-b border-border">
             <button
               type="button"
