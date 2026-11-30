@@ -36,6 +36,17 @@ stdin.on("data", (chunk: Buffer) => {
 });
 // The parent is gone: nothing can take a result any more.
 stdin.once("end", () => process.exit(0));
+// Compile the QuickJS engine before saying `ready`: the parent's CPU limit
+// starts at `started`, and a compile inside it can end a run on `limit.cpu`
+// on a busy machine (HAL-22066). The start limit covers this warm-up instead.
+const warmUp = createQuickJsToolScriptIsolate();
+await warmUp.run({
+  runId: "warm-up",
+  code: "export function run() { return null; }",
+  input: null,
+  functions: {},
+  limits: warmUp.limits,
+});
 stdout.write(encodeFrame(readyMessage));
 
 async function run(request: WorkerRequest): Promise<void> {

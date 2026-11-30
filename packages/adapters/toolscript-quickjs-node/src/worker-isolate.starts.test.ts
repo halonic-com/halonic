@@ -51,3 +51,13 @@ verifies("toolscript-quickjs-node.worker-isolate", () => {
     );
   });
 });
+
+verifies("toolscript-quickjs-node.worker-isolate", () => {
+  // HAL-22066: the CPU limit starts at `started`, so the engine's compile must come before `ready`.
+  it("compiles the QuickJS engine before the worker says ready", async () => {
+    const source = await readFile(workerEntry, "utf8");
+    const warmUp = source.indexOf("await warmUp.run(");
+    expect(warmUp).toBeGreaterThan(-1);
+    expect(warmUp).toBeLessThan(source.indexOf("stdout.write(encodeFrame(readyMessage))"));
+  });
+});
