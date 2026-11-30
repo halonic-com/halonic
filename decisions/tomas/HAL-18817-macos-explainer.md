@@ -3,6 +3,7 @@
 - Task: HAL-18817
 - Approval: Liam approved the plan on HAL-22271 (https://paperclip.halonic.com/HAL/issues/HAL-22271), with five conditions this pull request carries out. Liam reviews the security and the `core/app` change and signs this note in review.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:A+9idbT3nHZC0RMZLg2U0YKm3YcVKC/mB47xVzo4CU9ajyFlOMHM89E0tfJKWOXxpvLBsQcYOmSAcXERGAGVDw==
 
 ## What changes
 
