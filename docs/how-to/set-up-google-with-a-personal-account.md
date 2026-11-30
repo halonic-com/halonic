@@ -13,8 +13,9 @@ address as a test user, and you don't have to publish the app.
   Workspace account chooses the **Internal** audience.
 - **Scopes step:** left out while a personal app is in *Testing*, and included
   for a Workspace account.
-- **Sign-in:** a personal account signs in again every 7 days. A Workspace
-  account has no such limit.
+- **Sign-in:** while the app is in *Testing*, a personal account signs in again
+  every 7 days. Publishing the app removes this, as **Why not publish?** in
+  step 3 says. A Workspace account has no such limit.
 
 Google only lets listed test users into an app in *Testing*, and ends the
 sign-in after 7 days. Studio's header says so: "With a personal account, Google
@@ -22,24 +23,19 @@ ends the sign-in every 7 days".
 
 ## Set up
 
-1. Open the Google setup in Studio and choose a personal account. The progress
-   reads "Step 1 of 6".
+1. Open the connector's page in the Library and choose **Set up** under
+   **Google account**. This opens "Set up Google for *address*" in the Inbox.
+   Studio asks for the account type only when the address doesn't show it;
+   choose **Personal Google account**. The progress reads "Step 1 of 6".
 2. Follow steps 1 and 2: the project and the APIs. Each step has links to the
-   right Console page and values to copy.
+   right Console page.
 3. In step 3, fill in the consent screen with the values Studio gives you. Then
    add your own address under **Test users**, using the copy button next to it.
 4. Tick "*your address* is listed under "Test users"". **Done, next** waits
    until you tick it. If it is disabled, the reason says "Tick '*your address*
    is listed under "Test users"' to go on."
-5. Follow the remaining steps: the client, its credentials, and the sign-in.
+5. Follow the remaining steps: the client, its ID and secret, and the sign-in.
    Google shows the client secret only once, so copy it when it appears.
-
-## Use a second personal account with the same app
-
-A second personal account can use the app of the first one. Steps 1, 2 and 4 to 6
-are done for you. Step 3 stays open with one action: "Add *second address* under
-Test users." You can do this once the first account has ticked its own address as
-a test user.
 
 ## Publish with your own pages instead
 
@@ -52,6 +48,8 @@ and opens step 3 again.
 
 ## If Google shows "Error 403: access_denied"
 
-In *Testing*, only test users get in. Add the address you sign in with under
-**Test users**: open the list "Google showed an error instead?" and choose
-**Open step 3**.
+In *Testing*, only test users get in, and Studio accepts a sign-in only with
+the address the setup is for. Sign in with that address. If it is not on the
+list, add it: while Studio waits for the sign-in, open **Google showed an error
+instead?** in the sign-in step and choose **Open step 3**, which clears the
+tick. Add the address under **Test users**, tick again, and sign in again.
