@@ -2,7 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-19678 (plan revision 2: Liam's approval and Julian's security sign-off)
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:uvtMQ2yur+0QysZzGfeblhW0zm815N9F2Vmb86T14v7CR5Tr1MBL2VdIOsWbvqLtUxLdy2zNO7/cW2Q+rBT+CA==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:dQXj3oA3QbTpdoz3t55csOOWgE+iYBEgdY1Qny+7n98OG0sbewD2s96OA9CQrsjI0C6pcie5Rx+jDLIaOOlpCQ==
 
 The Node ToolScript isolate leaves its `worker_threads` worker for one child
 process per run, the first step of the OS sandbox around it (plan PR 1).
