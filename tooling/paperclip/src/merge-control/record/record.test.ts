@@ -91,3 +91,23 @@ verifies("paperclip.merge-control-record", () => {
     expect(day.pulls[0]?.readyAt).toBe(ago(30));
   });
 });
+
+verifies("paperclip.merge-control-backtest", () => {
+  test("a recorded pass keeps the head each signed approval names, not its text", () => {
+    const facts = snapshot({
+      pulls: [
+        pull(7, {
+          texts: [
+            said(`Julian: approved on head \`${headOf(7).slice(0, 7)}\` private words`),
+            said("Liam: looks fine", 20),
+          ],
+        }),
+      ],
+    });
+    const record = passRecord(facts, pass(facts), defaultSettings, new Date(facts.takenAt));
+    expect(record.approvals).toEqual([
+      { number: 7, at: facts.pulls[0]?.texts[0]?.at, head: headOf(7).slice(0, 7) },
+    ]);
+    expect(JSON.stringify(record)).not.toContain("private words");
+  });
+});

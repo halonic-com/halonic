@@ -53,10 +53,18 @@ function approvalLine(reviewer: Reviewer): RegExp {
   );
 }
 
+/** Whether a plain line is the reviewer's own "<Name>: changes requested" line. */
+function signedChangeLine(lines: readonly string[], reviewer: Reviewer): boolean {
+  const own = new RegExp(`^${reviewer}: changes requested`, "i");
+  return lines.some((line) => own.test(line));
+}
+
 /** Whether a plain line of the comment requests changes. */
 export function requestsChanges(lines: readonly string[], reviewer: Reviewer): boolean {
-  const own = new RegExp(`^${reviewer}: changes requested`, "i");
-  return lines.some((line) => own.test(line) || blockWords.test(line.replace(fixedWords, "")));
+  return (
+    signedChangeLine(lines, reviewer) ||
+    lines.some((line) => blockWords.test(line.replace(fixedWords, "")))
+  );
 }
 
 /**
@@ -94,5 +102,15 @@ export function signedApproval(body: string, reviewer: Reviewer): SignedApproval
 export function anySignedApproval(body: string): SignedApproval | null {
   return (
     signedApproval(body, "Liam") ?? signedApproval(body, "Julian") ?? signedApproval(body, "Nora")
+  );
+}
+
+/** Whether Liam, Julian or Nora signs a "changes requested" line in this comment, outside code and quotes. */
+export function anySignedChangeRequest(body: string): boolean {
+  const lines = plainLines(body);
+  return (
+    signedChangeLine(lines, "Liam") ||
+    signedChangeLine(lines, "Julian") ||
+    signedChangeLine(lines, "Nora")
   );
 }
