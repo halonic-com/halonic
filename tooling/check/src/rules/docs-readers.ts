@@ -13,6 +13,10 @@ const listFile = "tooling/check/src/lib/affected-tests.ts";
  * could merge without the entry and turn later pull requests red
  * (HAL-19264). `pnpm check` runs on every pull request.
  *
+ * CI runs those tests with the Turbo cache on, so each reader's test tasks
+ * must also list the doc as an input, or a change to the doc alone replays
+ * their cached result (HAL-22128).
+ *
  * @param listed the map to check; the real `docsReaders` unless a test passes one
  */
 export function checkDocsReaders(
@@ -48,6 +52,60 @@ export function checkDocsReaders(
         `docsReaders lists ${reader} for ${doc}, but none of that package's tests read it. Remove ${reader} from its entry.`,
       );
     }
+    for (const reader of readers) {
+      checkTestInputs(context, report, doc, reader);
+    }
   }
   return report;
+}
+
+/**
+ * Fails when one of `reader`'s test tasks in its `turbo.json` (`test` and
+ * each `test:…`) doesn't list `doc` as an input, or the file has none.
+ */
+function checkTestInputs(
+  context: Pick<CheckContext, "files" | "packages" | "read">,
+  report: Report,
+  doc: string,
+  reader: string,
+): void {
+  const directory = context.packages.find(({ manifest }) => manifest.name === reader)?.directory;
+  if (directory === undefined) {
+    return;
+  }
+  const turboFile = directory === "." ? "turbo.json" : `${directory}/turbo.json`;
+  const input = `$TURBO_ROOT$/${doc}`;
+  const tasks = context.files.includes(turboFile) ? testTasks(context.read(turboFile)) : [];
+  if (tasks.length === 0) {
+    report.error(
+      turboFile,
+      `${reader}'s tests read ${doc}, but ${turboFile} has no test task listing it as an input, so CI replays their cached result when only that doc changes. Add a "test" task with "inputs": ["$TURBO_DEFAULT$", "${input}"].`,
+    );
+    return;
+  }
+  for (const [task] of tasks.filter(([, inputs]) => !inputs.includes(input))) {
+    report.error(
+      turboFile,
+      `${reader}'s tests read ${doc}, but the ${task} task in ${turboFile} doesn't list "${input}" as an input, so CI replays its cached result when only that doc changes. Add it to the task's inputs.`,
+    );
+  }
+}
+
+/** The test tasks in a `turbo.json`, with their inputs; none if it doesn't parse. */
+function testTasks(text: string): [string, readonly unknown[]][] {
+  let tasks: unknown;
+  try {
+    tasks = (JSON.parse(text) as { tasks?: unknown }).tasks;
+  } catch {
+    return [];
+  }
+  if (typeof tasks !== "object" || tasks === null) {
+    return [];
+  }
+  return Object.entries(tasks)
+    .filter(([name]) => name === "test" || name.startsWith("test:"))
+    .map(([name, task]) => {
+      const inputs = (task as { inputs?: unknown } | null)?.inputs;
+      return [name, Array.isArray(inputs) ? inputs : []];
+    });
 }
