@@ -124,6 +124,17 @@ async function channelPictureShows(context: StepContext): Promise<StepOutcome> {
     if (!(await pictureShows(context, xpath))) missing.push(name);
   }
   if (missing.length === 0) return { passed: true };
+  // Both tiles missing may mean no list at all: say that, not a wrong picture.
+  if (
+    missing.length === Object.keys(channelTiles).length &&
+    (await context.driver.count(channelRow)) === 0
+  ) {
+    return {
+      passed: false,
+      code: "NO_CHANNEL",
+      note: `${seedNames.channel} is not in the Messenger's list.`,
+    };
+  }
   return {
     passed: false,
     code: "NO_CHANNEL_PICTURE",

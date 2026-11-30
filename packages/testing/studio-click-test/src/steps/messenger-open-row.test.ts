@@ -14,6 +14,7 @@ import {
   agentChatRow,
   agentComposer,
   agentPictureIn,
+  channelRow,
   channelTiles,
   messengerSend,
   openRowFillOf,
@@ -53,6 +54,7 @@ function studioWithOpenRow(
     },
   });
   for (const xpath of Object.values(agentPictureIn)) studio.elements.set(xpath, 1);
+  studio.elements.set(channelRow, 1);
   for (const xpath of channelShown) studio.elements.set(xpath, 1);
   drawRow(studio, { row: openRowFillOf.row, picture: openRowFillOf.tile });
   drawStyles(studio, agentChatHeader, { height: "64px", "border-bottom-width": "0px" });
@@ -142,11 +144,26 @@ verifies("studio-click-test.messenger-channel-picture", () => {
     });
   });
 
-  it("reads the tiles before the click, as a narrow window draws no list after it", async () => {
+  it("fails as NO_CHANNEL when the list has no channel row", async () => {
+    const studio = studioWithOpenRow(wide, true, []);
+    studio.elements.delete(channelRow);
+    await expect(messengerSend.run(studio.context)).resolves.toEqual({
+      passed: false,
+      code: "NO_CHANNEL",
+      note: `${seedNames.channel} is not in the Messenger's list.`,
+    });
+  });
+
+  it("does not take a list the click closed for a missing picture", async () => {
     const studio = studioWithOpenRow(wide, true, [], true);
     await expect(messengerSend.run(studio.context)).resolves.toMatchObject({
-      passed: false,
       code: "NO_CHANNEL_PICTURE",
     });
+  });
+
+  it("reads both tiles before the click, as a narrow window draws no list after it", async () => {
+    const studio = studioWithOpenRow(wide, true, both, true);
+    await expect(messengerSend.run(studio.context)).resolves.toEqual({ passed: true });
+    expect(studio.clicks).toContain(seedNames.agent);
   });
 });

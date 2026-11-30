@@ -139,7 +139,8 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
 
 /**
  * Seeds the channel `seedNames.channel` the way Halonic makes one
- * (`paperclip-client.channel-membership`): a parent task with the `channel` tag and a members line naming the lead and the other members.
+ * (`paperclip-client.channel-membership`): a parent task with the `channel` tag and a members
+ * line naming the lead and the other members.
  */
 async function seedChannel(
   call: Call,
