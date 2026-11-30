@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
+import { WorkspaceUntrusted } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { RunCanvasService } from "../api.ts";
+import { DamagedRunLog, RunCanvasService } from "../api.ts";
 import { runsFeature } from "../feature.ts";
 import { RunsList } from "../runs-list.ts";
 import { fakeSource } from "../source.test-helper.ts";
@@ -13,7 +14,7 @@ import { RunCanvasView, useRunCanvas } from "./run-canvas-page.tsx";
 import type { RunCanvasHost, RunCanvasProps } from "./run-canvas-service.tsx";
 import { RunPaneClose } from "./run-layout.tsx";
 import { entered, logOf } from "./run-log.test-helper.ts";
-import type { RunViewProps } from "./run-page.tsx";
+import type { RunViewProps } from "./run-page-props.ts";
 
 afterEach(unmountAll);
 
@@ -43,8 +44,11 @@ function fakeCanvas() {
   return { canvas, given };
 }
 
-async function openOnCanvas(runId: string, props: Partial<RunViewProps> = {}) {
-  const { source } = fakeSource([needsYou, running], { [running.id]: log });
+async function openOnCanvas(
+  runId: string,
+  props: Partial<RunViewProps> = {},
+  { source } = fakeSource([needsYou, running], { [running.id]: log }),
+) {
   const { canvas, given } = fakeCanvas();
   const close = vi.fn();
   const root = render(
@@ -89,6 +93,47 @@ verifies("runs.run-canvas", () => {
     expect(review?.className).toContain("bg-primary");
     await act(async () => review?.click());
     expect(reviewInInbox).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a damaged log's banner under the strip", async () => {
+    const fake = fakeSource([needsYou]);
+    fake.failLog(new DamagedRunLog(212, []));
+    const { root } = await openOnCanvas(needsYou.id, {}, fake);
+    expect(root.querySelector("section.bg-warning-soft")).not.toBeNull();
+    expect(root.querySelector('section[aria-label="Damaged run log"]')?.textContent).toContain(
+      "Line 212 is damaged.",
+    );
+  });
+
+  it("gives Run again focus once the person trusts the workspace from its refusal", async () => {
+    const untrusted = () => {
+      throw new WorkspaceUntrusted("This workspace isn't trusted yet, so nothing was started.");
+    };
+    const ended = { status: "failed", endedAt: mondayMorning.toISOString() } as const;
+    // The failed banner's Run again, or the header's when the banner has none.
+    for (const [summary, inHeader] of [
+      [summaryWith({ id: "run_f", reason: "model-unreachable", ...ended }), false],
+      [summaryWith({ id: "run_g", reason: "budget", ...ended }), true],
+    ] as const) {
+      const started = logOf(summary.id, [[0, entered("draft")]]).map((event) =>
+        event.type === "run.started" ? { ...event, input: { message: "Hi" } } : event,
+      );
+      const { root } = await openOnCanvas(
+        summary.id,
+        {
+          openRun: vi.fn(),
+          runStart: { startRun: vi.fn(async () => untrusted()), askTrust: async () => "trusted" },
+        },
+        fakeSource([summary], { [summary.id]: started }),
+      );
+      await act(async () => buttonNamed(root, "Run again")?.click());
+      await act(async () => buttonNamed(root, "Review")?.click());
+
+      expect(root.textContent).not.toContain("Couldn't start the run");
+      expect(document.activeElement?.textContent).toBe("Run again");
+      expect(root.querySelector("header")?.contains(document.activeElement)).toBe(inHeader);
+      unmountAll();
+    }
   });
 
   it("hands the canvas the run and docks Every step and Details beside it", async () => {

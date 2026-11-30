@@ -11,7 +11,8 @@ import { fakeSource } from "../source.test-helper.ts";
 import { approvalAt, mondayMorning, summaryWith } from "../summary.test-helper.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { entered, logOf } from "./run-log.test-helper.ts";
-import { RunView, type RunViewProps } from "./run-page.tsx";
+import { RunView } from "./run-page.tsx";
+import type { RunViewProps } from "./run-page-props.ts";
 
 afterEach(() => {
   unmountAll();

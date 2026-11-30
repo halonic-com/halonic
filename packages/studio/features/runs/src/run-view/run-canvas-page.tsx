@@ -20,8 +20,9 @@ import { NeedsYouStrip, RunCanvasHeader } from "./run-canvas-parts.tsx";
 import { type RunCanvasHost, RunCanvasService } from "./run-canvas-service.tsx";
 import { useCloseRun } from "./run-layout.tsx";
 import { RunNotShown, useRunGone } from "./run-not-shown.tsx";
-import { DamagedLogBanner, type RunViewProps, useOpenEntry } from "./run-page.tsx";
 import type { RunPageContext } from "./run-page-model.ts";
+import type { RunViewProps } from "./run-page-props.ts";
+import { DamagedLogBanner, useOpenEntry } from "./run-page-shared.tsx";
 import { StepPanel } from "./step-panel.tsx";
 import { useRunChanges } from "./use-run-changes.ts";
 
@@ -78,10 +79,16 @@ export function RunCanvasView(props: RunCanvasViewProps) {
     openRun: props.openRun,
   });
   const runAgain = inBanner ? undefined : shown.runAgain;
+  // Run again, in the header or in the failed banner, takes focus once Review has trusted the
+  // workspace, as on the run page: the sentence that held focus goes away.
+  const focusRunAgain = () =>
+    [...(shown.page.current?.querySelectorAll("button") ?? [])]
+      .find((button) => button.textContent === runPageWords.runAgain)
+      ?.focus();
   return (
     <div ref={shown.page} className="flex h-full min-h-0 w-full flex-col">
       <RunCanvasHeader run={run} context={context} runAgain={runAgain} />
-      <RunAgainFailed runAgain={shown.runAgain} engine={engine} onTrusted={() => {}} />
+      <RunAgainFailed runAgain={shown.runAgain} engine={engine} onTrusted={focusRunAgain} />
       {state.error === undefined ? null : (
         <RefreshFailedLine
           what={runPageWords.refreshFailed(shortRunId(run.summary.id))}
@@ -145,11 +152,21 @@ interface PartProps {
   readonly entries: readonly StepEntry[];
 }
 
-/** The strip of a run that waits on the person; else the run page's banner and damaged log. */
+/**
+ * The strip of a run that waits on the person, else the run page's banner; under either, the
+ * banner of a damaged log.
+ */
 function CanvasBanner({ props, shown, run, context, entries }: PartProps) {
   const strip = needsYouBanner(run, context);
   if (strip !== undefined) {
-    return <NeedsYouStrip banner={strip} reviewInInbox={props.reviewInInbox} />;
+    return (
+      <>
+        <NeedsYouStrip banner={strip} reviewInInbox={props.reviewInInbox} />
+        <div className="flex flex-col px-4 pt-3 empty:hidden">
+          <DamagedLogBanner line={shown.logRead.damagedLine} />
+        </div>
+      </>
+    );
   }
   return (
     <div className="flex flex-col gap-3 px-4 pt-3 empty:hidden">

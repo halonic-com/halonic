@@ -9,8 +9,8 @@ import { detailRows } from "./details-model.ts";
 import { EveryStep, type useRunLog } from "./every-step.tsx";
 import type { StepEntry } from "./every-step-model.ts";
 import { LogUnread } from "./run-layout.tsx";
-import { routineOf, startedVersion } from "./run-page.tsx";
 import type { RunPageContext } from "./run-page-model.ts";
+import { routineOf, startedVersion } from "./run-page-shared.tsx";
 
 /** The card docked at the canvas's right: Every step, a hairline, then Details. */
 export function DockedCard({

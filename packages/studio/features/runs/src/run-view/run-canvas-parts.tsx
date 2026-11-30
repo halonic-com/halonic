@@ -1,6 +1,7 @@
 import { Avatar, Button, ContentHeader, RefreshIcon, StatusChip } from "@halonicjs/studio-kit";
 import type { SourcedRun } from "../api.ts";
 import { runPageWords } from "../run-words.ts";
+import { PauseGlyph } from "./every-step.tsx";
 import type { RunAgain } from "./run-again.ts";
 import { canvasHeaderLine, canvasRowOf } from "./run-canvas-model.ts";
 import { CloseRunButton } from "./run-layout.tsx";
@@ -63,9 +64,7 @@ export function NeedsYouStrip({
     >
       {/* The pause mark of a waiting step's dot, so the strip and Every step say it alike. */}
       <span className="grid size-5 shrink-0 place-items-center rounded-full bg-warning text-surface forced-colors:border forced-colors:border-[CanvasText]">
-        <svg viewBox="0 0 16 16" className="size-3" fill="none" stroke="currentColor" aria-hidden>
-          <path d="M6 4.5v7m4-7v7" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+        <PauseGlyph size="size-3" />
       </span>
       <p className="min-w-0 flex-1 text-body">{banner.lines.join(" ")}</p>
       {reviewInInbox === undefined ? null : (

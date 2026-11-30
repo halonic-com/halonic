@@ -2,6 +2,7 @@ import { providerNotes, type RunEvent } from "@halonicjs/events";
 import { escapeHidden } from "@halonicjs/std";
 import {
   Button,
+  inlineLinkClasses,
   List,
   type ListColumn,
   NoteLines,
@@ -235,7 +236,7 @@ function blockedRow(entry: StepEntry, log: readonly RunEvent[]) {
   ];
 }
 
-/** **Show the run log**: a ghost button, or a text button in `accent-text` in the docked card. */
+/** **Show the run log**: a ghost button, or the kit's inline link look in the docked card. */
 function LogToggle({
   docked,
   onClick,
@@ -253,11 +254,7 @@ function LogToggle({
     );
   }
   return (
-    <button
-      type="button"
-      className="rounded-xs text-body-strong text-accent-text hover:underline focus-ring forced-colors:text-[LinkText]"
-      onClick={onClick}
-    >
+    <button type="button" className={`${inlineLinkClasses} text-body-strong`} onClick={onClick}>
       {children}
     </button>
   );
@@ -272,20 +269,25 @@ const dotLooks: Record<StepMark, string> = {
   stopped: "border-[1.5px] border-fg-muted text-fg-muted",
 };
 
-/** A 10px line glyph in the dot's colour. */
-function Glyph({ path }: { readonly path: string }) {
+/** A line glyph in the dot's colour, 10px in a step's dot by default. */
+function Glyph({ path, size = "size-2.5" }: { readonly path: string; readonly size?: string }) {
   return (
-    <svg viewBox="0 0 16 16" className="size-2.5" fill="none" stroke="currentColor" aria-hidden>
+    <svg viewBox="0 0 16 16" className={size} fill="none" stroke="currentColor" aria-hidden>
       <path d={path} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
+}
+
+/** The ‖ of a step that waits on the person; the needs-you strip draws it larger (`size`). */
+export function PauseGlyph({ size }: { readonly size?: string }) {
+  return <Glyph path="M6 4.5v7m4-7v7" {...(size === undefined ? {} : { size })} />;
 }
 
 /** The mark inside each dot: ✓, ×, ‖, the 6px live dot, the 6px square. */
 const dotMarks: Record<StepMark, ReactNode> = {
   done: <Glyph path="M3 8.5 6.5 12 13 4.5" />,
   failed: <Glyph path="M4.5 4.5l7 7m0-7-7 7" />,
-  "needs-you": <Glyph path="M6 4.5v7m4-7v7" />,
+  "needs-you": <PauseGlyph />,
   running: (
     <span className="size-1.5 rounded-full bg-current forced-color-adjust-none forced-colors:bg-[CanvasText]" />
   ),
