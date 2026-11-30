@@ -8,6 +8,7 @@ import {
 import type { SandboxCheck } from "@halonicjs/ports";
 import type {
   AgentSandboxHost,
+  RuntimeUpdateFacts,
   SandboxCheckFacts,
   SandboxDownload,
   SandboxOutcome,
@@ -44,6 +45,12 @@ export interface WslBackupShell {
 /** The reason when the shell couldn't start the helper or wait for it (C525-7, HAL-15013). */
 const HELPER_DIDNT_START = "Windows couldn't start Halonic's sandbox helper.";
 
+/** The shell's runtime update, as the transport offers it (HAL-20594). */
+export interface RuntimeUpdateShell {
+  runtimeUpdate(): Promise<RuntimeUpdateFacts | null>;
+  retryRuntimeUpdate(): Promise<RuntimeUpdateFacts | null>;
+}
+
 /**
  * The agent host's sandbox as Settings › Agent sandbox reads it: the host's check becomes Ready,
  * Needs setting up (`setup-needed`), Restart needed (Windows must restart to finish the setup) or
@@ -72,6 +79,8 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
   /** The last WSL setup said Windows must restart; this Studio hasn't started since. */
   #restartNeeded = false;
   readonly securityUpdates?: () => Promise<SecurityUpdatesFacts | null>;
+  readonly runtimeUpdate?: () => Promise<RuntimeUpdateFacts | null>;
+  readonly retryRuntimeUpdate?: () => Promise<RuntimeUpdateFacts | null>;
   readonly removeWslSetup?: NonNullable<AgentSandboxHost["removeWslSetup"]>;
   readonly chooseBackupFile?: NonNullable<AgentSandboxHost["chooseBackupFile"]>;
   readonly showInFolder?: NonNullable<AgentSandboxHost["showInFolder"]>;
@@ -83,6 +92,8 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
    * setup and the removal. `studioStartsUnfenced` is the host's answer, or its coming answer,
    * which the section reads once it's in (HAL-19599); false when left out. `wslSetup` is given only where the host runs in Halonic's WSL
    * distro on Windows (HAL-16765): **Set up** then runs the WSL setup through the shell.
+   * `runtimeUpdate` is given only where the shell updates the sandbox's runtime (HAL-20594):
+   * without it the section never shows "Sandbox update waiting".
    */
   constructor(
     transport: AgentHostTransport,
@@ -93,6 +104,7 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
     elevate?: ElevateHelper,
     studioStartsUnfenced: boolean | Promise<boolean> = false,
     wslSetup?: WslSetupHelper,
+    runtimeUpdate?: RuntimeUpdateShell,
   ) {
     if (typeof studioStartsUnfenced === "boolean") this.#startsUnfenced = studioStartsUnfenced;
     else
@@ -105,6 +117,10 @@ export class AgentHostSandboxFacts implements AgentSandboxHost {
         (error: unknown) => console.error("Asking the agent host about sessions", error),
       );
     if (securityUpdates !== undefined) this.securityUpdates = securityUpdates;
+    if (runtimeUpdate !== undefined) {
+      this.runtimeUpdate = () => runtimeUpdate.runtimeUpdate();
+      this.retryRuntimeUpdate = () => runtimeUpdate.retryRuntimeUpdate();
+    }
     if (wslBackup !== undefined) {
       this.removeWslSetup = (request, options) => this.#removeWsl(request, options);
       this.chooseBackupFile = (suggestedName) => wslBackup.choose(suggestedName);

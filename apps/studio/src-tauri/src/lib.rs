@@ -34,12 +34,10 @@
 //! backup (capabilities/desktop-sandbox-backup.json) and the `action_*` commands of
 //! user-only action steppers (capabilities/desktop-actions.json) and, on macOS and
 //! Linux, `server_session_open` (capabilities/desktop-server-session.json) and, on Windows,
-//! `sandbox_elevate` (capabilities/desktop-sandbox-elevate.json) and the WSL setup's
-//! `sandbox_wsl_*` commands (capabilities/desktop-sandbox-wsl-setup.json), and on Android the
-//! pairing scanner's `pair_scan` and `pair_scan_cancel`
-//! (capabilities/phone-pair-scan.json) and the phone tunnel's `phone_*`
-//! commands with `phone_tunnel_watch`, `tunnel_send` and `tunnel_end_session`
-//! (capabilities/phone-tunnel.json) and the computer picker's
+//! `sandbox_elevate` (capabilities/desktop-sandbox-elevate.json), the WSL setup's `sandbox_wsl_*` commands (capabilities/desktop-sandbox-wsl-setup.json)
+//! and the runtime update's `agent_host_runtime_update*` (capabilities/desktop-runtime-update.json), and on Android the
+//! pairing scanner's `pair_scan` and `pair_scan_cancel` (capabilities/phone-pair-scan.json) and the phone tunnel's `phone_*`
+//! commands with `phone_tunnel_watch`, `tunnel_send` and `tunnel_end_session` (capabilities/phone-tunnel.json) and the computer picker's
 //! `phone_nearby_browse` and `phone_nearby_stop` (capabilities/phone-nearby.json)
 //! and `phone_open_*` (capabilities/phone-screens.json) and the shortcuts' `phone_*` (app-shortcuts.json); the Studio it then opens is
 //! served by the computer and gets no command at all. The navigation guard keeps
@@ -327,6 +325,8 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             agent_host::paperclip_key::agent_host_paperclip_restore,
             agent_host::paperclip_key::agent_host_paperclip_key_kept,
             agent_host::updates::agent_host_security_updates,
+            agent_host::runtime::agent_host_runtime_update,
+            agent_host::runtime::agent_host_runtime_update_retry,
             agent_host::progress::engine_ready,
             agent_host::progress::start_status,
             engine::engine_request,

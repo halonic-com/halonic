@@ -48,7 +48,8 @@ mod messaging;
 pub mod updates;
 
 #[path = "agent_host_runtime.rs"]
-mod runtime;
+pub mod runtime;
+use runtime::RuntimeUpdateKept;
 
 #[path = "agent_host_choice_save.rs"]
 pub mod choice_save;
@@ -153,8 +154,11 @@ pub struct AgentHostState {
     /// The distro's start checks as read after the host there started, or
     /// none for a host beside the shell.
     start_checks: StartChecks,
-    /// The sandbox parts downloading now (`agent_host_runtime.rs`).
+    /// The sandbox parts downloading now, for the runtime's update
+    /// (`agent_host_runtime.rs`) and the WSL setup alike ([`part_locks`]).
     part_locks: PartLocks,
+    /// How the runtime's last update ended, for the page.
+    runtime_update: RuntimeUpdateKept,
     /// How far Studio's start has got, for `start_status`.
     progress: StartProgress,
     launch: Launch,
@@ -211,6 +215,16 @@ impl AgentHostState {
         *client = Some(built.clone());
         Ok(built)
     }
+}
+
+/// The sandbox parts downloading now, shared by the WSL setup and the
+/// runtime's update, so one part never downloads twice at once, such as
+/// when Retry runs while a setup downloads (HAL-20594).
+// Only Windows runs the WSL setup.
+#[cfg_attr(not(windows), allow(dead_code))]
+#[must_use]
+pub fn part_locks<R: Runtime>(app: &AppHandle<R>) -> &PartLocks {
+    &app.state::<AgentHostState>().inner().part_locks
 }
 
 /// The host's answer to a JSON route: its status and body (`null` when the

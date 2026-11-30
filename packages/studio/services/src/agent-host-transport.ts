@@ -74,6 +74,25 @@ export class TauriAgentHostTransport implements AgentHostTransport {
   }
 
   /**
+   * Whether the sandbox's runtime update waits, as the shell kept it from the last start of the
+   * host in Halonic's WSL distro (`agent_host_runtime_update`, HAL-20594), or null when there is
+   * nothing to update. It starts nothing.
+   */
+  async runtimeUpdate(): Promise<{ waiting: boolean; hostStopped: boolean } | null> {
+    const command = "agent_host_runtime_update";
+    return runtimeUpdateAnswer(command, await this.#invoke(command, {}));
+  }
+
+  /**
+   * **Retry**: the shell runs the runtime's update again (`agent_host_runtime_update_retry`) and
+   * answers as {@link runtimeUpdate}.
+   */
+  async retryRuntimeUpdate(): Promise<{ waiting: boolean; hostStopped: boolean } | null> {
+    const command = "agent_host_runtime_update_retry";
+    return runtimeUpdateAnswer(command, await this.#invoke(command, {}));
+  }
+
+  /**
    * Saves the person's sandbox choice in the profile, or removes it for `null`, through the shell's
    * `agent_host_sandbox_choice_save`, and returns the host's answer to choosing again. The shell
    * checks the backend itself; its refusal (`invalid_choice`, `io`, ...) rejects as
@@ -326,6 +345,21 @@ function untilAborted<T>(promise: Promise<T>, signal: AbortSignal | undefined): 
     signal.addEventListener("abort", abort, { once: true });
     promise.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
   });
+}
+
+/** The shell's answer about the runtime's update: null, or both flags; any other shape is refused. */
+function runtimeUpdateAnswer(
+  command: string,
+  answer: unknown,
+): { waiting: boolean; hostStopped: boolean } | null {
+  if (answer === null) return null;
+  if (
+    isRecord(answer) &&
+    typeof answer["waiting"] === "boolean" &&
+    typeof answer["hostStopped"] === "boolean"
+  )
+    return { waiting: answer["waiting"], hostStopped: answer["hostStopped"] };
+  throw invalid(command);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

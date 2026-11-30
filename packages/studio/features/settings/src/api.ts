@@ -54,6 +54,16 @@ export interface SecurityUpdatesFacts {
   readonly isDefaultDistro?: boolean;
 }
 
+/**
+ * How the sandbox's last runtime update ended (HAL-20594): `waiting` when it couldn't update, so
+ * the section shows "Sandbox update waiting" with **Retry**, and `hostStopped` when the sandbox's
+ * runtime is too old to start on, so agents can't run until it updates.
+ */
+export interface RuntimeUpdateFacts {
+  readonly waiting: boolean;
+  readonly hostStopped: boolean;
+}
+
 /** What the person chose for the sandbox's files before it is removed (HAL-10974). There is no default. */
 export type WslRemoveRequest =
   | { readonly choice: "export-then-remove"; readonly file: string }
@@ -91,6 +101,14 @@ export interface AgentSandboxHost {
    * updates. Absent on a host that can't say. Never blocks a run.
    */
   securityUpdates?(): Promise<SecurityUpdatesFacts | null>;
+  /**
+   * Whether the sandbox's runtime update waits, as the last start of the sandbox left it, or null
+   * when there is nothing to update (the native sandbox, or no start yet). It starts nothing. Absent
+   * on a host without a runtime to update.
+   */
+  runtimeUpdate?(): Promise<RuntimeUpdateFacts | null>;
+  /** Runs the runtime's update again, on a press of **Retry**, and says how it ended. */
+  retryRuntimeUpdate?(): Promise<RuntimeUpdateFacts | null>;
   /** Which command runs in the host now, if any: a setup or removal that began before Settings opened. */
   running(): Promise<"setup" | "remove" | null>;
   /**

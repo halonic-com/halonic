@@ -1,4 +1,5 @@
-//! What the log says about the distro's runtime at a start.
+//! What the log and the page are told about the distro's runtime at a
+//! start, and who may call the page's commands for it.
 
 use std::cell::Cell;
 use std::fs;
@@ -8,7 +9,11 @@ use halonic_agent_host::parts::{FetchBody, FetchError, PartFetch, PartLocks};
 use halonic_agent_host::runtime_update::{DistroRuntime, PartSource, RuntimeEnding};
 use halonic_agent_host::{BundledRuntime, WslError};
 
-use super::{HostKind, PreparedDistro, runtime_log, runtime_update_for};
+use serde_json::{Value, json};
+
+use super::{
+    HostKind, PreparedDistro, RuntimeUpdateStatus, runtime_log, runtime_update_for, status_for,
+};
 
 /// A download that records every URL it is asked for and sends nothing.
 #[derive(Default)]
@@ -163,4 +168,70 @@ fn without_a_prepared_status_the_distro_is_asked() {
         Ok(Some("0.1.0+aaaaaaaaaaaa".to_owned()))
     );
     assert_eq!(*distro.calls.lock().expect("the count"), 1);
+}
+
+/// Requirement `studio.src-tauri.runtime-update-waiting`: the page reads
+/// "Sandbox update waiting" for a failed update, and whether the floor keeps
+/// the host stopped; an update that worked waits for nothing.
+#[test]
+fn the_page_reads_whether_the_update_waits() {
+    let status = |ending: &RuntimeEnding| {
+        serde_json::to_value(RuntimeUpdateStatus::of(ending)).expect("JSON")
+    };
+    let reason = "offline".to_owned();
+    assert_eq!(
+        status(&RuntimeEnding::Waiting {
+            reason: reason.clone()
+        }),
+        json!({"waiting": true, "hostStopped": false})
+    );
+    assert_eq!(
+        status(&RuntimeEnding::Held { reason }),
+        json!({"waiting": true, "hostStopped": true})
+    );
+    let installed = RuntimeEnding::Installed {
+        version: "0.1.1+0123456789ab".to_owned(),
+    };
+    assert_eq!(
+        status(&installed),
+        json!({"waiting": false, "hostStopped": false})
+    );
+    assert_eq!(
+        status(&RuntimeEnding::NoPin),
+        json!({"waiting": false, "hostStopped": false})
+    );
+}
+
+/// Requirement `studio.src-tauri.runtime-update-waiting`: a sandbox choice
+/// that runs the host beside the shell shows no update waiting, even when
+/// the host in the distro left one before the choice changed.
+#[test]
+fn the_native_sandbox_shows_no_update_waiting() {
+    let held = RuntimeUpdateStatus::of(&RuntimeEnding::Held {
+        reason: "offline".to_owned(),
+    });
+    assert_eq!(status_for(HostKind::Local, Some(held)), None);
+    assert_eq!(status_for(HostKind::Distro, Some(held)), Some(held));
+    assert_eq!(status_for(HostKind::Distro, None), None);
+}
+
+/// Requirement `studio.src-tauri.runtime-update-waiting`: only the app's
+/// own local windows on Windows may read the update or run Retry, never the
+/// Studio the computer serves.
+#[test]
+fn the_runtime_update_commands_are_granted_to_local_windows_on_windows_only() {
+    let text = include_str!("../capabilities/desktop-runtime-update.json");
+    let capability: Value = serde_json::from_str(text).expect("the capability is JSON");
+    assert_eq!(capability["local"], true);
+    assert_eq!(capability["windows"], json!(["main", "inbox", "messenger"]));
+    assert!(capability.get("remote").is_none(), "{capability}");
+    assert!(capability.get("webviews").is_none(), "{capability}");
+    assert_eq!(capability["platforms"], json!(["windows"]));
+    assert_eq!(
+        capability["permissions"],
+        json!([
+            "allow-agent-host-runtime-update",
+            "allow-agent-host-runtime-update-retry"
+        ])
+    );
 }

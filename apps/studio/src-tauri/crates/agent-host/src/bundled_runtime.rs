@@ -14,7 +14,6 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::parts::{PartKind, cached_file};
 use crate::wsl::{WslError, check_sha256, check_version, install_runtime_within};
 
 /// The runtime archive's file name beside the app.
@@ -71,21 +70,6 @@ pub fn bundled_runtime(folder: &Path) -> Result<Option<BundledRuntime>, WslError
         sha256: manifest.sha256,
         archive: folder.join(RUNTIME_ARCHIVE),
     }))
-}
-
-impl BundledRuntime {
-    /// The runtime with its archive in `parts` when it isn't beside the app:
-    /// a build that ships the runtime's pin and not the runtime (HAL-20591)
-    /// downloads it there by its SHA-256 (HAL-20593). The install checks the
-    /// archive's SHA-256 against the manifest either way.
-    #[must_use]
-    pub fn or_downloaded(self, parts: &Path) -> Self {
-        if self.archive.is_file() {
-            return self;
-        }
-        let archive = cached_file(parts, PartKind::Runtime, &self.sha256);
-        Self { archive, ..self }
-    }
 }
 
 /// What [`update_runtime`] did.

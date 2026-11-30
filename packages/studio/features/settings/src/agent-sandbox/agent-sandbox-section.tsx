@@ -44,6 +44,7 @@ import {
 } from "./sandbox-state.ts";
 import * as text from "./sandbox-text.ts";
 import { UnfencedYesBlock } from "./unfenced-yes.tsx";
+import { SandboxUpdateWaiting } from "./update-waiting.tsx";
 import { useAgentSandbox } from "./use-agent-sandbox.ts";
 import { useStudioStartsUnfenced } from "./use-studio-starts-unfenced.ts";
 import { WslRemoveDialog } from "./wsl-remove-dialog.tsx";
@@ -179,6 +180,11 @@ export function AgentSandboxHostView({
         onSetUp={sandbox.setUp}
         onRemove={() => setRemoving(true)}
         onCheckAgain={sandbox.checkAgain}
+        updateWaiting={
+          host && sandbox.facts.available ? (
+            <SandboxUpdateWaiting host={host} announce={announce} onUpdated={sandbox.checkAgain} />
+          ) : null
+        }
         statusRef={status}
         resultRef={result}
         notAvailable={
@@ -245,6 +251,8 @@ export interface AgentSandboxViewProps {
   readonly onCheckAgain: () => void;
   /** **New agents run**, under the buttons, or nothing when it can't be shown. */
   readonly newAgents?: ReactNode;
+  /** "Sandbox update waiting" with **Retry**, under the security updates' warning (HAL-20594). */
+  readonly updateWaiting?: ReactNode;
   /** What follows the Not available chip in place of 13.1's one line, when the section can say why. */
   readonly notAvailable?: ReactNode;
   /** The steps while one runs, which take focus when the Remove dialog closes. */
@@ -277,6 +285,7 @@ export function AgentSandboxView({
   onRemove,
   onCheckAgain,
   newAgents = null,
+  updateWaiting = null,
   notAvailable,
   statusRef,
   resultRef,
@@ -322,6 +331,7 @@ export function AgentSandboxView({
       {facts.securityUpdatesOverdue && facts.available ? (
         <Callout tone="warning">{text.SECURITY_UPDATES_OVERDUE}</Callout>
       ) : null}
+      {updateWaiting}
       {/* The default distro first: Docker Desktop connects to the default by itself (HAL-12513). */}
       {facts.defaultDistro && facts.available ? (
         <Callout tone="warning">{text.DEFAULT_DISTRO}</Callout>
