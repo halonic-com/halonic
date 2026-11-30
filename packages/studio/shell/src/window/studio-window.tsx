@@ -337,7 +337,7 @@ function StudioWindowBody(props: StudioWindowProps) {
         <>
           <TitleBarStart>
             <TitleBarBrand />
-            <HistoryButtons tabs={tabs} />
+            <HistoryButtons tabs={tabs} navigation={workspace.navigation} />
           </TitleBarStart>
           <span className="flex-1" />
           {panel.button}

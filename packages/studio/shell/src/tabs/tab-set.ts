@@ -306,7 +306,7 @@ export class TabSet {
    * Returns `false` when there's nothing to go back to.
    */
   back(): boolean {
-    return this.step(-1);
+    return this.navigate(navigatedBack(this.active.navigation));
   }
 
   /**
@@ -314,7 +314,23 @@ export class TabSet {
    * too. Returns `false` when there's nothing ahead.
    */
   forward(): boolean {
-    return this.step(1);
+    return this.navigate(navigatedForward(this.active.navigation));
+  }
+
+  /**
+   * Puts the active tab on `navigation`, a move through its history such as the navigation
+   * commands work out (`nav.go`, `nav.back`, `nav.forward`). Returns `false` when it is the
+   * history the tab has already, which the navigation functions give back when nothing moves.
+   * Back doesn't skip places another tab shows (UX decision D1, HAL-3033): it always lands where
+   * the user just was, even if that briefly shows a place in two tabs.
+   */
+  navigate(navigation: NavigationState): boolean {
+    const tab = this.active;
+    if (navigation === tab.navigation) {
+      return false;
+    }
+    this.replace(tab.id, { ...tab, navigation, names: namesIn(tab.names, navigation) });
+    return true;
   }
 
   /**
@@ -332,23 +348,6 @@ export class TabSet {
     for (const listener of this.renameListeners) {
       listener(key, title);
     }
-  }
-
-  /**
-   * Moves the active tab exactly one place through its history. It doesn't skip places another
-   * tab shows (UX decision D1, HAL-3033): Back always lands where the user just was, even if that
-   * briefly shows a place in two tabs.
-   */
-  private step(direction: 1 | -1): boolean {
-    const tab = this.active;
-    const navigation =
-      direction === -1 ? navigatedBack(tab.navigation) : navigatedForward(tab.navigation);
-    // The navigation functions give back the very state they got when there is nowhere to go.
-    if (navigation === tab.navigation) {
-      return false;
-    }
-    this.replace(tab.id, { ...tab, navigation });
-    return true;
   }
 
   /** Keeps a closed tab and its place for Ctrl Shift T, forgetting the oldest beyond the limit. */
@@ -445,18 +444,23 @@ function renamed(tab: WindowTab, key: string, title: string): WindowTab {
   return { ...tab, names: new Map(tab.names).set(key, { ...name, title }) };
 }
 
-/**
- * `tab` on `navigation`, naming `location` as it says. It keeps only the names of places still in
- * the history, since the history drops its oldest routes past its cap.
- */
+/** `tab` on `navigation`, naming `location` as it says. */
 function withNames(tab: WindowTab, navigation: NavigationState, location: TabLocation): WindowTab {
-  const keys = new Set(navigation.entries.map((route) => placeOfRoute(route).key));
-  const names = new Map([...tab.names].filter(([key]) => keys.has(key)));
+  const names = new Map(namesIn(tab.names, navigation));
   names.set(location.key, {
     title: location.title,
     ...(location.kind === undefined ? {} : { kind: location.kind }),
   });
   return { ...tab, navigation, names };
+}
+
+/** The names of the places still in `navigation`, since its history drops its oldest routes. */
+function namesIn(
+  names: ReadonlyMap<string, PlaceName>,
+  navigation: NavigationState,
+): ReadonlyMap<string, PlaceName> {
+  const keys = new Set(navigation.entries.map((route) => placeOfRoute(route).key));
+  return new Map([...names].filter(([key]) => keys.has(key)));
 }
 
 /** The tab location a route in a tab's history stands for, named from `names`. */

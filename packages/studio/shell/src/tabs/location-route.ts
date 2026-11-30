@@ -32,15 +32,24 @@ export function routeOfPlace(place: PlaceAt): Route {
   return { view: viewOfKey(place.key), params };
 }
 
-/** The place a route made by {@link routeOfPlace} stands for, so the two round-trip. */
+/**
+ * The place a route made by {@link routeOfPlace} stands for, so the two round-trip. An `asked`
+ * that isn't a whole count, as in a route a client typed, is left out rather than read as `NaN`.
+ */
 export function placeOfRoute(route: Route): PlaceAt {
   const { path, key, step, asked } = route.params;
   const placeKey = keyOfRoute(route.view, path, key);
+  const count = askedCount(asked);
   return {
     key: placeKey,
     ...(step === undefined ? {} : { step }),
-    ...(asked === undefined ? {} : { asked: Number(asked) }),
+    ...(count === undefined ? {} : { asked: count }),
   };
+}
+
+/** Reads `asked` back: only the digits {@link routeOfPlace} writes for a count. */
+function askedCount(asked: string | undefined): number | undefined {
+  return asked !== undefined && /^\d+$/.test(asked) ? Number(asked) : undefined;
 }
 
 function viewOfKey(key: string): string {

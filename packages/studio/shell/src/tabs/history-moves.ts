@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
+import type { TabNavigation } from "./tab-navigation.ts";
 import type { TabSet } from "./tab-set.ts";
 
 /** Back and Forward through the active tab's history, as {@link useHistoryMoves} gives them. */
 export interface HistoryMoves {
   /** Goes one place back; when it went, focus moves to the new page's `h1`. */
-  readonly back: () => void;
+  readonly back: () => Promise<void>;
   /** Goes one place forward; when it went, focus moves to the new page's `h1`. */
-  readonly forward: () => void;
+  readonly forward: () => Promise<void>;
 }
 
 /**
@@ -14,19 +15,28 @@ export interface HistoryMoves {
  * a11y A3): after the move the old page is gone, so focus goes to the new page's `h1`, and a
  * screen reader reads where the user is now. With nowhere to go nothing moves and focus stays.
  * The title bar's buttons use it, and so do Alt ← and Alt → (3c), so both move focus the same way.
+ * Each move runs the `nav.back` or `nav.forward` command (`shell.tab-routes`).
  */
-export function useHistoryMoves(tabs: TabSet): HistoryMoves {
+export function useHistoryMoves(tabs: TabSet, navigation: TabNavigation): HistoryMoves {
   const focusNewPage = usePageHeadingFocus();
   const move = useCallback(
-    (went: boolean) => {
-      if (went) {
+    async (command: "nav.back" | "nav.forward") => {
+      const before = tabs.active.navigation;
+      try {
+        await navigation.commands.execute(command);
+      } catch (error) {
+        // Only a workspace whose commands are gone gets here; the click must not fail silently.
+        console.error(`The ${command} command failed.`, error);
+        return;
+      }
+      if (tabs.active.navigation !== before) {
         focusNewPage();
       }
     },
-    [focusNewPage],
+    [tabs, navigation, focusNewPage],
   );
-  const back = useCallback(() => move(tabs.back()), [tabs, move]);
-  const forward = useCallback(() => move(tabs.forward()), [tabs, move]);
+  const back = useCallback(() => move("nav.back"), [move]);
+  const forward = useCallback(() => move("nav.forward"), [move]);
   return { back, forward };
 }
 

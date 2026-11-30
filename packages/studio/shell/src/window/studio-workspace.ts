@@ -1,9 +1,11 @@
+import { RouteTable } from "@halonicjs/app";
 import type { ToastStore } from "@halonicjs/studio-kit";
 import { EngineStarting } from "../engine/engine-starting.ts";
 import { RecentPlaces } from "../palette/recent-places.ts";
 import type { FolderFactsSource } from "../points/rail.ts";
 import { SaveState } from "../save/save-state.ts";
 import type { ServiceTarget } from "../service-catalog.ts";
+import { TabNavigation } from "../tabs/tab-navigation.ts";
 import { TabSet } from "../tabs/tab-set.ts";
 
 /** What {@link StudioWorkspace} needs: the window's toasts and the workspace's service registry. */
@@ -24,6 +26,11 @@ export interface StudioWorkspaceOptions {
    * Left out, the rail shows the entries of a workspace project with items.
    */
   readonly folderFacts?: FolderFactsSource | undefined;
+  /**
+   * The views the window's tabs can show, `windowRoutes(shell.contributions)`, for `nav.go`.
+   * Left out, `nav.go` refuses every route; Back and Forward work either way.
+   */
+  readonly routes?: RouteTable | undefined;
 }
 
 /**
@@ -52,8 +59,16 @@ export class StudioWorkspace {
   readonly engineStarting: EngineStarting;
   /** The open folder's facts for the icon rail, when the app gives them. */
   readonly folderFacts: FolderFactsSource | undefined;
+  /** The tabs' navigation commands, `nav.*`: Back and Forward run them. */
+  readonly navigation: TabNavigation;
 
   constructor(options: StudioWorkspaceOptions) {
+    this.navigation = new TabNavigation(
+      this.tabs,
+      options.routes ?? new RouteTable(),
+      // A faulty `nav.changed` listener mustn't stop the move; the window's log shows it.
+      (error) => console.error("A nav.changed listener failed.", error),
+    );
     this.recent = new RecentPlaces(this.tabs);
     this.saving = new SaveState(options.toasts);
     this.services = options.services;

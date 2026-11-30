@@ -1,12 +1,15 @@
 import { BackIcon, Button, ForwardIcon } from "@halonicjs/studio-kit";
 import { useCallback, useId, useSyncExternalStore } from "react";
 import { useHistoryMoves } from "../tabs/history-moves.ts";
+import type { TabNavigation } from "../tabs/tab-navigation.ts";
 import type { TabSet } from "../tabs/tab-set.ts";
 
 /** Props for {@link HistoryButtons}. */
 export interface HistoryButtonsProps {
   /** The open workspace's tabs: Back and Forward follow the active one. */
   readonly tabs: TabSet;
+  /** The tabs' navigation commands, which Back and Forward run. */
+  readonly navigation: TabNavigation;
 }
 
 /**
@@ -15,13 +18,13 @@ export interface HistoryButtonsProps {
  * say so. The Assistant button joins them with the Assistant (T14); until then there's none.
  *
  * @example
- * <ShellFrame titleBar={<><TitleBarBrand /><HistoryButtons tabs={workspace.tabs} /></>} …>
+ * <ShellFrame titleBar={<><TitleBarBrand /><HistoryButtons tabs={workspace.tabs} navigation={workspace.navigation} /></>} …>
  */
-export function HistoryButtons({ tabs }: HistoryButtonsProps) {
+export function HistoryButtons({ tabs, navigation }: HistoryButtonsProps) {
   // One `subscribe` per tab set, so React doesn't subscribe again on every render.
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
   const state = useSyncExternalStore(subscribe, () => tabs.state);
-  const moves = useHistoryMoves(tabs);
+  const moves = useHistoryMoves(tabs, navigation);
   return (
     <>
       <HistoryButton direction="back" available={state.canGoBack} onClick={moves.back} />
