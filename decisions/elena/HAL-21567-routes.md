@@ -3,6 +3,7 @@
 - Task: HAL-21567
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-21567 (Liam's OK on the plan, 30 Nov 2026, comment 34adfd58)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:HtHjVuEX5lRimIrpvlpEPAP/eV3HGLsg+9xJi68sVIAHVF5sGvcFSFABCkedC+/+L80e4XK5dd98YnszEWHsDg==
 
 ## What changes
 
