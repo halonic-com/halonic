@@ -10,6 +10,8 @@ const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CALLS: ReadonlyArray<[capability: string, call: RegExp]> = [
   ["companies.read", /companies\.list\s*\(|\bcompaniesFor\s*\(/],
   ["issues.create", /\bissues\.create\s*\(/],
+  // Paperclip checks this one apart from projects.read since 30 Nov (HAL-22124).
+  ["project.workspaces.read", /\bprojects\.listWorkspaces\s*\(/],
 ];
 
 function pluginDirs(dir: string): string[] {

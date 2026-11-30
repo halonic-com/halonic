@@ -13,6 +13,12 @@ const monitorPostpone = "issues.monitors.postpone" as PluginCapability;
 const dispositionWrite = "issues.disposition.write" as PluginCapability;
 
 /**
+ * Paperclip now checks `projects.listWorkspaces` against this capability, apart from
+ * `projects.read` (HAL-22124). The shared list we build against doesn't name it yet.
+ */
+const projectWorkspacesRead = "project.workspaces.read" as PluginCapability;
+
+/**
  * The Agent tools plugin's capabilities, each with what uses it. Kept here so
  * `manifest.ts` stays within the file-size limit.
  */
@@ -24,6 +30,8 @@ export const capabilities: PluginCapability[] = [
   // Only the PR watcher's project discovery (src/plugin/project-repos.ts, HAL-18281): each
   // project's workspaces, for their GitHub repositories. It never creates or changes a project.
   "projects.read",
+  // The same discovery's listWorkspaces call, read-only (HAL-22124).
+  projectWorkspacesRead,
   // Only the chief line's findOrCreateThread (src/plugin/chief-line.ts, pinned by host.test.ts): a line
   // with no live thread gets a new "[chief-line] …" or "[line] <caller> → <agent>" task (HAL-19471).
   "issues.create",
