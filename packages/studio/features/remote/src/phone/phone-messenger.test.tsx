@@ -465,9 +465,9 @@ verifies("remote.phone-messenger-links", () => {
     });
 
     // HAL-20070: unbounded, each `[` and each dot rescanned to the end; 100,000 took seconds.
-    // The split must grow in step with the text: one message of 100,000 characters costs about
-    // what a hundred of 1,000 cost, where the rescan made it a hundred times more. A tenfold margin
-    // either side of the limit, on the same runner, so a busy runner can't fail it (HAL-21604).
+    // The split must grow in step with the text: one message of 100,000 characters costs about what
+    // a hundred of 1,000 cost (the rescan: 100x), a tenfold margin either side of the limit. Both
+    // split the same text on the same runner, so a busy runner slows them alike (HAL-21604).
     it.each([
       ["brackets that never close", (size: number) => "[".repeat(size)],
       ["links that never close", (size: number) => "[](".repeat(Math.ceil(size / 3))],

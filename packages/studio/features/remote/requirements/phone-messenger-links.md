@@ -19,4 +19,4 @@ The phone shall show a link in a chat as a link whose accessible name is its ful
   then the list of chats shows again.
 - Given a message of 100,000 `[`,
   when the chat shows it,
-  then splitting it takes under 30 times as long as splitting 10,000 `[`.
+  then splitting it takes under 10 times as long as splitting a hundred messages of 1,000 `[`.
