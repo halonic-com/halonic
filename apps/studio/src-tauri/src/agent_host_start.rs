@@ -19,7 +19,7 @@ use halonic_secrets::SecretBackend;
 use tauri::{AppHandle, Manager, Runtime};
 
 use super::choice::{HostKind, host_for, saved_setting};
-use super::progress::{FailureCause, StartFailure};
+use super::progress::{FailureCause, StartFailure, StartProgress};
 use super::runtime::update_runtime_in_distro;
 use super::start_checks::RealDistro;
 use super::updates::prepare_distro;
@@ -42,17 +42,13 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
         if let Some(running) = host.as_mut()
             && !running.has_exited()
         {
-            state.progress.host_started();
+            note_host_started(&state.progress);
             running.name_workspaces(&opened_folders(&app));
             return Ok(running.handshake().clone());
         }
         let (mut started, distro) = match start_host(&app, &state) {
             Ok(started) => {
-                state.progress.host_started();
-                let since = state.progress.since_page_loaded(Instant::now());
-                if let Some(line) = open_timings::ready_line(since) {
-                    open_timings::record(line);
-                }
+                note_host_started(&state.progress);
                 started
             }
             Err(refusal) => {
@@ -78,6 +74,20 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
     })
     .await
     .map_err(|error| HostRefusal::new("io", error))?
+}
+
+/// Notes that the host serves, with the `ready` timing line the first time
+/// it does since the page loaded. A host started at launch, before the page
+/// loaded (HAL-21485), is counted when the page's `engine_ready` finds it.
+fn note_host_started(progress: &StartProgress) {
+    let new = !progress.host_has_started();
+    progress.host_started();
+    if !new {
+        return;
+    }
+    if let Some(line) = open_timings::ready_line(progress.since_page_loaded(Instant::now())) {
+        open_timings::record(line);
+    }
 }
 
 /// Starts the host the launch asks for, with the `wsl.exe` of the distro it

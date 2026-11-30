@@ -74,7 +74,7 @@ mod stream_lines;
 
 #[path = "agent_host_life.rs"]
 mod life;
-pub use life::{end_page_streams, host_answers, stop_host};
+pub use life::{end_page_streams, host_answers, start_host_at_launch, stop_host};
 // Only Windows has a WSL setup to start the host after.
 #[cfg(windows)]
 pub use life::start_host_after_setup;
