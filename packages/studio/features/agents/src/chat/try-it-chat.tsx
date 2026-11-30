@@ -92,6 +92,14 @@ export function TryItChatView(props: TryItChatViewProps) {
   });
   // A model without its key keeps every message, as a harness that isn't ready does (H19).
   const keyMissing = props.modelKey?.missing !== undefined;
+  // A reply's controls work while Send could, and not while a press waits for the agent host: the
+  // waiting message goes first (HAL-21976).
+  const replyCanSend =
+    !chat.engineQuiet &&
+    !chat.answering &&
+    !makesSendWait(problem) &&
+    !keyMissing &&
+    early.since === undefined;
   // Send on a model without its key asks for the key again; still missing, the line's link takes
   // focus once the answer has rendered, so Send is never dead (flow-assistant 7).
   const [focusLink, setFocusLink] = useState(0);
@@ -107,8 +115,8 @@ export function TryItChatView(props: TryItChatViewProps) {
   };
 
   const sendNow = (message: string, { fromBox = true } = {}) => {
-    chat.send(message, refused);
-    if (!fromBox) return;
+    // A message that couldn't start, because another turn did first, stays in the box.
+    if (!chat.send(message, refused) || !fromBox) return;
     // A message that waited for the agent host leaves alone what the person wrote since.
     setDraft((current) => (current === message ? "" : current));
     setHeld(undefined);
@@ -143,11 +151,11 @@ export function TryItChatView(props: TryItChatViewProps) {
     const message = draft;
     early.press(() => sendNow(message));
   };
-  // A reply's button or form sends its words as if they were typed: the key check and trust hold
-  // them as they hold Send, and a message that looks like it holds a key waits in the box (H29),
-  // unless the person already wrote another there.
+  // A reply's button or form sends its words as if they were typed: the key check, trust and the
+  // agent host starting hold them as they hold Send, and a message that looks like it holds a key
+  // waits in the box (H29), unless the person already wrote another there.
   const sendFromReply = async (message: string) => {
-    if (chat.engineQuiet || chat.answering || makesSendWait(problem) || keyMissing) return;
+    if (!replyCanSend) return;
     const hold = chatSecretHold(message);
     if (hold !== undefined) {
       if (draft !== "") return;
@@ -155,23 +163,17 @@ export function TryItChatView(props: TryItChatViewProps) {
       setHeld(hold);
       return;
     }
-    if (await chat.mayStart()) sendNow(message, { fromBox: false });
+    if (await chat.mayStart()) early.press(() => sendNow(message, { fromBox: false }));
     // Not trusted: the words wait in an empty box, as a typed message does (H16).
     else setDraft((current) => (current === "" ? message : current));
   };
-  // Only the newest reply's controls work, once it ended and while Send could; older ones show
-  // what was sent after them.
+  // Only the newest reply's controls work, once it ended and while Send could and no press waits
+  // for the agent host (HAL-21976); older ones show what was sent after them.
   const replyUi = (index: number): ReplyUi | undefined => {
     if (props.chatUi === undefined) return undefined;
     const newest = index === turns.length - 1;
     const ended = turns[index]?.end !== undefined;
-    const live =
-      newest &&
-      ended &&
-      !chat.answering &&
-      !chat.engineQuiet &&
-      !makesSendWait(problem) &&
-      !keyMissing;
+    const live = newest && ended && replyCanSend;
     return {
       components: props.chatUi,
       sender: name,
@@ -184,9 +186,10 @@ export function TryItChatView(props: TryItChatViewProps) {
     setDraft(text);
     setHeld(undefined);
   };
-  // Try again puts focus in the box, as New chat does (a11y 6.2).
+  // Try again puts focus in the box, as New chat does (a11y 6.2). Pressed while the agent host
+  // starts, it waits as Send does; while another press waits, it starts nothing (HAL-21976).
   const tryAgain = () => {
-    chat.tryAgain(refused);
+    early.press(() => chat.tryAgain(refused));
     box.current?.focus();
   };
   // Send anyway takes its line away, so focus goes to the box rather than the page (C505-3).
@@ -240,8 +243,13 @@ export function TryItChatView(props: TryItChatViewProps) {
                 name={name}
                 ui={replyUi(index)}
                 openModels={props.ways.goToKeyField}
-                // Try again waits until the engine answers again (H13).
-                tryAgain={index === turns.length - 1 && !chat.engineQuiet ? tryAgain : undefined}
+                // Try again waits until the engine answers again (H13), and isn't offered while the
+                // sandbox can't start, where it would start nothing.
+                tryAgain={
+                  index === turns.length - 1 && !chat.engineQuiet && !sandboxBlocks
+                    ? tryAgain
+                    : undefined
+                }
               />
             </Fragment>
           ))}

@@ -26,8 +26,8 @@ export interface BoxState {
   /** The strip the harness check calls for, or `null` when the harness can run. */
   readonly strip: HarnessStrip | null;
   /**
-   * The sandbox check refused, so the agent's program can't start on this computer, or its first
-   * check hasn't answered while the agent host starts (HAL-19614).
+   * The sandbox check refused, so the agent's program can't start on this computer. While its first
+   * check hasn't answered, it doesn't hold: a press waits for the answer instead (HAL-21951).
    */
   readonly sandboxBlocks: boolean;
   /** The monthly budget's sentence while this month's spend has reached it. */

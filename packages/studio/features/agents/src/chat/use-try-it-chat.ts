@@ -61,9 +61,9 @@ export interface TryItChat {
    * workspace isn't trusted ({@link isUntrustedRefusal}, H16), nothing was sent: the turn is taken
    * back and `refused` gets the message, so it can go back in the box. It isn't shown as a
    * failure. Any other `denied` is a failure with its own words, but a folder that isn't open is one
-   * Halonic can't explain.
+   * Halonic can't explain. Answers whether it started: while a reply is being written, it doesn't.
    */
-  send(message: string, refused?: (message: string) => void): void;
+  send(message: string, refused?: (message: string) => void): boolean;
   /** Stops the reply being written; it ends with "Stopped by you.". */
   stop(): void;
   /**
@@ -127,7 +127,7 @@ export function useTryItChat({ host, agent, name, announce }: TryItChatOptions):
 
   const send = useCallback(
     (message: string, refused?: (message: string) => void) => {
-      if (running.current !== undefined) return;
+      if (running.current !== undefined) return false;
       const stopper = new AbortController();
       running.current = stopper;
       setAnswering(true);
@@ -164,6 +164,7 @@ export function useTryItChat({ host, agent, name, announce }: TryItChatOptions):
           if (errorKindOf(error) === "unavailable") engineLost();
           finish(failureOf(error, toolsRanInLastTurn(current.current), said.current.name));
         });
+      return true;
     },
     [host, agent, update, engineLost, saved],
   );
