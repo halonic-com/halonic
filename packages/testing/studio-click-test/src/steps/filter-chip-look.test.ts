@@ -2,9 +2,36 @@ import { readFile } from "node:fs/promises";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { drawFilterChip, fakeStudio } from "../fake-studio.test-helper.ts";
-import { filterChipLook, firstFilterChip, hubChipsLabel } from "./filter-chip-look.ts";
+import {
+  filterChipLook,
+  firstFilterChip,
+  firstProjectChip,
+  hubChipsLabel,
+  projectChipLook,
+} from "./filter-chip-look.ts";
 
 const repo = new URL("../../../../../", import.meta.url);
+
+verifies("studio-click-test.inbox-project-chips", () => {
+  it("passes a 32px full pill and fails another height as FILTER_CHIP_LOOK", async () => {
+    const studio = fakeStudio("Inbox");
+    drawFilterChip(studio, firstProjectChip);
+    await expect(projectChipLook(studio.context, "The Inbox", 0)).resolves.toEqual({ passed: true });
+    const tall = fakeStudio("Inbox");
+    drawFilterChip(tall, firstProjectChip, { minHeight: "36px" });
+    await expect(projectChipLook(tall.context, "The Inbox", 0)).resolves.toMatchObject({
+      passed: false,
+      code: "FILTER_CHIP_LOOK",
+    });
+  });
+
+  it("fails as NO_FILTER_CHIPS when the project line shows none", async () => {
+    const studio = fakeStudio("Inbox");
+    await expect(projectChipLook(studio.context, "The Inbox", 0)).resolves.toMatchObject({
+      code: "NO_FILTER_CHIPS",
+    });
+  });
+});
 
 verifies("studio-click-test.chips-bell-look", () => {
   it("names the Agents list's Hub row as the agents feature does", async () => {
