@@ -35,6 +35,13 @@ export const openRowFillOf = {
   tile: agentPictureIn["chat row"],
 } as const;
 
+/** The seeded channel's row in the list, and its picture's two members' tiles (`messenger.channel-picture`). */
+export const channelRow = `//li[@data-row-id][contains(normalize-space(), '${seedNames.channel}')]`;
+export const channelTiles = {
+  "front tile": `${channelRow}//*[@data-channel-picture]/*[@data-member='front']${drawnPicture}`,
+  "behind tile": `${channelRow}//*[@data-channel-picture]/*[@data-member='behind']${drawnPicture}`,
+} as const;
+
 /** How long the Messenger gets to read and draw a picture once its place shows. */
 const pictureWaitMs = 10_000;
 
@@ -55,6 +62,7 @@ export const messengerSend: Step = {
     "messenger.chat-rows",
     "messenger.send-text",
     "messenger.agent-pictures",
+    "messenger.channel-picture",
     "kit.avatar-picture",
     "kit.avatar-on-row-fill",
     "kit.plain-row-size",
@@ -96,11 +104,29 @@ export const messengerSend: Step = {
         note: `${seedNames.agent}'s ${missing.join(" and ")} showed its initials, not its picture.`,
       };
     }
+    const channel = await channelPictureShows(context);
+    if (!channel.passed) return channel;
     const tile = await tileOnOpenRow(context);
     if (!tile.passed) return tile;
     return size;
   },
 };
+
+/** Fails when the channel's row shows anything but a lead's and one more member's drawn tile. */
+async function channelPictureShows(context: StepContext): Promise<StepOutcome> {
+  // A narrow window shows only the open chat, with no list to look in.
+  if ((await context.driver.count(agentChatRow)) === 0) return { passed: true };
+  const missing: string[] = [];
+  for (const [name, xpath] of Object.entries(channelTiles)) {
+    if (!(await pictureShows(context, xpath))) missing.push(name);
+  }
+  if (missing.length === 0) return { passed: true };
+  return {
+    passed: false,
+    code: "NO_CHANNEL_PICTURE",
+    note: `${seedNames.channel}'s row has no drawn ${missing.join(" and ")}.`,
+  };
+}
 
 /**
  * Compares the backgrounds the app drew for the open chat's row and its picture's tile: the same

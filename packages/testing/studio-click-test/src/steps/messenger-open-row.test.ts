@@ -14,6 +14,7 @@ import {
   agentChatRow,
   agentComposer,
   agentPictureIn,
+  channelTiles,
   messengerSend,
   openRowFillOf,
 } from "./messenger-send.ts";
@@ -25,7 +26,11 @@ const rowFill = "rgb(236, 236, 240)";
  * A Messenger whose sent message reaches Paperclip, drawing the agent's picture in its row and
  * header, with the row's and the tile's backgrounds as given; `shown` false is a narrow window.
  */
-function studioWithOpenRow(tileFill: string, shown = true): FakeStudio {
+function studioWithOpenRow(
+  tileFill: string,
+  shown = true,
+  channelShown: readonly string[] = Object.values(channelTiles),
+): FakeStudio {
   const studio = fakeStudio("Acme");
   Object.assign(studio.context, {
     openShortcut: async (name: string) => {
@@ -38,6 +43,7 @@ function studioWithOpenRow(tileFill: string, shown = true): FakeStudio {
     },
   });
   for (const xpath of Object.values(agentPictureIn)) studio.elements.set(xpath, 1);
+  for (const xpath of channelShown) studio.elements.set(xpath, 1);
   drawRow(studio, { row: openRowFillOf.row, picture: openRowFillOf.tile });
   drawStyles(studio, agentChatHeader, { height: "64px", "border-bottom-width": "0px" });
   drawComposer(studio, { textarea: agentComposer, box: composerBoxOf(agentComposer) });
@@ -51,6 +57,14 @@ verifies("studio-click-test.messenger-open-row", () => {
   it("passes when the open chat's tile has a fill apart from its row's", async () => {
     const studio = studioWithOpenRow("rgb(255, 255, 255)");
     await expect(messengerSend.run(studio.context)).resolves.toEqual({ passed: true });
+  });
+
+  it("fails as NO_CHANNEL_PICTURE when the channel's row shows a single neutral tile", async () => {
+    const studio = studioWithOpenRow("rgb(255, 255, 255)", true, []);
+    await expect(messengerSend.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_CHANNEL_PICTURE",
+    });
   });
 
   it("fails as TILE_ON_ROW_FILL when the tile has the open row's fill", async () => {

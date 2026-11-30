@@ -27,6 +27,8 @@ export const seedNames = {
   cardType: "approve_ceo_strategy",
   /** Three more agents with a chat each, so a step can fill the 3 pins and try a 4th. */
   otherAgents: ["Acme Ledger", "Acme Scout", "Acme Tally"],
+  /** A channel led by the agent, with the first other agent as its one more member (HAL-20212). */
+  channel: "Acme Channel",
 } as const;
 
 /** The seeded records' ids. */
@@ -102,6 +104,7 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
     issueIds: [idOf(task)],
   });
   const chat = await call("POST", `${companyPath}/chats/${idOf(agent)}`);
+  const memberIds: string[] = [];
   for (const name of seedNames.otherAgents) {
     const other = await call("POST", `${companyPath}/agents`, {
       name,
@@ -109,7 +112,9 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
       adapterConfig: quietAgentConfig,
     });
     await call("POST", `${companyPath}/chats/${idOf(other)}`);
+    memberIds.push(idOf(other));
   }
+  await seedChannel(call, companyPath, idOf(agent), memberIds.slice(0, 1));
   return {
     companyId,
     approvalId: idOf(approval),
@@ -117,6 +122,26 @@ export async function seedPaperclip(target: string, cardsFile: string): Promise<
     chatId: idOf(chat),
     cardsFile,
   };
+}
+
+/**
+ * Seeds the channel `seedNames.channel` the way Halonic makes one (`paperclip-client.channel-membership`):
+ * a parent task with the `channel` tag and a members line naming the lead and the other members.
+ */
+async function seedChannel(
+  call: Call,
+  companyPath: string,
+  lead: string,
+  others: readonly string[],
+): Promise<void> {
+  const label = await call("POST", `${companyPath}/labels`, { name: "channel", color: "#6366f1" });
+  const line = `<!-- halonic-channel ${JSON.stringify({ lead, members: [lead, ...others] })} -->`;
+  await call("POST", `${companyPath}/issues`, {
+    title: seedNames.channel,
+    description: `A channel in Halonic.\n\n${line}`,
+    labelIds: [idOf(label)],
+    status: "backlog",
+  });
 }
 
 /** The checks on the seeded records, with the key Studio last sent through the proxy. */
