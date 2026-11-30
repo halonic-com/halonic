@@ -104,7 +104,10 @@ export interface ChangesViewProps {
   readonly developerView?: DeveloperView | undefined;
   /** Opens an item in this tab, for the What changed page's Open button; without it there is none. */
   readonly openItem?: ((item: ItemRef) => void) | undefined;
-  /** Opens an item in a new tab, for a row's Ctrl-click, Cmd-click or middle click; without it they do nothing. */
+  /**
+   * Opens an item in a new tab, for a row's Ctrl-click, Cmd-click or middle click; without it
+   * they do nothing.
+   */
   readonly openItemInNewTab?: ((item: ItemRef) => void) | undefined;
   /**
    * On a phone, the window's page stack, where an item's What changed and a version open as pages

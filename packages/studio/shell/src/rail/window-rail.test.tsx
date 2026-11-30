@@ -129,6 +129,12 @@ function renderWindowRail(source?: FolderFactsSource) {
       [...container.querySelectorAll("[data-listed] li")].map((item) => item.textContent),
     click: (name: string) =>
       act(() => (container.querySelector(`nav [aria-label="${name}"]`) as HTMLElement).click()),
+    ctrlClick: (name: string) =>
+      act(() => {
+        const click = new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true });
+        container.querySelector(`nav [aria-label="${name}"]`)?.dispatchEvent(click);
+      }),
+    tabKeys: () => tabs.state.tabs.map((tab) => currentLocation(tab).key),
   };
 }
 
@@ -240,6 +246,25 @@ verifies("shell.rail-count", () => {
       act(() => source.set(workspaceProjectFacts));
       expect(window.shown()).toContain("Inbox");
       expect(window.shown()).not.toContain("Inbox, 3 waiting");
+    });
+  });
+});
+
+verifies("shell.rail-new-tab", () => {
+  describe("a Ctrl-click on the window's rail", () => {
+    it("opens an entry's page in a new tab, and the active tab and the selection stay", () => {
+      const window = renderWindowRail();
+      window.ctrlClick("Inbox");
+      expect(window.tabKeys()).toEqual(["home", "inbox"]);
+      expect(currentLocation(window.tabs.active).key).toBe("home");
+      expect(window.selected()).toEqual(["Home"]);
+    });
+
+    it("selects an entry with no page, as a plain click does, and adds no tab", () => {
+      const window = renderWindowRail();
+      window.ctrlClick("Messenger");
+      expect(window.selected()).toEqual(["Messenger"]);
+      expect(window.tabKeys()).toEqual(["home"]);
     });
   });
 });

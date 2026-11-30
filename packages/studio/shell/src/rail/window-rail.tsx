@@ -83,7 +83,7 @@ export interface WindowRailOptions {
   readonly phonePage?: TabLocation | undefined;
   /** Opens Settings, from the rail's Settings button: the window's `openSettings`. */
   readonly onSettings: () => void;
-  /** The window's announcer, which says when an entry opened in a new tab (`shell.rail-new-tab`). */
+  /** The window's announcer, which says an entry opened in a new tab (`shell.rail-new-tab`). */
   readonly announcer: Announcer;
 }
 

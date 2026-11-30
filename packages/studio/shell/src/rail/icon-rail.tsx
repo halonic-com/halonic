@@ -69,7 +69,7 @@ export interface IconRailProps {
  *
  * A Ctrl-click, a Cmd-click or a middle click opens the entry's page in a new tab next to the
  * active one, which stays active, and the announcer says so, as a sidebar place does
- * (`shell.rail-new-tab`). Links in place of buttons come later (P3 PR 2b).
+ * (`shell.rail-new-tab`). Links in place of buttons come later.
  *
  * @example
  * <IconRail entries={shell.contributions.rail.shown(facts)} tabs={workspace.tabs}
@@ -95,7 +95,8 @@ export function IconRail(props: IconRailProps) {
     tabs.openHere({ key: entry.opens, title: entry.label });
     focusNewPage();
   };
-  // Only an entry with a page has something to open in a tab; the selection stays with the active tab.
+  // Only an entry with a page has something to open in a tab; the selection stays with the
+  // active tab.
   const newTabOpener = (entry: RailEntry): Pick<RailButtonProps, "onOpenInNewTab"> => {
     const { opens } = entry;
     if (opens === undefined || announcer === undefined) return {};

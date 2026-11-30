@@ -2762,8 +2762,11 @@ draws the travelling point of light; this is one button.
 | Focus | The focus ring round the circle |
 | Count | A 20px `accent` badge 3px above and 5px beyond the circle, ringed in `canvas`; read after the name |
 
-With `href` it's a link that never follows its address: a click still calls `onSelect`. Under
-reduced motion the circle still fills, and nothing scales.
+With `href` it's a link that never follows its address: a click still calls `onSelect`. With
+`onOpenInNewTab`, a Ctrl-click (⌘-click) or a middle click calls it in place of `onSelect`
+(`kit.rail-button-new-tab`); without it a Ctrl-click selects and a middle click does nothing. The
+address is never followed, a middle click included. Under reduced motion the circle still fills,
+and nothing scales.
 
 A count above 99 shows as "99+"; screen readers still hear the whole count.
 
