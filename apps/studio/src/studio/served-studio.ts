@@ -7,7 +7,11 @@ import { ModelChoiceHostService } from "@halonicjs/studio-feature-first-run/api"
 import { servedGoogleSetupFeature } from "@halonicjs/studio-feature-google-setup";
 import { GoogleSetupAccountsService } from "@halonicjs/studio-feature-google-setup/api";
 import { inboxFeature } from "@halonicjs/studio-feature-inbox";
-import { InboxRunsService, ServedHomeHintService } from "@halonicjs/studio-feature-inbox/api";
+import {
+  InboxNoticesService,
+  InboxRunsService,
+  ServedHomeHintService,
+} from "@halonicjs/studio-feature-inbox/api";
 import {
   chosenFormatOf,
   type DisplaySettings,
@@ -33,9 +37,12 @@ import {
 } from "@halonicjs/studio-shell";
 import { ServedAccountMenu } from "../account/served-account-menu.ts";
 import { ServedGoogleSetupAccounts } from "../google/served-google-setup-accounts.ts";
+import { WorkspaceNotices } from "../inbox/workspace-notices.ts";
 import { ServedModelChoice } from "../models/served-model-choice.ts";
 import { type PageFetch, ServedInboxRuns } from "../runs/served-inbox-runs.ts";
+import { ServedNoticeRuns } from "../runs/served-notice-runs.ts";
 import { halonicVersion } from "./open-trusts.ts";
+import { storageOf } from "./page-window.ts";
 import { loadServedWorkspace } from "./served-workspace.ts";
 import type { StartedStudio, StudioPage } from "./start-studio.ts";
 
@@ -57,7 +64,8 @@ interface ServedStudioOptions {
  * workspace's Models, whose Model row opens Pick a model on the computer's model choice
  * (`studio.served-model-choice`). With many users and a Cloud session, the title bar has the
  * customer's account menu (`studio.served-account-menu`). Home's Needs you learns whether the
- * workspace is the sample, for its next step (`inbox.home-next-step`).
+ * workspace is the sample, for its next step (`inbox.home-next-step`). The Inbox has the desktop's
+ * Notices, failed routine runs and budget stops, read from the computer (`studio.served-notices`).
  */
 export function startServedStudio(
   page: StudioPage,
@@ -74,6 +82,7 @@ export function startServedStudio(
     ],
     hostServices: [
       InboxRunsService,
+      InboxNoticesService,
       ServedHomeHintService,
       DisplaySettingsService,
       HostSettingsService,
@@ -92,6 +101,7 @@ export function startServedStudio(
     new ServedAccountMenu(pageFetch, pageOpener(page.window)),
   );
   services.provide(DisplaySettingsService, display);
+  services.provide(InboxNoticesService, servedNotices(pageFetch, page.window));
   // The window is drawn once the computer said which workspace it serves, so Home reads it set.
   let sample = false;
   services.provide(ServedHomeHintService, { isSample: () => sample });
@@ -159,6 +169,19 @@ export function servedServices(
   services.provide(GoogleSetupAccountsService, new ServedGoogleSetupAccounts(fetch, onFocus));
   services.provide(ModelChoiceHostService, new ServedModelChoice(fetch));
   return services;
+}
+
+/**
+ * The Inbox's Notices from the computer's notices list, as the desktop words and dismisses them.
+ * A page serves one workspace, and its storage is its address's own, so one key keeps its dismissals.
+ */
+function servedNotices(fetch: PageFetch, page: object): WorkspaceNotices {
+  return new WorkspaceNotices({
+    runs: new ServedNoticeRuns({ fetch, onFocus: windowFocus(page) }),
+    storage: storageOf(page),
+    location: "served-workspace",
+    now: () => new Date(),
+  });
 }
 
 /** Calls `listener` when the page's window comes to the front, so the Inbox reads again at once. */

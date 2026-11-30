@@ -20,6 +20,7 @@ import {
   InboxRequestsService,
   InboxService,
   ProposalDecisionsService,
+  ServedHomeHintService,
 } from "../api.ts";
 import { waits } from "../inbox-count.ts";
 import { mergeNotices } from "../notices/merge-notices.ts";
@@ -81,7 +82,6 @@ interface InboxOfProps extends PlaceViewProps {
 
 /** The open workspace's Inbox, from `InboxService`: the whole of it, or one `part`. */
 function InboxOf({ context, framed, slot, part }: InboxOfProps) {
-  const { openItem } = context;
   const inbox = context.services.get(InboxService);
   const appNotices = context.services.find(InboxNoticesService);
   // The merge keeps one identity per source pair, so the section doesn't reload on every render.
@@ -110,15 +110,31 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
       proposals={context.services.find(ProposalDecisionsService)}
       {...agentServicesOf(context)}
       notices={notices}
-      {...commandButtons(context.runCommand)}
       trust={trust}
       seeUsage={seeUsage}
-      {...(openItem && {
-        openRun: (hubId: string, runId: string) => openItem({ kind: "run", hub: hubId, id: runId }),
-        openPage: openItem,
-      })}
+      {...windowOpeners(context)}
     />
   );
+}
+
+/**
+ * What the Inbox's rows open in this window: pages, run pages and the budget. The served Studio
+ * has no run pages and no workspace settings, so its Inbox offers neither **Open run** nor
+ * **Change budget** (HAL-17819): either would open nothing.
+ */
+function windowOpeners(context: PlaceViewProps["context"]) {
+  const { openItem, runCommand } = context;
+  const commands = commandButtons(runCommand);
+  if (context.services.find(ServedHomeHintService) !== undefined) {
+    return { ...commands, openBudget: undefined, ...(openItem && { openPage: openItem }) };
+  }
+  return {
+    ...commands,
+    ...(openItem && {
+      openPage: openItem,
+      openRun: (hubId: string, runId: string) => openItem({ kind: "run", hub: hubId, id: runId }),
+    }),
+  };
 }
 
 /**

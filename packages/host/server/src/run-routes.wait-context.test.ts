@@ -4,6 +4,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import type { WorkspaceInfo } from "./api.ts";
 import { createRunRoutes } from "./run-routes.ts";
+import { TestClock } from "./test-server.ts";
 import type { WaitFacts } from "./wait-context.ts";
 
 const mail = "Hi, my order #1042 arrived damaged. Can I get a refund? — Sam (invented)";
@@ -82,6 +83,7 @@ function routes(options: {
     },
     trust: { check: async () => ({ state: "trusted", message: "Trusted." }) },
     errorLog: { record: (error) => logged.push(error) },
+    clock: new TestClock(),
     workspace,
   });
   return { routes: created, logged };

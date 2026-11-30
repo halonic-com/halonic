@@ -173,4 +173,17 @@ verifies("inbox.budget-notices", () => {
       "failed-run",
     ]);
   });
+
+  it("takes the month's spend another summed over the runs it was given", () => {
+    const fewRuns = [budgetRun("r1", { cost: 5 })];
+    const facts = { monthly, workflowName, now };
+    expect(budgetNotices(fewRuns, facts).map((notice) => notice.kind)).toEqual(["budget-run"]);
+    expect(budgetNotices(fewRuns, { ...facts, monthSpent: 50 })[0]).toMatchObject({
+      kind: "budget-month",
+      title: expect.stringContaining("reached its budget of €50.00"),
+    });
+    expect(
+      budgetNotices(fewRuns, { ...facts, monthSpent: 49 }).map((notice) => notice.kind),
+    ).toEqual(["budget-run"]);
+  });
 });

@@ -22,6 +22,7 @@ import { helloResponse } from "./hello-route.ts";
 import {
   cancelHandler,
   eventsHandler,
+  noticeHandler,
   type ScopedRoutes,
   type SignedInHandler,
   sendHandler,
@@ -30,6 +31,7 @@ import {
   waitingHandler,
 } from "./many-user-run-routes.ts";
 import type { ManyUserPorts } from "./many-users-api.ts";
+import { noticeRunsPath } from "./notice-runs.ts";
 import { type CheckedSession, scopeName } from "./principal.ts";
 import { matchRoute, type RouteEntry } from "./route-table.ts";
 import { unrecordedOwnership } from "./run-access.ts";
@@ -41,7 +43,7 @@ import { createTrustRoutes } from "./trust-routes.ts";
  * The deployment-wide ports the routes of a many-user server may use. It has no run ports on
  * purpose: a route gets those only from {@link ManyUserPorts.scopedRuns}, for the principal.
  */
-export type DeploymentPorts = Pick<ServerPorts, "trust" | "errorLog" | "workspace">;
+export type DeploymentPorts = Pick<ServerPorts, "trust" | "errorLog" | "workspace" | "clock">;
 
 /** What a route open to anyone works with: the config and the Cloud sign-in routes, when set up. */
 interface PublicParts {
@@ -127,6 +129,13 @@ export const manyUserRouteTable: readonly ManyUserRoute[] = [
     handler: waitingHandler,
   },
   {
+    method: "GET",
+    path: noticeRunsPath,
+    access: "signed-in",
+    kind: "run-list",
+    handler: noticeHandler,
+  },
+  {
     method: "POST",
     path: "/api/runs",
     access: "signed-in",
@@ -173,7 +182,7 @@ export function createManyUserRoutes(
   deployment: DeploymentPorts,
   manyUsers: ManyUserPorts,
 ): ManyUserRoutes {
-  const { trust, errorLog, workspace } = deployment;
+  const { trust, errorLog, workspace, clock } = deployment;
   const cloudSignInRoutes =
     manyUsers.cloudSignIn === undefined
       ? null
@@ -207,7 +216,7 @@ export function createManyUserRoutes(
     const shown = workspace === undefined ? {} : { workspace };
     return {
       principal,
-      runRoutes: createRunRoutes({ runs, runStore, trust, errorLog, ...shown }),
+      runRoutes: createRunRoutes({ runs, runStore, trust, errorLog, clock, ...shown }),
       trustRoutes: createTrustRoutes({ trust, runs }),
       ports: {
         ...scopedRuns,

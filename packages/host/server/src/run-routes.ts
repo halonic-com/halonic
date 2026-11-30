@@ -1,6 +1,7 @@
 import type { RunStore } from "@halonicjs/ports";
 import type { ErrorLog, ServerPorts, WorkspaceInfo } from "./api.ts";
 import { errorResponse, serverErrors } from "./errors.ts";
+import { noticeRunsAnswer } from "./notice-runs.ts";
 import { refuseUnlessTrusted } from "./trust-routes.ts";
 import { waitContextOf } from "./wait-context.ts";
 
@@ -14,6 +15,8 @@ export interface RunRoutes {
    * names and, when the workspace gives its workflows, each run's context.
    */
   waiting(): Promise<Response>;
+  /** `GET /api/notice-runs`: the runs, names and budget the Inbox's Notices read (`server.notice-runs`). */
+  notices(keep?: (run: RunSummary) => Promise<boolean>): Promise<Response>;
   /** The waiting list's answer for these runs, as {@link RunRoutes.waiting} gives it. */
   waitingList(runs: readonly RunSummary[]): Promise<Response>;
   /** `GET /api/runs/<runId>`: the run's summary. */
@@ -24,7 +27,10 @@ export interface RunRoutes {
   cancel(request: Request, runId: string): Promise<Response>;
 }
 
-type RunRoutePorts = Pick<ServerPorts, "runs" | "runStore" | "trust" | "errorLog" | "workspace">;
+type RunRoutePorts = Pick<
+  ServerPorts,
+  "runs" | "runStore" | "trust" | "errorLog" | "workspace" | "clock"
+>;
 
 /** The path of the list of runs that wait for an answer. */
 export const waitingRunsPath = "/api/waiting-runs";
@@ -141,6 +147,7 @@ export function createRunRoutes({
   trust,
   errorLog,
   workspace,
+  clock,
 }: RunRoutePorts): RunRoutes {
   async function waitingList(listed: readonly RunSummary[]): Promise<Response> {
     const waitFacts = workspace?.waitFacts?.bind(workspace);
@@ -160,6 +167,11 @@ export function createRunRoutes({
       const waiting = (await runStore.list({ status: "waiting" })).slice(0, maxWaitingRuns);
       // Not `this`, so the route still works when it is taken off the object.
       return waitingList(waiting);
+    },
+
+    notices(keep) {
+      const noticeFacts = workspace?.noticeFacts?.bind(workspace);
+      return noticeRunsAnswer({ runStore, clock, errorLog, noticeFacts }, keep);
     },
 
     waitingList,

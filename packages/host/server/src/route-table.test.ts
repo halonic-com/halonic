@@ -51,6 +51,7 @@ describe("declared route table", () => {
       const runRoutes = routes.filter((route) => route.kind !== "other");
       expect(runRoutes.map(({ method, path, kind }) => `${kind} ${method} ${path}`)).toEqual([
         "run-list GET /api/waiting-runs",
+        "run-list GET /api/notice-runs",
         "run-start POST /api/runs",
         "run-read GET /api/runs/:runId",
         "run-read GET /api/runs/:runId/events",
