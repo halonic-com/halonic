@@ -61,12 +61,6 @@
       ],
       "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/agents/src/page/agent-screen-props.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (ComponentType) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/agents/src/page/use-agent-cards.ts": {
       "uses": [
         "react"
@@ -90,12 +84,6 @@
         "react"
       ],
       "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/agents/src/page/view-opening.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (ComponentType) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
     "packages/studio/features/assistant/src/api.ts": {
       "uses": [

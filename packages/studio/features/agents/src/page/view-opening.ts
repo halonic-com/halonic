@@ -1,9 +1,4 @@
-import {
-  type ItemPageSectionListing,
-  SECTION_ADD_STEP,
-  type SectionsProps,
-} from "@halonicjs/studio-shell";
-import type { ComponentType } from "react";
+import { type ItemPageSectionListing, SECTION_ADD_STEP } from "@halonicjs/studio-shell";
 import type { ConfigurationStart } from "../configuration/configuration.tsx";
 import { configurationWords } from "../configuration/configuration-words.ts";
 
@@ -14,11 +9,10 @@ import { configurationWords } from "../configuration/configuration-words.ts";
  */
 export function mapAdds(
   sections: readonly ItemPageSectionListing[] | undefined,
-  Sections: ComponentType<SectionsProps> | undefined,
+  canDrawSections: boolean,
   openConfiguration: (start: ConfigurationStart) => void,
 ) {
-  const triggers =
-    Sections === undefined ? undefined : sections?.find((each) => each.id === "triggers");
+  const triggers = canDrawSections ? sections?.find((each) => each.id === "triggers") : undefined;
   return {
     addTrigger:
       triggers &&

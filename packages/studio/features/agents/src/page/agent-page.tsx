@@ -43,7 +43,7 @@ import { useAgentTrash } from "../trash/use-agent-trash.tsx";
 import { WHERE_IT_RUNS_STEP } from "../where-it-runs-step.ts";
 import { AgentPhoneFrame } from "./agent-phone-frame.tsx";
 import { AgentRead } from "./agent-read.tsx";
-import type { AgentScreenProps } from "./agent-screen-props.ts";
+import type { AgentScreenProps } from "./agent-screen-props.tsx";
 import { FullAccessChip } from "./full-access-chip.tsx";
 import { libraryTabCommands } from "./library-tabs.ts";
 import { nameProblem } from "./name-check.ts";
@@ -361,7 +361,7 @@ export function AgentScreen({
             openWorkflow={openWorkflow}
             openRoutine={openRoutine}
             openTool={openLibrary}
-            {...mapAdds(sections, Sections, (start) =>
+            {...mapAdds(sections, Sections !== undefined, (start) =>
               openView("configuration", () => focusAfterAdd(viewBox.current), start),
             )}
           />
