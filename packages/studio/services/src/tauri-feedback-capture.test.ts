@@ -149,4 +149,23 @@ verifies("feedback.in-app", () => {
       logged.mockRestore();
     }
   });
+
+  it("logs a refused unlisten", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const shell = new FakeShell().answer("plugin:event|listen", () => 4);
+      const stop = tauriFeedbackCapture(shell, { ipc: shell, label: "main" }).onWithoutScreenshot(
+        () => undefined,
+      );
+      stop();
+      await vi.waitFor(() =>
+        expect(logged).toHaveBeenCalledWith(
+          "Send without a screenshot is still heard:",
+          "command plugin:event|unlisten not allowed",
+        ),
+      );
+    } finally {
+      logged.mockRestore();
+    }
+  });
 });
