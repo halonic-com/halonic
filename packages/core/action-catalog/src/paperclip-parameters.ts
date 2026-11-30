@@ -25,7 +25,8 @@ export const secretName: TextParameter = { kind: "text", pattern: /^[A-Z][A-Z0-9
  * HAL-17491), extended in the security review of #6980 with package sources, older API-address
  * names, command and runtime-flag variables, and folder pointers, and on HAL-21899 with each
  * tool's config, wrapper, flag, toolchain, shell and loader variables, since a hire's or a join's
- * variables have no allow-list of key endings.
+ * variables have no allow-list of key endings. HAL-21935 added the build tools that run like `CC`,
+ * bash's exported functions, config-file and argument variables, and download mirrors.
  */
 export const deniedVariables = {
   exact: [
@@ -84,6 +85,28 @@ export const deniedVariables = {
     "RUBYLIB",
     "CLASSPATH",
     "ANTHROPIC_CUSTOM_HEADERS",
+    "GOAUTH",
+    "GOCACHEPROG",
+    "AR",
+    "LD",
+    "CPP",
+    "FC",
+    "GCCGO",
+    "RANLIB",
+    "MAKE",
+    "PKG_CONFIG",
+    "HOST_CC",
+    "TARGET_CC",
+    "HOST_CXX",
+    "TARGET_CXX",
+    "HOST_AR",
+    "TARGET_AR",
+    "CLAUDE_CODE_SHELL",
+    "LESSOPEN",
+    "LESSCLOSE",
+    "OPENSSL_CONF",
+    "BUNDLE_GEMFILE",
+    "WGETRC",
   ],
   prefixes: [
     "LD_",
@@ -99,6 +122,12 @@ export const deniedVariables = {
     "OPENCODE_",
     "XDG_",
     "CLAUDE_CODE_USE_",
+    // Bash imports `BASH_FUNC_<name>%%` as a function that replaces the command `<name>`.
+    "BASH_FUNC_",
+    // The Rust `cc` crate's per-target tools, such as `CC_x86_64_unknown_linux_gnu`.
+    "CC_",
+    "CXX_",
+    "AR_",
   ],
   // The suffixes from `_INDEX` on catch package sources, run flags and folder pointers by kind,
   // since a list of single names keeps trailing; no usual key or token name ends with one.
@@ -119,11 +148,14 @@ export const deniedVariables = {
     "_HOME",
     "_DIR",
     "TMPDIR",
-    "_PATH",
+    "PATH",
     "_API_BASE",
     "_WRAPPER",
     "_ASKPASS",
     "FLAGS",
+    "_CONFIG_FILE",
+    "_ARGS",
+    "_MIRROR",
   ],
 } as const;
 

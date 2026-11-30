@@ -110,6 +110,21 @@ verifies("paperclip-client.risky-reach-denied", () => {
       }
     });
 
+    it("marks a hire that sets a build tool, a bash function or a download mirror as denied", () => {
+      for (const name of [
+        "BASH_FUNC_git%%",
+        "GOAUTH",
+        "GOCACHEPROG",
+        "TARGET_CC",
+        "CC_x86_64_unknown_linux_gnu",
+        "PKG_CONFIG",
+      ]) {
+        const item = approvalToItem(context, hire({ [name]: { type: "plain" } }), undefined);
+        expect(item?.reach?.env, name).toEqual([{ name, bindsSecret: false, denied: true }]);
+        expect(reachIsDenied(item?.reach), name).toBe(true);
+      }
+    });
+
     it("marks an agent join's denied default variables", () => {
       const reach = joinReach({
         requestType: "agent",
