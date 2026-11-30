@@ -15,8 +15,8 @@ import { SignedOutLine } from "./load-lines.tsx";
 import type { RunFactsOf } from "./run-facts.ts";
 import { useRunFacts } from "./use-run-facts.ts";
 
-/** How many rows Needs you shows on a phone before "See all N in Inbox" (PH 2.3). */
-export const PHONE_ROWS = 3;
+/** How many rows Needs you shows before "See all N in Inbox" (PH 2.3, rail flows line 26). */
+export const NEEDS_YOU_ROWS = 3;
 
 /** Home's Needs you card: the open workspace's Inbox, from `InboxService`. */
 export function NeedsYouCard({ context, attempt }: HomeCardProps) {
@@ -73,7 +73,7 @@ function nextStepOf(served: ServedHomeHint | undefined): ReactNode {
 /**
  * Home's Needs you (UX checklist T2 1.9, PH 2.3): the Inbox's rows, newest first, as the Inbox page
  * shows them, with their run's workflow, under the heading the shell draws with the Inbox's count. Rows have no button: Enter or a click opens the
- * item's card in the Inbox. On a phone, the first three, then **See all N in Inbox**. With nothing
+ * item's card in the Inbox. The first three, then **See all N in Inbox**. With nothing
  * waiting, the one line "Nothing is waiting for you." and the heading stays; a served Studio adds
  * where runs come from, and on the sample how to start one (`inbox.home-next-step`).
  *
@@ -97,7 +97,7 @@ export function NeedsYouView({
   use(firstLoad(inbox, attempt));
   // A fixed setup item stays in the Inbox while it is open, but nothing waits on it.
   const waiting = state.items.filter((item) => item.kind !== "setup" || item.fixed !== true);
-  const shown = phone ? waiting.slice(0, PHONE_ROWS) : waiting;
+  const shown = waiting.slice(0, NEEDS_YOU_ROWS);
   const open = (key: string) => {
     inbox.requestOpen(key);
     openInbox?.();
@@ -116,8 +116,8 @@ export function NeedsYouView({
           description: nextStepOf(served),
         }}
       />
-      {phone && openInbox !== undefined && waiting.length > PHONE_ROWS ? (
-        <Button variant="ghost" size="touch" onClick={openInbox}>
+      {openInbox !== undefined && waiting.length > NEEDS_YOU_ROWS ? (
+        <Button variant="ghost" size={phone ? "touch" : "md"} onClick={openInbox}>
           {`See all ${waiting.length} in Inbox`}
         </Button>
       ) : null}
