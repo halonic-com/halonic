@@ -23,6 +23,12 @@ afterEach(() => {
 const withOptions = item();
 const withoutOptions = item({ options: [] });
 
+/** The button's accessible description: the text of the elements it's described by. */
+function description(element: HTMLElement): string {
+  const ids = element.getAttribute("aria-describedby")?.split(" ") ?? [];
+  return ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
+}
+
 /** Opens the card and, on a card with options, its reply box. */
 async function openReply(card: typeof withOptions): Promise<void> {
   await open("Ship phase 2 now?");
@@ -43,6 +49,18 @@ verifies("remote.phone-inbox-parts", () => {
     expect(button("Reply").getAttribute("aria-disabled")).toBe("true");
     await press("Reply");
     expect(scene.tunnel.sentOf("msg-answer")).toEqual([]);
+  });
+
+  it.each([
+    ["with options", withOptions],
+    ["without options", withoutOptions],
+  ])("says why Reply is off on a card %s while the box is empty", async (_, card) => {
+    await mountInbox([card]);
+    await openReply(card);
+    type("   ");
+    expect(description(button("Reply"))).toBe("Type a reply first.");
+    type("Ship it");
+    expect(button("Reply").getAttribute("aria-describedby")).toBeNull();
   });
 
   it.each([

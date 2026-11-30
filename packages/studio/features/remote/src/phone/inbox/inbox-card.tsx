@@ -246,15 +246,15 @@ function CardAnswers({
   useEffect(() => {
     if (replying && opensOnReply.current) replyBox.current?.focus();
   }, [replying]);
-  const replyBoxId = useId();
+  const emptyReasonId = useId();
   const reply = text.trim();
   const reason = off?.reason;
   let unavailable: { readonly reason: string } | undefined;
   if (offBy !== undefined) unavailable = { reason: offBy };
   else if (off !== undefined) unavailable = { reason: reasonId };
-  // An empty box is its own reason, with no new words: the button points at it, and with no text
-  // there's no tooltip.
-  const sendUnavailable = unavailable ?? (reply === "" ? { reason: replyBoxId } : undefined);
+  // An empty textarea's description is its empty value, so the empty box's reason is a line of its
+  // own: hidden from sight, said by screen readers and shown by the button's tooltip (HAL-22348).
+  const sendUnavailable = unavailable ?? (reply === "" ? { reason: emptyReasonId } : undefined);
   return (
     <div className="flex flex-col gap-2">
       {reason === undefined ? null : (
@@ -284,16 +284,18 @@ function CardAnswers({
       ))}
       {replying ? (
         <>
-          {/* The box owns its own id, so the empty box's reason is this wrapper. */}
-          <div id={replyBoxId}>
-            <TextArea
-              ref={replyBox}
-              aria-label={inboxWords.reply}
-              value={text}
-              readOnly={offBy !== undefined}
-              onChange={(event) => setText(event.target.value)}
-            />
-          </div>
+          <TextArea
+            ref={replyBox}
+            aria-label={inboxWords.reply}
+            value={text}
+            readOnly={offBy !== undefined}
+            onChange={(event) => setText(event.target.value)}
+          />
+          {reply === "" ? (
+            <span id={emptyReasonId} className="sr-only">
+              {inboxWords.typeReplyFirst}
+            </span>
+          ) : null}
           <Button
             // Next to the options, whose first is filled, sending the reply stays secondary.
             variant={item.options.length === 0 ? "primary" : "secondary"}
