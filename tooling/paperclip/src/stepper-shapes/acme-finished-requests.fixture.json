@@ -1,0 +1,162 @@
+[
+  {
+    "task": "ACME-11",
+    "request": {
+      "format": "halonic.stepper-request/1",
+      "title": "Set the deploy region for acme/app",
+      "reason": "The release workflow reads DEPLOY_REGION.",
+      "blocks": [
+        {
+          "kind": "step",
+          "ref": "github.set-variable@1",
+          "parameters": {
+            "owner": "acme",
+            "repo": "app",
+            "name": "DEPLOY_REGION",
+            "value": "eu-west"
+          }
+        },
+        {
+          "kind": "browser",
+          "url": "https://console.cloud.google.com/run?project=acme-prod",
+          "instructions": [
+            "Open the service acme-api.",
+            "Copy its project id."
+          ],
+          "result": {
+            "label": "Project id",
+            "pattern": "^[a-z][a-z0-9-]{5,29}$"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "task": "ACME-12",
+    "request": {
+      "format": "halonic.stepper-request/1",
+      "title": "Set the deploy region for acme/site",
+      "reason": "Same as acme/app.",
+      "blocks": [
+        {
+          "kind": "step",
+          "ref": "github.set-variable@1",
+          "parameters": {
+            "owner": "acme",
+            "repo": "site",
+            "name": "DEPLOY_REGION",
+            "value": "us-east"
+          }
+        },
+        {
+          "kind": "browser",
+          "url": "https://console.cloud.google.com/run?project=acme-site",
+          "instructions": [
+            "Copy the project id of acme-site."
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "task": "ACME-12",
+    "request": {
+      "format": "halonic.stepper-request/1",
+      "title": "Set the deploy region for acme/site again",
+      "reason": "The first value was wrong.",
+      "blocks": [
+        {
+          "kind": "step",
+          "ref": "github.set-variable@1",
+          "parameters": {
+            "owner": "acme",
+            "repo": "site",
+            "name": "DEPLOY_REGION",
+            "value": "eu-west"
+          }
+        },
+        {
+          "kind": "browser",
+          "url": "https://console.cloud.google.com/run",
+          "instructions": [
+            "Copy the project id of acme-site."
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "task": "ACME-14",
+    "request": {
+      "format": "halonic.stepper-request/1",
+      "title": "Set the deploy region for acme/docs",
+      "reason": "New repository.",
+      "blocks": [
+        {
+          "kind": "step",
+          "ref": "github.set-variable@1",
+          "parameters": {
+            "owner": "acme",
+            "repo": "docs",
+            "name": "REGION",
+            "value": "eu-west"
+          }
+        },
+        {
+          "kind": "browser",
+          "url": "https://Console.Cloud.Google.com/home",
+          "instructions": [
+            "Copy the project id of acme-docs."
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "task": "ACME-15",
+    "request": {
+      "format": "halonic.stepper-request/1",
+      "title": "Approve the release of acme/app",
+      "reason": "Release 1.2.0 waits for the release environment.",
+      "blocks": [
+        {
+          "kind": "use",
+          "ref": "github.approve-deployment@1",
+          "parameters": {
+            "owner": "acme",
+            "repo": "app",
+            "runId": 123456
+          }
+        }
+      ]
+    }
+  },
+  {
+    "task": "ACME-16",
+    "request": {
+      "format": "halonic.stepper-request/1",
+      "title": "Approve the release of acme/site",
+      "reason": "Release 0.4.0.",
+      "blocks": [
+        {
+          "kind": "use",
+          "ref": "github.approve-deployment@1",
+          "parameters": {
+            "owner": "acme",
+            "repo": "site",
+            "runId": 654321
+          }
+        }
+      ]
+    }
+  },
+  {
+    "task": "ACME-17",
+    "request": {
+      "format": "halonic.stepper-request/0",
+      "title": "An old format",
+      "reason": "",
+      "blocks": []
+    }
+  }
+]
