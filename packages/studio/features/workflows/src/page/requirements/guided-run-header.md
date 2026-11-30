@@ -1,4 +1,4 @@
-# workflows.guided-run-header
+# workflows.page.guided-run-header
 
 - Status: active
 - Since: unreleased

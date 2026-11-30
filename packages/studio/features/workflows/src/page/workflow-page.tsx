@@ -272,7 +272,7 @@ export function WorkflowScreen({
     </>
   );
   // While a guided first run shows, its card's **Open Inbox** is the one primary button
-  // (first-run-flow 3.5, `workflows.guided-run-header`).
+  // (first-run-flow 3.5, `workflows.page.guided-run-header`).
   const runControl = startRun && (
     <Button
       ref={runButton}

@@ -202,7 +202,7 @@ verifies("runs.run-view.guided-wait", () => {
   });
 });
 
-verifies("workflows.guided-run-header", () => {
+verifies("workflows.page.guided-run-header", () => {
   it("makes the header's Run secondary while a guided run shows, so Open Inbox is the one primary", async () => {
     const guide = guideAdding({ notes: [], pickAnotherModel: vi.fn() });
     const page = await pageWithRun(guide, "waiting", { reviewInInbox: vi.fn() });

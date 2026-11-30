@@ -107,7 +107,7 @@ export function RunCard({
               <StatusChip tone={row.chip.tone} dot={row.chip.dot}>
                 {row.chip.word}
               </StatusChip>
-              {/* On the test model the run says so beside its status (`workflows.guided-run-header`). */}
+              {/* On the test model the run says so beside its status (`workflows.page.guided-run-header`). */}
               {modelPath === "sample" ? (
                 <StatusChip tone="outline">{sampleAnswersWord}</StatusChip>
               ) : null}
