@@ -229,15 +229,30 @@ export class WorkspaceChanges implements ChangesSource {
     ]);
     if (others === "no-git") throw new KindedError("unavailable", "git isn't on this computer.");
     if (others.code !== 0) throw new KindedError("unavailable", gitReason(others));
-    const untracked = others.stdout.split("\0").filter((path) => path !== "");
+    // A folder (`sub`, `.`) expands to the files in it, private ones included.
+    const untracked = nulSeparated(others.stdout).filter((path) => !isPrivateWorkspacePath(path));
     if (untracked.length > 0) {
       const add = await this.#run(["add", "--", ...untracked]);
       if (add === "no-git") throw new KindedError("unavailable", "git isn't on this computer.");
       if (add.code !== 0) throw new KindedError("unavailable", gitReason(add));
     }
-    const commit = await this.#run(["commit", "-m", message, "--", ...paths]);
+    const excluded = await this.#privateKnownFiles(paths);
+    const commit = await this.#run(["commit", "-m", message, "--", ...paths, ...excluded]);
     if (commit === "no-git") throw new KindedError("unavailable", "git isn't on this computer.");
     if (commit.code !== 0) throw new KindedError("unavailable", gitReason(commit));
+  }
+
+  /**
+   * Exclude pathspecs for the private files git already knows under `paths`: `commit -- <folder>`
+   * would otherwise record a changed `.env` that an earlier version took in (HAL-22225).
+   */
+  async #privateKnownFiles(paths: readonly string[]): Promise<string[]> {
+    const known = await this.#run(["ls-files", "-z", "--cached", "--", ...paths]);
+    if (known === "no-git") throw new KindedError("unavailable", "git isn't on this computer.");
+    if (known.code !== 0) throw new KindedError("unavailable", gitReason(known));
+    return nulSeparated(known.stdout)
+      .filter(isPrivateWorkspacePath)
+      .map((path) => `:(exclude,literal)${path}`);
   }
 
   async turnOnHistory(): Promise<void> {
@@ -435,6 +450,11 @@ function isFolderNotOpened(error: unknown): boolean {
  */
 function isVersioned(change: VcsChange): boolean {
   return !isUnversionedPath(change.path) && !isPrivateWorkspacePath(change.path);
+}
+
+/** The paths in `git … -z` output, which ends each with a NUL. */
+function nulSeparated(stdout: string): string[] {
+  return stdout.split("\0").filter((path) => path !== "");
 }
 
 function isUnversionedPath(path: string): boolean {
