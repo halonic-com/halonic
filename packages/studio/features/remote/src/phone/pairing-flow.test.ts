@@ -69,6 +69,15 @@ function manualTimers() {
 
 const laptop = { name: "Tim's laptop", endpoint: "192.168.1.20:4100", wifi: true };
 
+/** The typed route's check code, which asks whether the codes are the same. */
+const askingStep = {
+  kind: "check",
+  pairing: "pairing-1" as PairingId,
+  checkCode: "4F72KQ",
+  computerName: "Tim's laptop",
+  asksCodesCheck: true,
+} as const;
+
 verifies("remote.phone-pairing", () => {
   it("scans a code, shows the check code, and shows Paired after Allow", async () => {
     const tunnel = new FakePhoneTunnel();
@@ -185,7 +194,12 @@ verifies("remote.phone-pairing", () => {
     const flow = new PhonePairingFlow(tunnel, new ScriptedScanner([]));
     flow.pairTyped("7KQ2M4XD9TH6", laptop);
     await settle();
-    expect(flow.view).toEqual({ step: "check", checkCode: "4F72KQ", computerName: "Tim's laptop" });
+    expect(flow.view).toEqual({
+      step: "check",
+      checkCode: "4F72KQ",
+      computerName: "Tim's laptop",
+      codes: "notAsked",
+    });
     flow.cancel();
     allow?.();
     await settle();
@@ -200,7 +214,8 @@ verifies("remote.phone-pairing", () => {
     const flow = new PhonePairingFlow(tunnel, new ScriptedScanner([]));
     flow.pairTyped("7KQ2M4XD9TH6", laptop);
     flow.cancel();
-    answer?.({ kind: "check", pairing: "late" as PairingId, checkCode: "X", computerName: "Y" });
+    const pairing = "late" as PairingId;
+    answer?.({ kind: "check", pairing, checkCode: "X", computerName: "Y", asksCodesCheck: false });
     await settle();
     expect(tunnel.calls).toEqual(["cancel late"]);
     expect(flow.view.step).toBe("start");
@@ -214,6 +229,61 @@ verifies("remote.phone-pairing", () => {
     await settle();
     expect(tunnel.calls).toEqual(["cancel pairing-1"]);
     expect(flow.view.step).toBe("problem");
+  });
+
+  it("asks on the typed route whether the codes are the same, and still waits for Allow after", async () => {
+    const tunnel = new FakePhoneTunnel();
+    tunnel.nextStep = { ...askingStep };
+    const allow = Promise.withResolvers<void>();
+    const answer = tunnel.waitForAllow.bind(tunnel);
+    tunnel.waitForAllow = async (pairing) => {
+      await allow.promise;
+      return answer(pairing);
+    };
+    const flow = new PhonePairingFlow(tunnel, new ScriptedScanner([]));
+    flow.pairTyped("7KQ2M4XD9TH6", laptop);
+    await settle();
+    expect(flow.view).toEqual({
+      step: "check",
+      checkCode: "4F72KQ",
+      computerName: "Tim's laptop",
+      codes: "asking",
+    });
+    flow.codesSame();
+    expect(flow.view).toMatchObject({ step: "check", codes: "same" });
+    expect(tunnel.calls).toEqual(["codes same pairing-1"]);
+    allow.resolve();
+    await settle();
+    expect(flow.view.step).toBe("paired");
+  });
+
+  it("ends the pairing on No, different code, and Type a code again starts over", async () => {
+    const tunnel = new FakePhoneTunnel();
+    tunnel.nextStep = { ...askingStep };
+    tunnel.waitForAllow = () => new Promise<PairingOutcome>(() => undefined);
+    const flow = new PhonePairingFlow(tunnel, new ScriptedScanner([]));
+    flow.pairTyped("7KQ2M4XD9TH6", laptop);
+    await settle();
+    flow.codesDifferent();
+    expect(tunnel.calls).toEqual(["codes different pairing-1"]);
+    expect(flow.view).toEqual({
+      step: "problem",
+      problem: { screen: "codesDifferent" },
+      route: "typed",
+      computerName: "Tim's laptop",
+    });
+    flow.again();
+    expect(flow.view).toEqual({ step: "typed" });
+  });
+
+  it("reads the shell's codes-different answer as The codes were different", async () => {
+    const tunnel = new FakePhoneTunnel();
+    tunnel.nextStep = { ...askingStep };
+    tunnel.nextOutcome = { kind: "codes-different" };
+    const flow = new PhonePairingFlow(tunnel, new ScriptedScanner([]));
+    flow.pairTyped("7KQ2M4XD9TH6", laptop);
+    await settle();
+    expect(flow.view).toMatchObject({ step: "problem", problem: { screen: "codesDifferent" } });
   });
 
   it("sends the same code to the same computer on Try again", async () => {

@@ -75,6 +75,11 @@ export class TauriPhoneTunnel implements PhoneTunnel {
     return readPairingOutcome(answer, this.#report);
   }
 
+  async checkCodes(pairing: PairingId, same: boolean): Promise<void> {
+    if (pairing !== this.#pairing) return;
+    await this.#ipc.invoke("phone_pair_check_codes", { same });
+  }
+
   async cancelPairing(pairing: PairingId): Promise<void> {
     if (pairing !== this.#pairing) return;
     this.#pairing = undefined;

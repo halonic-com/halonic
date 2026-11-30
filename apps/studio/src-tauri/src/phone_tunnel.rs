@@ -67,6 +67,20 @@ pub async fn phone_pair_wait<R: Runtime>(app: AppHandle<R>) -> PairingOutcome {
     PairingOutcome::Stopped(NO_TUNNEL)
 }
 
+/// The person's answer at the check code: whether the computer shows the
+/// same code. Until it says the same, the phone pins and lists nothing.
+#[tauri::command]
+pub fn phone_pair_check_codes<R: Runtime>(app: AppHandle<R>, same: bool) {
+    #[cfg(target_os = "android")]
+    {
+        if let Some(tunnel) = android::tunnel(&app) {
+            tunnel.pair_check_codes(same);
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = (app, same);
+}
+
 /// Ends the pairing in progress: the person left the check code screen.
 #[tauri::command]
 pub fn phone_pair_cancel<R: Runtime>(app: AppHandle<R>) {

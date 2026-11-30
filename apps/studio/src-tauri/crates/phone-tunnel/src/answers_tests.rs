@@ -33,10 +33,16 @@ fn phone_tunnel_answers_have_exactly_their_fields() {
     let step = PairingStep::Check {
         computer_name: "Desk".to_owned(),
         check_code: "4F72KQ".to_owned(),
+        asks_codes_check: true,
     };
     assert_eq!(
         shape(step),
-        json!({ "kind": "check", "computerName": "Desk", "checkCode": "4F72KQ" })
+        json!({
+            "kind": "check",
+            "computerName": "Desk",
+            "checkCode": "4F72KQ",
+            "asksCodesCheck": true,
+        })
     );
     let view = ComputerView::from(&computer(Standing::Paired { host_key: [7; 32] }));
     let listed = json!({
@@ -92,6 +98,10 @@ fn phone_tunnel_answers_give_problems_as_typed_kinds() {
         (Problem::CodeEnded, json!({ "kind": "code-ended" })),
         (Problem::Denied, json!({ "kind": "denied" })),
         (Problem::TimedOut, json!({ "kind": "timed-out" })),
+        (
+            Problem::CodesDifferent,
+            json!({ "kind": "codes-different" }),
+        ),
         (
             Problem::HandshakeFailed,
             json!({ "kind": "handshake-failed" }),
@@ -157,6 +167,10 @@ fn phone_tunnel_answers_map_the_crates_errors() {
     );
     assert_eq!(Problem::from(PairingProblem::Denied), Problem::Denied);
     assert_eq!(Problem::from(PairingProblem::TimedOut), Problem::TimedOut);
+    assert_eq!(
+        Problem::from(PairingProblem::CodesDifferent),
+        Problem::CodesDifferent
+    );
     assert_eq!(
         Problem::from(DeviceKeyError::Unreadable),
         Problem::KeyUnreadable

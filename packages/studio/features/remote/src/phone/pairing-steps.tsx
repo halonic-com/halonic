@@ -11,6 +11,7 @@ import {
 import { type ReactNode, type Ref, useEffect, useRef } from "react";
 import { MarkedText } from "./marked-text.tsx";
 import { pairWords } from "./pair-words.ts";
+import type { CodesCheck } from "./pairing-flow.ts";
 import type { PairedComputer } from "./phone-tunnel.ts";
 
 /**
@@ -181,38 +182,73 @@ export function ConnectingStep() {
 
 /**
  * `p-m3`: the check code to compare with the computer's, and the wait for Allow there. Focus
- * starts on the code, so a screen reader reads it before anything else, as on the computer.
+ * starts on the code, so a screen reader reads it before anything else, as on the computer. On
+ * the typed route the person answers the question first (HAL-22260): **No, different code**
+ * takes Cancel's place, and the hint and the wait line show only after **Yes, same code**, which
+ * moves focus to the wait line.
  */
 export function CheckStep({
   checkCode,
   computerName,
+  codes,
+  onSame,
+  onDifferent,
   onCancel,
 }: {
   readonly checkCode: string;
   readonly computerName: string;
+  readonly codes: CodesCheck;
+  readonly onSame: () => void;
+  readonly onDifferent: () => void;
   readonly onCancel: () => void;
 }) {
   const codeBox = useRef<HTMLDivElement>(null);
+  const waitLine = useRef<HTMLParagraphElement>(null);
   useEffect(() => codeBox.current?.focus(), []);
+  useEffect(() => {
+    if (codes === "same") waitLine.current?.focus();
+  }, [codes]);
+  const asking = codes === "asking";
+  const hint = codes === "same" ? pairWords.check.hintSame : pairWords.check.hint;
   return (
     <StepLayout
       actions={
-        <Button size="touch" block onClick={onCancel}>
-          {pairWords.check.cancel}
-        </Button>
+        asking ? (
+          <>
+            <Button variant="primary" size="touch" block onClick={onSame}>
+              {pairWords.check.same}
+            </Button>
+            <Button size="touch" block onClick={onDifferent}>
+              {pairWords.check.different}
+            </Button>
+          </>
+        ) : (
+          <Button size="touch" block onClick={onCancel}>
+            {pairWords.check.cancel}
+          </Button>
+        )
       }
     >
       <p className="text-body text-fg">{pairWords.check.question(computerName)}</p>
       <div ref={codeBox} tabIndex={-1} className="rounded-md focus-ring">
         <CodeDisplay code={checkCode} group={3} label={pairWords.check.title} />
       </div>
-      <Callout tone="info">
-        <MarkedText text={pairWords.check.hint(computerName)} />
-      </Callout>
-      <p className="flex items-center gap-3 text-body text-fg-muted">
-        <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
-        {pairWords.check.waiting(computerName)}
-      </p>
+      {asking ? null : (
+        <>
+          <Callout tone="info">
+            <MarkedText text={hint(computerName)} />
+          </Callout>
+          <p
+            ref={waitLine}
+            role="status"
+            tabIndex={-1}
+            className="flex items-center gap-3 rounded-md text-body text-fg-muted focus-ring"
+          >
+            <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
+            {pairWords.check.waiting(computerName)}
+          </p>
+        </>
+      )}
     </StepLayout>
   );
 }

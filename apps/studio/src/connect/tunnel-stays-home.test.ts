@@ -166,7 +166,12 @@ verifies("studio.connect.tunnel-stays-home", () => {
     const page = await launch(
       {
         phone_computers: { kind: "computers", computers: [] },
-        phone_pair_start: { kind: "check", computerName: "Tim's laptop", checkCode: "4F72KQ" },
+        phone_pair_start: {
+          kind: "check",
+          computerName: "Tim's laptop",
+          checkCode: "4F72KQ",
+          asksCodesCheck: false,
+        },
         phone_pair_wait: { kind: "paired", computer: laptop },
         phone_connect: { kind: "connecting" },
       },

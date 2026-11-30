@@ -47,6 +47,7 @@ export function isPhoneKeyProblem(answer: { readonly kind: string }): answer is 
  * - `ended`: This code no longer works; `noAllow` when Allow wasn't pressed in time.
  * - `used`: This code was already used.
  * - `refused`: The computer didn't allow this phone.
+ * - `codesDifferent`: the person said the computer shows a different check code.
  * - `rateLimited`: Too many tries on the computer (G25); Try again sends the same code.
  * - `cantConfirm`: Can't confirm it's the computer (G26), with Scan again.
  * - `unreadable`: Couldn't read the computer's answer.
@@ -58,7 +59,15 @@ export function isPhoneKeyProblem(answer: { readonly kind: string }): answer is 
 export type PairingProblemScreen =
   | { readonly screen: "typedWrong"; readonly triesLeft: number }
   | { readonly screen: "ended"; readonly noAllow: boolean }
-  | { readonly screen: "used" | "refused" | "rateLimited" | "cantConfirm" | "unreadable" }
+  | {
+      readonly screen:
+        | "used"
+        | "refused"
+        | "codesDifferent"
+        | "rateLimited"
+        | "cantConfirm"
+        | "unreadable";
+    }
   | { readonly screen: "unreachable"; readonly wifi: boolean; readonly phoneOffline: boolean }
   | { readonly screen: "generic" };
 
@@ -90,6 +99,8 @@ export function problemScreen(stop: PairingStop, from: PairingFrom): PairingProb
       return { screen: "used" };
     case "refused":
       return { screen: "refused" };
+    case "codes-different":
+      return { screen: "codesDifferent" };
     case "cant-reach":
       return {
         screen: "unreachable",

@@ -106,6 +106,7 @@ fn main() {
         "phone_pair_start",
         "phone_pair_wait",
         "phone_pair_cancel",
+        "phone_pair_check_codes",
         "phone_computers",
         "phone_forget",
         "phone_connect",

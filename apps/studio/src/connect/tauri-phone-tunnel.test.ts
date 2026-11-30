@@ -10,7 +10,12 @@ import { describe, expect, it } from "vitest";
 import { FakeShell } from "./fake-phone-shell.test-helper.ts";
 import { TauriPhoneTunnel, tauriPhoneTunnel } from "./tauri-phone-tunnel.ts";
 
-const check = { kind: "check", computerName: "Test laptop", checkCode: "4F72KQ" };
+const check = {
+  kind: "check",
+  computerName: "Test laptop",
+  checkCode: "4F72KQ",
+  asksCodesCheck: false,
+};
 const hostKey = Uint8Array.from({ length: 32 }, () => 0xfb);
 const scanned = encodePairingQr({
   hostKey,
@@ -117,6 +122,20 @@ verifies("studio.connect.phone-tunnel", () => {
       expect(shell.commands()).toEqual(["phone_pair_start", "phone_pair_start"]);
       await tunnel.cancelPairing("pairing-2" as PairingId);
       expect(shell.commands().at(-1)).toBe("phone_pair_cancel");
+    });
+
+    it("hands the person's answer about the codes to the current pairing only", async () => {
+      const { shell, tunnel } = tunnelWith({
+        phone_pair_start: check,
+        phone_pair_check_codes: null,
+      });
+      await tunnel.startPairing({ route: "qr", scanned });
+      await tunnel.startPairing({ route: "qr", scanned });
+      await tunnel.checkCodes("pairing-1" as PairingId, true);
+      await tunnel.checkCodes("pairing-2" as PairingId, false);
+      expect(shell.calls.slice(2)).toEqual([
+        { command: "phone_pair_check_codes", args: { same: false } },
+      ]);
     });
 
     it("rejects when the shell refuses the command", async () => {

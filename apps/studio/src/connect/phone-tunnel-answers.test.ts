@@ -41,7 +41,12 @@ verifies("studio.connect.phone-tunnel", () => {
   describe("a pairing's start", () => {
     it("gives the check code with the adapter's pairing id", () => {
       const { lines, report } = reports();
-      const answer = { kind: "check", computerName: "Test laptop", checkCode: "4F72KQ" };
+      const answer = {
+        kind: "check",
+        computerName: "Test laptop",
+        checkCode: "4F72KQ",
+        asksCodesCheck: true,
+      };
       expect(readPairingStep(answer, pairing, report)).toEqual({ ...answer, pairing });
       expect(lines).toEqual([]);
     });
@@ -72,7 +77,14 @@ verifies("studio.connect.phone-tunnel", () => {
 
     it("reports an answer it doesn't know and reads it as bad-start", () => {
       for (const answer of [
-        { kind: "check", computerName: "Test laptop", checkCode: "4F72KQ", privateKey: "x" },
+        {
+          kind: "check",
+          computerName: "Test laptop",
+          checkCode: "4F72KQ",
+          asksCodesCheck: false,
+          privateKey: "x",
+        },
+        { kind: "check", computerName: "Test laptop", checkCode: "4F72KQ" },
         { kind: "denied" },
         "the shell broke",
         { kind: "wrong-code", triesLeft: -1 },
@@ -92,8 +104,11 @@ verifies("studio.connect.phone-tunnel", () => {
       });
     });
 
-    it("reads denied as refused and timed-out as timeout", () => {
+    it("reads denied as refused, timed-out as timeout and codes-different as it is", () => {
       expect(readPairingOutcome({ kind: "denied" }, reports().report)).toEqual({ kind: "refused" });
+      expect(readPairingOutcome({ kind: "codes-different" }, reports().report)).toEqual({
+        kind: "codes-different",
+      });
       expect(readPairingOutcome({ kind: "timed-out" }, reports().report)).toEqual({
         kind: "timeout",
       });

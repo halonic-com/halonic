@@ -273,6 +273,7 @@ impl Phone {
             gateway.run_to_message_3(CODE)
         );
         assert!(matches!(step, PairingStep::Check { .. }), "{step:?}");
+        self.tunnel.pair_check_codes(true);
         let (outcome, ()) = tokio::join!(
             self.tunnel.pair_wait(),
             gateway.answer_paired(server, noise)

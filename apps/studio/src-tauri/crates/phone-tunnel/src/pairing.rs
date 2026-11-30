@@ -2,14 +2,16 @@
 //! runs pairing messages 1 to 3 and answers the check code; the wait for
 //! the computer's Allow starts at once, in the same task, so the
 //! connection is never left idle and the 130 seconds count from message 3
-//! (Liam and Julian on HAL-15208). The page's wait only collects it.
+//! (Liam and Julian on HAL-15208). The page's wait only collects it. On
+//! every route but the QR code's, the person's own check of the codes is
+//! waited for too, in either order, before anything is pinned.
 
 use std::sync::{Arc, PoisonError};
 
 use halonic_device_keys::{
     ComputerId, DeviceKeyPair, DeviceKeyStore, NewPairing, PairedComputer, PrivateKey,
 };
-use halonic_tunnel::{Paired, PairingProblem, PairingRequest, start_pairing};
+use halonic_tunnel::{CodesCheck, Paired, PairingProblem, PairingRequest, start_pairing};
 use tokio::sync::oneshot;
 use tokio::task::AbortHandle;
 
@@ -27,6 +29,8 @@ pub(crate) struct RunningPairing {
     task: AbortHandle,
     /// Taken by the page's wait.
     answer: Option<oneshot::Receiver<Answer>>,
+    /// Taken by the person's answer about the check codes.
+    codes: Option<oneshot::Sender<CodesCheck>>,
     again: Option<ComputerId>,
 }
 
@@ -50,6 +54,7 @@ impl<S: DeviceKeyStore + 'static> PhoneTunnel<S> {
         };
         let (check_sender, check) = oneshot::channel();
         let (answer_sender, answer) = oneshot::channel();
+        let (codes, codes_said) = oneshot::channel();
         let dialer = self.dialer.clone();
         let options = self.options.pairing;
         let task = tokio::spawn(async move {
@@ -63,21 +68,26 @@ impl<S: DeviceKeyStore + 'static> PhoneTunnel<S> {
             let shown = (
                 at_check.host_name.clone(),
                 at_check.check_code.as_str().to_owned(),
+                at_check.asks_codes_check(),
             );
             let _ = check_sender.send(Ok(shown));
-            let _ = answer_sender.send(at_check.wait_for_allow().await);
+            // The sender drops only with the pairing, which aborts this task.
+            let said = async move { codes_said.await.unwrap_or(CodesCheck::Different) };
+            let _ = answer_sender.send(at_check.wait_for_allow(said).await);
         });
         let serial = self.next_serial();
         self.replace_pairing(Some(RunningPairing {
             serial,
             task: task.abort_handle(),
             answer: Some(answer),
+            codes: Some(codes),
             again: checked.again,
         }));
         match check.await {
-            Ok(Ok((computer_name, check_code))) => PairingStep::Check {
+            Ok(Ok((computer_name, check_code, asks_codes_check))) => PairingStep::Check {
                 computer_name,
                 check_code,
+                asks_codes_check,
             },
             Ok(Err(problem)) => {
                 self.end_pairing(serial);
@@ -87,8 +97,9 @@ impl<S: DeviceKeyStore + 'static> PhoneTunnel<S> {
         }
     }
 
-    /// Waits for the computer's Allow on the pairing at its check code.
-    /// Once allowed, the computer is listed with the phone's new key, and
+    /// Waits for the computer's Allow on the pairing at its check code and,
+    /// where the check code step asks, for the person's [`Self::pair_check_codes`].
+    /// Once both are in, the computer is listed with the phone's new key, and
     /// any connection to it under an earlier key is ended. With no pairing
     /// at the check code, or one cancelled while waiting, it answers
     /// `code-ended`.
@@ -105,12 +116,28 @@ impl<S: DeviceKeyStore + 'static> PhoneTunnel<S> {
         }
     }
 
+    /// The person's answer on the phone: whether the computer shows the same
+    /// check code. Until it says the same, nothing is pinned or listed; a
+    /// different code ends the pairing. Only the first answer counts.
+    pub fn pair_check_codes(&self, same: bool) {
+        let mut pairing = self.pairing.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(codes) = pairing.as_mut().and_then(|running| running.codes.take()) else {
+            return;
+        };
+        let check = if same {
+            CodesCheck::Same
+        } else {
+            CodesCheck::Different
+        };
+        let _ = codes.send(check);
+    }
+
     /// Ends the pairing in progress, if any: the person left the screen.
     pub fn pair_cancel(&self) {
         self.replace_pairing(None);
     }
 
-    /// Lists the computer the person allowed, with its key.
+    /// Lists the computer the person allowed and checked, with its key.
     async fn keep(&self, paired: Paired, again: Option<ComputerId>) -> PairingOutcome {
         let pairing = NewPairing {
             name: paired.host_name,

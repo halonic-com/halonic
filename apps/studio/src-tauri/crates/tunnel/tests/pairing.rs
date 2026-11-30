@@ -3,18 +3,20 @@
 
 mod support;
 
+use std::future::{pending, ready};
 use std::time::Duration;
 
 use futures_util::{SinkExt, StreamExt};
 use halonic_tunnel::{
-    ConnectError, Dialer, Endpoint, FrameKind, PairRefusedReason, PairingAtCheck, PairingCode,
-    PairingOptions, PairingProblem, PairingRequest, PairingRoute, PhoneDetails, Platform,
-    SessionError, Timeouts, check_code, frame, start_pairing,
+    CodesCheck, ConnectError, Dialer, Endpoint, FrameKind, PairRefusedReason, PairingAtCheck,
+    PairingCode, PairingOptions, PairingProblem, PairingRequest, PairingRoute, PhoneDetails,
+    Platform, SessionError, Timeouts, check_code, frame, start_pairing,
 };
 use serde_json::json;
 use snow::HandshakeState;
 use support::{FakeHost, read_handshake, seal, write_handshake};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::oneshot;
 use tokio::time::timeout;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::{WebSocketStream, accept_async};
@@ -100,7 +102,15 @@ fn refusal(reason: u8, tries_left: u8) -> Vec<u8> {
 /// Pairs on the typed route up to the check code, with the host reading
 /// message 3.
 async fn at_check(gateway: &Gateway) -> (PairingAtCheck, Server, HandshakeState) {
-    let request = gateway.request(PairingRoute::Typed);
+    at_check_on(gateway, PairingRoute::Typed).await
+}
+
+/// Pairs on `route` up to the check code, with the host reading message 3.
+async fn at_check_on(
+    gateway: &Gateway,
+    route: PairingRoute,
+) -> (PairingAtCheck, Server, HandshakeState) {
+    let request = gateway.request(route);
     let phone = tokio::spawn(start_pairing(request, Dialer::without_tls(), FAST));
     let mut server = gateway.accept().await;
     let mut noise = gateway.answer_message_1(&mut server, CODE).await;
@@ -133,11 +143,76 @@ async fn phone_pairing_ends_paired_with_the_host_key_and_a_new_phone_key() {
     let phone_key: [u8; 32] = noise.get_remote_static().unwrap().try_into().unwrap();
 
     answer(&mut server, noise, json!({ "type": "paired" })).await;
-    let paired = check.wait_for_allow().await.expect("paired");
+    let paired = check
+        .wait_for_allow(ready(CodesCheck::Same))
+        .await
+        .expect("paired");
 
     assert_eq!(paired.host_name, "Desk");
     assert_eq!(paired.host_key, gateway.host.public_key());
     assert_eq!(paired.keys.public(), &phone_key);
+}
+
+#[tokio::test]
+async fn phone_pairing_on_the_typed_route_pins_nothing_on_allow_alone() {
+    let gateway = Gateway::start().await;
+    let (check, mut server, noise) = at_check(&gateway).await;
+    assert!(check.asks_codes_check());
+    answer(&mut server, noise, json!({ "type": "paired" })).await;
+    // The person never says whether the codes are the same.
+    assert_eq!(
+        check.wait_for_allow(pending::<CodesCheck>()).await.err(),
+        Some(PairingProblem::TimedOut)
+    );
+}
+
+#[tokio::test]
+async fn phone_pairing_ends_when_the_person_says_the_codes_are_different() {
+    for allowed in [true, false] {
+        let gateway = Gateway::start().await;
+        let (check, mut server, noise) = at_check(&gateway).await;
+        if allowed {
+            answer(&mut server, noise, json!({ "type": "paired" })).await;
+        }
+        assert_eq!(
+            check
+                .wait_for_allow(ready(CodesCheck::Different))
+                .await
+                .err(),
+            Some(PairingProblem::CodesDifferent)
+        );
+        // The connection closes, which ends the pairing on the computer too.
+        let next = timeout(WAIT, server.next()).await.unwrap();
+        assert!(!matches!(next, Some(Ok(Message::Binary(_)))));
+    }
+}
+
+#[tokio::test]
+async fn phone_pairing_pins_the_key_when_the_codes_are_the_same_before_allow() {
+    let gateway = Gateway::start().await;
+    let (check, mut server, noise) = at_check(&gateway).await;
+    let (said, codes) = oneshot::channel();
+    let waiting = tokio::spawn(check.wait_for_allow(async move { codes.await.unwrap() }));
+    said.send(CodesCheck::Same).unwrap();
+    answer(&mut server, noise, json!({ "type": "paired" })).await;
+    let paired = waiting.await.unwrap().expect("paired");
+    assert_eq!(paired.host_key, gateway.host.public_key());
+}
+
+#[tokio::test]
+async fn phone_pairing_on_the_qr_route_asks_no_codes_check() {
+    let gateway = Gateway::start().await;
+    let route = PairingRoute::Qr {
+        host_key: gateway.host.public_key(),
+    };
+    let (check, mut server, noise) = at_check_on(&gateway, route).await;
+    assert!(!check.asks_codes_check());
+    answer(&mut server, noise, json!({ "type": "paired" })).await;
+    let paired = check
+        .wait_for_allow(pending::<CodesCheck>())
+        .await
+        .expect("paired");
+    assert_eq!(paired.host_key, gateway.host.public_key());
 }
 
 #[tokio::test]
@@ -150,7 +225,10 @@ async fn phone_pairing_reads_no_and_a_timeout_from_the_computer() {
         let (check, mut server, noise) = at_check(&gateway).await;
         let message = json!({ "type": "pair-refused", "reason": reason });
         answer(&mut server, noise, message).await;
-        assert_eq!(check.wait_for_allow().await.err(), Some(problem));
+        assert_eq!(
+            check.wait_for_allow(ready(CodesCheck::Same)).await.err(),
+            Some(problem)
+        );
     }
 }
 
@@ -160,7 +238,7 @@ async fn phone_pairing_reads_any_other_answer_as_unreadable() {
     let (check, mut server, noise) = at_check(&gateway).await;
     answer(&mut server, noise, json!({ "type": "welcome" })).await;
     assert_eq!(
-        check.wait_for_allow().await.err(),
+        check.wait_for_allow(ready(CodesCheck::Same)).await.err(),
         Some(PairingProblem::Session(SessionError::Unreadable))
     );
 }
@@ -179,7 +257,7 @@ async fn phone_pairing_learns_of_a_wrong_code_after_the_check_code() {
     send(&mut server, refusal(0, 4)).await;
 
     assert_eq!(
-        check.wait_for_allow().await.err(),
+        check.wait_for_allow(ready(CodesCheck::Same)).await.err(),
         Some(PairingProblem::Session(SessionError::PairRefused {
             reason: PairRefusedReason::WrongCode,
             tries_left: 4,
@@ -233,7 +311,7 @@ async fn phone_pairing_times_out_when_the_computer_never_answers() {
     let gateway = Gateway::start().await;
     let (check, _server, _noise) = at_check(&gateway).await;
     assert_eq!(
-        check.wait_for_allow().await.err(),
+        check.wait_for_allow(ready(CodesCheck::Same)).await.err(),
         Some(PairingProblem::TimedOut)
     );
 }
@@ -244,7 +322,7 @@ async fn phone_pairing_cannot_reach_a_computer_that_drops_the_connection() {
     let (check, server, _noise) = at_check(&gateway).await;
     drop(server);
     assert!(matches!(
-        check.wait_for_allow().await.err(),
+        check.wait_for_allow(ready(CodesCheck::Same)).await.err(),
         Some(PairingProblem::CantReach(_))
     ));
 }
@@ -294,7 +372,10 @@ async fn phone_pairing_endpoints_move_on_only_when_a_connection_does_not_open() 
     assert_eq!(check.endpoint, gateway.endpoint());
 
     answer(&mut server, noise, json!({ "type": "paired" })).await;
-    let paired = check.wait_for_allow().await.expect("paired");
+    let paired = check
+        .wait_for_allow(ready(CodesCheck::Same))
+        .await
+        .expect("paired");
     assert_eq!(paired.endpoint, gateway.endpoint());
 }
 

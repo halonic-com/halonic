@@ -62,7 +62,12 @@ export type PairingView =
   | { readonly step: "noCamera" }
   | { readonly step: "typed"; readonly triesLeft?: number }
   | { readonly step: "connecting"; readonly route: "qr" | "typed" }
-  | { readonly step: "check"; readonly checkCode: string; readonly computerName: string }
+  | {
+      readonly step: "check";
+      readonly checkCode: string;
+      readonly computerName: string;
+      readonly codes: CodesCheck;
+    }
   | { readonly step: "paired"; readonly computer: PairedComputer }
   | {
       readonly step: "problem";
@@ -76,6 +81,13 @@ export type PairingView =
       readonly route: "qr" | "typed";
       readonly computerName: string;
     };
+
+/**
+ * Where the person is with the codes on `p-m3` (HAL-22260): `notAsked` on the scanned route, whose
+ * code carries the computer's key; `asking` while the typed route waits for **Yes, same code** or
+ * **No, different code**; `same` once they said the same.
+ */
+export type CodesCheck = "notAsked" | "asking" | "same";
 
 /** How long "This isn't a Halonic pairing code." stays after the last such read (G7). */
 export const NOT_HALONIC_MS = 3000;
@@ -209,6 +221,30 @@ export class PhonePairingFlow {
     return true;
   }
 
+  /**
+   * Yes, same code: the phone may pin the computer's key once Allow is pressed there too, in
+   * either order. The wait for Allow goes on, so its answer still counts.
+   */
+  codesSame(): void {
+    const pairing = this.pairing;
+    if (pairing === undefined || this.current.step !== "check") return;
+    this.show({ ...this.current, codes: "same" });
+    // A shell that refuses the answer can't pair: back to the start, ending it on both sides.
+    this.tunnel.checkCodes(pairing, true).catch(() => this.cancel());
+  }
+
+  /** No, different code: the pairing ends on both sides, with nothing pinned or listed. */
+  codesDifferent(): void {
+    const pairing = this.pairing;
+    if (pairing === undefined || this.current.step !== "check") return;
+    const { computerName } = this.current;
+    this.pairing = undefined;
+    const problem = { screen: "codesDifferent" } as const;
+    this.next({ step: "problem", problem, route: "typed", computerName });
+    // Without the person's "same" the shell pins nothing, and it ends the pairing after 2 minutes.
+    this.tunnel.checkCodes(pairing, false).catch(tidyUpFailed);
+  }
+
   /** Cancel on Check the code or a problem screen: ends the pairing on both sides. */
   cancel(): void {
     const pairing = this.pairing;
@@ -284,7 +320,8 @@ export class PhonePairingFlow {
     if (isPhoneKeyProblem(step)) return phoneProblem(step);
     if (step.kind !== "check") return stop(step);
     this.pairing = step.pairing;
-    this.next({ step: "check", checkCode: step.checkCode, computerName: step.computerName });
+    const codes: CodesCheck = step.asksCodesCheck ? "asking" : "notAsked";
+    this.next({ step: "check", checkCode: step.checkCode, computerName: step.computerName, codes });
     const checking = this.attempt;
     const outcome = await this.tunnel.waitForAllow(step.pairing).catch(() => unreachable);
     if (checking !== this.attempt) return;
