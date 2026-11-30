@@ -46,6 +46,14 @@ export interface WorkspaceScopeOptions {
    * toast); whoever sent the event carries on.
    */
   onListenerError: ListenerErrorHandler;
+  /**
+   * Tells this opening of the workspace apart from earlier ones, such as a
+   * random id from the host. Event envelope ids then start with
+   * `<location>#<openId>:`, so they don't repeat after the workspace is
+   * closed and opened again, and a client resuming after an id can't mix up
+   * two streams.
+   */
+  openId?: string;
 }
 
 /**
@@ -72,7 +80,9 @@ export class WorkspaceScope<
   constructor(options: WorkspaceScopeOptions) {
     this.location = options.location;
     // Envelope ids start with the location, so two open workspaces never share one.
-    this.events = new EventBus<Events>(options.onListenerError, options.location);
+    const streamId =
+      options.openId === undefined ? options.location : `${options.location}#${options.openId}`;
+    this.events = new EventBus<Events>(options.onListenerError, streamId);
   }
 
   /** Whether {@link close} has been called. */

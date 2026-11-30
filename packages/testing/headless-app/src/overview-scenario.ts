@@ -11,12 +11,19 @@ import { type EmittedEvent, fakeService, HeadlessApp } from "./headless-app.ts";
 type OverviewCommands = { "overview.start": CommandSpec<void, void> };
 type OverviewEvents = { "overview.changed": OverviewState };
 
+/** The Overview feature booted headless, bridged to its app's buses, with a way to stop it. */
+export interface BootedOverview {
+  readonly app: HeadlessApp<OverviewCommands, OverviewEvents>;
+  /** Stops the overview and closes the app. */
+  stop(): Promise<void>;
+}
+
 /**
- * The Overview feature with no screens: boots it on an in-memory `AgentMessaging` that holds
- * one agent with one piece of work, sends `overview.start`, and gives back the events the
- * overview emitted. The headless test runs it in Vitest and in a fresh Node.
+ * Boots the Overview feature with no screens on an in-memory `AgentMessaging` that holds one
+ * agent with one piece of work. `overview.start` starts it and every change is sent as
+ * `overview.changed`.
  */
-export async function run(): Promise<readonly EmittedEvent[]> {
+export function bootOverview(): BootedOverview {
   const messaging = new FakeAgentMessaging();
   const acme = messaging.addSource({ label: "Paperclip · Acme" });
   const chief = messaging.addAgent(acme.id, { name: "Chief", activity: "working" });
@@ -26,17 +33,30 @@ export async function run(): Promise<readonly EmittedEvent[]> {
     features: [overviewFeature],
     fakes: [fakeService(OverviewMessagingService, messaging)],
   });
-  // Until the app boundary (renderer prep 1b) lands, the test bridges the store to the app's
-  // command and event buses itself.
+  // Until the feature split (3a–3e) registers them in `feature.ts`, the scenario bridges the
+  // store to the app's command and event buses itself.
   const overview = app.service(OverviewService);
   overview.subscribe(() => app.events.emit("overview.changed", overview.snapshot()));
   app.commands.register("overview.start", () => overview.start());
+  return {
+    app,
+    stop: () => {
+      overview.stop();
+      return app.close();
+    },
+  };
+}
 
+/**
+ * Sends `overview.start` to a booted Overview and gives back the events it emitted. The
+ * headless test runs it in Vitest and in a fresh Node.
+ */
+export async function run(): Promise<readonly EmittedEvent[]> {
+  const { app, stop } = bootOverview();
   try {
     await app.send("overview.start");
     return app.emitted();
   } finally {
-    overview.stop();
-    await app.close();
+    await stop();
   }
 }
