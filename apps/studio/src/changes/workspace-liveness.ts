@@ -52,6 +52,22 @@ export class WorkspaceLiveness {
   }
 
   /**
+   * The items Make live puts in Create version for the item at `path`: only that item once the
+   * workspace has a version. While it has none, every changed item too, because a run reads the
+   * whole workspace at the newest version (`app.runs-read-latest-version`), and a first version
+   * of only a routine's file has no workflow, agent or provider for it to run (HAL-22201).
+   */
+  async makeLivePaths(path: string): Promise<readonly string[]> {
+    const { history } = this.#parts;
+    const changes = await history.read();
+    if (changes.kind !== "ready") return [path];
+    const [last] = await history.readHistory(1);
+    if (last !== undefined) return [path];
+    const changed = changes.changes.map((change) => change.path);
+    return changed.includes(path) ? changed : [path, ...changed];
+  }
+
+  /**
    * The live version and a way to read its files. Git's allow-list has no `show`, so a file of the
    * live version comes from `git diff HEAD`, as the Changes page reads it; `readAt` therefore only
    * answers for the live version, the one commit `liveState` asks it about.
