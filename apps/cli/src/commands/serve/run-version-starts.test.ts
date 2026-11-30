@@ -1,8 +1,8 @@
+import { startsOnRunVersion } from "@halonicjs/adapter-workspace-engine-node";
 import type { RunVersion } from "@halonicjs/events";
 import type { RunExecutor, StartRunRequest } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { startsOnLiveVersion } from "./live-version-runs.ts";
 
 const live: RunVersion = { reads: "live-version", commit: "abc123", versionDate: "2026-11-14" };
 
@@ -19,13 +19,15 @@ function recordingExecutor(): { executor: RunExecutor; starts: StartRunRequest[]
   return { executor, starts };
 }
 
+const nothingLive = { message: "Nothing is live." };
+
 const request: StartRunRequest = { hubId: "lab", workflowId: "change", input: {} };
 
 verifies("cli.commands.serve.harness", () => {
   it("gives a start that names no version the live one", async () => {
     const { executor, starts } = recordingExecutor();
 
-    await startsOnLiveVersion(executor, async () => live).start(request);
+    await startsOnRunVersion(executor, async () => live, nothingLive).start(request);
 
     expect(starts).toEqual([{ ...request, version: live }]);
   });
@@ -34,9 +36,13 @@ verifies("cli.commands.serve.harness", () => {
     const { executor, starts } = recordingExecutor();
     const named: StartRunRequest = { ...request, version: { reads: "saved-files" } };
 
-    await startsOnLiveVersion(executor, async () => {
-      throw new Error("The live version must not be read.");
-    }).start(named);
+    await startsOnRunVersion(
+      executor,
+      async () => {
+        throw new Error("The live version must not be read.");
+      },
+      nothingLive,
+    ).start(named);
 
     expect(starts).toEqual([named]);
   });
@@ -45,7 +51,7 @@ verifies("cli.commands.serve.harness", () => {
     const { executor, starts } = recordingExecutor();
 
     await expect(
-      startsOnLiveVersion(executor, async () => null).start(request),
+      startsOnRunVersion(executor, async () => null, nothingLive).start(request),
     ).rejects.toMatchObject({
       kind: "conflict",
     });
