@@ -3,7 +3,7 @@
 - Task: HAL-21284
 - Approval: the task asks for this change (HAL-21284); Liam approves and signs this note in review
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:6aTb5A8f6cs4oQAww+4DFTyxlfXKjvMH3CP/DbEVpwNEz1PJRYI304W/8LpiVdL4tpdK2zj5ATl7NLaTvGcRCQ==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:+9wLjuep1xocsvQeLnSFNIUENiAuWNpd3nn+IQaEFNLKW4APit5kACRSvEsz/cCIvhZb8m70+9tjyHf/8lSEAA==
 
 ## What changes
 
