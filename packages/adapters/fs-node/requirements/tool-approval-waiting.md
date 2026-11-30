@@ -1,6 +1,6 @@
 # fs-node.tool-approval-waiting
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-21569 (step 5e of the plan on HAL-21548; the board's "open approvals survive a reconnect", 29 Nov 2026); `fs-node.tool-approval-files`
 

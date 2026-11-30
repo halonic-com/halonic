@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { FileToolApprovalStore } from "@halonicjs/adapter-fs-node";
 import type { ProfileFolder, ProfilePlatform } from "@halonicjs/profile";
 import { toolApproval } from "@halonicjs/testing-contracts";
@@ -50,6 +50,11 @@ function ask(route: string, body: unknown) {
 
 const lookupIn = (location: string) => ({ location, source: "notes", name: "lookup" });
 
+const waitingVersion = {
+  fingerprint: `htl1:${"a".repeat(64)}`,
+  firstSeenAt: "2026-11-30T09:00:00.000Z",
+};
+
 verifies("agent-host.tool-approval-routes", () => {
   it("keeps an approval in the CLI's files for the workspace's real path", async () => {
     const approval = toolApproval(lookupIn(workspace));
@@ -64,11 +69,17 @@ verifies("agent-host.tool-approval-routes", () => {
   });
 
   it("keys the approvals by the real path when the page names the workspace another way", async () => {
-    const approval = toolApproval(lookupIn(join(workspace, "..", "acme")));
+    // Built without `join`, which would normalise it back to the real path.
+    const spelling = `${workspace}${sep}..${sep}acme`;
+    const approval = toolApproval(lookupIn(spelling));
     expect((await ask("approve", { approval })).status).toBe(200);
 
-    const kept = await new FileToolApprovalStore(approvalsRoot).get(lookupIn(workspace));
-    expect(kept).toEqual({ ...approval, location: workspace });
+    const kept = { ...approval, location: workspace };
+    expect(await new FileToolApprovalStore(approvalsRoot).get(lookupIn(workspace))).toEqual(kept);
+    expect((await ask("get", lookupIn(spelling))).body).toEqual({ approval: kept });
+    expect((await ask("list", { location: spelling, source: "notes" })).body).toEqual({
+      approvals: [kept],
+    });
   });
 
   it("refuses a folder it doesn't serve, and makes no folder", async () => {
@@ -79,10 +90,11 @@ verifies("agent-host.tool-approval-routes", () => {
       await ask("list", { location: other, source: "notes" }),
       await ask("approve", { approval: toolApproval(lookupIn(other)) }),
       await ask("revoke", lookupIn(other)),
+      await ask("note-waiting", { ...lookupIn(other), version: waitingVersion }),
       await ask("waiting", { location: other, source: "notes" }),
     ];
 
-    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404]);
+    expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404, 404]);
     expect(answers[0]?.body).toMatchObject({ error: { kind: "unknown_workspace" } });
     expect(await readdir(root)).toEqual(["acme", "globex"]);
   });
@@ -155,6 +167,8 @@ verifies("agent-host.tool-approval-routes", () => {
 
     expect(answer.status).toBe(400);
     expect(answer.body).toMatchObject({ error: { kind: "approval_invalid" } });
+    expect(JSON.stringify(answer.body)).not.toContain(root);
+    expect(logged.join("")).toContain(workspace);
   });
 
   it("keeps no approval when the profile is inside the workspace", async () => {
@@ -178,10 +192,7 @@ verifies("agent-host.tool-approval-routes", () => {
 
   it("notes a waiting version and lists it until the tool is approved", async () => {
     const key = lookupIn(workspace);
-    const version = {
-      fingerprint: `htl1:${"a".repeat(64)}`,
-      firstSeenAt: "2026-11-30T09:00:00.000Z",
-    };
+    const version = waitingVersion;
 
     expect((await ask("note-waiting", { ...key, version })).body).toEqual({ versions: [version] });
     expect((await ask("waiting", { location: workspace, source: "notes" })).body).toEqual({

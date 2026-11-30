@@ -1,6 +1,6 @@
 # agent-host.tool-approval-routes
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-21569 (step 5e of the plan on HAL-21548; the board's "open approvals survive a reconnect", 29 Nov 2026); design note `decisions/liam/HAL-21552-app-rules-design.md` ("Tool approvals … not rewritten"); `fs-node.tool-approval-files`; `fs-node.tool-approval-waiting`; replaces `studio.src-tauri.tool-approval-folder`
 

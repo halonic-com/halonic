@@ -30,6 +30,8 @@ const ownLocation = (body: { location: string }) => body.location;
 
 const unnamed = "The agent host was not told to serve this workspace.";
 
+const refused = "This approval can't be saved. The agent host's log has the detail.";
+
 const failed = "The tool approvals couldn't be read or saved. The agent host's log has the detail.";
 
 /**
@@ -63,7 +65,8 @@ export function hostToolApprovalRoutes(
  * folder that isn't a workspace it serves is 404 `unknown_workspace`, with nothing read or
  * written. An approval that can't be read is 409 `approval_unreadable` with the `source` and the
  * `toolName` (`null` when that can't be read either); one the store refuses to write is 400
- * `approval_invalid`; anything else is 500 `approvals_failed`, with the detail in the log only.
+ * `approval_invalid` and anything else is 500 `approvals_failed`, both with a fixed message and
+ * the detail in the log only.
  */
 export function toolApprovalRoutes(deps: ToolApprovalRouteDeps): HostRoute[] {
   const { store } = deps;
@@ -186,7 +189,9 @@ function sendFailure(
     return;
   }
   if (error instanceof RangeError) {
-    sendError(response, 400, "approval_invalid", error.message);
+    // The store's message names the workspace's real path, so it goes to the log only.
+    deps.log(`${path} refused: ${error.message}\n`);
+    sendError(response, 400, "approval_invalid", refused);
     return;
   }
   deps.log(`${path} failed: ${error instanceof Error ? error.message : String(error)}\n`);
