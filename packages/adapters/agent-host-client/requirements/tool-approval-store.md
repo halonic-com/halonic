@@ -1,6 +1,6 @@
 # agent-host-client.tool-approval-store
 
-- Status: draft
+- Status: active
 - Since: unreleased
 - Source: HAL-21569 (step 5e of the plan on HAL-21548); `ToolApprovalStore` port v1; `contracts.tool-approval-store`; `agent-host.tool-approval-routes`
 
