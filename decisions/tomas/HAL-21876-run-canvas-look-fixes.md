@@ -2,6 +2,7 @@
 
 - Approval: Liam approves this note by signing it
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:fkaoylp/PsOnWtMyFhioakx4ZjpH2xZk4+PN/EE90GdYVO+hdDu6s3y05E8qBXGI9iGEF/ROxMR9DeJFrmgzDw==
 - Task: HAL-21876
 
 `runs.run-canvas` gains one fallback: while the Runs page's content pane is narrower than 720px,
