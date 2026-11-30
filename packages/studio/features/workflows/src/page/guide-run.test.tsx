@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
+import type { RunEvent } from "@halonicjs/events";
+import type { RunsSource } from "@halonicjs/studio-feature-runs/api";
 import { PresentationProvider } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { RunEvent } from "@halonicjs/events";
-import type { RunsSource } from "@halonicjs/studio-feature-runs/api";
 import type { WorkflowGuide, WorkflowGuideRun } from "../api.ts";
 import {
   buttonNamed,
