@@ -11,7 +11,7 @@ export const cantRunWords = {
   cantRun: (name: string) => `${name} can't run: the sandbox can't start on this computer.`,
   /**
    * The waiting line, from 2 s after a press made while the agent host starts, with the time waited
-   * (HAL-21951); the status bar's `shell.runs-ready-item` says the same.
+   * (HAL-21951).
    */
   gettingRunsReady: "Getting runs ready…",
   /** The waiting line's way out: drops the waiting press. */
