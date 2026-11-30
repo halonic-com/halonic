@@ -61,6 +61,11 @@ function failedOutcome(event: ActionStepFailedEvent): StepOutcome {
   if (event.error !== undefined) {
     return { kind: "failed", status: event.status, message: event.error };
   }
+  // The service answered, so its status stays for Copy details; the line names the service itself.
+  if (event.failure === "more-than-one") {
+    const message = failureWords["more-than-one"];
+    return { kind: "failed", status: event.status, message, found: "more-than-one" };
+  }
   const status = event.status === undefined ? "" : ` (status ${event.status})`;
   return { kind: "failed", message: `${failureWords[event.failure]}${status}` };
 }

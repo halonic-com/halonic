@@ -35,6 +35,8 @@ export type StepOutcome =
       /** The service's HTTP status, or `undefined` when it never answered or nothing was sent. */
       readonly status?: number | undefined;
       readonly message: string;
+      /** Set when the service answered but its answer found more than one match: Halonic failed the step, not the service. */
+      readonly found?: "more-than-one" | undefined;
     }
   | { readonly kind: "skipped" }
   | { readonly kind: "by-hand"; readonly checked: string | null };

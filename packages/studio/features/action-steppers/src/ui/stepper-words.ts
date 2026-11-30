@@ -135,6 +135,7 @@ export function outcomeText(outcome: StepOutcome, service: StepperService): stri
     case "failed":
       // Without a status the reason is in Halonic's own words: nothing reached the service, or
       // Halonic couldn't use its answer, such as a check that found more than one match.
+      if (outcome.found === "more-than-one") return `Failed: ${moreThanOneWords(service)}`;
       if (outcome.status === undefined) return `Failed. ${outcome.message}`;
       return `Failed: ${serviceName(service)} refused this step (status ${outcome.status}).`;
     case "skipped":
@@ -144,21 +145,28 @@ export function outcomeText(outcome: StepOutcome, service: StepperService): stri
   }
 }
 
+/** A check whose answer found more than one match, in Halonic's words, naming the service. */
+function moreThanOneWords(service: StepperService): string {
+  return `${serviceName(service)} found more than one match, and this step works on exactly one.`;
+}
+
 /**
  * What **Copy details** puts on the clipboard for a failed step: the service's status and its own
  * words, for a bug report.
  *
  * @example
- * failureDetails(403, "Resource not accessible by integration", "github");
+ * failureDetails({ kind: "failed", status: 403, message: "Resource not accessible by integration" }, "github");
  * // "Status 403. GitHub said: “Resource not accessible by integration”"
  */
 export function failureDetails(
-  status: number | undefined,
-  message: string,
+  outcome: Extract<StepOutcome, { kind: "failed" }>,
   service: StepperService,
 ): string {
-  // Without a status the message is Halonic's own, so it isn't quoted as the service's.
-  if (status === undefined) return message;
+  const { status, message } = outcome;
+  // Without a status, or for a match count, the words are Halonic's own: never quoted as the service's.
+  const ownWords = outcome.found === "more-than-one" ? moreThanOneWords(service) : message;
+  if (status === undefined) return ownWords;
+  if (outcome.found === "more-than-one") return `Status ${status}. ${ownWords}`;
   return `Status ${status}. ${serviceName(service)} said: “${message}”`;
 }
 
