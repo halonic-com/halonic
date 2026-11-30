@@ -84,6 +84,12 @@ verifies("paperclip.merge-control-levers", () => {
     expect(pull === undefined ? null : pullStages(pull).stages.queuedToMerged).toBe(0);
   });
 
+  test("Live cloud off the merge gate takes no more than queued → merged: 5 min stay 5 min", () => {
+    const [pull] = liveCloud?.apply([{ ...quick, mergedAt: `${day}10:50:00Z` }]) ?? [];
+    expect(pull?.mergedAt).toBe(`${day}10:45:00.000Z`);
+    expect(pull?.approvals[0]?.at).toBe(`${day}10:40:00.000Z`);
+  });
+
   test("a known flake is rerun at once: the round and its wait are gone", () => {
     const flaky = redThenFixed(["other"], true);
     const before = measure([flaky]);
@@ -121,6 +127,49 @@ verifies("paperclip.merge-control-levers", () => {
       "11:30",
       "12:15",
     ]);
+  });
+
+  test("today's jump limit: a jumper queued during a second jump keeps its own wait in either order", () => {
+    // X jumps at 11:00 over four; Y jumps at 11:05 over those four and X. A group run is 15 min:
+    // X waits 15 longer for its own jump and loses 5 less to Y's, whichever of them comes first.
+    const queued = [3, 4, 5, 6].map((number) => ({
+      ...quick,
+      number,
+      mergedAt: `${day}11:45:00Z`,
+    }));
+    const fast = (number: number, at: string, mergedAt: string): PullHistory => ({
+      ...quick,
+      number,
+      fastTrack: true,
+      queue: [{ at: `${day}${at}:00Z`, kind: "added", reason: null }],
+      mergedAt: `${day}${mergedAt}:00Z`,
+    });
+    const x = fast(7, "11:00", "11:15");
+    const y = fast(8, "11:05", "11:20");
+    const mergedX = (pulls: PullHistory[]) =>
+      (jumpLimits?.apply(pulls) ?? []).find((pull) => pull.number === 7)?.mergedAt;
+    expect(mergedX([...queued, x, y])).toBe(mergedX([...queued, y, x]));
+    expect(mergedX([...queued, y, x])).toBe(`${day}11:25:00.000Z`);
+  });
+
+  test("today's jump limit: no jump while another fast-track pull request is queued, even with more than 8", () => {
+    // Nine queued, one of them fast-track: today's rule holds the jump too.
+    const queued = [3, 4, 5, 6, 7, 8, 9, 10, 11].map((number) => ({
+      ...quick,
+      number,
+      fastTrack: number === 11,
+      mergedAt: `${day}11:45:00Z`,
+    }));
+    const jumper: PullHistory = {
+      ...quick,
+      number: 12,
+      fastTrack: true,
+      queue: [{ at: `${day}11:00:00Z`, kind: "added", reason: null }],
+      mergedAt: `${day}11:15:00Z`,
+    };
+    const after = jumpLimits?.apply([...queued, jumper]) ?? [];
+    expect(after.at(-1)?.mergedAt).toBe(`${day}12:15:00.000Z`);
+    expect(after[0]?.mergedAt).toBe(`${day}11:30:00.000Z`);
   });
 
   test("the report prints each lever's headline and stage tables next to the baseline", () => {

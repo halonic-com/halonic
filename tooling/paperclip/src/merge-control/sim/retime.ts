@@ -31,14 +31,15 @@ function moved(time: number, cut: { readonly at: number; readonly minutes: numbe
 
 /**
  * `pull` with `cuts` made, the latest first so each is made where it was
- * measured. Every time comes back in the same ISO form, so the
- * measurements can compare them as text.
+ * measured. At one time an added wait comes before a cut, so both move
+ * that time whatever order the lever gave them in. Every time comes back in
+ * the same ISO form, so the measurements can compare them as text.
  */
 export function retime(pull: PullHistory, cuts: readonly Cut[]): PullHistory {
   const ordered = cuts
     .filter((cut) => cut.minutes !== 0)
     .map((cut) => ({ at: Date.parse(cut.at), minutes: cut.minutes }))
-    .sort((a, b) => b.at - a.at);
+    .sort((a, b) => b.at - a.at || a.minutes - b.minutes);
   const at = (time: string) =>
     new Date(ordered.reduce((each, cut) => moved(each, cut), Date.parse(time))).toISOString();
   return {

@@ -200,14 +200,18 @@ function queuedAt(pull: PullHistory, at: string): string | undefined {
 
 /**
  * Today's jump rule on the recorded days: a fast-track entry that jumped
- * under the recorded rule but wouldn't today doesn't cancel the groups of
- * those queued, who lose up to one group's run less, and waits one group's
- * run longer itself. A group's run is the lower quartile of queued → merged.
+ * under the recorded rule but wouldn't today, because too few were queued
+ * or another fast-track pull request was among them (`fill.ts`), doesn't
+ * cancel the groups of those queued, who lose up to one group's run less,
+ * and waits one group's run longer itself. A group's run is the lower
+ * quartile of queued → merged, over the pull requests that were queued.
  */
 function withTodaysJumps(pulls: readonly PullHistory[]): PullHistory[] {
   const groupRun =
     percentile(
-      pulls.map((pull) => pullStages(pull).stages.queuedToMerged),
+      pulls
+        .filter((pull) => lastQueued(pull) !== undefined)
+        .map((pull) => pullStages(pull).stages.queuedToMerged),
       0.25,
     ) ?? 0;
   const cuts = new Map<number, Cut[]>();
@@ -219,10 +223,10 @@ function withTodaysJumps(pulls: readonly PullHistory[]): PullHistory[] {
         const entered = pull === jumper ? undefined : queuedAt(pull, entry.at);
         return entered === undefined ? [] : [{ pull, entered }];
       });
-      if (
-        ahead.length <= leverAssumptions.recordedJumpAhead ||
-        ahead.length > leverAssumptions.todayJumpAhead
-      ) {
+      const jumpedThen = ahead.length > leverAssumptions.recordedJumpAhead;
+      const jumpsToday =
+        ahead.length > leverAssumptions.todayJumpAhead && !ahead.some(({ pull }) => pull.fastTrack);
+      if (!jumpedThen || jumpsToday) {
         continue;
       }
       for (const { pull, entered } of ahead) {
@@ -239,9 +243,9 @@ function withTodaysJumps(pulls: readonly PullHistory[]): PullHistory[] {
 
 const jumpLimits: Lever = {
   name: "jump-limits",
-  title: "Jump limits (jump >8 instead of >3)",
+  title: `Jump limits (jump >${leverAssumptions.todayJumpAhead} instead of >${leverAssumptions.recordedJumpAhead})`,
   task: "HAL-17697",
-  assumes: `a fast-track entry with ${leverAssumptions.recordedJumpAhead + 1}–${leverAssumptions.todayJumpAhead} queued doesn't jump: those queued lose no group run, it waits one group run longer`,
+  assumes: `a fast-track entry with ${leverAssumptions.recordedJumpAhead + 1}–${leverAssumptions.todayJumpAhead} queued, or with another fast-track one queued, doesn't jump: those queued lose no group run, it waits one group run longer`,
   apply: withTodaysJumps,
 };
 
