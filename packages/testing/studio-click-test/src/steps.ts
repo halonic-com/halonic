@@ -44,6 +44,7 @@ import { moreFollowsRail } from "./steps/more-follows-rail.ts";
 import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
+import { quickAskOffline } from "./steps/quick-ask-offline.ts";
 import { railCurrent } from "./steps/rail-current.ts";
 import { railDarkDrawing } from "./steps/rail-dark-drawing.ts";
 import { railFront } from "./steps/rail-front.ts";
@@ -72,7 +73,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * sign-in after the connection row (HAL-19839), and the rest of the phase 1 list on the
  * connected Paperclip (HAL-18354), with Messenger's Team after the Messenger's pins, as it lists
  * the connected Paperclip's agents (HAL-22081), and quick ask's box after the Start menu
- * shortcuts, as it needs the connected agents for its chip (HAL-20826), and the card kinds after them, which want
+ * shortcuts, as it needs the connected agents for its chip (HAL-20826), then quick ask while Paperclip
+ * can't be reached (HAL-21526), which gives it back, and the card kinds after them, which want
  * the Inbox empty, each seeding its own cards (HAL-19002), then a card Halonic can't run, which
  * it leaves open (HAL-21313), then Send feedback while Studio can't reach Paperclip, which
  * needs the connection (HAL-21363), then the feedback overlay's box over the Help menu, as the
@@ -127,6 +129,7 @@ export const clickTestSteps: readonly Step[] = [
   overviewRecap,
   startMenuShortcuts,
   quickAskBoxLook,
+  quickAskOffline,
   cardYesNo,
   cardPlan,
   cardWrittenAnswer,

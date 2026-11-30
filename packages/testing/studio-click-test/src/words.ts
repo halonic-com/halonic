@@ -150,6 +150,27 @@ export const feedbackText = {
   },
 } as const;
 
+const quickAskWordsFile = "packages/studio/features/quick-ask/src/quick-ask-words.ts";
+
+/**
+ * The fixed words of quick ask's offline states (`quick-ask.offline`, HAL-21526), around the
+ * source's and the agent's names. The quick-ask feature exports no words entry point;
+ * `words.test.ts` checks each is still in its file.
+ */
+export const quickAskText = {
+  sourceOffline: { text: " is offline", file: quickAskWordsFile },
+  offline: { text: "Offline", file: quickAskWordsFile },
+  lostConnection: { text: "Lost the connection to ", file: quickAskWordsFile },
+  answerStillComes: {
+    text: ". The answer will still show up in your chat with ",
+    file: quickAskWordsFile,
+  },
+  canClose: {
+    text: "You can close this. The answer comes to your chat with ",
+    file: quickAskWordsFile,
+  },
+} as const;
+
 /** Settings' × button: the kit's Dialog names it "Close" and the dialog's title. */
 export const closeSettingsLabel = `Close ${basicsText.settingsTitle.text}`;
 
