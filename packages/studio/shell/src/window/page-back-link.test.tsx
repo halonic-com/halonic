@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { defineFeature } from "../feature.ts";
 import { ItemPage } from "../item-page/item-page.tsx";
 import { createShell } from "../shell.ts";
+import { tabHistory } from "../tabs/tab-set.ts";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
 import { FakeTimers } from "../test-support/fake-timers.ts";
@@ -115,7 +116,7 @@ verifies("shell.page-back-link", () => {
     act(() => backLink(container)?.click());
 
     expect(workspace.tabs.state.tabs).toHaveLength(1);
-    expect(workspace.tabs.active.history.at(-1)?.key).toBe("workflows");
+    expect(tabHistory(workspace.tabs.active).at(-1)?.key).toBe("workflows");
   });
 
   it("opens the place in a new tab on a Ctrl-click, leaving the page", async () => {
@@ -129,7 +130,7 @@ verifies("shell.page-back-link", () => {
       );
     });
 
-    expect(workspace.tabs.state.tabs.map((tab) => tab.history.at(-1)?.key)).toEqual([
+    expect(workspace.tabs.state.tabs.map((tab) => tabHistory(tab).at(-1)?.key)).toEqual([
       supportReply.key,
       "workflows",
     ]);

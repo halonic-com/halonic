@@ -6,6 +6,8 @@ import {
   reopenableTabs,
   type TabLocation,
   TabSet,
+  tabHistory,
+  type WindowTab,
 } from "./tab-set.ts";
 
 const agents: TabLocation = { key: "agents", title: "Agents" };
@@ -93,7 +95,7 @@ verifies("shell.tab-set", () => {
   it("does nothing when the place the active tab shows is opened here", () => {
     const tabs = new TabSet();
     tabs.openHere(homeLocation);
-    expect(tabs.active.history).toEqual([homeLocation]);
+    expect(tabHistory(tabs.active)).toEqual([homeLocation]);
     tabs.openHere(agents);
     const before = tabs.state;
     tabs.openHere(agents);
@@ -113,7 +115,7 @@ verifies("shell.tab-set", () => {
     tabs.openHere(agents);
     expect(tabs.active).toBe(active);
     expect(tabs.openInNewTab(agents)).toEqual({ tab: active, added: false });
-    expect(tabs.active.position).toBe(1);
+    expect(tabs.active.navigation.position).toBe(1);
   });
 
   it("drops Forward when a place opens after going back", () => {
@@ -143,7 +145,7 @@ verifies("shell.tab-set", () => {
 
     expect(strip(tabs)).toEqual(["Support reply", "*Run a"]);
     expect(currentLocation(tabs.active).step).toBe("draft");
-    expect(tabs.active.history).toHaveLength(1);
+    expect(tabHistory(tabs.active)).toHaveLength(1);
   });
 
   it("counts how often a step is asked for, also the same step, and keeps the key", () => {
@@ -157,7 +159,7 @@ verifies("shell.tab-set", () => {
     expect(second).not.toBe(first);
     expect(currentLocation(tabs.active).key).toBe(run.key);
     expect(tabs.state.tabs).toHaveLength(1);
-    expect(tabs.active.history).toHaveLength(2);
+    expect(tabHistory(tabs.active)).toHaveLength(2);
   });
 
   it("leaves the step of an item alone when it is opened without one", () => {
@@ -300,9 +302,9 @@ verifies("shell.tab-set", () => {
     tabs.openHere(mailTriage);
     tabs.rename(mailTriage.key, "Triage");
     expect(strip(tabs)).toEqual(["Writer", "*Triage"]);
-    const behindWriter = tabs.state.tabs[0]?.history.map((place) => place.title);
+    const behindWriter = tabHistory(tabs.state.tabs[0] as WindowTab).map((place) => place.title);
     expect(behindWriter).toEqual(["Home", "Triage", "Writer"]);
-    expect(tabs.active.history[1]).toEqual({ ...mailTriage, title: "Triage" });
+    expect(tabHistory(tabs.active)[1]).toEqual({ ...mailTriage, title: "Triage" });
   });
 
   it("brings back a closed tab with a place's new title", () => {

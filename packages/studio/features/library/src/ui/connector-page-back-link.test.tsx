@@ -6,6 +6,7 @@ import {
   type ServiceKey,
   StudioWindow,
   StudioWorkspace,
+  tabHistory,
 } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -114,7 +115,7 @@ verifies("shell.page-back-link", () => {
     );
 
     act(() => link?.click());
-    expect(workspace.tabs.active.history.at(-1)?.key).toBe("library");
+    expect(tabHistory(workspace.tabs.active).at(-1)?.key).toBe("library");
     await settle(container);
     // The Library place loads lazily too. Test files share their modules here (`isolate: false`), so
     // an import still running when this file's environment is torn down fails every later file that

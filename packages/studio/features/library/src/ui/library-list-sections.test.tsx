@@ -6,6 +6,7 @@ import {
   type ServiceKey,
   StudioWindow,
   StudioWorkspace,
+  tabHistory,
 } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -157,7 +158,7 @@ verifies("shell.list-column-sections", () => {
     act(() => agents?.click());
     await settle();
 
-    expect(workspace.tabs.active.history.at(-1)?.key).toBe("agents");
+    expect(tabHistory(workspace.tabs.active).at(-1)?.key).toBe("agents");
     expect(container.querySelector(".held-page")).not.toBeNull();
     const marked = sectionRows(container).find(
       (row) => row.getAttribute("aria-current") === "page",

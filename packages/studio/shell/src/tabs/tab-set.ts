@@ -1,3 +1,15 @@
+import {
+  currentRoute,
+  type NavigationState,
+  navigatedBack,
+  navigatedForward,
+  navigatedTo,
+  navigationAt,
+  navigationView,
+  type Route,
+} from "@halonicjs/app";
+import { placeOfRoute, routeOfPlace } from "./location-route.ts";
+
 /**
  * Where a tab is: Home, a place such as Agents, an item, the Search page. The shell compares
  * keys, so the same key is the same place ("one item, one tab").
@@ -23,13 +35,22 @@ export interface TabLocation {
   readonly asked?: number;
 }
 
-/** One window tab with its own history, like a browser tab. */
+/** A place's name on a tab, kept apart from its route, which carries only the key and step. */
+export interface PlaceName {
+  readonly title: string;
+  readonly kind?: string;
+}
+
+/**
+ * One window tab with its own history, like a browser tab. The history is the app's plain-data
+ * navigation over routes (`@halonicjs/app`), so Back and Forward work as they do in any renderer.
+ */
 export interface WindowTab {
   readonly id: string;
-  /** Every place this tab has shown, oldest first. Never empty. */
-  readonly history: readonly TabLocation[];
-  /** Where in `history` the tab is now; Back and Forward move it. */
-  readonly position: number;
+  /** Every place this tab has shown, as routes, oldest first, and where it is now. */
+  readonly navigation: NavigationState;
+  /** The names of the places in `navigation`, by key. */
+  readonly names: ReadonlyMap<string, PlaceName>;
 }
 
 /** The tabs of one workspace, in strip order, and which one is active. */
@@ -75,7 +96,12 @@ export const reopenableTabs = 20;
 
 /** Where a tab is now. */
 export function currentLocation(tab: WindowTab): TabLocation {
-  return tab.history[tab.position] ?? homeLocation;
+  return locationOf(currentRoute(tab.navigation), tab.names);
+}
+
+/** Every place a tab has shown, oldest first. Never empty. */
+export function tabHistory(tab: WindowTab): readonly TabLocation[] {
+  return tab.navigation.entries.map((route) => locationOf(route, tab.names));
 }
 
 /**
@@ -138,8 +164,10 @@ export class TabSet {
       this.activate(open.id);
       return;
     }
-    const history = [...tab.history.slice(0, tab.position + 1), location];
-    this.replace(tab.id, { ...tab, history, position: history.length - 1 });
+    this.replace(
+      tab.id,
+      withNames(tab, navigatedTo(tab.navigation, routeOfPlace(location)), location),
+    );
   }
 
   /**
@@ -313,11 +341,13 @@ export class TabSet {
    */
   private step(direction: 1 | -1): boolean {
     const tab = this.active;
-    const position = tab.position + direction;
-    if (tab.history[position] === undefined) {
+    const navigation =
+      direction === -1 ? navigatedBack(tab.navigation) : navigatedForward(tab.navigation);
+    // The navigation functions give back the very state they got when there is nowhere to go.
+    if (navigation === tab.navigation) {
       return false;
     }
-    this.replace(tab.id, { ...tab, position });
+    this.replace(tab.id, { ...tab, navigation });
     return true;
   }
 
@@ -328,7 +358,12 @@ export class TabSet {
   }
 
   private createTab(location: TabLocation): WindowTab {
-    return { id: `tab-${this.nextId++}`, history: [location], position: 0 };
+    const navigation = navigationAt(routeOfPlace(location));
+    return withNames(
+      { id: `tab-${this.nextId++}`, navigation, names: new Map() },
+      navigation,
+      location,
+    );
   }
 
   private insert(tab: WindowTab, index: number, activeId: string, keepsFocus = false): void {
@@ -343,10 +378,10 @@ export class TabSet {
     if (step === undefined) {
       return;
     }
-    const history = tab.history.map((place, index) =>
-      index === tab.position ? { ...place, step, asked: (place.asked ?? 0) + 1 } : place,
-    );
-    this.replace(tab.id, { ...tab, history });
+    const place = currentLocation(tab);
+    const asked = { key: place.key, step, asked: (place.asked ?? 0) + 1 };
+    const navigation = navigatedTo(tab.navigation, routeOfPlace(asked), { replace: true });
+    this.replace(tab.id, { ...tab, navigation });
   }
 
   private replace(tabId: string, tab: WindowTab): void {
@@ -391,20 +426,46 @@ export class TabSet {
 /** The full state for `tabs` with `activeId` active. */
 function stateOf({ tabs, activeId }: TabsAndActive, keepsFocus: boolean): TabSetState {
   const active = tabs.find((tab) => tab.id === activeId) ?? (tabs[0] as WindowTab);
+  const { canGoBack, canGoForward } = navigationView(active.navigation);
   return {
     tabs,
     activeId,
-    canGoBack: active.position > 0,
-    canGoForward: active.position < active.history.length - 1,
+    canGoBack,
+    canGoForward,
     ...(keepsFocus ? { keepsFocus } : {}),
   };
 }
 
-/** `tab` with `key` retitled in its history; the same tab when the place isn't in it. */
+/** `tab` with `key` retitled; the same tab when the place isn't in its history. */
 function renamed(tab: WindowTab, key: string, title: string): WindowTab {
-  if (!tab.history.some((place) => place.key === key && place.title !== title)) {
+  const name = tab.names.get(key);
+  if (name === undefined || name.title === title) {
     return tab;
   }
-  const history = tab.history.map((place) => (place.key === key ? { ...place, title } : place));
-  return { ...tab, history };
+  return { ...tab, names: new Map(tab.names).set(key, { ...name, title }) };
+}
+
+/**
+ * `tab` on `navigation`, naming `location` as it says. It keeps only the names of places still in
+ * the history, since the history drops its oldest routes past its cap.
+ */
+function withNames(tab: WindowTab, navigation: NavigationState, location: TabLocation): WindowTab {
+  const keys = new Set(navigation.entries.map((route) => placeOfRoute(route).key));
+  const names = new Map([...tab.names].filter(([key]) => keys.has(key)));
+  names.set(location.key, {
+    title: location.title,
+    ...(location.kind === undefined ? {} : { kind: location.kind }),
+  });
+  return { ...tab, navigation, names };
+}
+
+/** The tab location a route in a tab's history stands for, named from `names`. */
+function locationOf(route: Route, names: ReadonlyMap<string, PlaceName>): TabLocation {
+  const place = placeOfRoute(route);
+  const name = names.get(place.key);
+  return {
+    ...place,
+    title: name?.title ?? place.key,
+    ...(name?.kind === undefined ? {} : { kind: name.kind }),
+  };
 }
