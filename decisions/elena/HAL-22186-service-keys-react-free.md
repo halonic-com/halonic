@@ -1,8 +1,8 @@
 # Decision: renderer-free also checks a feature's service-keys.ts import chain
 
 - Task: HAL-22186
-- Approval: Liam reviews and signs this note on the review task for the pull request
-- Kind: internal
+- Approval: Liam reviews the pull request on HAL-22186. The change reaches a trust root (`tooling/check/src/lib/source-files.ts`), so both guardians sign this note: Liam, then Julian
+- Kind: user-visible
 
 ## What changes
 
@@ -13,6 +13,10 @@ loads React, a `.tsx` file or the feature's own `src/api.ts`. The exceptions lis
 anything when the keys load. To tell them apart, `ImportReference` in
 `tooling/check/src/lib/source-files.ts` gains a `loadsWithFile` flag. Two existing expectations in
 `source-files.test.ts` add that flag; no assertion is removed or loosened.
+
+**Trust:** `source-files.ts` is a `lib/` helper the guard commands import, so it is a trust root
+and this note needs both guardians' signatures. The new flag only adds information; every
+existing caller reads the same imports as before.
 
 ## Why
 
