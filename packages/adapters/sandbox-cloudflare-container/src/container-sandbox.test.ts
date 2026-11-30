@@ -215,6 +215,14 @@ describe("ContainerSandbox, the fence proof", () => {
     await expect(sandbox.open(unsafe)).rejects.toThrow(/NODE_OPTIONS, https_proxy/);
     expect(namespace.objects.size).toBe(0);
   });
+
+  it("still opens with harmless NODE_ keys such as NODE_ENV", async () => {
+    const clock = new HandClock(start);
+    const namespace = new FakeNamespace(clock);
+    const sandbox = sandboxFor("run-a", namespace, clock);
+    const session = await sandbox.open({ ...profile(), env: { NODE_ENV: "production" } });
+    expect(session.fence.state).toBe("fenced");
+  });
 });
 
 describe("fenceFromProbe", () => {

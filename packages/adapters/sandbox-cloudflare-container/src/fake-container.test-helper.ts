@@ -97,6 +97,7 @@ export class FakeContainer implements ContainerControl<FakeGate> {
   }
 
   exec(command: string[]): Promise<ContainerProcess> {
+    // The cwd isn't part of `command`, so any folder gives the exact program and args to match.
     const probeCommand = fenceProbeCommand("/");
     if (command.join("\0") === [probeCommand.program, ...probeCommand.args].join("\0")) {
       const probe = new FakeProcess(command, this.probeAnswer.output);

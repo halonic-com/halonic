@@ -34,10 +34,20 @@ export const probeLimitMs = 15_000;
  * `node -e` runs, or where its request goes.
  */
 export function probeUnsafeEnvKeys(env: Record<string, string>): string[] {
-  const proxyKeys = ["http_proxy", "https_proxy", "all_proxy", "no_proxy"];
-  return Object.keys(env).filter(
-    (key) => key.toUpperCase().startsWith("NODE_") || proxyKeys.includes(key.toLowerCase()),
-  );
+  // Only keys that load code into node or reroute its request; harmless ones
+  // such as NODE_ENV stay allowed.
+  const unsafeKeys = [
+    "node_options",
+    "node_use_env_proxy",
+    "node_extra_ca_certs",
+    "node_tls_reject_unauthorized",
+    "node_path",
+    "http_proxy",
+    "https_proxy",
+    "all_proxy",
+    "no_proxy",
+  ];
+  return Object.keys(env).filter((key) => unsafeKeys.includes(key.toLowerCase()));
 }
 
 /** Reads all of `stream` as text; an absent stream is empty. */
