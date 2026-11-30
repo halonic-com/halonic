@@ -61,6 +61,17 @@ Paperclip's run record is the source of truth for cost; there is no second log.
   `trainingEvidence: false`.
 - **Decision:** `decisionId` and `stepIndex` stay `null` until the router step at assignment stamps
   them; the configuration is looked up through the decision, not copied onto the row.
+- **Store:** `RouteOutcomeStore` keeps the rows in the router's SQLite `route_outcomes` table. It
+  takes a `SqliteDatabase`, the part of Node's `DatabaseSync` it uses, so the router service opens
+  the file and this package uses no Node API. `run_id` is unique: a run is never counted twice.
+- **Export pass:** `exportRunOutcomes(pages, catalog, store)` reads pages of run records
+  (`GET /api/companies/:company/heartbeat-runs`, which has no paging yet, so one read is one page),
+  writes each new row and counts what it added, what was already there and what it skipped by
+  reason. An unfinished run gets its row on a later pass.
+- **Known gaps:** Paperclip's run record has no cache-write count (`rawInputIncludesCached: false`
+  on a real Opus record, 30 Nov), so Claude runs that write the cache cost more than their list
+  price and may be flagged for drift. `inputTokens` excludes cached tokens; check again when a
+  Codex-routed alias is added.
 
 ## Example
 
