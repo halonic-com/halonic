@@ -103,7 +103,10 @@ places still show it.
 Home's sections come from features the same way, through `home.addCard`, naming one of the fixed
 sections (`homeSections`: Problems, Get set up, Needs you, Recent runs, Spend, Cards). The shell shows them in that order
 under the `h1` "Home", each a region named by its heading from `homeSectionTitles`, and leaves out a
-section no feature added. A card's view is a named export that gets `HomeCardProps`: the context of
+section no feature added. In the Studio window it also leaves out a section whose rail entry a
+feature added and the open folder doesn't show (HAL-20673 rail flows, line 27): Needs you goes with
+Inbox, Recent runs and Spend with Runs (`StudioPageProps.rail`, a `RailEntriesNow`; left out, every section shows). An entry that comes to the rail after its first draw
+fades in, and not at all with reduced motion (`shell.rail-entry-appears`). A card's view is a named export that gets `HomeCardProps`: the context of
 the feature that added it (`shell.home-sections`). Each section loads and fails on its own: a card's
 view suspends while it loads (as with React's `use`) and throws when it fails. The shell shows the
 skeleton (none for Problems or Get set up), says "Loading Home" once for the page, and puts the section's
@@ -904,6 +907,21 @@ so the page's `h1` is for screen readers only.
 
 Pass `onSettings` (the window's `openSettings`) and **Settings** ends the list, with its icon and a
 chevron; without it there is no row, as the sidebar has none. Its tap opens the Settings list page.
+
+Pass `rail` (a `RailEntriesNow`, the rail's entries: the ones `shown` for the open folder and
+`every` one a feature added, with a tap on one) and More follows the rail (HAL-20673 rail flows, line 44): it lists each shown
+entry the bottom navigation doesn't have, Code, Library and Changes, in the rail's order, then any
+place no entry holds, then Settings. A place an entry holds, such as Agents, is then reached
+through that entry's page. The Studio window passes it, and opens a tapped entry's page above More.
+
+```tsx
+<MorePage
+  places={shownPlaces}
+  onOpen={places.openPlace}
+  rail={{ ...column.page.rail, onOpen: (entry) => places.open({ key: entry.opens, title: entry.label }, { list: true }) }}
+  onSettings={openSettings}
+/>;
+```
 
 ### The Settings list page
 

@@ -62,6 +62,7 @@ import { unfencedRunsOf } from "./integration-runs-status.ts";
 import { provideLoginItem } from "./login-item.ts";
 import { openFolderScope, savingOf } from "./open-folder-scope.ts";
 import { openTrustsOf, shellFiles, workspaceTrustOf } from "./open-trusts.ts";
+import { frontOf } from "./page-window.ts";
 import { provideAgentSandbox } from "./provide-agent-sandbox.ts";
 import { provideFolderServices } from "./provide-folder-services.ts";
 import { restartRunsOfWindow } from "./restart-runs.ts";
@@ -202,7 +203,11 @@ export async function openFolder(
     name,
     routes: windowRoutes(shell.contributions),
     engineReady: backgroundEngine,
-    folderFacts: folderFactsOf(services, folderPathsOf(files, location, scope?.events)),
+    folderFacts: folderFactsOf(
+      services,
+      folderPathsOf(files, location, scope?.events),
+      (listener) => frontOf(window, listener),
+    ),
   });
   const outside = showFilesOutside(services, shell.toasts, workspace);
   const saving = scope === undefined ? undefined : savingOf(scope, workspace, name, outside.onHeld);

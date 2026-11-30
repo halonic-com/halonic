@@ -33,13 +33,19 @@ interface FactServices {
   readonly inbox: Watched<{ readonly items: Parameters<typeof waitingCount>[0] }> | undefined;
   /** The folder's paths, which say whether a code folder is inside. */
   readonly paths: FolderPaths | undefined;
+  /**
+   * Calls its listener whenever the window comes to the front, and returns a function that stops
+   * it. A folder made outside Studio while the window was behind shows then (rail flows, line 7).
+   */
+  readonly front?: ((listener: () => void) => () => void) | undefined;
 }
 
 /**
  * The open folder's facts for the icon rail (`studio.folder-facts`), read from the folder's own
  * services: the Changes list for the git state, the Runs list for recorded runs, the Inbox for
  * what waits. They read git and runs themselves; the facts list the folder's paths for a code
- * folder inside, while the rail listens and at most once per {@link filesChangedGapMs}. Studio
+ * folder inside, while the rail listens and at most once per {@link filesChangedGapMs}, and again
+ * when the window comes to the front. Studio
  * opens workspace projects only for now, so the kind is a workspace project with items.
  */
 export class FolderFactsFromServices implements FolderFactsSource {
@@ -75,7 +81,7 @@ export class FolderFactsFromServices implements FolderFactsSource {
   }
 
   #start(): void {
-    const { changes, runs, inbox, paths } = this.#services;
+    const { changes, runs, inbox, paths, front } = this.#services;
     const changed = () => this.#changed();
     // Every keystroke is a change of the files, so a burst of them lists once at its start and
     // once at its end, as the Changes list reads git (HAL-14812).
@@ -85,6 +91,11 @@ export class FolderFactsFromServices implements FolderFactsSource {
       runs?.subscribe(changed),
       inbox?.subscribe(changed),
       paths?.subscribe(() => listing.ask()),
+      // What happened to the folder while the window was behind is read when it comes back.
+      front?.(() => {
+        this.#changed();
+        listing.ask();
+      }),
     ];
     this.#stop = () => {
       listing.stop();
@@ -144,14 +155,20 @@ export class FolderFactsFromServices implements FolderFactsSource {
 
 /**
  * The facts of a folder whose services are built: `shell.services.instantiate(services)` ran.
- * Without `paths`, as in a browser, no code folder is inside.
+ * Without `paths`, as in a browser, no code folder is inside. `front` says when the window comes
+ * to the front (`frontOf`), where the facts are read again.
  */
-export function folderFactsOf(services: ServiceTarget, paths?: FolderPaths): FolderFactsSource {
+export function folderFactsOf(
+  services: ServiceTarget,
+  paths?: FolderPaths,
+  front?: (listener: () => void) => () => void,
+): FolderFactsSource {
   return new FolderFactsFromServices({
     changes: find(services, ChangesListService),
     runs: find(services, RunsListService),
     inbox: find(services, InboxService),
     paths,
+    front,
   });
 }
 

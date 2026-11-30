@@ -88,6 +88,18 @@ export interface RailEntry extends Ordered {
 }
 
 /**
+ * The rail's entries as a page reads them: the ones shown now, among every one added. The More
+ * page (`MorePageProps.rail`) and Home (`StudioPageProps.rail`) get the same two lists, so both
+ * follow the rail by the same rules.
+ */
+export interface RailEntriesNow {
+  /** The entries the open folder shows, in the rail's order (`rail.shown(facts, kept)`). */
+  readonly shown: readonly RailEntry[];
+  /** Every entry a feature added, the ones the open folder hides too. */
+  readonly every: readonly RailEntry[];
+}
+
+/**
  * The page a rail entry brings to the Studio window (`shell.rail-entry-page`), for a sub-app that
  * is no sidebar place, such as Messenger. Its view gets `PlaceListPageProps`, as a place's page
  * does.

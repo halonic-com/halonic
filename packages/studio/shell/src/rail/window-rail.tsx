@@ -90,6 +90,8 @@ export interface WindowRailParts {
   readonly element: ReactNode;
   /** The entries the open folder shows, which the phone's bottom navigation reads too. */
   readonly entries: readonly RailEntry[];
+  /** Every entry the features added, the ones the open folder hides too. */
+  readonly every: readonly RailEntry[];
   /** The places other entries hold, which the list column beside the rail leaves out. */
   readonly leftOut: ReadonlySet<string>;
   /** Each place an entry holds besides the one it opens, to that one: `pull-requests` to `changes`. */
@@ -127,6 +129,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
       />
     ),
     entries,
+    every,
     leftOut: placesOfOtherEntries(every, column.selected),
     listOwners,
   };

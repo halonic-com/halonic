@@ -2,9 +2,9 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-20676 (P3 of the HAL-20617 build plan); HAL-20673 rail flows, section 0 and lines 6 and 7, revision 2; review of #6873; HAL-21331; HAL-21349
+- Source: HAL-20676 (P3 of the HAL-20617 build plan); HAL-20673 rail flows, section 0 and lines 6 and 7, revision 2; review of #6873; HAL-21331; HAL-21349; the window coming to the front, HAL-21422
 
-The app shall give each open folder's window the facts the icon rail's rules read, from the folder's own services: its git state from the Changes list, whether runs are recorded from the Runs list, and how many of the Inbox's own items wait from the Inbox. When the Changes list, the Runs list or the Inbox changes, as when history is turned on or a run starts, the app shall read the facts again and tell the rail only when one of them changed. When the rail starts listening, the app shall read the facts again, so a change before then shows at once. While the Changes list has no answer from the history, the app shall keep the last git state, starting from a repository. Where a service is missing, as the Inbox can be, the app shall count none for it. While Studio opens only workspace projects, the app shall give the kind as a workspace project with items. The app shall say the folder has a code folder inside while it holds a file in a top-level folder, such as `src/` or `repo/`, that no registered kind places, whose name doesn't start with `.` and that isn't `node_modules` (HAL-20673 rail flows, section 0); leaving out the folders git ignores comes with HAL-21349. While the rail listens, the app shall list the folder's paths when it starts listening and again when a file changes or is saved, at most once a second, and shall use only the newest listing's answer. While a listing fails, the app shall keep the last answer, starting from none, and report the error. The app shall count the agents' cards among what waits only once HAL-20787 does it.
+The app shall give each open folder's window the facts the icon rail's rules read, from the folder's own services: its git state from the Changes list, whether runs are recorded from the Runs list, and how many of the Inbox's own items wait from the Inbox. When the Changes list, the Runs list or the Inbox changes, as when history is turned on or a run starts, the app shall read the facts again and tell the rail only when one of them changed. When the rail starts listening, the app shall read the facts again, so a change before then shows at once. While the Changes list has no answer from the history, the app shall keep the last git state, starting from a repository. Where a service is missing, as the Inbox can be, the app shall count none for it. While Studio opens only workspace projects, the app shall give the kind as a workspace project with items. The app shall say the folder has a code folder inside while it holds a file in a top-level folder, such as `src/` or `repo/`, that no registered kind places, whose name doesn't start with `.` and that isn't `node_modules` (HAL-20673 rail flows, section 0); leaving out the folders git ignores comes with HAL-21349. While the rail listens, the app shall list the folder's paths when it starts listening and again when a file changes or is saved, at most once a second, and shall use only the newest listing's answer. When the window comes to the front, by taking the focus or by its page showing again after it was hidden, the app shall read the facts again and list the folder's paths again, within the same once a second, so a folder made outside Studio shows without a restart (rail flows, line 7); the Changes list reads the history again then by itself. While a listing fails, the app shall keep the last answer, starting from none, and report the error. The app shall count the agents' cards among what waits only once HAL-20787 does it.
 
 ## Examples
 
@@ -20,6 +20,12 @@ The app shall give each open folder's window the facts the icon rail's rules rea
 - Given a workspace project with `src/index.ts`,
   when the rail starts listening,
   then the facts say a code folder is inside and the rail is told once.
+- Given a workspace project without a code folder inside, and the person makes `src/index.ts` in another program,
+  when Studio's window comes to the front,
+  then the paths are listed again, the facts say a code folder is inside and the rail is told once.
+- Given the window takes the focus and its page shows again in one move,
+  when the facts are read,
+  then the paths are listed once.
 - Given the Acme demo, whose `examples/` folder no kind places,
   when the rail reads the facts,
   then a code folder is inside.
