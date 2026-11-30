@@ -85,7 +85,9 @@ export async function fenceFromProbe(
       reason: `The fence probe's answer couldn't be read: ${messageOf(error)}`,
     };
   } finally {
-    clearTimeout(timer);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
   }
 }
 
