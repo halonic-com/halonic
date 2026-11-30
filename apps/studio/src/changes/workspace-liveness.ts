@@ -8,6 +8,7 @@ import {
 } from "@halonicjs/app";
 import { type DefinitionSource, isPrivateWorkspacePath, type VcsChange } from "@halonicjs/ports";
 import type { ChangesSource, Version } from "@halonicjs/studio-feature-source-control/api";
+import { placeOf } from "@halonicjs/workspace";
 
 /** What {@link WorkspaceLiveness} reads. */
 export interface WorkspaceLivenessParts {
@@ -57,8 +58,10 @@ export class WorkspaceLiveness {
    * (`app.runs-read-latest-version`), so a version of only a routine's file can leave its run
    * without its workflow, agents or provider. While the workspace has no version, every changed
    * item goes in (HAL-22201). Once it has one, the item and the changed items `runLoads` names
-   * that the last version doesn't have, such as a new workflow (HAL-22233); a changed item the
-   * last version has runs as that version has it, so it stays out.
+   * that the last version doesn't have, such as a new workflow (HAL-22233); a changed workflow or
+   * agent the last version has runs as that version has it, so it stays out. When a new item goes
+   * in, so do the changed other files the run loads that the last version has, such as
+   * `models.yaml`: a new agent may use an alias or provider only the saved file has (HAL-22310).
    */
   async makeLivePaths(
     path: string,
@@ -68,10 +71,19 @@ export class WorkspaceLiveness {
     const changes = await history.read();
     if (changes.kind !== "ready") return [path];
     const [last] = await history.readHistory(1);
+    const hasNewItem = changes.changes.some(
+      (change) => notInLastVersion(change) && runLoads(change.path),
+    );
+    // A file with staged and unstaged edits is two changes; it goes in once.
     const wanted = changes.changes
-      .filter((change) => last === undefined || (notInLastVersion(change) && runLoads(change.path)))
+      .filter(
+        (change) =>
+          last === undefined ||
+          (runLoads(change.path) &&
+            (notInLastVersion(change) || (hasNewItem && isEditedSetting(change)))),
+      )
       .map((change) => change.path)
-      .filter((one) => !isPrivateWorkspacePath(one));
+      .filter((one, index, all) => !isPrivateWorkspacePath(one) && all.indexOf(one) === index);
     return wanted.includes(path) ? wanted : [path, ...wanted];
   }
 
@@ -120,6 +132,16 @@ function liveVersionOf(version: Version): LiveVersion {
 /** Whether a changed item's path is in no version yet: new, or the new name of a renamed file. */
 function notInLastVersion(change: VcsChange): boolean {
   return change.status === "untracked" || change.status === "added" || change.status === "renamed";
+}
+
+/**
+ * Whether a changed item is an edit, kept, to a file the last version has that holds names other
+ * files use, such as `models.yaml`, a provider or the hub's file: anything but a workflow or agent.
+ */
+function isEditedSetting(change: VcsChange): boolean {
+  if (change.status !== "modified") return false;
+  const kind = placeOf(change.path)?.kind;
+  return kind !== "workflow" && kind !== "agent";
 }
 
 /** The history of a workspace with no version to read: `liveState` never asks it. */
