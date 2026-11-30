@@ -125,7 +125,7 @@ verifies("paperclip-client.risky-reach-unreadable", () => {
     });
 
     it("fails closed on an agent join whose agentDefaultsPayload isn't an object", () => {
-      for (const agentDefaultsPayload of ["NODE_OPTIONS=--require ./x.js", ["env"], null]) {
+      for (const agentDefaultsPayload of ["NODE_OPTIONS=--require ./x.js", ["env"], 7]) {
         const reach = joinReach({ requestType: "agent", agentName: "Cy", agentDefaultsPayload });
         expect(reach, JSON.stringify(agentDefaultsPayload)).toEqual({
           agent: "Cy",
@@ -133,6 +133,18 @@ verifies("paperclip-client.risky-reach-unreadable", () => {
         });
       }
       expect(joinReach({ requestType: "agent", agentName: "Cy" })).toEqual({ agent: "Cy" });
+    });
+
+    it("reads a join without defaults as Paperclip sends it, agentDefaultsPayload null, as no variables", () => {
+      // The shape Paperclip 2026.1117.0 returns for an invite accepted without defaults (HAL-22371).
+      const reach = joinReach({
+        requestType: "agent",
+        agentName: "Acme Visitor",
+        adapterType: null,
+        agentDefaultsPayload: null,
+      });
+      expect(reach).toEqual({ agent: "Acme Visitor" });
+      expect(reachIsDenied(reach)).toBe(false);
     });
   });
 });
