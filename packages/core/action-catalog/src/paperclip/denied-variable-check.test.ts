@@ -1,0 +1,29 @@
+import { verifies } from "@halonicjs/testing-spec";
+import { describe, expect, it } from "vitest";
+import { isDeniedVariable } from "../denied-variables.ts";
+import { bindableVariable } from "../paperclip-parameters.ts";
+import { allowedVariables, deniedVariables } from "./denied-variables.test-helper.ts";
+
+const goldenNames = [...deniedVariables.map(([, variable]) => variable), ...allowedVariables];
+
+verifies("action-catalog.denied-variable-check", () => {
+  describe("isDeniedVariable", () => {
+    it("agrees with the stepper's pattern on every golden name", () => {
+      for (const name of goldenNames) {
+        expect(isDeniedVariable(name), name).toBe(!bindableVariable.pattern.test(name));
+      }
+    });
+
+    it("finds a denied name in any case", () => {
+      for (const name of ["node_options", "Ld_Preload", "docker_host", "path"]) {
+        expect(isDeniedVariable(name), name).toBe(true);
+      }
+    });
+
+    it("takes a key's own name in any case", () => {
+      for (const name of ["github_token", "Anthropic_Api_Key"]) {
+        expect(isDeniedVariable(name), name).toBe(false);
+      }
+    });
+  });
+});

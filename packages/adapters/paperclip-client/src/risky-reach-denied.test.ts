@@ -1,0 +1,125 @@
+import { inboxItemFits, reachIsDenied } from "@halonicjs/ports";
+import { verifies } from "@halonicjs/testing-spec";
+import { describe, expect, it } from "vitest";
+import { agentAda, agentBo, me } from "./acme-data.test-helper.ts";
+import { secretProposalToItem } from "./board-request-items.ts";
+import { approvalToItem, cardToItem } from "./cards.ts";
+import { PaperclipIds } from "./ids.ts";
+import { hireReach, joinReach } from "./risky-reach.ts";
+
+const context = {
+  ids: new PaperclipIds("acme"),
+  agentNames: new Map([
+    [agentAda, "Ada"],
+    [agentBo, "Bo"],
+  ]),
+  userId: me,
+};
+
+function hire(env: unknown): Record<string, unknown> {
+  return {
+    id: "a0000000-0000-4000-8000-000000000001",
+    type: "hire_agent",
+    status: "pending",
+    requestedByAgentId: agentAda,
+    payload: { name: "Iris", adapterType: "process", adapterConfig: { env } },
+    createdAt: "2026-11-27T09:30:00.000Z",
+  };
+}
+
+function binding(configPath: string, named = true) {
+  return {
+    id: "5e000000-0000-4000-8000-000000000001",
+    status: "pending",
+    proposedByAgentId: agentAda,
+    createdAt: "2026-11-27T09:40:00.000Z",
+    kind: "binding",
+    ...(named ? { secretName: "Acme deploy token" } : {}),
+    target: { id: agentBo, name: "Bo" },
+    configPath,
+  };
+}
+
+verifies("paperclip-client.risky-reach-denied", () => {
+  describe("row C5's deny list in what a risky approve reaches", () => {
+    it("marks a binding proposal whose setting path is env.NODE_OPTIONS as denied", () => {
+      const item = secretProposalToItem(context, binding("env.NODE_OPTIONS"));
+      expect(item?.reach?.secret).toEqual({
+        name: "Acme deploy token",
+        settingPath: "env.NODE_OPTIONS",
+        denied: true,
+      });
+      expect(item !== undefined && inboxItemFits(item)).toBe(true);
+      expect(reachIsDenied(item?.reach)).toBe(true);
+      const allowed = secretProposalToItem(context, binding("env.ACME_DEPLOY_TOKEN"));
+      expect(reachIsDenied(allowed?.reach)).toBe(false);
+    });
+
+    it("fails closed on a denied setting path without a secret's name", () => {
+      const item = secretProposalToItem(context, binding("env.LD_PRELOAD", false));
+      expect(item?.reach).toEqual({ agent: "Bo", envUnreadable: true });
+    });
+
+    it("marks a card whose Accept binds a secret as a denied variable", () => {
+      const card = {
+        id: "c0000000-0000-4000-8000-000000000001",
+        kind: "request_confirmation",
+        status: "pending",
+        createdByAgentId: agentAda,
+        payload: {
+          version: 1,
+          prompt: "Give Bo the deploy token?",
+          secretProposal: {
+            targetAgentName: "Bo",
+            sourceSecretLabel: "Acme deploy token",
+            configPath: "env.node_options",
+          },
+        },
+        createdAt: "2026-11-27T09:50:00.000Z",
+      };
+      const item = cardToItem(context, "t0000000-0000-4000-8000-000000000001", card);
+      expect(item?.reach?.secret?.denied).toBe(true);
+    });
+
+    it("marks a hire's denied variables, plain or secret, and names them first", () => {
+      const many = Object.fromEntries(
+        Array.from({ length: 120 }, (_, index) => [`ACME_${index}`, { type: "plain" }]),
+      );
+      const env = { ...many, LD_PRELOAD: { type: "plain" }, ACME_HOST: { type: "secret_ref" } };
+      const item = approvalToItem(context, hire(env), undefined);
+      expect(item?.reach?.env?.slice(0, 2)).toEqual([
+        { name: "LD_PRELOAD", bindsSecret: false, denied: true },
+        { name: "ACME_HOST", bindsSecret: true, denied: true },
+      ]);
+      expect(item?.reach?.env?.[2]).toEqual({ name: "ACME_0", bindsSecret: false });
+      expect(item?.reach).not.toHaveProperty("envUnreadable");
+      expect(item !== undefined && inboxItemFits(item)).toBe(true);
+      expect(reachIsDenied(item?.reach)).toBe(true);
+    });
+
+    it("marks an agent join's denied default variables", () => {
+      const reach = joinReach({
+        requestType: "agent",
+        agentName: "Cy",
+        agentDefaultsPayload: { env: { NODE_OPTIONS: "--require ./x.js" } },
+      });
+      expect(reach?.env).toEqual([{ name: "NODE_OPTIONS", bindsSecret: false, denied: true }]);
+    });
+
+    it("fails closed on variables it can't read as names", () => {
+      for (const env of ["NODE_OPTIONS=--require ./x.js", ["NODE_OPTIONS"], 7, null]) {
+        expect(hireReach({ name: "Iris", adapterConfig: { env } })?.envUnreadable).toBe(true);
+      }
+      expect(hireReach({ name: "Iris", adapterConfig: {} })).toEqual({ agent: "Iris" });
+    });
+
+    it("fails closed when more denied names than the limit leave one out", () => {
+      const env = Object.fromEntries(
+        Array.from({ length: 101 }, (_, index) => [`ACME_${index}_HOST`, "x"]),
+      );
+      const reach = hireReach({ adapterConfig: { env } });
+      expect(reach?.env).toHaveLength(100);
+      expect(reach?.envUnreadable).toBe(true);
+    });
+  });
+});

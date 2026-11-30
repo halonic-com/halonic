@@ -95,6 +95,7 @@ export {
   type InboxReachSecret,
   inboxReachEnvMax,
   inboxReachNameMax,
+  reachIsDenied,
   reachNameFits,
 } from "./agent-messaging-reach.ts";
 export {

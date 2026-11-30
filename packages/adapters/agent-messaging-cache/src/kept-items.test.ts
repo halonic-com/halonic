@@ -14,6 +14,7 @@ import type {
   InboxQuestionAnswer,
   InboxQuestionsAnswer,
   InboxReach,
+  InboxReachEnv,
   InboxReachSecret,
   InboxStepperRequest,
   InboxStepperTarget,
@@ -199,10 +200,18 @@ const item = {
     secret: {
       name: "Acme deploy token",
       settingPath: "env.ACME_DEPLOY_TOKEN",
+      denied: true,
     } satisfies Required<InboxReachSecret>,
     adapter: "process",
-    env: [{ name: "ACME_DEPLOY_TOKEN", bindsSecret: true }],
+    env: [
+      {
+        name: "ACME_DEPLOY_TOKEN",
+        bindsSecret: true,
+        denied: true,
+      } satisfies Required<InboxReachEnv>,
+    ],
     envLeftOut: 2,
+    envUnreadable: true,
   } satisfies Required<InboxReach>,
   createdAt: "2026-11-26T08:00:00.000Z",
   state: answered,

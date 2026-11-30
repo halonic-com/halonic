@@ -1,3 +1,4 @@
+import { isDeniedVariable } from "@halonicjs/action-catalog";
 import {
   type InboxReach,
   type InboxReachEnv,
@@ -36,29 +37,41 @@ function shown(value: string | undefined): string | undefined {
 }
 
 /**
- * The variables of an `env` setting by name, with which bind a secret, and how many it left out:
- * those past the port's limit and those whose name can't be shown as it is.
+ * The variables of an `env` setting by name, with which bind a secret and which are on row C5's
+ * deny list, and how many it left out: those past the port's limit and those whose name can't be
+ * shown as it is. Denied names come first, so the limit never hides one. An `env` that isn't a
+ * set of names, or a denied name left out all the same, is `envUnreadable`, so the approve fails
+ * closed (`paperclip-client.risky-reach-denied`).
  */
-function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut"> {
-  const bindings = asRecord(env);
-  if (bindings === undefined) {
+function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut" | "envUnreadable"> {
+  if (env === undefined) {
     return {};
   }
+  const bindings = asRecord(env);
+  if (bindings === undefined) {
+    return { envUnreadable: true };
+  }
   const names = Object.keys(bindings);
-  const named: InboxReachEnv[] = names
-    .filter((name) => reachNameFits(name))
+  const shownNames = names.filter((name) => reachNameFits(name));
+  const named: InboxReachEnv[] = [
+    ...shownNames.filter((name) => isDeniedVariable(name)),
+    ...shownNames.filter((name) => !isDeniedVariable(name)),
+  ]
     .slice(0, inboxReachEnvMax)
     .map((name) => {
       // A plain binding is `type: "plain"` or a legacy bare string: only `type` is read. Any other
       // shape, such as a binding type Paperclip adds later, counts as binding a secret.
       const binding = field(bindings, name);
       const plain = typeof binding === "string" || text(asRecord(binding), "type") === "plain";
-      return { name, bindsSecret: !plain };
+      return { name, bindsSecret: !plain, ...(isDeniedVariable(name) ? { denied: true } : {}) };
     });
   const leftOut = names.length - named.length;
+  const deniedNamed = named.filter((each) => each.denied === true).length;
+  const deniedLeftOut = names.filter((name) => isDeniedVariable(name)).length > deniedNamed;
   return {
     ...(named.length === 0 ? {} : { env: named }),
     ...(leftOut === 0 ? {} : { envLeftOut: leftOut }),
+    ...(deniedLeftOut ? { envUnreadable: true } : {}),
   };
 }
 
@@ -71,6 +84,31 @@ function reachOf(parts: ReachParts): InboxReach | undefined {
     Object.entries(parts).filter(([, value]) => value !== undefined),
   ) as InboxReach;
   return Object.keys(reach).length === 0 ? undefined : reach;
+}
+
+/**
+ * The secret a binding gives an agent, with its setting path, marked `denied` when the path's
+ * variable, its last part such as `NODE_OPTIONS` in `env.NODE_OPTIONS`, is on row C5's deny list.
+ * The check reads the path as Paperclip sent it, not as it is shown. A denied path without a
+ * secret's name to show it under is `envUnreadable`, so the approve still fails closed.
+ */
+function boundSecret(
+  name: string | undefined,
+  configPath: string | undefined,
+): Pick<ReachParts, "secret" | "envUnreadable"> {
+  const variable = configPath?.split(".").at(-1);
+  const denied = variable !== undefined && isDeniedVariable(variable);
+  if (name === undefined) {
+    return denied ? { envUnreadable: true } : {};
+  }
+  const settingPath = shown(configPath);
+  return {
+    secret: {
+      name,
+      ...(settingPath === undefined ? {} : { settingPath }),
+      ...(denied ? { denied: true } : {}),
+    },
+  };
 }
 
 /** What approving a `hire_agent` approval reaches: the agent hired, its adapter and its variables. */
@@ -109,13 +147,9 @@ export function proposalReach(
 ): InboxReach | undefined {
   if (text(record, "kind") === "binding") {
     const name = shown(text(record, "secretName") ?? text(record, "secretProposalName"));
-    const settingPath = shown(text(record, "configPath"));
     return reachOf({
       agent: shown(text(asRecord(field(record, "target")), "name")),
-      secret:
-        name === undefined
-          ? undefined
-          : { name, ...(settingPath === undefined ? {} : { settingPath }) },
+      ...boundSecret(name, text(record, "configPath")),
     });
   }
   const name = shown(text(record, "proposedName") ?? text(record, "proposedKey"));
@@ -145,12 +179,8 @@ export function cardReach(payload: JsonRecord | undefined): InboxReach | undefin
     return undefined;
   }
   const name = shown(text(proposal, "sourceSecretLabel"));
-  const settingPath = shown(text(proposal, "configPath"));
   return reachOf({
     agent: shown(text(proposal, "targetAgentName")),
-    secret:
-      name === undefined
-        ? undefined
-        : { name, ...(settingPath === undefined ? {} : { settingPath }) },
+    ...boundSecret(name, text(proposal, "configPath")),
   });
 }
