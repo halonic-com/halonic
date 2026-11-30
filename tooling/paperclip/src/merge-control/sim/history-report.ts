@@ -24,7 +24,8 @@ export const reportHeadline: Omit<Headline, "pulls"> = {
   rebasedAfterApprovalShare: 0.17,
 };
 
-const headlineRows: readonly (readonly [keyof typeof reportHeadline, string, boolean])[] = [
+/** The headline rows: the field, its label and whether it is a share. */
+export const headlineRows: readonly (readonly [keyof typeof reportHeadline, string, boolean])[] = [
   ["medianReadyToMerged", "Median ready → merged (min)", false],
   ["medianRunsPerPull", "CI runs per pull request (median)", false],
   ["meanHeadsPerPull", "Heads per pull request (mean)", false],
@@ -34,7 +35,8 @@ const headlineRows: readonly (readonly [keyof typeof reportHeadline, string, boo
   ["rebasedAfterApprovalShare", "Rebased after approval", true],
 ];
 
-const stageLabels: Readonly<Record<StageName | "total", string>> = {
+/** The stage table's row labels. */
+export const stageLabels: Readonly<Record<StageName | "total", string>> = {
   total: "Total: ready → merged",
   readyToLastPush: "A. ready → last push",
   lastPushToGreen: "B. last push → CI green on the final head",
@@ -43,7 +45,8 @@ const stageLabels: Readonly<Record<StageName | "total", string>> = {
   queuedToMerged: "E. queued → merged (merge group)",
 };
 
-const percent = (value: number) => `${Math.round(value * 100)}%`;
+/** A 0–1 share as a whole percent. */
+export const percent = (value: number) => `${Math.round(value * 100)}%`;
 
 function headlineTable(headline: Headline): string[] {
   return [
