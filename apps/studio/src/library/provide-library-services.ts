@@ -25,6 +25,7 @@ import { secretsKey, shellKeychain, tokenStoreKey } from "@halonicjs/studio-serv
 import { engineRequestLogs } from "../assistant/chat-request-log.ts";
 import { agentHostToolLister, noHttpInStudio } from "../connect/agent-host-tool-lister.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
+import { hostWaitingOf } from "./host-waiting.ts";
 import { WorkspaceConnectorStatus } from "./workspace-connector-status.ts";
 import { WorkspaceListedTools } from "./workspace-listed-tools.ts";
 
@@ -57,6 +58,8 @@ export function provideLibraryServices(
   services: ServiceRegistry,
   parts: LibraryServiceParts,
 ): void {
+  const approvals =
+    parts.transport === undefined ? undefined : new AgentHostToolApprovalStore(parts.transport);
   services.provide(
     ConnectorStatusHostService,
     new WorkspaceConnectorStatus({
@@ -70,9 +73,10 @@ export function provideLibraryServices(
         parts.transport === undefined
           ? undefined
           : engineRequestLogs(parts.transport, parts.location),
+      hostWaiting: approvals === undefined ? undefined : hostWaitingOf(approvals, parts.location),
     }),
   );
-  if (parts.transport === undefined) return;
+  if (parts.transport === undefined || approvals === undefined) return;
   const pluginList = new AgentHostPluginList(parts.transport);
   services.provide(PluginCountHostService, {
     count: async () => {
@@ -90,7 +94,7 @@ export function provideLibraryServices(
       definitions: new TauriDefinitionStore(parts.files, parts.location),
       folder: new TauriFolderReader(parts.ipc, parts.location),
       trust: parts.trust,
-      approvals: new AgentHostToolApprovalStore(parts.transport),
+      approvals,
       digest: webCryptoDigest,
       clock: systemClock,
       secrets: services.get(secretsKey),

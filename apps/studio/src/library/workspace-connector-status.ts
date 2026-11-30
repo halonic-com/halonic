@@ -41,6 +41,12 @@ export interface WorkspaceConnectorStatusOptions {
    * last call (`app.connector-trouble`). Absent without an agent host: no connector has a trouble.
    */
   readonly requestLogs?: RequestLogs | undefined;
+  /**
+   * The listed tools of one connector that the agent host keeps as waiting for approval, which a
+   * run noted before this window opened (`studio.library-host-waiting`). Absent without an agent
+   * host: only what this window's chats and runs left waiting is shown.
+   */
+  readonly hostWaiting?: ((connectorId: string) => Promise<readonly ChatTurnWaiting[]>) | undefined;
 }
 
 /** The state of a Google connector whose account has no setup record yet. */
@@ -194,8 +200,18 @@ export class WorkspaceConnectorStatus implements ConnectorStatusHost {
     return this.#options.refusals.refusals(connectorId);
   }
 
+  /**
+   * What this window's chats and runs left waiting, then what the agent host keeps as waiting and
+   * they didn't name, so a window that opened after the run still lists it. A host that can't
+   * answer fails the read, so the page says so rather than show a shorter list.
+   */
   async waiting(connectorId: string): Promise<readonly ChatTurnWaiting[]> {
-    return this.#options.refusals.waiting(connectorId);
+    const seen = this.#options.refusals.waiting(connectorId);
+    const { hostWaiting } = this.#options;
+    if (hostWaiting === undefined) return seen;
+    const kept = await hostWaiting(connectorId);
+    const named = new Set(seen.map((tool) => tool.name));
+    return [...seen, ...kept.filter((tool) => !named.has(tool.name))];
   }
 
   subscribe(listener: () => void): () => void {
