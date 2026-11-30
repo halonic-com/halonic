@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 
 import { verifies } from "@halonicjs/testing-spec";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { reply } from "../page/page-fixtures.ts";
 import { WorkflowCanvas } from "../page/workflow-canvas.tsx";
 import { show, unmount } from "../test-support.tsx";
 
-afterEach(unmount);
+// The resting light floats a little on every animation frame; with fake timers no frame runs, so a
+// test reads the place it rests on, not wherever the float had carried it (HAL-22262).
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  unmount();
+  vi.useRealTimers();
+});
 
 /** Support reply's run waiting in "write" after "start": "done" is not reached. */
 const waiting = {
