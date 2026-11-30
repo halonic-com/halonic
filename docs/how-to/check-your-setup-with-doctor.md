@@ -72,7 +72,7 @@ Workspace lines under it, and `doctor` exits 1.
 
 | You see | Means | Fix |
 | --- | --- | --- |
-| ✕ "Your profile folder <path> is inside this workspace." | A variable put your profile folder in the workspace, so a change in the workspace could change your trust records. When `XDG_DATA_HOME` or `LOCALAPPDATA` put it there, the line says so, but the fix still names `HALONIC_HOME`. | Move the profile folder out, then set `HALONIC_HOME` to its new place, as the `Fix:` line says. |
+| ✕ `Your profile folder <path> is inside this workspace.` | A variable put your profile folder in the workspace, so a change in the workspace could change your trust records. When `XDG_DATA_HOME` or `LOCALAPPDATA` put it there, the line says so, but the fix still names `HALONIC_HOME`. | Move the profile folder out, then set `HALONIC_HOME` to its new place, as the `Fix:` line says. |
 | ✕ "this workspace is inside your profile folder" | The workspace is inside your profile folder, so its files would land in the profile. | Move the workspace somewhere else. |
 
 With `--json`, the check is `profile`, with `problem`: `profile-in-workspace`
@@ -80,9 +80,9 @@ With `--json`, the check is `profile`, with `problem`: `profile-in-workspace`
 (and `profile`, the folder, with `~` for the home folder).
 
 A folder inside your profile folder without a `workspace.yaml` holds no
-workspace, so there's no Profile line. Run there, `doctor` checks only this
-computer. With `--dir` pointing at it, `doctor` stops before any check with
-`✕ Couldn't check <folder>: there's no workspace.yaml here.` and exits 4.
+workspace, so there's no Profile line. When you run `doctor` there, it checks
+only this computer. With `--dir` pointing at it, `doctor` stops before any
+check with `✕ Couldn't check <folder>: there's no workspace.yaml here.` and exits 4.
 
 ### Workspace
 
@@ -303,10 +303,9 @@ log.
 
 ## If `doctor` itself fails
 
-If `doctor` stops with "Couldn't check <folder>: there's no workspace.yaml
-here." and exits with `4`, the folder you gave with `--dir` has no
-`workspace.yaml`. Run it inside a workspace, create
-one with `halonic init`, or copy the example with `halonic init --example acme`.
+If `doctor` stops with `✕ Couldn't check <folder>: there's no workspace.yaml here.`
+and exits with `4`, the folder you gave with `--dir` has no `workspace.yaml`.
+Run it inside a workspace, create one with `halonic init`, or copy the example with `halonic init --example acme`.
 
 For anything else, run the command again with `--debug` and open an
 [Install problem](https://github.com/halonic-com/halonic/issues/new?template=install-problem.yml)
