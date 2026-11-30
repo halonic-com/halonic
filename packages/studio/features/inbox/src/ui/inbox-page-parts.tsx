@@ -2,7 +2,7 @@
 // opens and is current, and the item the decided card's **Next** opens. Kept apart from
 // `InboxView`, which puts them together.
 
-import { framedPanelClass } from "@halonicjs/studio-kit";
+import { framedPanelClass, ListColumnHeader } from "@halonicjs/studio-kit";
 import type { ReactNode } from "react";
 import type { InboxItem } from "../inbox-items.ts";
 import type { NextItem } from "./decided-bar.tsx";
@@ -22,18 +22,26 @@ interface ListHeaderProps {
 }
 
 /**
- * The list's title with **New request**, as the Messenger's "Chats" over its list (note 1 of the
- * HAL-19192 sketches): "Inbox" in the sidebar's 15px heading with **New request** at its end on a
- * desktop, a full-width row under it with one pane at a time.
+ * The list's title with **New request** (`inbox.list-header`): the kit's list column header, the
+ * same bar as over the Runs list (HAL-22137), with **New request** at its end on a desktop and a
+ * full-width row under it with one pane at a time. A phone's top bar says "Inbox", so there the
+ * title is for screen readers only.
  */
 export function ListHeader({ phone, onePane, newRequest, apart = false }: ListHeaderProps) {
   const Title = apart ? "h2" : "h1";
   return (
     <>
-      <header className={phone ? "sr-only" : "flex items-center gap-2 px-3 pt-2"}>
-        <Title className="min-w-0 flex-1 text-body-strong">Inbox</Title>
-        {onePane ? null : newRequest}
-      </header>
+      {phone ? (
+        <header className="sr-only">
+          <Title>Inbox</Title>
+        </header>
+      ) : (
+        <ListColumnHeader
+          title="Inbox"
+          headingLevel={apart ? 2 : 1}
+          actions={onePane ? undefined : newRequest}
+        />
+      )}
       {onePane ? newRequest : null}
     </>
   );

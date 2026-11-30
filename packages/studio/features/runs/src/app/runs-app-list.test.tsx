@@ -77,7 +77,8 @@ verifies("runs.app-list", () => {
   describe("RunsAppList", () => {
     it("heads the list with the running count and today's summary", () => {
       const { root } = show();
-      expect(text(root.querySelector("h1"))).toBe("Runs1 running");
+      // The kit's header reads the count after a comma, as a ListHeading's detail (HAL-22137).
+      expect(text(root.querySelector("h1"))).toBe("Runs, 1 running");
       expect(text(root.querySelector("header p"))).toBe("Today: 3 runs · 1 failed · €0.11Costs ›");
     });
 
@@ -191,6 +192,45 @@ verifies("runs.app-list", () => {
       expect(buttons.some((button) => text(button) === "Costs ›")).toBe(false);
       expect(text(root.querySelector("header p"))).toBe("Today: 3 runs · 1 failed · €0.11");
     });
+  });
+});
+
+verifies("runs.list-header", () => {
+  const classesOf = (element: Element | null | undefined) => (element?.className ?? "").split(" ");
+
+  it("heads the list with the kit's list column header: a 64px bar, the title and the count", () => {
+    const { root } = show();
+    const header = root.querySelector("header");
+    const heading = header?.querySelector("h1");
+    expect(classesOf(header?.firstElementChild)).toEqual(expect.arrayContaining(["h-16", "px-5"]));
+    expect(classesOf(heading)).toContain("text-list-title");
+    expect(classesOf(heading)).not.toContain("text-title");
+    expect(text(heading?.firstElementChild)).toBe("Runs");
+    expect(classesOf(heading?.lastElementChild)).toEqual(
+      expect.arrayContaining(["text-body", "text-fg-muted"]),
+    );
+    expect(text(heading)).toBe("Runs, 1 running");
+    // Out to the column's edges, past the rows' 8px, so the title sits 20px in as the Inbox's does.
+    expect(classesOf(header?.parentElement)).toContain("-mx-2");
+    // The list's section is still named by the heading.
+    expect(root.querySelector("section")?.getAttribute("aria-labelledby")).toBe(heading?.id);
+  });
+
+  it("puts the summary line with Costs under the bar", () => {
+    const { root, props } = show();
+    const header = root.querySelector("header");
+    const line = header?.querySelector("p");
+    expect(line?.previousElementSibling).toBe(header?.firstElementChild);
+    expect(text(line)).toBe("Today: 3 runs · 1 failed · €0.11Costs ›");
+    line?.querySelector("button")?.click();
+    expect(props.onCosts).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the title alone while nothing is running", () => {
+    const { root } = show({ runs: [run("old", { startedAt: "2026-11-24T08:00:00Z" })] });
+    const heading = root.querySelector("header h1");
+    expect(text(heading)).toBe("Runs");
+    expect(heading?.children).toHaveLength(1);
   });
 });
 

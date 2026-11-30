@@ -170,3 +170,21 @@ verifies("inbox.list-column", () => {
     expect(currentRow(listColumn)).toContain("Approve this reply?");
   });
 });
+
+verifies("inbox.list-header", () => {
+  it("heads the window's list column with the kit's header: an h2 title and New request at the bar's end", async () => {
+    const requests = requestsStarting([support], async () => ({ runId: "r9", hubId: "local" }));
+    const { listColumn } = await openWindow({ requests });
+    const header = listColumn.querySelector("header");
+    const bar = header?.firstElementChild;
+    const heading = header?.querySelector("h2");
+
+    expect(listColumn.querySelector('[data-pane="list"]')?.firstElementChild).toBe(header);
+    expect(bar?.className.split(" ")).toEqual(expect.arrayContaining(["h-16", "px-5"]));
+    expect(heading?.textContent).toBe("Inbox");
+    expect(heading?.className.split(" ")).toContain("text-list-title");
+    // The action the header had before, and no new one (HAL-22137).
+    expect(bar?.lastElementChild?.contains(button(listColumn, "New request"))).toBe(true);
+    expect(bar?.querySelectorAll("button")).toHaveLength(1);
+  });
+});

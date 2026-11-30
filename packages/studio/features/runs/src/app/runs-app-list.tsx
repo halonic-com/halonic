@@ -1,6 +1,7 @@
 import {
   Button,
   List,
+  ListColumnHeader,
   type ListHeadingTone,
   type ListRow,
   useFormatLocale,
@@ -82,22 +83,26 @@ export function RunsAppList({
   const locale = useFormatLocale();
   return (
     <section aria-labelledby="runs-app-title" className="flex min-w-0 flex-col gap-3">
-      <header className="flex flex-col gap-1 px-4 pt-4">
-        <h1 id="runs-app-title" className="flex items-baseline gap-2 text-title">
-          {appListWords.title}
-          {summary.running === 0 ? null : (
-            <span className="text-body text-fg-muted">{appListWords.running(summary.running)}</span>
-          )}
-        </h1>
-        <p className="flex flex-wrap items-center gap-2 text-body text-fg-muted">
-          {summaryWords(summary)}
-          {onCosts === undefined ? null : (
-            <Button variant="ghost" size="sm" onClick={onCosts}>
-              {`${appListWords.costs} ›`}
-            </Button>
-          )}
-        </p>
-      </header>
+      {/* The same header as over the Inbox's list (`runs.list-header`, HAL-22137). The column pads
+          its rows 8px, so the header reaches out to the column's edges, as the filters' head does:
+          the title then sits 20px in, where the Inbox's does. */}
+      <div className="-mx-2">
+        <ListColumnHeader
+          id="runs-app-title"
+          title={appListWords.title}
+          detail={summary.running === 0 ? undefined : appListWords.running(summary.running)}
+          line={
+            <>
+              {summaryWords(summary)}
+              {onCosts === undefined ? null : (
+                <Button variant="ghost" size="sm" onClick={onCosts}>
+                  {`${appListWords.costs} ›`}
+                </Button>
+              )}
+            </>
+          }
+        />
+      </div>
       {filter?.head}
       {filter?.noMatch ?? (
         <List
