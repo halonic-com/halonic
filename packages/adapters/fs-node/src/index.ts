@@ -1,6 +1,10 @@
 export { FileAgentPlacementStore } from "./agent-placement-store.ts";
 export { FileApprovalLedgerStore } from "./approval-ledger-store.ts";
 export { FolderBlobStore } from "./blob-store.ts";
+export {
+  type ConfirmerKeyRegistration,
+  FileConfirmerKeys,
+} from "./confirmer-keys-store.ts";
 export { FileConnectionSettingsStore } from "./connection-settings-store.ts";
 export {
   FolderDefinitionStore,
@@ -27,6 +31,7 @@ export {
   type FileHostSettingsStoreOptions,
 } from "./host-settings-store.ts";
 export { FileInstructionTrustStore } from "./instruction-trust-store.ts";
+export { FileOpenApprovals } from "./open-approvals-store.ts";
 export {
   FileSystemPluginFolder,
   type FileSystemPluginFolderOptions,
