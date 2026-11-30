@@ -52,6 +52,7 @@ mod action_parts;
 #[cfg(desktop)]
 mod actions;
 mod agent_host;
+mod agent_host_confirmer;
 #[cfg(target_os = "android")]
 mod android_plugins;
 #[cfg(windows)]
@@ -215,6 +216,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
         .manage(engine_lock::EngineLockState::default())
         .manage(records::RecordState::default())
         .manage(agent_host::AgentHostState::default())
+        .manage(agent_host_confirmer::ConfirmerState::default())
         .manage(engine::EngineState::default())
         .manage(http_fetch::HttpFetchState::from_env())
         .manage(sandbox_backup::BackupState::default())

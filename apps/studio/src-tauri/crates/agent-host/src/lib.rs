@@ -10,6 +10,7 @@
 //! knows Tauri, so it builds and tests anywhere.
 
 mod bundled_runtime;
+mod confirmer_key;
 mod console_window;
 mod default_distro;
 pub mod engine_command;
@@ -46,6 +47,7 @@ pub use bundled_runtime::{
     BundledRuntime, RUNTIME_ARCHIVE, RUNTIME_MANIFEST, RuntimeUpdate, bundled_runtime,
     update_runtime,
 };
+pub use confirmer_key::ConfirmerKeyResult;
 use console_window::{new_command, without_console_window};
 pub use default_distro::halonic_is_default;
 pub use error::{AgentHostError, StartCause};

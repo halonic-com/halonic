@@ -1,0 +1,23 @@
+[package]
+name = "halonic-approval-confirmer"
+description = "The desktop's approval confirmer: the Ed25519 key the Studio shell signs its answers to the agent host's approval desk with."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+# The key and the signature as base64url without padding, the same rules
+# as @halonicjs/std.
+halonic-blob-store = { path = "../blob-store" }
+halonic-keychain = { path = "../keychain" }
+halonic-secrets = { path = "../secrets" }
+# Ed25519 keys and signatures. Approved by Liam on HAL-22361 as a direct
+# dependency of this crate only, pinned to the version rustls already
+# brings into the build, so it adds no new code. Not ed25519-dalek.
+ring = { version = "=0.17.14", default-features = false, features = ["alloc"] }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

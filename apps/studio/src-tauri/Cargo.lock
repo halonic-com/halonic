@@ -1669,6 +1669,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "halonic-approval-confirmer"
+version = "0.2.0"
+dependencies = [
+ "halonic-blob-store",
+ "halonic-keychain",
+ "halonic-secrets",
+ "ring",
+ "serde_json",
+]
+
+[[package]]
 name = "halonic-blob-store"
 version = "0.2.0"
 dependencies = [
@@ -1952,6 +1963,7 @@ dependencies = [
  "halonic-agent-host",
  "halonic-app-frame",
  "halonic-app-rules",
+ "halonic-approval-confirmer",
  "halonic-blob-store",
  "halonic-command-paths",
  "halonic-command-waits",

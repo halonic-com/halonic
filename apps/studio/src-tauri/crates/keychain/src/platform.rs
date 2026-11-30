@@ -51,10 +51,52 @@ pub(crate) fn origins_entry(name: &SecretName) -> Result<Entry, SecretError> {
     entry_in(ORIGINS_SERVICE, name)
 }
 
+/// The service the desktop's approval confirmer key is kept under, with
+/// [`CONFIRMER_USER`] as the user (HAL-22361): an entry of its own outside
+/// service `halonic`, so no secret name reaches it, and no page, agent host
+/// or CLI call reads it.
+pub(crate) const CONFIRMER_SERVICE: &str = "halonic-approval";
+
+/// The user of the confirmer key's entry.
+pub(crate) const CONFIRMER_USER: &str = "approval-confirmer";
+
 fn entry_in(service: &str, name: &SecretName) -> Result<Entry, SecretError> {
+    raw_entry(service, name.as_str())
+}
+
+fn raw_entry(service: &str, user: &str) -> Result<Entry, SecretError> {
     let credential =
-        PlatformCredential::new_with_target(None, service, name.as_str()).map_err(secret_error)?;
+        PlatformCredential::new_with_target(None, service, user).map_err(secret_error)?;
     Ok(Entry::new_with_credential(Box::new(credential)))
+}
+
+impl DesktopKeychain {
+    /// The approval confirmer's private key, as the shell's
+    /// `halonic-approval-confirmer` kept it, or `None` when none is kept.
+    /// Text that isn't UTF-8 is `unreadable` and left in place: removing it
+    /// would lose a key the agent host may trust.
+    ///
+    /// # Errors
+    ///
+    /// When the keychain can't be reached or refused access.
+    pub fn confirmer_key(&self) -> Result<Option<String>, SecretError> {
+        match raw_entry(CONFIRMER_SERVICE, CONFIRMER_USER)?.get_password() {
+            Ok(key) => Ok(Some(key)),
+            Err(Error::NoEntry) => Ok(None),
+            Err(error) => Err(secret_error(error)),
+        }
+    }
+
+    /// Keeps `key` as the approval confirmer's private key.
+    ///
+    /// # Errors
+    ///
+    /// When the keychain can't be reached or refused access.
+    pub fn set_confirmer_key(&self, key: &str) -> Result<(), SecretError> {
+        raw_entry(CONFIRMER_SERVICE, CONFIRMER_USER)?
+            .set_password(key)
+            .map_err(secret_error)
+    }
 }
 
 impl SecretBackend for DesktopKeychain {

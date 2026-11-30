@@ -90,6 +90,9 @@ pub(crate) struct Relay {
     waiting: Option<(TcpListener, Receiver<ToHost>, Receiver<Deadline>)>,
     /// Where the host's secret requests are answered; `None` refuses them.
     host_secrets: Option<Arc<dyn SecretBackend>>,
+    /// The host's answers to the confirmer key notice, once it serves with
+    /// its secrets answered (`secrets.rs`).
+    confirmer: Option<Receiver<crate::ConfirmerKeyResult>>,
 }
 
 impl Relay {
@@ -121,6 +124,7 @@ impl Relay {
             shared,
             waiting: Some((listener, frames, deadlines_to_keep)),
             host_secrets: None,
+            confirmer: None,
         })
     }
 
@@ -155,10 +159,11 @@ impl Relay {
         });
         let shared = Arc::clone(&self.shared);
         spawn("relay-deadlines", move || shared.keep_deadlines(&deadlines));
-        let secrets = self
-            .host_secrets
-            .take()
-            .map(|backend| self.shared.start_answering_secrets(backend));
+        let secrets = self.host_secrets.take().map(|backend| {
+            let (requests, confirmer) = self.shared.start_answering_secrets(backend);
+            self.confirmer = Some(confirmer);
+            requests
+        });
         let shared = Arc::clone(&self.shared);
         spawn("relay-from-host", move || {
             shared.pass_host_frames(output, secrets.as_ref());
