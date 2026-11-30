@@ -166,9 +166,14 @@ verifies("agent-host.tool-approval-routes", () => {
     const answer = await ask("approve", { approval });
 
     expect(answer.status).toBe(400);
-    expect(answer.body).toMatchObject({ error: { kind: "approval_invalid" } });
-    expect(JSON.stringify(answer.body)).not.toContain(root);
-    expect(logged.join("")).toContain(workspace);
+    expect(answer.body).toEqual({
+      error: {
+        kind: "approval_invalid",
+        message: "This approval can't be saved. The agent host's log has the detail.",
+      },
+    });
+    // The store's message JSON-encodes the path, which doubles a Windows path's backslashes.
+    expect(logged.join("")).toContain(JSON.stringify(workspace));
   });
 
   it("keeps no approval when the profile is inside the workspace", async () => {
