@@ -7,7 +7,15 @@ import {
   SparkIcon,
   StatusChip,
 } from "@halonicjs/studio-kit";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { activityWords } from "../activity-words.ts";
 import { ActivitySkeleton, Section } from "./activity-parts.tsx";
 import type { StepsRead } from "./use-run-steps.tsx";
@@ -83,16 +91,15 @@ export function StepsPreview({
 }
 
 /**
- * The run's whole list, inside the panel: **‹ Activity** to go back, which takes the focus as the
- * list opens, the run in the top line, and every step oldest first. "No thinking shared in this
- * run." when no step is thinking, which is the usual case.
+ * The run's whole list, inside the panel: the run in the top line, and every step oldest first.
+ * "No thinking shared in this run." when no step is thinking, which is the usual case. Its way
+ * back, **‹ Activity**, leads the panel's header (`BackToActivity`).
  */
 export function StepsList({
   read,
   showingLast,
   run,
   facts,
-  onBack,
 }: {
   readonly read: StepsRead;
   readonly showingLast: string;
@@ -100,22 +107,9 @@ export function StepsList({
   readonly run: string;
   /** The top line: "HAL-18602 · run 3f9c2a", or "Done · 14:02–14:09 · 7 min" once it ended. */
   readonly facts: string;
-  readonly onBack: () => void;
 }) {
-  const back = useRef<HTMLButtonElement>(null);
-  useEffect(() => back.current?.focus(), []);
   return (
     <div className="flex flex-col gap-3">
-      <button
-        ref={back}
-        type="button"
-        aria-label={words.backName}
-        onClick={onBack}
-        className="focus-ring inline-flex min-h-6 items-center gap-1 self-start rounded-sm text-small text-fg-muted hover:text-fg"
-      >
-        <span aria-hidden="true">‹</span>
-        {words.back}
-      </button>
       <p className="text-small text-fg-muted">{facts}</p>
       <StepsState read={read} showingLast={showingLast}>
         {(steps) => (
@@ -132,6 +126,29 @@ export function StepsList({
         )}
       </StepsState>
     </div>
+  );
+}
+
+/**
+ * "‹ Activity": from the list back to the panel, in the header's leading slot, where **‹ Channel**
+ * or a narrow window's **‹ Chief** goes, one back link per level (Noah's design check, HAL-21855).
+ * It takes the focus as the list opens.
+ */
+export function BackToActivity({ onBack }: { readonly onBack: () => void }) {
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => back.current?.focus(), []);
+  return (
+    <button
+      ref={back}
+      type="button"
+      data-back-to-activity=""
+      aria-label={words.backName}
+      onClick={onBack}
+      className="focus-ring inline-flex min-h-6 items-center gap-1 rounded-sm text-small text-fg-muted hover:text-fg"
+    >
+      <span aria-hidden="true">‹</span>
+      {words.back}
+    </button>
   );
 }
 
@@ -277,27 +294,57 @@ function Thinking({
   readonly compact: boolean;
 }) {
   const [all, setAll] = useState(false);
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  const cut = useIsCut(paragraph, text, compact);
   const clamp = compact ? "line-clamp-2" : "line-clamp-3";
   return (
     <div className="flex flex-col gap-1">
       <p className="text-fg-muted">{words.thinking}</p>
       <p
+        ref={paragraph}
         className={`whitespace-pre-wrap break-words border-s-2 border-border ps-2 text-fg-muted ${all ? "" : clamp}`}
       >
         <bdi>
           <Parts parts={text} />
         </bdi>
       </p>
-      <button
-        type="button"
-        aria-expanded={all}
-        onClick={() => setAll(!all)}
-        className="focus-ring self-start rounded-sm text-small text-accent-text hover:underline"
-      >
-        {words.showAll}
-      </button>
+      {cut || all ? (
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() => setAll(!all)}
+          className="focus-ring self-start rounded-sm text-small text-accent-text hover:underline"
+        >
+          {words.showAll}
+        </button>
+      ) : null}
     </div>
   );
+}
+
+/**
+ * Whether the clamped thought hides lines: **Show all** shows only then, since on a thought that
+ * fits it would do nothing (Noah's design check, HAL-21855). Measured again when the text changes
+ * and when the paragraph's width does, as a sheet or a narrow window rewraps it.
+ */
+function useIsCut(
+  paragraph: RefObject<HTMLParagraphElement | null>,
+  text: readonly TeamRunCommandPart[],
+  compact: boolean,
+): boolean {
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const element = paragraph.current;
+    if (element === null) return;
+    const measure = () => setCut(element.scrollHeight > element.clientHeight);
+    measure();
+    // jsdom has no ResizeObserver; the measure above still runs there.
+    if (typeof ResizeObserver === "undefined") return;
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(element);
+    return () => watcher.disconnect();
+  }, [paragraph, text, compact]);
+  return cut;
 }
 
 /**
@@ -311,7 +358,7 @@ function Parts({ parts }: { readonly parts: readonly TeamRunCommandPart[] }) {
     part.text === undefined ? (
       <span key={index} title={words.hidden} className="text-fg-muted">
         <span aria-hidden="true">•••</span>
-        <span className="sr-only">{words.hidden}</span>
+        <span className="sr-only"> {words.hidden} </span>
       </span>
     ) : (
       <Fragment key={index}>{part.text}</Fragment>

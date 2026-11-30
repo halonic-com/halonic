@@ -113,9 +113,9 @@ verifies("messenger.activity-steps", () => {
       expect(preview).toHaveLength(3);
       expect(preview[0]?.textContent).toContain("Failed");
       expect(preview[1]?.querySelector("code")?.textContent).toBe(
-        "curl -H 'X-Acme-Key: •••Hidden' acme.test",
+        "curl -H 'X-Acme-Key: ••• Hidden ' acme.test",
       );
-      expect(preview[1]?.querySelector("[title='Hidden']")?.textContent).toBe("•••Hidden");
+      expect(preview[1]?.querySelector("[title='Hidden']")?.textContent).toBe("••• Hidden ");
       expect(preview[2]?.textContent).toContain("Running");
 
       const all = buttonNamed(page, "All 5 steps");
@@ -125,12 +125,15 @@ verifies("messenger.activity-steps", () => {
         "14:02Read 4 files",
         "14:03Ran a command",
         "14:04Failedpnpm build",
-        "14:05curl -H 'X-Acme-Key: •••Hidden' acme.test",
+        "14:05curl -H 'X-Acme-Key: ••• Hidden ' acme.test",
         "14:06pnpm testRunning",
       ]);
       expect(panel(page).textContent).toContain("ACME-9 · run 3f9c2a");
       expect(panel(page).textContent).toContain("No thinking shared in this run.");
+      const header = panel(page).querySelector("h2")?.parentElement;
+      expect(header?.querySelector("h2")?.textContent).toBe("Commands and thinking");
       expect(document.activeElement?.getAttribute("aria-label")).toBe("Back to the activity");
+      expect(header?.contains(document.activeElement)).toBe(true);
 
       await press(buttonNamed(page, "Back to the activity"));
       await settle();
@@ -153,6 +156,8 @@ verifies("messenger.activity-steps", () => {
         at: at(4),
         text: [{ text: "Check <b>the</b> [release](https://acme.test)" }],
       };
+      // jsdom lays nothing out: make the clamped thought taller than its box.
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(60);
       const { page } = await liamsChat(working, answer([thinking]));
       const paragraph = panel(page).querySelector("p.line-clamp-2");
       expect(paragraph?.textContent).toBe("Check <b>the</b> [release](https://acme.test)");
@@ -331,13 +336,67 @@ verifies("messenger.activity-steps-details", () => {
       expect(code?.firstElementChild?.tagName).toBe("BDI");
       const hidden = code?.querySelector("[title='Hidden']");
       expect(hidden?.querySelector("[aria-hidden='true']")?.textContent).toBe("•••");
-      expect(hidden?.querySelector(".sr-only")?.textContent).toBe("Hidden");
+      expect(hidden?.querySelector(".sr-only")?.textContent).toBe(" Hidden ");
     });
 
     it("counts repeated Paperclip tasks", () => {
       expect(activityWords.steps.tool["read-task"](3)).toBe("Read 3 Paperclip tasks");
       expect(activityWords.steps.tool["read-task"](1)).toBe("Read a Paperclip task");
       expect(activityWords.steps.tool["updated-task"](2)).toBe("Updated 2 Paperclip tasks");
+    });
+  });
+});
+
+verifies("messenger.activity-steps-list-header", () => {
+  describe("the list of steps in the panel's header, and Show all", () => {
+    it("offers Show all only on a thought the clamp cuts", async () => {
+      const thinking: TeamRunStep = { kind: "thinking", at: at(4), text: [{ text: "Short" }] };
+      const { page } = await liamsChat(working, answer([thinking]));
+      expect(panel(page).textContent).toContain("Short");
+      expect(panel(page).textContent).not.toContain("Show all");
+    });
+
+    it("leads the header with ‹ Activity in place of ‹ Channel while a list shows", async () => {
+      const { page } = await liamsChat(working, answer(fiveSteps));
+      const header = () => panel(page).querySelector("h2")?.parentElement;
+      expect(header()?.querySelector("[data-back-to-activity]")).toBeNull();
+      await press(buttonNamed(page, "All 5 steps"));
+      expect(header()?.querySelectorAll("[data-back-to-activity]")).toHaveLength(1);
+      expect(header()?.querySelector("[data-back-to-channel]")).toBeNull();
+      expect(panel(page).querySelectorAll("[data-back-to-activity]")).toHaveLength(1);
+      await press(buttonNamed(page, "Back to the activity"));
+      await settle();
+      expect(header()?.querySelector("h2")?.textContent).toBe("Liam's activity");
+    });
+
+    it("leaves the focus in the composer when the list closes because the next run started", async () => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+      const { page, activity, run, source } = await liamsChat(working, answer(fiveSteps));
+      await press(buttonNamed(page, "All 5 steps"));
+      const box = page.querySelector<HTMLElement>("textarea");
+      box?.focus();
+      vi.mocked(activity.runs).mockResolvedValue([
+        {
+          source,
+          asOf: now().toISOString(),
+          runs: [{ ...run, id: "acme:run:9b1d44", startedAt: at(8), lastActivityAt: at(9) }],
+          complete: true,
+        },
+      ]);
+      await act(async () => vi.advanceTimersByTime(15_000));
+      await settle();
+      expect(panel(page).querySelector("ol[aria-label]")).toBeNull();
+      expect(document.activeElement).toBe(box);
+    });
+
+    it("opens again on the activity, not the list, after the panel closed", async () => {
+      const { page } = await liamsChat(working, answer(fiveSteps));
+      await press(buttonNamed(page, "All 5 steps"));
+      const toggle = () => page.querySelector("header button[aria-controls='messenger-activity']");
+      await press(toggle());
+      await press(toggle());
+      expect(panel(page).querySelector("ol[aria-label]")).toBeNull();
+      expect(panel(page).querySelector("h2")?.textContent).toBe("Liam's activity");
     });
   });
 });
