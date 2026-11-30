@@ -26,16 +26,31 @@ export function RunTile({ by, phase }: { readonly by: RunBy; readonly phase: Run
       {by.kind === "agent" ? (
         <Avatar name={by.name} tint={by.id === undefined ? undefined : agentTint(by.id)} />
       ) : (
-        <span className="inline-grid size-7 place-items-center rounded-full bg-surface-muted text-fg-muted">
-          <span className="inline-grid size-icon-sm place-items-center *:size-full">
-            <PlaceIcon name="workflows" />
-          </span>
-        </span>
+        <WorkflowTile size="row" />
       )}
       <span
         data-state={phase}
         className={`absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-surface ${dotColours[phase]}`}
       />
+    </span>
+  );
+}
+
+/**
+ * A workflow's round tile with the workflow icon: 28px in a row, 40px in the open run's header
+ * (`runs.run-canvas`), so the open run and its selected row look alike.
+ */
+export function WorkflowTile({ size }: { readonly size: "row" | "header" }) {
+  const row = size === "row";
+  return (
+    <span
+      className={`inline-grid ${row ? "size-7" : "size-10"} shrink-0 place-items-center rounded-full bg-surface-muted text-fg-muted`}
+    >
+      <span
+        className={`inline-grid ${row ? "size-icon-sm" : "size-icon-md"} place-items-center *:size-full`}
+      >
+        <PlaceIcon name="workflows" />
+      </span>
     </span>
   );
 }

@@ -52,8 +52,8 @@ export function RunCanvas({ host, source, row, run, selectedStepId, onStep }: Ru
       route={shown.route}
       marks={shown.marks}
       active={shown.active}
-      // The canvas starts on Runs' pick, then follows each change of it.
-      selectedStep={selectedStepId}
+      // The canvas starts on Runs' pick, then follows each change of it. Only `picked`: a card given
+      // as `selectedStep` takes focus, which belongs to the step panel Runs opens with the pick.
       picked={selectedStepId}
       onSelectStep={onStep}
     />
