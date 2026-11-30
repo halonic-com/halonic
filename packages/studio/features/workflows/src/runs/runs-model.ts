@@ -6,7 +6,7 @@ import {
 } from "@halonicjs/studio-feature-runs/api";
 import { shortTime } from "@halonicjs/studio-kit";
 import type { WorkflowRef } from "../api.ts";
-import type { RunsLoad } from "./use-runs.ts";
+import type { RunsLoad } from "./runs-load.ts";
 
 /** How many finished runs the view lists before **See all** (mc 9.7). */
 export const EARLIER_LIMIT = 20;

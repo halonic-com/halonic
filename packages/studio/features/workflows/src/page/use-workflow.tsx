@@ -1,9 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { WorkflowRef, WorkflowsHost, WorkflowView } from "../api.ts";
-import { type Load, useLoad } from "./use-load.ts";
-
-/** The workflow's own load, as the page and the canvas read it. */
-export type WorkflowLoad = Load<WorkflowView>;
+import type { Load, WorkflowLoad } from "./load-store.ts";
+import { useLoad } from "./use-load.tsx";
 
 /**
  * Reads one workflow from the host, and again when the host says something may have changed. A

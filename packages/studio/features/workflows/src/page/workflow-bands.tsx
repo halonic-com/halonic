@@ -2,8 +2,8 @@ import { ConfirmAgainCallouts } from "@halonicjs/studio-feature-agents/api";
 import { SandboxCantRunCallout } from "@halonicjs/studio-feature-runs/api";
 import type { ComponentProps } from "react";
 import { ProgramStepsLine, programAgentsOf } from "./program-steps-line.tsx";
-import type { useRunGate } from "./run-gate.ts";
 import { ProblemsBand, StartRow } from "./start-row.tsx";
+import type { useRunGate } from "./use-run-gate.tsx";
 
 /** Props for {@link WorkflowBands}. */
 export interface WorkflowBandsProps {

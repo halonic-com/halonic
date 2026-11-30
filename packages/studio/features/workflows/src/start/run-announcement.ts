@@ -1,5 +1,4 @@
 import type { RunRow } from "@halonicjs/studio-feature-runs/api";
-import { useEffect, useRef } from "react";
 import type { ShownRun } from "./run-strip.ts";
 import { startWords as words } from "./start-words.ts";
 
@@ -43,24 +42,20 @@ export function runAnnouncement(
 }
 
 /**
- * While the run's card is docked, reads each change of its standing (microcopy 9.6, a11y check A5).
- * The key is the run page's, `run:<id>`, so a run that is showing in both is read once.
+ * Says each change of the docked run's standing once (microcopy 9.6, a11y check A5). The key is the
+ * run page's, `run:<id>`, so a run that is showing in both is read once.
  */
-export function useAnnounceDockedRun(
-  run: ShownRun | undefined,
-  docked: boolean,
-  announceState: AnnounceState | undefined,
-): void {
-  const heard = useRef<{ readonly runId: string; readonly standing: RunRow["standing"] }>(
-    undefined,
-  );
-  useEffect(() => {
+export class DockedRunAnnouncer {
+  private heard: { readonly runId: string; readonly standing: RunRow["standing"] } | undefined;
+
+  /** Reads `run`'s standing to `announceState` if it is new since the last call and docked. */
+  see(run: ShownRun | undefined, docked: boolean, announceState: AnnounceState | undefined): void {
     if (run === undefined || !docked) return;
     // `run` is a new object on every runs read; only a new standing is worth reading.
-    const before = heard.current?.runId === run.runId ? heard.current.standing : undefined;
+    const before = this.heard?.runId === run.runId ? this.heard.standing : undefined;
     if (before === run.standing) return;
-    heard.current = { runId: run.runId, standing: run.standing };
+    this.heard = { runId: run.runId, standing: run.standing };
     const text = runAnnouncement(run, before);
     if (text !== undefined) announceState?.(`run:${run.runId}`, text);
-  }, [run, docked, announceState]);
+  }
 }

@@ -9,7 +9,7 @@ import {
 } from "@halonicjs/studio-kit";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { WorkflowConfiguration } from "../api.ts";
-import type { Load } from "../page/use-load.ts";
+import type { Load } from "../page/load-store.ts";
 import { type ConfigurationPage, configurationPages } from "./configuration-pages.ts";
 import { configurationWords as words } from "./configuration-words.ts";
 import { countProblems, problemRows, type StepNames } from "./problem-lines.ts";

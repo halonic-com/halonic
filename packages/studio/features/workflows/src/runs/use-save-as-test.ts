@@ -1,6 +1,6 @@
 import type { RunRow } from "@halonicjs/studio-feature-runs/api";
 import type { WorkflowRef, WorkflowsHost } from "../api.ts";
-import { useHostRead } from "../page/use-workflow.ts";
+import { useHostRead } from "../page/use-workflow.tsx";
 import { isFinished } from "./runs-model.ts";
 import { runsWords as words } from "./runs-words.ts";
 import type { SaveAsTestProps } from "./save-as-test.tsx";

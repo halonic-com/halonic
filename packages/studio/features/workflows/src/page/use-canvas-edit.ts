@@ -2,9 +2,9 @@ import { useToastStore } from "@halonicjs/studio-kit";
 import { errorReasonFor } from "@halonicjs/studio-shell";
 import type { WorkflowRef, WorkflowsHost } from "../api.ts";
 import { arrowAddedLine } from "./arrow-announcements.ts";
+import type { WorkflowLoad } from "./load-store.ts";
 import { pageWords } from "./page-words.ts";
 import { nameOf, stepNames } from "./step-names.ts";
-import type { WorkflowLoad } from "./use-workflow.ts";
 import type { CanvasEdit } from "./workflow-canvas.tsx";
 
 /**

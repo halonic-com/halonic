@@ -11,7 +11,7 @@ import {
 import { createContext, type RefObject, useContext, useMemo, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { WorkflowRef, WorkflowsHost, WorkflowView } from "../api.ts";
-import type { Load } from "../page/use-load.ts";
+import type { Load } from "../page/load-store.ts";
 import type { WorkflowReviewHost } from "../review-api.ts";
 
 /** What the workflow page's marks read and decide: the shell's marks, and the steps on the canvas. */

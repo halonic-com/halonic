@@ -1,8 +1,8 @@
 import { useToastStore } from "@halonicjs/studio-kit";
 import { errorReasonFor } from "@halonicjs/studio-shell";
 import type { WorkflowListing, WorkflowRef, WorkflowsHost } from "../api.ts";
+import type { Load } from "./load-store.ts";
 import { pageWords } from "./page-words.ts";
-import type { Load } from "./use-load.ts";
 
 /** What the header's name field needs to rename the workflow. */
 export interface Rename {

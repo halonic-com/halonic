@@ -666,60 +666,6 @@
         "react"
       ],
       "reason": "Imports React (FocusEvent, RefObject, useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/run-gate.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useId) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/use-asked-for-run-form.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/use-asked-for-tests.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/use-load.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/use-open-problems.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/use-outline.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useMemo, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/page/use-workflow.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useMemo, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/runs/use-runs.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useMemo) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/workflows/src/start/run-announcement.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useRef) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     }
   }
 }

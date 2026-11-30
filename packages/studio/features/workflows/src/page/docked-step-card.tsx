@@ -33,6 +33,7 @@ import {
 } from "../configuration/problem-lines.ts";
 import { AgentField } from "./agent-field.tsx";
 import { keyCheck, noCheck, pickNow } from "./field-saving.ts";
+import type { WorkflowLoad } from "./load-store.ts";
 import { pageWords } from "./page-words.ts";
 import { RemoveStepButton } from "./remove-step-button.tsx";
 import type { Dock } from "./run-dock.tsx";
@@ -40,7 +41,6 @@ import { ArrowsIn, StepArrows } from "./step-arrows.tsx";
 import { type NamedStep, nameOf, stepNames } from "./step-names.ts";
 import { missingAgentSentence, StepProblemsCallout } from "./step-problems-callout.tsx";
 import { useRemoving } from "./use-removing.ts";
-import type { WorkflowLoad } from "./use-workflow.ts";
 
 const words = pageWords.stepCard;
 

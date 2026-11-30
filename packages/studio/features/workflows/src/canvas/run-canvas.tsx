@@ -3,7 +3,7 @@ import { EmptyState, SkeletonBar } from "@halonicjs/studio-kit";
 import { useMemo } from "react";
 import type { WorkflowsHost } from "../api.ts";
 import { pageWords } from "../page/page-words.ts";
-import { useWorkflow } from "../page/use-workflow.ts";
+import { useWorkflow } from "../page/use-workflow.tsx";
 import { WorkflowCanvas } from "../page/workflow-canvas.tsx";
 import { shownRun } from "../start/run-strip.ts";
 

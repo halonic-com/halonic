@@ -14,7 +14,7 @@ import type {
 import { startWords } from "../start/start-words.ts";
 import { pageWords } from "./page-words.ts";
 import { StartCommand } from "./start-command.tsx";
-import { useHostRead } from "./use-workflow.ts";
+import { useHostRead } from "./use-workflow.tsx";
 
 /**
  * What the workflow's errors stop (HAL-14739): **Run** is unavailable while it has any, in its own
