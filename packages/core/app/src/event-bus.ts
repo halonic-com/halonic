@@ -1,10 +1,14 @@
 import { Emitter } from "@halonicjs/std";
+import type { EventEnvelope } from "./boundary-schema.ts";
 
 /** A map from event names to the type of their payload. */
 export type EventMap<Events> = { [Name in keyof Events]: unknown };
 
 /** Receives one kind of event. */
 export type EventListener<Payload> = (payload: Payload) => void;
+
+/** Receives every event of a bus as an {@link EventEnvelope}, in the order they were sent. */
+export type EventStreamListener = (envelope: EventEnvelope) => void;
 
 /** Receives the error of a listener that threw, with the name of the event it was handling. */
 export type ListenerErrorHandler = (error: unknown, eventName: string) => void;
@@ -26,13 +30,18 @@ export class EventBus<Events extends EventMap<Events>> {
   // Typed loosely inside: `Emitter` wants a string-keyed record, which an
   // interface such as `AppEvents` is not. `on` and `emit` check the types.
   private emitter = new Emitter<Record<PropertyKey, unknown>>();
+  private stream = new Emitter<{ envelope: EventEnvelope }>();
   private readonly onListenerError: ListenerErrorHandler | undefined;
+  private readonly streamId: string;
+  private seq = 0;
 
   /**
    * @param onListenerError - receives each listener's error instead of `emit` throwing it
+   * @param streamId - the start of every envelope's `id`, so ids stay unique across buses
    */
-  constructor(onListenerError?: ListenerErrorHandler) {
+  constructor(onListenerError?: ListenerErrorHandler, streamId = "events") {
     this.onListenerError = onListenerError;
+    this.streamId = streamId;
   }
 
   /**
@@ -51,12 +60,63 @@ export class EventBus<Events extends EventMap<Events>> {
    *   listener that threw, or an `AggregateError` when several did
    */
   emit<Name extends keyof Events>(name: Name, payload: Events[Name]): void {
-    this.emitter.emit(name, payload);
+    this.seq += 1;
+    const envelope: EventEnvelope = {
+      id: `${this.streamId}:${this.seq}`,
+      seq: this.seq,
+      event: String(name),
+      payload: payload as EventEnvelope["payload"],
+    };
+    // The stream gets the envelope even when a listener's error is thrown,
+    // so it has no gap; then every error is thrown, none replaced.
+    const errors: unknown[] = [];
+    try {
+      this.emitter.emit(name, payload);
+    } catch (error) {
+      errors.push(error);
+    }
+    try {
+      this.stream.emit("envelope", envelope);
+    } catch (error) {
+      errors.push(error);
+    }
+    if (errors.length === 1) {
+      throw errors[0];
+    }
+    if (errors.length > 1) {
+      throw new AggregateError(errors, `Listeners of the event "${String(name)}" failed.`);
+    }
   }
 
-  /** Removes every listener. The workspace scope calls this when it closes. */
+  /**
+   * Adds a listener for every event, as plain-data envelopes numbered 1, 2,
+   * 3, … in the order they were sent: what a client in another process, such
+   * as a web renderer, receives. It runs after the event's own listeners, with
+   * the same error rules.
+   *
+   * @returns a function that removes the listener again; calling it twice is harmless
+   *
+   * @example
+   * const unsubscribe = bus.subscribe(({ seq, event, payload }) => send({ seq, event, payload }));
+   */
+  subscribe(listener: EventStreamListener): () => void {
+    const onListenerError = this.onListenerError;
+    if (onListenerError === undefined) {
+      return this.stream.on("envelope", listener);
+    }
+    return this.stream.on("envelope", (envelope) => {
+      try {
+        listener(envelope);
+      } catch (error) {
+        onListenerError(error, envelope.event);
+      }
+    });
+  }
+
+  /** Removes every listener and stream subscriber. The workspace scope calls this when it closes. */
   clear(): void {
     this.emitter = new Emitter();
+    this.stream = new Emitter();
   }
 
   /** The listener as the emitter gets it: with a handler, its errors go there instead of to `emit`. */

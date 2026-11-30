@@ -1,6 +1,6 @@
 import { CommandBus, type CommandMap, type CommandSpec } from "./command-bus.ts";
 import { EventBus, type EventMap, type ListenerErrorHandler } from "./event-bus.ts";
-import type { RoutineTickResult } from "./routine-tick-result.ts";
+import type { RoutineTickEvent } from "./routine-tick-result.ts";
 import { ServiceRegistry } from "./service-registry.ts";
 import type { PendingChanges } from "./workspace-files.ts";
 
@@ -33,7 +33,7 @@ export interface AppEvents {
   /** Files were written to or deleted from the store. */
   "files.saved": { paths: string[] };
   /** A routine tick asked what is due, at this ISO time, and started what it could. */
-  "routines.ticked": RoutineTickResult & { at: string };
+  "routines.ticked": RoutineTickEvent;
 }
 
 /** What a {@link WorkspaceScope} needs. */
@@ -71,7 +71,8 @@ export class WorkspaceScope<
 
   constructor(options: WorkspaceScopeOptions) {
     this.location = options.location;
-    this.events = new EventBus<Events>(options.onListenerError);
+    // Envelope ids start with the location, so two open workspaces never share one.
+    this.events = new EventBus<Events>(options.onListenerError, options.location);
   }
 
   /** Whether {@link close} has been called. */

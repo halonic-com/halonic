@@ -3,6 +3,7 @@
 // without the scheduler.
 
 import type { RunSummary } from "@halonicjs/events";
+import type { CommandFailure } from "./boundary-schema.ts";
 import type { UnavailableTime } from "./routine-targets.ts";
 
 /** A due run and what went wrong with it: its start, or storing its due time as the last run. */
@@ -69,4 +70,46 @@ export function timeOf(run: { key: string; at: Date }): RoutineTime {
 /** What was thrown, as an `Error`. */
 export function asError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
+}
+
+/** A {@link RoutineFailure} as plain data: the error's name and message instead of the error. */
+export interface RoutineFailureData {
+  key: string;
+  /** ISO time the run was due. */
+  at: string;
+  error: CommandFailure;
+}
+
+/**
+ * The `routines.ticked` event: a {@link RoutineTickResult} at an ISO time,
+ * with each error as plain data, so a client in another process receives it.
+ */
+export type RoutineTickEvent = Omit<
+  RoutineTickResult,
+  "failed" | "lastRunNotSaved" | "skipsNotSaved"
+> & {
+  at: string;
+  failed: RoutineFailureData[];
+  lastRunNotSaved: RoutineFailureData[];
+  skipsNotSaved: { key: string; error: CommandFailure }[];
+};
+
+function errorData(error: Error): CommandFailure {
+  return { name: error.name, message: error.message };
+}
+
+/** A tick's result as its `routines.ticked` event. */
+export function tickEventOf(result: RoutineTickResult, at: string): RoutineTickEvent {
+  const failureData = ({ key, at: due, error }: RoutineFailure): RoutineFailureData => ({
+    key,
+    at: due,
+    error: errorData(error),
+  });
+  return {
+    ...result,
+    at,
+    failed: result.failed.map(failureData),
+    lastRunNotSaved: result.lastRunNotSaved.map(failureData),
+    skipsNotSaved: result.skipsNotSaved.map(({ key, error }) => ({ key, error: errorData(error) })),
+  };
 }

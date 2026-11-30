@@ -2887,6 +2887,9 @@ importers:
       '@halonicjs/routines':
         specifier: workspace:*
         version: link:../routines
+      '@halonicjs/schema-kit':
+        specifier: workspace:*
+        version: link:../schema-kit
       '@halonicjs/std':
         specifier: workspace:*
         version: link:../std

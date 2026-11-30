@@ -104,6 +104,28 @@ export {
   type PlacementSubject,
   type SandboxReason,
 } from "./agent-placement.ts";
+export { changesBetween, ListCursorError, pageOf } from "./boundary-lists.ts";
+export {
+  type CommandFailure,
+  type CommandMessage,
+  type CommandReply,
+  commandFailure,
+  commandMessage,
+  commandReply,
+  type EventEnvelope,
+  eventEnvelope,
+  type Identified,
+  type ListChange,
+  type ListedItem,
+  type ListPage,
+  type ListRange,
+  listChange,
+  listedItem,
+  listPage,
+  listRange,
+  maxRangeCount,
+} from "./boundary-schema.ts";
+export { appBoundarySpec, appBoundaryVersion } from "./boundary-spec.ts";
 // biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
 export * from "./changes/index.ts";
 export { type ChatFailureCause, chatFailureCauseOf } from "./chat-failure.ts";
@@ -412,6 +434,7 @@ export {
 export { readPackageSpec } from "./package-spec.ts";
 export { isPackageManagerVariable } from "./pin-overrides.ts";
 export { pinnedRunnerArgs } from "./pinned-args.ts";
+export { plainDataProblem } from "./plain-data.ts";
 export {
   type PluginBackendChoices,
   PluginBackendNotTrustedError,
@@ -636,6 +659,8 @@ export {
 export type { UnavailableTime } from "./routine-targets.ts";
 export type {
   RoutineFailure,
+  RoutineFailureData,
+  RoutineTickEvent,
   RoutineTickResult,
   RoutineTime,
 } from "./routine-tick-result.ts";

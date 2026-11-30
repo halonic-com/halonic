@@ -9,4 +9,5 @@ export {
   type ServiceFake,
 } from "./headless-app.ts";
 export { modulesLoadedBy, rendererModules } from "./loaded-modules.ts";
+export { NotPlainDataError, requirePlainData } from "./plain-data.ts";
 export type { Contribution } from "./recording-studio.ts";

@@ -1,3 +1,9 @@
+import type { CommandFailure, CommandMessage, CommandReply } from "./boundary-schema.ts";
+import { plainDataProblem } from "./plain-data.ts";
+
+/** What a successful reply carries: a checked plain-data value. */
+type ReplyResult = Extract<CommandReply, { ok: true }>["result"];
+
 /** What a command takes and what it gives back. */
 export interface CommandSpec<Input = unknown, Output = unknown> {
   input: Input;
@@ -94,6 +100,44 @@ export class CommandBus<Commands extends CommandMap<Commands>> {
   }
 
   /**
+   * Runs a command sent as a plain-data message, such as by a client in
+   * another process, and answers with a plain-data reply. It never rejects:
+   * an unknown command, a handler's error or a result that isn't plain data
+   * becomes a reply with `ok: false`, so the error reaches the client instead
+   * of being lost on the way. The handler checks `args` itself, as for
+   * {@link execute}.
+   *
+   * @example
+   * await bus.call({ id: "1", command: "greet", args: "Ada" });
+   * // { id: "1", ok: true, result: "Hello Ada" }
+   */
+  async call(message: CommandMessage): Promise<CommandReply> {
+    const { id, command, args } = message;
+    const handler = this.handlers.get(command as keyof Commands);
+    if (handler === undefined) {
+      return {
+        id,
+        ok: false,
+        error: failureOf(new CommandError(`No handler for the command "${command}".`)),
+      };
+    }
+    let result: unknown;
+    try {
+      result = await handler(args);
+    } catch (error) {
+      return { id, ok: false, error: failureOf(error) };
+    }
+    const problem = plainDataProblem(result);
+    if (problem !== undefined) {
+      const error = new CommandError(
+        `The command "${command}" answered with data a client can't receive: ${problem}`,
+      );
+      return { id, ok: false, error: failureOf(error) };
+    }
+    return { id, ok: true, result: result as ReplyResult };
+  }
+
+  /**
    * Removes every handler and refuses new ones. The workspace scope calls
    * this when it closes.
    */
@@ -101,4 +145,12 @@ export class CommandBus<Commands extends CommandMap<Commands>> {
     this.closed = true;
     this.handlers.clear();
   }
+}
+
+/** An error as plain data for a {@link CommandReply}. */
+function failureOf(error: unknown): CommandFailure {
+  if (error instanceof Error) {
+    return { name: error.name, message: error.message };
+  }
+  return { name: "Error", message: String(error) };
 }
