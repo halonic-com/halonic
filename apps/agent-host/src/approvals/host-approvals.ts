@@ -1,7 +1,15 @@
+import { join } from "node:path";
+import { FileConfirmerKeys } from "@halonicjs/adapter-fs-node";
 import type { ProfileFolder } from "@halonicjs/profile";
+import { profileOf } from "../profile-folder.ts";
 import type { HostRoute } from "../server/host-server.ts";
+import type { ConfirmerKeyResult } from "../stdio/shell-channel.ts";
 import { approvalRoutes } from "./approval-routes.ts";
-import { type HostApprovalDesk, startHostApprovalDesk } from "./host-approval-desk.ts";
+import {
+  approvalsFolderName,
+  type HostApprovalDesk,
+  startHostApprovalDesk,
+} from "./host-approval-desk.ts";
 
 /**
  * The host id a signed answer names. One host serves one profile on this computer, so it is
@@ -39,4 +47,27 @@ export function hostApprovalRoutes(
     },
     log,
   });
+}
+
+/**
+ * Keeps the desktop's confirmer key in `<profile>/approvals`, for the shell's start-up channel
+ * only (`agent-host.approval-desk-gate`): no route takes a key. The first key wins, so a second
+ * one is `taken`; a value that isn't a key, or a failed write, is logged and `refused`. The desk
+ * reads the same file on every answer, so it needs no restart.
+ */
+export function confirmerKeyRegistration(
+  profileFolder: string,
+  log: (text: string) => void,
+): (publicKey: string) => Promise<ConfirmerKeyResult> {
+  const keys = new FileConfirmerKeys(join(profileOf(profileFolder).root, approvalsFolderName));
+  return async (publicKey) => {
+    try {
+      return await keys.register(publicKey);
+    } catch (error) {
+      log(
+        `The confirmer key wasn't kept: ${error instanceof Error ? error.message : "an unknown error"}\n`,
+      );
+      return "refused";
+    }
+  };
 }

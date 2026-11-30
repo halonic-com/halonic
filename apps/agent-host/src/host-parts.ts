@@ -6,7 +6,7 @@ import { WSL_SHARED_FOLDERS } from "@halonicjs/adapter-sandbox-srt";
 import { FileSecretStore } from "@halonicjs/adapter-secrets-file";
 import type { Harness, SecretStore } from "@halonicjs/ports";
 import { type ProfileFolder, secretsFile } from "@halonicjs/profile";
-import { hostApprovalRoutes } from "./approvals/host-approvals.ts";
+import { confirmerKeyRegistration, hostApprovalRoutes } from "./approvals/host-approvals.ts";
 import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
 import type { HostKeychain } from "./secrets/host-keychain.ts";
@@ -74,9 +74,13 @@ export function shellChannelOf(
   log: (text: string) => void,
 ): HostConnection | undefined {
   if (keychain === undefined) return undefined;
-  return new ShellChannel(keychain.channel, (folder) => {
-    openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
-  });
+  return new ShellChannel(
+    keychain.channel,
+    (folder) => {
+      openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
+    },
+    profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
+  );
 }
 
 /**
