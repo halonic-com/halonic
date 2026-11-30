@@ -26,7 +26,7 @@ verifies("inbox.plan-limit-card", () => {
       expect(waitingMessage(planStop())).toEqual({
         chip: "Waiting: plan limit reached",
         title: "This run stopped: you've used this month's usage",
-        line: "It resets on 2 December.",
+        line: "It resets on 2 Dec 2026.",
       });
     });
 
@@ -39,7 +39,7 @@ verifies("inbox.plan-limit-card", () => {
 
     it("says nothing about upgrading even when a bigger plan has more", () => {
       const message = waitingMessage(planStop("plan.cost", { canUpgrade: "true" }));
-      expect(message?.line).toBe("It resets on 2 December.");
+      expect(message?.line).toBe("It resets on 2 Dec 2026.");
     });
 
     it("leaves the line empty when the stop gives no day it resets", () => {
@@ -53,14 +53,14 @@ verifies("inbox.plan-limit-card", () => {
       expect(waitingMessage(planStop("plan.cost", reserve))).toEqual({
         chip: "Waiting: plan limit reached",
         title: "This step can't start: not enough usage left this month",
-        line: "It needs up to 8% of your monthly usage and you have 3% left. It resets on 2 December.",
+        line: "It needs up to 8% of your monthly usage and you have 3% left. It resets on 2 Dec 2026.",
       });
     });
 
     it("says less than 1% left rather than 0%, as some of the limit is still there", () => {
       const reserve = { phase: "reserve", used: "9.97", needed: "0.8", left: "0.03" };
       expect(waitingMessage(planStop("plan.cost", reserve))?.line).toBe(
-        "It needs up to 8% of your monthly usage and you have less than 1% left. It resets on 2 December.",
+        "It needs up to 8% of your monthly usage and you have less than 1% left. It resets on 2 Dec 2026.",
       );
     });
   });

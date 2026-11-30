@@ -87,7 +87,7 @@ verifies("inbox.plan-limit-card", () => {
       );
       expect(document.activeElement).toBe(root.querySelector("h2"));
       expect(root.textContent).toContain("Waiting: plan limit reached");
-      expect(root.textContent).toContain("It resets on 2 December.");
+      expect(root.textContent).toContain("It resets on 2 Dec 2026.");
       expect(button(root, "Continue the run").textContent).toContain("Continue the run");
       expect(root.textContent).not.toMatch(/upgrade/i);
       expect(root.textContent).not.toContain("See usage");
@@ -107,7 +107,7 @@ verifies("inbox.plan-limit-card", () => {
       });
       const title = root.querySelector("h2")?.textContent;
       await press(button(root, "Continue the run"));
-      const line = "This run is still at your plan's limit. It resets on 2 December.";
+      const line = "This run is still at your plan's limit. It resets on 2 Dec 2026.";
       expect(sent).toEqual(["continue"]);
       expect(root.querySelector("h2")?.textContent).toBe(title);
       expect(root.querySelector('[role="alert"]')?.textContent).toBe("");
