@@ -1,12 +1,6 @@
-import type { Tab } from "@halonicjs/studio-kit";
 import { useCallback, useEffect, useState } from "react";
-import { configurationWords } from "../configuration/configuration-words.ts";
-import { mapWords } from "../map/map-words.ts";
+import type { AgentView } from "./agent-tabs.ts";
 import { forgetFreshAgent, isFreshAgent } from "./fresh-agents.ts";
-import { pageWords } from "./page-words.ts";
-
-/** The views of the agent page's panel. */
-export type AgentView = "flow" | "configuration" | "runs";
 
 /**
  * The view the page shows. It opens on Flow, the agent map (flow-agents 2.2, HAL-119 U10). An
@@ -37,22 +31,4 @@ export function useAgentView(hubId: string, id: string, modelRequest: string | u
   };
   const modelShown = useCallback(() => setModelWaiting(false), []);
   return { view, selectView, fresh, modelWaiting, modelShown };
-}
-
-/**
- * The panel's views. Configuration carries the number of errors on its pages, read as
- * "Configuration, 2 errors" (`agents.configuration.error-counts`).
- */
-export function agentTabs(errors: number): readonly [Tab<AgentView>, ...Tab<AgentView>[]] {
-  return [
-    { id: "flow", label: mapWords.tab },
-    {
-      id: "configuration",
-      label: configurationWords.tab,
-      ...(errors > 0 && {
-        count: { value: errors, tone: "danger" as const, name: configurationWords.errors(errors) },
-      }),
-    },
-    { id: "runs", label: pageWords.runsHeading },
-  ];
 }

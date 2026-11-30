@@ -3,7 +3,7 @@ import { errorReasonFor } from "@halonicjs/studio-shell";
 import { useMemo } from "react";
 import type { AgentChange, AgentListing, AgentRef, AgentsHost, AgentTeamMember } from "../api.ts";
 import { Configuration } from "../configuration/configuration.tsx";
-import { useConfigurationLoads } from "../configuration/use-configuration-loads.ts";
+import { useConfigurationLoads } from "../configuration/use-configuration-loads.tsx";
 import { pageWords } from "./page-words.ts";
 import { TeamChart } from "./team-chart.tsx";
 import { useLoad } from "./use-load.ts";

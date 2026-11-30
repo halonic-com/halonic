@@ -22,7 +22,7 @@ import {
   withToolCall,
 } from "./transcript.ts";
 import { tryItWords } from "./try-it-words.ts";
-import { useSavedTryIt } from "./use-saved-try-it.ts";
+import { useSavedTryIt } from "./use-saved-try-it.tsx";
 
 /** What {@link useTryItChat} needs. */
 export interface TryItChatOptions {

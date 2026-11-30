@@ -8,7 +8,7 @@ import type { BoxLineActions } from "./box-line.tsx";
 import { TryItChangesLine, type WatchTryItChanges } from "./try-it-changes-line.tsx";
 import { TryItChatView } from "./try-it-chat.tsx";
 import { useBudgetReached } from "./use-budget-reached.tsx";
-import { useModelKey } from "./use-model-key.ts";
+import { useModelKey } from "./use-model-key.tsx";
 import { useTryItChat } from "./use-try-it-chat.ts";
 
 /** The props of {@link TryItPanel}. */

@@ -7,7 +7,7 @@ import { type MemoryAgentsHostOptions, memoryAgentsHost } from "../memory-host.t
 import { buttonNamed, typeIntoArea } from "../test-support.tsx";
 import { TryItChatView, type TryItChatViewProps } from "./try-it-chat.tsx";
 import { useBudgetReached } from "./use-budget-reached.tsx";
-import { useModelKey } from "./use-model-key.ts";
+import { useModelKey } from "./use-model-key.tsx";
 import { useTryItChat } from "./use-try-it-chat.ts";
 
 export const sorter = {
