@@ -13,6 +13,7 @@ import { PlanLimitCard } from "./plan-limit-card.tsx";
 import { ProposalCard } from "./proposal-card.tsx";
 import type { RunFactsOf } from "./run-facts.ts";
 import { SetupPane } from "./setup-pane.tsx";
+import type { PlanAccount } from "./use-plan-account.ts";
 import { useStartInput } from "./use-start-input.ts";
 import { WaitCard } from "./wait-card.tsx";
 import type { TrustReview } from "./workspace-trust.ts";
@@ -32,8 +33,8 @@ export interface OpenCardProps {
   readonly runFacts: RunFactsOf | undefined;
   /** The runs' source, to tell a run on Sample answers; without it no card carries that chip. */
   readonly runsSource: RunsSource | undefined;
-  /** Opens the customer's usage, for **See usage** on a run at a plan limit; without it there's none. */
-  readonly seeUsage?: (() => void) | undefined;
+  /** The customer's account, for **See usage** and **Upgrade** on a run at a plan limit; without it there's neither. */
+  readonly planAccount?: PlanAccount | undefined;
   readonly announce: ((line: string) => void) | undefined;
   readonly next: NextItem | null;
   readonly now: () => Date;
@@ -66,7 +67,7 @@ export function OpenCard({
   openPage,
   runFacts,
   runsSource,
-  seeUsage,
+  planAccount,
   announce,
 }: OpenCardProps) {
   // A note set aside for a secret comes back with the card, once. It is read while rendering and
@@ -168,7 +169,7 @@ export function OpenCard({
         decisions={inbox.decisions}
         onOpenRun={openThisRun}
         startedBy={facts?.startedBy}
-        onSeeUsage={seeUsage}
+        account={planAccount}
         announce={announce}
         next={next}
         now={now}

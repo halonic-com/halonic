@@ -27,6 +27,8 @@ export interface AccountMenuFacts {
   readonly accountUrl: string;
   /** The account page's plan section (AC-00 #plan), as the computer gave it. */
   readonly planUrl: string;
+  /** Choose a plan (AC-01), `<account>/plans?from=app`, as the computer built it from the `account` claim. */
+  readonly plansUrl: string;
 }
 
 /** One unit nearly used up this period, as the computer gave it. */

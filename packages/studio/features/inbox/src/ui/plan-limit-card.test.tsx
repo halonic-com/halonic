@@ -139,10 +139,15 @@ verifies("inbox.plan-limit-card", () => {
     it("opens the account page's plan from See usage", async () => {
       const opened: string[] = [];
       const { root } = openCard(async () => runAtLimit(), {
-        onSeeUsage: () => opened.push("plan"),
+        account: {
+          plan: "Starter",
+          planUrl: "https://account.example.com/acme#plan",
+          plansUrl: "https://account.example.com/acme/plans?from=app",
+          open: (address) => opened.push(address),
+        },
       });
       await press(button(root, "See usage"));
-      expect(opened).toEqual(["plan"]);
+      expect(opened).toEqual(["https://account.example.com/acme#plan"]);
     });
 
     it("turns stale when the run was continued somewhere else", () => {

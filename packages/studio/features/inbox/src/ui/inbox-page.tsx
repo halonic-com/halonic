@@ -62,12 +62,12 @@ import { useActionChecks } from "./use-action-checks.ts";
 import { useAgentItems } from "./use-agent-items.tsx";
 import { useItemSteps } from "./use-item-steps.ts";
 import { useCheckAgain, useInboxOpen, useOnePane } from "./use-opened.tsx";
+import { usePlanAccount } from "./use-plan-account.ts";
 import { useProjectFilter } from "./use-project-filter.tsx";
 import { readRow, useReadMarks } from "./use-read-marks.ts";
 import { useRequestPane } from "./use-request-pane.tsx";
 import { useRunFacts } from "./use-run-facts.ts";
 import { useRunReview } from "./use-run-review.ts";
-import { useSeeUsage } from "./use-see-usage.ts";
 import { useSentRequestCard } from "./use-sent-request-card.ts";
 import { useSettleLeftOver } from "./use-settle-left-over.ts";
 import { useTrustReview } from "./workspace-trust.ts";
@@ -92,7 +92,7 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
   const runs = context.services.find(RunsListService);
   const runFacts = useRunFacts(runs, inbox);
   const trust = useTrustReview(context);
-  const seeUsage = useSeeUsage(context.services.find(AccountMenuHostService));
+  const planAccount = usePlanAccount(context.services.find(AccountMenuHostService));
   // Effects run children first, so the view below already listens for the item this opens. The
   // list in the window's list column leaves a run's request to the page beside it.
   useRunReview(inbox, inPane(part, runs));
@@ -111,7 +111,7 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
       {...agentServicesOf(context)}
       notices={notices}
       trust={trust}
-      seeUsage={seeUsage}
+      planAccount={planAccount}
       {...windowOpeners(context)}
     />
   );
@@ -217,7 +217,7 @@ export function InboxView({
   agentConnections,
   serverSession,
   motion = kitMotion,
-  seeUsage,
+  planAccount,
   slot,
   part,
 }: InboxViewProps) {
@@ -457,7 +457,7 @@ export function InboxView({
                 openPage={openPage}
                 runFacts={runFacts}
                 runsSource={runs?.source}
-                seeUsage={seeUsage}
+                planAccount={planAccount}
                 announce={announce}
                 now={now}
                 answering={state.error === undefined}
