@@ -464,18 +464,14 @@ async function hostServices(
     }),
     ...remoteRoutes(hostRemote.control),
   ];
+  const hostParts = { runs, plugins, sessions, programCopies, bridges, folders };
   const stop = async () => {
     await messaging.stop();
     await stopHost({
+      ...hostParts,
       remote: hostRemote,
-      runs,
       connectors: connectorTable,
-      plugins,
-      sessions,
-      programCopies,
-      bridges,
       approvals: profileFiles,
-      folders,
     });
   };
   return { routes, stop, listeningOn: (port) => listeningPorts.add(port) };
