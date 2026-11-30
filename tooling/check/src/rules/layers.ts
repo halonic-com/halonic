@@ -302,9 +302,10 @@ function coreExternalProblem(
 
 /**
  * What a feature may import from another: its `./api`, and its React-free `./service-keys`, which
- * a `feature.ts` reads so the feature boots without screens (HAL-21562).
+ * a `feature.ts` reads so the feature boots without screens (HAL-21562), and its `./ui`, the shared
+ * components kept out of `./api` so `./api` stays React-free (HAL-21564).
  */
-const featureSharedEntries: ReadonlySet<string> = new Set(["./api", "./service-keys"]);
+const featureSharedEntries: ReadonlySet<string> = new Set(["./api", "./service-keys", "./ui"]);
 
 function subpathProblem(
   context: CheckContext,
@@ -324,7 +325,7 @@ function subpathProblem(
   const bothFeatures =
     context.placeOf(site.pkg)?.isFeature === true && context.placeOf(target)?.isFeature === true;
   if (bothFeatures && !featureSharedEntries.has(subpath)) {
-    return `features use each other only through "${name}/api", or "${name}/service-keys" for its service keys.`;
+    return `features use each other only through "${name}/api", "${name}/service-keys" for its service keys, or "${name}/ui" for its shared components.`;
   }
   return undefined;
 }

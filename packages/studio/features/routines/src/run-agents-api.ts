@@ -1,4 +1,5 @@
-import { type ServiceKey, serviceKey, type ViewRef } from "@halonicjs/studio-shell";
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
+import type { ViewRef } from "@halonicjs/studio-shell";
 
 /** An agent a routine's **Run now** starts in a program of its own (Claude Code or Codex). */
 export interface RoutineProgramAgent {

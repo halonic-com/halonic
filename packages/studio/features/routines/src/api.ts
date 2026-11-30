@@ -4,9 +4,10 @@
  * list, dialogs and page read it, and so do the Triggers sections the feature adds to an agent's
  * and a workflow's page.
  */
+
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { Guard } from "@halonicjs/format";
 import { KindedError } from "@halonicjs/std";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type { RoutineProgramAgent } from "./run-agents-api.ts";
 
 /** Names one routine the way a deep link does: the hub its file is in (`null` at the workspace's root) and its id. */
@@ -432,7 +433,7 @@ export interface RoutinesHost {
  * so the page says the words for where Studio runs only for it and blames the engine for nothing
  * else (`engineReasonFor`, HAL-15607).
  */
-export { EngineNotAnswering } from "@halonicjs/studio-shell";
+export { EngineNotAnswering } from "@halonicjs/app";
 
 /**
  * What {@link RoutinesHost.runNow} rejects with when the engine refuses the routine's input because

@@ -3,7 +3,7 @@
  * them (AI changes 1.2, "In a file"; T14 PR 15). The app provides it over its review service;
  * where it doesn't, the file's tab finds no service and shows no marks and no bar.
  */
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell/feature";
 
 /** One part of the assistant's changes to review in a file: a group of lines. */
 export interface FilePartToReview {

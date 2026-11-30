@@ -15,15 +15,10 @@ import type {
   ReviewTarget,
   RunFailure,
 } from "@halonicjs/app";
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { ShowOutcome } from "@halonicjs/assistant";
 import type { ChatMessage, SavedChatAbout, SavedChatDocs } from "@halonicjs/ports";
-import {
-  type ItemPageChat,
-  type ItemRef,
-  type ServiceKey,
-  serviceKey,
-  type WorkspaceContext,
-} from "@halonicjs/studio-shell";
+import type { ItemPageChat, ItemRef, WorkspaceContext } from "@halonicjs/studio-shell";
 import type { ReactNode } from "react";
 
 /**

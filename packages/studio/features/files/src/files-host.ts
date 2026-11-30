@@ -1,4 +1,4 @@
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell/feature";
 import type { FileMarks } from "./tree/tree-model.ts";
 
 /** The files of the open workspace, and what the tree says about each. */
