@@ -145,7 +145,11 @@ function summarySeat(row: SeatRow, statuses: readonly SeatReadStatus[], at: stri
     lastError: row.lastError,
     failedReadAt: row.lastError === undefined ? undefined : status?.lastReadAt,
     windows,
-    agents: row.agents.map((agent) => ({ agentId: agent.agentId, name: agent.name })),
+    agents: row.agents.map((agent) => ({
+      agentId: agent.agentId,
+      name: agent.name,
+      onUserDefault: agent.onUserDefault,
+    })),
     manualResetUsed: row.manualResetUsed,
   };
 }

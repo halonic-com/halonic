@@ -1,3 +1,4 @@
+import type { UserSeat } from "../agent-seat.ts";
 import type { SeatId, SeatRole } from "../records.ts";
 import { type ForecastSettings, readForecastSettings } from "./forecast-settings.ts";
 
@@ -19,6 +20,11 @@ export interface SeatSetting {
 export interface SeatsSettings {
   /** In the board's order, which sets each seat's read minute. */
   readonly seats: readonly SeatSetting[];
+  /**
+   * The seat behind each user's default connection, as the board set it.
+   * Only entries naming a seat in `seats` are kept, one per user.
+   */
+  readonly userSeats: readonly UserSeat[];
   /** Off unless the board turns it on: then `seats.check` only proposes moves. */
   readonly movesEnabled: boolean;
   /** The task `seats.check` posts its proposals on; `undefined` until the board sets one. */
@@ -54,6 +60,7 @@ export function readSeatsSettings(config: Readonly<Record<string, unknown>>): Se
   }
   return {
     seats,
+    userSeats: readUserSeats(config["userSeats"], seats),
     movesEnabled: config["movesEnabled"] === true,
     proposalTaskId: optionalText(config["proposalTaskId"]),
     forecast: readForecastSettings(config),
@@ -86,6 +93,27 @@ function readSeat(entry: unknown): SeatSetting | undefined {
     connectionId: optionalText(record["connectionId"]),
     resetGroup: optionalText(record["resetGroup"]),
   };
+}
+
+function readUserSeats(value: unknown, seats: readonly SeatSetting[]): UserSeat[] {
+  const entries = Array.isArray(value) ? value : [];
+  const userSeats: UserSeat[] = [];
+  for (const entry of entries) {
+    if (typeof entry !== "object" || entry === null) {
+      continue;
+    }
+    const record = entry as Record<string, unknown>;
+    const userId = optionalText(record["userId"]);
+    const seatId = optionalText(record["seatId"]);
+    if (
+      userId !== undefined &&
+      seats.some((seat) => seat.id === seatId) &&
+      !userSeats.some((taken) => taken.userId === userId)
+    ) {
+      userSeats.push({ userId, seatId: seatId as SeatId });
+    }
+  }
+  return userSeats;
 }
 
 function optionalText(value: unknown): string | undefined {

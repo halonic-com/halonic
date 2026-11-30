@@ -62,6 +62,8 @@ export interface SeatRow {
   readonly week: WindowRow | undefined;
   /** The agents on the seat now, by name. */
   readonly agents: readonly AgentLabel[];
+  /** The users whose default connection is this seat, by Paperclip user id, as the board set them. */
+  readonly defaultFor: readonly string[];
 }
 
 /** One window in the seat table, with when it reaches 80% and 90% at today's rate. */
@@ -75,6 +77,8 @@ export interface WindowRow extends WindowNow {
 export interface AgentLabel {
   readonly agentId: AgentId;
   readonly name: string;
+  /** True when the agent is on the seat through its responsible user's default. */
+  readonly onUserDefault: boolean;
 }
 
 /** A proposed move, with the agent's name. */
@@ -111,10 +115,15 @@ export function seatsPage(input: SeatsPageInput): SeatsPage {
   const label = (agentId: AgentId): AgentLabel => ({
     agentId,
     name: now.agentNames.get(agentId) ?? agentId,
+    onUserDefault: now.onUserDefault.has(agentId),
   });
-  const seats = now.seats.map((seat) =>
-    seatRow(seat, input.statuses, agentsOn(seat.id, now.placements).map(label), at),
-  );
+  const seats = now.seats.map((seat) => ({
+    ...seatRow(seat, input.statuses, agentsOn(seat.id, now.placements).map(label), at),
+    defaultFor: now.userSeats
+      .filter((entry) => entry.seatId === seat.id)
+      .map((entry) => entry.userId)
+      .sort((a, b) => a.localeCompare(b)),
+  }));
   const refills = weeklyRefills(now.seats, at);
   return {
     at,
@@ -160,7 +169,7 @@ function seatRow(
   statuses: readonly SeatReadStatus[],
   agents: readonly AgentLabel[],
   at: string,
-): SeatRow {
+): Omit<SeatRow, "defaultFor"> {
   const status = statuses.find((candidate) => candidate.seatId === seat.id);
   const ageMs = status?.readingAgeMs;
   return {

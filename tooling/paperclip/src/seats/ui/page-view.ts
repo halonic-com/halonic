@@ -90,13 +90,25 @@ export function seatRowsView(page: SeatsPage): SeatRowView[] {
     state: stateView(seat),
     fiveHour: windowText(seat.session, page.at),
     week: windowText(seat.week, page.at),
-    agents: seat.agents.length === 0 ? "None" : seat.agents.map((agent) => agent.name).join(", "),
+    agents: agentsText(seat),
     reading: readingText(seat, page.at),
     signIn:
       seat.signInExpiresAt === undefined
         ? "Unknown"
         : `Expires ${untilText(page.at, seat.signInExpiresAt)}`,
   }));
+}
+
+/** The agents on a seat, "Chief (user default)" for one there through its user, then the users it is the default of. */
+function agentsText(seat: SeatRow): string {
+  const agents = seat.agents.map((agent) =>
+    agent.onUserDefault ? `${agent.name} (user default)` : agent.name,
+  );
+  const users =
+    seat.defaultFor.length === 0
+      ? ""
+      : `Default of ${seat.defaultFor.length === 1 ? "1 user" : `${seat.defaultFor.length} users`}`;
+  return [agents.join(", "), users].filter((part) => part !== "").join("; ") || "None";
 }
 
 /** The seat's state: a failed or old reading first, then its alerts. */

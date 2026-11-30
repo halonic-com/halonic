@@ -30,6 +30,7 @@ function seat(overrides: Partial<SeatRow> = {}): SeatRow {
     session: undefined,
     week: undefined,
     agents: [],
+    defaultFor: [],
     ...overrides,
   };
 }
@@ -100,9 +101,10 @@ verifies("paperclip.seats-page-view", () => {
             resetGroup: "g1",
             session: rising,
             agents: [
-              { agentId: "agent-1", name: "Ann" },
-              { agentId: "agent-2", name: "Bo" },
+              { agentId: "agent-1", name: "Ann", onUserDefault: false },
+              { agentId: "agent-2", name: "Bo", onUserDefault: true },
             ],
+            defaultFor: ["acme-user-1"],
           }),
         ],
       }),
@@ -114,7 +116,7 @@ verifies("paperclip.seats-page-view", () => {
         state: { status: "ok", label: "OK" },
         fiveHour: "70% used, 80% in 30 min, 90% in 1 h, resets in 2 h",
         week: "No reading",
-        agents: "Ann, Bo",
+        agents: "Ann, Bo (user default); Default of 1 user",
         reading: "Read 3 min ago, next in 7 min",
         signIn: "Expires in 5 d",
       },

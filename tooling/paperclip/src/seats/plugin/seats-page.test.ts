@@ -53,6 +53,8 @@ const twoAgents: SeatsNow = {
     ["agent-2", "seat-a"],
     ["agent-1", "seat-a"],
   ]),
+  onUserDefault: new Set(),
+  userSeats: [],
   agentNames: new Map([
     ["agent-1", "Ada"],
     ["agent-2", "Bo"],
@@ -150,8 +152,8 @@ verifies("paperclip.seats-page", () => {
       signInExpiresAt: hoursFromNow(20),
       alerts: ["sign-in-expiring"],
       agents: [
-        { agentId: "agent-1", name: "Ada" },
-        { agentId: "agent-2", name: "Bo" },
+        { agentId: "agent-1", name: "Ada", onUserDefault: false },
+        { agentId: "agent-2", name: "Bo", onUserDefault: false },
       ],
     });
     expect(page.seats[1]).toMatchObject({ readingAgeMinutes: undefined, alerts: [], agents: [] });
@@ -164,13 +166,13 @@ verifies("paperclip.seats-page", () => {
     const page = response.body as SeatsPage;
     expect(page.proposal.moves).toEqual([
       {
-        agent: { agentId: "agent-1", name: "Ada" },
+        agent: { agentId: "agent-1", name: "Ada", onUserDefault: false },
         from: "seat-a",
         to: "seat-b",
         reason: "session-full",
       },
       {
-        agent: { agentId: "agent-2", name: "Bo" },
+        agent: { agentId: "agent-2", name: "Bo", onUserDefault: false },
         from: "seat-a",
         to: "seat-b",
         reason: "session-full",
