@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { RunStartHost } from "@halonicjs/studio-feature-runs/api";
 import { PresentationProvider } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
@@ -57,9 +58,12 @@ function Page({ firstRun }: { readonly firstRun: FirstRun }) {
   );
 }
 
-/** The bar of `firstRun`, with the window's command runner `runCommand`, above a stand-in page. */
-function renderBar(firstRun: FirstRun, runCommand = vi.fn()) {
-  const start = new FirstRunStart(firstRun, undefined);
+/**
+ * The bar of `firstRun`, with the window's command runner `runCommand`, above a stand-in page.
+ * `runStart` is the engine's run starter, which only some windows have.
+ */
+function renderBar(firstRun: FirstRun, runCommand = vi.fn(), runStart?: RunStartHost) {
+  const start = new FirstRunStart(firstRun, runStart);
   const get = (key: unknown) => (key === FirstRunStartService ? start : firstRun);
   const context = { services: { get }, runCommand } as unknown as WorkspaceContext;
   const container = document.createElement("div");
@@ -128,6 +132,56 @@ verifies("first-run.bar", () => {
       expect(buttonsOf(bar)).toEqual([]);
       act(() => vi.advanceTimersByTime(1));
       expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts the 10 seconds again for a new run after one that went 10 seconds and ended", () => {
+    vi.useFakeTimers();
+    try {
+      const firstRun = firstRunOf(on("run"));
+      const { bar } = renderBar(firstRun);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+      act(() => firstRun.send({ kind: "run-ended" }));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => firstRun.send({ kind: "run-started" }));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => vi.advanceTimersByTime(9_999));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => vi.advanceTimersByTime(1));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("drops an earlier stretch's count when the run goes on after Approve", () => {
+    vi.useFakeTimers();
+    try {
+      const firstRun = firstRunOf(on("run"));
+      const { bar } = renderBar(firstRun);
+      act(() => vi.advanceTimersByTime(5_000));
+      act(() => firstRun.send({ kind: "run-waiting" }));
+      act(() => firstRun.send({ kind: "run-started" }));
+      act(() => vi.advanceTimersByTime(5_000));
+      expect(buttonsOf(bar)).toEqual([]);
+      act(() => vi.advanceTimersByTime(5_000));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows Something wrong? before Cancel run once the run has been going 10 seconds", () => {
+    vi.useFakeTimers();
+    try {
+      const runStart = { cancelRun: vi.fn(async () => {}) } as unknown as RunStartHost;
+      const { bar } = renderBar(firstRunOf(on("run")), vi.fn(), runStart);
+      expect(buttonsOf(bar)).toEqual(["Cancel run"]);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?", "Cancel run"]);
     } finally {
       vi.useRealTimers();
     }

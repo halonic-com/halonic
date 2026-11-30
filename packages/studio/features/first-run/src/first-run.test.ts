@@ -218,6 +218,15 @@ verifies("first-run.state", () => {
     expect(firstRun.isPicking).toBe(false);
   });
 
+  it("closes Pick a model when another window turns the first run off, so it doesn't come back", () => {
+    const { firstRun, device } = started();
+    firstRun.pickModel();
+    device.write(JSON.stringify({ kind: "off" } satisfies FirstRunState));
+    firstRun.notice();
+    expect(firstRun.state).toMatchObject({ kind: "on", step: "demo" });
+    expect(firstRun.isPicking).toBe(false);
+  });
+
   it("tells its listeners about a change, and nothing after dispose", () => {
     const { firstRun } = started();
     const heard: string[] = [];
