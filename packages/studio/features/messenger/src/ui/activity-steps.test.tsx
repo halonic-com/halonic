@@ -300,6 +300,14 @@ verifies("messenger.activity-steps", () => {
       expect(panel(page).textContent).toContain("No steps yet.");
     });
 
+    it("wraps a reason with a long unbroken URL inside the panel's column", async () => {
+      const url = `https://acme.test/${"a".repeat(200)}`;
+      const step = command(3, "acme-deploy", { reason: [{ text: url }] });
+      const { page } = await liamsChat(working, answer([step]));
+      const reason = [...panel(page).querySelectorAll("p")].find((each) => each.textContent === url);
+      expect(reason?.className).toContain("break-words");
+    });
+
     it("keeps what it showed in memory only, never in the page's storage", async () => {
       const { page } = await liamsChat(working, answer([command(3, "acme-deploy --stage blue")]));
       expect(panel(page).querySelector("code")?.textContent).toBe("acme-deploy --stage blue");

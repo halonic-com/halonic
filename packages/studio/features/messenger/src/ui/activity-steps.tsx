@@ -310,7 +310,7 @@ function StepBody({ step, compact }: { readonly step: TeamRunStep; readonly comp
   return (
     <>
       {step.reason === undefined ? null : (
-        <p className="text-body">
+        <p className="break-words text-body">
           <bdi>
             <Parts parts={step.reason} />
           </bdi>
