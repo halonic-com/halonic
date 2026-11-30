@@ -155,6 +155,8 @@ double quote, a percent sign, an exclamation mark, a line break or a NUL is refu
 run `halonic sandbox setup`, which runs that install with one administrator
 prompt. Studio's Settings › Agent sandbox
 runs the same install.
+Its **Change** button, in the desktop app, opens the sandbox choice; on Windows
+it lists "Sandbox for Windows" (experimental) when the trust check passed for srt.
 
 Windows stays a preview while one gap is open: srt's Windows mode can deny
 writes only to a path that exists when the session starts. Halonic makes the
