@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -31,13 +32,12 @@ function dataFrame(value: unknown): Frame {
   return { connection: 0, kind: FrameKind.data, bytes: Buffer.from(JSON.stringify(value)) };
 }
 
-async function publicKeyOf(): Promise<string> {
-  const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, [
-    "sign",
-    "verify",
-  ])) as CryptoKeyPair;
-  const raw = await crypto.subtle.exportKey("raw", pair.publicKey);
-  return Buffer.from(raw).toString("base64url");
+function publicKeyOf(): string {
+  const { publicKey } = generateKeyPairSync("ed25519");
+  // A JWK's `x` is the raw Ed25519 public key in base64url, the form the channel takes.
+  const { x } = publicKey.export({ format: "jwk" });
+  if (x === undefined) throw new Error("the key has no public part");
+  return x;
 }
 
 /** A channel over a fresh profile, and the answers it has sent so far. */
@@ -80,9 +80,9 @@ verifies("agent-host.approval-desk-gate", () => {
     it("keeps the first key from the shell and answers a second one with taken", async () => {
       const { channel, answers } = await channelOverProfile();
 
-      channel.receive(dataFrame({ op: "confirmer_key", publicKey: await publicKeyOf() }));
+      channel.receive(dataFrame({ op: "confirmer_key", publicKey: publicKeyOf() }));
       await settled(answers, 1);
-      channel.receive(dataFrame({ op: "confirmer_key", publicKey: await publicKeyOf() }));
+      channel.receive(dataFrame({ op: "confirmer_key", publicKey: publicKeyOf() }));
 
       expect(await settled(answers, 2)).toEqual([
         { op: "confirmer_key", result: "registered" },
@@ -104,7 +104,7 @@ verifies("agent-host.approval-desk-gate", () => {
       const channel = new ShellChannel(recordingSecrets(), () => {});
       channel.open({ send: (frame) => sent.push(frame) });
 
-      channel.receive(dataFrame({ op: "confirmer_key", publicKey: await publicKeyOf() }));
+      channel.receive(dataFrame({ op: "confirmer_key", publicKey: publicKeyOf() }));
 
       await expect.poll(() => sent.length).toBe(1);
       const [answer] = new FrameDecoder().push(Buffer.concat(sent));
