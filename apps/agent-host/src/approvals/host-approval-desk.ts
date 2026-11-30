@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { FileConfirmerKeys, FileOpenApprovals } from "@halonicjs/adapter-fs-node";
 import { MemoryRecordStore } from "@halonicjs/adapter-memory";
-import { NodeScheduler } from "@halonicjs/adapter-scheduler-node";
+import { NodeScheduler, type SetTimer } from "@halonicjs/adapter-scheduler-node";
 import { systemSetTimer } from "@halonicjs/adapter-scheduler-node/node";
 import { ApprovalDesk } from "@halonicjs/app";
 import type { ProfileFolder } from "@halonicjs/profile";
@@ -25,11 +25,13 @@ export interface HostApprovalDesk {
  * approvals and the confirmer's key in `<profile>/approvals`, outside every workspace, and each
  * approval's deadline on a scheduler of its own. Approvals left open by an earlier start are
  * declined before this resolves. Timers live in memory: after a restart nothing waits on them.
+ * `setTimer` is the system's; tests pass their own to watch the desk's wake-up.
  */
 export async function startHostApprovalDesk(
   profile: ProfileFolder,
   hostId: string,
   log: (text: string) => void,
+  setTimer: SetTimer = systemSetTimer,
 ): Promise<HostApprovalDesk> {
   const folder = join(profile.root, approvalsFolderName);
   const keys = new FileConfirmerKeys(folder);
@@ -42,7 +44,7 @@ export async function startHostApprovalDesk(
     {
       store: new MemoryRecordStore(),
       clock: systemClock,
-      setTimer: systemSetTimer,
+      setTimer,
       reportError: (error) => log(`Approval deadline failed: ${describe(error)}\n`),
     },
   );

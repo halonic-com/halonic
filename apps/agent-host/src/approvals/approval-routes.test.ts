@@ -1,6 +1,8 @@
 import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { SetTimer } from "@halonicjs/adapter-scheduler-node";
+import { systemSetTimer } from "@halonicjs/adapter-scheduler-node/node";
 import { type ApprovalOutcome, approvalSignedText } from "@halonicjs/app";
 import type { ProfileFolder, ProfilePlatform } from "@halonicjs/profile";
 import { encodeBase64url } from "@halonicjs/std";
@@ -186,19 +188,42 @@ verifies("agent-host.approval-desk-gate", () => {
   });
 
   it("stops its deadlines' wake-up on close, so the host can exit", async () => {
-    const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout");
-    const before = timers().length;
-    await host.close();
-    expect(timers().length).toBeLessThan(before);
+    const wakeUp = watchedTimers();
+    const own = await startHostApprovalDesk(profile, hostId, () => {}, wakeUp.setTimer);
+    expect(wakeUp.running()).toBeGreaterThan(0);
+    await own.close();
+    expect(wakeUp.running()).toBe(0);
   });
 
   it("stops its deadlines' wake-up when the desk fails to start", async () => {
-    const timers = () => process.getActiveResourcesInfo().filter((kind) => kind === "Timeout");
+    const wakeUp = watchedTimers();
     const broken: ProfileFolder = { ...profile, root: join(root, "broken") };
     await mkdir(join(broken.root, "approvals"), { recursive: true });
     await writeFile(join(broken.root, "approvals", "open-approvals.json"), "not a list");
-    const before = timers().length;
-    await expect(startHostApprovalDesk(broken, hostId, () => {})).rejects.toThrow();
-    expect(timers().length).toBe(before);
+    await expect(
+      startHostApprovalDesk(broken, hostId, () => {}, wakeUp.setTimer),
+    ).rejects.toThrow();
+    expect(wakeUp.armed()).toBeGreaterThan(0);
+    expect(wakeUp.running()).toBe(0);
   });
 });
+
+/** The system's timers, counting only the ones this desk arms and has not cancelled or run. */
+function watchedTimers() {
+  const live = new Set<object>();
+  let armed = 0;
+  const setTimer: SetTimer = (callback, delayMs) => {
+    const handle = {};
+    armed += 1;
+    live.add(handle);
+    const cancel = systemSetTimer(() => {
+      live.delete(handle);
+      callback();
+    }, delayMs);
+    return () => {
+      live.delete(handle);
+      cancel();
+    };
+  };
+  return { setTimer, armed: () => armed, running: () => live.size };
+}
