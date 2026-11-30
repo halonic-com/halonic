@@ -41,11 +41,17 @@ interface NoHeader {
 
 /** Actions belong to a header, so only a card with a title or a label takes them. */
 interface HeaderActions {
-  /** `sm` ghost buttons or a switch, on the right of the header. */
+  /**
+   * `sm` ghost buttons, a switch or a short note, on the right of the header. When they don't fit
+   * beside the name, they sit on a second row under it, left-aligned.
+   */
   readonly actions?: ReactNode;
 }
 
-/** A card that shows things, with optional actions on the right of its header. */
+/**
+ * A card that shows things, with optional actions in its header: on the right, or under the name
+ * when both don't fit on one row.
+ */
 type StaticCard = CardBase &
   ((TitleHeader & HeaderActions) | (LabelHeader & HeaderActions) | NoHeader) & {
     readonly onClick?: never;
@@ -99,7 +105,21 @@ const interactiveClasses: Record<CardState, string> = {
   error: `block w-full focus-ring ${reacts}`,
 };
 
-const headerClasses = "flex items-center gap-3 border-b border-border px-4 py-3";
+/**
+ * The name and the actions share one row while both fit. When they don't, the actions wrap to a
+ * second row under the name, 4px below it, so a note beside a title never squeezes the title onto
+ * two lines (HAL-22250). The name wraps only when it alone is wider than the card.
+ */
+const headerClasses =
+  "flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-3";
+
+/**
+ * The name takes the row's free room, which puts the actions at the right end of a shared row and
+ * at the left of their own row once they wrap. `ml-auto` would keep them right on that row too.
+ */
+const nameClasses = "min-w-0 grow";
+
+const actionsClasses = "flex shrink-0 items-center gap-2";
 
 /**
  * A header with actions is the box a Switch's `rowTarget` covers, and on a phone it's a 48px row,
@@ -148,8 +168,11 @@ export function Card(props: CardProps) {
   if (props.onClick !== undefined) return <CardButton {...props} />;
 
   const header = cardHeader(props, headerId, state === "disabled");
+  // With no name to take the free room, the actions keep their place on the right themselves.
   const actions = isShown(props.actions) ? (
-    <div className="ml-auto flex shrink-0 items-center gap-2">{props.actions}</div>
+    <div className={header === null ? `ml-auto ${actionsClasses}` : actionsClasses}>
+      {props.actions}
+    </div>
   ) : null;
   const classes = `${box} ${stateClasses[state]}`;
   if (header === null && actions === null) {
@@ -184,7 +207,9 @@ function cardHeader(props: StaticCard, id: string, faded: boolean): ReactNode {
     return (
       <Heading
         id={id}
-        className={faded ? `min-w-0 text-section ${fadedClasses}` : "min-w-0 text-section"}
+        className={
+          faded ? `${nameClasses} text-section ${fadedClasses}` : `${nameClasses} text-section`
+        }
       >
         {props.title}
       </Heading>
@@ -195,7 +220,7 @@ function cardHeader(props: StaticCard, id: string, faded: boolean): ReactNode {
     return (
       <Label
         id={id}
-        className={`min-w-0 text-label uppercase ${faded ? fadedClasses : "text-fg-muted"}`}
+        className={`${nameClasses} text-label uppercase ${faded ? fadedClasses : "text-fg-muted"}`}
       >
         {props.label}
       </Label>
