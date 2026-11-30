@@ -201,7 +201,7 @@ verifies("runs.run-canvas-looks", () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
       this: HTMLElement,
     ) {
-      const top = this.dataset.top;
+      const top = this.dataset["top"];
       return top === undefined
         ? new DOMRect(100, 50, 360, 400)
         : new DOMRect(111, Number(top), 19, 20);
@@ -217,7 +217,7 @@ verifies("runs.run-canvas-looks", () => {
     expect(line()?.style).toMatchObject({ left: "20px", top: "32px", height: "128px" });
     expect(line()?.className).not.toContain("translate");
     const last = root.querySelectorAll<HTMLElement>("[data-step-mark]")[2];
-    if (last !== undefined) last.dataset.top = "264";
+    if (last !== undefined) last.dataset["top"] = "264";
     act(() => resized?.());
     expect(line()?.style.height).toBe("192px");
   });
