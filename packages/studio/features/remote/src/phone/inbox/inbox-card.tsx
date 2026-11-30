@@ -9,6 +9,7 @@ import {
   StatusChip,
   TextArea,
   TickIcon,
+  WifiIcon,
   waitingFor,
 } from "@halonicjs/studio-kit";
 import { finalState } from "@halonicjs/studio-kit/settle";
@@ -48,7 +49,10 @@ type Off = { readonly reason: OffReason | undefined } | undefined;
 /** Why the card's answers are off, first reason first. */
 function offOf(item: InboxItem, view: RemoteView): Off {
   if (!view.canAnswer) {
-    return { reason: { line: view.offReason ?? RECONNECT_TO_ANSWER, tone: "info" } };
+    const line = view.offReason ?? RECONNECT_TO_ANSWER;
+    // The Wi-Fi mark is for a lost connection (p03g); an update line keeps the Callout's own icon.
+    if (view.updateNeeded) return { reason: { line, tone: "info" } };
+    return { reason: { line, tone: "info", icon: <WifiIcon /> } };
   }
   if (!answersOnPhone(item, view)) {
     return { reason: { line: ANSWER_RISKY_ON_COMPUTER, tone: "info", icon: <LockIcon /> } };
@@ -108,8 +112,8 @@ const marks = { chose: <TickIcon />, computer: <LaptopIcon />, none: null } as c
 
 /**
  * `p03a`–`p03g`: one Inbox card. Its header is the Needs you chip and the wait, the card's title
- * and who asks; then the rest of the question and its options, the first one filled, or a reply box
- * when it offers none. Each answer goes once; the shell asks the owner check before it lets one
+ * and who asks; then the rest of the question and its options, the first one filled, and Reply,
+ * which opens a reply box; a card without options shows the box straight away. Each answer goes once; the shell asks the owner check before it lets one
  * out. While the answers are off, a Callout above them says why. After an answer the options stay,
  * turned off, under the line that says what became of it, with Next.
  */
@@ -211,7 +215,8 @@ export function InboxCard({
 }
 
 /**
- * The card's options, the first one filled, or its reply box and Reply, under `off`'s Callout;
+ * The card's options, the first one filled, then Reply (p03a), under `off`'s Callout; Reply opens
+ * the reply box, which a card without options shows from the start;
  * the Callout carries Open settings while the phone has no screen lock. Once answered, `offBy`
  * names the line that says so, and every answer stays, turned off.
  */
@@ -233,6 +238,14 @@ function CardAnswers({
 }) {
   const reasonId = useId();
   const [text, setText] = useState("");
+  const replyBox = useRef<HTMLTextAreaElement>(null);
+  // A card with options keeps its box closed until the person asks for it with Reply.
+  const [replying, setReplying] = useState(item.options.length === 0);
+  const opensOnReply = useRef(!replying);
+  // Reply's button leaves with the press, so the focus goes on to the box it opened.
+  useEffect(() => {
+    if (replying && opensOnReply.current) replyBox.current?.focus();
+  }, [replying]);
   const reason = off?.reason;
   let unavailable: { readonly reason: string } | undefined;
   if (offBy !== undefined) unavailable = { reason: offBy };
@@ -252,16 +265,30 @@ function CardAnswers({
           </Callout>
         </div>
       )}
-      {item.options.length === 0 ? (
+      {item.options.map((option, index) => (
+        <Button
+          key={option.id}
+          variant={index === 0 ? "primary" : "secondary"}
+          size="touch"
+          unavailable={unavailable}
+          busy={sending === option.id}
+          onClick={() => onSend(option.id, option.label, { kind: "option", option: option.id })}
+        >
+          {option.label}
+        </Button>
+      ))}
+      {replying ? (
         <>
           <TextArea
+            ref={replyBox}
             aria-label={inboxWords.reply}
             value={text}
             readOnly={offBy !== undefined}
             onChange={(event) => setText(event.target.value)}
           />
           <Button
-            variant="primary"
+            // Next to the options, whose first is filled, sending the reply stays secondary.
+            variant={item.options.length === 0 ? "primary" : "secondary"}
             size="touch"
             unavailable={unavailable}
             busy={sending === "reply"}
@@ -271,18 +298,14 @@ function CardAnswers({
           </Button>
         </>
       ) : (
-        item.options.map((option, index) => (
-          <Button
-            key={option.id}
-            variant={index === 0 ? "primary" : "secondary"}
-            size="touch"
-            unavailable={unavailable}
-            busy={sending === option.id}
-            onClick={() => onSend(option.id, option.label, { kind: "option", option: option.id })}
-          >
-            {option.label}
-          </Button>
-        ))
+        <Button
+          variant="secondary"
+          size="touch"
+          unavailable={unavailable}
+          onClick={() => setReplying(true)}
+        >
+          {inboxWords.reply}
+        </Button>
       )}
     </div>
   );

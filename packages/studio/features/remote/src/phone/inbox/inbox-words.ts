@@ -15,6 +15,10 @@ export const inboxWords = {
   tab: "Inbox",
   needsYou: "Needs you",
   waiting: (count: number) => `${count} waiting`,
+  /** The project chips, as the desktop Inbox's project line says them. */
+  projects: "Project",
+  allProjects: "All",
+  noProject: "No project",
   /** The card's back button: the phone's back label names where it goes. */
   back: "Inbox",
   reply: "Reply",

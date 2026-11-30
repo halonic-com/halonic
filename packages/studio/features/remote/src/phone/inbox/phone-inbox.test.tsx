@@ -1,144 +1,39 @@
 // @vitest-environment jsdom
 
-import type { AnswerResult, InboxItem } from "@halonicjs/ports";
-import { SKELETON_AFTER_MS } from "@halonicjs/studio-kit";
+import { InfoIcon, SKELETON_AFTER_MS, WifiIcon } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
-import { act, useSyncExternalStore } from "react";
+import { act } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { GatewayScene, SCENE_COMPUTER } from "../../test-support/gateway-scene.ts";
+import {
+  answeredAt,
+  button,
+  disposeScenes,
+  heading,
+  hire,
+  item,
+  mountInbox,
+  noScreenLock,
+  open,
+  press,
+  reread,
+  result,
+  row,
+  scenes,
+  step,
+  text,
+} from "../../test-support/phone-inbox-scene.tsx";
 import { render, unmountAll } from "../../test-support/render.tsx";
-import type { OwnerCheckAvailable, OwnerCheckReady } from "../gateway-client.ts";
+import type { OwnerCheckReady } from "../gateway-client.ts";
+import { RECONNECT_TO_ANSWER, UPDATE_TO_ANSWER, waitForComputerToAnswer } from "../remote-view.ts";
 import { timeOf } from "./inbox-words.ts";
 import { PhoneInbox } from "./phone-inbox.tsx";
-import { usePhoneInbox } from "./use-phone-inbox.tsx";
 
-const scenes: GatewayScene[] = [];
 afterEach(() => {
   unmountAll();
-  for (const scene of scenes.splice(0)) scene.client.dispose();
+  disposeScenes();
 });
-
-const asked = "2026-11-25T14:00:00.000Z";
-const answeredAt = "2026-11-25T14:02:00.000Z";
-
-function item(overrides: Partial<InboxItem> = {}): InboxItem {
-  return {
-    id: "i-1",
-    source: "acme",
-    from: { kind: "agent", agent: "chief", name: "Chief" },
-    question: "Ship phase 2 now?",
-    options: [
-      { id: "today", label: "Today" },
-      { id: "later", label: "Later" },
-    ],
-    attachments: [],
-    createdAt: asked,
-    state: { kind: "open" },
-    ...overrides,
-  };
-}
-
-const hire = item({ id: "i-hire", question: "Hire a designer?", risk: "risky" });
-
-/**
- * The phone's Inbox over a gateway scene whose host has `items`, its list saying `answersRisky`;
- * `ownerCheck` stands for the shell's, answering `screenLock` at once unless a test passes its own.
- */
-async function mountInbox(
-  items: readonly InboxItem[],
-  {
-    answersRisky = false,
-    screenLock = true,
-    ownerCheck = () => Promise.resolve({ approval: screenLock, answer: screenLock }),
-  }: { answersRisky?: boolean; screenLock?: boolean; ownerCheck?: OwnerCheckAvailable } = {},
-) {
-  const scene = new GatewayScene(ownerCheck);
-  scenes.push(scene);
-  const onOpenSettings = vi.fn();
-  function Inbox() {
-    const view = useSyncExternalStore(scene.client.subscribe.bind(scene.client), () =>
-      scene.client.view(),
-    );
-    const items = usePhoneInbox(scene.client.messaging, view.canAnswer);
-    return (
-      <PhoneInbox
-        items={items}
-        view={view}
-        messaging={scene.client.messaging}
-        computer={SCENE_COMPUTER}
-        onOpenSettings={onOpenSettings}
-      />
-    );
-  }
-  render(<Inbox />);
-  await step(() => {
-    scene.connect();
-    scene.list([], answersRisky);
-  });
-  await step(() => {
-    const replyTo = scene.tunnel.lastOf("msg-read").id;
-    scene.host({ type: "msg-data", replyTo, what: "inbox", items: [...items] });
-  });
-  return { scene, onOpenSettings };
-}
-
-async function step(play: () => void): Promise<void> {
-  await act(async () => {
-    play();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-}
-
-function button(name: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll("button")].find(
-    (each) => each.textContent?.trim() === name || each.getAttribute("aria-label") === name,
-  );
-  if (found === undefined) throw new Error(`No button ${name}`);
-  return found;
-}
-
-async function press(name: string): Promise<void> {
-  await step(() => button(name).click());
-}
-
-/** The Inbox row of the card titled `title`: its title, who asks, any hint, then its wait. */
-function row(title: string): HTMLButtonElement {
-  const found = [...document.querySelectorAll<HTMLButtonElement>("li > button")].find((each) =>
-    each.textContent?.startsWith(title),
-  );
-  if (found === undefined) throw new Error(`No row ${title}`);
-  return found;
-}
-
-async function open(title: string): Promise<void> {
-  await step(() => row(title).click());
-}
-
-/** The list's heading as a screen reader hears it: "Needs you, 2 waiting". */
-const heading = () =>
-  [...(document.querySelector("section h2")?.childNodes ?? [])]
-    .map((node) => node.textContent)
-    .join("")
-    .replace("· ", "");
-
-const text = () => document.body.textContent ?? "";
-
-const noScreenLock = "Set a screen lock on this phone to answer from it. Reading still works.";
-
-/** The host says its Inbox changed, and answers the phone's new read with `items`. */
-async function reread(scene: GatewayScene, items: readonly InboxItem[]): Promise<void> {
-  await step(() => scene.host({ type: "msg-changed", source: "acme" }));
-  await step(() => {
-    const replyTo = scene.tunnel.lastOf("msg-read").id;
-    scene.host({ type: "msg-data", replyTo, what: "inbox", items: [...items] });
-  });
-}
-
-/** The host answers the phone's one `msg-answer` with `result`. */
-async function result(scene: GatewayScene, answer: AnswerResult): Promise<void> {
-  const replyTo = scene.tunnel.lastOf("msg-answer").id;
-  await step(() => scene.host({ type: "msg-result", replyTo, result: answer }));
-}
 
 verifies("remote.phone-inbox", () => {
   it("lists what waits, and answers a card once with what the person picked", async () => {
@@ -280,7 +175,7 @@ verifies("remote.phone-inbox", () => {
   });
 
   it("reads but answers nothing on a phone without a screen lock", async () => {
-    const { scene, onOpenSettings } = await mountInbox([item()], { screenLock: false });
+    const { scene, settingsOpened } = await mountInbox([item()], { screenLock: false });
     await open("Ship phase 2 now?");
     expect(text()).toContain("Ship phase 2 now?");
     expect(text()).toContain(
@@ -289,7 +184,7 @@ verifies("remote.phone-inbox", () => {
     await press("Today");
     expect(scene.tunnel.sentOf("msg-answer")).toEqual([]);
     await press("Open settings");
-    expect(onOpenSettings).toHaveBeenCalledOnce();
+    expect(settingsOpened.times).toBe(1);
   });
 
   it("answers a card on a phone with a PIN and no strong biometric", async () => {
@@ -353,10 +248,39 @@ function holding(words: string): Element {
   return found;
 }
 
+/** The icon of the Callout that says `line`: the nearest box round the line that holds one. */
+function calloutIcon(line: string): string | undefined {
+  let box: Element | null = holding(line);
+  while (box !== null && box.querySelector("svg") === null) box = box.parentElement;
+  return box?.querySelector("svg")?.outerHTML;
+}
+
 const planned = item({
   question: "Ship phase 2 now?\nThe tests are green.",
   project: { id: "apps", name: "Halonic apps" },
 });
+
+const opsProject = { id: "ops", name: "Ops" };
+
+/** The project chips' words, in their order. */
+const chips = () =>
+  [...document.querySelectorAll('[role="radiogroup"] label')].map((chip) => chip.textContent);
+
+/** Picks the project chip that says `name`. */
+async function pick(name: string): Promise<void> {
+  const chip = [...document.querySelectorAll('[role="radiogroup"] label')].find(
+    (each) => each.textContent === name,
+  );
+  await step(() => chip?.querySelector("input")?.click());
+}
+
+/** The titles of the rows the list shows, of the three cards the chip tests mount. */
+const rowTitles = () =>
+  ["Ship phase 2 now?", "Restart the queue?", "Hire a designer?"].filter((title) =>
+    [...document.querySelectorAll("li > button")].some((each) =>
+      each.textContent?.startsWith(title),
+    ),
+  );
 
 verifies("remote.phone-inbox-parts", () => {
   it("shows each card as a flat row: its title, who asks and its wait", async () => {
@@ -383,6 +307,97 @@ verifies("remote.phone-inbox-parts", () => {
     await open("Ship phase 2 now?");
     expect(button("Today").className).toContain("bg-primary");
     expect(button("Later").className).not.toContain("bg-primary");
+  });
+
+  it("filters the list by the picked project chip, No project keeping the cards of none", async () => {
+    const ops = item({ id: "i-ops", question: "Restart the queue?", project: opsProject });
+    await mountInbox([planned, ops, hire]);
+    expect(chips()).toEqual(["All", "Halonic apps", "Ops", "No project"]);
+    expect(heading()).toBe("Needs you, 3 waiting");
+    await pick("Halonic apps");
+    expect(rowTitles()).toEqual(["Ship phase 2 now?"]);
+    expect(heading()).toBe("Needs you, 1 waiting");
+    await pick("No project");
+    expect(rowTitles()).toEqual(["Hire a designer?"]);
+    await pick("All");
+    expect(rowTitles()).toHaveLength(3);
+  });
+
+  it("shows no chips when no card has a project", async () => {
+    await mountInbox([item(), hire]);
+    expect(document.querySelector('[role="radiogroup"]')).toBeNull();
+  });
+
+  it("keeps the picked chip after opening a card and going Back", async () => {
+    const ops = item({ id: "i-ops", question: "Restart the queue?", project: opsProject });
+    await mountInbox([planned, ops, hire]);
+    await pick("Ops");
+    await open("Restart the queue?");
+    await press("Inbox");
+    expect(rowTitles()).toEqual(["Restart the queue?"]);
+    expect(heading()).toBe("Needs you, 1 waiting");
+  });
+
+  it.each([
+    ["the others still wait", [planned, hire]],
+    ["the list is empty", []],
+  ])(
+    "goes back to All for good when the picked chip's last card leaves and %s",
+    async (_, left) => {
+      const ops = item({ id: "i-ops", question: "Restart the queue?", project: opsProject });
+      const { scene } = await mountInbox([planned, ops, hire]);
+      await pick("Ops");
+      await reread(scene, left);
+      // The project's next card doesn't narrow the list again without a tap.
+      await reread(scene, [planned, ops, hire]);
+      expect(rowTitles()).toHaveLength(3);
+      expect(heading()).toBe("Needs you, 3 waiting");
+    },
+  );
+
+  it("offers Reply next to the options, which opens the reply box", async () => {
+    await mountInbox([item()]);
+    await open("Ship phase 2 now?");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(button("Reply").className).not.toContain("bg-primary");
+    await press("Reply");
+    const box = document.querySelector("textarea");
+    expect(box?.getAttribute("aria-label")).toBe("Reply");
+    expect(document.activeElement).toBe(box);
+    expect(button("Today").className).toContain("bg-primary");
+    expect(button("Reply").className).not.toContain("bg-primary");
+  });
+
+  it("marks the Callout with the Wi-Fi icon while the computer isn't answering", async () => {
+    const { scene } = await mountInbox([item()]);
+    await open("Ship phase 2 now?");
+    await step(() => scene.tunnel.status("unreachable"));
+    const wifi = renderToStaticMarkup(<WifiIcon />);
+    expect(calloutIcon(waitForComputerToAnswer(SCENE_COMPUTER))).toBe(wifi);
+    await step(() => scene.tunnel.status("phoneOffline"));
+    expect(calloutIcon(RECONNECT_TO_ANSWER)).toBe(wifi);
+  });
+
+  it("keeps the Callout's info icon on the update line, the connection being fine", async () => {
+    const scene = new GatewayScene(() => Promise.resolve({ approval: true, answer: true }));
+    scenes.push(scene);
+    const view = {
+      ...scene.client.view(),
+      canAnswer: false,
+      offReason: UPDATE_TO_ANSWER,
+      updateNeeded: true,
+    };
+    render(
+      <PhoneInbox
+        items={[item()]}
+        view={view}
+        messaging={scene.client.messaging}
+        computer={SCENE_COMPUTER}
+        onOpenSettings={() => undefined}
+      />,
+    );
+    await open("Ship phase 2 now?");
+    expect(calloutIcon(UPDATE_TO_ANSWER)).toBe(renderToStaticMarkup(<InfoIcon />));
   });
 
   it("says why the answers are off in a Callout above them, Open settings in it", async () => {
