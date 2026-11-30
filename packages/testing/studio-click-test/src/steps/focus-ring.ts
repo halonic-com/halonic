@@ -44,7 +44,7 @@ async function checkFocusRing(context: StepContext): Promise<StepOutcome> {
 }
 
 /** Puts the main window on Welcome: as it is after a restart, or by closing the demo. */
-async function onWelcome(context: StepContext): Promise<StepOutcome> {
+export async function onWelcome(context: StepContext): Promise<StepOutcome> {
   const { text } = await waitForText(context, 30_000, (read) =>
     read.trim() === "" ? undefined : read,
   );

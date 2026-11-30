@@ -78,6 +78,9 @@ function runsWith(provider: string, summary?: RunSummary) {
   return runs;
 }
 
+/** A first run that only notes "You did it" showing. */
+const win = { showWin: () => () => {} };
+
 const text = (root: HTMLElement) => root.textContent ?? "";
 const button = (root: HTMLElement, name: string) =>
   [...root.querySelectorAll("button")].find((each) => each.textContent === name);
@@ -85,7 +88,12 @@ const button = (root: HTMLElement, name: string) =>
 verifies("first-run.you-did-it", () => {
   it("takes focus on its title and shows the run's numbers on a model on this computer", async () => {
     const root = await render(
-      <YouDidItView item={item} runs={runsWith("ollama", finished())} close={() => {}} />,
+      <YouDidItView
+        firstRun={win}
+        item={item}
+        runs={runsWith("ollama", finished())}
+        close={() => {}}
+      />,
     );
     expect(document.activeElement?.textContent).toContain("Your first run is done.");
     expect(text(root)).toContain(
@@ -98,7 +106,9 @@ verifies("first-run.you-did-it", () => {
 
   it("waits for the runs list to have the run finished before it shows numbers", async () => {
     const runs = runsWith("ollama", finished({ status: "waiting", endedAt: null }));
-    const root = await render(<YouDidItView item={item} runs={runs} close={() => {}} />);
+    const root = await render(
+      <YouDidItView firstRun={win} item={item} runs={runs} close={() => {}} />,
+    );
     expect(text(root)).toContain("Reading the run…");
     expect(text(root)).not.toContain("steps");
     // "What next?" comes with its list, not on its own while the run is read.
@@ -111,6 +121,7 @@ verifies("first-run.you-did-it", () => {
     const openItem = vi.fn();
     const root = await render(
       <YouDidItView
+        firstRun={win}
         item={item}
         runs={runsWith("mock", finished())}
         close={() => {}}
@@ -131,6 +142,7 @@ verifies("first-run.you-did-it", () => {
     const close = vi.fn();
     const root = await render(
       <YouDidItView
+        firstRun={win}
         item={item}
         runs={runsWith("anthropic", finished({ cost: 0.02 }))}
         close={close}
@@ -174,6 +186,7 @@ verifies("first-run.you-did-it-quick-ask", () => {
     const askKeys = askKeysNamed("Ctrl+Alt+Space");
     const root = await render(
       <YouDidItView
+        firstRun={win}
         item={item}
         runs={runsWith("ollama", finished())}
         askKeys={askKeys}
@@ -192,6 +205,7 @@ verifies("first-run.you-did-it-quick-ask", () => {
     const askKeys = askKeysNamed(undefined);
     const root = await render(
       <YouDidItView
+        firstRun={win}
         item={item}
         runs={runsWith("ollama", finished())}
         askKeys={askKeys}
@@ -204,6 +218,7 @@ verifies("first-run.you-did-it-quick-ask", () => {
 
     const without = await render(
       <YouDidItView
+        firstRun={win}
         item={item}
         runs={runsWith("ollama", finished())}
         close={() => {}}
@@ -211,5 +226,19 @@ verifies("first-run.you-did-it-quick-ask", () => {
       />,
     );
     expect(text(without)).not.toContain("Ask an agent from any app");
+  });
+});
+
+verifies("first-run.bar-won", () => {
+  it("keeps the first-run bar while it shows, and lets it go when it closes", async () => {
+    const closed = vi.fn();
+    const firstRun = { showWin: vi.fn(() => closed) };
+    const root = await render(
+      <YouDidItView firstRun={firstRun} item={item} runs={runsWith("ollama")} close={() => {}} />,
+    );
+    expect(firstRun.showWin).toHaveBeenCalledOnce();
+    expect(closed).not.toHaveBeenCalled();
+    await act(async () => mounted.find((each) => each.container === root)?.root.unmount());
+    expect(closed).toHaveBeenCalledOnce();
   });
 });

@@ -102,9 +102,9 @@ verifies("first-run.bar", () => {
       expect(barSteps(on("approve")).at(3)?.mark).toBe("current");
     });
 
-    it("offers Skip, I'll explore on the demo screen only, until the other ways out are built", () => {
-      expect(barWayOut(on("demo"), false)).toBe("skip");
-      expect(barWayOut(on("run"), false)).toBeUndefined();
+    it("offers Skip, I'll explore on the demo screen, and Something wrong? and Set up later on Model", () => {
+      expect(barWayOut(on("demo"), false)).toEqual(["skip"]);
+      expect(barWayOut(on("model"), false)).toEqual(["something-wrong", "set-up-later"]);
     });
   });
 
@@ -120,7 +120,7 @@ verifies("first-run.bar", () => {
   it("reads done and failed after a step's name", () => {
     const bar = renderBar(firstRunOf(on("run", { failed: true })));
     expect(stepText(bar)).toEqual(["1 Demo, done", "2 Model, done", "3 Run, failed", "4 Approve"]);
-    expect(bar.querySelector("button")).toBeNull();
+    expect(bar.querySelector("button")?.textContent).toBe("Something wrong?");
   });
 
   it("goes when Skip, I'll explore pauses the first run", () => {
@@ -172,10 +172,13 @@ verifies("first-run.bar", () => {
   });
 
   it("offers Cancel run while the run is going, where the engine can cancel", () => {
-    expect(barWayOut(on("run"), true)).toBe("cancel");
-    expect(barWayOut(on("run", { failed: true }), true)).toBeUndefined();
-    expect(barWayOut(on("run", { ended: true }), true)).toBeUndefined();
-    expect(barWayOut(on("approve"), true)).toBeUndefined();
+    expect(barWayOut(on("run"), true)).toEqual(["cancel"]);
+    expect(barWayOut(on("run"), false)).toEqual([]);
+    expect(barWayOut(on("run"), true, true)).toEqual(["something-wrong", "cancel"]);
+    expect(barWayOut(on("run"), false, true)).toEqual(["something-wrong"]);
+    expect(barWayOut(on("run", { failed: true }), true)).toEqual(["something-wrong"]);
+    expect(barWayOut(on("run", { ended: true }), true)).toEqual([]);
+    expect(barWayOut(on("approve"), true)).toEqual(["something-wrong"]);
   });
 
   it("cancels the run with Cancel run and opens Support reply's page", async () => {

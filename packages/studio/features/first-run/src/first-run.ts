@@ -64,6 +64,8 @@ export class FirstRun {
   #lastRunningId: string | undefined;
   /** The run that was the first win here, for "You did it" once the state is `done`. */
   #wonRunId: string | undefined;
+  /** How many "You did it" views show here now; the bar stays while one does. */
+  #winsShown = 0;
 
   constructor(
     runs: FirstRunRuns,
@@ -151,6 +153,31 @@ export class FirstRun {
     );
   }
 
+  /**
+   * Whether "You did it" shows the first win in the open folder, so the bar stays there with all
+   * four steps ticked until it closes (first-run-flow 2 and 8b.3).
+   */
+  get showsWin(): boolean {
+    const state = this.#state;
+    return this.#winsShown > 0 && state.kind === "done" && state.folder === this.#device.folder;
+  }
+
+  /**
+   * "You did it" shows; the returned function says it closed. It isn't saved: after a restart
+   * "You did it" is gone, and the bar with it.
+   */
+  showWin(): () => void {
+    this.#winsShown += 1;
+    this.#tell();
+    let closed = false;
+    return () => {
+      if (closed) return;
+      closed = true;
+      this.#winsShown -= 1;
+      this.#tell();
+    };
+  }
+
   /** Opens the Pick a model screen, from **Run your first workflow** or **Pick another model**. */
   pickModel(): void {
     if (!this.isOnHere) return;
@@ -224,7 +251,7 @@ export class FirstRun {
       if (reloaded) this.#changed();
       return;
     }
-    this.#state = next;
+    this.#take(next);
     this.#device.write(text);
     // A save that failed leaves the old text, which then isn't another folder's change.
     this.#seen = this.#device.read();
@@ -259,8 +286,18 @@ export class FirstRun {
     this.#seen = text;
     const saved = parseFirstRun(text);
     if (serializeFirstRun(saved) === serializeFirstRun(this.#state)) return false;
-    this.#state = saved;
+    this.#take(saved);
     return true;
+  }
+
+  /**
+   * Takes `next` as the state. Pick a model closes once the first run isn't on, as with **Set up
+   * later** on it: left open, it would keep the paused first run from following its runs, and
+   * Continue then shows the guide card, as after a restart.
+   */
+  #take(next: FirstRunState): void {
+    this.#state = next;
+    if (next.kind !== "on") this.#picking = false;
   }
 
   /** Whether `event` may change the state: one about the first run's folder only from there. */

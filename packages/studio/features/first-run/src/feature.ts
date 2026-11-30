@@ -61,7 +61,11 @@ export const firstRunFeature = defineFeature({
       );
       const inbox = services.find(InboxService);
       inbox?.addSetupSource(firstRunSetupSource(firstRun));
-      const view = youDidItView(services.get(RunsListService), services.find(AskKeysTextService));
+      const view = youDidItView(
+        firstRun,
+        services.get(RunsListService),
+        services.find(AskKeysTextService),
+      );
       inbox?.addAnsweredView(youDidItSource(firstRun, view));
       return firstRun;
     });

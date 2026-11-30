@@ -6,7 +6,7 @@ import { RUN_FORM_STEP } from "@halonicjs/studio-feature-workflows/api";
 import { Button, SkeletonBar } from "@halonicjs/studio-kit";
 import type { ItemRef, OpenItemOptions } from "@halonicjs/studio-shell";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { SUPPORT_HUB, SUPPORT_WORKFLOW } from "../first-run.ts";
+import { type FirstRun, SUPPORT_HUB, SUPPORT_WORKFLOW } from "../first-run.ts";
 import { youDidItWords } from "../first-run-words.ts";
 import { DEFAULT_ALIAS } from "../own-progress.ts";
 import { youDidItFacts } from "../you-did-it.ts";
@@ -16,10 +16,11 @@ const supportReply: ItemRef = { kind: "workflow", hub: SUPPORT_HUB, id: SUPPORT_
 const defaultModel: ItemRef = { kind: "model-alias", hub: "local", id: DEFAULT_ALIAS };
 
 /**
- * Props for {@link YouDidItView}: the Inbox's, the runs it reads the run's record from, and quick
- * ask's keys where the app gives them.
+ * Props for {@link YouDidItView}: the Inbox's, the first run, whose bar stays while it shows, the
+ * runs it reads the run's record from, and quick ask's keys where the app gives them.
  */
 export interface YouDidItViewProps extends AnsweredViewProps {
+  readonly firstRun: Pick<FirstRun, "showWin">;
   readonly runs: Pick<RunsList, "state" | "subscribe" | "source">;
   readonly askKeys?: AskKeysText | undefined;
 }
@@ -29,11 +30,20 @@ export interface YouDidItViewProps extends AnsweredViewProps {
  * opens, the run's real numbers once the runs list has it finished, the two next steps, the quiet
  * Google line and **Close**. On Sample answers the cost part gives way to the sample line, and
  * **Pick a model** replaces Run it again. While quick ask's keys work, a last line names them
- * (`first-run.you-did-it-quick-ask`).
+ * (`first-run.you-did-it-quick-ask`). While it shows, the first-run bar stays with all four steps
+ * ticked (`first-run.bar-won`).
  */
-export function YouDidItView({ item, runs, askKeys, close, openItem }: YouDidItViewProps) {
+export function YouDidItView({
+  item,
+  firstRun,
+  runs,
+  askKeys,
+  close,
+  openItem,
+}: YouDidItViewProps) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
+  useEffect(() => firstRun.showWin(), [firstRun]);
   const summary = useFinishedRun(runs, item.runId);
   const keys = useAskKeys(askKeys);
   const path = usePathOnce(runs.source, summary?.id);
