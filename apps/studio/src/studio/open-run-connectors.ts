@@ -3,12 +3,14 @@
 // there. A live run's programs start in the agent host's copy at its commit (HAL-16260), and the
 // copies an engine that stopped left are swept as this one opens.
 
-import type { AgentHostTransport } from "@halonicjs/adapter-agent-host-client";
+import {
+  AgentHostToolApprovalStore,
+  type AgentHostTransport,
+} from "@halonicjs/adapter-agent-host-client";
 import {
   TauriDefinitionStore,
   type TauriFileShell,
   TauriFolderReader,
-  TauriToolApprovalStore,
   webCryptoDigest,
 } from "@halonicjs/adapter-fs-tauri";
 import type { ChatTurnWaiting, TokenStore } from "@halonicjs/ports";
@@ -72,7 +74,7 @@ export async function openStudioRunConnectors({
     listedToolApproval: await studioListedToolApproval({
       definitions: new TauriDefinitionStore(files, location),
       folder: new TauriFolderReader(ipc, location),
-      approvals: new TauriToolApprovalStore(ipc),
+      approvals: new AgentHostToolApprovalStore(transport),
       digest: webCryptoDigest,
       clock: systemClock,
       reportWaiting: libraryWaitingReporter((line) => console.warn(line), onWaiting),

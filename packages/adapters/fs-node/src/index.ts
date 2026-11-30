@@ -41,6 +41,6 @@ export { requestLogFilesIn } from "./request-log-files.ts";
 export { withRunLock } from "./run-lock.ts";
 export { FolderRunStore, type FolderRunStoreOptions } from "./run-store.ts";
 export { FileSandboxSettingStore } from "./sandbox-setting-store.ts";
-export { FileToolApprovalStore } from "./tool-approval-store.ts";
+export { FileToolApprovalStore, type WaitingTool } from "./tool-approval-store.ts";
 export { FileTrustStore } from "./trust-store.ts";
 export { FileUnfencedRunConsentStore } from "./unfenced-run-consent-store.ts";

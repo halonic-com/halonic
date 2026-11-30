@@ -1,10 +1,13 @@
-import { AgentHostPluginList, type AgentHostTransport } from "@halonicjs/adapter-agent-host-client";
+import {
+  AgentHostPluginList,
+  AgentHostToolApprovalStore,
+  type AgentHostTransport,
+} from "@halonicjs/adapter-agent-host-client";
 import {
   TauriDefinitionStore,
   type TauriFileShell,
   TauriFolderReader,
   type TauriShell,
-  TauriToolApprovalStore,
   webCryptoDigest,
 } from "@halonicjs/adapter-fs-tauri";
 import type { ServiceRegistry } from "@halonicjs/app";
@@ -87,7 +90,7 @@ export function provideLibraryServices(
       definitions: new TauriDefinitionStore(parts.files, parts.location),
       folder: new TauriFolderReader(parts.ipc, parts.location),
       trust: parts.trust,
-      approvals: new TauriToolApprovalStore(parts.ipc),
+      approvals: new AgentHostToolApprovalStore(parts.transport),
       digest: webCryptoDigest,
       clock: systemClock,
       secrets: services.get(secretsKey),

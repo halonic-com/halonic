@@ -41,6 +41,14 @@ const temporaryFile =
 
 type SourceKey = Omit<ToolApprovalKey, "name">;
 
+/** One listed tool that waits for a person's approval, as {@link FileToolApprovalStore.waiting} lists it. */
+export interface WaitingTool {
+  /** The tool's name as the server listed it, without the source's id in front. */
+  name: string;
+  /** The versions that waited, oldest first. */
+  versions: WaitingVersion[];
+}
+
 /**
  * Listed tool approvals as files in one folder of the user's profile, such
  * as `<profile>/tool-approvals`. Each source in each workspace has a folder
@@ -158,6 +166,29 @@ export class FileToolApprovalStore implements ToolApprovalStore {
       await writePrivate(file, formatWaiting(key, kept.waiting));
       return kept.versions;
     });
+  }
+
+  /**
+   * The tools of one source that wait for a person's approval, each with its
+   * versions noted so far, oldest first, sorted by name in UTF-16 code-unit
+   * order (requirement `fs-node.tool-approval-waiting`). They are read from
+   * the profile, so a client that connects after a run noted them still sees
+   * them. A waiting file that can't be read lists none: the next note starts
+   * it again.
+   *
+   * @throws Error when a newer Halonic wrote the waiting file
+   */
+  async waiting(location: string, source: string): Promise<WaitingTool[]> {
+    await this.#refuseInsideWorkspace(location);
+    const key = { location, source };
+    const found = await this.#readWaiting(key);
+    if (found.kind === "newer") {
+      throw newerWaiting(key, join(this.#sourceFolder(key), waitingFile), found.problem);
+    }
+    if (found.kind === "damaged") return [];
+    const tools = [...found.value].map(([name, versions]) => ({ name, versions }));
+    // By code unit, never by locale. Names are unique, so there is no tie.
+    return tools.sort((left, right) => (left.name < right.name ? -1 : 1));
   }
 
   /**
