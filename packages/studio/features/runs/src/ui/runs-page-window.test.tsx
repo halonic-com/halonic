@@ -28,9 +28,13 @@ const done = summaryWith({
   endedAt: "2026-11-09T09:50:00.000Z",
 });
 
-/** A context whose app provides `appFeed` as `AllRunsService`, or none, as without an agent host. */
-async function contextWith(appFeed: AllRunsFeed | undefined) {
-  const { source } = fakeSource([done]);
+/**
+ * A context whose app provides `appFeed` as `AllRunsService`, or none, as without an agent host.
+ * With `readFails`, reading the workspace's runs fails, as while its engine isn't answering.
+ */
+async function contextWith(appFeed: AllRunsFeed | undefined, readFails = false) {
+  const { source, fail } = fakeSource([done]);
+  if (readFails) fail(new Error("The engine isn't answering"));
   const list = new RunsList(source);
   await act(() => list.refresh());
   const workspace = workspaceRunsFeed(source, "acme-ops");
@@ -63,6 +67,13 @@ class WorkspaceServices implements ServiceTarget {
 
 function rowCell(where: HTMLElement, id: string): HTMLElement | null {
   return where.querySelector<HTMLElement>(`[data-row-id="${id}"] td`);
+}
+
+/** The ✕ at the right of the open run's title in the content pane. */
+function closeButton(page: HTMLElement): HTMLButtonElement | null {
+  return page.querySelector<HTMLButtonElement>(
+    '[data-part="run-pane"] header button[aria-label="Close the run"]',
+  );
 }
 
 verifies("runs.list-column", () => {
@@ -120,6 +131,36 @@ verifies("runs.list-column", () => {
       expect(current?.getAttribute("data-row-id")).toBe(done.id);
     });
 
+    it("closes the open run with the header's close button, and the table is back (HAL-21875)", async () => {
+      const { context, workspace } = await contextWith(undefined);
+      const { listColumn, page } = runsWindowOf({ context });
+      await act(() => workspace.refresh());
+      await act(async () => rowCell(listColumn, done.id)?.click());
+
+      const close = closeButton(page);
+      // The ✕ ends the run's header.
+      expect(close?.parentElement?.lastElementChild).toBe(close);
+      await act(async () => close?.click());
+
+      expect(page.querySelector('[data-part="run-pane"] [data-part="runs-table"]')).not.toBeNull();
+      expect(rowCell(page, done.id)).not.toBeNull();
+      // The list's row, not the table's, which has the same id.
+      expect(listColumn.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement?.closest("[data-row-id]")?.getAttribute("data-row-id")).toBe(
+        done.id,
+      );
+    });
+
+    it("closes a kept run whose page couldn't load it with the same close button", async () => {
+      const { context } = await contextWith(undefined, true);
+      const { page } = runsWindowOf({ context, kept: `acme-ops/${done.id}` });
+      expect(page.textContent).toContain("Couldn't load run");
+
+      await act(async () => closeButton(page)?.click());
+
+      expect(page.querySelector('[data-part="run-pane"] [data-part="runs-table"]')).not.toBeNull();
+    });
+
     it("lists the app's runs where it provides them", async () => {
       const appFeed: AllRunsFeed = {
         state: { rows: [], failures: [], loaded: true, error: undefined },
@@ -143,6 +184,16 @@ verifies("runs.list-column", () => {
       expect(rowCell(page, done.id)).not.toBeNull();
       expect(page.querySelector('[data-part="run-pane"]')).toBeNull();
     });
+
+    it("gives an open run Back to Runs and no close button", async () => {
+      const { context, workspace } = await contextWith(undefined);
+      const { page } = runsWindowOf({ context, wide: false });
+      await act(() => workspace.refresh());
+      await act(async () => rowCell(page, done.id)?.click());
+
+      expect(page.textContent).toContain("Back to Runs");
+      expect(page.querySelector('[aria-label="Close the run"]')).toBeNull();
+    });
   });
 });
 
@@ -155,6 +206,12 @@ verifies("runs.app-filters", () => {
     const list = listColumn.querySelector('[data-part="runs-list"]');
     expect(list?.hasAttribute("data-list-scroll")).toBe(true);
     expect(list?.classList.contains("@container")).toBe(true);
+    // The head is on the column's frame colour, not a block of `surface` (HAL-21875).
+    for (const part of ["runs-filter-text", "runs-filter-chips"]) {
+      const classes = listColumn.querySelector(`[data-part="${part}"]`)?.classList;
+      expect(classes?.contains("bg-app-frame")).toBe(true);
+      expect(classes?.contains("bg-surface")).toBe(false);
+    }
 
     type(listColumn, "nothing runs like this");
 

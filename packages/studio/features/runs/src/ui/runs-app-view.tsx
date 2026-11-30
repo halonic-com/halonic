@@ -22,6 +22,7 @@ import {
   runsPanes,
 } from "../app/runs-panes.ts";
 import { RefreshFailedLine } from "../load-failure.tsx";
+import { RunPaneClose } from "../run-view/run-layout.tsx";
 import { RunsTable, type TableFilter } from "./runs-table.tsx";
 import { type AnnounceState, useAppFilters } from "./use-app-filters.tsx";
 
@@ -75,8 +76,9 @@ export interface RunsAppViewProps extends RunsFeedProps {
  * `runsFeedOf`, with one line per source that couldn't be read over the list, and beside it, past
  * a 1px line, the content pane: every run in a table (`runs.runs-table`) until a row opens a run,
  * then that run. From 900px the window draws the list column (`listInFrame`), so the page is the
- * content pane alone. In one pane, a phone or a narrow window, the list shows until a run opens,
- * then the run with "Back to Runs", and the focus moves with them.
+ * content pane alone. Beside the list, the run's ✕ closes it. In one pane, a phone or a narrow
+ * window, the list shows until a run opens, then the run with "Back to Runs", and the focus moves
+ * with them.
  * One set of filters (`runs.app-filters`) drives the list and the table, wherever the list is
  * drawn, and stays while runs open and close.
  */
@@ -144,7 +146,10 @@ export function RunsAppView(props: RunsAppViewProps) {
               listInFrame={listInFrame}
             />
           ) : (
-            runPane(open, { show, close })
+            // Beside the list the run's header has ✕ to close it; in one pane, Back to Runs does.
+            <RunPaneClose close={onePane ? undefined : close}>
+              {runPane(open, { show, close })}
+            </RunPaneClose>
           )}
         </div>
       ) : null}
@@ -210,7 +215,8 @@ export function RunsListColumnView(props: RunsListColumnViewProps) {
   const { now = () => new Date(), timeZone = systemTimeZone() } = props;
   const state = useFeedState(feed);
   const { opened, markOpened } = useOpenedRuns(open);
-  const filtering = useAppFilters(feed, state, undefined);
+  // The window's list column is on the frame's colour, so the filters' head is too.
+  const filtering = useAppFilters(feed, state, undefined, "frame");
   const actions = rowActions(state.rows, {
     markOpened,
     show: setOpen,
@@ -329,10 +335,10 @@ function readFailed(state: AllRunsFeedState): boolean {
  * The panes' focus. In one pane the list and the run replace each other, so the focused row or
  * button would go with them: the focus moves to "Back to Runs" when a run opens, as the
  * Messenger's one pane does, and to the run page's first button when a row of the runs table
- * opens it, as the table goes. When a run closes, by Back or by **Go to Runs** on its page, the
- * pressed button goes with it in either layout, so the focus moves to the list, the page's own or
- * the window's: to the run's row while it's listed, else to the first row. While the window draws
- * the list, the page is never one pane.
+ * opens it, as the table goes. When a run closes, by Back, by the run's ✕ or by **Go to Runs** on
+ * its page, the pressed button goes with it in either layout, so the focus moves to the list, the
+ * page's own or the window's: to the run's row while it's listed, else to the first row. While the
+ * window draws the list, the page is never one pane.
  */
 function useRunsPanes(
   open: RunItem | undefined,

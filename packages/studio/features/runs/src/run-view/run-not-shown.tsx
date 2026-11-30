@@ -5,10 +5,12 @@ import { type Ref, useEffect, useState } from "react";
 import { FailureReason } from "../load-failure.tsx";
 import { runPageWords } from "../run-words.ts";
 import type { RunsList } from "../runs-list.ts";
+import { CloseRunButton } from "./run-layout.tsx";
 
 /**
  * The page while the run isn't shown: the gone page once the runs loaded again haven't got it,
- * else the `h1` over skeleton bars, or "Couldn't load run" when the runs didn't load.
+ * else the `h1` over skeleton bars, or "Couldn't load run" when the runs didn't load. Beside the
+ * Runs page's list the `h1` has the ✕ that closes the run, so a run that can't show isn't a trap.
  */
 export function RunNotShown({
   runId,
@@ -37,7 +39,10 @@ export function RunNotShown({
     // The page's ref here too, so focus on this `h1` moves to the run's once it shows.
     <div ref={page} className={`flex w-full flex-col gap-4 ${phone ? "px-4 py-4" : "px-6 py-5"}`}>
       <PageBackLinkSlot />
-      <h1 className={phone ? "sr-only" : "text-title"}>{title}</h1>
+      <header className="flex items-start gap-3">
+        <h1 className={`min-w-0 flex-1 ${phone ? "sr-only" : "text-title"}`}>{title}</h1>
+        <CloseRunButton />
+      </header>
       {error === undefined ? (
         <List
           label={title}

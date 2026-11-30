@@ -1,5 +1,5 @@
 import { shortRunId } from "@halonicjs/app";
-import { Button, EmptyState, List, StatusChip } from "@halonicjs/studio-kit";
+import { Button, CloseIcon, EmptyState, List, StatusChip } from "@halonicjs/studio-kit";
 import { type EngineWords, PageBackLinkSlot } from "@halonicjs/studio-shell";
 import { createContext, type ReactNode, useContext, useRef } from "react";
 import type { SourcedRun } from "../api.ts";
@@ -22,6 +22,40 @@ const TitleOnPhone = createContext(false);
  */
 export function RunTitleOnPhone({ children }: { readonly children: ReactNode }) {
   return <TitleOnPhone value={true}>{children}</TitleOnPhone>;
+}
+
+/** The words of the run's close button in the Runs page's content pane (`runs.list-column`). */
+export const runCloseWords = {
+  close: "Close the run",
+} as const;
+
+/**
+ * How the Runs page's content pane closes its run, beside the list: the header's ✕ calls it. A
+ * run's own tab, and the pane in one pane, which has **Back to Runs**, have none.
+ */
+const CloseRun = createContext<(() => void) | undefined>(undefined);
+
+/** Gives the run pages inside it the ✕ beside their title, which closes the run with `close`. */
+export function RunPaneClose({
+  close,
+  children,
+}: {
+  readonly close: (() => void) | undefined;
+  readonly children: ReactNode;
+}) {
+  return <CloseRun value={close}>{children}</CloseRun>;
+}
+
+/**
+ * The ✕ at the right of the run page's title in the Runs page's content pane beside the list,
+ * whether the run shows or not yet (`runs.list-column`); nothing elsewhere.
+ */
+export function CloseRunButton() {
+  const close = useContext(CloseRun);
+  if (close === undefined) return null;
+  return (
+    <Button variant="ghost" icon={<CloseIcon />} label={runCloseWords.close} onClick={close} />
+  );
 }
 
 /** What stands where the receipt and Every step go while the log isn't read: a skeleton, or why not. */
@@ -92,23 +126,26 @@ export function RunLayout({
       className={`flex w-full min-w-0 flex-col gap-4 ${phone ? "px-4 py-4" : "px-6 py-5"}`}
     >
       <PageBackLinkSlot />
-      <header className="flex flex-col gap-1">
-        <p className="text-small text-fg-muted">{header.kindLabel}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className={titleHidden ? "sr-only" : "text-title"}>{header.title}</h1>
-          <StatusChip tone={header.chip.tone} dot={header.chip.dot}>
-            {header.chip.word}
-          </StatusChip>
-          {runAgain === undefined || runAgainInBanner ? null : (
-            <Button variant="secondary" size="sm" busy={runAgain.busy} onClick={runAgain.start}>
-              {runPageWords.runAgain}
-            </Button>
+      <header className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="text-small text-fg-muted">{header.kindLabel}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className={titleHidden ? "sr-only" : "text-title"}>{header.title}</h1>
+            <StatusChip tone={header.chip.tone} dot={header.chip.dot}>
+              {header.chip.word}
+            </StatusChip>
+            {runAgain === undefined || runAgainInBanner ? null : (
+              <Button variant="secondary" size="sm" busy={runAgain.busy} onClick={runAgain.start}>
+                {runPageWords.runAgain}
+              </Button>
+            )}
+          </div>
+          <p className="text-small text-fg-muted">{header.line}</p>
+          {header.catchUpLine === undefined ? null : (
+            <p className="text-small text-fg-muted">{header.catchUpLine}</p>
           )}
         </div>
-        <p className="text-small text-fg-muted">{header.line}</p>
-        {header.catchUpLine === undefined ? null : (
-          <p className="text-small text-fg-muted">{header.catchUpLine}</p>
-        )}
+        <CloseRunButton />
       </header>
       <RunAgainFailed runAgain={runAgain} engine={engine} onTrusted={focusRunAgain} />
       {refreshError === undefined ? null : (

@@ -105,6 +105,15 @@ verifies("runs.runs-table", () => {
       expect(names?.firstElementChild?.className).toContain("@list-wide:flex");
     });
 
+    it("draws a hairline under the header and the Runs icon on a round tile (HAL-21875)", () => {
+      const { root } = showTable([workspaceRow]);
+      const header = root.querySelector("header")?.className.split(" ") ?? [];
+      expect(header).toEqual(expect.arrayContaining(["border-b", "border-border"]));
+      expect(header).not.toContain("shadow-header");
+      const tile = root.querySelector('[data-part="runs-table-tile"]')?.className.split(" ");
+      expect(tile).toEqual(expect.arrayContaining(["size-10", "rounded-full"]));
+    });
+
     it("groups the runs newest first under Today, then Yesterday", () => {
       const { root } = showTable([teamRow, workspaceRow]);
       const headings = [...root.querySelectorAll("h3")].map((heading) => heading.textContent);

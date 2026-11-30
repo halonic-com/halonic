@@ -4,21 +4,51 @@ import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.
 import { screenText } from "../words.ts";
 import { runsColumnParts, runsInListColumn, runsListColumn } from "./runs-list-column.ts";
 
-/** Draws the Runs list in the window's list column, with one run whose click opens it beside. */
-function drawList(studio: FakeStudio, opens = true): void {
+/** What the open run's ✕ does: closes it, does nothing, or isn't there. */
+type CloseButton = "closes" | "stuck" | "missing";
+
+/**
+ * Draws the Runs list in the window's list column, with one run whose click opens it beside, and
+ * the run's ✕, which brings the runs table back.
+ */
+function drawList(studio: FakeStudio, opens = true, close: CloseButton = "closes"): void {
   studio.elements.set(runsColumnParts.list, 1);
   studio.elements.set(runsColumnParts.firstRow, 1);
   button(studio, "main", runsColumnParts.firstRow, () => {
-    if (opens) studio.elements.set(runsColumnParts.runInPane, 1);
+    if (!opens) return;
+    studio.elements.set(runsColumnParts.runInPane, 1);
+    if (close === "missing") return;
+    studio.elements.set(runsColumnParts.closeRun, 1);
+    button(studio, "main", runsColumnParts.closeRun, () => {
+      if (close === "closes") studio.elements.set(runsColumnParts.tableInPane, 1);
+    });
   });
 }
 
 verifies("studio-click-test.runs-list-column", () => {
-  it("passes when the run listed in the window's list column shows in the page's pane", async () => {
+  it("passes when the run listed in the window's list column shows in the page's pane and its ✕ closes it", async () => {
     const studio = fakeStudio("Runs");
     drawList(studio);
     await expect(runsInListColumn(studio.context)).resolves.toEqual({ passed: true });
-    expect(studio.clicks).toEqual([runsColumnParts.firstRow]);
+    expect(studio.clicks).toEqual([runsColumnParts.firstRow, runsColumnParts.closeRun]);
+  });
+
+  it("fails as NO_CLOSE_BUTTON when the run in the pane has no ✕", async () => {
+    const studio = fakeStudio("Runs");
+    drawList(studio, true, "missing");
+    await expect(runsInListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_CLOSE_BUTTON",
+    });
+  });
+
+  it("fails as TABLE_NOT_BACK when the ✕ doesn't bring the runs table back", async () => {
+    const studio = fakeStudio("Runs");
+    drawList(studio, true, "stuck");
+    await expect(runsInListColumn(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "TABLE_NOT_BACK",
+    });
   });
 
   it("passes with a note when the workspace lists no run", async () => {
@@ -62,6 +92,9 @@ verifies("studio-click-test.runs-list-column", () => {
     expect(runsColumnParts.list).not.toContain("data-tab-page");
     expect(runsColumnParts.inPage).toContain("@data-tab-page and not(@hidden)");
     expect(runsColumnParts.runInPane).toContain("not(.//*[@data-part='runs-table'])");
+    expect(runsColumnParts.closeRun).toContain("@data-tab-page and not(@hidden)");
+    expect(runsColumnParts.closeRun).toContain("@aria-label='Close the run'");
+    expect(runsColumnParts.tableInPane).toContain("@data-tab-page and not(@hidden)");
   });
 
   it("opens Runs in a wide window, then gives the size back", async () => {
