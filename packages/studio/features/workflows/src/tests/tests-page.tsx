@@ -1,5 +1,5 @@
 import { halonicCommand } from "@halonicjs/app";
-import { TryItChangesLine, type WatchTryItChanges } from "@halonicjs/studio-feature-agents/api";
+import { TryItChangesLine, type WatchTryItChanges } from "@halonicjs/studio-feature-agents/ui";
 import { Button, CommandBox, EmptyState, SkeletonBar, useToastStore } from "@halonicjs/studio-kit";
 import {
   copyDetails,

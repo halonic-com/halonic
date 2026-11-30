@@ -142,6 +142,28 @@ describe("tooling/check: layers", () => {
     expect(rulesHit([agents, viaKeys, studioApp(["agents", "runs"])])).toEqual([]);
   });
 
+  it("lets a feature read another's shared components from ./ui", () => {
+    const agents = feature(
+      "agents",
+      { exports: { ".": "./src/index.ts", "./api": "./src/api.ts", "./ui": "./src/ui.ts" } },
+      {
+        "src/index.ts": "export const f = 1;\n",
+        "src/api.ts": "export {};\n",
+        "src/ui.ts": "export const Line = 1;\n",
+      },
+    );
+    const viaUi = feature(
+      "runs",
+      { dependencies: { "@halonicjs/studio-feature-agents": "workspace:*" } },
+      {
+        "src/index.ts": 'export { Line } from "@halonicjs/studio-feature-agents/ui";\n',
+        "src/api.ts": "export {};\n",
+      },
+    );
+    // The fixture policy has no "extraExports" entry for ./ui, so only the layers rule is asked here.
+    expect(rulesHit([agents, viaUi, studioApp(["agents", "runs"])])).not.toContain("layers");
+  });
+
   it("keeps Studio packages away from adapters and testing out of runtime", () => {
     const adapter: FixturePackage = {
       directory: "packages/adapters/git",
