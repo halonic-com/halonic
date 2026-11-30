@@ -19,17 +19,25 @@ function studioInDark(values: Readonly<Record<string, string>> = {}): FakeStudio
     text: "rgb(244, 244, 245)",
     dot: "rgb(255, 255, 255)",
     marks: "rgb(244, 244, 245)",
+    lightMarks: "rgba(0, 0, 0, 0)",
     ...values,
   };
+  button(studio, "main", screenText.runs.text, () => {});
   button(studio, "main", screenText.places.text, () => {
     button(studio, "main", buttonLabels.settings.text, () => {
       button(studio, "main", settingsText.appearance.text, () => {
         button(studio, "main", settingsText.themeDark.text, () => {
           studio.rootAttributes.set("data-theme", "dark");
-          drawStyles(studio, solid, { fill: drawn.fill, stroke: drawn.edge });
+          if (values.nodrawing === undefined) {
+            drawStyles(studio, solid, { fill: drawn.fill, stroke: drawn.edge });
+          }
           drawStyles(studio, glass, { color: drawn.text });
           drawStyles(studio, dot, { "background-color": drawn.dot });
           drawStyles(studio, marks, { stroke: drawn.marks });
+        });
+        button(studio, "main", settingsText.themeLight.text, () => {
+          studio.rootAttributes.set("data-theme", "light");
+          drawStyles(studio, marks, { stroke: drawn.lightMarks });
         });
         button(studio, "main", settingsText.themeSystem.text, () => {
           studio.rootAttributes.delete("data-theme");
@@ -53,6 +61,8 @@ verifies("studio-click-test.rail-dark-drawing-step", () => {
       [{ edge: "rgb(10, 22, 48)" }, "RAIL_EDGE"],
       [{ dot: "rgb(13, 28, 62)" }, "RAIL_DOT_UNSEEN"],
       [{ marks: "rgba(0, 0, 0, 0)" }, "RAIL_MARKS_UNSEEN"],
+      [{ marks: "rgba(244, 244, 245, 0.05)" }, "RAIL_MARKS_UNSEEN"],
+      [{ lightMarks: "rgb(10, 22, 48)" }, "RAIL_MARKS_SHOWN"],
     ])("fails %j as %s, and still sets Theme to System", async (values, code) => {
       const studio = studioInDark(values);
       await expect(railDarkDrawing.run(studio.context)).resolves.toMatchObject({
@@ -62,9 +72,23 @@ verifies("studio-click-test.rail-dark-drawing-step", () => {
       expect(studio.rootAttributes.has("data-theme")).toBe(false);
     });
 
+    it("fails as NO_RAIL_DRAWING when no drawing shows after Runs is clicked", async () => {
+      const studio = studioInDark({ nodrawing: "1" });
+      await expect(railDarkDrawing.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "NO_RAIL_DRAWING",
+      });
+    });
+
+    it("fails as NO_RAIL_DRAWING without a Runs entry to click", async () => {
+      const studio = fakeStudio("Acme");
+      await expect(railDarkDrawing.run(studio.context)).resolves.toMatchObject({ passed: false });
+    });
+
     it("reads white on the glass at 3:1 or more, and a clear colour as none", () => {
       expect(contrast("rgb(255, 255, 255)", "rgb(10, 22, 48)")).toBeGreaterThan(3);
       expect(contrast("rgba(0, 0, 0, 0)", "rgb(10, 22, 48)")).toBe(0);
+      expect(contrast("rgba(244, 244, 245, 0.05)", "rgb(10, 22, 48)")).toBeLessThan(3);
     });
   });
 });

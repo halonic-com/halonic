@@ -1,5 +1,6 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
-import { settingsText } from "../words.ts";
+import { clickXPathWhenShown, placeNamed } from "../screen.ts";
+import { screenText, settingsText } from "../words.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
 import { railNav } from "./rail-current.ts";
 import { openSection, pickTheme } from "./settings-display.ts";
@@ -14,6 +15,9 @@ const leastContrast = 3;
 const glass = `${railNav}//*[@data-rail-glass]`;
 const solid = `${glass}//*[local-name()='path' and @fill='currentColor']`;
 const marks = `${glass}//*[@data-rail-marks]//*[local-name()='path']`;
+/** How long Runs may take to show its glass once clicked. */
+const selectedWaitMs = 5000;
+
 const dot = `${railNav}//*[@data-rail-dot]`;
 
 /**
@@ -31,11 +35,31 @@ export const railDarkDrawing: Step = {
     if (!opened.passed) return opened;
     const dark = await pickTheme(context, settingsText.themeDark.text, "dark");
     if (!dark.passed) return dark;
-    const outcome = await checkInDark(context);
-    const restored = await restoreSystem(context);
-    return outcome.passed ? restored : outcome;
+    try {
+      const outcome = await checkInDark(context);
+      if (!outcome.passed) return outcome;
+      return await checkClearInLight(context);
+    } finally {
+      await restoreSystem(context);
+    }
   },
 };
+
+/** Light: the inner marks' stroke is transparent (`shell.rail-inner-mark`). */
+async function checkClearInLight(context: StepContext): Promise<StepOutcome> {
+  const opened = await openSection(context, settingsText.appearance.text);
+  if (!opened.passed) return opened;
+  const light = await pickTheme(context, settingsText.themeLight.text, "light");
+  if (!light.passed) return light;
+  const workspace = await onWorkspaceWithoutSettings(context);
+  if (!workspace.passed) return workspace;
+  return inWideWindow(context, async () => {
+    const mark = await context.driver.cssValue(marks, "stroke");
+    if (alphaOf(mark) !== 0)
+      return fail("RAIL_MARKS_SHOWN", `the inner marks' stroke is ${mark}, not clear`, "light");
+    return { passed: true };
+  });
+}
 
 async function restoreSystem(context: StepContext): Promise<StepOutcome> {
   const opened = await openSection(context, settingsText.appearance.text);
@@ -46,6 +70,12 @@ async function restoreSystem(context: StepContext): Promise<StepOutcome> {
 async function checkInDark(context: StepContext): Promise<StepOutcome> {
   const workspace = await onWorkspaceWithoutSettings(context);
   if (!workspace.passed) return workspace;
+  const selected = await clickXPathWhenShown(
+    context,
+    placeNamed(screenText.runs.text),
+    selectedWaitMs,
+  );
+  if (!selected) return fail("NO_RAIL_DRAWING", "the rail has no Runs entry to select");
   return inWideWindow(context, () => readDrawing(context));
 }
 
@@ -60,6 +90,10 @@ async function readDrawing(context: StepContext): Promise<StepOutcome> {
   const edge = await driver.cssValue(solid, "stroke");
   const text = await driver.cssValue(glass, "color");
   if (edge !== text) return fail("RAIL_EDGE", `its edge is ${edge}, not the text colour ${text}`);
+  const shown = await driver.cssValue(dot, "display");
+  const visibility = await driver.cssValue(dot, "visibility");
+  if (shown === "none" || visibility === "hidden")
+    return fail("RAIL_DOT_UNSEEN", "the dot is hidden");
   const seen = await driver.cssValue(dot, "background-color");
   if (contrast(seen, fill) < leastContrast) {
     return fail("RAIL_DOT_UNSEEN", `the dot (${seen}) can't be seen on the glass`);
@@ -71,23 +105,42 @@ async function readDrawing(context: StepContext): Promise<StepOutcome> {
   return { passed: true };
 }
 
-function fail(code: string, said: string): StepOutcome {
-  return { passed: false, code, note: `In dark, ${said}.` };
+function fail(code: string, said: string, theme = "dark"): StepOutcome {
+  return { passed: false, code, note: `In ${theme}, ${said}.` };
 }
 
-/** The WCAG contrast ratio of two `rgb(…)` colours; 0 when either isn't one (such as clear). */
+/** The alpha of an `rgb(…)` or `rgba(…)` colour; 1 for `rgb`, undefined when it isn't one. */
+function alphaOf(colour: string): number | undefined {
+  const match = rgbPattern.exec(colour);
+  if (match === null) return undefined;
+  return match[4] === undefined ? 1 : Number(match[4]);
+}
+
+const rgbPattern = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/;
+
+/**
+ * The WCAG contrast ratio of a colour over a background; a colour with some alpha is blended over
+ * the background first, and 0 comes back when either isn't an `rgb(…)` colour or the colour is clear.
+ */
 export function contrast(first: string, second: string): number {
-  const lights = [first, second].map(luminance);
-  if (lights.some((light) => light === undefined)) return 0;
-  const [a = 0, b = 0] = lights;
+  const base = channels(second);
+  const top = channels(first);
+  const alpha = alphaOf(first);
+  if (base === undefined || top === undefined || alpha === undefined || alpha === 0) return 0;
+  const blended = top.map((level, at) => level * alpha + (base[at] ?? 0) * (1 - alpha));
+  const a = luminance(blended);
+  const b = luminance(base);
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-function luminance(colour: string): number | undefined {
-  const match = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/.exec(colour);
-  if (match === null || match[4] === "0") return undefined;
-  const [red = 0, green = 0, blue = 0] = match.slice(1, 4).map((part) => {
-    const level = Number(part) / 255;
+function channels(colour: string): number[] | undefined {
+  const match = rgbPattern.exec(colour);
+  return match === null ? undefined : match.slice(1, 4).map(Number);
+}
+
+function luminance(levels: readonly number[]): number {
+  const [red = 0, green = 0, blue = 0] = levels.map((part) => {
+    const level = part / 255;
     return level <= 0.03928 ? level / 12.92 : ((level + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
