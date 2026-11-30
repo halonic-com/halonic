@@ -214,6 +214,36 @@ const ROUTES: &[(&str, Route)] = &[
         "POST /v1/placements/remove",
         route(Method::Post, "/v1/placements/remove", Answer::Json),
     ),
+    // The listed tool approvals in the profile (HAL-21569): the host keeps them
+    // in the CLI's files, for a workspace it serves, so the page writes no file.
+    (
+        "POST /v1/tool-approvals/get",
+        route(Method::Post, "/v1/tool-approvals/get", Answer::Json),
+    ),
+    (
+        "POST /v1/tool-approvals/list",
+        route(Method::Post, "/v1/tool-approvals/list", Answer::Json),
+    ),
+    (
+        "POST /v1/tool-approvals/approve",
+        route(Method::Post, "/v1/tool-approvals/approve", Answer::Json),
+    ),
+    (
+        "POST /v1/tool-approvals/revoke",
+        route(Method::Post, "/v1/tool-approvals/revoke", Answer::Json),
+    ),
+    (
+        "POST /v1/tool-approvals/note-waiting",
+        route(
+            Method::Post,
+            "/v1/tool-approvals/note-waiting",
+            Answer::Json,
+        ),
+    ),
+    (
+        "POST /v1/tool-approvals/waiting",
+        route(Method::Post, "/v1/tool-approvals/waiting", Answer::Json),
+    ),
     // A local integration's request log, read only, for the Build chat (HAL-19291).
     (
         "POST /v1/integration-logs/read",

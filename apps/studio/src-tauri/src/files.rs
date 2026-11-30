@@ -12,10 +12,8 @@
 //! shell works out itself, as `reviewFolder` in `@halonicjs/profile` does,
 //! so the page never names a path outside an opened folder. `"chats"` works
 //! in the workspace's chats folder in the profile the same way (HAL-17305),
-//! as `chatsFolder` names it. `"tool-approvals"`
-//! works in the approvals of one source in the workspace (HAL-8868): the
-//! `source` call argument names it, and the shell works out the folder (see
-//! `tool_approvals.rs`).
+//! as `chatsFolder` names it. Tool approvals are not among them: the page
+//! reaches them only through the agent host (HAL-21569).
 //!
 //! The profile is off limits in a workspace (HAL-7039): with the home folder
 //! opened, a workspace path could otherwise reach the trust records, the
@@ -67,9 +65,6 @@ pub enum FileFolder {
     /// The assistant's chats: one record per chat, kept in the workspace's
     /// folder in the profile, never in the workspace (HAL-17305).
     Chats,
-    /// One source's approvals of listed tools in the opened workspace, kept
-    /// in the profile and never in the workspace (HAL-8868). Needs `source`.
-    ToolApprovals,
     /// `.studio/discarded` in the workspace, where a discard keeps a copy of
     /// what it threw away. Only a write goes there: a list, read or remove of
     /// it is refused, and a link on the way to it is too.
@@ -97,13 +92,11 @@ pub(crate) fn profile_fence(profile: &ProfileFolder, root: &Path) -> Fence {
 
 /// Whether a call may make the folder it works in when it isn't there yet:
 /// only a write does, so reading the review folder of a workspace that has
-/// none leaves the profile as it was. A remove makes nothing, but is told
-/// apart from a read because the tool approvals' lock is held for it.
+/// none leaves the profile as it was.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Making {
     Folder,
     Nothing,
-    Removing,
 }
 
 /// Runs `call` on the folder of the workspace the page named, on a worker
@@ -112,7 +105,6 @@ async fn in_workspace<R, T, F>(
     app: AppHandle<R>,
     workspace: PathBuf,
     folder: Option<FileFolder>,
-    source: Option<String>,
     making: Making,
     call: F,
 ) -> Result<T, FileRefusal>
@@ -144,12 +136,6 @@ where
                 let real = workspace_root(&opened, &workspace)?;
                 (kept_copies::root(&real, making)?, Fence::Outside)
             }
-            FileFolder::ToolApprovals => {
-                let root =
-                    tool_approvals::source_root(&opened, &profile, &workspace, source.as_deref())?;
-                let files = WorkspaceFolder::new(root.clone(), &state.locks).private_files();
-                return tool_approvals::run(&root, making, files, call);
-            }
         };
         let files = WorkspaceFolder::new(root, &state.locks).fenced(fence);
         Ok(call(private_for(folder, files))?)
@@ -158,29 +144,20 @@ where
     .map_err(FileRefusal::io)?
 }
 
-/// Every file under `dir` (`null` for the whole workspace), sorted. `source`
-/// goes with the `"tool-approvals"` folder, and is ignored for the others.
-/// With `leaveOut`, the walk never steps into a left-out folder.
+/// Every file under `dir` (`null` for the whole workspace), sorted. With `leaveOut`, the walk never steps into a left-out folder.
 #[tauri::command]
 pub async fn fs_list<R: Runtime>(
     app: AppHandle<R>,
     workspace: PathBuf,
     folder: Option<FileFolder>,
-    source: Option<String>,
     dir: Option<String>,
     leave_out: Option<LeaveOutArg>,
 ) -> Result<Vec<String>, FileRefusal> {
     kept_copies::only_writes(folder)?;
-    tool_approvals::check_list(folder, dir.as_deref())?;
     let leave_out = LeaveOutArg::checked(leave_out)?;
-    in_workspace(
-        app,
-        workspace,
-        folder,
-        source,
-        Making::Nothing,
-        move |files| files.list_leaving_out(dir.as_deref(), &leave_out),
-    )
+    in_workspace(app, workspace, folder, Making::Nothing, move |files| {
+        files.list_leaving_out(dir.as_deref(), &leave_out)
+    })
     .await
 }
 
@@ -190,19 +167,12 @@ pub async fn fs_read<R: Runtime>(
     app: AppHandle<R>,
     workspace: PathBuf,
     folder: Option<FileFolder>,
-    source: Option<String>,
     path: String,
 ) -> Result<Option<String>, FileRefusal> {
     kept_copies::only_writes(folder)?;
-    tool_approvals::check_file(folder, &path)?;
-    in_workspace(
-        app,
-        workspace,
-        folder,
-        source,
-        Making::Nothing,
-        move |files| files.read(&path),
-    )
+    in_workspace(app, workspace, folder, Making::Nothing, move |files| {
+        files.read(&path)
+    })
     .await
 }
 
@@ -213,24 +183,15 @@ pub async fn fs_write<R: Runtime>(
     app: AppHandle<R>,
     workspace: PathBuf,
     folder: Option<FileFolder>,
-    source: Option<String>,
     path: String,
     text: String,
     expected: Option<String>,
 ) -> Result<WriteAnswer, FileRefusal> {
-    tool_approvals::check_file(folder, &path)?;
-    in_workspace(
-        app,
-        workspace,
-        folder,
-        source,
-        Making::Folder,
-        move |files| {
-            files
-                .write(&path, &text, expected.as_deref())
-                .map(WriteAnswer::from)
-        },
-    )
+    in_workspace(app, workspace, folder, Making::Folder, move |files| {
+        files
+            .write(&path, &text, expected.as_deref())
+            .map(WriteAnswer::from)
+    })
     .await
 }
 
@@ -241,18 +202,15 @@ pub async fn fs_remove<R: Runtime>(
     app: AppHandle<R>,
     workspace: PathBuf,
     folder: Option<FileFolder>,
-    source: Option<String>,
     path: String,
     expected: Option<String>,
 ) -> Result<RemoveAnswer, FileRefusal> {
     kept_copies::only_writes(folder)?;
-    tool_approvals::check_file(folder, &path)?;
     in_workspace(
         app,
         workspace,
         folder,
-        source,
-        Making::Removing,
+        Making::Nothing,
         move |files| match expected.as_deref() {
             None => files.remove(&path).map(|()| RemoveAnswer::Removed),
             Some(expected) => files.remove_if(&path, expected).map(RemoveAnswer::from),
@@ -433,8 +391,6 @@ pub(crate) use shell_folders::{chats_root, made_for, private_for, review_root};
 
 #[path = "kept_copies.rs"]
 mod kept_copies;
-#[path = "tool_approvals.rs"]
-mod tool_approvals;
 
 #[cfg(test)]
 #[path = "files_chats_tests.rs"]

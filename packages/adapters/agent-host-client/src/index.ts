@@ -112,6 +112,7 @@ export {
   type AgentHostThisComputerOptions,
   thisComputerOffered,
 } from "./this-computer.ts";
+export { AgentHostToolApprovalStore, type WaitingTool } from "./tool-approval-store.ts";
 export {
   type AgentHostAnswer,
   AgentHostError,
