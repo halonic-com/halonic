@@ -1180,7 +1180,7 @@ rules apply, plus these:
 | A stolen session changes what runs | Definitions and configured secrets are read-only on cloud targets | **Planned** |
 | Tokens leak in a data export | Tokens are encrypted per record with the deployment id as bound data; exports hold no secrets or tokens | Export stops on anything shaped like a secret **On `main`** (`packages/targets/cloudflare/runtime`, `runtime.export-data`); per-record encryption **Planned** |
 | A model-driven fetch reaches the cloud's metadata service | Outbound HTTP refuses loopback, link-local and private ranges unless a connector is allowed | **Planned** |
-| Cost abuse | Budget reserved atomically before each model call; per-trigger limits; a daily request ceiling | Daily request ceiling **On `main`** (`packages/targets/cloudflare/runtime`, `src/request-counts.ts`); a run's model calls reserved and counted against its plan's caps **On `main`** (`runtime.usage-meter`); per-trigger limits **Planned** |
+| Cost abuse | Budget reserved atomically before each model call; per-trigger limits; a daily request ceiling | Daily request ceiling **On `main`** (`packages/targets/cloudflare/runtime`, `src/request-counts.ts`); each step's maximum reserved before it runs, and each model call counted after it answers, against the run's plan caps **On `main`** (`runtime.usage-meter`); per-trigger limits **Planned** |
 | Export and import | A one-job admin key whose hash the Worker holds, valid for that job only, never in a URL | **On `main`** (`packages/targets/cloudflare/deploy`, `src/admin-key.ts`; `runtime.admin-key`) |
 
 Rows marked **Planned** aren't built; don't rely on them.
