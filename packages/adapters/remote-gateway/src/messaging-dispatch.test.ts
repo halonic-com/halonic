@@ -1,4 +1,4 @@
-import { gatewayMaxSearchLength } from "@halonicjs/ports";
+import { gatewayMaxSearchLength, type InboxItem, type InboxReach } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { openConnection, settle } from "./connection.test-helper.ts";
@@ -148,6 +148,50 @@ verifies("remote-gateway.messaging-allow-list", () => {
       await t.say(everyAllowedMessage[7]);
       expect(t.sent.at(-1)).toEqual({ type: "error", replyTo: "a1", code: "not-allowed-remotely" });
       expect(t.fake.calls).not.toContain("answer");
+    });
+
+    verifies("remote-gateway.phone-answer-denied-reach", () => {
+      const deniedHire = (reach: InboxReach): InboxItem => ({
+        ...inboxItem("risky"),
+        options: [
+          { id: "yes", label: "Approve" },
+          { id: "no", label: "Reject", declines: true },
+        ],
+        reach,
+      });
+
+      it.each([
+        [
+          "a denied variable",
+          { agent: "Ada", env: [{ name: "NODE_OPTIONS", bindsSecret: false, denied: true }] },
+        ],
+        ["unreadable variables", { agent: "Ada", envUnreadable: true }],
+        ["a denied secret", { agent: "Ada", secret: { name: "ACME_TOKEN", denied: true } }],
+      ] as const)(
+        "refuses an approve that sets %s before the provider is called",
+        async (_, reach) => {
+          const t = await connect({ allowRisky: true });
+          t.fake.item = deniedHire(reach as InboxReach);
+          await t.say(everyAllowedMessage[7]);
+          expect(t.sent.at(-1)).toEqual({
+            type: "error",
+            replyTo: "a1",
+            code: "not-allowed-remotely",
+          });
+          expect(t.fake.calls).not.toContain("answer");
+        },
+      );
+
+      it("sends an answer that declines", async () => {
+        const t = await connect({ allowRisky: true });
+        t.fake.item = deniedHire({
+          agent: "Ada",
+          env: [{ name: "NODE_OPTIONS", bindsSecret: false, denied: true }],
+        });
+        await t.say({ ...everyAllowedMessage[7], answer: { kind: "option", option: "no" } });
+        expect(t.sent.at(-1)).toMatchObject({ type: "msg-result", replyTo: "a1" });
+        expect(t.fake.calls).toContain("answer");
+      });
     });
 
     it("refuses an item the view doesn't have with not-found", async () => {

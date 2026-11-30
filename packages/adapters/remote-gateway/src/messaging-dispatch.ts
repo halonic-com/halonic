@@ -1,12 +1,14 @@
-import type {
-  AnswerResult,
-  GatewayMessagingClientMessage,
-  gatewayRefusalCodes,
-  InboxItem,
-  MessagingId,
-  PhoneMessaging,
-  ReactResult,
-  SendResult,
+import {
+  type AnswerResult,
+  type GatewayMessagingClientMessage,
+  type gatewayRefusalCodes,
+  type InboxAnswer,
+  type InboxItem,
+  type MessagingId,
+  type PhoneMessaging,
+  type ReactResult,
+  reachIsDenied,
+  type SendResult,
 } from "@halonicjs/ports";
 import { fitPage, type GatewayPage } from "./fit-page.ts";
 import type { GatewayPolicy } from "./session-source.ts";
@@ -236,11 +238,22 @@ async function answer(context: Context, message: MessageOf<"msg-answer">): Promi
   if (risky && !context.policy.allowRiskyRemotely()) {
     return context.replies.refuse(message.id, "not-allowed-remotely");
   }
+  // Row C5: an approve that sets a denied variable is refused here, as the desktop's answer routes
+  // refuse it, whatever the phone shows (`remote-gateway.phone-answer-denied-reach`).
+  if (risky && !declines(item, message.answer) && reachIsDenied(item.reach)) {
+    return context.replies.refuse(message.id, "not-allowed-remotely");
+  }
   const source = (await view.listSources()).find((candidate) => candidate.id === item.source);
   if (source === undefined) return context.replies.refuse(message.id, "not-found");
   if (source.state.kind !== "online") return context.replies.refuse(message.id, source.state.kind);
   if (!rateLimit.take("send")) return context.replies.refuse(message.id, "rate-limited");
   return sendResult(context, message.id, await view.answer(item.id, message.answer));
+}
+
+/** Whether `answer` picks an option the item marks as declining, which sets nothing. */
+function declines(item: InboxItem, answer: InboxAnswer): boolean {
+  if (answer.kind !== "option") return false;
+  return item.options.find((option) => option.id === answer.option)?.declines === true;
 }
 
 /**
