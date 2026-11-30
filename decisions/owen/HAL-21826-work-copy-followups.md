@@ -3,6 +3,7 @@
 - Approval: Liam asked for both fixes on HAL-21826, the two [minor] findings of his review of
   #7171 (HAL-18240); Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:bJhTcFl8R116uiVOexCn623d3lh1o6tEeTRFv8BnFa6mBg8Rmle3HFwe8eQx5hU/IedOgDTtf/9OCnle3QdJAw==
 - Task: HAL-21826
 
 ## What changes
