@@ -1,23 +1,28 @@
 // The code a run's worker process starts with (ADR 2.2, HAL-19678). It gets
 // nothing but one `run` frame on stdin: no env beyond the three keys the
 // parent sets, no argv and no host functions. It runs the script in the
-// QuickJS isolate with no functions on `ctx`, sends the result back as one
-// frame on stdout and exits. It never serves a second run.
+// QuickJS isolate with no functions on `ctx` (`worker-serve.ts`), sends the
+// result back as one frame on stdout and exits. It never serves a second run.
 
 import { stdin, stdout } from "node:process";
-import { createQuickJsToolScriptIsolate } from "@halonicjs/adapter-toolscript-quickjs";
 import { parse } from "@halonicjs/schema-kit";
 import { encodeFrame, FrameReader } from "./worker-frames.ts";
+import { readyMessage, type WorkerRequest, workerRequest } from "./worker-messages.ts";
 import {
-  readyMessage,
-  startedMessage,
-  type WorkerRequest,
-  type WorkerResultMessage,
-  workerRequest,
-} from "./worker-messages.ts";
+  runRequestInQuickJs,
+  serveRequest,
+  type WriteMessage,
+  warmUpEngine,
+} from "./worker-serve.ts";
 
 const reader = new FrameReader();
 let taken = false;
+
+/** Writes one frame; after the result, exits once stdout has taken it. */
+const writeMessage: WriteMessage = (message) => {
+  if (message.type === "result") stdout.write(encodeFrame(message), () => process.exit(0));
+  else stdout.write(encodeFrame(message));
+};
 
 stdin.on("data", (chunk: Buffer) => {
   // A broken frame, a second run or anything but `run` ends the process: the parent sees the exit.
@@ -32,34 +37,11 @@ stdin.on("data", (chunk: Buffer) => {
   if (taken || frames.length > 1 || !request.ok) process.exit(2);
   taken = true;
   // The shape is checked; the limits come from the parent, which the worker trusts.
-  void run(request.value as unknown as WorkerRequest);
+  void serveRequest(writeMessage, request.value as unknown as WorkerRequest, runRequestInQuickJs);
 });
 // The parent is gone: nothing can take a result any more.
 stdin.once("end", () => process.exit(0));
-// Compile the QuickJS engine before saying `ready`: the parent's CPU limit
-// starts at `started`, and a compile inside it can end a run on `limit.cpu`
-// on a busy machine (HAL-22066). The start limit covers this warm-up instead.
-const warmUp = createQuickJsToolScriptIsolate();
-await warmUp.run({
-  runId: "warm-up",
-  code: "export function run() { return null; }",
-  input: null,
-  functions: {},
-  limits: warmUp.limits,
-});
+// Compile the QuickJS engine before saying `ready`, so the start limit covers
+// the compile and the parent's CPU limit, from `started`, only the run (HAL-22066).
+await warmUpEngine();
 stdout.write(encodeFrame(readyMessage));
-
-async function run(request: WorkerRequest): Promise<void> {
-  stdout.write(encodeFrame(startedMessage));
-  const { limits: _parentKeepsItsOwn, ...result } = await createQuickJsToolScriptIsolate({
-    limits: request.limits,
-  }).run({
-    runId: request.runId,
-    code: request.code,
-    input: JSON.parse(request.input),
-    functions: {},
-    limits: request.limits,
-  });
-  const message: WorkerResultMessage = { type: "result", result: JSON.stringify(result) };
-  stdout.write(encodeFrame(message), () => process.exit(0));
-}
