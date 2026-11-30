@@ -1,4 +1,5 @@
 import type { Clock } from "@halonicjs/std";
+import { probeRefused } from "./fence-probe.ts";
 import { RunContainerState, type RunContainerStorage } from "./run-container-state.ts";
 import type { ContainerControl, ContainerProcess, RunContainer } from "./run-container-types.ts";
 
@@ -23,15 +24,21 @@ export interface FakeGate {
 /** A program the fake starts: it ends with `code` when the test calls `finish`, or when killed. */
 export class FakeProcess implements ContainerProcess {
   readonly stdin = new WritableStream<Uint8Array>();
-  readonly stdout = new ReadableStream<Uint8Array>({ start: (controller) => controller.close() });
+  readonly stdout: ReadableStream<Uint8Array>;
   readonly stderr = null;
   readonly exitCode: Promise<number>;
   finish: (code: number) => void = () => undefined;
   killedWith: number | undefined;
   readonly command: string[];
 
-  constructor(command: string[]) {
+  constructor(command: string[], output = "") {
     this.command = command;
+    this.stdout = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        if (output !== "") controller.enqueue(new TextEncoder().encode(output));
+        controller.close();
+      },
+    });
     this.exitCode = new Promise((resolve) => {
       this.finish = resolve;
     });
@@ -50,6 +57,10 @@ export class FakeContainer implements ContainerControl<FakeGate> {
   destroyed = 0;
   intercepts: { scheme: "http" | "https"; host: string; gate: FakeGate }[] = [];
   processes: FakeProcess[] = [];
+  /** The fence probes run, kept apart from `processes`. */
+  probes: FakeProcess[] = [];
+  /** What the fence probe prints and its exit code; the default is a refused request. */
+  probeAnswer = { output: probeRefused, code: 0 };
   /** Still booting after `start`: `running` stays false, as on the platform before boot ends. */
   booting = false;
   /** The error `destroy` throws, while the container keeps running. */
@@ -86,6 +97,12 @@ export class FakeContainer implements ContainerControl<FakeGate> {
   }
 
   exec(command: string[]): Promise<ContainerProcess> {
+    if (command[0] === "node" && command[1] === "-e") {
+      const probe = new FakeProcess(command, this.probeAnswer.output);
+      probe.finish(this.probeAnswer.code);
+      this.probes.push(probe);
+      return Promise.resolve(probe);
+    }
     const started = new FakeProcess(command);
     this.processes.push(started);
     return Promise.resolve(started);
