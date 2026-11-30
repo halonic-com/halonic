@@ -5,6 +5,7 @@ import { button, drawStyles, type FakeStudio, fakeStudio } from "../fake-studio.
 import { runsPlaceText } from "../place-words.ts";
 import { clickTestSteps } from "../steps.ts";
 import { basicsText, buttonLabels, screenText } from "../words.ts";
+import { changesPlainLists } from "./changes-plain-lists.ts";
 import { switcherXpath } from "./demo-workspace.ts";
 import {
   mockScriptFile,
@@ -72,8 +73,10 @@ function studioOnDemo(draw: (studio: FakeStudio) => void = drawNotice): FakeStud
 }
 
 verifies("studio-click-test.chips-bell-look", () => {
-  it("runs last, as it closes the demo, and names the bell and the notice", () => {
-    expect(clickTestSteps.at(-1)).toBe(noticeBell);
+  // Run 46390425202: after Changes turned history on, the demo had no version, so Run now asked
+  // to make Weekly report live first and no run started (HAL-21233).
+  it("runs just before Changes turns history on, and names the bell and the notice", () => {
+    expect(clickTestSteps[clickTestSteps.indexOf(changesPlainLists) - 1]).toBe(noticeBell);
     expect(noticeBell.requirements).toEqual(["inbox.notice-bell", "inbox.failed-run-notices"]);
     expect(noticeBell.needs).toEqual(["engine-answers"]);
   });

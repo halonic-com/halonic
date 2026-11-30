@@ -142,7 +142,9 @@ async function readNotice(context: StepContext): Promise<StepOutcome> {
 }
 
 /**
- * The last step (HAL-20794): a routine's failed run leads its Notices row with the bell. No click
+ * A routine's failed run leads its Notices row with the bell (HAL-20794). It runs just before
+ * Changes turns the demo's history on: with history on and no version, Run now asks to make
+ * Weekly report live, and that version would hold only the routine's file (HAL-21233). No click
  * makes a run fail, so the step puts a reply that fails the model call first in the Reporter's replies in
  * the demo's test model script, opens the demo again so it reads it, and presses Weekly report's
  * Run now (Routines reached through Library on the rail). The Inbox then lists "Weekly report
