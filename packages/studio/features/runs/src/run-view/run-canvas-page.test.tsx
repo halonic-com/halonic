@@ -204,6 +204,42 @@ verifies("runs.run-canvas", () => {
     expect(panel?.parentElement?.className).not.toContain("self-start");
   });
 
+  it("lines the rows up with the card's text, the time ending the meta line", async () => {
+    const { root } = await openOnCanvas(running.id);
+    const list = root.querySelector("aside table[aria-label='Every step']");
+    expect(list?.closest("div.-mx-4")).not.toBeNull();
+    expect(dockedRow(root, "step-0")?.textContent).toContain("10:40");
+    expect(list?.querySelectorAll("col")).toHaveLength(1);
+  });
+
+  it("shows the run log in the card with no box and no second heading", async () => {
+    const { root } = await openOnCanvas(running.id);
+    await act(async () => buttonNamed(root, "Show the run log")?.click());
+    const card = shownAside(root);
+    expect(card?.querySelector("ol[aria-label]")).not.toBeNull();
+    expect(
+      [...(card?.querySelectorAll("h2, h3") ?? [])].map((heading) => heading.textContent),
+    ).toEqual(["Every step", "Details"]);
+    expect(card?.querySelector(".rounded-md.border")).toBeNull();
+  });
+
+  it("puts the workflow's tile in the header and a hairline under a banner", async () => {
+    const { root } = await openOnCanvas(needsYou.id);
+    const header = root.querySelector("header");
+    expect(header?.textContent).not.toContain("SR");
+    expect(header?.querySelector("[data-place-icon=workflows]")).not.toBeNull();
+    const failed = summaryWith({
+      id: "run_f_2k8m4p",
+      status: "failed",
+      reason: "model-unreachable",
+      endedAt: mondayMorning.toISOString(),
+    });
+    unmountAll();
+    const { root: page } = await openOnCanvas(failed.id, {}, fakeSource([failed]));
+    const banner = page.querySelector("section[aria-label]")?.closest("div.border-b");
+    expect(banner?.className).toContain("py-3");
+  });
+
   it("gives focus back to the Every step row or the canvas card that opened a step", async () => {
     const { root } = await openOnCanvas(running.id);
     const row = dockedRow(root, "step-1");

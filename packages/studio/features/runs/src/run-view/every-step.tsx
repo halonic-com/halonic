@@ -23,6 +23,13 @@ import { sandboxLineText, sayText } from "./sandbox-panel.tsx";
 import { stepBlockedSites } from "./step-events-model.ts";
 
 const timelineColumns: readonly ListColumn[] = [{ kind: "main" }, { kind: "time", key: "time" }];
+const dockedColumns: readonly ListColumn[] = [{ kind: "main" }];
+
+/** A row's meta line and time: the time in its column, or docked at the meta line's end. */
+function timeOf(line: string, time: string, docked: boolean) {
+  if (!docked) return { meta: line, cells: { time: { value: time } } };
+  return { meta: line === "" ? time : `${line} · ${time}`, cells: {} };
+}
 
 /** Props for {@link EveryStep}. */
 export interface EveryStepProps {
@@ -84,9 +91,10 @@ export function EveryStep({
   }
   return (
     <section className="flex flex-col items-start gap-2">
-      <div className="w-full">
+      {/* Docked, the rows' own 16px inset lines their marks up with the card's text edge. */}
+      <div className={docked ? "-mx-4 self-stretch" : "w-full"}>
         {showLog ? (
-          <RunLog lines={lines} />
+          <RunLog lines={lines} docked={docked} />
         ) : (
           <Timeline
             entries={entries}
@@ -139,16 +147,17 @@ function Timeline({
       {...(docked
         ? { label: everyStepWords.heading, flush: true }
         : { heading: { name: everyStepWords.heading } })}
-      columns={timelineColumns}
+      // Docked, the card is too narrow for the time's column (a row lays its columns side by side
+      // from 800px), which would put it on a third line: it ends the meta line instead.
+      columns={docked ? dockedColumns : timelineColumns}
       onOpen={(id) => onOpenEntry(id.split(":")[0] ?? id)}
       {...(openEntry === undefined ? {} : { current: openEntry })}
       rows={entries.flatMap((entry) => [
         {
           id: entry.id,
           title: entry.name,
-          meta: entry.line,
+          ...timeOf(entry.line, entry.time, docked),
           icon: <StepDot mark={entry.mark} />,
-          cells: { time: { value: entry.time } },
           label: entry.label,
         },
         ...sandboxRows(entry, log, place),
@@ -156,9 +165,8 @@ function Timeline({
         ...entry.groups.map((group) => ({
           id: group.id,
           title: group.name,
-          meta: group.line,
+          ...timeOf(group.line, group.time, docked),
           icon: <StepDot mark={group.mark} />,
-          cells: { time: { value: group.time } },
           label: group.label,
           child: true as const,
         })),

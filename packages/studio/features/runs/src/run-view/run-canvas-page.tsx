@@ -27,9 +27,10 @@ import { StepPanel } from "./step-panel.tsx";
 import { useRunChanges } from "./use-run-changes.ts";
 
 /**
- * The canvas a run shows on, where it does (`runs.run-canvas`): in the Runs page's content pane
+ * The canvas a run shows on, where it may (`runs.run-canvas`): in the Runs page's content pane
  * beside the list, on a desktop, where the Workflows feature gives one. `undefined` elsewhere: a
- * run's own tab, one pane with **Back to Runs**, a phone, or a window without Workflows.
+ * run's own tab, one pane with **Back to Runs**, a phone, or a window without Workflows. A pane
+ * narrower than 720px still keeps the run page: `RunCanvasOrPage` measures that.
  */
 export function useRunCanvas(context: ItemViewProps["context"]): RunCanvasHost | undefined {
   const beside = useCloseRun() !== undefined;
@@ -38,8 +39,14 @@ export function useRunCanvas(context: ItemViewProps["context"]): RunCanvasHost |
   return beside && !phone ? canvas : undefined;
 }
 
+/**
+ * A block of lines or banners between the header and the canvas: 12px above and below and a
+ * hairline under it, as the strip has, so a banner never lies on the canvas. Nothing when empty.
+ */
+const bannerBlock = "flex flex-col gap-3 border-b border-border px-4 py-3 empty:hidden";
+
 /** Props for {@link RunCanvasView}: the run page's, and the canvas to draw the run on. */
-type RunCanvasViewProps = RunViewProps & { readonly canvas: RunCanvasHost };
+export type RunCanvasViewProps = RunViewProps & { readonly canvas: RunCanvasHost };
 
 /**
  * An open run on its workflow's canvas (`runs.run-canvas`): the content-pane header, the
@@ -92,7 +99,7 @@ export function RunCanvasView(props: RunCanvasViewProps) {
           focused control: the header's title is the workflow's, an `h2` like every pane's. */}
       <h1 className="sr-only">{runPageWords.title(shortRunId(run.summary.id))}</h1>
       <RunCanvasHeader run={run} context={context} runAgain={runAgain} />
-      <div className="flex flex-col gap-3 px-4 pt-3 empty:hidden">
+      <div className={bannerBlock}>
         {catchUpLine === undefined ? null : (
           <p className="text-small text-fg-muted">{catchUpLine}</p>
         )}
@@ -171,14 +178,14 @@ function CanvasBanner({ props, shown, run, context, entries }: PartProps) {
     return (
       <>
         <NeedsYouStrip banner={strip} reviewInInbox={props.reviewInInbox} />
-        <div className="flex flex-col px-4 pt-3 empty:hidden">
+        <div className={bannerBlock}>
           <DamagedLogBanner line={shown.logRead.damagedLine} />
         </div>
       </>
     );
   }
   return (
-    <div className="flex flex-col gap-3 px-4 pt-3 empty:hidden">
+    <div className={bannerBlock}>
       <PageBanner
         run={run}
         context={context}
