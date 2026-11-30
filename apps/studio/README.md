@@ -257,3 +257,10 @@ removal needs a desktop Windows machine. Signing is not built yet.
 if it isn't trusted, reads the server again through the agent host (`src/connect/`) and keeps
 approvals in the profile's `tool-approvals`, which the CLI reads too. It starts no `http`
 connector yet (`studio.workspace-listed-tools`).
+
+On Windows with the WSL sandbox, the agent host runs in Halonic's distro with the distro's own
+profile, so Studio's approvals live there, in a folder every sandbox session is denied. The
+`halonic` command in a Windows terminal keeps its own approvals in your Windows profile. The two
+never meet, so you approve a tool once in Studio and once in the command. That is on purpose:
+sharing one store would mean the distro writing approvals into a Windows folder that a session
+can reach through `/mnt/c`, where it could forge them (HAL-22174).
