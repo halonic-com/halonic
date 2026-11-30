@@ -36,6 +36,10 @@ function drawList(
 }
 
 verifies("studio-click-test.runs-list-column", () => {
+  it("needs the wait card's step, whose run it opens", () => {
+    expect(runsListColumn.needs).toEqual(["wait-card"]);
+  });
+
   it("passes when the run listed in the window's list column shows in the page's pane and its ✕ closes it", async () => {
     const studio = fakeStudio("Runs");
     drawList(studio);
