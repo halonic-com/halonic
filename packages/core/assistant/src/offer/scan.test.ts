@@ -286,4 +286,46 @@ describe("scanOffer with the recorder's text scan", () => {
     const recording = file("recordings/order.json", `{ "raw": "${base64(fakeGithubToken)}" }`);
     expect(JSON.stringify(scanOffer([recording], user))).not.toContain(fakeGithubToken);
   });
+
+  it("blocks the profile name as a known secret when it is base64-encoded", () => {
+    const offer = file("OFFER.md", "Made by:", base64("Sam Rivers"));
+    expect(scanOffer([offer], user).findings).toEqual([
+      { kind: "leak", leak: "known-secret", file: offer.path, line: 2 },
+    ]);
+  });
+
+  it("runs the text scan over a file's path, with no line", () => {
+    const path = `${folder}/ghp_${"X".repeat(36)}/call-555-010-0199.md`;
+    expect(scanOffer([{ path, text: "" }], noUserValues).findings).toEqual([
+      { kind: "leak", leak: "token-shape", file: path, line: undefined },
+      { kind: "leak", leak: "phone", file: path, line: undefined },
+    ]);
+  });
+
+  it("places each of many leaks on its own line", () => {
+    const leaks = 2_000;
+    const offer = file("OFFER.md", ...Array.from({ length: leaks }, () => "Call +1 555 010 0199."));
+    const { findings } = scanOffer([offer], noUserValues);
+    expect(findings.map((finding) => finding.line)).toEqual(
+      Array.from({ length: leaks }, (_, index) => index + 1),
+    );
+  });
+
+  it("scans a long whitespace run in linear time, and still finds a value after it", () => {
+    const spaces = " ".repeat(200_000);
+    const awsKey = `aws_secret_access_key =${spaces}${filler(40)}`;
+    const offer = file(
+      "OFFER.md",
+      `x${spaces}y`,
+      `Authorization: Bearer${spaces}${filler(20)}`,
+      awsKey,
+    );
+    const started = performance.now();
+    const { findings } = scanOffer([offer], noUserValues);
+    expect(performance.now() - started).toBeLessThan(1000);
+    expect(findings).toEqual([
+      { kind: "secret", rule: "aws-secret-key", file: offer.path, line: 3 },
+      { kind: "leak", leak: "token-shape", file: offer.path, line: 2 },
+    ]);
+  });
 });
