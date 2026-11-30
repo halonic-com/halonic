@@ -1,7 +1,11 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { isDeniedVariable } from "../denied-variables.ts";
-import { bindableVariable } from "../paperclip-parameters.ts";
+import {
+  allowedVariableEndings,
+  bindableVariable,
+  deniedVariables as deniedList,
+} from "../paperclip-parameters.ts";
 import { allowedVariables, deniedVariables } from "./denied-variables.test-helper.ts";
 
 const goldenNames = [...deniedVariables.map(([, variable]) => variable), ...allowedVariables];
@@ -89,6 +93,34 @@ verifies("action-catalog.denied-variable-check", () => {
     it("takes a key's own name in any case", () => {
       for (const name of ["github_token", "Anthropic_Api_Key"]) {
         expect(isDeniedVariable(name), name).toBe(false);
+      }
+    });
+  });
+
+  // Julian's review of #7232 (HAL-21986): an entry added to the deny list without a golden name
+  // would never be checked against the stepper's pattern.
+  describe("the golden names", () => {
+    const labels = new Set<string>(deniedVariables.map(([label]) => label));
+
+    it("have one under the label of each entry of the deny list", () => {
+      const entries = [
+        ...deniedList.exact,
+        ...deniedList.prefixes.map((prefix) => `${prefix}*`),
+        ...deniedList.suffixes.map((suffix) => `*${suffix}`),
+      ];
+      for (const entry of entries) {
+        expect(labels.has(entry), entry).toBe(true);
+      }
+    });
+
+    it("have one that ends like a key under each prefix", () => {
+      for (const prefix of deniedList.prefixes) {
+        const keyShaped = deniedVariables.some(
+          ([label, name]) =>
+            label === `${prefix}*` &&
+            allowedVariableEndings.some((ending) => name.endsWith(ending)),
+        );
+        expect(keyShaped, prefix).toBe(true);
       }
     });
   });

@@ -1,4 +1,4 @@
-import { isDeniedVariable } from "@halonicjs/action-catalog";
+import { isAllowedAgentVariable, isDeniedVariable } from "@halonicjs/action-catalog";
 import {
   type InboxReach,
   type InboxReachEnv,
@@ -37,11 +37,19 @@ function shown(value: string | undefined): string | undefined {
 }
 
 /**
- * The variables of an `env` setting by name, with which bind a secret and which are on row C5's
- * deny list, and how many it left out: those past the port's limit and those whose name can't be
- * shown as it is. Denied names come first, so the limit never hides one. An `env` that isn't a
- * set of names, or a denied name left out all the same, is `envUnreadable`, so the approve fails
- * closed (`paperclip-client.risky-reach-denied`).
+ * Whether a hire's or a join's variable `name` is refused: on row C5's deny list, or neither
+ * key-shaped nor a plain setting (`action-catalog.agent-variable-check`).
+ */
+function refusedVariable(name: string): boolean {
+  return !isAllowedAgentVariable(name);
+}
+
+/**
+ * The variables of an `env` setting by name, with which bind a secret and which are refused (on
+ * row C5's deny list or not allowed), and how many it left out: those past the port's limit and
+ * those whose name can't be shown as it is. Refused names come first, so the limit never hides
+ * one. An `env` that isn't a set of names, or a refused name left out all the same, is
+ * `envUnreadable`, so the approve fails closed (`paperclip-client.risky-reach-denied`).
  */
 function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut" | "envUnreadable"> {
   if (env === undefined) {
@@ -54,8 +62,8 @@ function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut" | "envUnr
   const names = Object.keys(bindings);
   const shownNames = names.filter((name) => reachNameFits(name));
   const named: InboxReachEnv[] = [
-    ...shownNames.filter((name) => isDeniedVariable(name)),
-    ...shownNames.filter((name) => !isDeniedVariable(name)),
+    ...shownNames.filter((name) => refusedVariable(name)),
+    ...shownNames.filter((name) => !refusedVariable(name)),
   ]
     .slice(0, inboxReachEnvMax)
     .map((name) => {
@@ -63,11 +71,11 @@ function envReach(env: unknown): Pick<InboxReach, "env" | "envLeftOut" | "envUnr
       // shape, such as a binding type Paperclip adds later, counts as binding a secret.
       const binding = field(bindings, name);
       const plain = typeof binding === "string" || text(asRecord(binding), "type") === "plain";
-      return { name, bindsSecret: !plain, ...(isDeniedVariable(name) ? { denied: true } : {}) };
+      return { name, bindsSecret: !plain, ...(refusedVariable(name) ? { denied: true } : {}) };
     });
   const leftOut = names.length - named.length;
   const deniedNamed = named.filter((each) => each.denied === true).length;
-  const deniedLeftOut = names.filter((name) => isDeniedVariable(name)).length > deniedNamed;
+  const deniedLeftOut = names.filter((name) => refusedVariable(name)).length > deniedNamed;
   return {
     ...(named.length === 0 ? {} : { env: named }),
     ...(leftOut === 0 ? {} : { envLeftOut: leftOut }),
