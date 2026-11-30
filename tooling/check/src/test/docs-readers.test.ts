@@ -16,6 +16,9 @@ const up = "../".repeat(3);
 const files: Readonly<Record<string, string>> = {
   "tooling/check/src/lib/affected-tests.ts": "",
   "docs/guides/runbook.md": "# Runbook\n",
+  "apps/cli/turbo.json": JSON.stringify({
+    tasks: { test: { inputs: ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/guides/runbook.md"] } },
+  }),
   "apps/cli/src/runbook.test.ts": [
     'import { readFileSync } from "node:fs";',
     "",
@@ -55,6 +58,38 @@ verifies("check.docs-readers", () => {
         findings({ "docs/guides/runbook.md": ["acme"], "docs/guides/gone.md": ["acme"] }),
       ).toEqual([
         "tooling/check/src/lib/affected-tests.ts: docsReaders lists docs/guides/gone.md, which doesn't exist. Remove its entry.",
+      ]);
+    });
+
+    it("fails on a reader's test task that doesn't list the doc as a Turbo input", () => {
+      const turbo = (tasks: object) => ({
+        ...context,
+        read: (file: string) =>
+          file === "apps/cli/turbo.json" ? JSON.stringify({ tasks }) : (files[file] ?? ""),
+      });
+      const listed = { "docs/guides/runbook.md": ["acme"] };
+      const messages = (tasks: object) =>
+        checkDocsReaders(turbo(tasks), listed).problems.map(
+          ({ file, message }) => `${file}: ${message}`,
+        );
+      expect(
+        messages({
+          test: { dependsOn: ["test:part-1"], inputs: ["$TURBO_ROOT$/docs/guides/runbook.md"] },
+          "test:part-1": { inputs: ["$TURBO_DEFAULT$"] },
+          build: {},
+        }),
+      ).toEqual([
+        `apps/cli/turbo.json: acme's tests read docs/guides/runbook.md, but the test:part-1 task in apps/cli/turbo.json doesn't list "$TURBO_ROOT$/docs/guides/runbook.md" as an input, so CI replays its cached result when only that doc changes. Add it to the task's inputs.`,
+      ]);
+      expect(messages({ build: {} })).toEqual([
+        `apps/cli/turbo.json: acme's tests read docs/guides/runbook.md, but apps/cli/turbo.json has no test task listing it as an input, so CI replays their cached result when only that doc changes. Add a "test" task with "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/docs/guides/runbook.md"].`,
+      ]);
+      const withoutTurbo = {
+        ...context,
+        files: context.files.filter((file) => file !== "apps/cli/turbo.json"),
+      };
+      expect(checkDocsReaders(withoutTurbo, listed).problems.map(({ file }) => file)).toEqual([
+        "apps/cli/turbo.json",
       ]);
     });
 

@@ -13,7 +13,9 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/examples/**"
+        "$TURBO_ROOT$/examples/**",
+        "$TURBO_ROOT$/docs/guides/server-engine.md",
+        "$TURBO_ROOT$/docs/guides/server-engine-public.md"
       ]
     },
     "test:part-1": {
@@ -31,7 +33,9 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/examples/**"
+        "$TURBO_ROOT$/examples/**",
+        "$TURBO_ROOT$/docs/guides/server-engine.md",
+        "$TURBO_ROOT$/docs/guides/server-engine-public.md"
       ],
       "outputs": [
         "test-results/blob/part-1.json"
@@ -52,7 +56,9 @@
       ],
       "inputs": [
         "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/examples/**"
+        "$TURBO_ROOT$/examples/**",
+        "$TURBO_ROOT$/docs/guides/server-engine.md",
+        "$TURBO_ROOT$/docs/guides/server-engine-public.md"
       ],
       "outputs": [
         "test-results/blob/part-2.json"
