@@ -11,6 +11,7 @@ import {
   authorNudgePass,
   authorNudgeText,
   emptyAuthorNudge,
+  type NudgeKind,
   type NudgeTask,
 } from "./author-nudge.ts";
 import { emptyIdleRole, type IdleRoleState, idleRolePass, idleRoleText } from "./idle-role.ts";
@@ -139,6 +140,35 @@ async function nudgeTasks(ctx: WatchersApi, input: WatchersInput): Promise<Map<s
   return tasks;
 }
 
+/** Whether only the author gets a nudge of each kind; a new kind must decide. */
+const authorOnlyKinds: Readonly<Record<NudgeKind, boolean>> = {
+  stack_base_merged: true,
+  conflict: true,
+  review_ready: true,
+  needs_hand_queue: false,
+};
+
+/**
+ * A task's nudges, re-reading its holder first: the pass's tasks were read
+ * before the PR watcher's hand-off in the same pass (HAL-22095), and a nudge
+ * the author alone gets must not reach a reviewer who holds the task now.
+ */
+async function stillForHolder(
+  ctx: WatchersApi,
+  companyId: string,
+  row: TaskRow,
+  nudges: readonly AuthorNudge[],
+): Promise<readonly AuthorNudge[]> {
+  if (!nudges.some((nudge) => authorOnlyKinds[nudge.kind])) {
+    return nudges;
+  }
+  const current = await ctx.issues.get(row.id, companyId);
+  if (current !== null && current.assigneeAgentId === row.assigneeAgentId) {
+    return nudges;
+  }
+  return nudges.filter((nudge) => !authorOnlyKinds[nudge.kind]);
+}
+
 /** Wakes each task its nudges name, one comment per task, or only logs in a dry run. */
 async function sendNudges(
   ctx: WatchersApi,
@@ -146,16 +176,22 @@ async function sendNudges(
   nudges: readonly AuthorNudge[],
 ): Promise<void> {
   const { companyId, settings } = input;
-  const ids = new Map(input.tasks.map((task) => [task.identifier, task.id]));
+  const rows = new Map(input.tasks.map((task) => [task.identifier, task]));
   const byTask = Map.groupBy(nudges, (nudge) => nudge.task);
   const paperclip = paperclipHost(ctx, companyId, ctx.state);
-  for (const [task, list] of byTask) {
+  for (const [task, all] of byTask) {
+    const row = rows.get(task);
+    // Re-read before the dry-run branch too, so a dry run logs what a live pass writes.
+    const list = row === undefined ? all : await stillForHolder(ctx, companyId, row, all);
+    if (list.length === 0) {
+      continue;
+    }
     const body = authorNudgeText(list);
-    const taskId = ids.get(task);
-    if (settings.dryRun || taskId === undefined) {
+    if (settings.dryRun || row === undefined) {
       ctx.logger.info(`Author nudge for ${task} (dry run): ${body}`, { companyId });
       continue;
     }
+    const taskId = row.id;
     const key = list
       .map((nudge) => `${nudge.kind}#${nudge.number}@${nudge.head.slice(0, 7)}`)
       .join(",");
