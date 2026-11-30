@@ -16,7 +16,9 @@ verifies("studio-click-test.inbox-project-chips", () => {
   it("passes a 32px full pill and fails another height as FILTER_CHIP_LOOK", async () => {
     const studio = fakeStudio("Inbox");
     drawFilterChip(studio, firstProjectChip);
-    await expect(projectChipLook(studio.context, "The Inbox", 0)).resolves.toEqual({ passed: true });
+    await expect(projectChipLook(studio.context, "The Inbox", 0)).resolves.toEqual({
+      passed: true,
+    });
     const tall = fakeStudio("Inbox");
     drawFilterChip(tall, firstProjectChip, { minHeight: "36px" });
     await expect(projectChipLook(tall.context, "The Inbox", 0)).resolves.toMatchObject({

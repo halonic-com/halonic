@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   button,
   drawComposer,
+  drawFilterChip,
   drawRow,
   drawRowFit,
   drawStyles,
@@ -12,6 +13,7 @@ import {
 } from "./fake-studio.test-helper.ts";
 import { placesList } from "./screen.ts";
 import { composerBoxOf } from "./steps/conversation-look.ts";
+import { firstProjectChip } from "./steps/filter-chip-look.ts";
 import { cardRowParts, inboxAnswer } from "./steps/inbox-answer.ts";
 import {
   agentChatHeader,
@@ -76,6 +78,7 @@ verifies("studio-click-test.paperclip-steps", () => {
     ): FakeStudio {
       const studio = connectedStudio({
         [screenText.inbox.text]: () => {
+          drawFilterChip(studio, firstProjectChip);
           main(studio).text = `Needs you ${screenText.strategyApproval.text}`;
           button(studio, "main", screenText.strategyApproval.text, () => {
             // A narrow window shows only the open card, so the row leaves the list.
