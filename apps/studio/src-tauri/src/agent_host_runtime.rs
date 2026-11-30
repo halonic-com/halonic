@@ -5,8 +5,9 @@
 //! runtime below the pin's `minRuntime` that couldn't be updated keeps the
 //! host stopped; above it, the host starts on the distro's runtime. Either
 //! way the page shows "The sandbox hasn't updated yet" with **Try again**,
-//! which runs the update again (`agent_host_runtime_update_retry`). The native sandbox has
-//! no distro, so it never fetches a part ([`runtime_update_for`]).
+//! which runs the update again (`agent_host_runtime_update_retry`). The
+//! native sandbox has no distro, so it never fetches a part
+//! ([`runtime_update_for`]).
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -104,8 +105,16 @@ impl<T> DistroRuntime for HostLocked<'_, T> {
         self.locked(|| self.distro.current())
     }
 
+    /// Installs `runtime` unless the distro's `current` already is its
+    /// version: the lock was free while the part downloaded, so a start may
+    /// have installed it meanwhile, and its host now runs on it.
     fn install(&self, runtime: &BundledRuntime) -> Result<(), WslError> {
-        self.locked(|| self.distro.install(runtime))
+        self.locked(|| {
+            if matches!(self.distro.current(), Ok(Some(current)) if current == runtime.version) {
+                return Ok(());
+            }
+            self.distro.install(runtime)
+        })
     }
 }
 

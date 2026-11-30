@@ -94,16 +94,21 @@ const PART_SHA: &str = "042110a7eb741c1bf4ebc3564b3eb31aae57b57a76ecba9a469fc6df
 const PINNED: &str = "0.1.1+0123456789ab";
 
 /// A download that sends [`PART`] and records whether the host's lock was
-/// free while it ran.
+/// free while it ran. With `start_installs`, a start installs the pin in the
+/// distro while it downloads.
 struct LockWatchingFetch<'a> {
     host: &'a Mutex<()>,
     lock_free: Mutex<Vec<bool>>,
+    start_installs: Option<&'a Mutex<bool>>,
 }
 
 impl PartFetch for LockWatchingFetch<'_> {
     fn open(&self, _url: &str, _from: u64) -> Result<FetchBody, FetchError> {
         let free = self.host.try_lock().is_ok();
         self.lock_free.lock().expect("the record").push(free);
+        if let Some(installed) = self.start_installs {
+            *installed.lock().expect("the install") = true;
+        }
         Ok(FetchBody {
             start: 0,
             reader: Box::new(Cursor::new(PART)),
@@ -111,21 +116,18 @@ impl PartFetch for LockWatchingFetch<'_> {
     }
 }
 
-/// A distro on an old runtime until the install, which records whether the
-/// host's lock was held for each step.
+/// A distro on an old runtime until the pin is installed, which records
+/// each step and whether the host's lock was held for it.
 struct LockWatchingDistro<'a> {
     host: &'a Mutex<()>,
-    installed: Mutex<bool>,
-    lock_held: Mutex<Vec<(&'static str, bool)>>,
+    installed: &'a Mutex<bool>,
+    steps: Mutex<Vec<(&'static str, bool)>>,
 }
 
 impl LockWatchingDistro<'_> {
     fn note(&self, step: &'static str) {
         let held = self.host.try_lock().is_err();
-        self.lock_held
-            .lock()
-            .expect("the record")
-            .push((step, held));
+        self.steps.lock().expect("the record").push((step, held));
     }
 }
 
@@ -148,12 +150,15 @@ impl DistroRuntime for LockWatchingDistro<'_> {
     }
 }
 
-/// Requirement `studio.src-tauri.runtime-update-waiting` (HAL-21907): Try
-/// again takes the host's lock for the `status` read and the install, never
-/// while the part downloads, so other `agent_host_*` calls don't wait for it.
-#[test]
-fn try_again_downloads_without_the_host_lock() {
-    let folder = std::env::temp_dir().join(format!("halonic-runtime-lock-{}", std::process::id()));
+/// How a **Try again** ([`HostLocked`]) ended, whether the host's lock was
+/// free for each download, and the distro's steps with whether it was held.
+type TryAgain = (RuntimeEnding, Vec<bool>, Vec<(&'static str, bool)>);
+
+/// Runs a **Try again** against a distro on an old runtime, with a start
+/// installing the pin during the download when `start_installs`.
+fn try_again(name: &str, start_installs: bool) -> TryAgain {
+    let folder =
+        std::env::temp_dir().join(format!("halonic-runtime-{name}-{}", std::process::id()));
     let app = folder.join("app");
     fs::create_dir_all(&app).expect("a temporary folder");
     let pin = format!(
@@ -163,9 +168,11 @@ fn try_again_downloads_without_the_host_lock() {
     fs::write(app.join("halonic-runtime.json"), pin).expect("the pin");
     let parts = folder.join("parts");
     let host = Mutex::new(());
+    let installed = Mutex::new(false);
     let fetch = LockWatchingFetch {
         host: &host,
         lock_free: Mutex::default(),
+        start_installs: start_installs.then_some(&installed),
     };
     let locks = PartLocks::default();
     let source = PartSource {
@@ -177,8 +184,8 @@ fn try_again_downloads_without_the_host_lock() {
     };
     let distro = LockWatchingDistro {
         host: &host,
-        installed: Mutex::new(false),
-        lock_held: Mutex::default(),
+        installed: &installed,
+        steps: Mutex::default(),
     };
     let ending = update_distro_runtime(
         &source,
@@ -188,6 +195,17 @@ fn try_again_downloads_without_the_host_lock() {
         },
     );
     let _ = fs::remove_dir_all(&folder);
+    let lock_free = fetch.lock_free.lock().expect("the record").clone();
+    let steps = distro.steps.lock().expect("the record").clone();
+    (ending, lock_free, steps)
+}
+
+/// Requirement `studio.src-tauri.runtime-update-waiting` (HAL-21907): Try
+/// again takes the host's lock for the `status` reads and the install, never
+/// while the part downloads, so other `agent_host_*` calls don't wait for it.
+#[test]
+fn try_again_downloads_without_the_host_lock() {
+    let (ending, lock_free, steps) = try_again("lock", false);
 
     assert_eq!(
         ending,
@@ -195,11 +213,27 @@ fn try_again_downloads_without_the_host_lock() {
             version: PINNED.to_owned()
         }
     );
-    assert_eq!(*fetch.lock_free.lock().expect("the record"), vec![true]);
+    assert_eq!(lock_free, vec![true]);
     assert_eq!(
-        *distro.lock_held.lock().expect("the record"),
-        vec![("status", true), ("install", true)]
+        steps,
+        vec![("status", true), ("status", true), ("install", true)]
     );
+}
+
+/// Requirement `studio.src-tauri.runtime-update-waiting` (HAL-21907): when a
+/// start installed the pin while Try again downloaded it, Try again doesn't
+/// install it again under the host that now runs on it.
+#[test]
+fn try_again_skips_the_install_a_start_already_made() {
+    let (ending, _, steps) = try_again("started", true);
+
+    assert_eq!(
+        ending,
+        RuntimeEnding::Installed {
+            version: PINNED.to_owned()
+        }
+    );
+    assert_eq!(steps, vec![("status", true), ("status", true)]);
 }
 
 /// Requirement `distro-runtime`: an installed or already current runtime,
