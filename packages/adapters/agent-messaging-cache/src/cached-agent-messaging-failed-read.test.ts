@@ -84,5 +84,20 @@ verifies("agent-host.agent-messaging-cache", () => {
       expect(live.conversations.filter((each) => each.source === globex.id)).toHaveLength(1);
       expect(live.inbox.filter((each) => each.source === globex.id)).toHaveLength(1);
     });
+
+    // Pins the cost of the rule above: through the port a list that really empties looks like a
+    // failed read, so the old items stay for offline reads. The hub follow-up to HAL-19683 saves
+    // the real empty list and changes this test on purpose.
+    it("keeps a source's old items when its lists really empty while online, then it goes offline", async () => {
+      addSource("Acme");
+      const globex = addSource("Globex");
+      const live = await readAll();
+
+      failing.add(globex.id);
+      await readAll();
+      fake.goOffline(globex.id);
+
+      expect(await readAll()).toEqual(live);
+    });
   });
 });
