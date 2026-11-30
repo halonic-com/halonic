@@ -29,10 +29,9 @@ function lineOf(text: ChatTurnText): ChatTurnLine {
 /**
  * Answers a chat turn as a stream of {@link ChatTurnLine}s. The 200 goes out
  * before the model has written anything, so a failure can only travel as the
- * last line: `failure` turns it into the error line's body, or into `null`
- * when nothing is to be sent. A turn that was stopped sends no last line. The
- * model call stops when the caller closes the request or stops reading the
- * body, whichever the runtime reports first.
+ * last line: `failure` turns it into the error line's body. A turn that was
+ * stopped sends no last line. The model call stops when the caller closes the
+ * request or stops reading the body, whichever the runtime reports first.
  *
  * @param chatTurn runs the turn: the executor's `chatTurn`
  */
