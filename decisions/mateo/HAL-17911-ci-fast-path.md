@@ -2,6 +2,7 @@
 
 - Approval: the task asks for this change (HAL-17911, from the board's merge-time report on HAL-17891); Liam approves and signs this note in review
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:MEIq5N7GpfXqMClK3XWURpfUs7ivebwJBZMl2tfcHc8672vKr4r9HRc57c4cSVh9uafXXIo6HSqBmNfp7IY3BQ==
 
 ## What changes
 
