@@ -12,7 +12,7 @@ import { messageParts, openChecked } from "./message-links.ts";
 import type { ChatAgents, SourceLabels } from "./phone-messenger.tsx";
 import { dayLabel, phoneMessengerWords as words } from "./phone-messenger-words.ts";
 import { Reactable } from "./phone-reactions.tsx";
-import type { PhoneReactions } from "./use-phone-reactions.ts";
+import type { PhoneReactions } from "./phone-reactions-store.ts";
 
 /** A channel has members; a direct chat has none. */
 export function isChannel(conversation: Conversation): boolean {

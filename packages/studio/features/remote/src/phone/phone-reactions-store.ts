@@ -4,7 +4,6 @@ import {
   type ReactionEmoji,
   reactionEmoji,
 } from "@halonicjs/ports";
-import { useCallback, useEffect, useRef, useState } from "react";
 import type { MessagingOutcome } from "./messaging-client.ts";
 import type { PhoneMessaging } from "./phone-messenger.tsx";
 import { phoneReactionWords as words } from "./phone-reaction-words.ts";
@@ -35,69 +34,88 @@ const maxPages = 10;
 
 const none: PhoneReactionsByMessage = new Map();
 
+/** What {@link PhoneReactionsStore} holds: the reactions, and whether the computer keeps any. */
+export interface PhoneReactionsState {
+  readonly byMessage: PhoneReactionsByMessage;
+  /** False while the computer keeps none: the chat shows as before then. */
+  readonly kept: boolean;
+  /** The last save failed: the box's line says so until the next toggle. */
+  readonly failed: boolean;
+}
+
 /**
  * The open chat's reactions (`remote.phone-reactions`), read again with its messages each time
- * `reads` counts up. Undefined while the computer keeps none: it speaks version 4 or older, or
- * its source says `not-supported`; the chat shows as before then. A read that fails keeps the
- * reactions it had. A toggle shows at once; if saving it fails, only that emoji goes back.
+ * `read` is called. `kept` turns false while the computer keeps none: it speaks version 4 or
+ * older, or its source says `not-supported`. A read that fails keeps the reactions it had. A
+ * toggle shows at once; if saving it fails, only that emoji goes back.
  */
-export function usePhoneReactions(
-  messaging: PhoneMessaging,
-  conversation: MessagingId,
-  reads: number,
-): PhoneReactions | undefined {
-  const [byMessage, setByMessage] = useState(none);
-  const [kept, setKept] = useState(true);
-  const [failed, setFailed] = useState(false);
+export class PhoneReactionsStore {
+  private current: PhoneReactionsState = { byMessage: none, kept: true, failed: false };
   // Counts the reads and toggles, so an answer older than the newest change never shows.
-  const changes = useRef(0);
-  const latest = useRef(byMessage);
-  latest.current = byMessage;
+  private changes = 0;
+  private readonly listeners = new Set<() => void>();
+  private readonly messaging: PhoneMessaging;
+  private readonly conversation: MessagingId;
 
-  useEffect(() => {
-    // `reads` is how the chat asks for its reactions again, with its messages.
-    void reads;
-    changes.current += 1;
-    const thisRead = changes.current;
-    void readAll(messaging, conversation).then((read) => {
-      if (thisRead !== changes.current) return;
-      if (read.kind === "done") setByMessage(read.value);
-      else if (keepsNone(read)) setKept(false);
+  constructor(messaging: PhoneMessaging, conversation: MessagingId) {
+    this.messaging = messaging;
+    this.conversation = conversation;
+  }
+
+  /** The reactions now; a new object after each change. */
+  get state(): PhoneReactionsState {
+    return this.current;
+  }
+
+  /** Calls `listener` after each change; the function it gives back stops that. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** Reads the chat's reactions again. */
+  read(): void {
+    this.changes += 1;
+    const thisRead = this.changes;
+    void readAll(this.messaging, this.conversation).then((read) => {
+      if (thisRead !== this.changes) return;
+      if (read.kind === "done") this.update({ byMessage: read.value });
+      else if (keepsNone(read)) this.update({ kept: false });
     });
-  }, [messaging, conversation, reads]);
+  }
 
-  const toggle = useCallback(
-    (message: MessagingId, emoji: ReactionEmoji) => {
-      changes.current += 1;
-      const thisChange = changes.current;
-      const before = latest.current.get(message) ?? [];
-      const on = !isMine(before, emoji);
-      const shown = toggled(before, emoji, on, new Date().toISOString());
-      // A second tap before the next render sees the first.
-      latest.current = withMessage(latest.current, message, shown);
-      setByMessage((all) => withMessage(all, message, shown));
-      setFailed(false);
-      // Only this emoji goes back: a later toggle of another may have saved meanwhile.
-      const undo = () => {
-        setByMessage((all) => withMessage(all, message, undone(all.get(message), before, emoji)));
-        setFailed(true);
-      };
-      messaging
-        .react(conversation, message, emoji, on)
-        .then((result) => {
-          if (result.kind !== "done") return undo();
-          if (thisChange === changes.current) {
-            setByMessage((all) => withMessage(all, message, result.value));
-          }
-        })
-        // A port that rejects never said the reaction saved: the line under the box says so.
-        .catch(undo);
-    },
-    [messaging, conversation],
-  );
+  /** Adds the person's own `emoji` to `message`, or takes it off when it's there. */
+  readonly toggle = (message: MessagingId, emoji: ReactionEmoji): void => {
+    this.changes += 1;
+    const thisChange = this.changes;
+    const before = this.current.byMessage.get(message) ?? [];
+    const on = !isMine(before, emoji);
+    const shown = toggled(before, emoji, on, new Date().toISOString());
+    this.update({ byMessage: withMessage(this.current.byMessage, message, shown), failed: false });
+    // Only this emoji goes back: a later toggle of another may have saved meanwhile.
+    const undo = () => {
+      const all = this.current.byMessage;
+      this.update({
+        byMessage: withMessage(all, message, undone(all.get(message), before, emoji)),
+        failed: true,
+      });
+    };
+    this.messaging
+      .react(this.conversation, message, emoji, on)
+      .then((result) => {
+        if (result.kind !== "done") return undo();
+        if (thisChange === this.changes) {
+          this.update({ byMessage: withMessage(this.current.byMessage, message, result.value) });
+        }
+      })
+      // A port that rejects never said the reaction saved: the line under the box says so.
+      .catch(undo);
+  };
 
-  if (!kept) return undefined;
-  return { byMessage, toggle, failed };
+  private update(change: Partial<PhoneReactionsState>): void {
+    this.current = { ...this.current, ...change };
+    for (const listener of [...this.listeners]) listener();
+  }
 }
 
 /**

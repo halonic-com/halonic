@@ -4955,6 +4955,9 @@ importers:
       '@halonicjs/testing-contracts':
         specifier: workspace:*
         version: link:../../../testing/contracts
+      '@halonicjs/testing-headless-app':
+        specifier: workspace:*
+        version: link:../../../testing/headless-app
       '@halonicjs/testing-spec':
         specifier: workspace:*
         version: link:../../../testing/spec

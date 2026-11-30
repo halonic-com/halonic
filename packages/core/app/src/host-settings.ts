@@ -5,6 +5,7 @@
 // window made.
 
 import { type HostSettingsStore, type HostSettingValue, isHostSettingKey } from "@halonicjs/ports";
+import { type ServiceKey, serviceKey } from "./service-registry.ts";
 
 /**
  * One host setting: its key in the store, the value it has when none is
@@ -249,3 +250,10 @@ function changedKeys(
     (key) => JSON.stringify(before[key]) !== JSON.stringify(after[key]),
   );
 }
+
+/**
+ * The service key of the {@link HostSettings} every workspace on this computer shares. Studio's
+ * Settings feature names it `HostSettingsService`; a feature that must boot without screens takes
+ * it from here instead, so it doesn't load Settings' screens.
+ */
+export const hostSettingsKey: ServiceKey<HostSettings> = serviceKey<HostSettings>("settings.host");

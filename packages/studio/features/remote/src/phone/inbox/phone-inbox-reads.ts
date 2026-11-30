@@ -1,5 +1,4 @@
 import type { InboxItem } from "@halonicjs/ports";
-import { useEffect, useState } from "react";
 import type { MessagingClient } from "../messaging-client.ts";
 
 /** The most pages of the Inbox the phone reads in one go, so a host can't keep it reading. */
@@ -9,28 +8,27 @@ const maxPages = 20;
 export type PhoneInboxItems = readonly InboxItem[] | undefined;
 
 /**
- * Reads the whole Inbox through `messaging` while the view is `live`, and again each time the host
- * says a source changed. A read that fails keeps what the phone had: the stale banner says how old
- * it is, and the next change or reconnect reads again. Kept in memory only.
+ * Reads the whole Inbox through `messaging`, and again each time the host says a source changed,
+ * giving each read to `onItems` until the function it gives back is called. A read that fails
+ * keeps what the phone had: the stale banner says how old it is, and the next change or reconnect
+ * reads again. Kept in memory only.
  */
-export function usePhoneInbox(messaging: MessagingClient | undefined, live: boolean) {
-  const [items, setItems] = useState<PhoneInboxItems>(undefined);
-  useEffect(() => {
-    if (messaging === undefined || !live) return;
-    let current = true;
-    const read = () => {
-      void readAll(messaging).then((read) => {
-        if (current && read !== undefined) setItems(read);
-      });
-    };
-    read();
-    const unwatch = messaging.watch(read);
-    return () => {
-      current = false;
-      unwatch();
-    };
-  }, [messaging, live]);
-  return items;
+export function followInbox(
+  messaging: MessagingClient,
+  onItems: (items: readonly InboxItem[]) => void,
+): () => void {
+  let current = true;
+  const read = () => {
+    void readAll(messaging).then((read) => {
+      if (current && read !== undefined) onItems(read);
+    });
+  };
+  read();
+  const unwatch = messaging.watch(read);
+  return () => {
+    current = false;
+    unwatch();
+  };
 }
 
 /** Every page of the Inbox, its open items only; `undefined` when a page didn't come. */

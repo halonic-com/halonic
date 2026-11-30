@@ -2,9 +2,10 @@ import type { RemoteControl } from "@halonicjs/ports";
 import { Dialog } from "@halonicjs/studio-kit";
 import { useState } from "react";
 import { shellDeclined } from "../shell-declined.ts";
-import { type CheckEvent, type PairingView, usePairing } from "./pairing-flow.ts";
+import type { CheckEvent, PairingView } from "./pairing-flow.ts";
 import { CheckStep, CodeStep, EndedStep, FailedStep, PairedStep } from "./pairing-steps.tsx";
 import * as words from "./pairing-words.ts";
+import { usePairing } from "./use-pairing.tsx";
 
 /** The props of {@link PairDialog}. */
 export interface PairDialogProps {

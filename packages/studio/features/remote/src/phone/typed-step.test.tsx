@@ -6,11 +6,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { FakeNearbyComputers, nearby } from "../test-support/nearby-computers.ts";
 import { FakePhoneTunnel } from "../test-support/phone-tunnel.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
+import { LOOKING_MS } from "./nearby-view.ts";
 import { PhonePairingFlow, type PhoneScanner } from "./pairing-flow.ts";
 import { PairingScreens } from "./pairing-screens.tsx";
 import type { ComputerId, ListedComputer } from "./phone-tunnel.ts";
 import { TypedStep } from "./typed-step.tsx";
-import { LOOKING_MS } from "./use-nearby.ts";
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

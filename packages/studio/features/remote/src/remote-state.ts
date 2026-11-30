@@ -1,5 +1,4 @@
 import type { RemoteControl, RemoteState } from "@halonicjs/ports";
-import { useEffect, useState } from "react";
 
 /**
  * Follows `remote.state()` until the function it gives back is called, calling `onState` with
@@ -59,21 +58,4 @@ export function remoteNow(remote: RemoteControl): Promise<RemoteState> {
       (error) => reject(error ?? new Error("the host's remote state ended before it began")),
     );
   });
-}
-
-/**
- * The latest snapshot of `remote.state()`, or `undefined` before the first one or without a host.
- * A stream that fails throws in render, so the view's error boundary shows it.
- */
-export function useRemoteState(remote: RemoteControl | undefined): RemoteState | undefined {
-  const [state, setState] = useState<RemoteState>();
-  const [failed, setFailed] = useState<{ error: unknown }>();
-  useEffect(() => {
-    if (remote === undefined) return;
-    return followRemote(remote, setState, (error) => {
-      if (error !== undefined) setFailed({ error });
-    });
-  }, [remote]);
-  if (failed !== undefined) throw failed.error;
-  return state;
 }

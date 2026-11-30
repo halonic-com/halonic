@@ -11,11 +11,12 @@ import {
 import type { SettingsSectionProps, SettingsSurface } from "@halonicjs/studio-shell";
 import { type ReactNode, useRef, useState } from "react";
 import { KeepAwakeService, RemoteControlService } from "../api.ts";
-import { type KeepAwakeParts, useKeepAwake } from "../keep-awake/use-keep-awake.ts";
+import type { KeepAwakeParts } from "../keep-awake/keep-awake.ts";
+import { useKeepAwake } from "../keep-awake/use-keep-awake.tsx";
 import { PairDialog } from "../pairing/pair-dialog.tsx";
-import { useRemoteState } from "../remote-state.ts";
 import { shellDeclined } from "../shell-declined.ts";
 import { providerName, tunnelProblem, tunnelState } from "../tunnel-words.ts";
+import { useRemoteState } from "../use-remote-state.tsx";
 import { PhoneList } from "./phone-list.tsx";
 import * as text from "./remote-text.ts";
 

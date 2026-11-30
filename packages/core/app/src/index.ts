@@ -353,6 +353,7 @@ export {
   type HostSettingsListener,
   type HostSettingsOptions,
   hostSetting,
+  hostSettingsKey,
 } from "./host-settings.ts";
 export {
   type HubWorkflow,

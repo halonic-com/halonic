@@ -10,7 +10,7 @@ import { render, unmountAll } from "../../test-support/render.tsx";
 import type { OwnerCheckAvailable, OwnerCheckReady } from "../gateway-client.ts";
 import { timeOf } from "./inbox-words.ts";
 import { PhoneInbox } from "./phone-inbox.tsx";
-import { usePhoneInbox } from "./use-phone-inbox.ts";
+import { usePhoneInbox } from "./use-phone-inbox.tsx";
 
 const scenes: GatewayScene[] = [];
 afterEach(() => {
