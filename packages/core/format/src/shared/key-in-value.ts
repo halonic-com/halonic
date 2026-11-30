@@ -112,6 +112,19 @@ export function checkKeysIn(
  */
 const queryCredentialName = new RegExp(`${credentialName.source}|^key$`, "i");
 
+/*
+ * A base64 key in a query escapes its `+`, `/` and `=` as `%2B`, `%2F` and
+ * `%3D`, which the key-characters test would otherwise refuse. A malformed
+ * escape keeps its raw text, so the check still runs on it.
+ */
+function decodeQueryPart(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 /**
  * Checks a URL for a pasted key: anywhere in it by the known key formats,
  * and in each query value under its parameter's name. Reports at most one
@@ -133,7 +146,7 @@ export function checkKeyInUrl(url: string, path: Path, place: KeyPlace): KindChe
     findSecretShape(url) !== undefined ||
     pairs.some((pair) => {
       const [name = "", ...rest] = pair.split("=");
-      return holdsKey(rest.join("="), name, queryCredentialName);
+      return holdsKey(decodeQueryPart(rest.join("=")), decodeQueryPart(name), queryCredentialName);
     });
   return found
     ? [{ severity: "error", code: "value-looks-like-key", path, message: words[place] }]

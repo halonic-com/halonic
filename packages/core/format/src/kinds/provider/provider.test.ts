@@ -133,6 +133,10 @@ verifies("format.keys-in-model-settings", () => {
     `https://models.example.com/v1?mode=fast&api_key=${randomKey}`,
     `https://models.example.com/v1?access_token=${randomKey}#top`,
     `https://models.example.com/v1/${anthropicKey}`,
+    `https://models.example.com/v1?key=${randomKey}%2B${randomKey}%3D`,
+    `https://models.example.com/v1?api%5Fkey=${randomKey}%2F${randomKey}`,
+    `https://models.example.com/v1?note=%E0%A4%A&key=${randomKey}%2B${randomKey}`,
+    `https://models.example.com/v1?api_key%E0%A4%A=${randomKey}`,
   ])("refuses a key in the baseUrl %#, once, without repeating it", (baseUrl) => {
     const problems = problemsOf("provider", withBaseUrl(baseUrl));
     expect(problems).toHaveLength(1);
