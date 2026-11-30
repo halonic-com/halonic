@@ -3,6 +3,7 @@
 - Task: HAL-21193
 - Approval: the maintainer's plan approval on HAL-21193 (30 Nov), with points 1 to 5; Liam reviews the pull request and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:3OjSptEvV05g66Xl6akvjLntem47n63mYq3xM40iV4XZ5jPrw08nQmLoVC3mSRjJU6odhgPQDtIujBa/gvvMDg==
 
 ## What changes
 
