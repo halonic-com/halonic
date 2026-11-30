@@ -278,6 +278,35 @@ verifies("inbox.header-avatar", () => {
   });
 });
 
+verifies("inbox.answered-header", () => {
+  it("shows the done tick and Approved by you in the header once you approve", async () => {
+    const { root } = await openInbox(fakeRuns([notes, review]).runs);
+    await open(rowTitled(root, "Approve this reply?"));
+    expect(itemHeader(root).querySelector('[data-mark="done"]')).toBeNull();
+
+    await act(async () => {
+      buttonNamed(root, "Approve")?.click();
+    });
+    await settled();
+    const header = itemHeader(root);
+    expect(header.querySelector('[data-mark="done"]')).not.toBeNull();
+    expect(header.querySelector("h2 + p")?.textContent).toMatch(/^Approved by you/);
+  });
+
+  it("says Rejected by you in the header once you reject", async () => {
+    const { root } = await openInbox(fakeRuns([notes, review]).runs);
+    await open(rowTitled(root, "create_note"));
+
+    await act(async () => {
+      buttonNamed(root, "Reject")?.click();
+    });
+    await settled();
+    const header = itemHeader(root);
+    expect(header.querySelector('[data-mark="done"]')).not.toBeNull();
+    expect(header.querySelector("h2 + p")?.textContent).toMatch(/^Rejected by you/);
+  });
+});
+
 verifies("inbox.stale-callout", () => {
   it("says the stale line in a callout whose Try again loads the Inbox again", async () => {
     const fake = fakeRuns([notes]);

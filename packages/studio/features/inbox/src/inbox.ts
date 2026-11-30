@@ -123,6 +123,12 @@ export class Inbox {
    * lists them. The time tells a step the run came back to from the one you answered.
    */
   readonly #answered = new Set<string>();
+  /**
+   * The answer's event of each item you answered here, by key, so the open item's header can say
+   * so after the list drops it (`inbox.answered-header`). Kept for the window's life: one short
+   * string per answer.
+   */
+  readonly #answers = new Map<string, string>();
   #loads = 0;
   #disposed = false;
   #toOpen: string | undefined;
@@ -324,6 +330,14 @@ export class Inbox {
     this.#setAside.set(key, note);
   }
 
+  /**
+   * The event you answered the item `key` with in this window, such as "approve", or `undefined`
+   * when you didn't (`inbox.answered-header`).
+   */
+  answerOf(key: string): string | undefined {
+    return this.#answers.get(key);
+  }
+
   /** What the runs' host said about a waiting run; `undefined` when it says nothing. */
   waitContext(runId: string): InboxWaitContext | undefined {
     return this.#runs.waitContext?.(runId);
@@ -383,6 +397,7 @@ export class Inbox {
     this.#setupSources.clear();
     this.#setupItems.clear();
     this.#answeredViews.clear();
+    this.#answers.clear();
     this.#setAside.clear();
     this.#listeners.clear();
   }
@@ -401,7 +416,7 @@ export class Inbox {
    * the count drops before the next load. A failed answer leaves it in.
    */
   #answering(decisions: InboxDecisions): InboxDecisions {
-    const settle = async (item: RunItem, sent: Promise<RunSummary>) => {
+    const settle = async (item: RunItem, event: string, sent: Promise<RunSummary>) => {
       let summary: RunSummary;
       try {
         summary = await withTimeout(sent);
@@ -412,6 +427,7 @@ export class Inbox {
         throw error;
       }
       this.#answered.add(answerId(item));
+      this.#answers.set(item.key, event);
       this.#set({
         ...this.#state,
         items: this.#state.items.filter((shown) => shown.key !== item.key),
@@ -420,10 +436,10 @@ export class Inbox {
       return summary;
     };
     return {
-      approve: (item) => settle(item, decisions.approve(item)),
-      reject: (item) => settle(item, decisions.reject(item)),
-      askForChanges: (item, note) => settle(item, decisions.askForChanges(item, note)),
-      answer: (item, event) => settle(item, decisions.answer(item, event)),
+      approve: (item) => settle(item, "approve", decisions.approve(item)),
+      reject: (item) => settle(item, "reject", decisions.reject(item)),
+      askForChanges: (item, note) => settle(item, "reject", decisions.askForChanges(item, note)),
+      answer: (item, event) => settle(item, event, decisions.answer(item, event)),
     };
   }
 }

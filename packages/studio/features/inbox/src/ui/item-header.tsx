@@ -1,10 +1,12 @@
 import {
+  Avatar,
   BackIcon,
   Button,
   ChevronDownIcon,
   ContentHeader,
   Menu,
   MoreIcon,
+  TickIcon,
   Tooltip,
 } from "@halonicjs/studio-kit";
 import type { ReactNode } from "react";
@@ -25,7 +27,9 @@ export interface ItemHeading {
  * The open item's heading (`inbox.header-avatar`): one of the Inbox's own items' row title and
  * line, as the list shows them with the wait at the line's end, under its mark at 40px, else the agent's open cards' heading.
  * Once a run's item no longer `waits` (decided, or stale since the run moved on) its line keeps
- * the run and drops the wait, as its card no longer says since when it waits.
+ * the run and drops the wait, as its card no longer says since when it waits. One you answered
+ * here (`answer`, its event) shows the done tick, and its line starts with who decided what
+ * (`inbox.answered-header`).
  */
 export function openHeading(
   item: InboxItem | null,
@@ -33,15 +37,46 @@ export function openHeading(
   agentHeading: (now: Date) => ItemHeading | undefined,
   now: Date,
   runFacts: RunFactsOf | undefined,
+  answer?: string,
 ): ItemHeading | undefined {
   if (item === null) return agentHeading(now);
   const row = inboxRow(item, now, runFacts);
-  const picture = itemMark(item, "header").avatar;
-  if (!isRunItem(item)) return { picture, title: row.title, line: row.meta };
+  if (!isRunItem(item)) {
+    return { picture: itemMark(item, "header").avatar, title: row.title, line: row.meta };
+  }
   const facts = runFacts?.(item.runId);
+  if (answer !== undefined) {
+    const context = runItemContext(item, facts);
+    const decided = decidedLine(answer);
+    const line = context === "" ? decided : `${decided} · ${context}`;
+    return { picture: doneMark(), title: row.title, line };
+  }
+  const picture = itemMark(item, "header").avatar;
   if (waits) return { picture, title: row.title, line: waitingLine(item, now, facts) };
   const context = runItemContext(item, facts);
   return { picture, title: row.title, line: context === "" ? undefined : context };
+}
+
+/** Who decided what, as the answered header's line starts: "Approved by you". */
+function decidedLine(event: string): string {
+  if (event === "approve") return "Approved by you";
+  if (event === "reject") return "Rejected by you";
+  return "Answered by you";
+}
+
+/** The done tick on the header's 40px tile, in place of the item's own mark. */
+function doneMark(): ReactNode {
+  return (
+    <Avatar
+      name=""
+      size="header"
+      glyph={
+        <span data-mark="done" className="flex size-full">
+          <TickIcon />
+        </span>
+      }
+    />
+  );
 }
 
 /** The props of {@link ItemHeader}. */
