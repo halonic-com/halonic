@@ -54,14 +54,16 @@ describe("readSourceFacts: imports", () => {
 
   it("finds imports nested inside functions", () => {
     const text = 'export async function f() {\n  return import("a");\n}\n';
-    expect(readSourceFacts("a.ts", text).imports).toEqual([{ specifier: "a", line: 2 }]);
+    expect(readSourceFacts("a.ts", text).imports).toEqual([
+      { specifier: "a", line: 2, loadsWithFile: false },
+    ]);
   });
 
   it("reports the line of each specifier", () => {
     const text = '// header\n\nimport {\n  a,\n} from "a";\nexport * from "b";\n';
     expect(readSourceFacts("a.ts", text).imports).toEqual([
-      { specifier: "a", line: 5 },
-      { specifier: "b", line: 6 },
+      { specifier: "a", line: 5, loadsWithFile: true },
+      { specifier: "b", line: 6, loadsWithFile: true },
     ]);
   });
 

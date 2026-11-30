@@ -5,6 +5,7 @@ import { isSourceFile, isTestFile, namesToolConfig } from "../lib/source-files.t
 import { owningPackage, type WorkspacePackage } from "../lib/workspace.ts";
 import { inPackagePath } from "./layers.ts";
 import { asRecord, onlyKeys } from "./process-starts.ts";
+import { checkServiceKeys } from "./service-keys.ts";
 
 const guide = "See docs/guides/checks.md (renderer-free).";
 
@@ -63,7 +64,9 @@ interface UseSite {
  * move. Today's offenders are listed in `renderer-free-exceptions.json`,
  * per file and use; an entry for a use the file no longer has fails, so the
  * list only shrinks. Tests, their helpers (`*.test-helper.ts`, `test-support/`),
- * end-to-end tests (`e2e/`) and tool config files are exempt.
+ * end-to-end tests (`e2e/`) and tool config files are exempt. A feature's
+ * `src/service-keys.ts` must also stay React-free through its relative
+ * imports, with no exceptions (`checkServiceKeys`).
  */
 export function checkRendererFree(context: CheckContext): Report {
   const report = new Report("renderer-free");
@@ -86,6 +89,7 @@ export function checkRendererFree(context: CheckContext): Report {
   for (const [file, exception] of Object.entries(exceptions)) {
     checkEntry(file, exception, found.get(file), report);
   }
+  checkServiceKeys(context, report, guide);
   return report;
 }
 

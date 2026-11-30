@@ -6,6 +6,13 @@ export { isSourceFile, isTestFile, sourceExtensions } from "./source-paths.ts";
 export interface ImportReference {
   readonly specifier: string;
   readonly line: number;
+  /**
+   * True when loading the file loads the import too: a static import,
+   * export-from or `require`. False for `import type`, `export type … from`,
+   * `import("…").T` in a type and a dynamic `import(…)`, which load nothing
+   * until called. With `verbatimModuleSyntax`, `import { type T }` still loads.
+   */
+  readonly loadsWithFile: boolean;
 }
 
 /** A function or method and how many lines it spans. */
@@ -102,7 +109,11 @@ export function readSourceFacts(fileName: string, text: string): SourceFacts {
   const visit = (node: ts.Node): void => {
     const specifier = moduleSpecifierOf(node);
     if (specifier !== undefined) {
-      imports.push({ specifier: specifier.text, line: lineOf(specifier.getStart(source)) });
+      imports.push({
+        specifier: specifier.text,
+        line: lineOf(specifier.getStart(source)),
+        loadsWithFile: loadsWithFile(node),
+      });
     }
     const hidden = hiddenLoadOf(node);
     if (hidden !== undefined) {
@@ -228,6 +239,20 @@ function scriptKind(fileName: string): ts.ScriptKind {
     return ts.ScriptKind.JS;
   }
   return ts.ScriptKind.TS;
+}
+
+/** Whether the import `node` (one `moduleSpecifierOf` reads) runs when its file loads. */
+function loadsWithFile(node: ts.Node): boolean {
+  if (ts.isImportDeclaration(node)) {
+    return node.importClause?.isTypeOnly !== true;
+  }
+  if (ts.isExportDeclaration(node) || ts.isImportEqualsDeclaration(node)) {
+    return !node.isTypeOnly;
+  }
+  if (ts.isCallExpression(node)) {
+    return node.expression.kind !== ts.SyntaxKind.ImportKeyword;
+  }
+  return false;
 }
 
 function moduleSpecifierOf(node: ts.Node): ts.StringLiteralLike | undefined {
