@@ -34,12 +34,17 @@ const pathStart = /^(?:\/|\.\.?\/|~\/)/;
  *
  * @param value - the text from the file
  * @param name - the header, variable or setting the text belongs to
+ * @param credentialNames - the names that say a value is a credential
  */
-function holdsKey(value: string, name: string | undefined): boolean {
+function holdsKey(
+  value: string,
+  name: string | undefined,
+  credentialNames: RegExp = credentialName,
+): boolean {
   if (findSecretShape(value) !== undefined) {
     return true;
   }
-  if (name === undefined || !credentialName.test(name)) {
+  if (name === undefined || !credentialNames.test(name)) {
     return false;
   }
   const credential = value.trim().replace(authScheme, "");
@@ -97,4 +102,40 @@ export function checkKeysIn(
     );
   }
   return [];
+}
+
+/*
+ * A URL's query names its key more tersely than a header does: Google's
+ * `?key=`, or `?api_key=` and `?access_token=`. `key` alone is too common a
+ * setting name to count elsewhere, so it counts only here. Core has no
+ * `URL` global, so the query is split by hand.
+ */
+const queryCredentialName = new RegExp(`${credentialName.source}|^key$`, "i");
+
+/**
+ * Checks a URL for a pasted key: anywhere in it by the known key formats,
+ * and in each query value under its parameter's name. Reports at most one
+ * `value-looks-like-key` error, at `path`, without repeating the URL.
+ *
+ * @param url - the URL from the file
+ * @param path - where the URL sits in the file
+ * @param place - which advice the message gives
+ * @returns one problem when the URL holds a key, else none
+ *
+ * @example
+ * checkKeyInUrl(`https://models.example.com/v1?key=${"Q7x2Lm9K".repeat(4)}`, ["baseUrl"], "provider-option");
+ * // [{ code: "value-looks-like-key", path: ["baseUrl"], … }]
+ */
+export function checkKeyInUrl(url: string, path: Path, place: KeyPlace): KindCheckProblem[] {
+  const query = url.split("#")[0]?.split("?").slice(1).join("?") ?? "";
+  const pairs = query === "" ? [] : query.split("&");
+  const found =
+    findSecretShape(url) !== undefined ||
+    pairs.some((pair) => {
+      const [name = "", ...rest] = pair.split("=");
+      return holdsKey(rest.join("="), name, queryCredentialName);
+    });
+  return found
+    ? [{ severity: "error", code: "value-looks-like-key", path, message: words[place] }]
+    : [];
 }

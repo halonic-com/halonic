@@ -1,5 +1,5 @@
 import type { FileKind, KindCheckProblem } from "../../kind.ts";
-import { checkKeysIn } from "../../shared/key-in-value.ts";
+import { checkKeyInUrl, checkKeysIn } from "../../shared/key-in-value.ts";
 import { checkReservedSecretName, checkSecretName } from "../../shared/secret-name.ts";
 import { Provider } from "./schema.ts";
 import { isProviderType, providerTypesInWords } from "./types.ts";
@@ -26,7 +26,8 @@ const reservedNameMessage =
  * The secret is named in the file, so a bad name, a pasted key or a name
  * that belongs to Halonic or a plugin is caught here, not at run time, and
  * the first run never saves a model key under it (HAL-16691). A key pasted
- * into `options` is caught too, and so is a type Halonic can't call, or a
+ * into `options` or `baseUrl` is caught too (both reach the run-definitions
+ * index of a cloud snapshot, HAL-21373), and so is a type Halonic can't call, or a
  * `baseUrl` it can't reach, which would only fail once a run reached the
  * model (HAL-14260), and a model listed twice in `searchesWeb`.
  */
@@ -36,6 +37,9 @@ function checkProvider(provider: Provider): KindCheckProblem[] {
     ...checkBaseUrl(provider),
     ...checkSecret(provider),
     ...checkKeysIn(provider.options, ["options"], "provider-option"),
+    ...(provider.baseUrl === undefined
+      ? []
+      : checkKeyInUrl(provider.baseUrl, ["baseUrl"], "provider-option")),
     ...checkSearchesWebOnce(provider),
   ];
 }
