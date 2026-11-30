@@ -4,6 +4,10 @@
 - Kind: user-visible
 - Task: HAL-21876
 
+## Covers
+
+- runs.run-page
+
 ## What changes
 
 `runs.run-page` says where the run page shows: in the active tab, or in the Runs page's content
