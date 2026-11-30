@@ -54,6 +54,8 @@ export function useRunSteps(
         },
       )
       .finally(() => {
+        // Only the newest read clears the flag: an older read that ends late must not let a tick
+        // start a second read while the newest is still going.
         if (thisRead === reads.current) reading.current = false;
       });
   }, [messenger, readSteps, source, run]);

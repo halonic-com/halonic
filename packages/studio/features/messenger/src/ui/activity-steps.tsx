@@ -2,12 +2,12 @@ import type { TeamRunCommandPart, TeamRunStep } from "@halonicjs/ports";
 import {
   ChevronRightIcon,
   decidedAt,
-  EmptyState,
   FileIcon,
+  SearchIcon,
   SparkIcon,
   StatusChip,
 } from "@halonicjs/studio-kit";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { activityWords } from "../activity-words.ts";
 import { ActivitySkeleton, Section } from "./activity-parts.tsx";
 import type { StepsRead } from "./use-run-steps.tsx";
@@ -49,7 +49,10 @@ export function OpenSteps({
   );
 }
 
-/** The section under **Task** while the run goes: its newest 3 steps, then "All 11 steps ›". */
+/**
+ * The section under **Task** while the run goes: its newest 3 steps, then "All 11 steps ›" from the
+ * first step on, since the preview cuts a long command at 2 lines (Noah's design check, HAL-21855).
+ */
 export function StepsPreview({
   read,
   showingLast,
@@ -71,7 +74,7 @@ export function StepsPreview({
               first={total - Math.min(previewSteps, steps.length)}
               compact
             />
-            {total > previewSteps ? <OpenSteps label={words.all(total)} onOpen={onOpen} /> : null}
+            {total > 0 ? <OpenSteps label={words.all(total)} onOpen={onOpen} /> : null}
           </>
         )}
       </StepsState>
@@ -108,9 +111,9 @@ export function StepsList({
         type="button"
         aria-label={words.backName}
         onClick={onBack}
-        className="focus-ring inline-flex min-h-6 items-center self-start rounded-sm px-1 text-small text-fg-muted hover:text-fg"
+        className="focus-ring inline-flex min-h-6 items-center gap-1 self-start rounded-sm text-small text-fg-muted hover:text-fg"
       >
-        <span aria-hidden="true">‹ </span>
+        <span aria-hidden="true">‹</span>
         {words.back}
       </button>
       <p className="text-small text-fg-muted">{facts}</p>
@@ -147,16 +150,7 @@ function StepsState({
   readonly children: (steps: readonly TeamRunStep[]) => ReactNode;
 }) {
   const { steps, failure, readNow } = read;
-  if (steps === undefined && failure !== undefined) {
-    return (
-      <EmptyState
-        tone="error"
-        align="start"
-        title={words.cantRead}
-        action={{ label: activityWords.tryAgain, onClick: readNow }}
-      />
-    );
-  }
+  if (steps === undefined && failure !== undefined) return <CantReadSteps readNow={readNow} />;
   if (steps === undefined) return <ActivitySkeleton />;
   if (!steps.readable) return <p className="text-small text-fg-muted">{words.otherAgent}</p>;
   if (steps.steps.length === 0) return <p className="text-small text-fg-muted">{words.noSteps}</p>;
@@ -165,6 +159,26 @@ function StepsState({
       {failure === undefined ? null : <p className="text-small text-fg-muted">{showingLast}</p>}
       {children(steps.steps)}
     </>
+  );
+}
+
+/**
+ * "Couldn't read the commands." and a small **Try again**, flush with the section's other lines
+ * (Noah's design check, HAL-21855). Also under an ended run's **Last run** card, which is read
+ * only once, so without it a failed read would stay blank until the panel opens again.
+ */
+export function CantReadSteps({ readNow }: { readonly readNow: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-1 text-small">
+      <p className="text-fg-muted">{words.cantRead}</p>
+      <button
+        type="button"
+        onClick={readNow}
+        className="focus-ring rounded-sm text-accent-text hover:underline"
+      >
+        {activityWords.tryAgain}
+      </button>
+    </div>
   );
 }
 
@@ -221,7 +235,7 @@ function StepRow({ step, compact }: { readonly step: TeamRunStep; readonly compa
 
 function iconOf(step: TeamRunStep): ReactNode {
   if (step.kind === "thinking") return <SparkIcon />;
-  if (step.kind === "tool") return <FileIcon />;
+  if (step.kind === "tool") return step.label === "searched-files" ? <SearchIcon /> : <FileIcon />;
   return <ChevronRightIcon />;
 }
 
@@ -235,13 +249,17 @@ function StepBody({ step, compact }: { readonly step: TeamRunStep; readonly comp
     <>
       {step.reason === undefined ? null : (
         <p className="text-body">
-          <Parts parts={step.reason} />
+          <bdi>
+            <Parts parts={step.reason} />
+          </bdi>
         </p>
       )}
       <code
-        className={`whitespace-pre-wrap break-words font-mono text-small ${compact ? "line-clamp-2" : ""}`}
+        className={`self-start whitespace-pre-wrap break-words rounded-md border border-border bg-surface-subtle px-2 py-1 font-mono text-small ${compact ? "line-clamp-2" : ""}`}
       >
-        <Parts parts={step.command} />
+        <bdi>
+          <Parts parts={step.command} />
+        </bdi>
       </code>
     </>
   );
@@ -266,7 +284,9 @@ function Thinking({
       <p
         className={`whitespace-pre-wrap break-words border-s-2 border-border ps-2 text-fg-muted ${all ? "" : clamp}`}
       >
-        <Parts parts={text} />
+        <bdi>
+          <Parts parts={text} />
+        </bdi>
       </p>
       <button
         type="button"
@@ -280,15 +300,21 @@ function Thinking({
   );
 }
 
-/** Text as React text, so nothing in it is read as markup; a hidden value is a muted •••. */
+/**
+ * Text as React text, so nothing in it is read as markup; a hidden value is a muted •••. The caller
+ * wraps the whole text in one `<bdi>`, so a command reads as one block in right-to-left text
+ * (HAL-18567 review). A screen reader hears "Hidden" in place of the dots, which can't take focus
+ * to show their tooltip (Noah's design check, HAL-21855).
+ */
 function Parts({ parts }: { readonly parts: readonly TeamRunCommandPart[] }) {
   return parts.map((part, index) =>
     part.text === undefined ? (
       <span key={index} title={words.hidden} className="text-fg-muted">
-        •••
+        <span aria-hidden="true">•••</span>
+        <span className="sr-only">{words.hidden}</span>
       </span>
     ) : (
-      <bdi key={index}>{part.text}</bdi>
+      <Fragment key={index}>{part.text}</Fragment>
     ),
   );
 }
