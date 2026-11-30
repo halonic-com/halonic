@@ -2,21 +2,45 @@ import type { CSSProperties, ReactNode } from "react";
 import type { StepMark } from "../start/run-strip.ts";
 import { startWords } from "../start/start-words.ts";
 
-/** How a canvas is drawn: the editor's, or Runs' read-only one with its larger dots (`workflows.canvas.run-look`). */
+/**
+ * How a canvas is drawn: the editor's, or Runs' read-only one with its larger dots
+ * (`workflows.canvas.run-look`).
+ */
 export type CanvasLook = "editor" | "run";
 
 /**
- * The ring or fill and the colour of each mark: the run page's **Every step** dot (component
- * specs 23.5) at the canvas's 10 px. Every dot has a 1.5 px edge, in the fill's own colour on a
- * filled one, so in high contrast, where the fill turns into the background, the edge still draws
- * the dot (HAL-12946).
+ * The edge and the colour of each mark: the run page's **Every step** dot (component specs 23.5),
+ * at 10 px on the editor's canvas and 18 px on Runs'. Every dot has a 1.5 px edge, in the fill's
+ * own colour on a filled one, so in high contrast, where the fill turns into the background, the
+ * edge still draws the dot (HAL-12946).
  */
 const looks: Record<StepMark, string> = {
-  done: "border-success bg-success text-on-success",
-  failed: "border-danger bg-danger text-on-danger",
-  waiting: "border-warning bg-warning-soft text-warning",
-  running: "border-accent bg-accent-soft text-accent",
+  done: "border-success text-on-success",
+  failed: "border-danger text-on-danger",
+  waiting: "border-warning text-warning",
+  running: "border-accent text-accent",
   stopped: "border-fg-muted text-fg-muted",
+};
+
+/** Each mark's fill on the editor's canvas: a soft tint, or none, lets the canvas show through. */
+const editorFills: Record<StepMark, string> = {
+  done: "bg-success",
+  failed: "bg-danger",
+  waiting: "bg-warning-soft",
+  running: "bg-accent-soft",
+  stopped: "",
+};
+
+/**
+ * Each mark's fill on Runs' canvas: the soft tint lies on an opaque `surface` ground, so the light
+ * under the dot never shows through and hides the mark in the same colour (HAL-22140).
+ */
+const runFills: Record<StepMark, string> = {
+  done: "bg-success",
+  failed: "bg-danger",
+  waiting: "bg-surface bg-linear-to-r from-warning-soft to-warning-soft",
+  running: "bg-surface bg-linear-to-r from-accent-soft to-accent-soft",
+  stopped: "bg-surface",
 };
 
 /** A line glyph in the dot's colour: 7 px, or 10 px in Runs' 18 px dot. */
@@ -51,8 +75,8 @@ const marks: Record<StepMark, ReactNode> = {
  * A step card's status dot: how the step stands in the shown run, by its mark and its colour, so
  * colour is never alone (`workflows.canvas.status-dots`, 23 A11), and in words for assistive
  * technology. `style` places and sizes it on the card. On Runs' canvas it has a 2 px ring in the
- * ground's colour, so it stands clear of the card's corner, and it lies over the point of light, so
- * the light never hides its mark (`workflows.canvas.run-look`).
+ * ground's colour, so it stands clear of the card's corner, and it lies over the point of light
+ * with an opaque fill, so only the light's glow shows round it (`workflows.canvas.run-look`).
  */
 export function StatusDot({
   mark,
@@ -63,7 +87,8 @@ export function StatusDot({
   readonly look?: CanvasLook | undefined;
   readonly style: CSSProperties;
 }) {
-  const ground = look === "run" ? "z-[1] ring-2 ring-surface-subtle" : "";
+  const ground =
+    look === "run" ? `z-[1] ring-2 ring-surface-subtle ${runFills[mark]}` : editorFills[mark];
   return (
     <span
       data-testid="status-dot"

@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-22136, from the design check HAL-21867 of Runs; HAL-20742 `SCREENS.md` section 2, the table under "Canvas"
 
-When Runs shows an open run on its canvas (`workflows.canvas.run-canvas`), the workflows feature shall draw the arrows the run went along 2 px wide in `accent` and every other arrow 1.5 px in `border-control`; give the card of the step the run is in a border in its status colour, whatever its state; draw each status dot 18 px wide, centred on its card's top-right corner, with a 2 px ring in the canvas's ground colour and its state's mark, laid over the point of light so the light glows round it; and draw the title of each step the run did not reach in `fg-subtle`, with no dot. The Workflows editor's canvas shall keep its own look.
+When Runs shows an open run on its canvas (`workflows.canvas.run-canvas`), the workflows feature shall draw the arrows the run went along 2 px wide in `accent` and every other arrow 1.5 px in `border-control`; give the card of the step the run is in a border in its status colour, whatever its state; draw each status dot 18 px wide, centred on its card's top-right corner, with a 2 px ring in the canvas's ground colour, its state's mark and an opaque `surface` ground under a soft fill, laid over the point of light so the light glows round it and never shows through; and draw the title of each step the run did not reach in `fg-subtle`, with no dot. The Workflows editor's canvas shall keep its own look.
 
 ## Examples
 

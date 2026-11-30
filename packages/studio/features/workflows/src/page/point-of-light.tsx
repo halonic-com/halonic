@@ -236,8 +236,10 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
 /**
  * The point of light (`workflows.canvas.point-of-light`): one light for the whole run, resting on
  * the active step's status dot and flying to the next on a soft curve. It sits above the cards
- * and arrows, takes no clicks and is hidden from assistive technology: the step's own text and
- * dot carry everything it shows.
+ * and arrows; on the editor's canvas its core covers the dot, while Runs' canvas lays its larger
+ * dot over the light, so only the glow shows round it (`workflows.canvas.run-look`). It takes no
+ * clicks and is hidden from assistive technology: the step's own text and dot carry everything it
+ * shows.
  */
 export function PointOfLight({ target, color, reducedMotion, glow }: PointOfLightProps) {
   const preferred = usePrefersReducedMotion();

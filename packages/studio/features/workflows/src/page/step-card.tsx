@@ -25,7 +25,7 @@ export interface StepCardProps {
   readonly failed?: boolean;
   /** How the step stands in the shown run: draws its status dot; absent when it was not reached. */
   readonly mark?: StepMark | undefined;
-  /** How the card is drawn: the editor's canvas, or Runs' read-only one (`workflows.canvas.run-look`). */
+  /** How the card is drawn: the editor's canvas, or Runs' one (`workflows.canvas.run-look`). */
   readonly look?: CanvasLook | undefined;
   /** The step the shown run is in: on Runs' canvas its border takes its mark's colour. */
   readonly current?: boolean | undefined;
