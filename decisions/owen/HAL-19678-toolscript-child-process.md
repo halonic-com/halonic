@@ -25,3 +25,5 @@ No test was weakened or removed.
 
 - tooling/check/
 - toolscript-quickjs-node.worker-isolate
+- packages/adapters/toolscript-quickjs-node/src/worker-isolate.test.ts
+- packages/adapters/toolscript-quickjs-node/src/worker-serve.test.ts
