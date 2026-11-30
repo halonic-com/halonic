@@ -22,7 +22,7 @@ import { SettlingChatCard, useSaySettled } from "./final-card.tsx";
 import { failureReason, reportMotion } from "./load-states.tsx";
 import { DayItem, MessageItem, PendingItem } from "./message-item.tsx";
 import { asksQuestions, QuestionCardItem } from "./question-card.tsx";
-import { agentTyping, TypingLine } from "./typing-line.tsx";
+import { agentStopped, agentTyping, TypingLine } from "./typing-line.tsx";
 import type { ReactionsView } from "./use-reactions.ts";
 
 /** Within this many pixels of the end, the person reads the newest entry and the chat stays there. */
@@ -75,7 +75,8 @@ export interface TranscriptProps {
  * (`messenger.load-states`). An agent writes a message, so whoever can steer that agent does
  * (ADR 2026-11-24, agent-written content): the kit's `ChatText` keeps HTML, images and any link
  * that isn't a web address as plain text. Under the messages, "Chief is typing…" shows while the
- * agent works on the chat (`messenger.typing`).
+ * agent works on the chat (`messenger.typing`), and "Chief stopped before answering" once its run
+ * ended without an answer (`messenger.stopped-before-answering`).
  */
 export function Transcript(props: TranscriptProps) {
   const { messenger, row, messages, cards, pending, failure, words, onRetry } = props;
@@ -90,6 +91,7 @@ export function Transcript(props: TranscriptProps) {
     isChannel(row),
   );
   const typing = agentTyping(row, messages, pending, props.searching);
+  const stopped = agentStopped(row, messages, pending, props.searching);
   const { unseen, onScroll, toEnd } = useStickToEnd(scroller, list, lines, {
     messages: messages !== undefined,
     cards: cards !== undefined,
@@ -148,7 +150,7 @@ export function Transcript(props: TranscriptProps) {
             <Line key={line.key} line={line} settle={settle} {...props} />
           ))}
         </ol>
-        <TypingLine row={row} typing={typing} />
+        <TypingLine row={row} typing={typing} stopped={stopped} />
       </div>
       {unseen === 0 ? null : (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 flex justify-center">

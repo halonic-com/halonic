@@ -49,6 +49,8 @@ export const messengerWords = {
   sending: "Sending…",
   /** Under the chat while its agent has a run on it (the board's request on HAL-18736). */
   typing: (name: string) => `${name} is typing…`,
+  /** Under the chat when the agent's run ended without an answer (HAL-18743 plan, section 4). */
+  stopped: (name: string) => `${name} stopped before answering`,
   /** The person's sent message: one tick (the board's request on HAL-18736, 19:00 UTC). */
   sent: "Sent",
   /** The person's message the chat's agent picked up: two ticks. */
