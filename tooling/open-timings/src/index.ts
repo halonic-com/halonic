@@ -1,3 +1,4 @@
+export { PAINT_SCRIPT, parsePaint, withPaint } from "./paint.ts";
 export {
   type OpenTimings,
   openProblem,

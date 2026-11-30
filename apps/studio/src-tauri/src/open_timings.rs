@@ -8,7 +8,11 @@
 //! report as it is.
 
 use std::fmt::Write as _;
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
+
+use tauri::webview::PageLoadEvent;
+use tauri::{Manager, Runtime, Webview};
 
 /// Where the timing lines come from in `shell.log`.
 const SOURCE: &str = "timings";
@@ -90,6 +94,92 @@ pub fn engine_open_line(
             "a window's engine was refused ({kind}) after {} ms{asked}",
             millis(took)
         ),
+    }
+}
+
+/// The shell's start and its first page's load (HAL-21487): the time from
+/// a double-click until the page has loaded, Tauri's and WebView2's cold
+/// start included, which no other line covers. Only the first page counts.
+#[derive(Debug)]
+pub struct ShellStart {
+    first_page: Mutex<FirstPage>,
+}
+
+#[derive(Debug)]
+enum FirstPage {
+    /// No page has started loading since the shell started.
+    Waiting(Instant),
+    /// The page in the webview `label` is loading.
+    Loading { label: String, times: StepTimes },
+    /// The first page's line is written.
+    Written,
+}
+
+impl ShellStart {
+    /// The shell started at `now`.
+    pub fn at(now: Instant) -> Self {
+        Self {
+            first_page: Mutex::new(FirstPage::Waiting(now)),
+        }
+    }
+
+    /// The page in the webview `label` started loading at `now`: the
+    /// `webview` step ends, if no page started before it.
+    pub fn page_started(&self, label: &str, now: Instant) {
+        let mut first = self
+            .first_page
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let FirstPage::Waiting(began) = *first else {
+            return;
+        };
+        let mut times = StepTimes::starting_at(began);
+        times.ended("webview", now);
+        *first = FirstPage::Loading {
+            label: label.to_owned(),
+            times,
+        };
+    }
+
+    /// The page in the webview `label` finished loading at `now`: the line
+    /// for the first page, once, as `the first page loaded after the shell
+    /// started: webview 900 ms, page 300 ms (1200 ms in all)`.
+    pub fn page_finished(&self, label: &str, now: Instant) -> Option<String> {
+        let mut first = self
+            .first_page
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let FirstPage::Loading {
+            label: loading,
+            times,
+        } = &mut *first
+        else {
+            return None;
+        };
+        if loading != label {
+            return None;
+        }
+        times.ended("page", now);
+        let line = times.line("the first page loaded after the shell started");
+        *first = FirstPage::Written;
+        Some(line)
+    }
+}
+
+/// A page in `webview` started or finished loading: notes it for the
+/// first page's line, and writes that line once the page has loaded.
+pub fn page_load<R: Runtime>(webview: &Webview<R>, event: PageLoadEvent) {
+    let Some(start) = webview.try_state::<ShellStart>() else {
+        return;
+    };
+    let now = Instant::now();
+    match event {
+        PageLoadEvent::Started => start.page_started(webview.label(), now),
+        PageLoadEvent::Finished => {
+            if let Some(line) = start.page_finished(webview.label(), now) {
+                record(line);
+            }
+        }
     }
 }
 

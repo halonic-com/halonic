@@ -1,8 +1,9 @@
 # Starts the installed Studio, lets it reopen examples/acme, closes it and
 # writes the `timings` lines of studio/shell.log to the job summary as a table
-# (HAL-19600). Fails only when opening takes longer than the 10 s budget, or
-# never answers: shared runners have no Halonic WSL distro and vary, so a
-# tight gate would be flaky.
+# (HAL-19600), with the page's first paint, read through WebView2's DevTools
+# port during the measured start (HAL-21487). Fails only when opening takes
+# longer than the 10 s budget, or never answers: shared runners have no
+# Halonic WSL distro and vary, so a tight gate would be flaky.
 #
 # Studio takes no folder from its arguments (security review HAL-14212), so
 # the folder gets there as a person's would: picked once (the profile's
@@ -20,6 +21,7 @@ $cli = Join-Path $PSScriptRoot 'src/cli.ts'
 $profileFolder = Join-Path $env:RUNNER_TEMP 'open-timings-profile'
 $workspace = Join-Path $env:RUNNER_TEMP 'acme'
 $log = Join-Path $profileFolder 'studio\shell.log'
+$paint = Join-Path $env:RUNNER_TEMP 'open-timings-paint.json'
 $devtools = 9333
 
 # A copy, so the engine writes nothing into the checkout.
@@ -40,7 +42,8 @@ New-Item -ItemType Directory -Force (Join-Path $profileFolder 'sandbox') | Out-N
 
 # WebView2's registry policy beats the shell's own browser arguments; the
 # per-user key alone opened no port on the runner, so both, as test-update.ps1
-# does (the runner is an administrator). Only the first start needs the port.
+# does (the runner is an administrator). The first start needs the port to
+# put the workspace in Recent, the measured one to read the first paint.
 $policyKeys = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments', 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
 $env:HALONIC_HOME = $profileFolder
 $exe = Join-Path $InstallFolder 'Halonic.exe'
@@ -68,21 +71,25 @@ try {
   # WebView2 writes localStorage to disk a few seconds after a change.
   Start-Sleep -Seconds 10
   Stop-Halonic
+
+  # The measured start: a fresh log, then wait for a window's engine line and
+  # the agent host's, which the shell starts only once the page's engine is ready.
+  Remove-Item $log, $paint -ErrorAction SilentlyContinue
+  Start-Process $exe | Out-Null
+  foreach ($i in 1..60) {
+    Start-Sleep -Seconds 2
+    if ((Test-Path $log) -and
+      (Select-String -Path $log -Pattern "timings: a window's engine" -Quiet) -and
+      (Select-String -Path $log -Pattern 'timings: the agent host started' -Quiet)) { break }
+  }
+  # The page keeps its paint entries, so reading them now loses nothing. A
+  # failed read only leaves the paint rows out of the table.
+  pnpm --silent --dir $repo exec node $cli paint $devtools | Set-Content $paint -Encoding utf8NoBOM
+  if ($LASTEXITCODE -ne 0) { Write-Output 'Could not read the first paint' }
+  Stop-Halonic
 } finally {
   foreach ($key in $policyKeys) { Remove-ItemProperty -Path $key -Name 'Halonic.exe' -ErrorAction SilentlyContinue }
 }
-
-# The measured start: a fresh log, then wait for a window's engine line and
-# the agent host's, which the shell starts only once the page's engine is ready.
-Remove-Item $log -ErrorAction SilentlyContinue
-Start-Process $exe | Out-Null
-foreach ($i in 1..60) {
-  Start-Sleep -Seconds 2
-  if ((Test-Path $log) -and
-    (Select-String -Path $log -Pattern "timings: a window's engine" -Quiet) -and
-    (Select-String -Path $log -Pattern 'timings: the agent host started' -Quiet)) { break }
-}
-Stop-Halonic
 if (-not (Select-String -Path $log -Pattern 'timings: the agent host started' -Quiet -ErrorAction SilentlyContinue)) {
   # Not a failure, but the table then lacks `start` and `ready`: say why.
   Write-Output 'No agent host start line; the end of shell.log:'
@@ -90,7 +97,7 @@ if (-not (Select-String -Path $log -Pattern 'timings: the agent host started' -Q
 }
 Remove-Item Env:HALONIC_HOME
 
-$summary = pnpm --silent --dir $repo exec node $cli summary $log
+$summary = pnpm --silent --dir $repo exec node $cli summary $log "--paint=$paint"
 $flagged = $LASTEXITCODE
 $summary | Out-Host
 if ($env:GITHUB_STEP_SUMMARY) { $summary | Add-Content $env:GITHUB_STEP_SUMMARY -Encoding utf8 }

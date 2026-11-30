@@ -15,7 +15,7 @@ export interface TimingRow {
 /** What the `timings` lines of one log say about Studio's start and its first open. */
 export interface OpenTimings {
   /**
-   * The rows, in the table's order: `start` and its steps, the host's and an
+   * The rows, in the table's order: `page loaded` and its steps, `start` and its steps, the host's and an
    * engine's inner steps, `ready`, `engine`, `open`.
    */
   readonly rows: readonly TimingRow[];
@@ -35,6 +35,8 @@ const SOURCE = /^\S+ timings: (.*)$/;
 const INNER =
   /^\S+ (agent host|engine): timings: payload check (\d+) ms(?: \((digests|unpacked)\))?, module load (\d+) ms$/;
 const HOST_START = /^the agent host started [^:]+: (.*) \((\d+) ms in all\)$/;
+/** The shell's start until its first page loaded (HAL-21487). */
+const FIRST_PAGE = /^the first page loaded after the shell started: (.*) \((\d+) ms in all\)$/;
 const STEP = /^(.+) (\d+) ms$/;
 const READY = /^Studio's start was ready (\d+) ms after the page loaded$/;
 const ENGINE =
@@ -47,6 +49,7 @@ interface Engine {
 }
 
 interface Seen {
+  page?: readonly TimingRow[];
   start?: readonly TimingRow[];
   inner?: { "agent host"?: readonly TimingRow[]; engine?: readonly TimingRow[] };
   ready?: number;
@@ -65,6 +68,7 @@ export function parseTimings(log: string): OpenTimings {
   const openMs =
     engine === undefined || engine.asked === undefined ? undefined : engine.asked + engine.took;
   const rows: TimingRow[] = [
+    ...(seen.page ?? []),
     ...(seen.start ?? []),
     ...(seen.inner?.["agent host"] ?? []),
     ...(seen.inner?.engine ?? []),
@@ -76,9 +80,14 @@ export function parseTimings(log: string): OpenTimings {
 }
 
 function note(seen: Seen, text: string): void {
+  const page = FIRST_PAGE.exec(text);
+  if (page !== null) {
+    seen.page ??= stepRows("page loaded", page[1] ?? "", Number(page[2]));
+    return;
+  }
   const start = HOST_START.exec(text);
   if (start !== null) {
-    seen.start ??= startRows(start[1] ?? "", Number(start[2]));
+    seen.start ??= stepRows("start", start[1] ?? "", Number(start[2]));
     return;
   }
   const ready = READY.exec(text);
@@ -114,15 +123,13 @@ function noteInner(seen: Seen, line: string): void {
   ];
 }
 
-/** `start` with the whole, then `start: <step>` for each step when there is more than one. */
-function startRows(steps: string, whole: number): readonly TimingRow[] {
+/** `<name>` with the whole, then `<name>: <step>` for each step when there is more than one. */
+function stepRows(name: string, steps: string, whole: number): readonly TimingRow[] {
   const parts = steps.split(", ").flatMap((part) => {
     const step = STEP.exec(part);
-    return step === null ? [] : [{ step: `start: ${step[1]}`, ms: Number(step[2]) }];
+    return step === null ? [] : [{ step: `${name}: ${step[1]}`, ms: Number(step[2]) }];
   });
-  return parts.length > 1
-    ? [{ step: "start", ms: whole }, ...parts]
-    : [{ step: "start", ms: whole }];
+  return parts.length > 1 ? [{ step: name, ms: whole }, ...parts] : [{ step: name, ms: whole }];
 }
 
 /** Why the open is flagged: over `budgetMs`, refused, or never answered; undefined when it is fine. */
