@@ -25,9 +25,9 @@ shall show no banner.
 
 - Given agent time at 82%, resetting at `2026-12-02T00:00:00Z`,
   when the served Studio opens,
-  then the banner reads "You've used 82% of your agent time · It resets on 2 Dec 2026."
+  then the banner reads "You've used 82% of your plan's agent time · It resets on 2 Dec 2026."
 - Given the customer closed that banner,
   when the served Studio opens again in the same period,
   then there is no banner; in the next period there is one again.
 - Given the cost unit at 85%,
-  then the banner reads "You've used 85% of your usage" and names no money.
+  then the banner reads "You've used 85% of your plan's usage" and names no money.
