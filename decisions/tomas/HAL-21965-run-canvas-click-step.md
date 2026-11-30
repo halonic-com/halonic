@@ -25,7 +25,9 @@ from its left edge, and at least 48px high. At 1024 wide it reads that the run s
 page instead (`runs.run-canvas`'s narrow-pane clause).
 
 No test is weakened, skipped or removed. The run look's dot test now checks the whole fill as one
-string. A Flow test pins that a docked card's step stays selected on coming back to Flow.
+string instead of two of its classes, so `workflows.canvas.run-look`'s tests make one expect
+fewer while checking more: dropping the tint or letting it fade to clear now fails. A Flow test
+pins that a docked card's step stays selected on coming back to Flow.
 
 ## Why
 
@@ -35,3 +37,4 @@ app can measure. Only how the looks feel still needs a person.
 ## Covers
 
 - studio-click-test.runs-list-column
+- workflows.canvas.run-look
