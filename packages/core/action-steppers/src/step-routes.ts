@@ -8,7 +8,8 @@ import {
   actionOperations,
 } from "@halonicjs/ports";
 import { assert } from "@halonicjs/std";
-import { callTargetOf } from "./call-target.ts";
+import { assertNoSharedName, callTargetOf } from "./call-target.ts";
+import { assertCheckFind } from "./check-find.ts";
 import { assertKeptRef, keptPlaceholdersOf, pickOf } from "./kept-routes.ts";
 import type {
   CallBodyField,
@@ -223,6 +224,7 @@ function callRouteOf(
   const placeholders = placeholdersOf(step.path, fields, where, keptNames);
   const body = step.body.map((field) => bodyFieldOf(field, fields, where));
   const textFields = body.filter((field) => field.kind === "string").map(({ name }) => name);
+  assertNoSharedName(Object.keys(placeholders), textFields, where);
   const names = new Set([...Object.keys(placeholders), ...textFields, ...keptNames]);
   const target = callTargetOf(step.target, definition.risk, names, where);
   const used = new Set([...namesIn(step.path), ...namesIn(step.target ?? "")]);
@@ -272,6 +274,11 @@ function routeOf(
         `${where}: changedAfterStart "${step.changedAfterStart}" isn't a kept field`,
       );
       assertCheckNames(definition.steps, number, step, fields, where);
+      assert(
+        step.pick === undefined || step.find === undefined,
+        `${where}: a check takes a pick or a find, not both`,
+      );
+      if (step.find !== undefined) assertCheckFind(step.find, where);
       const pick = pickOf(step, where);
       // The pick's value is a parameter the path needn't name, as in `GET /user/installations`.
       const picked = pick === undefined ? "" : `{${pick.placeholder}}`;
@@ -288,6 +295,7 @@ function routeOf(
         keep: keptOf(step.keep, where),
         placeholders,
         ...(pick === undefined ? {} : { pick }),
+        ...(step.find === undefined ? {} : { find: step.find }),
       };
     }
     case "operation":
@@ -322,7 +330,10 @@ function routeOf(
  *   `-` or whose parameter is an integer or optional, a `requires` rule or `requiredExpect` name a field its check doesn't
  *   keep or a parameter that doesn't exist, a kept placeholder or `equalsKept` rule that names no
  *   field an earlier check or call keeps, a kept name that is also a parameter, isn't used or has
- *   no anchored pattern, a list `pick` over a field the check doesn't keep or a placeholder not in its path, a dotted `requiredExpect` name, an operation step whose
+ *   no anchored pattern, a list `pick` over a field the check doesn't keep or a placeholder not in its path, a dotted `requiredExpect` name,
+ *   a check with both a `pick` and a `find`, a check's `find` the
+ *   shell would refuse (see `assertCheckFind`), a call whose path placeholder shares its name with
+ *   a text body field (see `assertNoSharedName`), an operation step whose
  *   definition isn't `admin`, isn't the operation's service or has parameters other than exactly the
  *   operation's placeholders, or the parameters weren't built with
  *   `strictParameters`: a bug in the reviewed definition, which the catalog's tests catch

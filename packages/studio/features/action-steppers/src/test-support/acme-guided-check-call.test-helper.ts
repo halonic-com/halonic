@@ -1,7 +1,7 @@
 /**
  * Two invented requests for the stepper run's tests: the user saves a setting on GitHub's page, a
  * check reads when it was last saved, and only then a call publishes it, or a second page opens.
- * The shipped `github.create-repository@1` has pages after such checks too; these keep the gate's
+ * The shipped `github.create-repository@2` has pages after such checks too; these keep the gate's
  * tests small (HAL-20325). They use the `acme` organisation on GitHub, never a real workspace.
  */
 import {

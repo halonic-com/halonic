@@ -43,6 +43,24 @@ function assertTarget(template: string, names: ReadonlySet<string>, where: strin
 }
 
 /**
+ * Refuses a call whose path placeholder has the same name as one of its text body fields, as the
+ * shell's route list does (`routes.rs`): the page sends the two values apart, so they could differ,
+ * and the target the user types would name only one of them (Liam's review of #6974, HAL-21212). A
+ * constant body field may share a placeholder's name, such as a label's `name`, since the page never
+ * sends it and a target can't name it.
+ *
+ * @throws Error naming the step and the field
+ */
+export function assertNoSharedName(
+  placeholders: readonly string[],
+  textFields: readonly string[],
+  where: string,
+): void {
+  const shared = textFields.find((name) => placeholders.includes(name));
+  assert(shared === undefined, `${where}: {${shared}} is both a placeholder and a text body field`);
+}
+
+/**
  * A call route's target, as the shell's route list takes it: an
  * `irreversible` call must have one and no other call may. `names` are what
  * it may name: the route's placeholders and its text body fields, such as a

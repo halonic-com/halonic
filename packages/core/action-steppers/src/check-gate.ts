@@ -108,7 +108,11 @@ function refusalOf(
     return { cause: "expect", changes: compared.changes, message: compared.message };
   }
   // A check marked done by hand kept nothing: the rule's reason would claim a state nobody read.
+  // A `find` check that kept nothing found no item, which is the state its rule's reason names.
   const unread = check.requires?.find((rule) => !Object.hasOwn(current, rule.name));
+  if (unread !== undefined && check.find !== undefined) {
+    return { cause: "requires", changes: [], message: unread.reason };
+  }
   if (unread !== undefined) {
     return { cause: "not-read", changes: [], message: `The check didn't read "${unread.name}".` };
   }

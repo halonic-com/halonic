@@ -26,7 +26,7 @@ const shellPattern = new RegExp(String.raw`^\^(?:${item}${quantifier})*\$$`);
 // A placeholder fills a whole segment and an address has no query or fragment (`template.rs`).
 const plainTemplate = /^(?:https:\/\/[a-z0-9.-]+)?(?:\/(?:\{[A-Za-z][A-Za-z0-9_]*\}|[^/{}?#]*))+$/;
 
-const callOnlyFields = ["method", "path", "body", "keep", "target"];
+const callOnlyFields = ["method", "path", "body", "keep", "find", "target"];
 
 // A body field name (`template.rs`, `is_name`): a letter, then letters, digits or `_`.
 const bodyFieldName = /^[A-Za-z][A-Za-z0-9_]*$/;
@@ -37,7 +37,7 @@ const listKeys = new Set(["format", "webOrigins", "routes"]);
 const webOriginKeys = new Set(["service", "host", "pathPrefixes"]);
 const routeKeys = new Set([
   ...["kind", "definition", "version", "step", "service", "risk", "placeholders"],
-  ...["method", "path", "body", "keep", "address", "target", "operation"],
+  ...["method", "path", "body", "keep", "find", "address", "target", "operation"],
 ]);
 const bodyFieldKeys = new Set(["name", "kind", "pattern", "value"]);
 

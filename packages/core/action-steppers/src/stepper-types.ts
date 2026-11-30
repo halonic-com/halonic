@@ -1,5 +1,11 @@
 import type { ActionKeptValue } from "@halonicjs/events";
-import type { ActionMethod, ActionOperation, ActionRoute, ActionValue } from "@halonicjs/ports";
+import type {
+  ActionFindValue,
+  ActionMethod,
+  ActionOperation,
+  ActionRoute,
+  ActionValue,
+} from "@halonicjs/ports";
 import type { Schema } from "@halonicjs/schema-kit";
 import type { StepperRisk } from "./stepper-risk.ts";
 
@@ -185,6 +191,13 @@ export interface CheckStep {
   keep: readonly string[];
   /** For an answer that is a list: the item `keep` reads from. */
   pick?: ListPick;
+  /**
+   * For an answer that is a list, such as a repository's rulesets: the constant top-level values
+   * that pick the item `keep` reads, the first one that has all of them (see `findListItem`). When
+   * no item matches, the check keeps nothing, so each of its `requires` rules stops the stepper
+   * with its own `reason`.
+   */
+  find?: Readonly<Record<string, ActionFindValue>>;
   /**
    * A kept field holding a time that must be later than when the stepper
    * opened, such as a secret's `updated_at` after a guided step where the

@@ -10,6 +10,9 @@ export type ActionMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 /** A plain value: what a body field holds and what a sender hands back from an answer. */
 export type ActionValue = string | number | boolean | null;
 
+/** A value a `find` picks a list item by: a constant the route holds, never `null` or a placeholder. */
+export type ActionFindValue = string | number | boolean;
+
 /**
  * How risky a step is. `admin` and `irreversible` steps are confirmed in the
  * sender's own native dialog, which the page can't draw or click.
@@ -101,6 +104,12 @@ export interface ActionCallRoute extends ActionRouteBase {
   body: readonly ActionBodyField[];
   /** The fields of a successful answer the sender hands back, named one by one; a dotted name (at most 3 keys) reads inside objects. */
   keep: readonly string[];
+  /**
+   * For a `GET` only: when the answer is a list, the sender keeps from its first item whose
+   * top-level fields equal all of these values, such as `{ name: "main", target: "branch" }` among
+   * a repository's rulesets. When the answer isn't a list or no item matches, it keeps nothing.
+   */
+  find?: Readonly<Record<string, ActionFindValue>>;
   /**
    * For an `irreversible` call only, and required there: the name the user types in the native dialog before it is
    * sent, as a template over the route's own placeholders, such as `{owner}/{repo} run {runId}`.

@@ -85,7 +85,7 @@ export const catalogEntries = {
   },
   "github/create-repository": {
     definition: githubCreateRepository,
-    sourceHash: "4ca48dbc094befa38c72a3886b0d645bc300b5ff534504a6b1b3194324210ba8",
+    sourceHash: "16971fcaa330a76dec2a69076b995132029eb0bc9260744b9ae00fa6fddb3231",
   },
   "github/merge-release-pr": {
     definition: githubMergeReleasePr,

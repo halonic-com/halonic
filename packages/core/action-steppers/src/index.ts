@@ -2,6 +2,7 @@
 
 export { checkBrowserAddress } from "./browser-address.ts";
 export { type ChangedAfterStartResult, checkChangedAfterStart } from "./changed-after-start.ts";
+export { findListItem } from "./check-find.ts";
 export { checkStepGate, type GateResult, type KeptByStep } from "./check-gate.ts";
 export { checkExpect, type ExpectChange, type ExpectResult } from "./expect-check.ts";
 export { capKeptValues } from "./kept-values.ts";

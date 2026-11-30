@@ -33,9 +33,9 @@ const builtOnLabel = "built-on:paperclip";
  * Creates a repository in a GitHub organisation and sets it up the way ours
  * are (stream HAL-17488, architecture note on HAL-17491, section 5 row 16),
  * after the board said yes on a card: create it with our merge defaults,
- * then add our label, an environment with its protection, the ruleset, one
- * Actions secret and the agents' GitHub App access, make it public if the
- * request asks, and read the settings back. It is always created private, so
+ * then add our label, an environment with its protection, the ruleset (and
+ * check it was saved), one Actions secret and the agents' GitHub App access,
+ * make it public if the request asks, and read the settings back. It is always created private, so
  * nothing is seen before its rules and access are in place, and because the
  * shell's patterns have no `private|public` for a body field (D5). It reuses the reviewed environment and secret steps of
  * `github.configure-environment` and `github.set-actions-secret`. Paperclip's
@@ -53,10 +53,14 @@ const builtOnLabel = "built-on:paperclip";
  * It needs the user's GitHub sign-in to have organisation Administration:
  * write (to create it), repository Administration: write (label, environment,
  * ruleset) and Secrets: read (the secret's check).
+ *
+ * Version 2 (HAL-21212) replaced version 1 in place, which was never released:
+ * a check after the ruleset step, and the installation id named as the
+ * request's, with the user checking the app's name on GitHub's page.
  */
 export const definition: StepperDefinition<RepositoryParameters> = {
   id: "github.create-repository",
-  version: 1,
+  version: 2,
   service: "github",
   title: "Create a repository",
   summary:
@@ -170,12 +174,33 @@ export const definition: StepperDefinition<RepositoryParameters> = {
       // Checked against GitHub's documentation for the page; the live smoke test walks it.
       checkedOn: "2026-11-28",
     },
+    {
+      kind: "check",
+      path: `${repositoryPath}/rulesets`,
+      // The list holds the organisation's rulesets too, and doesn't show which branches each covers.
+      find: { name: "main", source_type: "Repository", target: "branch" },
+      keep: ["enforcement"],
+      requires: [
+        {
+          name: "enforcement",
+          equals: "active",
+          reason:
+            "No active ruleset `main` was saved for the new repository's branches. Save it on GitHub's Rulesets page, then resume.",
+        },
+      ],
+      manual: {
+        url: `${repositoryPage}/settings/rules`,
+        instructions: ["Check that the ruleset `main` is listed and shows **Active**."],
+      },
+    },
     withPlaceholders(secretGuided, renamed),
     withPlaceholders(secretSavedCheck, renamed),
     {
       kind: "guided",
       address: "https://github.com/organizations/{owner}/settings/installations/{installation_id}",
       instructions: [
+        // The id comes from the request, so only the page shows whose installation it is (Julian's review of #6974).
+        "At the top of the page, check that the app's name is the agents' GitHub App. If it isn't, stop here and decline the request.",
         "Under **Repository access**, if **All repositories** is chosen, the agents already have {name}: go on.",
         "Otherwise, with **Only select repositories** chosen, click **Select repositories**, choose {name}, and click **Save**.",
       ],
@@ -233,9 +258,10 @@ function previewOf(parameters: RepositoryParameters, current: Kept): readonly st
     `Opens the environment settings on GitHub, where you add \`${parameters["reviewer"]}\` as required reviewer, set the wait timer to ${parameters["wait_timer"]} minutes and choose "${parameters["branches"]}".`,
     `Then checks on GitHub that ${environment} was saved after this stepper opened.`,
     `Opens a new ruleset for ${repository}'s default branch, where you require pull requests, the check \`ci-ok\` and the merge queue.`,
+    `Then checks on GitHub that an active ruleset \`main\` for branches was saved in ${repository}, and stops here if not.`,
     `Opens the Actions secrets of ${repository} on GitHub, where you type the value of ${secret} yourself. Halonic never sees it.`,
     `Then checks on GitHub that ${secret} was saved after this stepper opened.`,
-    `Opens the agents' GitHub App installation ${parameters["installation_id"]}, where you give it access to ${repository}.`,
+    `Opens GitHub App installation ${parameters["installation_id"]}, an id from the request, where you check it is the agents' app and give it access to ${repository}.`,
     madePublic,
     settingsSentence(repository, visibility, current),
   ];

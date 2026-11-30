@@ -105,7 +105,7 @@ pub(crate) fn operation_route(mut route: RouteFile) -> Result<OperationRoute, St
     if route.risk != operation.risk() {
         return Err(format!("the operation `{name}` has the wrong risk"));
     }
-    if route.keep.as_ref().is_some_and(|keep| !keep.is_empty()) {
+    if route.keep.as_ref().is_some_and(|keep| !keep.is_empty()) || route.find.is_some() {
         return Err("an operation keeps nothing of its answers".to_owned());
     }
     let body = route

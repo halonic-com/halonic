@@ -1,3 +1,4 @@
+import { findListItem } from "@halonicjs/action-steppers";
 import type {
   ActionBodyField,
   ActionCallRoute,
@@ -99,13 +100,18 @@ function fitsField(field: ActionBodyField, value: ActionValue | readonly number[
  * name such as `triggering_actor.login` reads one object key per segment, as
  * the shell's `kept_fields` does: a missing key, a list or any other
  * non-object on the way leaves the field out, and so does a literal top-level
- * key that holds the dots.
+ * key that holds the dots. A route with `find` keeps from the list item `findListItem` picks, and
+ * keeps nothing when the answer isn't a list or no item matches.
  */
 export function keptFields(
   route: ActionCallRoute,
-  fields: Readonly<Record<string, unknown>> = {},
+  answer: Readonly<Record<string, unknown>> | readonly unknown[] = {},
 ): Record<string, ActionValue> {
+  // A route with `find` reads the list item it picks, or nothing, as the shell's `found_fields` does.
+  const fields = route.find === undefined ? answer : (findListItem(answer, route.find) ?? {});
   const kept: Record<string, ActionValue> = {};
+  // A list answer without `find` keeps nothing, as the shell's `answer_fields` does.
+  if (!isObject(fields)) return kept;
   for (const name of route.keep) {
     const value = valueAt(fields, name.split("."));
     if (isPlainValue(value)) kept[name] = value;

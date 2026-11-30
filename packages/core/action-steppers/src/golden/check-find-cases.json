@@ -1,0 +1,259 @@
+{
+  "$comment": "Shared cases for a check's `find` (Liam's conditions on HAL-22378). The TypeScript tests in packages/core/action-steppers (findListItem, assertCheckFind) and the desktop shell's Rust tests (find_item, the route list) both run them, so the two can't drift apart. `item` is the index of the item kept from, or null when nothing is kept. All values are invented.",
+  "matches": [
+    {
+      "case": "the first item with every value",
+      "find": {
+        "name": "main",
+        "target": "branch"
+      },
+      "answer": [
+        {
+          "id": 1,
+          "name": "main",
+          "target": "tag"
+        },
+        {
+          "id": 2,
+          "name": "main",
+          "target": "branch",
+          "enforcement": "active"
+        },
+        {
+          "id": 3,
+          "name": "main",
+          "target": "branch",
+          "enforcement": "disabled"
+        }
+      ],
+      "item": 1
+    },
+    {
+      "case": "a number and a boolean",
+      "find": {
+        "id": 7,
+        "active": true
+      },
+      "answer": [
+        {
+          "id": 7,
+          "active": false
+        },
+        {
+          "id": 7,
+          "active": true
+        }
+      ],
+      "item": 1
+    },
+    {
+      "case": "a number written as 7.0",
+      "find": {
+        "id": 7
+      },
+      "answer": [
+        {
+          "id": 7.0
+        }
+      ],
+      "item": 0
+    },
+    {
+      "case": "no item matches",
+      "find": {
+        "name": "main"
+      },
+      "answer": [
+        {
+          "name": "release"
+        },
+        {
+          "name": "Main"
+        }
+      ],
+      "item": null
+    },
+    {
+      "case": "an empty list",
+      "find": {
+        "name": "main"
+      },
+      "answer": [],
+      "item": null
+    },
+    {
+      "case": "an object, not a list",
+      "find": {
+        "name": "main"
+      },
+      "answer": {
+        "name": "main"
+      },
+      "item": null
+    },
+    {
+      "case": "a text that looks like the number",
+      "find": {
+        "id": 7
+      },
+      "answer": [
+        {
+          "id": "7"
+        }
+      ],
+      "item": null
+    },
+    {
+      "case": "a text that looks like the boolean",
+      "find": {
+        "active": true
+      },
+      "answer": [
+        {
+          "active": "true"
+        }
+      ],
+      "item": null
+    },
+    {
+      "case": "a missing field and a null",
+      "find": {
+        "name": "main"
+      },
+      "answer": [
+        {
+          "title": "main"
+        },
+        {
+          "name": null
+        }
+      ],
+      "item": null
+    },
+    {
+      "case": "the value only inside an object",
+      "find": {
+        "name": "main"
+      },
+      "answer": [
+        {
+          "ruleset": {
+            "name": "main"
+          }
+        }
+      ],
+      "item": null
+    },
+    {
+      "case": "items that aren't objects",
+      "find": {
+        "name": "main"
+      },
+      "answer": [
+        "main",
+        [
+          "main"
+        ],
+        null,
+        {
+          "name": "main",
+          "id": 4
+        }
+      ],
+      "item": 3
+    }
+  ],
+  "refused": [
+    {
+      "case": "no field",
+      "find": {}
+    },
+    {
+      "case": "five fields",
+      "find": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+      }
+    },
+    {
+      "case": "a dotted name",
+      "find": {
+        "conditions.ref_name": "main"
+      }
+    },
+    {
+      "case": "a list index",
+      "find": {
+        "0": "main"
+      }
+    },
+    {
+      "case": "a name with a dash",
+      "find": {
+        "source-type": "Repository"
+      }
+    },
+    {
+      "case": "null",
+      "find": {
+        "name": null
+      }
+    },
+    {
+      "case": "an object",
+      "find": {
+        "name": {
+          "is": "main"
+        }
+      }
+    },
+    {
+      "case": "a list",
+      "find": {
+        "name": [
+          "main"
+        ]
+      }
+    },
+    {
+      "case": "a placeholder",
+      "find": {
+        "name": "{repo}"
+      }
+    },
+    {
+      "case": "an empty text",
+      "find": {
+        "name": ""
+      }
+    },
+    {
+      "case": "a right-to-left mark",
+      "find": {
+        "name": "ma\u202Ein"
+      }
+    },
+    {
+      "case": "a fraction",
+      "find": {
+        "id": 1.5
+      }
+    },
+    {
+      "case": "a text of 101 characters",
+      "find": {
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "case": "a find that isn't an object",
+      "find": [
+        "name",
+        "main"
+      ]
+    }
+  ]
+}

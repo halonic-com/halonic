@@ -34,11 +34,15 @@ export interface SentActionCall {
 /**
  * How a stand-in service answers a call. `fields`: the answer's fields, from
  * which the sender keeps only the route's, walking a dotted name one object
- * key at a time (`keptFields`). `error`: the service's own message for a
+ * key at a time (`keptFields`), or a list, for a route whose `find` picks one item. `error`: the service's own message for a
  * failed status.
  */
 export type StandInAnswer =
-  | { status: number; fields?: Readonly<Record<string, unknown>>; error?: string }
+  | {
+      status: number;
+      fields?: Readonly<Record<string, unknown>> | readonly unknown[];
+      error?: string;
+    }
   | "unreachable";
 
 /** How the stand-in user answers the sender's native dialog. */
