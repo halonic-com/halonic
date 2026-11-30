@@ -158,6 +158,7 @@ export const exportedEntryPoints: readonly string[] = [
   "packages/adapters/remote-gateway/src/testing.ts",
   "packages/adapters/scheduler-node/src/node/index.ts",
   "packages/studio/features/action-steppers/src/service-keys.ts",
+  "packages/studio/features/agents/src/ui.ts",
   "packages/studio/features/assistant/src/chat/build-chat-words.ts",
   "packages/studio/features/connections/src/connections-words.ts",
   "packages/studio/features/messenger/src/messenger-words.ts",
