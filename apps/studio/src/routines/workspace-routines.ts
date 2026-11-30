@@ -61,6 +61,7 @@ import {
   targetWithPrompt,
   workflowsWithAgent,
 } from "./routine-reads.ts";
+import { runLoadsOf } from "./routine-run-files.ts";
 import { startRoutineNow } from "./routine-run-now.ts";
 import { nextRunOf, nextTimesOf } from "./routine-times.ts";
 import type { WorkspaceRoutinesParts } from "./workspace-routines-parts.ts";
@@ -96,12 +97,16 @@ export class WorkspaceRoutines implements RoutinesHost {
       this.runNow = (ref) => this.#runNow(ref, engine);
     }
     if (versionDialog !== undefined) {
-      // Only the routine's own file, so the version holds nothing else the person changed; but a
-      // first version holds every changed item but private entries, or Run now's run would find
-      // nothing (HAL-22201).
+      // The routine's own file and what its run needs that no version has yet, so the version holds
+      // nothing else the person changed; a first version holds every changed item but private
+      // entries. Otherwise Run now's run finds no workflow (HAL-22201, HAL-22233).
       this.makeLive = async (ref, options) => {
         const path = routinePath(ref);
-        return versionDialog((await makeLivePaths?.(path)) ?? [path], options);
+        if (makeLivePaths === undefined) return versionDialog([path], options);
+        const workspace = await this.#load();
+        const file = findRoutine(workspace, ref);
+        const runLoads = runLoadsOf(workspace, targetOfFile(file.value.run, file.hub));
+        return versionDialog(await makeLivePaths(path, runLoads), options);
       };
     }
     if (askTrust !== undefined) {

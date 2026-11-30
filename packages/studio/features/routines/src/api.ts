@@ -365,12 +365,12 @@ export interface RoutinesHost {
    */
   runNow?(ref: RoutineRef): Promise<RunNowResult>;
   /**
-   * Makes the routine live: opens Create version with this routine's file (while the workspace has
-   * no version yet, with its other changed items too, private entries left out, so the run finds
-   * its workflow), and answers `"made"` once the version is created, `"cancelled"` when the person
-   * closed it. Absent while the app can't offer that, so Run now's dialog has no **Make live
-   * first**. Rejects with the
-   * reason the version couldn't be made. With `name`, Create version says it makes that routine
+   * Makes the routine live: opens Create version with this routine's file and, so the run finds its
+   * workflow, the changed items its run loads that no version has yet (while the workspace has no
+   * version, every changed item), private entries left out, and answers `"made"` once the version
+   * is created, `"cancelled"` when the person closed it. Absent while the app can't offer that, so
+   * Run now's dialog has no **Make live first**. Rejects with the reason the version couldn't be
+   * made. With `name`, Create version says it makes that routine
    * live, and its toast says the routine is live.
    */
   makeLive?(ref: RoutineRef, options?: { readonly name?: string }): Promise<"made" | "cancelled">;
