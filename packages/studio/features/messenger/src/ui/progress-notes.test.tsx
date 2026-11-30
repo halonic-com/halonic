@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
-import type { Conversation, MessagingId } from "@halonicjs/ports";
+import type { Conversation, Message, MessagingId, SendResult } from "@halonicjs/ports";
+import type { AgentActivity } from "@halonicjs/studio-services";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { openChat, openMessenger, settle } from "../test-support/page.tsx";
+import {
+  findInChat,
+  openChat,
+  openMessenger,
+  press,
+  settle,
+  typeAndSend,
+} from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 
 afterEach(() => {
@@ -15,9 +23,10 @@ afterEach(() => {
 /**
  * Acme's Chief, working on the board's "Is 0.3 ready?" from 9:00, with the front bot's two
  * progress notes as the Paperclip provider gives them from the `chat-notes` route: automatic and
- * plain text, in time order.
+ * plain text, in time order. Chief's run picked the question up at 9:00:30 (`readAt`), unless
+ * `picked` is false: the run still waits in the queue.
  */
-function acme(conversation: Partial<Conversation> = { agentWorking: true }) {
+function acme(conversation: Partial<Conversation> = { agentWorking: true }, picked = true) {
   const clock = { now: new Date(2026, 10, 25, 9, 0) };
   const messaging = new FakeAgentMessaging({ now: () => clock.now });
   const source = messaging.addSource({ label: "Paperclip · Acme" });
@@ -25,7 +34,8 @@ function acme(conversation: Partial<Conversation> = { agentWorking: true }) {
   const liam = messaging.addAgent(source.id, { name: "Liam" });
   const chat = messaging.addConversation(chief.id, conversation);
   messaging.addConversation(liam.id);
-  messaging.addMessage(chat.id, { author: { kind: "me" }, body: "Is 0.3 ready?" });
+  const asked = messaging.addMessage(chat.id, { author: { kind: "me" }, body: "Is 0.3 ready?" });
+  if (picked) pickedUp(messaging, asked.id, new Date(2026, 10, 25, 9, 0, 30));
   clock.now = new Date(2026, 10, 25, 9, 0, 45);
   note(messaging, chat.id, "On it. Checking the build.");
   clock.now = new Date(2026, 10, 25, 9, 1, 30);
@@ -35,6 +45,16 @@ function acme(conversation: Partial<Conversation> = { agentWorking: true }) {
 
 function note(messaging: FakeAgentMessaging, chat: MessagingId, body: string): void {
   messaging.addMessage(chat, { body, automatic: true, plainText: true });
+}
+
+/** The source gives `message` the `readAt` time: a run of Chief's started on it. */
+function pickedUp(messaging: FakeAgentMessaging, message: MessagingId, readAt: Date): void {
+  const list = messaging.listMessages.bind(messaging);
+  vi.spyOn(messaging, "listMessages").mockImplementation(async (...args) =>
+    (await list(...args)).map(
+      (each): Message => (each.id === message ? { ...each, readAt: readAt.toISOString() } : each),
+    ),
+  );
 }
 
 const noon = () => new Date(2026, 10, 25, 12, 0);
@@ -149,6 +169,85 @@ verifies("messenger.stopped-before-answering", () => {
       const other = await openMessenger(unknown.messaging, [], false, noon);
       await openChat(other, "Chief");
       expect(stoppedLine(other)).toBeUndefined();
+    });
+
+    it("doesn't show while Chief's run waits in the queue, though the receipt landed", async () => {
+      const { messaging } = acme({ agentWorking: false }, false);
+      const page = await openMessenger(messaging, [], false, noon);
+      await openChat(page, "Chief");
+      expect(notes(page)).toHaveLength(2);
+      expect(stoppedLine(page)).toBeUndefined();
+    });
+
+    it("doesn't show while the board searches the chat", async () => {
+      const { messaging } = acme({ agentWorking: false });
+      const page = await openMessenger(messaging, [], false, noon);
+      await openChat(page, "Chief");
+      expect(stoppedLine(page)).toContain("Chief stopped before answering");
+      await findInChat(page, "ready");
+      expect(stoppedLine(page)).toBeUndefined();
+    });
+
+    it("doesn't show while a message of the board's is on its way", async () => {
+      const { messaging } = acme({ agentWorking: false });
+      const send = messaging.send.bind(messaging);
+      let land = () => undefined as unknown;
+      vi.spyOn(messaging, "send").mockImplementation(
+        (...args) => new Promise<SendResult>((done) => (land = () => done(send(...args)))),
+      );
+      const page = await openMessenger(messaging, [], false, noon);
+      const box = await openChat(page, "Chief");
+      expect(stoppedLine(page)).toContain("Chief stopped before answering");
+      await typeAndSend(box, "Still there?");
+      expect(page.querySelector("[data-pending]")).not.toBeNull();
+      expect(stoppedLine(page)).toBeUndefined();
+      await act(async () => void land());
+      await settle();
+    });
+
+    it("doesn't show while Chief's source is offline", async () => {
+      const { messaging, source } = acme({ agentWorking: false });
+      const page = await openMessenger(messaging, [], false, noon);
+      await openChat(page, "Chief");
+      expect(stoppedLine(page)).toContain("Chief stopped before answering");
+      await act(async () => messaging.goOffline(source.id));
+      await settle();
+      expect(stoppedLine(page)).toBeUndefined();
+    });
+
+    it("offers Show activity while the activity panel is closed", async () => {
+      const { messaging } = acme({ agentWorking: false });
+      const activity: AgentActivity = {
+        runs: vi.fn(async () => []),
+        pullRequests: vi.fn(async () => []),
+      };
+      const page = await openMessenger(messaging, [], false, noon, activity);
+      await openChat(page, "Chief");
+      await press(page.querySelector('aside button[aria-label="Close activity"]'));
+      const show = page.querySelector<HTMLElement>("main [data-stopped] button");
+      expect(show?.textContent).toBe("Show activity");
+      await press(show);
+      // The panel is open again, so the line no longer offers it.
+      expect(page.querySelector('aside button[aria-label="Close activity"]')).not.toBeNull();
+      expect(page.querySelector("main [data-stopped] button")).toBeNull();
+      localStorage.clear();
+    });
+
+    it("keeps the board at the end seeing the line when it comes back with the source", async () => {
+      const { messaging, source } = acme({ agentWorking: false });
+      const page = await openMessenger(messaging, [], false, noon);
+      await openChat(page, "Chief");
+      await act(async () => messaging.goOffline(source.id));
+      await settle();
+      const box = page.querySelector("main ol")?.parentElement;
+      if (!(box instanceof HTMLElement)) throw new Error("no transcript");
+      Object.defineProperty(box, "scrollHeight", { configurable: true, value: 900 });
+      box.scrollTo = vi.fn();
+
+      await act(async () => messaging.goOnline(source.id));
+      await settle();
+      expect(stoppedLine(page)).toContain("Chief stopped before answering");
+      expect(box.scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "auto" });
     });
   });
 });

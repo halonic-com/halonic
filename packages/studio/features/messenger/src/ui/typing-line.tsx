@@ -30,8 +30,9 @@ export function agentTyping(
 /**
  * Whether the chat's agent stopped before answering (`messenger.stopped-before-answering`): its
  * source says no run of the agent goes on (`agentWorking` is `false`, not merely unknown), the
- * person's message is the newest one that isn't automatic, and an automatic note came after it,
- * which says a run had picked the message up. Like the typing line, it never shows while the
+ * person's message is the newest one that isn't automatic, a run picked it up (`readAt`), and an
+ * automatic note came after it. A queued run isn't working yet, but its message has no `readAt`, so
+ * the line never shows while the run waits; the front bot's reply and the receipt don't wait for it. Like the typing line, it never shows while the
  * person searches, before the first read, with a message on its way or while the source is offline.
  */
 export function agentStopped(
@@ -43,7 +44,8 @@ export function agentStopped(
   if (row.conversation.agentWorking !== false || searching || messages === undefined) return false;
   if (row.source?.state.kind !== "online" || pending.length > 0) return false;
   const answer = messages.findLastIndex((message) => message.automatic !== true);
-  if (answer === -1 || messages[answer]?.author.kind !== "me") return false;
+  const asked = messages[answer];
+  if (asked === undefined || asked.author.kind !== "me" || asked.readAt === undefined) return false;
   return answer < messages.length - 1;
 }
 

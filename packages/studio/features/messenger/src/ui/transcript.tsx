@@ -96,7 +96,7 @@ export function Transcript(props: TranscriptProps) {
     messages: messages !== undefined,
     cards: cards !== undefined,
     searching: props.searching,
-    typing,
+    typing: typing || stopped,
     settling: settle.settling,
   });
 
@@ -291,7 +291,7 @@ function useStickToEnd(
       readonly matches: ReadonlySet<MessagingId>;
       readonly current: MessagingId | undefined;
     };
-    /** The typing line shows under the messages. */
+    /** The typing line, or the stopped line, shows under the messages. */
     readonly typing: boolean;
     /** The cards that ended and settle away: each changes in place, it isn't new. */
     readonly settling: ReadonlySet<MessagingId>;
@@ -350,7 +350,7 @@ function useStickToEnd(
     else setUnseen((count) => count + added.filter(isNewToThePerson).length);
   }, [keys, read.messages, read.cards, searching]);
 
-  // The typing line coming in under the messages keeps the person at the end seeing it.
+  // The typing or stopped line coming in under the messages keeps the person at the end seeing it.
   useLayoutEffect(() => {
     if (read.typing && pinned.current) toEnd(false);
   }, [read.typing]);
