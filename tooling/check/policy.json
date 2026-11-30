@@ -41,6 +41,7 @@
     "@halonicjs/studio-services"
   ],
   "toolingUsesCore": [
+    "@halonicjs/root",
     "@halonicjs/tooling-discover",
     "@halonicjs/tooling-paperclip"
   ],

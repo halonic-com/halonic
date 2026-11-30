@@ -1,0 +1,4 @@
+{
+  "acme.set-variable@1": { "risk": "admin" },
+  "acme.comment@1": { "risk": "routine" }
+}

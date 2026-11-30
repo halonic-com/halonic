@@ -305,6 +305,9 @@ importers:
       '@changesets/git':
         specifier: 'catalog:'
         version: 4.0.1(patch_hash=21dc06947411909ed9f92f895278221e717d5caeca25628e1eea1821604c9173)
+      '@halonicjs/toolscript':
+        specifier: workspace:*
+        version: link:packages/core/toolscript
       node:
         specifier: runtime:^26.13.1
         version: runtime:26.13.1
@@ -594,6 +597,12 @@ importers:
       '@halonicjs/adapter-token-store':
         specifier: workspace:*
         version: link:../../packages/adapters/token-store
+      '@halonicjs/adapter-toolscript-check':
+        specifier: workspace:*
+        version: link:../../packages/adapters/toolscript-check
+      '@halonicjs/adapter-toolscript-quickjs':
+        specifier: workspace:*
+        version: link:../../packages/adapters/toolscript-quickjs
       '@halonicjs/adapter-toolscript-quickjs-node':
         specifier: workspace:*
         version: link:../../packages/adapters/toolscript-quickjs-node
@@ -669,6 +678,12 @@ importers:
       '@halonicjs/test-runner':
         specifier: workspace:*
         version: link:../../packages/core/test-runner
+      '@halonicjs/toolscript':
+        specifier: workspace:*
+        version: link:../../packages/core/toolscript
+      '@halonicjs/toolscript-host':
+        specifier: workspace:*
+        version: link:../../packages/core/toolscript-host
       '@halonicjs/words':
         specifier: workspace:*
         version: link:../../packages/core/words
