@@ -1,5 +1,5 @@
 import { runStanding } from "@halonicjs/app";
-import { type PlaceSignal, type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import type { PlaceSignal } from "@halonicjs/studio-shell";
 import type { RunnableWorkflow, RunsSource, SourcedRun } from "./api.ts";
 import type { WorkflowRef } from "./list/runs-filter.ts";
 import { pageWords } from "./run-words.ts";

@@ -7,7 +7,7 @@ const scenario = new URL("./headless-inbox.spec.ts", import.meta.url);
 
 verifies("inbox.ranged-reads", () => {
   it("lists one range of a filtered view, then approves and dismisses an item in it", async () => {
-    const { page, approved, rejected, events, sent } = await run();
+    const { page, approved, rejected, sent } = await run();
 
     expect(page).toMatchObject({ start: 0, total: 3, older: "r2:call-r2" });
     expect(page.items.map((row) => row.id)).toEqual(["r3:call-r3", "r2:call-r2"]);

@@ -7,7 +7,6 @@ import {
   type RequesterPolicy,
   type StepperCatalog,
 } from "@halonicjs/action-steppers";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 
 export {
   type ActionItem,
