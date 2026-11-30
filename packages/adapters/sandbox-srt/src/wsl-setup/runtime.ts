@@ -35,10 +35,11 @@ export interface WslRuntimeFailure {
 
 /**
  * The lowest image version (`infra/wsl-image/image-version`) this Studio
- * works with (HAL-15161). Raise it only with a way to bring older distros up:
- * an older image is only reported, as the residual `image-outdated`.
+ * works with (HAL-15161). The setup imports the pinned image again over an
+ * older distro (HAL-22304), so the pinned image must be at least this one.
+ * 3 brings `libatomic1`, which the agent host's Node needs (HAL-22188).
  */
-export const WSL_IMAGE_MIN = 1;
+export const WSL_IMAGE_MIN = 3;
 
 /** The updater's exit codes the step tells apart (see `infra/wsl-image/README.md`). */
 const EXIT_WRONG_USE = 2;
@@ -63,25 +64,44 @@ export function currentRuntime(output: string): string | null {
 }
 
 /**
- * The `image` version in `halonic-runtime status`'s output. `0` when there is
- * none: an image from before HAL-15161, or output that isn't the updater's JSON.
+ * The `image` version in `halonic-runtime status`'s output: `0` for the
+ * updater's JSON without one (an image from before HAL-15161), `null` when no
+ * line is the updater's JSON. Other lines, such as a warning `wsl.exe` prints
+ * itself, are skipped, so they never make a current image look old (HAL-22304).
  */
-export function imageVersion(output: string): number {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(output.trim());
-  } catch {
-    return 0;
-  }
-  if (typeof parsed !== "object" || parsed === null || !("image" in parsed)) return 0;
-  const { image } = parsed;
+export function imageVersion(output: string): number | null {
+  const status = statusLine(output);
+  if (status === null) return null;
+  if (!("image" in status)) return 0;
+  const { image } = status;
   return typeof image === "string" && /^[0-9]{1,9}$/.test(image) ? Number(image) : 0;
+}
+
+function statusLine(output: string): object | null {
+  for (const line of output.split(/\r?\n/)) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(line.trim());
+    } catch {
+      continue;
+    }
+    if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) return parsed;
+  }
+  return null;
 }
 
 /** The distro's image version, `0` when `status` doesn't say. */
 export async function installedImage(host: WslHost, distro: string): Promise<number> {
+  return (await readImage(host, distro)) ?? 0;
+}
+
+/**
+ * The distro's image version as `status` reports it, or `null` when `status`
+ * fails or prints no JSON: an image that can't be read is never taken for an old one.
+ */
+export async function readImage(host: WslHost, distro: string): Promise<number | null> {
   const status = await host.runInDistro(distro, [RUNTIME_UPDATER, "status"]);
-  return status.code === 0 ? imageVersion(status.output) : 0;
+  return status.code === 0 ? imageVersion(status.output) : null;
 }
 
 async function installedVersion(host: WslHost, distro: string): Promise<string | null> {

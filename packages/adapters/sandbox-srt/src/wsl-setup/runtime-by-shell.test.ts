@@ -60,7 +60,8 @@ verifies("sandbox-srt.wsl-runtime-by-shell", () => {
     it("still reports an image older than the lowest Studio works with", async () => {
       const fake = fakeWsl();
       fake.machine.installed = true;
-      fake.machine.image = "";
+      // The pinned image itself is too old, so importing it again (HAL-22304) doesn't help.
+      fake.machine.importedImage = "";
 
       expect(await setupLeftToShell(fake).run()).toMatchObject({
         outcome: "done",

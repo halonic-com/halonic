@@ -59,6 +59,10 @@ export interface WslHost {
    * read to its end.
    */
   importDistro(name: string, location: string, rootfs: string): Promise<ImportResult>;
+  /** `wsl --export <name> <file>`: a backup of the distro's files. */
+  exportDistro(name: string, file: string): Promise<ProgramResult>;
+  /** The size in bytes of the backup `wsl --export` wrote to `file`, or `null` when there is none. */
+  exportedSize(file: string): Promise<number | null>;
   /** `wsl --unregister <name>`: deletes the distro and all its files. */
   unregisterDistro(name: string): Promise<ProgramResult>;
   /** Runs a program in the distro without a shell (`wsl -d <name> --exec`), as the distro's default user. */

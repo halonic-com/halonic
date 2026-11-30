@@ -15,11 +15,13 @@ import type { WslHost } from "./host.ts";
 import {
   ensureWslRuntime,
   installedImage,
+  readImage,
   WSL_IMAGE_MIN,
   type WslRuntime,
   type WslRuntimeFailure,
 } from "./runtime.ts";
 import { HALONIC_DISTRO, type WslSetupState, type WslSetupStore } from "./state.ts";
+import { removeOldImage } from "./upgrade.ts";
 
 /**
  * What the setup saw in Halonic's distro that it can't close, as codes (W6).
@@ -28,7 +30,7 @@ import { HALONIC_DISTRO, type WslSetupState, type WslSetupStore } from "./state.
  *
  * - `default-distro`: `halonic` is the distro `wsl` starts when none is named.
  * - `docker-desktop-visible`: Docker Desktop's socket or `/mnt/wsl/docker-desktop*` shows up in the distro.
- * - `image-outdated` (HAL-15161): the distro's image is older than {@link WslSetupOptions.minImage}. The setup never re-imports on its own, as that would delete what is kept in the distro.
+ * - `image-outdated` (HAL-15161): the distro's image is older than {@link WslSetupOptions.minImage} even after the setup imported the pinned image again (HAL-22304), or its version couldn't be read, when the setup leaves it alone.
  */
 export type WslResidual = "default-distro" | "docker-desktop-visible" | "image-outdated";
 
@@ -38,6 +40,7 @@ export type WslResidual = "default-distro" | "docker-desktop-visible" | "image-o
  * - `wsl-install-failed`: `wsl --install` ended with an error code.
  * - `import-failed`: `wsl --import` ended with an error code.
  * - `image-mismatch` (HAL-20593): the bytes streamed into `wsl --import` aren't the pinned image. The distro was unregistered before it ever started.
+ * - `image-upgrade-failed` (HAL-22304): the backup or the unregister of a distro on an older image failed. After a failed backup the distro is still there, unchanged.
  * - `distro-not-ours` (W8): a distro called `halonic` is there that Halonic didn't import. Nothing is overwritten.
  * - `distro-wont-start`: the distro is imported but a program doesn't start in it.
  * - `kernel-too-old` (W11): the WSL kernel is below the floor; `wsl --update` fixes it.
@@ -48,6 +51,7 @@ export type WslSetupFailureCode =
   | "wsl-install-failed"
   | "import-failed"
   | "image-mismatch"
+  | "image-upgrade-failed"
   | "distro-not-ours"
   | "distro-wont-start"
   | "kernel-too-old"
@@ -98,7 +102,7 @@ export interface WslSetupOptions {
   distro?: string;
   /** The lowest kernel version the check accepts; defaults to {@link WSL_KERNEL_FLOOR}. */
   kernelFloor?: string;
-  /** The lowest image version that isn't reported as `image-outdated`; defaults to {@link WSL_IMAGE_MIN}. */
+  /** The lowest image version the setup keeps; an older one is imported again. Defaults to {@link WSL_IMAGE_MIN}. */
   minImage?: number;
 }
 
@@ -109,7 +113,8 @@ export interface WslSetupOptions {
  * → `done`. The state is saved before each step starts, so the next start
  * resumes at that step. Running it again repairs: over its own import it goes
  * straight to `checking`, and installs the runtime only when the version
- * Studio ships isn't current, never importing the distro again.
+ * Studio ships isn't current. It imports the distro again only when its image
+ * is older than {@link WslSetupOptions.minImage}, after a backup (HAL-22304).
  *
  * It never writes `.wslconfig`, never replaces a distro it didn't import, and
  * never throws for a failed step: the result says how it ended.
@@ -124,6 +129,8 @@ export class WslSetup {
   readonly #store: WslSetupStore;
   readonly #options: WslSetupOptions;
   readonly #distro: string;
+  /** Set once this run imported the pinned image over an older one, so a pinned image that is still too old can't loop. */
+  #upgraded = false;
 
   constructor(options: WslSetupOptions) {
     this.#host = options.host;
@@ -140,6 +147,7 @@ export class WslSetup {
   /** Runs the steps from the saved one until one stops or the setup is done. Running again repairs or changes nothing. */
   async run(): Promise<WslSetupResult> {
     let state = await this.#store.load();
+    this.#upgraded = false;
     // A finished setup is checked again from the start of what can break.
     if (state.step === "done") state = { ...state, step: "not-started" };
     for (;;) {
@@ -339,8 +347,24 @@ export class WslSetup {
         "update-wsl",
       );
     }
+    const upgrade = await this.#upgradeOldImage(state);
+    if (upgrade !== null) return upgrade;
     // After the check, so a ~100 MB archive never goes into a distro that won't start.
     return { state: { ...state, step: "installing-runtime" as const } };
+  }
+
+  /**
+   * A distro whose image is older than the lowest Studio works with is backed up and
+   * unregistered, and the setup imports the pinned image again (HAL-22304). `null` keeps it.
+   */
+  async #upgradeOldImage(state: WslSetupState) {
+    if (this.#upgraded) return null;
+    const image = await readImage(this.#host, this.#distro);
+    if (image === null || image >= (this.#options.minImage ?? WSL_IMAGE_MIN)) return null;
+    this.#upgraded = true;
+    const kept = await removeOldImage(this.#host, this.#distro, this.#options.location, image);
+    if (kept !== null) return failed("image-upgrade-failed", "other", kept);
+    return { state: { ...state, step: "importing-distro" as const } };
   }
 
   /**
