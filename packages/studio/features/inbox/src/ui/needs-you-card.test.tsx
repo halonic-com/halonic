@@ -11,11 +11,12 @@ import { fakeRuns, WorkspaceServices } from "../fake-runs.test-helper.ts";
 import { inboxFeature } from "../feature.ts";
 import { Inbox } from "../inbox.ts";
 import type { InboxRuns } from "../inbox-runs.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { render, renderSuspending, unmountAll } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
-import { NeedsYouView } from "./needs-you-card.tsx";
+import { inboxOpener, NeedsYouView } from "./needs-you-card.tsx";
 
 beforeEach(fakeModal);
 afterEach(() => {
@@ -72,7 +73,7 @@ class Section extends Component<
 /** Needs you inside a stand-in section, which mounts it again on Try again as Home does. */
 function OnHome(props: {
   readonly inbox: Inbox;
-  readonly openInbox?: () => void;
+  readonly openInbox?: (key?: string) => void;
   readonly served?: ServedHomeHint;
 }) {
   const [attempt, setAttempt] = useState(0);
@@ -175,20 +176,24 @@ verifies("inbox.home", () => {
 
   it("opens the Inbox with the item's card open when you press Enter on its row", async () => {
     const inbox = new Inbox(fakeRuns([notes, review]).runs);
-    const openInbox = vi.fn();
+    const view = new InboxViewState(inbox);
+    const openPlace = vi.fn();
+    const openInbox = inboxOpener(view, openPlace);
     const home = await renderSuspending(<OnHome inbox={inbox} openInbox={openInbox} />);
     await settled();
     const cell = home.querySelectorAll<HTMLElement>('[role="gridcell"]')[1] as HTMLElement;
     act(() => cell.focus());
     press(cell, "Enter");
-    expect(openInbox).toHaveBeenCalledTimes(1);
+    expect(openPlace).toHaveBeenCalledExactlyOnceWith("inbox");
 
-    const page = render(<InboxView inbox={inbox} now={now} />);
+    const page = render(<InboxView inbox={inbox} view={view} now={now} />);
     const title = page.querySelector("section h2");
     expect(title?.textContent).toBe("Approve this reply?");
     expect(document.activeElement).toBe(title);
     // The request is taken once: the Inbox opened later starts with nothing open.
-    expect(render(<InboxView inbox={inbox} now={now} />).querySelector("section h2")).toBeNull();
+    expect(
+      render(<InboxView inbox={inbox} view={view} now={now} />).querySelector("section h2"),
+    ).toBeNull();
   });
 
   it("shows three rows on a phone, then See all N in Inbox", async () => {

@@ -1,6 +1,6 @@
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { useEffect } from "react";
-import { InboxService } from "../api.ts";
+import { InboxService, InboxViewStateService } from "../api.ts";
 import { watchNeedsYou } from "../needs-you-news.ts";
 import { itemTitle } from "./inbox-row.tsx";
 
@@ -15,15 +15,17 @@ export interface NeedsYouNewsProps {
  */
 export function NeedsYouNews({ context }: NeedsYouNewsProps) {
   const inbox = context.services.get(InboxService);
+  const { shownRuns } = context.services.get(InboxViewStateService);
   const { announcer, shown } = context;
   useEffect(
     () =>
       watchNeedsYou(inbox, {
         shown,
+        shownRuns,
         title: itemTitle,
         say: (key, text) => announcer.announceState(key, text),
       }),
-    [inbox, announcer, shown],
+    [inbox, shownRuns, announcer, shown],
   );
   return null;
 }

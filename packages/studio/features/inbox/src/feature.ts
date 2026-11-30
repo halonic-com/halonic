@@ -18,6 +18,7 @@ import { defineFeature } from "@halonicjs/studio-shell/feature";
 import { Inbox } from "./inbox.ts";
 import { inboxNewSignal } from "./inbox-count.ts";
 import { inboxReader } from "./inbox-reader.ts";
+import { InboxViewState } from "./inbox-view-state.ts";
 import type { InboxNotices } from "./notices/inbox-notices.ts";
 import { joinInboxNotices } from "./notices/merge-notices.ts";
 import { inboxRailEntry } from "./rail-entry.ts";
@@ -32,6 +33,7 @@ import {
   InboxRequestsService,
   InboxRunsService,
   InboxService,
+  InboxViewStateService,
   ProposalDecisionsService,
   SandboxPassesService,
   SandboxRefusalsService,
@@ -85,7 +87,7 @@ export const inboxFeature = defineFeature({
     // The folder's desktop notifications, for the agents' items (inbox.agent-notifications-start).
     AgentNotifierService,
   ],
-  provides: [InboxService, InboxReaderService],
+  provides: [InboxService, InboxViewStateService, InboxReaderService],
   register(studio) {
     studio.rail.add(inboxRailEntry);
     studio.services.provide(InboxService, (services) => {
@@ -115,6 +117,10 @@ export const inboxFeature = defineFeature({
       inbox.readMarks = new StoredReadMarks(services.find(preferenceStoreKey) ?? null);
       return inbox;
     });
+    studio.services.provide(
+      InboxViewStateService,
+      (services) => new InboxViewState(services.get(InboxService)),
+    );
     studio.services.provide(InboxReaderService, (services) =>
       inboxReader(services.get(InboxService)),
     );

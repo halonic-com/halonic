@@ -8,6 +8,7 @@ import {
 import { act } from "react";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import type { InboxRequests, RequestWorkflow } from "../request/inbox-requests.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { render } from "../test-support/render.tsx";
@@ -56,10 +57,12 @@ export async function open(
   });
   const runs = fakeRuns([waiting]);
   const inbox = new Inbox(runs.runs);
+  const inboxView = new InboxViewState(inbox);
   const view = (
     <ToastStoreProvider store={toasts}>
       <InboxView
         inbox={inbox}
+        view={inboxView}
         requests={requests}
         openRun={options.openRun}
         openBudget={options.openBudget}
@@ -79,7 +82,7 @@ export async function open(
     ),
   );
   await settled();
-  return { root, toasts, runs, inbox };
+  return { root, toasts, runs, inbox, view: inboxView };
 }
 
 export function message(root: HTMLElement): HTMLTextAreaElement {

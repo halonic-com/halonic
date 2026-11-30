@@ -11,7 +11,7 @@ export interface MessagingItemToOpen {
   readonly kind: MessagingItemKind;
 }
 
-/** The part of the Inbox that opens an item when the page shows it (`Inbox.requestOpen`). */
+/** The part of the Inbox that opens an item when the page shows it (`InboxViewState.requestOpen`). */
 export interface InboxOpenRequests {
   /** Asks the Inbox to open the item with the list's `key` once it shows. */
   requestOpen(key: string): void;
@@ -19,7 +19,7 @@ export interface InboxOpenRequests {
 
 /** What the Studio window gives the service to show an item; either may be missing. */
 export interface OpenItemWindow {
-  /** The Inbox feature's service, when the Inbox is there. */
+  /** The Inbox feature's page state (`InboxViewStateService`), when the Inbox is there. */
   readonly inbox: InboxOpenRequests | undefined;
   /** Shows a sidebar place, as `WorkspaceContext.openPlace` does. */
   readonly openPlace: ((place: "inbox") => void) | undefined;

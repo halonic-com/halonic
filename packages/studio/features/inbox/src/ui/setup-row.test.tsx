@@ -5,11 +5,12 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { fakeSetups, setupEntry } from "../fake-setups.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { render, renderSuspending, unmountAll } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
-import { NeedsYouView } from "./needs-you-card.tsx";
+import { inboxOpener, NeedsYouView } from "./needs-you-card.tsx";
 
 beforeEach(fakeModal);
 afterEach(() => {
@@ -63,7 +64,9 @@ verifies("inbox.setup-items", () => {
 
   it("opens from Home's Needs you with the setup item's title focused", async () => {
     const { inbox } = await inboxWithSetup();
-    const openInbox = vi.fn();
+    const view = new InboxViewState(inbox);
+    const openPlace = vi.fn();
+    const openInbox = inboxOpener(view, openPlace);
     const home = await renderSuspending(
       <Suspense>
         <NeedsYouView inbox={inbox} openInbox={openInbox} now={now} />
@@ -74,9 +77,9 @@ verifies("inbox.setup-items", () => {
     act(() => {
       cell.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
-    expect(openInbox).toHaveBeenCalledTimes(1);
+    expect(openPlace).toHaveBeenCalledExactlyOnceWith("inbox");
 
-    const page = render(<InboxView inbox={inbox} now={now} />);
+    const page = render(<InboxView inbox={inbox} view={view} now={now} />);
     const title = page.querySelector("section h2");
     expect(title?.textContent).toBe("Set up Google for x@example.com");
     expect(document.activeElement).toBe(title);

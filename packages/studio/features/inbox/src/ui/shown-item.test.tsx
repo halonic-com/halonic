@@ -5,6 +5,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { reopenItem } from "../shown-item.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
@@ -48,26 +49,28 @@ verifies("inbox.window-item", () => {
     it("waits for the list, then opens the kept item while it is still in it", async () => {
       const key = await reviewKey();
       const inbox = new Inbox(fakeRuns([notes, review]).runs);
-      const reopened = reopenItem(inbox, key);
+      const view = new InboxViewState(inbox);
+      const reopened = reopenItem(inbox, view, key);
       await inbox.refresh();
 
       expect(await reopened).toBe(true);
-      const root = render(<InboxView inbox={inbox} />);
+      const root = render(<InboxView inbox={inbox} view={view} />);
       await settled();
       expect(root.querySelector("section h2")?.textContent).toBe("Approve this reply?");
-      expect(inbox.shownItem.key).toBe(key);
+      expect(view.shownItem.key).toBe(key);
     });
 
     it("leaves the list showing when the kept item is gone", async () => {
       const key = await reviewKey();
       const inbox = new Inbox(fakeRuns([notes]).runs);
+      const view = new InboxViewState(inbox);
       await inbox.refresh();
 
-      expect(await reopenItem(inbox, key)).toBe(false);
-      const root = render(<InboxView inbox={inbox} />);
+      expect(await reopenItem(inbox, view, key)).toBe(false);
+      const root = render(<InboxView inbox={inbox} view={view} />);
       await settled();
       expect(root.querySelector("section h2")).toBeNull();
-      expect(inbox.shownItem.key).toBeUndefined();
+      expect(view.shownItem.key).toBeUndefined();
     });
 
     it("leaves the list showing when it fails to load", async () => {
@@ -75,7 +78,8 @@ verifies("inbox.window-item", () => {
       const fake = fakeRuns([notes, review]);
       fake.fail(new Error("fetch failed"));
       const inbox = new Inbox(fake.runs);
-      const reopened = reopenItem(inbox, key);
+      const view = new InboxViewState(inbox);
+      const reopened = reopenItem(inbox, view, key);
       await inbox.refresh();
 
       expect(await reopened).toBe(false);
@@ -84,28 +88,30 @@ verifies("inbox.window-item", () => {
     it("stops listening and asks for nothing once its window stops", async () => {
       const key = await reviewKey();
       const inbox = new Inbox(fakeRuns([notes, review]).runs);
+      const view = new InboxViewState(inbox);
       const stopping = new AbortController();
-      const reopened = reopenItem(inbox, key, stopping.signal);
+      const reopened = reopenItem(inbox, view, key, stopping.signal);
       stopping.abort();
       await inbox.refresh();
 
       expect(await reopened).toBe(false);
-      expect(inbox.shownItem.key).toBeUndefined();
-      expect(inbox.takeOpenRequest()).toBeUndefined();
+      expect(view.shownItem.key).toBeUndefined();
+      expect(view.takeOpenRequest()).toBeUndefined();
     });
   });
 
-  describe("Inbox.shownItem", () => {
+  describe("InboxViewState.shownItem", () => {
     it("tells its watchers each item the page shows, once per change", async () => {
       const key = await reviewKey();
       const inbox = new Inbox(fakeRuns([notes, review]).runs);
+      const view = new InboxViewState(inbox);
       await inbox.refresh();
       const watcher = vi.fn();
-      inbox.shownItem.watch(watcher);
-      render(<InboxView inbox={inbox} />);
+      view.shownItem.watch(watcher);
+      render(<InboxView inbox={inbox} view={view} />);
       await settled();
 
-      act(() => inbox.requestOpen(key));
+      act(() => view.requestOpen(key));
       await settled();
 
       expect(watcher.mock.calls).toEqual([[key]]);

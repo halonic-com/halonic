@@ -5,6 +5,7 @@ import type { Notifier } from "@halonicjs/studio-services";
 import type { Inbox } from "./inbox.ts";
 import type { InboxReader } from "./inbox-reader.ts";
 import type { InboxRuns } from "./inbox-runs.ts";
+import type { InboxViewState } from "./inbox-view-state.ts";
 import type { InboxNotices } from "./notices/inbox-notices.ts";
 import type { ProposalDecisions } from "./proposal-decisions.ts";
 import type { InboxRequests } from "./request/inbox-requests.ts";
@@ -16,6 +17,14 @@ export const InboxRunsService: ServiceKey<InboxRuns> = serviceKey<InboxRuns>("in
 
 /** The open workspace's Inbox: its items, count and your answers. */
 export const InboxService: ServiceKey<Inbox> = serviceKey<Inbox>("inbox");
+
+/**
+ * What the open workspace's Inbox pages show and were asked to show: the shown item and runs, an
+ * ask to open an item or the request form, and notes set aside. Apart from `InboxService`, which
+ * holds no page state (HAL-21571).
+ */
+export const InboxViewStateService: ServiceKey<InboxViewState> =
+  serviceKey<InboxViewState>("inbox.view");
 
 /**
  * The open workspace's Inbox as plain data, for a renderer other than the desktop's screens: rows

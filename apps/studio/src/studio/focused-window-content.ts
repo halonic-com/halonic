@@ -1,5 +1,9 @@
-import { InboxService, reopenItem } from "@halonicjs/studio-feature-inbox/api";
-import { MessengerService } from "@halonicjs/studio-feature-messenger/api";
+import {
+  InboxService,
+  InboxViewStateService,
+  reopenItem,
+} from "@halonicjs/studio-feature-inbox/api";
+import { MessengerViewStateService } from "@halonicjs/studio-feature-messenger/api";
 import type { ServiceTarget } from "@halonicjs/studio-shell";
 import type { WindowContent, WindowContentKeeper } from "./window-content.ts";
 
@@ -37,23 +41,24 @@ export function shownInApp(app: string, services: ServiceTarget): ShownInApp | u
 /** The Messenger's chat and the Inbox's item, by focused app, when the workspace has the app. */
 const shownBy: Record<string, (services: ServiceTarget) => ShownInApp | undefined> = {
   messenger: (services) => {
-    if (!services.has(MessengerService)) return undefined;
-    const messenger = services.get(MessengerService);
+    if (!services.has(MessengerViewStateService)) return undefined;
+    const view = services.get(MessengerViewStateService);
     return {
       field: "chat",
-      current: () => messenger.shown.id,
-      watch: (watcher) => messenger.shown.watch(watcher),
-      reopen: (kept, signal) => messenger.reopen(kept, signal),
+      current: () => view.shown.id,
+      watch: (watcher) => view.shown.watch(watcher),
+      reopen: (kept, signal) => view.reopen(kept, signal),
     };
   },
   inbox: (services) => {
-    if (!services.has(InboxService)) return undefined;
+    if (!services.has(InboxService) || !services.has(InboxViewStateService)) return undefined;
     const inbox = services.get(InboxService);
+    const view = services.get(InboxViewStateService);
     return {
       field: "item",
-      current: () => inbox.shownItem.key,
-      watch: (watcher) => inbox.shownItem.watch(watcher),
-      reopen: (kept, signal) => reopenItem(inbox, kept, signal),
+      current: () => view.shownItem.key,
+      watch: (watcher) => view.shownItem.watch(watcher),
+      reopen: (kept, signal) => reopenItem(inbox, view, kept, signal),
     };
   },
 };

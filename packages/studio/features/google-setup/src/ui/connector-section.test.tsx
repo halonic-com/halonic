@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import { createToastStore, ToastStoreProvider } from "@halonicjs/studio-kit";
 import { type ItemPageSectionViewProps, limitedLookup } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
@@ -36,7 +36,7 @@ function setup(connectorId: string, initial = [signedIn], host?: "desktop-app" |
   const openPlace = vi.fn();
   const services = new Map<unknown, unknown>([
     [GoogleSetupAccountsService, accounts.source],
-    [InboxService, { openSetup }],
+    [InboxViewStateService, { openSetup }],
   ]);
   const props = {
     item: { kind: "connector", hub: "local", id: connectorId },

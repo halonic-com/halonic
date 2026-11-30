@@ -2,7 +2,7 @@ import { sandboxStartCheckKey } from "@halonicjs/app";
 import { AgentsHostService } from "@halonicjs/studio-feature-agents/api";
 import { ItemChatService, ShowInChatService } from "@halonicjs/studio-feature-assistant/api";
 import { FilesHostService } from "@halonicjs/studio-feature-files/api";
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import { RunsListService, RunsSourceService } from "@halonicjs/studio-feature-runs/api";
 import { defineFeature, FilesWithErrorsService } from "@halonicjs/studio-shell";
 import { WorkflowGuideService, WorkflowReviewService, WorkflowsHostService } from "./api.ts";
@@ -24,7 +24,7 @@ export const workflowsFeature = defineFeature({
   // The problems band names another file that stops a run from the shared list of files with errors.
   // A workflow file that didn't load keeps its row, which opens and deletes the file itself (C348).
   wants: [
-    InboxService,
+    InboxViewStateService,
     sandboxStartCheckKey,
     WorkflowGuideService,
     FilesWithErrorsService,

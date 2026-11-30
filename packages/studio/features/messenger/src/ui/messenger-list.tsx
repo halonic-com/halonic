@@ -8,9 +8,10 @@ import {
   type PlaceSlotProps,
 } from "@halonicjs/studio-shell";
 import type { RefObject } from "react";
-import { MessengerService } from "../api.ts";
+import { MessengerService, MessengerViewStateService } from "../api.ts";
 import type { ChatPins } from "../chat-pins.ts";
 import type { Messenger } from "../messenger.ts";
+import type { MessengerViewState } from "../messenger-view-state.ts";
 import { messengerWords } from "../messenger-words.ts";
 import { ChatsColumn } from "./chats-column.tsx";
 import { NewMenu } from "./new-menu.tsx";
@@ -112,6 +113,8 @@ export function ChatsList({
 /** The props of {@link MessengerList}. */
 export interface MessengerListProps {
   readonly messenger: Messenger;
+  /** The page's state (`MessengerViewStateService`), told when a chat is picked here. */
+  readonly view?: MessengerViewState | undefined;
   /** Where the window keeps the tab's open chat, which the page beside the list shows. */
   readonly slot: OpenChatSlot;
   /** The pinned chats, as the page's; kept on this device by default. */
@@ -128,6 +131,7 @@ export interface MessengerListProps {
  */
 export function MessengerList({
   messenger,
+  view,
   slot,
   pins,
   preferences,
@@ -137,11 +141,11 @@ export function MessengerList({
   const shown = useOpenChat(slot);
   // A chat picked here wins over the chat the window kept (`messenger.window-chat`).
   const select = (conversation: MessagingId) => {
-    messenger.shown.choose();
+    view?.shown.choose();
     shown.setSelected(conversation);
   };
   const openNeedsYou = () => {
-    messenger.shown.choose();
+    view?.shown.choose();
     shown.openNeedsYou();
   };
   return (
@@ -168,6 +172,7 @@ export function MessengerListColumn({ context, open, setOpen }: PlaceSlotProps) 
   return (
     <MessengerList
       messenger={context.services.get(MessengerService)}
+      view={context.services.get(MessengerViewStateService)}
       slot={{ open, setOpen }}
       preferences={context.services.find(preferenceStoreKey)}
       words={engineWordsOf(context)}

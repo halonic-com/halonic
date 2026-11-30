@@ -1,5 +1,6 @@
 import { NarrowProvider, PresentationProvider } from "@halonicjs/studio-kit";
 import { act, Fragment, StrictMode, useState } from "react";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { renderWithUpdate } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
 import type { InboxViewProps } from "./inbox-view-props.ts";
@@ -43,12 +44,18 @@ function StudioWindow({ wide, away = false, strict = false, ...view }: WindowPro
   );
 }
 
-/** Draws the window around the Inbox: its list column, its page, and `resize` and `leave`. */
-export async function windowOf(props: WindowProps) {
+/**
+ * Draws the window around the Inbox: its list column, its page, and `resize` and `leave`. Both
+ * share one page state, as the workspace's `InboxViewStateService` in Studio, returned as `view`.
+ */
+export async function windowOf(given: WindowProps) {
+  const view = given.view ?? new InboxViewState(given.inbox);
+  const props = { ...given, view };
   const { container, update } = renderWithUpdate(<StudioWindow {...props} />);
   await settled();
   const part = (name: string) => container.querySelector(`[data-${name}]`) as HTMLElement;
   return {
+    view,
     listColumn: part("window-list"),
     page: part("page"),
     resize: async (wide: boolean) => {

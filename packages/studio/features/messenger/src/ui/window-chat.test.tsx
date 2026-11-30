@@ -7,6 +7,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { act, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Messenger } from "../messenger.ts";
+import { MessengerViewState } from "../messenger-view-state.ts";
 import { openChat, settle } from "../test-support/page.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { MessengerPage } from "./messenger-page.tsx";
@@ -21,7 +22,8 @@ function acmeChats() {
   if (chief === undefined || liam === undefined) throw new Error("no agents");
   const chiefChat = messaging.addConversation(chief.id);
   const liamChat = messaging.addConversation(liam.id);
-  return { messenger: new Messenger(messaging), chiefChat, liamChat };
+  const messenger = new Messenger(messaging);
+  return { messenger, view: new MessengerViewState(messenger), chiefChat, liamChat };
 }
 
 /** The shell's hand-overs, where a chat quick ask's box handed `waiting` over as the window opened. */
@@ -29,11 +31,11 @@ function handedOver(waiting: MessagingId): ChatOpens {
   return { takePending: async () => waiting, subscribe: () => () => undefined };
 }
 
-async function openPage(messenger: Messenger, opens?: ChatOpens) {
+async function openPage(messenger: Messenger, view: MessengerViewState, opens?: ChatOpens) {
   const page = render(
     <StrictMode>
       <NarrowProvider narrow={false}>
-        <MessengerPage messenger={messenger} opens={opens} />
+        <MessengerPage messenger={messenger} view={view} opens={opens} />
       </NarrowProvider>
     </StrictMode>,
   );
@@ -47,23 +49,23 @@ function openChatName(page: HTMLElement): string | null | undefined {
 }
 
 verifies("messenger.window-chat", () => {
-  describe("Messenger.reopen", () => {
+  describe("MessengerViewState.reopen", () => {
     it("opens the kept chat while it is listed, asked before the page shows", async () => {
-      const { messenger, liamChat } = acmeChats();
+      const { messenger, view, liamChat } = acmeChats();
 
-      expect(await messenger.reopen(liamChat.id)).toBe(true);
-      const page = await openPage(messenger);
+      expect(await view.reopen(liamChat.id)).toBe(true);
+      const page = await openPage(messenger, view);
 
       expect(openChatName(page)).toBe("Liam");
-      expect(messenger.shown.id).toBe(liamChat.id);
+      expect(view.shown.id).toBe(liamChat.id);
     });
 
     it("opens the kept chat asked after the page shows", async () => {
-      const { messenger, liamChat } = acmeChats();
-      const page = await openPage(messenger);
+      const { messenger, view, liamChat } = acmeChats();
+      const page = await openPage(messenger, view);
 
       await act(async () => {
-        await messenger.reopen(liamChat.id);
+        await view.reopen(liamChat.id);
       });
       await settle();
 
@@ -71,22 +73,22 @@ verifies("messenger.window-chat", () => {
     });
 
     it("leaves the chats list showing when the kept chat is gone", async () => {
-      const { messenger } = acmeChats();
+      const { messenger, view } = acmeChats();
 
-      expect(await messenger.reopen("chat-deleted")).toBe(false);
-      const page = await openPage(messenger);
+      expect(await view.reopen("chat-deleted")).toBe(false);
+      const page = await openPage(messenger, view);
 
       expect(openChatName(page)).toBeUndefined();
-      expect(messenger.shown.id).toBeUndefined();
+      expect(view.shown.id).toBeUndefined();
     });
 
     it("leaves a chat handed over open, with the focus in its box", async () => {
-      const { messenger, chiefChat, liamChat } = acmeChats();
-      const page = await openPage(messenger, handedOver(liamChat.id));
+      const { messenger, view, chiefChat, liamChat } = acmeChats();
+      const page = await openPage(messenger, view, handedOver(liamChat.id));
 
       let asked: boolean | undefined;
       await act(async () => {
-        asked = await messenger.reopen(chiefChat.id);
+        asked = await view.reopen(chiefChat.id);
       });
       await settle();
 
@@ -96,12 +98,12 @@ verifies("messenger.window-chat", () => {
     });
 
     it("leaves a chat the person picked open", async () => {
-      const { messenger, chiefChat } = acmeChats();
-      const page = await openPage(messenger);
+      const { messenger, view, chiefChat } = acmeChats();
+      const page = await openPage(messenger, view);
       await openChat(page, "Liam");
 
       await act(async () => {
-        await messenger.reopen(chiefChat.id);
+        await view.reopen(chiefChat.id);
       });
       await settle();
 
@@ -109,23 +111,23 @@ verifies("messenger.window-chat", () => {
     });
 
     it("asks for nothing once its window stops", async () => {
-      const { messenger, liamChat } = acmeChats();
+      const { messenger, view, liamChat } = acmeChats();
       const stopping = new AbortController();
-      const reopened = messenger.reopen(liamChat.id, stopping.signal);
+      const reopened = view.reopen(liamChat.id, stopping.signal);
       stopping.abort();
 
       expect(await reopened).toBe(false);
-      const page = await openPage(messenger);
+      const page = await openPage(messenger, view);
       expect(openChatName(page)).toBeUndefined();
     });
   });
 
-  describe("Messenger.shown", () => {
+  describe("MessengerViewState.shown", () => {
     it("tells its watchers each chat the page shows, once per change", async () => {
-      const { messenger, chiefChat, liamChat } = acmeChats();
+      const { messenger, view, chiefChat, liamChat } = acmeChats();
       const watcher = vi.fn();
-      messenger.shown.watch(watcher);
-      const page = await openPage(messenger);
+      view.shown.watch(watcher);
+      const page = await openPage(messenger, view);
 
       await openChat(page, "Liam");
       await openChat(page, "Chief");

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import { RunsListService, type SourcedRun } from "@halonicjs/studio-feature-runs/api";
 import { createBadgeRegistry, limitedLookup, type WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
@@ -66,7 +66,7 @@ function setup(initial = [refused], initialRuns: SourcedRun[] = []) {
   const badges = createBadgeRegistry();
   const services = new Map<unknown, unknown>([
     [GoogleSetupAccountsService, accounts.source],
-    [InboxService, { openSetup }],
+    [InboxViewStateService, { openSetup }],
     [RunsListService, runs],
   ]);
   const context = {

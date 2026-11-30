@@ -1,4 +1,4 @@
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxService, InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import { RunsListService } from "@halonicjs/studio-feature-runs/api";
 import { describe, expect, it } from "vitest";
 import { GoogleSetupAccountsService, GoogleSetupSourceService } from "./api.ts";
@@ -10,6 +10,7 @@ describe("googleSetupFeature", () => {
     expect(googleSetupFeature.needs).toEqual([
       GoogleSetupAccountsService,
       InboxService,
+      InboxViewStateService,
       RunsListService,
     ]);
     expect(googleSetupFeature.provides).toEqual([GoogleSetupSourceService]);

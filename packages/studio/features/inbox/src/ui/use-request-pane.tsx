@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import type { Inbox } from "../inbox.ts";
+import type { InboxViewState } from "../inbox-view-state.ts";
 import {
   BudgetUsedUp,
   type InboxRequests,
@@ -103,8 +103,8 @@ function runToast(
  * @param closeItem Closes the open card, so the form shows.
  */
 export function useRequestPane(options: {
-  /** The workspace's Inbox, which can ask for the form (`Inbox.requestNewRequest`). */
-  readonly inbox: Inbox;
+  /** The Inbox's page state, which can ask for the form (`InboxViewState.requestNewRequest`). */
+  readonly view: InboxViewState;
   readonly requests: InboxRequests | undefined;
   readonly phone: boolean;
   readonly list: RefObject<HTMLElement | null>;
@@ -131,7 +131,7 @@ export function useRequestPane(options: {
   readonly hasForm?: boolean | undefined;
 }): RequestPane {
   const {
-    inbox,
+    view,
     requests,
     phone,
     list,
@@ -209,8 +209,8 @@ export function useRequestPane(options: {
   useEffect(() => {
     if (!hasForm) return;
     const take = () => {
-      if (!inbox.takeNewRequest()) return;
-      const text = inbox.takeNewRequestText();
+      if (!view.takeNewRequest()) return;
+      const text = view.takeNewRequestText();
       if (text !== undefined)
         setDraft((d) => (d.message.trim() === "" ? { ...d, message: text } : d));
       formAsked.current = true;
@@ -219,8 +219,8 @@ export function useRequestPane(options: {
       setAsks((count) => count + 1);
     };
     take();
-    return inbox.subscribe(take);
-  }, [inbox, hasForm]);
+    return view.subscribe(take);
+  }, [view, hasForm]);
   // Focus goes to Message once the form is in the pane, which may be after the offered list loads.
   // Without requests there will be no form, so an ask doesn't wait for one.
   // biome-ignore lint/correctness/useExhaustiveDependencies: `asks` and `offered` say the form may have appeared.

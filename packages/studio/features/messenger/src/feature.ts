@@ -11,11 +11,13 @@ import {
   ChatPinsService,
   MessengerListsService,
   MessengerService,
+  MessengerViewStateService,
 } from "./api.ts";
 import { pinBoardOf, storedIn } from "./chat-pin-board.ts";
 import { StoredChatPins } from "./chat-pins.ts";
 import { Messenger } from "./messenger.ts";
 import { MessengerLists } from "./messenger-lists.ts";
+import { MessengerViewState } from "./messenger-view-state.ts";
 import { messengerWords } from "./messenger-words.ts";
 import { messengerRailEntry } from "./rail-entry.ts";
 import { StoredReadMarks } from "./read-marks.ts";
@@ -44,7 +46,7 @@ export const messengerFeature = defineFeature({
     ChatOpensService,
     preferenceStoreKey,
   ],
-  provides: [MessengerService, MessengerListsService, ChatPinsService],
+  provides: [MessengerService, MessengerViewStateService, MessengerListsService, ChatPinsService],
   register(studio) {
     studio.rail.add(messengerRailEntry);
     studio.services.provide(
@@ -58,6 +60,10 @@ export const messengerFeature = defineFeature({
           new StoredReadMarks(services.find(preferenceStoreKey) ?? null),
           services.find(MessageReactionsService),
         ),
+    );
+    studio.services.provide(
+      MessengerViewStateService,
+      (services) => new MessengerViewState(services.get(MessengerService)),
     );
     studio.services.provide(
       MessengerListsService,
