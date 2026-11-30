@@ -16,7 +16,7 @@ import type { AllRunsRow } from "../app/source-rows.ts";
 import { runsByDay } from "../list/run-groups.ts";
 import { emptyListWords, pageWords, whenWords } from "../run-words.ts";
 import { tookWords } from "../time-words.ts";
-import { StartedByWithTooltip } from "./day-list.tsx";
+import { runColumns, StartedByWithTooltip } from "./day-list.tsx";
 
 /** The runs table's words (`runs.runs-table`; design HAL-20742, `SCREENS.md` section 2). */
 export const runsTableWords = {
@@ -30,17 +30,29 @@ export const runsTableWords = {
   },
 } as const;
 
+/** One of the Runs list's columns. */
+type RunColumn = (typeof runColumns)[number];
+
+/**
+ * The name over each of the Runs list's columns, by the column's key; the main column has no key,
+ * so it goes by "main". A column added to `runColumns` fails the typecheck here until it's named.
+ */
+const columnNames: Record<Exclude<RunColumn, { kind: "main" }>["key"] | "main", string> = {
+  status: runsTableWords.columns.status,
+  run: runsTableWords.columns.run,
+  main: runsTableWords.columns.whatRan,
+  startedBy: runsTableWords.columns.startedBy,
+  when: runsTableWords.columns.started,
+};
+
 /**
  * The table's columns, the Runs list's (`runColumns`) with a name over each: the kit's List draws
  * the names while its rows draw their columns side by side (`kit.list-column-names`).
  */
-const tableColumns: readonly ListColumn[] = [
-  { kind: "status", key: "status", name: runsTableWords.columns.status },
-  { kind: "code", key: "run", name: runsTableWords.columns.run },
-  { kind: "main", name: runsTableWords.columns.whatRan },
-  { kind: "text", key: "startedBy", name: runsTableWords.columns.startedBy },
-  { kind: "time", key: "when", name: runsTableWords.columns.started },
-];
+const tableColumns: readonly ListColumn[] = runColumns.map((column) => ({
+  ...column,
+  name: columnNames[column.kind === "main" ? "main" : column.key],
+}));
 
 /** Props for {@link RunsTable}. */
 export interface RunsTableProps {
