@@ -80,20 +80,16 @@ verifies("toolscript-quickjs-node.worker-isolate", () => {
     const source = await readFile(workerEntry, "utf8");
     expect(importsOf(source)).toEqual([
       "node:process",
+      "@halonicjs/adapter-toolscript-quickjs",
       "@halonicjs/schema-kit",
       "./worker-frames.ts",
-      "./worker-messages.ts",
       "./worker-serve.ts",
     ]);
     expect(source).not.toMatch(
       /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule/u,
     );
     const serve = await readFile(new URL("./worker-serve.ts", workerEntry), "utf8");
-    expect(importsOf(serve)).toEqual([
-      "@halonicjs/adapter-toolscript-quickjs",
-      "@halonicjs/ports",
-      "./worker-messages.ts",
-    ]);
+    expect(importsOf(serve)).toEqual(["@halonicjs/adapter-toolscript-quickjs", "@halonicjs/ports"]);
     expect(serve).not.toMatch(
       /\bimport\(|new Worker|child_process|createRequire|getBuiltinModule/u,
     );

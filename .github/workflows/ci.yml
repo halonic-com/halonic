@@ -219,6 +219,7 @@ jobs:
       android: ${{ steps.diff.outputs.android }}
       agent_host: ${{ steps.diff.outputs.agent_host }}
       toolscript_engine: ${{ steps.diff.outputs.toolscript_engine }}
+      toolscript_web: ${{ steps.diff.outputs.toolscript_web }}
       installer: ${{ steps.diff.outputs.installer }}
       studio: ${{ steps.diff.outputs.studio }}
       docs: ${{ steps.diff.outputs.docs }}
@@ -276,6 +277,9 @@ jobs:
             # The ToolScript isolate's QuickJS-ng build (HAL-17780): its pins,
             # build scripts and outputs, and this workflow.
             "toolscript_engine=^(\.github/workflows/ci\.yml$|packages/adapters/toolscript-quickjs/(engine/|src/generated/engine/))"
+            # The Web Worker isolate under its CSP in Chromium (HAL-17755):
+            # that package, the isolate it runs, and this workflow.
+            "toolscript_web=^(\.github/workflows/ci\.yml$|\.github/actions/|packages/adapters/toolscript-quickjs(-web)?/)"
           )
           # The scaffold job runs a full `pnpm verify --full`. A pull request
           # needs it only when the templates or the tooling itself change;
@@ -3388,6 +3392,61 @@ jobs:
           echo "The committed engine is its build:"
           (cd "$COMMITTED" && sha256sum ./*) | tee -a "$GITHUB_STEP_SUMMARY"
 
+  toolscript-web:
+    # The ToolScript Web Worker isolate in a real Chromium under its worker
+    # CSP (HAL-17755): importScripts, fetch, WebSocket, eval and new Function
+    # fail inside the worker and QuickJS still runs. Its own job, so a
+    # Studio-only change doesn't run it (Liam on HAL-21869). Chromium is
+    # installed here only, never in the agents' runner container. The test
+    # serves its pages from 127.0.0.1 and never uses the network.
+    name: ToolScript Web Worker under its CSP (Playwright)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.toolscript_web == 'true' && github.event_name != 'schedule' && github.event_name != 'workflow_dispatch' && needs.changes.outputs.reuse == '' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+      # The same dry run as the e2e job's, for Chromium alone (HAL-5765).
+      - id: playwright-deps
+        name: List the Linux packages Playwright needs
+        working-directory: packages/adapters/toolscript-quickjs-web
+        run: |
+          shim="$RUNNER_TEMP/apt-get-list"
+          mkdir -p "$shim"
+          printf '#!/bin/sh\nfor p; do case "$p" in -*|install) ;; *) echo "Inst $p ";; esac; done\n' > "$shim/apt-get"
+          chmod +x "$shim/apt-get"
+          out=$(PATH="$shim:$PATH" pnpm exec playwright install-deps --dry-run chromium) || true
+          packages=$(sed -n 's/^  //p' <<< "$out" | tr '\n' ' ')
+          if [ -z "${packages// }" ]; then
+            echo "::error::Couldn't list Playwright's Linux packages:"$'\n'"$out"
+            exit 1
+          fi
+          echo "packages=$packages" >> "$GITHUB_OUTPUT"
+      - name: Install the Linux libraries Playwright needs
+        timeout-minutes: 8
+        uses: $/.github/actions/apt-install
+        with:
+          packages: ${{ steps.playwright-deps.outputs.packages }}
+      - name: Install Chromium for Playwright
+        timeout-minutes: 5
+        working-directory: packages/adapters/toolscript-quickjs-web
+        run: pnpm exec playwright install chromium
+      - name: Web Worker isolate under its CSP
+        working-directory: packages/adapters/toolscript-quickjs-web
+        run: pnpm test:browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: toolscript-web-report
+          path: packages/adapters/toolscript-quickjs-web/test-results/browser
+          if-no-files-found: ignore
+          retention-days: 7
+
   wsl-runtime:
     # The runtime Studio installs in Halonic's WSL distro (HAL-14644): the
     # Linux agent host executable packed for the distro's runtime updater,
@@ -4559,6 +4618,7 @@ jobs:
         sandbox-windows,
         agent-host,
         toolscript-engine,
+        toolscript-web,
         wsl-runtime,
         wsl-image,
         installer-windows,

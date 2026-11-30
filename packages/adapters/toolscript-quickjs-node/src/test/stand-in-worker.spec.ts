@@ -4,8 +4,12 @@
 
 import { openSync, readdirSync, readlinkSync } from "node:fs";
 import { stdin, stdout } from "node:process";
+import {
+  readyMessage,
+  startedMessage,
+  type WorkerRequest,
+} from "@halonicjs/adapter-toolscript-quickjs";
 import { encodeFrame, FrameReader, maxFrameBytes } from "../worker-frames.ts";
-import { readyMessage, startedMessage, type WorkerRequest } from "../worker-messages.ts";
 
 const reader = new FrameReader();
 stdin.on("data", (chunk: Buffer) => {

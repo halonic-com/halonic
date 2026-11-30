@@ -51,6 +51,7 @@ const skipped = [
   "android",
   "android-device-keys",
   "e2e",
+  "toolscript-web",
   "docs",
 ];
 
