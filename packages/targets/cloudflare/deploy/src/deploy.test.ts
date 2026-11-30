@@ -328,7 +328,9 @@ verifies("deploy.workspace-errors", () => {
 
     expect(error.code).toBe("workspace-has-errors");
     expect(error.message).toContain("has 2 errors");
-    expect(error.fix).toBe("Fix each one (halonic validate names them), commit, then deploy again.");
+    expect(error.fix).toBe(
+      "Fix each one (halonic validate names them), commit, then deploy again.",
+    );
   });
 
   it("goes on when the workspace has only warnings or nothing wrong", async () => {
