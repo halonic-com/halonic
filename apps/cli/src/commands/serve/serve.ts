@@ -16,6 +16,10 @@ import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { makePrivateFolder } from "@halonicjs/adapter-fs-node";
 import { createScryptHasher } from "@halonicjs/adapter-password-scrypt";
+import {
+  type NothingLiveRefusal,
+  startsOnRunVersion,
+} from "@halonicjs/adapter-workspace-engine-node";
 import { workspaceModelSettings } from "@halonicjs/adapter-workspace-models";
 import type { RoutineEngine } from "@halonicjs/engine";
 import { workspaceTemplatePath } from "@halonicjs/format";
@@ -62,7 +66,6 @@ import type { RunSetup } from "../run/run.ts";
 import { openChoiceHistory } from "./choice-files.ts";
 import { workspaceGoogleRead } from "./google-read.ts";
 import { listenRefused } from "./listen-refusal.ts";
-import { startsOnLiveVersion } from "./live-version-runs.ts";
 import {
   answerBrowserWithoutStudio,
   reachableFromPhone,
@@ -252,7 +255,11 @@ async function serveVersions(
       // The console for `serve pair`, `serve devices` and the runs `run` hands over, over the
       // engine's own coordination; open before the "Serving" line, so they work once it shows.
       const deviceConsole = await openServeConsole(context, setup, dir, engine, {
-        executor: startsOnLiveVersion(engine.executor, () => versions.routines.runVersion()),
+        executor: startsOnRunVersion(
+          engine.executor,
+          () => versions.routines.runVersion(),
+          nothingLive(),
+        ),
         trust: workspaceTrustGate(dir, setup.trust(), () => versions.liveVersion()),
       });
       try {
@@ -363,7 +370,7 @@ async function listenOnComputer(
   }
   const studioFolder = studioFolderOf(setup);
   const ports: ServerPorts = {
-    runs: startsOnLiveVersion(parts.executor, () => versions.routines.runVersion()),
+    runs: startsOnRunVersion(parts.executor, () => versions.routines.runVersion(), nothingLive()),
     runStore: parts.runs,
     secrets: context.secrets,
     providerKeys: providerKeysOf(keys),
@@ -455,4 +462,9 @@ function stopped(signal: AbortSignal): Promise<void> {
   return new Promise((resolve) =>
     signal.addEventListener("abort", () => resolve(), { once: true }),
   );
+}
+
+/** A served run's refusal while nothing is live, in `serve`'s words. */
+function nothingLive(): NothingLiveRefusal {
+  return { message: plainText(serveMessages.noLiveVersion().phrase) };
 }

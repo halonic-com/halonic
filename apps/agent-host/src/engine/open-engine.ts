@@ -18,6 +18,7 @@ import {
   type EnginePlace,
   type LocalEngine,
   openLocalEngine,
+  startsOnRunVersion,
   type TrustReadMachine,
   type VersionChecks,
   WatchedVersions,
@@ -45,10 +46,15 @@ import { type EngineListener, listenForEngine } from "./engine-listener.ts";
 import type { EngineRoleParts, RunningEngine } from "./engine-role.ts";
 import { engineTrustSentences } from "./engine-trust-sentences.ts";
 import { openGitHistory } from "./git-history.ts";
-import { startsOnRunVersion } from "./live-version-runs.ts";
 import { runUpdatesFeed } from "./run-updates-feed.ts";
 import { EngineSchedule, runningEngine } from "./running-engine.ts";
 import type { SecretRedactor } from "./secret-redactor.ts";
+
+/** Run and Run now's refusal in Studio's words while nothing is live (HAL-22248). */
+const nothingLive = {
+  message: "Nothing is live yet, so there is nothing to run.",
+  fix: "Create a first version, then try again.",
+};
 
 /** What the engine lock names its holder by, so a refused `halonic run` can say who holds it. */
 const engineHolder = "Studio's background engine";
@@ -200,7 +206,7 @@ async function openEngine(
     const opened = local;
     const token = randomLaunchToken();
     const ports: EngineServerPorts = {
-      runs: startsOnRunVersion(opened.executor, () => versions.routines.runVersion()),
+      runs: startsOnRunVersion(opened.executor, () => versions.routines.runVersion(), nothingLive),
       runStore: opened.runs,
       trust: workspaceTrustGate(dir, machine, () => versions.liveVersion(), engineTrustSentences),
       modelSettings: workspaceModelSettings(() => versions.trustedLive()),
