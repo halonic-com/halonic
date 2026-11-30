@@ -196,6 +196,10 @@ async function selected(page: Page, name: string, theme: "light" | "dark") {
   }, theme);
   const glass = button.locator("[data-rail-glass]");
   await expect(glass).toBeVisible();
+  // The marks lie over the drawing, on the same cell, not in a second grid row below it.
+  expect(await box(glass.locator("[data-rail-marks] svg"))).toEqual(
+    await box(glass.locator('[data-place-icon$="-filled"]')),
+  );
   return {
     fill: await glass
       .locator('path[fill="currentColor"]')

@@ -1,0 +1,70 @@
+import { verifies } from "@halonicjs/testing-spec";
+import { describe, expect, it } from "vitest";
+import { button, drawStyles, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
+import { buttonLabels, screenText, settingsText } from "../words.ts";
+import { railNav } from "./rail-current.ts";
+import { contrast, railDarkDrawing } from "./rail-dark-drawing.ts";
+
+const glass = `${railNav}//*[@data-rail-glass]`;
+const solid = `${glass}//*[local-name()='path' and @fill='currentColor']`;
+const marks = `${glass}//*[@data-rail-marks]//*[local-name()='path']`;
+const dot = `${railNav}//*[@data-rail-dot]`;
+
+/** The rail's selected drawing in dark, as the shell draws it, unless `values` says otherwise. */
+function studioInDark(values: Readonly<Record<string, string>> = {}): FakeStudio {
+  const studio = fakeStudio("Acme");
+  const drawn = {
+    fill: "rgb(10, 22, 48)",
+    edge: "rgb(244, 244, 245)",
+    text: "rgb(244, 244, 245)",
+    dot: "rgb(255, 255, 255)",
+    marks: "rgb(244, 244, 245)",
+    ...values,
+  };
+  button(studio, "main", screenText.places.text, () => {
+    button(studio, "main", buttonLabels.settings.text, () => {
+      button(studio, "main", settingsText.appearance.text, () => {
+        button(studio, "main", settingsText.themeDark.text, () => {
+          studio.rootAttributes.set("data-theme", "dark");
+          drawStyles(studio, solid, { fill: drawn.fill, stroke: drawn.edge });
+          drawStyles(studio, glass, { color: drawn.text });
+          drawStyles(studio, dot, { "background-color": drawn.dot });
+          drawStyles(studio, marks, { stroke: drawn.marks });
+        });
+        button(studio, "main", settingsText.themeSystem.text, () => {
+          studio.rootAttributes.delete("data-theme");
+        });
+      });
+    });
+  });
+  return studio;
+}
+
+verifies("studio-click-test.rail-dark-drawing-step", () => {
+  describe("the rail dark drawing step", () => {
+    it("passes on the glass with a readable dot and marks, then sets Theme to System", async () => {
+      const studio = studioInDark();
+      await expect(railDarkDrawing.run(studio.context)).resolves.toEqual({ passed: true });
+      expect(studio.rootAttributes.has("data-theme")).toBe(false);
+    });
+
+    it.each([
+      [{ fill: "rgb(244, 244, 245)" }, "RAIL_NOT_GLASS"],
+      [{ edge: "rgb(10, 22, 48)" }, "RAIL_EDGE"],
+      [{ dot: "rgb(13, 28, 62)" }, "RAIL_DOT_UNSEEN"],
+      [{ marks: "rgba(0, 0, 0, 0)" }, "RAIL_MARKS_UNSEEN"],
+    ])("fails %j as %s, and still sets Theme to System", async (values, code) => {
+      const studio = studioInDark(values);
+      await expect(railDarkDrawing.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code,
+      });
+      expect(studio.rootAttributes.has("data-theme")).toBe(false);
+    });
+
+    it("reads white on the glass at 3:1 or more, and a clear colour as none", () => {
+      expect(contrast("rgb(255, 255, 255)", "rgb(10, 22, 48)")).toBeGreaterThan(3);
+      expect(contrast("rgba(0, 0, 0, 0)", "rgb(10, 22, 48)")).toBe(0);
+    });
+  });
+});
