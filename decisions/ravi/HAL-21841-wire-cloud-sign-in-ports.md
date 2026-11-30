@@ -4,6 +4,7 @@
 - Task: HAL-21841
 - Approval: HAL-21841, the review findings on halonic#7181 that the task lists (Julian's and Liam's on `redirect` and `cancelBody`), and Julian's [minor] on the task about the sign-out's 401
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:nUpI2zcUrzyLsmGUIAgONOl28QVAZ7YaqINQyCpAhbS3QArYCpoirI4mwAJK3ePjmloLdPMLmAnRFuZnNoEsDg==
 
 ## What changes
 
