@@ -5,7 +5,7 @@ import {
   type RailButtonProps,
   SettingsIcon,
 } from "@halonicjs/studio-kit";
-import { useCallback, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Registered } from "../points/point-store.ts";
 import type { RailEntry } from "../points/rail.ts";
 import { usePageHeadingFocus } from "../tabs/history-moves.ts";
@@ -55,6 +55,10 @@ export interface IconRailProps {
  * the entry that holds the active tab's page is `aria-current="page"`; one picked that opened no
  * page is selected as `aria-current="true"`, so a screen reader doesn't hear it as the page.
  *
+ * An entry that appears after the rail's first draw, as Code does once the folder has a code
+ * folder inside, fades in; the dot stays on the selected entry and the focus where it was
+ * (`shell.rail-entry-appears`).
+ *
  * Ctrl-click, Cmd-click and middle-click into a new tab, and links in place of buttons, come with
  * the frame (P3 PR 2b), once the kit's `RailButton` reports how it was clicked.
  *
@@ -67,6 +71,9 @@ export function IconRail(props: IconRailProps) {
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
   useSyncExternalStore(subscribe, () => tabs.state);
   const focusNewPage = usePageHeadingFocus();
+  // True from the rail's first draw on: an entry added after it has appeared, and fades in.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => setDrawn(true), []);
   const tabEntry = selectedRailEntry(entries, currentLocation(tabs.active), placeOfKind);
   const selected = column === undefined ? tabEntry : column.selected;
   const apps = entries.filter((entry) => entry.id !== "settings");
@@ -88,7 +95,7 @@ export function IconRail(props: IconRailProps) {
     >
       <ul className="flex flex-col items-center gap-1">
         {apps.map((entry) => (
-          <li key={entry.id}>
+          <RailItem key={entry.id} appears={drawn}>
             <RailButton
               label={entry.label}
               icon={(isSelected) => <RailIcon name={entry.icon} selected={isSelected} />}
@@ -97,7 +104,7 @@ export function IconRail(props: IconRailProps) {
               onSelect={() => open(entry)}
               {...countOf(entry, waitingCount)}
             />
-          </li>
+          </RailItem>
         ))}
       </ul>
       {settings === undefined || onSettings === undefined ? null : (
@@ -114,6 +121,32 @@ export function IconRail(props: IconRailProps) {
     </nav>
   );
 }
+
+/**
+ * One entry's place in the rail (`shell.rail-entry-appears`). An entry added after the rail's
+ * first draw fades in over the kit's base time; the ones there from the start don't, so an opened
+ * folder shows its rail at once. With reduced motion it is there at once too.
+ */
+function RailItem({
+  appears,
+  children,
+}: {
+  /** Whether the rail was drawn before this entry came. */
+  readonly appears: boolean;
+  readonly children: ReactNode;
+}) {
+  // Kept as it was when the entry came: a later draw of the rail must not start the fade again.
+  const [appeared] = useState(appears);
+  return (
+    <li data-rail-appeared={appeared ? "" : undefined} className={appeared ? fadeIn : undefined}>
+      {children}
+    </li>
+  );
+}
+
+/** Opacity alone, so nothing moves: the buttons below take their place at once. */
+const fadeIn =
+  "transition-opacity duration-(--duration-base) ease-(--ease-enter) starting:opacity-0 motion-reduce:transition-none";
 
 /**
  * The count an entry shows (HAL-20673 rail flows, line 36): Inbox's the waiting items, named

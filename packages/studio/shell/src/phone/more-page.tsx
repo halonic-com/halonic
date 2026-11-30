@@ -1,6 +1,7 @@
 import {
   ChevronDownIcon,
   ChevronRightIcon,
+  DashedRingIcon,
   HeaderBadgeSheetDialog,
   isMenuItem,
   List,
@@ -13,7 +14,9 @@ import {
   SettingsIcon,
 } from "@halonicjs/studio-kit";
 import { type ReactNode, useId, useState } from "react";
-import type { ShownPlace, SidebarPlace } from "../points/frame.ts";
+import { isSidebarPlace, type ShownPlace, type SidebarPlace } from "../points/frame.ts";
+import type { RailEntriesNow, RailEntry, ShownRailEntryId } from "../points/rail.ts";
+import { isPlaceIconName } from "../rail/place-icon-name.ts";
 import { SignalCount } from "../sidebar/signal-count.tsx";
 import {
   letterMark,
@@ -42,6 +45,19 @@ export interface MorePageProps {
   readonly places: readonly ShownPlace[];
   /** A row's tap. The caller opens the list above the More page (`openPhonePage`). */
   readonly onOpen: (place: SidebarPlace) => void;
+  /**
+   * The rail's entries, and a tap on one. Given, More follows the rail (HAL-20673 rail flows,
+   * line 44): it lists each shown entry the bottom navigation doesn't have, in the rail's order,
+   * so a folder's More never offers what its rail hides. Of the places it then lists only those
+   * no entry holds, after the entries, as the list column beside the rail does, so none is out of
+   * reach. Left out, the places under More are listed, as before the rail.
+   */
+  readonly rail?:
+    | (RailEntriesNow & {
+        /** A row's tap. The caller opens the entry's page above the More page. */
+        readonly onOpen: (entry: RailEntry) => void;
+      })
+    | undefined;
   /**
    * A tap on the Settings row, last in the list: the window's `openSettings`. Without it, the page
    * has no Settings row, as the sidebar has none.
@@ -74,9 +90,11 @@ export interface MorePageProps {
  *   desktop window as narrow as a phone it opens the sidebar's workspace menu as a sheet.
  * - **The header badge**, when there is one, on its own 48px line under it, so the two are sibling
  *   targets and never one inside the other.
- * - **The lists**: a flush List of Agents, Workflows, Routines, Library and Changes, in that order
- *   and only where a feature added them, each with its icon and a chevron. Changes shows its count
- *   in place of the chevron. **Settings** ends the list, with its icon and a chevron, once the
+ * - **The lists**: with the rail's entries, a flush List of the shown ones the bottom navigation
+ *   doesn't have, Code, Library and Changes, in the rail's order, then any place no entry holds.
+ *   Without them, Agents, Workflows, Routines, Library and Changes, in that order and only where a
+ *   feature added them. Each row has its icon and a chevron. Changes shows its count in place of
+ *   the chevron. **Settings** ends the list, with its icon and a chevron, once the
  *   window has `openSettings` (it opens the Settings list page). The Help menu's groups follow,
  *   each a flush List under its heading.
  * - **The footer line**: "Editing workflows is easier on a computer.", or in the desktop app
@@ -97,12 +115,13 @@ export function MorePage({
   menuSwitcher,
   places,
   onOpen,
+  rail,
   onSettings,
   help = [],
   badge,
   inDesktopApp = false,
 }: MorePageProps) {
-  const rows = onSettings === undefined ? moreRows(places) : [...moreRows(places), settingsRow];
+  const { rows, open } = moreList({ places, onOpen, rail, onSettings });
   return (
     <div className="flex flex-col">
       <h1 tabIndex={-1} className="sr-only">
@@ -116,12 +135,7 @@ export function MorePage({
       )}
       {rows.length === 0 ? null : (
         <div className="mt-2">
-          <List
-            label="More"
-            rows={rows}
-            flush
-            onOpen={(id) => (id === settingsRowId ? onSettings?.() : onOpen(id))}
-          />
+          <List label="More" rows={rows} flush onOpen={open} />
         </div>
       )}
       {helpGroups(help).map((group) => (
@@ -140,6 +154,37 @@ export function MorePage({
       </p>
     </div>
   );
+}
+
+/**
+ * More's list (`shell.more-page`): its rows, the rail's entries first when the page has them,
+ * then the places, then Settings, and what a tap on the row `id` does.
+ */
+function moreList({
+  places,
+  onOpen,
+  rail,
+  onSettings,
+}: Pick<MorePageProps, "places" | "onOpen" | "rail" | "onSettings">) {
+  const entryRows = rail === undefined ? [] : railRows(rail.shown, places);
+  const listed: readonly ListRow<string>[] = [
+    ...entryRows,
+    ...moreRows(rail === undefined ? places : placesNoEntryHolds(places, rail.every)),
+  ];
+  const rows = onSettings === undefined ? listed : [...listed, settingsRow];
+  const open = (id: string) => {
+    const entry = entryRows.some((row) => row.id === id)
+      ? rail?.shown.find((candidate) => candidate.id === id)
+      : undefined;
+    if (entry !== undefined) {
+      rail?.onOpen(entry);
+    } else if (id === settingsRowId) {
+      onSettings?.();
+    } else if (isSidebarPlace(id)) {
+      onOpen(id);
+    }
+  };
+  return { rows, open };
 }
 
 /** The footer line: on a phone, and in a narrow desktop app window (HAL-12962). */
@@ -210,9 +255,56 @@ export function moreRows(
     }));
 }
 
+/**
+ * The rail's entries the bottom navigation shows, and Settings, which More ends with as a row of
+ * its own: none of them is a row of More's list.
+ */
+const notUnderMore: ReadonlySet<ShownRailEntryId> = new Set([
+  "home",
+  "messenger",
+  "inbox",
+  "runs",
+  "settings",
+]);
+
+/**
+ * The rail's shown entries as More's rows (HAL-20673 rail flows, line 44): the ones the bottom
+ * navigation doesn't have and that open a page, in the rail's order, each with the entry's name
+ * and icon. An entry that opens a place with a count, as Changes, shows that count.
+ *
+ * @example
+ * railRows(contributions.rail.shown(facts), shownPlaces).map((row) => row.title); // ["Library", "Changes"]
+ */
+export function railRows(
+  entries: readonly RailEntry[],
+  places: readonly ShownPlace[],
+): readonly ListRow<ShownRailEntryId>[] {
+  return entries
+    .filter((entry) => !notUnderMore.has(entry.id) && entry.opens !== undefined)
+    .map((entry) => ({
+      id: entry.id,
+      title: entry.label,
+      // An icon the kit has no drawing for yet shows the dashed ring, as in the rail.
+      icon: isPlaceIconName(entry.icon) ? <PlaceIcon name={entry.icon} /> : <DashedRingIcon />,
+      trailing: <RowEnd place={places.find((place) => place.id === entry.opens)} />,
+    }));
+}
+
+/**
+ * The places no rail entry holds, shown for this folder or hidden: the only places More lists
+ * beside the rail's entries, as the list column beside the rail keeps them (`shell.rail-frame`).
+ */
+function placesNoEntryHolds(
+  places: readonly ShownPlace[],
+  every: readonly RailEntry[],
+): readonly ShownPlace[] {
+  const held = new Set(every.flatMap((entry) => entry.holds));
+  return places.filter((place) => !held.has(place.id));
+}
+
 /** One job on the right edge (component specs 6): the count when there is one, else a chevron. */
-function RowEnd({ place }: { readonly place: ShownPlace }) {
-  if (place.signal !== undefined && place.signal.mark !== "running") {
+function RowEnd({ place }: { readonly place: ShownPlace | undefined }) {
+  if (place?.signal !== undefined && place.signal.mark !== "running") {
     return <SignalCount signal={place.signal} />;
   }
   return (

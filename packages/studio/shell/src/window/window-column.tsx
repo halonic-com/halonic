@@ -12,6 +12,7 @@ import type { Shell } from "../shell.ts";
 import type { WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
 import { homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
+import type { StudioPageProps } from "./studio-page.tsx";
 import { StudioSidebar } from "./studio-sidebar.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
 
@@ -49,10 +50,13 @@ export interface WindowColumn {
   /** The rail's entries the open folder shows, for the phone's bottom navigation. */
   readonly entries: readonly RailEntry[];
   /**
-   * Whether the list column leaves Home out, because the person picked another rail entry while
-   * the tab stays on Home. Home's page then draws its view's list itself (`shell.home-view`).
+   * What each desktop tab's page gets from the rail (`StudioPageProps`). `homeLeftOut`: whether
+   * the list column leaves Home out, because the person picked another rail entry while the tab
+   * stays on Home; Home's page then draws its view's list itself (`shell.home-view`). `rail`: the
+   * entries shown and every one added, by which Home leaves sections out (`shell.home-sections`)
+   * and the phone's More page lists its rows (`shell.more-page`).
    */
-  readonly homeLeftOut: boolean;
+  readonly page: Required<Pick<StudioPageProps, "homeLeftOut" | "rail">>;
 }
 
 /**
@@ -85,7 +89,10 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
   return {
     rail: rail.element,
     entries: rail.entries,
-    homeLeftOut: rail.leftOut.has(homeLocation.key),
+    page: {
+      homeLeftOut: rail.leftOut.has(homeLocation.key),
+      rail: { shown: rail.entries, every: rail.every },
+    },
     sidebar: (
       <StudioSidebar
         places={options.places}

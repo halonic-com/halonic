@@ -71,13 +71,21 @@ function setUp() {
   const runs = new FakeState<{ runs: readonly unknown[] }>({ runs: [] });
   const inbox = new FakeState<{ items: readonly InboxItem[] }>({ items: [] });
   const paths = new FakePaths(null);
-  const facts = new FolderFactsFromServices({ changes, runs, inbox, paths });
+  /** The window: `set` brings it to the front. */
+  const front = new FakeState(null);
+  const facts = new FolderFactsFromServices({
+    changes,
+    runs,
+    inbox,
+    paths,
+    front: (listener) => front.subscribe(listener),
+  });
   let told = 0;
   const listen = () =>
     facts.subscribe(() => {
       told += 1;
     });
-  return { changes, runs, inbox, paths, facts, listen, told: () => told };
+  return { changes, runs, inbox, paths, front, facts, listen, told: () => told };
 }
 
 verifies("studio.folder-facts", () => {
@@ -201,6 +209,29 @@ verifies("studio.folder-facts", () => {
       expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
     });
 
+    // HAL-20673 rail flows, line 7: the window coming to the front lists the paths again.
+    it("lists the paths again when the window comes to the front, so a folder made outside Studio shows", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml"]);
+      vi.advanceTimersByTime(1000);
+      folder.front.set(null);
+      expect(folder.paths.listings).toHaveLength(2);
+      await folder.paths.answer(["workspace.yaml", "src/index.ts"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+      expect(folder.told()).toBe(1);
+    });
+
+    it("lists once when the focus and the page showing again come for one move to the front", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml"]);
+      vi.advanceTimersByTime(1000);
+      folder.front.set(null);
+      folder.front.set(null);
+      expect(folder.paths.listings).toHaveLength(2);
+    });
+
     it("lists again when the files change, at most once a second", async () => {
       const folder = setUp();
       folder.listen();
@@ -265,6 +296,26 @@ verifies("studio.folder-facts", () => {
   });
 
   describe("listening", () => {
+    // HAL-20673 rail flows, line 7: the window coming to the front reads the facts again.
+    it("reads its services again when the window comes to the front", () => {
+      const folder = setUp();
+      folder.listen();
+      // A run recorded while the window was behind, which the Runs list didn't tell of.
+      folder.runs.state = { runs: [{}] };
+      folder.front.set(null);
+      expect(folder.facts.facts.runsRecorded).toBe(true);
+      expect(folder.told()).toBe(1);
+    });
+
+    it("stops listening to the window once the rail stops", () => {
+      const folder = setUp();
+      const stop = folder.listen();
+      stop();
+      folder.front.set(null);
+      expect(folder.front.listening).toBe(0);
+      expect(folder.paths.listings).toHaveLength(1);
+    });
+
     it("keeps the same facts object while nothing changed", () => {
       const folder = setUp();
       folder.listen();

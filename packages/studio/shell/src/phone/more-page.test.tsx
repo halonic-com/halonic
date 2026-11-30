@@ -4,6 +4,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it } from "vitest";
 import { type ShownPlace, type SidebarPlace, showPlace } from "../points/frame.ts";
+import { homeRailEntry, type RailEntry, settingsRailEntry } from "../points/rail.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { MorePage } from "./more-page.tsx";
 
@@ -164,6 +165,130 @@ verifies("shell.more-page", () => {
     expect(container.querySelector('button[aria-label^="Workspace:"]')).toBeNull();
     expect(container.querySelector("h1")?.textContent).toBe("More");
     expect(container.textContent).toContain("Editing workflows is easier on a computer.");
+  });
+});
+
+function entry(id: RailEntry["id"], label: string): RailEntry {
+  return { id, label, icon: id, order: 10, holds: [id], opens: id, shows: () => true };
+}
+
+/** The rail of a workspace project with a code folder inside, as `rail.shown` orders it. */
+const rail: readonly RailEntry[] = [
+  homeRailEntry,
+  entry("code", "Code"),
+  { ...entry("library", "Library"), holds: ["library", "agents", "workflows"] },
+  entry("messenger", "Messenger"),
+  entry("inbox", "Inbox"),
+  entry("runs", "Runs"),
+  entry("changes", "Changes"),
+  settingsRailEntry,
+];
+
+/** The More page as the window draws it, with the rail's shown entries. */
+function renderRailMore(entries: readonly RailEntry[] = rail, withSettings = false) {
+  const opened: string[] = [];
+  const container = render(
+    <MorePage
+      places={places}
+      onOpen={(place) => opened.push(`place ${place}`)}
+      rail={{ shown: entries, every: rail, onOpen: (tapped) => opened.push(tapped.id) }}
+      onSettings={withSettings ? () => opened.push("settings") : undefined}
+    />,
+  );
+  const rows = [...container.querySelectorAll("tr")];
+  const titles = () => rows.map((tr) => tr.querySelector("[role=gridcell]")?.textContent);
+  const row = (title: string) => rows.find((tr) => tr.textContent?.includes(title)) as Element;
+  return { titles, row, opened };
+}
+
+// HAL-20673 rail flows, line 44: More lists the other shown entries in rail order, Settings last.
+verifies("shell.more-page", () => {
+  it("with the rail, lists the shown entries the bottom navigation doesn't have, in the rail's order", () => {
+    const { titles } = renderRailMore();
+
+    // Agents and Workflows are places Library's entry holds, so they are in Library's list.
+    expect(titles()).toEqual(["Code", "Library", expect.stringContaining("Changes")]);
+  });
+
+  it("leaves out an entry the rail doesn't show for the open folder", () => {
+    const codeFolder = rail.filter((shown) => shown.id !== "library" && shown.id !== "messenger");
+
+    expect(renderRailMore(codeFolder).titles()).toEqual([
+      "Code",
+      expect.stringContaining("Changes"),
+    ]);
+  });
+
+  it("leaves out an entry that opens no page yet", () => {
+    const noPage: RailEntry = { ...entry("library", "Library"), opens: undefined };
+    const withoutPage = [homeRailEntry, noPage, settingsRailEntry];
+
+    expect(renderRailMore(withoutPage).titles()).toEqual([]);
+  });
+
+  it("shows the count of the place an entry opens in place of the chevron", () => {
+    const { row } = renderRailMore();
+
+    expect(row("Changes").textContent).toContain("4");
+    expect(row("Changes").querySelector("svg path[d^='M6 3.5']")).toBeNull();
+    expect(row("Library").querySelector("svg path[d^='M6 3.5']")).not.toBeNull();
+  });
+
+  it("passes a tapped entry on, a place's and one that is no place alike", () => {
+    const { row, opened } = renderRailMore();
+
+    tap(row("Library").querySelector("[role=gridcell]") as Element);
+    tap(row("Code").querySelector("[role=gridcell]") as Element);
+    expect(opened).toEqual(["library", "code"]);
+  });
+
+  it("keeps a place no entry holds after the entries, so none is out of reach", () => {
+    const opened: string[] = [];
+    const withoutLibrary = rail.filter((shown) => shown.id !== "library");
+    const container = render(
+      <MorePage
+        places={places}
+        onOpen={(place) => opened.push(`place ${place}`)}
+        rail={{ shown: withoutLibrary, every: withoutLibrary, onOpen: () => undefined }}
+      />,
+    );
+    const rows = [...container.querySelectorAll("tr")];
+
+    // No entry holds Agents and Workflows here, as no feature added Library's.
+    expect(rows.map((tr) => tr.querySelector("[role=gridcell]")?.textContent)).toEqual([
+      "Code",
+      expect.stringContaining("Changes"),
+      "Agents",
+      "Workflows",
+    ]);
+    tap(rows[2]?.querySelector("[role=gridcell]") as Element);
+    expect(opened).toEqual(["place agents"]);
+  });
+
+  it("ends the rail's entries with Settings, as the rail does", () => {
+    const { titles, row, opened } = renderRailMore(rail, true);
+
+    expect(titles().at(-1)).toBe("Settings");
+    expect(titles()).toHaveLength(4);
+    tap(row("Settings").querySelector("[role=gridcell]") as Element);
+    expect(opened).toEqual(["settings"]);
+  });
+
+  it("without the rail, lists the places under More as before, the ones an entry would hold too", () => {
+    const opened: string[] = [];
+    const container = render(
+      <MorePage places={places} onOpen={(place) => opened.push(`place ${place}`)} />,
+    );
+    const rows = [...container.querySelectorAll("tr")];
+
+    // No Code or Library row, and Agents and Workflows stay rows of More itself.
+    expect(rows.map((tr) => tr.querySelector("[role=gridcell]")?.textContent)).toEqual([
+      "Agents",
+      "Workflows",
+      expect.stringContaining("Changes"),
+    ]);
+    tap(rows[0]?.querySelector("[role=gridcell]") as Element);
+    expect(opened).toEqual(["place agents"]);
   });
 });
 

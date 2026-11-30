@@ -2,6 +2,7 @@ import { useNarrow, usePresentation } from "@halonicjs/studio-kit";
 import { useContext, useMemo } from "react";
 import type { Announcer } from "../announcer/announcer.ts";
 import { HomePage } from "../home/home-page.tsx";
+import { cardsTheRailShows } from "../home/home-rail.ts";
 import { HomeView } from "../home/home-view.tsx";
 import { TabPageContext } from "../item-page/remembered-view.ts";
 import { BackLinkSlotProvider } from "../page/back-link-slot.tsx";
@@ -11,6 +12,7 @@ import { type PlaceSlotProps, placeNames } from "../points/frame.ts";
 import type { ItemKindContribution, ItemRef } from "../points/item-kinds.ts";
 import type { ItemPageSectionContribution } from "../points/layout.ts";
 import type { Registered } from "../points/point-store.ts";
+import type { RailEntriesNow } from "../points/rail.ts";
 import { SearchPage } from "../search/search-page.tsx";
 import { searchPageWords } from "../search/search-page-names.ts";
 import type { Shell } from "../shell.ts";
@@ -74,6 +76,13 @@ export interface StudioPageProps {
    * `useWindowColumn().homeLeftOut`). Home's page then draws its view's list itself too.
    */
   readonly homeLeftOut?: boolean | undefined;
+  /**
+   * The rail's entries (the window's `useWindowColumn().page.rail`): the ones the open folder
+   * shows, and every one a feature added. Home leaves out a section whose entry was added and
+   * isn't shown, such as Recent runs while Runs' rule hides Runs (`shell.home-sections`). Left
+   * out, Home shows every section.
+   */
+  readonly rail?: RailEntriesNow | undefined;
 }
 
 /**
@@ -102,10 +111,12 @@ export function StudioPage({
   tabId = phonePagesTab,
   sidebarViewShown = false,
   homeLeftOut = false,
+  rail,
 }: StudioPageProps) {
   const { contributions } = shell;
   if (location.key === homeLocation.key) {
-    const sections = <HomePage cards={contributions.home.cards()} contextFor={contextFor} />;
+    const cards = cardsTheRailShows(contributions.home.cards(), rail);
+    const sections = <HomePage cards={cards} contextFor={contextFor} />;
     const view = contributions.home.view();
     if (view === undefined) {
       return sections;

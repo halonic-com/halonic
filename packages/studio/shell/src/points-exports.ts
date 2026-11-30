@@ -85,6 +85,7 @@ export {
   type FolderFactsSource,
   type FolderGitState,
   type FolderKind,
+  type RailEntriesNow,
   type RailEntry,
   type RailEntryContribution,
   type RailEntryId,

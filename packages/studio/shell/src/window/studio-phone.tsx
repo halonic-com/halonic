@@ -15,6 +15,7 @@ import {
 import type { PhonePlaces } from "../phone/use-phone-places.ts";
 import type { SettingsSectionContribution, ShownPlace } from "../points/frame.ts";
 import type { Registered } from "../points/point-store.ts";
+import type { RailEntry } from "../points/rail.ts";
 import { SectionView } from "../settings/settings-dialog.tsx";
 import { listedSections, type SettingsPlace, settingsGroups } from "../settings/settings-groups.ts";
 import type { WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
@@ -131,6 +132,11 @@ function PhonePageBody({
   ...page
 }: StudioPhonePageProps) {
   const { location } = places.page;
+  // A rail entry's page opens right above More, as a place's list does, so Back leads to More.
+  const openEntry = (entry: RailEntry) => {
+    if (entry.opens === undefined) return;
+    places.open({ key: entry.opens, title: entry.label }, { list: true });
+  };
   if (location.key === "more") {
     return (
       <MorePage
@@ -139,6 +145,7 @@ function PhonePageBody({
         badge={badge ?? desktopBadges}
         places={shown}
         onOpen={(place) => places.openPlace(place)}
+        rail={page.rail === undefined ? undefined : { ...page.rail, onOpen: openEntry }}
         onSettings={onSettings}
         help={help}
         inDesktopApp={settingsPlace === "app"}

@@ -412,7 +412,7 @@ function StudioWindowBody(props: StudioWindowProps) {
               contextFor={contextFor}
               backLink
               sidebarViewShown={sidebarView !== studioTab}
-              homeLeftOut={column.homeLeftOut}
+              {...column.page}
             />
           )}
         />
@@ -421,6 +421,7 @@ function StudioWindowBody(props: StudioWindowProps) {
           <StudioPhonePage
             places={phone}
             shown={shown}
+            rail={column.page.rail}
             switcher={props.phoneSwitcher}
             menuSwitcher={sidebarSwitcher}
             badge={props.phoneBadge}

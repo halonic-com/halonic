@@ -40,10 +40,12 @@ import { messengerInStudio } from "./steps/messenger-in-studio.ts";
 import { messengerFramedList, messengerPins } from "./steps/messenger-list.ts";
 import { messengerSend } from "./steps/messenger-send.ts";
 import { messengerTeam } from "./steps/messenger-team.ts";
+import { moreFollowsRail } from "./steps/more-follows-rail.ts";
 import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
 import { railCurrent } from "./steps/rail-current.ts";
+import { railFront } from "./steps/rail-front.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
@@ -97,7 +99,10 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
- * which each seed a change to review and accept it. The Paperclip
+ * which each seed a change to review and accept it. Before Code's page come the More page in a
+ * window as narrow as a phone and the rail after a change made outside Studio (HAL-21422), which
+ * removes the demo's one code file and writes it back, so Code's page reads the rail after it.
+ * The Paperclip
  * steps come straight after Connect Paperclip because a restart after a failing step
  * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
  * between would fail them too; the restart step now checks that this no longer happens.
@@ -173,6 +178,8 @@ export const clickTestSteps: readonly Step[] = [
   librarySections,
   libraryListColumn,
   sandboxWslSetup,
+  moreFollowsRail,
+  railFront,
   codePage,
   codeChangedChip,
   fileReviewBar,
