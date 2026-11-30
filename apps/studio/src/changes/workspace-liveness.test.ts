@@ -75,6 +75,29 @@ verifies("studio.workspace-routines-make-live", () => {
       expect(await subject.makeLivePaths(path)).toEqual([path]);
     });
 
+    it("adds the changed items the run loads that no version has, once the workspace has one", async () => {
+      const agent = "hubs/acme/agents/writer.agent.yaml";
+      const renamed = "hubs/acme/agents/sorter.agent.yaml";
+      const { subject } = liveness(
+        ready(
+          untracked(path),
+          untracked(workflow),
+          { path: agent, status: "modified", staged: false },
+          {
+            path: renamed,
+            from: "hubs/acme/agents/old.agent.yaml",
+            status: "renamed",
+            staged: true,
+          },
+          { path: "hubs/acme/.env", status: "added", staged: true },
+          untracked("hubs/acme/workflows/other.workflow.yaml"),
+        ),
+        {},
+      );
+      const runLoads = (one: string) => one !== "hubs/acme/workflows/other.workflow.yaml";
+      expect(await subject.makeLivePaths(path, runLoads)).toEqual([path, workflow, renamed]);
+    });
+
     it("gives every changed item while the workspace has no version yet", async () => {
       const { subject } = liveness(
         ready(untracked(workflow), untracked(path)),

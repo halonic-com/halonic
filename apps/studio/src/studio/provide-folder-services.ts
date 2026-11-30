@@ -356,7 +356,7 @@ export function provideFolderServices(
       // Looked up when Make live is pressed, as the source control feature's services come later.
       versionDialog: (paths, options) =>
         services.get(VersionDialogService).open(paths, { makesLive: options?.name }),
-      makeLivePaths: (path) => liveness.makeLivePaths(path),
+      makeLivePaths: (path, runLoads) => liveness.makeLivePaths(path, runLoads),
       askTrust,
     }),
   );

@@ -52,22 +52,27 @@ export class WorkspaceLiveness {
   }
 
   /**
-   * The items Make live puts in Create version for the item at `path`: only that item once the
-   * workspace has a version. While it has none, every other changed item too, private entries such
-   * as `.env` left out, because a run reads the whole workspace at the newest version
-   * (`app.runs-read-latest-version`), and a first version of only a routine's file has no
-   * workflow, agent or provider for it to run (HAL-22201).
+   * The items Make live puts in Create version for the item at `path`, private entries such as
+   * `.env` always left out. A run reads the whole workspace at the newest version
+   * (`app.runs-read-latest-version`), so a version of only a routine's file can leave its run
+   * without its workflow, agents or provider. While the workspace has no version, every changed
+   * item goes in (HAL-22201). Once it has one, the item and the changed items `runLoads` names
+   * that the last version doesn't have, such as a new workflow (HAL-22233); a changed item the
+   * last version has runs as that version has it, so it stays out.
    */
-  async makeLivePaths(path: string): Promise<readonly string[]> {
+  async makeLivePaths(
+    path: string,
+    runLoads: (path: string) => boolean = () => false,
+  ): Promise<readonly string[]> {
     const { history } = this.#parts;
     const changes = await history.read();
     if (changes.kind !== "ready") return [path];
     const [last] = await history.readHistory(1);
-    if (last !== undefined) return [path];
-    const changed = changes.changes
+    const wanted = changes.changes
+      .filter((change) => last === undefined || (notInLastVersion(change) && runLoads(change.path)))
       .map((change) => change.path)
       .filter((one) => !isPrivateWorkspacePath(one));
-    return changed.includes(path) ? changed : [path, ...changed];
+    return wanted.includes(path) ? wanted : [path, ...wanted];
   }
 
   /**
@@ -110,6 +115,11 @@ function liveVersionOf(version: Version): LiveVersion {
       message: version.name,
     },
   };
+}
+
+/** Whether a changed item's path is in no version yet: new, or the new name of a renamed file. */
+function notInLastVersion(change: VcsChange): boolean {
+  return change.status === "untracked" || change.status === "added" || change.status === "renamed";
 }
 
 /** The history of a workspace with no version to read: `liveState` never asks it. */
