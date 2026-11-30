@@ -114,12 +114,19 @@ verifies("paperclip.merge-watchers-reviewer-wake", () => {
       waiting(322, {}, { branch: "liam/HAL-322-thing" }),
       waiting(323),
     );
-    const branches = new Map(snapshot.repos[0]?.pulls.map((listed) => [listed.number, listed.branch]));
+    const branches = new Map(
+      snapshot.repos[0]?.pulls.map((listed) => [listed.number, listed.branch]),
+    );
     const routed = await withReviewers(snapshot, {
       repo: watched,
       before: emptyReviewerCache,
       read: async (_, number) => {
-        const paths = { files: files[number] ?? [], changedLines: 10, sensitive: false, ours: true };
+        const paths = {
+          files: files[number] ?? [],
+          changedLines: 10,
+          sensitive: false,
+          ours: true,
+        };
         return { head, reviewer: reviewerOfPull(paths, branchOwner(branches.get(number) ?? "")) };
       },
       log: () => {},
