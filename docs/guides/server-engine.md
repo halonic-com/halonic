@@ -93,7 +93,8 @@ board's password manager. The routes that change something need it, and so do
 
 The test routine runs every 5 minutes and starts a workflow with one `rule`
 step and no model. Make these 5 files in `/srv/halonic-engine/workspace`, owned
-by `halonic-engine`. First make their folders as that user:
+by `halonic-engine`. Step 2 made that folder as that user. First make their
+folders in it, as that user too:
 
 ```sh
 sudo -u halonic-engine mkdir -p /srv/halonic-engine/workspace/hubs/checks/rules /srv/halonic-engine/workspace/hubs/checks/workflows/routines
@@ -101,7 +102,8 @@ sudo -u halonic-engine mkdir -p /srv/halonic-engine/workspace/hubs/checks/rules 
 
 Then write each file as that user too, so it gets the right owner: run
 `sudo -u halonic-engine tee <file> > /dev/null` with the file's full path,
-paste its content, and press Ctrl-D. For the first one:
+paste its content, and press Ctrl-D. For the first one, and do the same for
+each file below:
 
 ```sh
 sudo -u halonic-engine tee /srv/halonic-engine/workspace/workspace.yaml > /dev/null
@@ -520,7 +522,8 @@ sudo systemctl restart halonic-engine
 
 The password and the runs stay in the profile folder, so the routine goes on
 after the restart. A pause doesn't: `serve` keeps it in memory and starts with
-its routines on, so pause them again after the restart if you had paused them.
+its routines on (`server.routines`: "`halonic serve` shall run its routines
+from the start"), so pause them again after the restart if you had paused them.
 Repeat checks 2 and 5: the run list shows a new run after the rollback.
 
 ## Emergency off
