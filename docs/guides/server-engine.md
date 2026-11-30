@@ -174,7 +174,8 @@ engine trust --dir /srv/halonic-engine/workspace
 ```
 
 `validate` ends with `No problems.` `trust` usually asks for a yes at a prompt.
-This workspace reaches no model, so `trust` says `Server engine needs no trust`,
+This workspace reaches only the test model, so `trust` says
+`Server engine needs no trust: it reaches only the test model and starts nothing.`,
 asks nothing and saves nothing: there is nothing to answer. When you add a
 routine that reaches a model, a connector or Paperclip, `trust` lists what it
 may reach and asks: read that list before you answer yes.
@@ -230,8 +231,8 @@ sudo systemctl enable --now halonic-engine
 journalctl -u halonic-engine -n 20
 ```
 
-The log shows `Serving Server engine at http://localhost:4747`. The line that
-says the Studio page isn't built is expected: the server engine needs no page.
+The log shows `Serving Server engine at http://localhost:4747`. A line about the
+Studio page is expected: the server engine needs no page.
 After that, every finished request gets one line with its method, path and
 status, such as `POST /api/pair 401` for a wrong pairing code and
 `POST /api/pair 429` once a caller has tried too often. The log never holds a
@@ -277,7 +278,11 @@ query, a header or a body, so no code, pending ID or token appears in it.
    engine runs --workflow serve-check --dir /srv/halonic-engine/workspace
    ```
 
-   This lists at least 2 runs of `serve-check`, completed.
+   This lists at least 2 runs of `Serve check`, each `✓ Done`. `serve` runs
+   rule steps from commit `8b4fd7c21b` (26 Nov 2026) on. If a run fails at
+   `count`, `engine runs show <run id> --dir /srv/halonic-engine/workspace`
+   gives its error; "rule steps can't run here yet" means the pinned commit is
+   older: deploy a newer one.
 
 ## The Paperclip key
 
@@ -473,7 +478,7 @@ wakes anyone or marks a task done.
    engine runs --workflow pr-watcher --dir /srv/halonic-engine/workspace
    ```
 
-   This lists a run of `pr-watcher` every 10 minutes, completed.
+   This lists a run of the PR watcher every 10 minutes, each `✓ Done`.
 
 A pass whose dones or wakes differ from what today's watcher wrote fails its
 run at the `check` step. A Studio paired with the server doesn't show it: its
