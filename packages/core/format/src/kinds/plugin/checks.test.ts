@@ -151,6 +151,59 @@ verifies("format.plugin-checks", () => {
     );
   });
 
+  it.each([
+    ["a text-direction mark", "find\u202Eorder"],
+    ["a space and a zero-width space", "find \u200Border"],
+    ["a dot", "find.order"],
+    ["a space and a '!'", "find order!"],
+    ["65 characters", "f".repeat(65)],
+  ])("fails a tool name with %s, without repeating it", (_, name) => {
+    const problems = problemsOf(
+      "plugin",
+      yaml(
+        ...head,
+        "backend:",
+        "  hosts: [api.example.com]",
+        "  tools:",
+        `    - { name: ${JSON.stringify(name)}, description: Finds one., risk: read, untrusted: true }`,
+      ),
+    );
+    expect(problems.map((problem) => `${problem.path.join(".")} ${problem.code}`)).toEqual([
+      "backend.tools.0.name tool-name",
+    ]);
+    expect(problems[0]?.message).not.toContain(name);
+  });
+
+  it("keeps a tool name of 64 letters, digits, '_' and '-'", () => {
+    const name = `get_${"forecast-".repeat(6)}${"x".repeat(6)}`;
+    expect(name).toHaveLength(64);
+    const tool = `    - { name: ${name}, description: Forecast., risk: read, untrusted: true }`;
+    const plugin = parsedValue(
+      "plugin",
+      yaml(...head, "backend:", "  hosts: [api.example.com]", "  tools:", tool),
+    );
+    expect(plugin.backend?.tools[0]?.name).toBe(name);
+  });
+
+  it.each([
+    ["a description with a zero-width space", "description: 'Finds\u200B one.'", "description"],
+    [
+      "an argument text with a text-direction mark",
+      "description: Finds one., arguments: { id: 'The\u202E id.' }",
+      "arguments.id",
+    ],
+  ])("fails a backend tool with %s", (_, texts, path) => {
+    const tool = `    - { name: find, ${texts}, risk: read, untrusted: true }`;
+    expect(
+      problemsOf(
+        "plugin",
+        yaml(...head, "backend:", "  hosts: [api.example.com]", "  tools:", tool),
+      ).map((problem) => `${problem.path.join(".")} ${problem.message}`),
+    ).toEqual([
+      `backend.tools.0.${path} don't use control, invisible or text-direction characters`,
+    ]);
+  });
+
   it("fails a secret name in two parts", () => {
     expect(
       found(

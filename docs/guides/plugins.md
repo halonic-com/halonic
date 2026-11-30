@@ -354,7 +354,7 @@ external-link handling as the rest of Studio.
 Checks inside the manifest: every command and card names a declared tool, and
 that tool is `read` (a command or card can't call a tool that changes or
 sends), a `secret` field and an `env` secret name a declared
-secret, and tool names and local tool ids are unique across the plugin. A tool name is one word, such as `find-order`; `halonic plugin add` refuses one with a space and names the line and field of `plugin.yaml` that is wrong.
+secret, and tool names and local tool ids are unique across the plugin. A tool name is one word of 1 to 64 letters, digits, `_` or `-`, such as `find-order`; `halonic plugin add` refuses any other name and names the line and field of `plugin.yaml` that is wrong. A tool's description and its argument texts are shown in the trust sheet and read by the model, so they refuse control, invisible and text-direction characters.
 
 ## The SDK
 

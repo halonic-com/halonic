@@ -2,6 +2,7 @@
 // schema-kit, so the integration kit and the conformance suite can use the
 // sheet without the YAML reader.
 import { type Infer, s } from "@halonicjs/schema-kit";
+import { NO_HIDDEN_MARKS, withoutHiddenMarks } from "../../shared/shown-text.ts";
 
 /**
  * Lower-case words joined by `-`: the integration's id and its secret and
@@ -273,14 +274,17 @@ const ToolNoun = s.object({ one: nounWord, many: nounWord }).strict();
  */
 const TOOL_VERBS = ["sent", "saved", "created", "updated", "moved", "drafted"] as const;
 
+// The user approves a tool's texts in the trust sheet and the model reads them.
+const toolText = s.string().min(1).refine(withoutHiddenMarks, NO_HIDDEN_MARKS);
+
 /** A tool as a sheet declares it; a plugin's local tools declare theirs the same way. */
 export const IntegrationTool = s
   .object({
     name: s.string().min(1),
     /** Word for word the code's text: it is what the user approves and the model reads. */
-    description: s.string().min(1),
+    description: toolText,
     /** Each argument's description, word for word as in the code. */
-    arguments: s.record(s.string().min(1), s.string().min(1)).optional(),
+    arguments: s.record(s.string().min(1), toolText).optional(),
     /** `read` changes nothing, `write` changes data, `send` reaches people outside. */
     risk: s.enum(["read", "write", "send"]),
     /** What a `send` tool sends, such as `{ one: email, many: emails }`. */
