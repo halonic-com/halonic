@@ -6,8 +6,9 @@ import { InboxService } from "@halonicjs/studio-feature-inbox/api";
 import { RunsListService, RunsSourceService } from "@halonicjs/studio-feature-runs/api";
 import { defineFeature, FilesWithErrorsService } from "@halonicjs/studio-shell";
 import { WorkflowGuideService, WorkflowReviewService, WorkflowsHostService } from "./api.ts";
-import { searchWords } from "./list/list-words.ts";
+import { failureReason, searchWords } from "./list/list-words.ts";
 import { requestNewWorkflow } from "./list/new-request.ts";
+import { WorkflowsStore, WorkflowsStoreService } from "./list/workflows-store.ts";
 
 /**
  * The Workflows feature: the Workflows list with its New workflow dialog, and the `workflow` item
@@ -18,6 +19,8 @@ export const workflowsFeature = defineFeature({
   id: "workflows",
   title: "Workflows",
   needs: [WorkflowsHostService, RunsSourceService, RunsListService],
+  // The list reads by range through the store, which a headless app drives as well.
+  provides: [WorkflowsStoreService],
   // The docked run card notes its run in the Inbox, which then leaves it out of its news.
   // Run is unavailable while the sandbox can't start, for a workflow whose steps need it.
   // A guide, such as the first run's, shows its card on a workflow's page.
@@ -40,6 +43,11 @@ export const workflowsFeature = defineFeature({
     WorkflowReviewService,
   ],
   register(studio) {
+    studio.services.provide(
+      WorkflowsStoreService,
+      (services) =>
+        new WorkflowsStore(services.get(WorkflowsHostService), (error) => failureReason(error)),
+    );
     studio.places.add({
       id: "workflows",
       view: "WorkflowsPage",

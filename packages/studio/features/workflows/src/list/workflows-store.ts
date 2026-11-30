@@ -18,6 +18,7 @@ export interface WorkflowItem {
   readonly description?: string;
   readonly problems: WorkflowListing["problems"];
   readonly runs: WorkflowListing["runs"];
+  readonly lastRun?: WorkflowListing["lastRun"];
 }
 
 /** The name the list's change events carry (`ListChange.list`). */
@@ -25,7 +26,7 @@ export const workflowsList = "workflows";
 
 /** The list's item for one listing; leaves out what the listing doesn't have. */
 export function workflowItemOf(listing: WorkflowListing): WorkflowItem {
-  const { hubId, id, name, description, problems, runs } = listing;
+  const { hubId, id, name, description, problems, runs, lastRun } = listing;
   return {
     id: `${hubId}/${id}`,
     ref: { hubId, id },
@@ -33,6 +34,20 @@ export function workflowItemOf(listing: WorkflowListing): WorkflowItem {
     ...(description === undefined ? {} : { description }),
     problems: { errors: problems.errors, warnings: problems.warnings },
     runs: { waiting: runs.waiting, running: runs.running },
+    ...(lastRun === undefined ? {} : { lastRun }),
+  };
+}
+
+/** The listing a list item came from, for the screens that show a row per listing. */
+export function listingOf(item: WorkflowItem): WorkflowListing {
+  const { ref, name, description, problems, runs, lastRun } = item;
+  return {
+    ...ref,
+    name,
+    ...(description === undefined ? {} : { description }),
+    problems,
+    runs,
+    ...(lastRun === undefined ? {} : { lastRun }),
   };
 }
 
@@ -45,6 +60,9 @@ export class WorkflowsStore {
   private readonly host: WorkflowsHost;
   private readonly reasonOf: ReasonOf;
   private shown: readonly WorkflowItem[] = [];
+  // Each read of `watch` takes a number; only the newest one's answer counts, so an older read
+  // that answers late never takes the list back to what it was.
+  private newestWatchRead = 0;
 
   /** `reasonOf` words a failed read, such as the Studio's `failureReason`. */
   constructor(host: WorkflowsHost, reasonOf: ReasonOf) {
@@ -54,6 +72,8 @@ export class WorkflowsStore {
 
   /**
    * One range of the list, in the host's order, such as "items 200–260" or "the 20 older than X".
+   * The host has no ranged read yet, so this reads its whole list and answers the range from it;
+   * the host's own ranged read is the follow-up to HAL-21566.
    *
    * @throws ListCursorError (as a rejection) when the cursor is a workflow no longer listed
    */
@@ -72,14 +92,21 @@ export class WorkflowsStore {
     onFailed: (reason: string) => void,
   ): () => void {
     return this.host.subscribe(() => {
-      const before = this.shown;
-      this.read().then(
-        (after) => {
+      this.newestWatchRead += 1;
+      const mine = this.newestWatchRead;
+      this.host.list().then(
+        (listings) => {
+          if (mine !== this.newestWatchRead) return;
+          const before = this.shown;
+          const after = listings.map(workflowItemOf);
+          this.shown = after;
           const change = changesBetween(workflowsList, before, after);
           const changed = change.added.length + change.updated.length + change.removed.length;
           if (changed > 0) onChange(change);
         },
-        (error: unknown) => onFailed(this.reasonOf(error)),
+        (error: unknown) => {
+          if (mine === this.newestWatchRead) onFailed(this.reasonOf(error));
+        },
       );
     });
   }

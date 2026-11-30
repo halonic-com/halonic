@@ -117,10 +117,17 @@ export function bootWorkflows() {
     fakes: [fakeService(WorkflowsHostService, acme.host)],
   });
   const store = app.service(WorkflowsStoreService);
+  const failures: string[] = [];
+  // Settles on the next change event or failed read, so a caller waits for it without a sleep.
+  let answered = Promise.withResolvers<void>();
   const stopWatching = store.watch(
-    (change) => app.events.emit("workflows.changed", change),
+    (change) => {
+      app.events.emit("workflows.changed", change);
+      answered.resolve();
+    },
     (reason) => {
-      throw new Error(reason);
+      failures.push(reason);
+      answered.resolve();
     },
   );
   app.commands.register("workflows.page", (range) => store.page(range));
@@ -131,6 +138,12 @@ export function bootWorkflows() {
   return {
     app,
     rename: acme.rename,
+    failures,
+    /** Answers once the watch has read the list again after the last call. */
+    nextAnswer: () => {
+      answered = Promise.withResolvers<void>();
+      return answered.promise;
+    },
     stop: () => {
       stopWatching();
       return app.close();
@@ -144,6 +157,7 @@ export interface WorkflowsRun {
   readonly opened: OpenedWorkflow;
   readonly runId: string;
   readonly events: readonly EmittedEvent[];
+  readonly failures: readonly string[];
 }
 
 /**
@@ -151,17 +165,17 @@ export interface WorkflowsRun {
  * it. The headless test runs it in Vitest and in a fresh Node.
  */
 export async function run(): Promise<WorkflowsRun> {
-  const { app, rename, stop } = bootWorkflows();
+  const { app, rename, failures, nextAnswer, stop } = bootWorkflows();
   try {
     const page = await app.send("workflows.page", { from: "index", start: 1, count: 1 });
     const first = page.items[0];
     if (first === undefined) throw new Error("The range read no workflow.");
     const opened = await app.send("workflows.open", first.ref);
     const { runId } = await app.send("workflows.start-run", first.ref);
+    const changed = nextAnswer();
     rename(first.ref.id, "Acme reply, kindly");
-    // The list is read again on the change; give its answer a turn to arrive.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    return { page, opened, runId, events: app.emitted() };
+    await changed;
+    return { page, opened, runId, events: app.emitted(), failures };
   } finally {
     await stop();
   }

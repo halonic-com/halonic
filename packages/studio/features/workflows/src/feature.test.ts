@@ -2,6 +2,7 @@ import type { SearchProviderContribution } from "@halonicjs/studio-shell";
 import { describe, expect, it, vi } from "vitest";
 import { WorkflowsHostService } from "./api.ts";
 import { workflowsFeature } from "./feature.ts";
+import { WorkflowsStore, WorkflowsStoreService } from "./list/workflows-store.ts";
 import { listing, memoryHost } from "./test-support.tsx";
 
 /** Registers the feature on a stand-in `studio` and returns what it added. */
@@ -15,14 +16,19 @@ function registered() {
       subscribe?: (listener: () => void, context: never) => () => void;
     };
   }[] = [];
+  const services = new Map<unknown, (services: { get: (key: unknown) => unknown }) => unknown>();
   const studio = {
+    services: {
+      provide: (key: unknown, make: (services: { get: (key: unknown) => unknown }) => unknown) =>
+        services.set(key, make),
+    },
     places: { add: () => undefined },
     itemKinds: { add: (kind: (typeof kinds)[number]) => kinds.push(kind) },
     search: { addProvider: (provider: SearchProviderContribution) => providers.push(provider) },
     commands: { add: (command: (typeof commands)[number]) => commands.push(command) },
   };
   workflowsFeature.register(studio as never);
-  return { providers, commands, kinds };
+  return { providers, commands, kinds, services };
 }
 
 const hubs = [{ id: "acme", name: "Acme" }];
@@ -37,6 +43,15 @@ const contextOf = (memory = memoryHost(hubs, rows)) => ({
 describe("workflowsFeature", () => {
   it("is registered under its folder name", () => {
     expect(workflowsFeature.id).toBe("workflows");
+  });
+
+  it("provides the Workflows store, which reads the list by range", async () => {
+    const make = registered().services.get(WorkflowsStoreService);
+    const store = make?.(contextOf().services);
+
+    expect(store).toBeInstanceOf(WorkflowsStore);
+    const page = await (store as WorkflowsStore).page({ from: "index", start: 1, count: 1 });
+    expect(page.items.map((item) => item.id)).toEqual(["acme/invoice-intake"]);
   });
 
   it("finds workflows by name, id or description for Ctrl K", async () => {

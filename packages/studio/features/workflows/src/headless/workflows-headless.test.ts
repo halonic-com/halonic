@@ -1,6 +1,8 @@
+import type { ListChange } from "@halonicjs/app";
 import { modulesLoadedBy, rendererModules } from "@halonicjs/testing-headless-app";
 import { describe, expect, it } from "vitest";
-import { WorkflowsStore } from "../list/workflows-store.ts";
+import type { WorkflowListing } from "../api.ts";
+import { type WorkflowItem, WorkflowsStore } from "../list/workflows-store.ts";
 import { acmeHost, messageOf, run } from "./workflows-scenario.spec.ts";
 
 const scenario = new URL("./workflows-scenario.spec.ts", import.meta.url);
@@ -29,8 +31,9 @@ describe("the Workflows feature, headless", () => {
   });
 
   it("says a change by id, not with the whole list", async () => {
-    const { events } = await run();
+    const { events, failures } = await run();
 
+    expect(failures).toEqual([]);
     expect(events).toEqual([
       {
         name: "workflows.changed",
@@ -83,16 +86,47 @@ describe("WorkflowsStore", () => {
       },
       messageOf,
     );
-    const reasons: string[] = [];
-    store.watch(
-      () => undefined,
-      (reason) => reasons.push(reason),
-    );
+    const failed = Promise.withResolvers<string>();
+    store.watch(() => undefined, failed.resolve);
 
     fail = true;
     acme.rename("reply", "Acme reply, again");
-    await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(reasons).toEqual(["The disk is full."]);
+    expect(await failed.promise).toBe("The disk is full.");
+  });
+
+  it("keeps the newest read when an older one answers after it", async () => {
+    const acme = acmeHost();
+    const first = await acme.host.list();
+    const reads: PromiseWithResolvers<readonly WorkflowListing[]>[] = [];
+    const store = new WorkflowsStore(
+      {
+        ...acme.host,
+        list: () => {
+          const read = Promise.withResolvers<readonly WorkflowListing[]>();
+          reads.push(read);
+          return read.promise;
+        },
+      },
+      messageOf,
+    );
+    const changes: ListChange<WorkflowItem>[] = [];
+    store.watch((change) => changes.push(change), messageOf);
+    const renamed = first.map((one) =>
+      one.id === "reply" ? { ...one, name: "Acme reply, newer" } : one,
+    );
+
+    acme.rename("reply", "Acme reply, older");
+    acme.rename("reply", "Acme reply, newer");
+    const [older, newer] = reads;
+    newer?.resolve(renamed);
+    await newer?.promise;
+    older?.resolve(first);
+    await older?.promise;
+    // Both answers' handlers have run once their promises settle and one more turn of microtasks.
+    await Promise.resolve();
+
+    expect(changes).toHaveLength(1);
+    expect(changes[0]?.added.map((one) => one.item.name)).toContain("Acme reply, newer");
   });
 });
