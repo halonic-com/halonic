@@ -6,6 +6,8 @@
 
 When the person Ctrl-clicks, Cmd-clicks or middle-clicks the row of a changed item that has a page of its own (an agent, a workflow or a routine, as the row's ⋮ offers Open for), the Changes list shall open that item in a new tab, as the window opens an item in a new tab (`shell.open-item`), and shall leave the content pane and what it shows as they are. A plain click or Enter shall still open the item's What changed (`source-control.change-list`, `source-control.list-column`). On the row of an item with no page of its own, such as a file under "Other files", a Ctrl-click, a Cmd-click or a middle click shall open nothing.
 
+A version's row in History is left out (the flow decision on HAL-22435): it opens only in the content pane, and a Ctrl-click, a Cmd-click or a middle click does nothing on it.
+
 ## Examples
 
 - Given the agent Triage changed,
