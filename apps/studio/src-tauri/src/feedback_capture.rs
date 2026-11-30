@@ -111,7 +111,12 @@ pub async fn start<R: Runtime>(window: WebviewWindow<R>) -> Result<Started, &'st
             match taken {
                 Ok(started) => Ok(started),
                 Err(error) => {
-                    if let Some(StillError::Unavailable) = error.downcast_ref::<StillError>() {
+                    // Until Studio's Screen Recording explainer comes
+                    // (HAL-18817), macOS without the permission says what
+                    // it said before: no screenshot here, and no prompt.
+                    if let Some(StillError::Unavailable | StillError::NoPermission) =
+                        error.downcast_ref::<StillError>()
+                    {
                         show_unavailable(&app);
                         Err("unavailable")
                     } else {
@@ -149,6 +154,7 @@ fn take_window_still<R: Runtime>(
         top: position.y,
         width: size.width,
         height: size.height,
+        scale_factor: window.scale_factor()?,
     };
     let still = halonic_screen_still::take(&area)?;
     let started = Started {
