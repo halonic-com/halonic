@@ -3,6 +3,7 @@
 - Task: HAL-17819
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22013 (plan approved by Liam on 30 Nov, with the many-user scoping)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:3b9FpsLSiCdA4outNaD7gCMW90A774mNP8VI9AswDEvxKHUHEtvPuf9dLwpOqHkuBZGKroXgOn/qBHXWNlE2Ag==
 
 ## What changes
 
