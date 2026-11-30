@@ -6,6 +6,7 @@ import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
 import { runCanvasParts, runCanvasText } from "./run-canvas-look.ts";
 import { runsFilterParts } from "./runs-filters.ts";
 import { runsColumnParts } from "./runs-list-column.ts";
+import { tableRowsOutcome } from "./runs-table-look.ts";
 import { inWideWindow } from "./wide-window.ts";
 
 /**
@@ -27,17 +28,19 @@ const waitMs = 30_000;
 const stripLeastHeight = 48;
 
 /**
- * The step for a failed run on its canvas (HAL-21965): in a wide window it opens Runs, filters
- * the list to Weekly report, whose run the notice bell's step made fail, and opens it. The canvas
- * shows the run's failed banner as a strip across the pane under its header (`runs.run-canvas-looks`).
- * Then the window is made 1024 wide, where the content pane is narrower than 720px, and the run
- * shows on the run page with its own `h1` instead (`runs.run-canvas`).
+ * The step for a failed run on its canvas (HAL-21965): in a wide window it opens Runs and reads
+ * that the runs table's rows lie flat on the pane (`runs.runs-table-rows`), while Support reply's
+ * and Weekly report's runs are both today. It then filters the list to Weekly report, whose run
+ * the notice bell's step made fail, and opens it. The canvas shows the run's failed banner as a
+ * strip across the pane under its header (`runs.run-canvas-looks`). Then the window is made 1024
+ * wide, where the content pane is narrower than 720px, and the run shows on the run page with its
+ * own `h1` instead (`runs.run-canvas`).
  */
 export const runCanvasFailed: Step = {
   id: "run-canvas-failed",
   title:
     "A failed run on its canvas shows its banner as a strip under the header, and a narrow pane shows the run page",
-  requirements: ["runs.run-canvas-looks", "runs.run-canvas"],
+  requirements: ["runs.runs-table-rows", "runs.run-canvas-looks", "runs.run-canvas"],
   // The notice bell's step leaves the demo's one failed run, Weekly report's.
   needs: ["notice-bell"],
   run: (context) => inWideWindow(context, () => opensFailedRun(context)),
@@ -52,6 +55,18 @@ async function opensFailedRun(context: StepContext): Promise<StepOutcome> {
   if (!(await foundWithin(context, runsFilterParts.textFilter, waitMs))) {
     return { passed: false, code: "NO_RUNS_LIST", note: "The Runs list has no text filter." };
   }
+  if (!(await foundWithin(context, runsColumnParts.tableInPane, waitMs))) {
+    const note = "The content pane shows no runs table.";
+    return { passed: false, code: "NO_RUNS_TABLE", note };
+  }
+  const rows = await tableRowsOutcome(context, runsColumnParts.tableInPane);
+  if (!rows.passed) return rows;
+  const outcome = await opensWeeklyReport(context);
+  return outcome.passed && rows.note !== undefined ? { ...outcome, note: rows.note } : outcome;
+}
+
+/** Filters the list to Weekly report, opens its failed run and reads it on its canvas. */
+async function opensWeeklyReport(context: StepContext): Promise<StepOutcome> {
   await context.driver.type(runsFilterParts.textFilter, noticeText.weeklyReport.text);
   if (!(await foundWithin(context, runsColumnParts.firstRow, waitMs))) {
     const note = `The Runs list has no ${noticeText.weeklyReport.text} run to open.`;

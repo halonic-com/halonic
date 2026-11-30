@@ -12,29 +12,59 @@ import {
 
 const repo = new URL("../../../../../", import.meta.url);
 
-/** The outcome of the canvas checks on the page script's `answer`. */
-async function outcomeOf(answer: unknown) {
+/** How long the tests let the canvas take to be drawn. */
+const waitMs = 30_000;
+
+/** The outcome of the canvas checks on the page script's `answers`, read one after another. */
+async function outcomeOf(...answers: unknown[]) {
   const studio = fakeStudio("Runs");
-  studio.scriptAnswers.push(answer);
-  const outcome = await canvasLookFailure(studio.context);
-  expect(studio.scripts).toEqual([[runCanvasParts.pane]]);
-  return outcome;
+  studio.scriptAnswers.push(...answers);
+  const outcome = await canvasLookFailure(studio.context, waitMs);
+  expect(studio.scripts[0]).toEqual([runCanvasParts.pane]);
+  return { outcome, reads: studio.scripts.length };
 }
+
+/** The docked card as it first shows: the canvas and Every step's marks not drawn yet. */
+const undrawn = { ...drawnLook, line: null, marks: [], arrows: [], dots: [] };
 
 verifies("studio-click-test.runs-list-column", () => {
   describe("the run on its canvas", () => {
-    it("passes a canvas drawn as its looks say", async () => {
-      await expect(outcomeOf(drawnLook)).resolves.toBeUndefined();
+    it("passes a canvas drawn as its looks say, read once", async () => {
+      await expect(outcomeOf(drawnLook)).resolves.toEqual({ outcome: undefined, reads: 1 });
+    });
+
+    it("reads the canvas again until it is drawn, and judges that read", async () => {
+      await expect(outcomeOf(undrawn, drawnLook)).resolves.toEqual({
+        outcome: undefined,
+        reads: 2,
+      });
+    });
+
+    it("judges the last read once the canvas isn't drawn within the wait", async () => {
+      const { outcome, reads } = await outcomeOf(...Array(20).fill(undrawn));
+      expect(outcome).toMatchObject({ passed: false, code: "NO_ARROWS" });
+      expect(reads).toBe(waitMs / 2_000 + 1);
     });
 
     it("passes one step with no line to join", async () => {
-      await expect(outcomeOf({ ...drawnLook, line: null, marks: [110] })).resolves.toBeUndefined();
+      const oneStep = { ...drawnLook, line: null, marks: [110] };
+      await expect(outcomeOf(oneStep)).resolves.toEqual({ outcome: undefined, reads: 1 });
     });
 
     it.each([
       [
         "a heading in another size",
         { headings: [drawnLook.headings[0], { ...label, text: "Details", fontSize: "14px" }] },
+        "CARD_HEADINGS_DIFFER",
+      ],
+      [
+        "a lighter Details heading",
+        { headings: [drawnLook.headings[0], { ...label, text: "Details", fontWeight: "400" }] },
+        "CARD_HEADINGS_DIFFER",
+      ],
+      [
+        "a Details heading not in capitals",
+        { headings: [drawnLook.headings[0], { ...label, text: "Details", textTransform: "none" }] },
         "CARD_HEADINGS_DIFFER",
       ],
       [
@@ -50,6 +80,11 @@ verifies("studio-click-test.runs-list-column", () => {
         { line: { width: 1, top: 110, bottom: 170 } },
         "STEP_LINE_OFF",
       ],
+      [
+        "a line that starts below the first mark",
+        { line: { width: 1, top: 130, bottom: 190 } },
+        "STEP_LINE_OFF",
+      ],
       ["no arrow", { arrows: [] }, "NO_ARROWS"],
       ["a path taken 1.5 wide", { arrows: [{ taken: true, width: "1.5" }] }, "ARROW_WIDTHS_OFF"],
       ["another arrow 2 wide", { arrows: [{ taken: false, width: "2" }] }, "ARROW_WIDTHS_OFF"],
@@ -60,22 +95,23 @@ verifies("studio-click-test.runs-list-column", () => {
         "DOT_SIZE_OFF",
       ],
       [
-        "a dot inside the card",
-        { dots: [{ step: "write", card: 200, dot: 18, dx: -9, dy: 9 }] },
+        "a dot left of the corner",
+        { dots: [{ step: "write", card: 200, dot: 18, dx: -9, dy: 0 }] },
+        "DOT_OFF_CORNER",
+      ],
+      [
+        "a dot below the corner",
+        { dots: [{ step: "write", card: 200, dot: 18, dx: 0, dy: 9 }] },
         "DOT_OFF_CORNER",
       ],
     ])("fails %s", async (_case, change, code) => {
-      await expect(outcomeOf({ ...drawnLook, ...change })).resolves.toMatchObject({
-        passed: false,
-        code,
-      });
+      const { outcome } = await outcomeOf({ ...drawnLook, ...change });
+      expect(outcome).toMatchObject({ passed: false, code });
     });
 
     it("fails as CANVAS_UNREAD when the page script gives no canvas", async () => {
-      await expect(outcomeOf(null)).resolves.toMatchObject({
-        passed: false,
-        code: "CANVAS_UNREAD",
-      });
+      const { outcome } = await outcomeOf(null);
+      expect(outcome).toMatchObject({ passed: false, code: "CANVAS_UNREAD" });
       expect(canvasLookOf({ ...drawnLook, marks: "none" })).toBeUndefined();
     });
 

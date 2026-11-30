@@ -1,5 +1,5 @@
 import type { StepContext, StepOutcome } from "../runner.ts";
-import { xpathString } from "../screen.ts";
+import { pollEveryMs, xpathString } from "../screen.ts";
 
 /** Where the step's words live; `run-canvas-look.test.ts` checks each is still there. */
 const runWordsFile = "packages/studio/features/runs/src/run-words.ts";
@@ -58,15 +58,41 @@ export interface CanvasLook {
 /**
  * Reads the run on its canvas in the content pane, and passes when it is drawn as
  * `runs.run-canvas-looks` and `workflows.canvas.run-look` say; `undefined` then, else the failure.
+ * The canvas is lazy and Every step draws its marks once the run's log is read, so the docked card
+ * shows before the rest: the pane is read again until it has arrows, dots and marks, for at most
+ * `waitMs`, and the last read is judged.
  */
-export async function canvasLookFailure(context: StepContext): Promise<StepOutcome | undefined> {
-  const answer = await context.driver.runAsync(canvasLookScript, [pane]);
-  const look = canvasLookOf(answer);
+export async function canvasLookFailure(
+  context: StepContext,
+  waitMs: number,
+): Promise<StepOutcome | undefined> {
+  const { look, answer } = await drawnCanvas(context, waitMs);
   if (look === undefined) {
     const note = `The run's canvas couldn't be read (${JSON.stringify(answer) ?? "no answer"}).`;
     return { passed: false, code: "CANVAS_UNREAD", note };
   }
   return headingsFailure(look) ?? stepLineFailure(look) ?? arrowsFailure(look) ?? dotsFailure(look);
+}
+
+/** Reads the pane until its canvas has every part drawn, and gives the last look read. */
+async function drawnCanvas(
+  context: StepContext,
+  waitMs: number,
+): Promise<{ look: CanvasLook | undefined; answer: unknown }> {
+  let look: CanvasLook | undefined;
+  let answer: unknown;
+  for (let waited = 0; ; waited += pollEveryMs) {
+    answer = await context.driver.runAsync(canvasLookScript, [pane]);
+    look = canvasLookOf(answer) ?? look;
+    if (look !== undefined && isDrawn(look)) return { look, answer };
+    if (waited >= waitMs) return { look, answer };
+    await context.sleep(pollEveryMs);
+  }
+}
+
+/** Whether the canvas has its arrows and dots, and Every step its marks. */
+function isDrawn(look: CanvasLook): boolean {
+  return look.arrows.length > 0 && look.dots.length > 0 && look.marks.length > 0;
 }
 
 /** The docked card's two headings, Every step and Details, alike and in capitals. */

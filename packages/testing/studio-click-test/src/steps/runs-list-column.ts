@@ -3,7 +3,6 @@ import { foundWithin } from "../screen.ts";
 import { screenText } from "../words.ts";
 import { onWorkspaceWithoutSettings, openPlace } from "./open-demo.ts";
 import { canvasLookFailure, runCanvasParts, runCanvasText } from "./run-canvas-look.ts";
-import { tableRowsFailure } from "./runs-table-look.ts";
 import { inWideWindow } from "./wide-window.ts";
 
 /**
@@ -33,9 +32,9 @@ const waitMs = 30_000;
  * The step for `runs.list-column` (HAL-21158): in a wide window it opens Runs and reads that the
  * list is in the window's list column alone, then opens the first run listed there, reads that
  * the page beside it shows that run on its workflow's canvas, drawn as the run canvas's looks say
- * (HAL-21965), and closes it with the run's ✕ (HAL-21875), back to the runs table's flat rows. The
- * click test's Studio has no agent host, so the list is the workspace's own runs. Studio's
- * 800 × 600 window shows one pane at a time, so it runs in {@link inWideWindow}.
+ * (HAL-21965), and closes it with the run's ✕ (HAL-21875), back to the runs table. The click
+ * test's Studio has no agent host, so the list is the workspace's own runs. Studio's 800 × 600
+ * window shows one pane at a time, so it runs in {@link inWideWindow}.
  */
 export const runsListColumn: Step = {
   id: "runs-list-column",
@@ -46,7 +45,6 @@ export const runsListColumn: Step = {
     "runs.run-canvas",
     "runs.run-canvas-looks",
     "workflows.canvas.run-look",
-    "runs.runs-table-rows",
   ],
   run: (context) => inWideWindow(context, () => opensRunsColumn(context)),
 };
@@ -66,10 +64,10 @@ async function opensRunsColumn(context: StepContext): Promise<StepOutcome> {
  * that doesn't show in the window's list column within 30 seconds fails as `NO_RUNS_LIST`; a list
  * column in the page too as `TWO_LIST_COLUMNS`; a run whose page doesn't replace the runs table
  * within 30 seconds as `RUN_NOT_IN_PANE`, and one with no docked Every step card, so not on its
- * workflow's canvas (`runs.run-canvas`), as `RUN_NOT_ON_CANVAS`. The canvas's look is read next
- * (`canvasLookFailure`). The run's ✕ then closes it: a run with no ✕ fails as `NO_CLOSE_BUTTON`,
- * and a table that doesn't come back within 30 seconds as `TABLE_NOT_BACK`; the table's rows are
- * read last (`tableRowsFailure`). With no run listed there is nothing to open, and the note says so.
+ * workflow's canvas (`runs.run-canvas`), as `RUN_NOT_ON_CANVAS`. The canvas's look is read once
+ * it is drawn, within 30 seconds (`canvasLookFailure`). The run's ✕ then closes it: a run with no
+ * ✕ fails as `NO_CLOSE_BUTTON`, and a table that doesn't come back within 30 seconds as
+ * `TABLE_NOT_BACK`. With no run listed there is nothing to open, and the note says so.
  */
 export async function runsInListColumn(context: StepContext): Promise<StepOutcome> {
   if (!(await foundWithin(context, runsColumnParts.list, waitMs))) {
@@ -104,13 +102,10 @@ export async function runsInListColumn(context: StepContext): Promise<StepOutcom
       note: `The run in the content pane has no docked card headed ${runCanvasText.everyStep.text}, so it isn't on its workflow's canvas.`,
     };
   }
-  return (await canvasLookFailure(context)) ?? closesRun(context);
+  return (await canvasLookFailure(context, waitMs)) ?? closesRun(context);
 }
 
-/**
- * Closes the run in the content pane with its ✕, waits for the runs table to come back, and reads
- * that its rows lie flat on the pane.
- */
+/** Closes the run in the content pane with its ✕ and waits for the runs table to come back. */
 async function closesRun(context: StepContext): Promise<StepOutcome> {
   if ((await context.driver.count(runsColumnParts.closeRun)) === 0) {
     return {
@@ -127,5 +122,5 @@ async function closesRun(context: StepContext): Promise<StepOutcome> {
       note: "The runs table didn't come back in the content pane after the run's close button.",
     };
   }
-  return (await tableRowsFailure(context, runsColumnParts.tableInPane)) ?? { passed: true };
+  return { passed: true };
 }

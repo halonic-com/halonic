@@ -5,32 +5,29 @@ export interface TableRowsLook {
   /** The first row's first cell's left border and its last cell's right border. */
   readonly sides: { readonly left: string; readonly right: string } | null;
   /**
-   * The line over the second of two runs on one day: the widest top border of its cells' `::before`,
-   * where the flush rows draw it; null when no day has two runs.
+   * The line over the second of two runs on one day: the widest top border of its cells'
+   * `::before`, where the flush rows draw it; null when no day has two runs.
    */
   readonly parting: string | null;
 }
 
 /**
  * Reads the runs table in the content pane at `table`, and passes when its rows lie flat on the
- * pane, as `runs.runs-table-rows` says: `undefined` then, else the failure. A day with one run
- * has no line to read, and the outcome's note says so.
+ * pane, as `runs.runs-table-rows` says. A table where no day has two runs has no line to read, and
+ * the passing outcome's note says so.
  */
-export async function tableRowsFailure(
-  context: StepContext,
-  table: string,
-): Promise<StepOutcome | undefined> {
+export async function tableRowsOutcome(context: StepContext, table: string): Promise<StepOutcome> {
   const answer = await context.driver.runAsync(tableRowsScript, [table]);
   const look = tableRowsLookOf(answer);
   if (look === undefined) {
     const note = `The runs table's rows couldn't be read (${JSON.stringify(answer) ?? "no answer"}).`;
     return { passed: false, code: "TABLE_ROWS_UNREAD", note };
   }
-  return tableRowsLookFailure(look);
+  return tableRowsLookOutcome(look);
 }
 
 /** No box round a day's rows, and a 1px line parting two runs of one day. */
-export function tableRowsLookFailure(look: TableRowsLook): StepOutcome | undefined {
+export function tableRowsLookOutcome(look: TableRowsLook): StepOutcome {
   const { sides, parting } = look;
   if (sides === null) {
     return { passed: false, code: "TABLE_ROWS_UNREAD", note: "The runs table has no row." };
@@ -39,7 +36,13 @@ export function tableRowsLookFailure(look: TableRowsLook): StepOutcome | undefin
     const note = `A day's rows are boxed: the first cell's left border is ${sides.left} and the last cell's right border ${sides.right}.`;
     return { passed: false, code: "ROWS_BOXED", note };
   }
-  if (parting === null || parting === "1px") return undefined;
+  if (parting === null) {
+    return {
+      passed: true,
+      note: "No day lists two runs, so the line between two runs wasn't read.",
+    };
+  }
+  if (parting === "1px") return { passed: true };
   const note = `The line between two runs of one day is ${parting} wide, not 1px.`;
   return { passed: false, code: "NO_ROW_LINE", note };
 }
