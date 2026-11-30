@@ -4,11 +4,18 @@ import { expect, type Page, test } from "@playwright/test";
  * A Card's header (`kit.card-head-wrap`) laid out in a real Chromium and WebKit; jsdom has no
  * layout, so the unit test can only read class names (HAL-22250).
  *
- * - In a phone's 390px a title and a note that don't fit on one row stack: the title on one line
- *   at the header's full width, the note under it, left-aligned and 4px below. The note used to
- *   squeeze the title onto two lines ("Payment / account").
+ * - On a phone a title and a note that don't fit on one row stack: the title on one line at the
+ *   header's full width, the note under it, left-aligned and 4px below. The note used to squeeze
+ *   the title onto two lines ("Payment / account").
  * - A pair that fits keeps its one row, the note at the right end, at 390px and at 1440px.
  * - A title wraps only when it alone is wider than the card.
+ *
+ * The two browsers don't measure the same words the same: in Inter, "Only owners can change this"
+ * is 185px wide in Chromium and 179.3px in WebKit. At 390px the header's row is 324px, which
+ * "Payment account" and that note don't fit in Chromium and just fit in WebKit. So at 390px that
+ * pair may take either shape, as long as the title keeps one line, and the stack is checked
+ * strictly where no browser fits the pair: at 360px (a 294px row), and at 390px for the wider
+ * "When a customer leaves".
  */
 
 const pairs = [
@@ -24,10 +31,9 @@ const inter = '1em "Inter Variable"';
 /**
  * Opens the page at a window width and waits for the cards, drawn in Inter.
  *
- * `document.fonts.ready` alone isn't enough: on a first, cold page WebKit resolves it before it
- * has asked for the font, and the cards are then measured in the fallback font, whose narrower
- * note fits beside "Payment account". So the font is asked for by name, and the header is only
- * measured once the page says it has it and a frame has been laid out with it.
+ * The font is asked for by name, and the header is only measured once the page says it has it
+ * and a frame has been laid out with it: `font-display: swap` draws the fallback font first, and
+ * its words have other widths.
  */
 async function openCards(page: Page, width: number) {
   await page.setViewportSize({ width, height: 800 });
@@ -92,14 +98,38 @@ function expectOneRow(found: Head) {
   );
 }
 
+/** The header in one of its two shapes: the actions under the name, or beside it. */
+function expectStackedOrOneRow(found: Head) {
+  if (found.actions.top >= found.name.bottom) expectStacked(found);
+  else expectOneRow(found);
+}
+
 for (const { title } of pairs) {
-  test(`"${title}" keeps one line at 390px, with its note under it`, async ({ page }) => {
-    await openCards(page, 390);
+  test(`"${title}" keeps one line at 360px, with its note under it`, async ({ page }) => {
+    await openCards(page, 360);
     const found = await head(page, title);
     expect(found.lines).toBe(1);
     expectStacked(found);
   });
 }
+
+test('"When a customer leaves" keeps one line at 390px, with its note under it', async ({
+  page,
+}) => {
+  await openCards(page, 390);
+  const found = await head(page, "When a customer leaves");
+  expect(found.lines).toBe(1);
+  expectStacked(found);
+});
+
+test('"Payment account" keeps one line at 390px, its note under it or beside it', async ({
+  page,
+}) => {
+  await openCards(page, 390);
+  const found = await head(page, "Payment account");
+  expect(found.lines).toBe(1);
+  expectStackedOrOneRow(found);
+});
 
 test("a title and a note that fit share one row at 390px", async ({ page }) => {
   await openCards(page, 390);
