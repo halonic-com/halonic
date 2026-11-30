@@ -19,7 +19,7 @@
 //! keychain: both readers of id 0 (`loopback_secrets.rs` and the relay's
 //! `secrets.rs`) take it out first.
 
-use std::sync::mpsc::{Receiver, RecvTimeoutError};
+use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
@@ -63,10 +63,7 @@ pub(crate) fn wait_answer(
     deadline: Instant,
 ) -> Option<ConfirmerKeyResult> {
     let left = deadline.saturating_duration_since(Instant::now());
-    match answers.recv_timeout(left) {
-        Ok(result) => Some(result),
-        Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => None,
-    }
+    answers.recv_timeout(left).ok()
 }
 
 impl AgentHost {
