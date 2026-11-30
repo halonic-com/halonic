@@ -163,4 +163,14 @@ verifies("format.keys-in-model-settings", () => {
   ])("passes the plain baseUrl %s", (baseUrl) => {
     expect(parsedValue("provider", withBaseUrl(baseUrl)).baseUrl).toBe(baseUrl);
   });
+
+  it("checks a baseUrl with nearly a million colons in one pass (HAL-22061)", () => {
+    // The schema's URL reads `\` as `/`, the password check doesn't, so the
+    // colons sit in what the check takes for the authority. As many as fit
+    // under the parser's 1,000,000-character file limit.
+    const baseUrl = `https://models.example.com\\${":".repeat(999_900)}`;
+    const started = performance.now();
+    expect(parsedValue("provider", withBaseUrl(baseUrl)).baseUrl).toBe(baseUrl);
+    expect(performance.now() - started).toBeLessThan(1000);
+  }, 5000);
 });
