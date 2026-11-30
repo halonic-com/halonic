@@ -54,7 +54,11 @@ export function CapturePermission({ capture, asked, shortcut }: CapturePermissio
             <li key={step}>{step}</li>
           ))}
         </ol>
-        {askedNow ? <p className="text-fg-muted">{feedbackWords.permissionRestart}</p> : null}
+        {/* Rendered empty from the start, so a screen reader announces the line when Continue
+            fills it in: focus stays on the button that turns into Open System Settings. */}
+        <p aria-live="polite" className="text-fg-muted">
+          {askedNow ? feedbackWords.permissionRestart : null}
+        </p>
       </div>
       <div className="flex justify-between gap-2">
         <Button variant="ghost" onClick={() => sendWithoutScreenshot(capture)}>

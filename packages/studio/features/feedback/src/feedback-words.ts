@@ -10,7 +10,7 @@ export const feedbackWords = {
   /** The overlay's hint, after the Esc key. */
   escHint: "to cancel",
   /**
-   * Where no still can be taken yet, such as macOS or Linux on Wayland. The one string no
+   * Where no still can be taken yet, such as macOS before 14 or Linux on Wayland. The one string no
    * sketch had; Sofia checks it on HAL-18970.
    */
   unavailable: "Studio can't take a screenshot for feedback on this system.",
@@ -32,10 +32,10 @@ export const feedbackWords = {
   ],
   /**
    * After Continue, or once it was used: macOS usually lets Studio capture the screen only after
-   * it restarts (Liam on HAL-22271). Not in the sketch; Sofia checks it.
+   * Studio restarts (Liam on HAL-22271). Not in the sketch; Sofia's wording on HAL-22347.
    */
   permissionRestart:
-    "macOS lets Studio capture the screen only after it restarts. If it doesn't restart by itself, quit Halonic Studio and open it again.",
+    "macOS lets Studio capture the screen only after Studio restarts. If it doesn't restart by itself, quit Halonic Studio and open it again.",
   continue: "Continue",
   openSettings: "Open System Settings",
   /** Under the text field when Send is pressed with nothing written. */

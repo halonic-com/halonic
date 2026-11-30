@@ -2,7 +2,7 @@
 
 When something in Studio looks wrong or could be better, you can show it in seconds. Press the shortcut, drag a box around what you mean, write a line, and Studio sends it to Paperclip as a task.
 
-Send feedback is there while Studio is connected to Paperclip. It works in the desktop app on Windows and on Linux with X11. See "Where it doesn't work" below for the rest.
+Send feedback is there while Studio is connected to Paperclip. It works in the desktop app on Windows, on macOS 14 and later once you allow Screen Recording, and on Linux with X11. See "Where it doesn't work" below for the rest.
 
 ## Send feedback
 
@@ -41,6 +41,6 @@ In **Settings › Keyboard**, find the **Send feedback** row and choose **Change
 
 ## Where it doesn't work
 
-On macOS, and on Linux with Wayland, Studio can't take a screenshot. The shortcut, or **Send feedback** in **Help**, opens a small window that says "Studio can't take a screenshot for feedback on this system." Choose **Not now** to close it. Choose **Send without a screenshot** to write your feedback anyway: the Send feedback dialog opens without a picture in the window where you pressed the shortcut, and the task gets no attachment.
+On Linux with Wayland, and on macOS before 14, Studio can't take a screenshot. The shortcut, or **Send feedback** in **Help**, opens a small window that says "Studio can't take a screenshot for feedback on this system." Choose **Not now** to close it. Choose **Send without a screenshot** to write your feedback anyway: the Send feedback dialog opens without a picture in the window where you pressed the shortcut, and the task gets no attachment.
 
-On macOS, until you allow Screen Recording for Studio, the shortcut opens a window that explains how to allow it. It offers **Send without a screenshot** too.
+On macOS 14 and later, the first time you press the shortcut, and until you allow Screen Recording for Studio, it opens a window that explains how to allow it. It offers **Send without a screenshot** too. Once Screen Recording is allowed and Studio has restarted, the shortcut takes the screenshot as usual.
