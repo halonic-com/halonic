@@ -38,7 +38,24 @@ export interface TryItSessionOptions {
   readonly said: () => { readonly name: string; readonly announce: Announce };
   /** Where the "isn't trusted yet" toast goes, if anywhere. */
   readonly toasts: () => ToastStore | null;
+  /** Draws streamed text once a frame; the screen's `requestAnimationFrame` when left out. */
+  readonly frames?: FrameScheduler;
 }
+
+/**
+ * Runs a callback before the next frame is drawn, and cancels one that hasn't run. A renderer
+ * with no screen frames, or a headless test, passes its own.
+ */
+export interface FrameScheduler {
+  request(callback: () => void): number;
+  cancel(handle: number): void;
+}
+
+/** The screen's frames, as the browser and the desktop window draw them. */
+const screenFrames: FrameScheduler = {
+  request: (callback) => requestAnimationFrame(callback),
+  cancel: (handle) => cancelAnimationFrame(handle),
+};
 
 /**
  * One Try it chat on the agents host (flow-agents 4.4), with no renderer: what it shows is
@@ -65,10 +82,12 @@ export class TryItSession {
   private chatId: string | undefined;
   private saving: Promise<void> = Promise.resolve();
   private readonly options: TryItSessionOptions;
+  private readonly frames: FrameScheduler;
 
   /** Makes the chat; nothing happens until {@link start}. */
   constructor(options: TryItSessionOptions) {
     this.options = options;
+    this.frames = options.frames ?? screenFrames;
   }
 
   /** What the chat shows now; the same object until it changes. */
@@ -100,7 +119,7 @@ export class TryItSession {
   close(): void {
     this.open = false;
     this.running?.abort();
-    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    if (this.frame !== undefined) this.frames.cancel(this.frame);
     this.frame = undefined;
     this.stopAsking?.();
     this.stopAsking = undefined;
@@ -239,7 +258,7 @@ export class TryItSession {
       this.setState({ transcript: this.current });
       return;
     }
-    this.frame ??= requestAnimationFrame(() => {
+    this.frame ??= this.frames.request(() => {
       this.frame = undefined;
       this.setState({ transcript: this.current });
     });

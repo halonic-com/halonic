@@ -3,23 +3,31 @@
  * file. The app provides `AgentsHostService` for each open workspace; the Agents feature's list,
  * dialogs and page read it, and the Workflows feature reads `referencesTo` for its "used by" line.
  */
-import type { ChatAnswer, ChatAnswerListener } from "@halonicjs/app";
+
+import {
+  type ChatAnswer,
+  type ChatAnswerListener,
+  type ServiceKey,
+  serviceKey,
+} from "@halonicjs/app";
 import type { ChatComponentName } from "@halonicjs/openui-lang";
 import type { ChatMessage, ChatSessions } from "@halonicjs/ports";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type { TryItChanges } from "./chat/try-it-changes.ts";
 import type { AgentHarnessId, HarnessReadiness, HarnessSignIn } from "./harness-api.ts";
+import type { AgentLists } from "./list/agent-lists.ts";
 import type { AliasSummary, MissingModelKey } from "./model-api.ts";
 import type { AgentPlacementState, ThisComputerChoice } from "./placement-api.ts";
 import type { AgentTeamMember } from "./team.ts";
 import type { AgentToolList, AgentToolOption, ConnectorKeysHost } from "./tool-api.ts";
 
+export type { FrameScheduler } from "./chat/try-it-session.ts";
 export {
   type AgentHarnessId,
   agentHarnessIds,
   type HarnessReadiness,
   type HarnessSignIn,
 } from "./harness-api.ts";
+export type { AgentLists, ListedAgent } from "./list/agent-lists.ts";
 export type { AliasCost, AliasSummary, MissingModelKey } from "./model-api.ts";
 export { type AgentTeamMember, alreadyHandsWork, handOffPath, loopRefusal } from "./team.ts";
 
@@ -462,6 +470,12 @@ export interface AgentsHost extends ConnectorKeysHost {
 
 /** The open workspace's agents, provided by the app (`agents.host`). */
 export const AgentsHostService: ServiceKey<AgentsHost> = serviceKey<AgentsHost>("agents.host");
+
+/**
+ * The open workspace's Agents list, read a range at a time, with its changes by id
+ * (`AgentLists`), for a renderer that never holds the whole list.
+ */
+export const AgentListsService: ServiceKey<AgentLists> = serviceKey<AgentLists>("agents.lists");
 
 /**
  * Loads the Agents list, for the CI screenshots (`docs/guides/e2e-screenshots.md`), which draw it

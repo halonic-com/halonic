@@ -30,6 +30,7 @@
     "react": "catalog:"
   },
   "devDependencies": {
+    "@halonicjs/testing-headless-app": "workspace:*",
     "@halonicjs/testing-spec": "workspace:*",
     "@halonicjs/tooling-config": "workspace:*",
     "@types/node": "catalog:",
