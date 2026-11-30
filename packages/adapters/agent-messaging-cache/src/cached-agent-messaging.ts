@@ -44,6 +44,9 @@ type Outcome<Value> = { ok: true; value: Value } | { ok: false; error: unknown }
  * the source reads as offline as of its last cached live read. Writes go
  * straight to `live`, which sends them or refuses them; nothing is kept to
  * send later. `clear` deletes a source's cache when it is disconnected.
+ *
+ * An online source's empty list never replaces its cached items (see `#keepList`), so a list
+ * that really empties keeps its old items for offline reads until a non-empty answer comes.
  */
 export class CachedAgentMessaging implements AgentMessaging {
   readonly #live: AgentMessaging;
@@ -201,11 +204,31 @@ export class CachedAgentMessaging implements AgentMessaging {
       }
       const mine = liveItems.filter((item) => item.source === source.id);
       if (source.state.kind === "online") {
-        await this.#cache.saveList(source.id, list, { asOf: source.state.asOf, items: mine });
+        await this.#keepList(source.id, list, { asOf: source.state.asOf, items: mine });
       }
       items.push(...mine);
     }
     return items;
+  }
+
+  /**
+   * Saves an online source's answer to one list, except that an empty answer never replaces
+   * cached items. With two or more providers, the hub answers a provider's failed read with
+   * nothing while another answers, and the source stays online (HAL-19683); saving that would
+   * lose its items as soon as it goes offline. The cost: through the port a list that really
+   * empties looks the same, so its old items stay for offline reads until a non-empty answer
+   * replaces them, shown as of the source's newest save of any list.
+   */
+  async #keepList<Item extends { source: MessagingId }>(
+    source: MessagingId,
+    list: CachedList,
+    read: { asOf: string; items: Item[] },
+  ): Promise<void> {
+    if (read.items.length === 0) {
+      const cached = await this.#cache.loadList<Item>(source, list);
+      if (cached !== undefined && cached.items.length > 0) return;
+    }
+    await this.#cache.saveList(source, list, read);
   }
 
   /** An offline source reads as offline as of its last cached live read, when it has one. */
