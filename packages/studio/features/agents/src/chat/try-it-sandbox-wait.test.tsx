@@ -10,7 +10,7 @@ import type { HarnessStrip } from "../configuration/harness-strip.ts";
 import { buttonNamed, redraw, show, unmount } from "../test-support.tsx";
 import { TryItChatView } from "./try-it-chat.tsx";
 import { Chat, memorySessions, scriptedHost, sendMessage, sorter } from "./try-it-test-support.tsx";
-import { useTryItChat } from "./use-try-it-chat.ts";
+import { type TryItChat, useTryItChat } from "./use-try-it-chat.ts";
 
 afterEach(() => unmount());
 
@@ -182,6 +182,39 @@ verifies("agents.chat.sandbox", () => {
     expect(box(page).value).toBe(key);
   });
 
+  it("brings up the Callout with focus on its first line when Send anyway waited and the check refuses", async () => {
+    const { page, requests, answer } = await failedTurnWhileStarting();
+    await sendMessage(page, key);
+    await act(async () => buttonNamed(page, "Send anyway")?.click());
+    expect(page.textContent).not.toContain("Send anyway");
+    await answer(refused);
+    expect(document.activeElement?.textContent).toBe(cantRun);
+    expect(requests).toHaveLength(1);
+    expect(box(page).value).toBe(key);
+  });
+
+  it("brings up the Callout with focus on its first line when Try again waited under a held message and the check refuses", async () => {
+    const { page, requests, answer } = await failedTurnWhileStarting();
+    await sendMessage(page, key);
+    await act(async () => buttonNamed(page, "Try again")?.click());
+    await answer(refused);
+    expect(page.textContent).not.toContain("Send anyway");
+    expect(document.activeElement?.textContent).toBe(cantRun);
+    expect(requests).toHaveLength(1);
+    expect(box(page).value).toBe(key);
+  });
+
+  it("brings up the Callout from a reply's button under a held message while the check refuses", async () => {
+    const { page, requests, answer } = await savedChatWhileStarting();
+    await sendMessage(page, key);
+    await answer(refused);
+    await act(async () => buttonNamed(page, choice)?.click());
+    expect(page.textContent).not.toContain("Send anyway");
+    expect(document.activeElement?.textContent).toBe(cantRun);
+    expect(requests).toHaveLength(0);
+    expect(box(page).value).toBe(key);
+  });
+
   it("keeps a waiting message in the box when it can't go once the check passes", async () => {
     const { host, requests } = scriptedHost();
     const held = heldCheck();
@@ -197,23 +230,52 @@ verifies("agents.chat.sandbox", () => {
   });
 });
 
+verifies("agents.chat.not-trusted", () => {
+  it("keeps the message in the box when the send after trust can't start", async () => {
+    const { host, requests } = scriptedHost();
+    let sends = 0;
+    // The engine finds the workspace isn't trusted; once trusted, another turn started first.
+    const send = (message: string, refusedByEngine?: (message: string) => void) => {
+      sends += 1;
+      if (sends === 1) refusedByEngine?.(message);
+      return false;
+    };
+    const page = await show(
+      <ToastStoreProvider store={createToastStore()}>
+        <ChatThatCantSend host={host} send={send} askTrust={async () => true} />
+      </ToastStoreProvider>,
+    );
+    await sendMessage(page, "Sort this mail");
+    await vi.waitFor(() => expect(sends).toBe(2));
+    expect(requests).toHaveLength(0);
+    expect(box(page).value).toBe("Sort this mail");
+  });
+});
+
 const refused: SandboxStartResult = { ok: false, reason: "bubblewrap-missing" };
 const cantRun = "Sorter can't run: the sandbox can't start on this computer.";
 /** Text shaped like a key, so Send holds it and offers Send anyway. */
 const key = `sk-${"a1B2".repeat(6)}`;
 
-/** Sorter's chat whose every send answers that another turn started first. */
+/**
+ * Sorter's chat whose every send answers that another turn started first, unless `send` says
+ * otherwise; `askTrust` stands in for the trust gate.
+ */
 function ChatThatCantSend({
   host,
   sandboxStartCheck,
+  send = () => false,
+  askTrust,
 }: {
   readonly host: ReturnType<typeof scriptedHost>["host"];
-  readonly sandboxStartCheck: SandboxStartCheck;
+  readonly sandboxStartCheck?: SandboxStartCheck;
+  readonly send?: TryItChat["send"];
+  readonly askTrust?: TryItChat["askTrust"];
 }) {
   const chat = useTryItChat({ host, agent: sorter, name: "Sorter", announce: () => {} });
   return (
     <TryItChatView
-      chat={{ ...chat, send: () => false }}
+      chat={{ ...chat, send, askTrust: askTrust ?? chat.askTrust }}
       name="Sorter"
       harness="claude-code"
       harnessStrip={null}

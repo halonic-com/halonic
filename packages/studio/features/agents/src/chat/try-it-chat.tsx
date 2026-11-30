@@ -121,6 +121,12 @@ export function TryItChatView(props: TryItChatViewProps) {
     document.getElementById(lineId)?.focus();
   }, [focusCallout, lineId]);
 
+  // A press that waits for the agent host takes the held line away, so a refusal shows the Callout
+  // and moves focus to its first line rather than to a line that can't take it (HAL-22002).
+  const press = (start: () => void) => {
+    if (sandbox.starting && early.since === undefined) setHeld(undefined);
+    early.press(start);
+  };
   const sendNow = (message: string, { fromBox = true } = {}) => {
     // A message that couldn't start, because another turn did first, stays in the box.
     if (!chat.send(message, refused) || !fromBox) return;
@@ -162,7 +168,7 @@ export function TryItChatView(props: TryItChatViewProps) {
     if (!(await chat.mayStart())) return;
     // Pressed while the agent host starts, the message waits, then goes by itself (HAL-21951).
     const message = draft;
-    early.press(() => sendNow(message));
+    press(() => sendNow(message));
   };
   // A reply's button or form sends its words as if they were typed: the key check, trust and the
   // agent host starting hold them as they hold Send, and a message that looks like it holds a key
@@ -176,7 +182,13 @@ export function TryItChatView(props: TryItChatViewProps) {
       setHeld(hold);
       return;
     }
-    if (await chat.mayStart()) early.press(() => sendNow(message, { fromBox: false }));
+    // Under a held line the sandbox that can't start brings up the Callout, as Send anyway does.
+    if (sandbox.blocksRun) {
+      setHeld(undefined);
+      setFocusCallout((count) => count + 1);
+      return;
+    }
+    if (await chat.mayStart()) press(() => sendNow(message, { fromBox: false }));
     // Not trusted: the words wait in an empty box, as a typed message does (H16).
     else setDraft((current) => (current === "" ? message : current));
   };
@@ -202,7 +214,7 @@ export function TryItChatView(props: TryItChatViewProps) {
   // Try again puts focus in the box, as New chat does (a11y 6.2). Pressed while the agent host
   // starts, it waits as Send does; while another press waits, it starts nothing (HAL-21976).
   const tryAgain = () => {
-    early.press(() => chat.tryAgain(refused));
+    press(() => chat.tryAgain(refused));
     box.current?.focus();
   };
   // Send anyway takes its line away, so focus goes to the box rather than the page (C505-3).
