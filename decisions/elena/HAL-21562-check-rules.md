@@ -32,3 +32,4 @@ The Inbox's headless test fails if `react` or `react-dom` loads, so the rule is 
 ## Covers
 
 - tooling/check/
+- tooling/check/policy.json
