@@ -110,6 +110,14 @@ month's usage used up, and a step that needs more agent time than is left. The s
 that nothing scrolls sideways on the 390 px phone. The page draws the card through `PlanLimitCard`
 in the Inbox feature's `api.ts`.
 
+## Billing banners
+
+`billing-banner-<payment-failed|trial-ends|no-plan>-<1440|390>-<light|dark>.png` is the banner
+under a served Studio's top bar for each billing state Cloud can pick, as board 10's round 5 draws
+it (HAL-22118), over a made-up account menu host. The spec also checks that nothing scrolls
+sideways on the 390 px phone. The page loads the banner through `loadBillingBanner` in the account
+menu feature's `api.ts`.
+
 ## The Update button
 
 `update-button-<light|dark>.png` is the title bar's right end with **Update**, and

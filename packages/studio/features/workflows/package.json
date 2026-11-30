@@ -41,6 +41,7 @@
   "dependencies": {
     "@halonicjs/app": "workspace:*",
     "@halonicjs/std": "workspace:*",
+    "@halonicjs/studio-feature-account-menu": "workspace:*",
     "@halonicjs/studio-feature-agents": "workspace:*",
     "@halonicjs/studio-feature-assistant": "workspace:*",
     "@halonicjs/studio-feature-files": "workspace:*",

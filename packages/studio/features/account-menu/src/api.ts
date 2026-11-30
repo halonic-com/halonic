@@ -29,6 +29,23 @@ export interface AccountMenuFacts {
   readonly planUrl: string;
   /** Choose a plan (AC-01), `<account>/plans?from=app`, as the computer built it from the `account` claim. */
   readonly plansUrl: string;
+  /** The customer's billing state, as Cloud picked it, or `null` with nothing to say (S4-16). */
+  readonly billing: BillingState | null;
+  /** The account page's billing section (AC-00 #billing), as the computer gave it. */
+  readonly billingUrl: string;
+  /** Export my data (`<account>/export`), as the computer gave it. */
+  readonly exportUrl: string;
+}
+
+/**
+ * One billing state, the one Cloud's account page shows first: a failed payment, then a trial
+ * ending, then no plan. The banners only read it; it never decides what a run may do.
+ */
+export interface BillingState {
+  /** `payment_failed`, `trial_ends` or `no_plan`. */
+  readonly state: "payment_failed" | "trial_ends" | "no_plan";
+  /** The card's update-by day, the trial's last day, or the day runs and files are deleted. */
+  readonly until: string;
 }
 
 /** One unit nearly used up this period, as the computer gave it. */
@@ -72,3 +89,9 @@ export interface AccountMenuHost {
  */
 export const AccountMenuHostService: ServiceKey<AccountMenuHost> =
   serviceKey<AccountMenuHost>("account-menu.host");
+
+/**
+ * Load the billing banner, for the CI screenshots, which draw it over a made-up host. The app never
+ * calls it: the feature registers the banner itself.
+ */
+export const loadBillingBanner = () => import("./ui/billing-banner.tsx");

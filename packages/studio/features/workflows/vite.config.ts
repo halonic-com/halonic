@@ -22,6 +22,7 @@ export default defineConfig({
         "run-steps": `${import.meta.dirname}/e2e/pages/run-steps.html`,
         approval: `${import.meta.dirname}/e2e/pages/approval.html`,
         "plan-limit": `${import.meta.dirname}/e2e/pages/plan-limit.html`,
+        "billing-banner": `${import.meta.dirname}/e2e/pages/billing-banner.html`,
         "agent-card": `${import.meta.dirname}/e2e/pages/agent-card.html`,
         "card-bar-reach": `${import.meta.dirname}/e2e/pages/card-bar-reach.html`,
         "item-pictures": `${import.meta.dirname}/e2e/pages/item-pictures.html`,

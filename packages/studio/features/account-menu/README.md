@@ -4,7 +4,9 @@ The account menu of a served Studio with many users signed in through Halonic Cl
 B7): the customer's initials at the title bar's right end open their name, the plan and usage line
 (to the account page's plan), **Account** and **Sign out**, which shows "You've signed out of
 {Product}" with **Sign in again**. A dialog host draws that page, so it shows in every layout, also
-where a phone draws no title bar items.
+where a phone draws no title bar items. Under the top bar it shows the 80% usage banner and the
+billing banner: a failed payment (**Update card**), a trial ending (**Manage plan**, closable) or no
+plan (**Choose a plan**, **Export my data**), as Cloud picked it.
 
 - **Layer:** studio
 - **Owner:** elena

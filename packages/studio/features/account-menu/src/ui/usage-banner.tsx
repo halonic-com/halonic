@@ -1,11 +1,13 @@
 import { type PreferenceStore, preferenceStoreKey } from "@halonicjs/app";
 import { BarsIcon, Button, CloseIcon } from "@halonicjs/studio-kit";
-import { pageHeading, type StripProps } from "@halonicjs/studio-shell";
-import { useEffect, useId, useState } from "react";
+import type { StripProps } from "@halonicjs/studio-shell";
+import { useId, useState } from "react";
 import { type AccountMenuHost, AccountMenuHostService, type UsageWarning } from "../api.ts";
 import { unitName } from "../unit-words.ts";
 import { bannerWarning, UsageBannerMemory } from "../usage-banner-memory.ts";
+import { focusPageStart } from "./focus-page-start.ts";
 import { resetDay, usageBannerWords } from "./usage-banner-words.ts";
+import { useAccountFacts } from "./use-account-facts.tsx";
 
 /**
  * The usage banner under the top bar (`account-menu.usage-banner`, flow C3, board 10's first row):
@@ -27,11 +29,7 @@ export function UsageBanner({ context }: StripProps) {
   const name = unitName(warning.unit) ?? warning.unit;
   const close = () => {
     shown.close(warning);
-    // The close button goes with the banner, so its focus would fall to the body.
-    const start = pageHeading() ?? document.querySelector<HTMLElement>("main");
-    if (start === null) return;
-    if (!start.hasAttribute("tabindex")) start.tabIndex = -1;
-    start.focus({ preventScroll: true });
+    focusPageStart();
   };
   return (
     <section aria-labelledby={titleId} className="px-4 pt-3">
@@ -70,27 +68,9 @@ function useShownWarning(
   host: AccountMenuHost | undefined,
   preferences: PreferenceStore | undefined,
 ) {
-  const [facts, setFacts] = useState<{ warnings: readonly UsageWarning[]; planUrl: string }>();
+  const facts = useAccountFacts(host, "Couldn't read the usage for the banner.");
   const [memory] = useState(() => new UsageBannerMemory(preferences ?? null));
   const [, setClosedCount] = useState(0);
-  useEffect(() => {
-    if (host === undefined || host.signedOutOf() !== null) {
-      return;
-    }
-    let live = true;
-    host.load().then(
-      (loaded) => {
-        if (live && loaded !== null) setFacts(loaded);
-      },
-      // The account menu says why too; the banner just stays away.
-      (error: unknown) => console.error("Couldn't read the usage for the banner.", error),
-    );
-    const stopListening = host.onSignedOut(() => setFacts(undefined));
-    return () => {
-      live = false;
-      stopListening();
-    };
-  }, [host]);
   const warning =
     facts === undefined
       ? undefined
