@@ -68,7 +68,11 @@ struct Workspace<P> {
     opened: u64,
 }
 
-/// The engines by the workspace's real path.
+/// The engines by the workspace's real path. A second window that opens
+/// the same workspace, through the same location or another one that leads
+/// to the same folder, reuses the first window's engine and its trust: the
+/// broker checks the trust record of that real path, and the location kept
+/// is the one the engine was started for.
 pub struct EngineTable<P> {
     workspaces: HashMap<PathBuf, Workspace<P>>,
     /// The sandbox host's latest handshake, `None` while none runs.
