@@ -101,6 +101,13 @@ export function checkEarly(workflow: string, keys: JobKeys, early: EarlyChecks):
     );
   }
   if (!job.text.includes(early.command)) missing.push(`${job.key} doesn't run ${early.command}.`);
+  // The command runs in the pull request's checkout; only a path under the
+  // base's checkout keeps the pull request's own code from running.
+  if (!early.command.includes("$BASE_DIR")) {
+    missing.push(
+      `${job.key}'s command must run code under $BASE_DIR (the merge base's checkout), not the pull request's.`,
+    );
+  }
   requireNeed(ciOk, job.key, missing);
   requireIgnored(failFast, [job], missing);
   return missing;

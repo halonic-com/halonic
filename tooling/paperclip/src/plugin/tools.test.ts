@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { verifies } from "@halonicjs/testing-spec";
 import type { ToolResult, ToolRunContext } from "@paperclipai/plugin-sdk";
 import { createTestHarness } from "@paperclipai/plugin-sdk/testing";
@@ -106,6 +107,7 @@ verifies("paperclip.pr-tools", () => {
         "trial_results",
         "review_verdict",
         "react",
+        "ci_fast_path",
       ]);
       expect(await harness.executeTool("pr_status", { pr: 4588 })).toEqual({
         error: "pr_status: no GitHub token is set in the plugin's settings.",
@@ -224,5 +226,39 @@ verifies("paperclip.rebase-pr", () => {
     const result = await call("rebase_pr", { pr: 4605 });
     expect(result.data).toMatchObject({ verdict: "refused" });
     expect(result.content).toContain("its branch names no agent, or it comes from a fork");
+  });
+});
+
+verifies("paperclip.ci-fast-path-tool", () => {
+  const repoRoot = new URL("../../../../", import.meta.url);
+  const contents = (path: string, ref = "main") =>
+    `/repos/halonic-com/halonic/contents/${path}?ref=${ref}`;
+  const base64 = async (path: string) => ({
+    encoding: "base64",
+    content: Buffer.from(await readFile(new URL(path, repoRoot), "utf8")).toString("base64"),
+  });
+
+  test("ci_fast_path reads halonic's opt-in file and ci.yml from GitHub, all three wired", async () => {
+    const answers = {
+      [contents(".github/ci-fast-path.json")]: await base64(".github/ci-fast-path.json"),
+      [contents(".github/workflows/ci.yml")]: await base64(".github/workflows/ci.yml"),
+    };
+    const { call, sent } = fakeTools({ githubToken: token }, answers);
+    const result = await call("ci_fast_path", {});
+    expect(result.error).toBeUndefined();
+    expect(result.content).toBe("earlyChecks: wired\nsignatureReuse: wired\nqueueShards: wired");
+    expect(sent).toHaveLength(2);
+  });
+
+  test("ci_fast_path answers not opted in when the file is missing, and refuses a ref that climbs", async () => {
+    const { call, sent } = fakeTools({ githubToken: token }, {});
+    const result = await call("ci_fast_path", { ref: "my-branch" });
+    expect(result.data).toEqual({ kind: "not-opted-in" });
+    expect(sent).toEqual([
+      `https://api.github.com${contents(".github/ci-fast-path.json", "my-branch")}`,
+    ]);
+    expect(await call("ci_fast_path", { ref: "a/../b" })).toEqual({
+      error: "ci_fast_path: ref must be a branch name or a commit.",
+    });
   });
 });
