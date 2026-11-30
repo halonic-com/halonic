@@ -1,7 +1,7 @@
 import type { MessagingId } from "@halonicjs/ports";
 import { decidedAt, EmptyState } from "@halonicjs/studio-kit";
 import type { EngineWords } from "@halonicjs/studio-shell";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { type ActivityView, minutesBetween } from "../activity.ts";
 import { endedJustNow } from "../activity-today.ts";
 import { activityWords } from "../activity-words.ts";
@@ -21,21 +21,22 @@ export function ActivityBody({
   activity,
   messenger,
   words,
+  listedRun,
+  onList,
 }: {
   readonly name: string;
   readonly activity: ActivityRead;
   readonly messenger: Messenger;
   readonly words: EngineWords;
+  /** The run whose list of steps is open; the host keeps it, since the list leads the header. */
+  readonly listedRun: MessagingId | undefined;
+  readonly onList: (run: MessagingId | undefined) => void;
 }) {
   const now = messenger.now();
   const { view, failure, read } = activity;
-  // A queued run has no steps to show yet, so only a working or ended run's are read.
-  const task = view?.kind === "working" || view?.kind === "ended" ? view.task : undefined;
+  const task = stepsTask(view);
   const steps = useRunSteps(messenger, task, view?.kind === "working");
-  // The run whose list is open. Tied to the run, so a list that closed while the next run was
-  // queued never opens again by itself when that run starts (HAL-18567 review).
-  const [listedRun, setListedRun] = useState<MessagingId | undefined>(undefined);
-  const listing = task !== undefined && listedRun === task.runId;
+  const listing = isListing(view, listedRun);
   const list = useRef<HTMLDivElement>(null);
   // Back from the list, focus goes to the link that opened it (section 3).
   const returning = useRef(false);
@@ -44,21 +45,17 @@ export function ActivityBody({
     returning.current = false;
     list.current?.querySelector<HTMLElement>("[data-open-steps]")?.focus();
   }, [listing]);
-  const back = () => {
-    returning.current = true;
-    setListedRun(undefined);
-  };
+  useEffect(() => {
+    if (listing) returning.current = true;
+  }, [listing]);
   if (listing && task !== undefined && view !== undefined && view.kind !== "idle") {
     return (
-      <div ref={list} className="contents">
-        <StepsList
-          read={steps}
-          showingLast={words.showingLast}
-          run={task.run}
-          facts={listFacts(view)}
-          onBack={back}
-        />
-      </div>
+      <StepsList
+        read={steps}
+        showingLast={words.showingLast}
+        run={task.run}
+        facts={listFacts(view)}
+      />
     );
   }
   if (view === undefined && failure !== undefined) {
@@ -83,7 +80,7 @@ export function ActivityBody({
           now={now}
           steps={steps}
           showingLast={words.showingLast}
-          onSteps={() => setListedRun(task?.runId)}
+          onSteps={() => onList(task?.runId)}
         />
       </div>
       <NextTasks next={activity.next} />
@@ -92,6 +89,22 @@ export function ActivityBody({
       ) : null}
     </>
   );
+}
+
+/**
+ * The run whose steps the panel reads: a working or ended run's. A queued run has none yet.
+ */
+function stepsTask(view: ActivityView | undefined) {
+  return view?.kind === "working" || view?.kind === "ended" ? view.task : undefined;
+}
+
+/**
+ * Whether the run's list of steps shows. Tied to the run, so a list that closed while the next run
+ * was queued never opens again by itself when that run starts (HAL-18567 review).
+ */
+export function isListing(view: ActivityView | undefined, listedRun: MessagingId | undefined) {
+  const task = stepsTask(view);
+  return task !== undefined && listedRun === task.runId;
 }
 
 /** What the body's steps need: the run's read, the stale line, and the way into the list. */

@@ -18,7 +18,7 @@ import { isChannel } from "../channel.ts";
 import { agentRow, channelAgentLines, unreadAgentLines } from "../channel-activity.ts";
 import { chatAgent } from "../chat-name.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
-import { ActivityBody } from "./activity-body.tsx";
+import { ActivityBody, isListing } from "./activity-body.tsx";
 import { ChannelAgents, type ChannelList } from "./activity-channel.tsx";
 import { ActivityPanel, type PanelPlace, panelCloseId } from "./activity-panel.tsx";
 import {
@@ -84,6 +84,10 @@ export function ActivityHost({
     host.current?.querySelector<HTMLElement>("button[aria-controls][aria-pressed]")?.focus();
   }, [go]);
   useCloseKey(host, open, opens, close);
+  // The run whose list of steps shows. Kept here, since the list leads the header with
+  // ‹ Activity and its own title (Noah's design check, HAL-21855).
+  const [listedRun, setListedRun] = useState<MessagingId | undefined>(undefined);
+  const listing = shown.activity !== undefined && isListing(shown.activity.view, listedRun);
   return (
     <ActivityToggleContext value={value}>
       <div ref={host} className="relative flex min-w-0 flex-1">
@@ -93,14 +97,21 @@ export function ActivityHost({
         <div className={open && place === "place" ? "hidden" : "contents"}>{children}</div>
         {open ? (
           <ActivityPanel
-            title={shown.title}
+            title={listing ? activityWords.steps.title : shown.title}
             chat={name}
             shows={shown.activity === undefined ? "agents" : shown.activity.view?.kind}
             place={place}
             onClose={close}
             onBack={shown.back}
+            onList={listing ? () => setListedRun(undefined) : undefined}
           >
-            <ShownBody shown={shown} messenger={messenger} words={words} />
+            <ShownBody
+              shown={shown}
+              messenger={messenger}
+              words={words}
+              listedRun={listedRun}
+              onList={setListedRun}
+            />
           </ActivityPanel>
         ) : null}
       </div>
@@ -133,16 +144,27 @@ function ShownBody({
   shown,
   messenger,
   words,
+  listedRun,
+  onList,
 }: {
   readonly shown: ShownAgent;
   readonly messenger: Messenger;
   readonly words: EngineWords;
+  readonly listedRun: MessagingId | undefined;
+  readonly onList: (run: MessagingId | undefined) => void;
 }) {
   if (shown.activity === undefined) {
     return <ChannelAgents list={shown.list} words={words} onPick={shown.pick} />;
   }
   return (
-    <ActivityBody name={shown.name} activity={shown.activity} messenger={messenger} words={words} />
+    <ActivityBody
+      name={shown.name}
+      activity={shown.activity}
+      messenger={messenger}
+      words={words}
+      listedRun={listedRun}
+      onList={onList}
+    />
   );
 }
 

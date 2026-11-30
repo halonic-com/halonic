@@ -10,6 +10,7 @@ import {
 import { activityWords } from "../activity-words.ts";
 import { BackToChannel, useChannelFocus } from "./activity-channel.tsx";
 import { arriveFromEnd } from "./activity-motion.ts";
+import { BackToActivity } from "./activity-steps.tsx";
 import { reportMotion, useFadeIn } from "./load-states.tsx";
 
 /** The panel's ID, for the chat header button's `aria-controls`. */
@@ -67,6 +68,7 @@ export function ActivityPanel({
   place = "beside",
   onClose,
   onBack,
+  onList,
   children,
 }: {
   /** The panel's heading: "Chief's activity", or in a channel "Activity in Launch". */
@@ -79,6 +81,8 @@ export function ActivityPanel({
   readonly onClose: () => void;
   /** Back from an agent's view to the channel's agents; none outside a channel. */
   readonly onBack?: (() => void) | undefined;
+  /** While a run's list of steps shows: back from it to the panel, as **‹ Activity**. */
+  readonly onList?: (() => void) | undefined;
   readonly children: ReactNode;
 }) {
   const aside = useRef<HTMLElement>(null);
@@ -100,7 +104,14 @@ export function ActivityPanel({
       onKeyDown={onKeyDown}
       className={`flex flex-col ${placeClass[place]}`}
     >
-      <PanelHeader title={title} chat={chat} place={place} onClose={close} onBack={onBack} />
+      <PanelHeader
+        title={title}
+        chat={chat}
+        place={place}
+        onClose={close}
+        onBack={onBack}
+        onList={onList}
+      />
       <div ref={body} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
         {children}
       </div>
@@ -155,7 +166,7 @@ function usePanelMotion(
     const panel = aside.current;
     const first =
       panel?.querySelector<HTMLElement>(`#${panelCloseId}`) ??
-      panel?.querySelector<HTMLElement>("[data-back-to-channel]");
+      panel?.querySelector<HTMLElement>("[data-back-to-channel], [data-back-to-activity]");
     first?.focus();
   }, [aside, place]);
   return () => {
@@ -178,30 +189,20 @@ function PanelHeader({
   place,
   onClose,
   onBack,
+  onList,
 }: {
   readonly title: string;
   readonly chat: string;
   readonly place: PanelPlace;
   readonly onClose: () => void;
   readonly onBack: (() => void) | undefined;
+  readonly onList: (() => void) | undefined;
 }) {
   return (
     <div
       className={`flex items-center gap-2 border-b border-border px-4 ${headerHeightClass[place]}`}
     >
-      {onBack !== undefined ? <BackToChannel onBack={onBack} /> : null}
-      {onBack === undefined && place === "place" ? (
-        <button
-          type="button"
-          id={panelCloseId}
-          aria-label={activityWords.backTo(chat)}
-          onClick={onClose}
-          className="focus-ring inline-flex min-h-6 items-center rounded-sm px-1 text-small text-fg-muted hover:text-fg"
-        >
-          <span aria-hidden="true">‹ </span>
-          <bdi>{chat}</bdi>
-        </button>
-      ) : null}
+      <LeadingBack chat={chat} place={place} onClose={onClose} onBack={onBack} onList={onList} />
       <h2
         id={activityTitleId}
         tabIndex={-1}
@@ -220,5 +221,36 @@ function PanelHeader({
         />
       )}
     </div>
+  );
+}
+
+/** The header's one back link: ‹ Activity from a list, ‹ Channel, or a narrow window's ‹ Chief. */
+function LeadingBack({
+  chat,
+  place,
+  onClose,
+  onBack,
+  onList,
+}: {
+  readonly chat: string;
+  readonly place: PanelPlace;
+  readonly onClose: () => void;
+  readonly onBack: (() => void) | undefined;
+  readonly onList: (() => void) | undefined;
+}) {
+  if (onList !== undefined) return <BackToActivity onBack={onList} />;
+  if (onBack !== undefined) return <BackToChannel onBack={onBack} />;
+  if (place !== "place") return null;
+  return (
+    <button
+      type="button"
+      id={panelCloseId}
+      aria-label={activityWords.backTo(chat)}
+      onClick={onClose}
+      className="focus-ring inline-flex min-h-6 items-center rounded-sm px-1 text-small text-fg-muted hover:text-fg"
+    >
+      <span aria-hidden="true">‹ </span>
+      <bdi>{chat}</bdi>
+    </button>
   );
 }
