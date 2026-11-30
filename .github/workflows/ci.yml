@@ -1732,7 +1732,8 @@ jobs:
             echo "all=true" >> "$GITHUB_OUTPUT"
           fi
       # A failing test here means main itself is red, and that would fail
-      # every pull request, the one that repairs main included.
+      # every pull request, the one that repairs main included. The run
+      # summary (.turbo/runs) names the failed tasks for the next step.
       - id: base-test-run
         name: Run the merge base's tests without reading any cache
         if: steps.reuse.outputs.sha == ''
@@ -1742,7 +1743,7 @@ jobs:
           TEST_FILTERS: ${{ steps.affected.outputs.filters }}
         run: |
           if [ "$AFFECTED" != true ]; then
-            pnpm exec turbo run test --force --continue --output-logs=errors-only
+            pnpm exec turbo run test --force --continue --output-logs=errors-only --summarize
             exit 0
           fi
           read -ra filters <<< "$TEST_FILTERS"
@@ -1750,7 +1751,58 @@ jobs:
             echo "::notice title=Affected tests::No package's tests are needed for this change."
             exit 0
           fi
-          pnpm exec turbo run test "${filters[@]}" --force --continue --output-logs=errors-only
+          pnpm exec turbo run test "${filters[@]}" --force --continue --output-logs=errors-only --summarize
+      # A test that fails because of the date fails on every older commit
+      # too, so the walk-back below can't get past it, and the pull request
+      # that fixes the test stayed red (#5893, HAL-18115). When every failed
+      # task is a test task, and every test file failing in it is one this
+      # pull request changes, the failures are the ones it fixes: the
+      # merge base's results stay the baseline (a failed test still counts as
+      # run for the guard) and nothing walks back. The build job runs the
+      # pull request's own copy of those tests, so a change that doesn't fix
+      # them is still red there. Anything else (a failing file the pull
+      # request doesn't change, a failed task without results, no summary)
+      # walks back as before.
+      - id: fixed-by-pr
+        name: Skip the walk-back if the pull request changes every failing test file
+        if: steps.base-test-run.outcome == 'failure'
+        env:
+          MERGE_BASE: ${{ steps.merge-base.outputs.sha }}
+          MERGE_REF: ${{ steps.merge-base.outputs.merge-ref }}
+        run: |
+          walk_back() {
+            echo "::notice title=Merge base's tests::$1, so the baseline walks back."
+            exit 0
+          }
+          [ -n "$MERGE_REF" ] || walk_back "There is no merge commit to compare with"
+          shopt -s nullglob
+          summaries=(.turbo/runs/*.json)
+          [ "${#summaries[@]}" -gt 0 ] || walk_back "The test run left no Turbo run summary"
+          mapfile -t failed < <(jq -r '.tasks[] | select(.command != "<NONEXISTENT>" and .execution.exitCode != 0)
+            | "\(.task)\t\(.directory)"' "${summaries[@]}")
+          [ "${#failed[@]}" -gt 0 ] || walk_back "The run summary names no failed task"
+          changed=$(git diff --name-only "$MERGE_BASE" "$MERGE_REF")
+          fixed=()
+          for entry in "${failed[@]}"; do
+            task=${entry%%$'\t'*} folder=${entry#*$'\t'}
+            [ "$task" = test ] || walk_back "$folder's $task task failed"
+            results="$folder/test-results/vitest.json"
+            [ -f "$results" ] || walk_back "$folder's tests failed without a result file"
+            mapfile -t files < <(jq -r '.testResults[] | select(.status == "failed") | .name' "$results")
+            [ "${#files[@]}" -gt 0 ] || walk_back "$folder's tests failed, but no test file in its results did"
+            for file in "${files[@]}"; do
+              file=${file#"$PWD/"}
+              grep -qxF "$file" <<< "$changed" || walk_back "$file fails on the merge base and this pull request doesn't change it"
+              fixed+=("$file")
+            done
+          done
+          echo "::notice title=Fixed by this pull request::${fixed[*]} fail on the merge base, and this pull request changes them. The build job tests its copy; the merge base's results stay the baseline and nothing walks back."
+          {
+            echo "### Merge base's failing tests are fixed by this pull request"
+            echo "These test files fail on the merge base and this pull request changes them, so the baseline doesn't walk back. The build job tests the pull request's copy."
+            printf -- '- `%s`\n' "${fixed[@]}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "fixed=true" >> "$GITHUB_OUTPUT"
       # Then walk back along main's first-parent history to the newest commit
       # whose push CI run passed (at most 20 commits back from the merge base,
       # then fail) and use its tests as the baseline. As with the lockfile, the
@@ -1760,7 +1812,7 @@ jobs:
       # compares only the affected ones, and a red main is rare.
       - id: walk-back
         name: Walk back to main's newest green commit
-        if: steps.base-test-run.outcome == 'failure'
+        if: steps.base-test-run.outcome == 'failure' && steps.fixed-by-pr.outputs.fixed != 'true'
         env:
           MERGE_BASE: ${{ steps.merge-base.outputs.sha }}
           TESTED: ${{ steps.install.outputs.sha }}
