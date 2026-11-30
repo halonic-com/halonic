@@ -51,3 +51,20 @@ const result = await isolate.run({
 });
 // result: { ok: true, output: "hello acme!", log: [], limits: … }
 ```
+
+## A ready ToolScriptHost
+
+`createQuickJsToolScriptHost` gives a whole `ToolScriptHost`: `@halonicjs/toolscript-host`'s `ctx`
+host (audience, secret fields, `touches`, frozen writes, batches, previews) over a fresh QuickJS
+isolate per run, with Web Crypto's SHA-256 and secure randomness. It runs on any runtime with
+WebAssembly and Web Crypto. `audience` is required; `limits` defaults to that audience's
+`toolScriptDefaultLimits` and `now` (what `ctx.now()` answers) to the wall clock.
+
+```ts
+import { createQuickJsToolScriptHost } from "@halonicjs/adapter-toolscript-quickjs";
+
+const host = createQuickJsToolScriptHost({ audience: "user" });
+// artifact: the checked ToolScript; registry: the tools its ctx may call;
+// confirm: asks the user before a write runs.
+const result = await host.run({ runId: "acme-run-1", artifact, registry, input: "acme", confirm });
+```
