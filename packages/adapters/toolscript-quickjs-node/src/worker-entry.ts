@@ -5,21 +5,14 @@
 // parent, which checks that result itself.
 
 import { parentPort } from "node:worker_threads";
-import { createQuickJsToolScriptIsolate } from "@halonicjs/adapter-toolscript-quickjs";
-import { startedMessage, type WorkerRequest, type WorkerResultMessage } from "./worker-messages.ts";
+import type { WorkerRequest } from "./worker-messages.ts";
+import { runInQuickJs, serveRequest, warmUpEngine } from "./worker-serve.ts";
 
 const port = parentPort;
 if (port === null) throw new Error("worker-entry.ts runs only as a worker thread.");
 
-port.once("message", async (request: WorkerRequest) => {
-  port.postMessage(startedMessage);
-  const result = await createQuickJsToolScriptIsolate({ limits: request.limits }).run({
-    runId: request.runId,
-    code: request.code,
-    input: JSON.parse(request.input),
-    functions: {},
-    limits: request.limits,
-  });
-  const message: WorkerResultMessage = { result: JSON.stringify(result) };
-  port.postMessage(message);
-});
+// Starts at once, while the parent sends the request; the parent's start
+// limit covers it, its CPU limit doesn't.
+const ready = warmUpEngine();
+
+port.once("message", (request: WorkerRequest) => serveRequest(port, ready, request, runInQuickJs));
