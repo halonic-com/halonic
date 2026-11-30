@@ -392,9 +392,10 @@ To change your tools:
 A tool's name and parameters are fixed when you install the plugin, so a new
 tool or a changed parameter always needs a new version.
 
-To roll back, do the same with the previous version: uninstall without
-`--force`, then install that version's `package` folder. Keep every plugin
-file you install, with its release file, so you always have the one before.
+To roll back, check and unpack the previous version's plugin file as in
+step 4, then uninstall without `--force` and install its `package` folder.
+Keep every plugin file you install, with its release file, so you always have
+the one before.
 
 ## 6. Which workspace version the plugin serves
 
