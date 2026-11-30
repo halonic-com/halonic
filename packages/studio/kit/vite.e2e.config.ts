@@ -17,6 +17,7 @@ export default defineConfig({
       input: {
         "card-head": `${import.meta.dirname}/e2e/pages/card-head.html`,
         "list-row-outline": `${import.meta.dirname}/e2e/pages/list-row-outline.html`,
+        "list-sizes": `${import.meta.dirname}/e2e/pages/list-sizes.html`,
         "phone-tab-bar": `${import.meta.dirname}/e2e/pages/phone-tab-bar.html`,
       },
     },
