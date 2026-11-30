@@ -396,7 +396,7 @@ export function InboxView({
               />
             )}
             {agent.settlers}
-            {state.loaded && !failedFirst && proposals === undefined ? (
+            {state.loaded && !failedFirst && proposals === undefined && inbox.proposalsElsewhere ? (
               <ProposalsElsewhere />
             ) : null}
             {failedFirst ? null : (

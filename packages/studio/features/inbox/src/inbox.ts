@@ -123,12 +123,10 @@ export class Inbox {
    * lists them. The time tells a step the run came back to from the one you answered.
    */
   readonly #answered = new Set<string>();
-  /**
-   * The answer's event of each item you answered here, by key, so the open item's header can say
-   * so after the list drops it (`inbox.answered-header`). Kept for the window's life: one short
-   * string per answer.
-   */
+  /** Each item you answered here, by key, with its event, for its header (`inbox.answered-header`). */
   readonly #answers = new Map<string, string>();
+  /** The open proposals the computer last reported, for a window that lists none itself. */
+  #openElsewhere = 0;
   #loads = 0;
   #disposed = false;
   #toOpen: string | undefined;
@@ -215,11 +213,12 @@ export class Inbox {
     if (this.#disposed) return;
     const load = ++this.#loads;
     const sources = [...this.#setupSources.keys()];
-    const [[runs, proposals, done], lists] = await Promise.all([
+    const [[runs, proposals, done, elsewhere], lists] = await Promise.all([
       Promise.allSettled([
         this.#runs.waiting(),
         this.#runs.proposals?.() ?? [],
         this.#runs.doneProposals?.() ?? [],
+        this.#runs.openProposalsElsewhere?.() ?? 0,
       ] as const),
       Promise.allSettled(sources.map((source) => source.list())),
     ]);
@@ -242,6 +241,12 @@ export class Inbox {
       return this.#setupItems.get(source) ?? [];
     });
     const nameOfItem = (id: string) => this.#runs.itemName?.(id) ?? id;
+    if (elsewhere.status === "fulfilled") {
+      this.#openElsewhere = elsewhere.value;
+    } else {
+      failedSource ??= "proposals";
+      error ??= elsewhere.reason;
+    }
     if (proposals.status === "fulfilled") {
       this.#proposals = proposalListsOf(proposals.value, nameOfItem);
       this.#leftOver ??= new Set(this.#proposals.decided.map((item) => item.runId));
@@ -336,6 +341,14 @@ export class Inbox {
    */
   answerOf(key: string): string | undefined {
     return this.#answers.get(key);
+  }
+
+  /**
+   * Whether the computer reported an open run proposal at the last load, so a window that lists
+   * none itself says where they show (`inbox.proposals-elsewhere-open`).
+   */
+  get proposalsElsewhere(): boolean {
+    return this.#openElsewhere > 0;
   }
 
   /** What the runs' host said about a waiting run; `undefined` when it says nothing. */

@@ -27,8 +27,13 @@ const decisions: ProposalDecisions = {
 };
 
 /** The Inbox with nothing waiting, once its first load has settled. */
-async function openInbox(proposals: ProposalDecisions | undefined) {
-  const root = render(<InboxView inbox={new Inbox(fakeRuns([]).runs)} proposals={proposals} />);
+async function openInbox(proposals: ProposalDecisions | undefined, openOnComputer?: number) {
+  const runs = fakeRuns([]).runs;
+  const reported =
+    openOnComputer === undefined
+      ? runs
+      : Object.assign(runs, { openProposalsElsewhere: async () => openOnComputer });
+  const root = render(<InboxView inbox={new Inbox(reported)} proposals={proposals} />);
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
@@ -37,7 +42,7 @@ async function openInbox(proposals: ProposalDecisions | undefined) {
 
 verifies("inbox.proposal-items", () => {
   it("says under Needs you where proposals show, in a window that lists none", async () => {
-    const root = await openInbox(undefined);
+    const root = await openInbox(undefined, 1);
     const line = [...root.querySelectorAll("p")].find((p) => p.textContent === elsewhere);
     expect(line?.querySelector("code")?.textContent).toBe("halonic proposals");
   });
@@ -45,5 +50,22 @@ verifies("inbox.proposal-items", () => {
   it("says nothing of it where the window lists proposals", async () => {
     const root = await openInbox(decisions);
     expect(root.textContent).not.toContain("show only in the desktop app");
+  });
+});
+
+verifies("inbox.proposals-elsewhere-open", () => {
+  it("says nothing of proposals to a window whose computer has none open", async () => {
+    const root = await openInbox(undefined, 0);
+    expect(root.textContent).not.toContain("show only in the desktop app");
+  });
+
+  it("says nothing of them when the computer reports no count", async () => {
+    const root = await openInbox(undefined);
+    expect(root.textContent).not.toContain("show only in the desktop app");
+  });
+
+  it("says where they show once the computer reports one open", async () => {
+    const root = await openInbox(undefined, 2);
+    expect(root.textContent).toContain("show only in the desktop app");
   });
 });
