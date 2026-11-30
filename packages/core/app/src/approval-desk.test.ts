@@ -1,57 +1,192 @@
+import type { OpenApproval, Scheduler } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { ApprovalDesk, type OpenApproval } from "./approval-desk.ts";
+import { ApprovalDesk, approvalSignedText, approvalTimerKey } from "./approval-desk.ts";
 
-const approval: OpenApproval = {
-  id: "acme-run:call-1",
-  runId: "acme-run",
-  agentId: "writer",
-  tool: "Bash",
-  args: { command: "rm -rf build" },
-  expiresAt: "2026-11-30T10:05:00.000Z",
-};
+const digest = "a".repeat(64);
+const otherDigest = "b".repeat(64);
+const hostId = "acme-host";
 
-function deskWithLog(): { desk: ApprovalDesk; seen: string[] } {
-  const desk = new ApprovalDesk((error) => {
-    throw error;
+/** A desk on in-memory ports; `sign` stands in for a registered confirmer's key. */
+function deskWith(options: { now?: () => Date; left?: OpenApproval[] } = {}) {
+  const stored = new Map((options.left ?? []).map((each) => [each.id, each]));
+  const timers = new Map<string, string>();
+  const signed = new Set<string>();
+  const scheduler: Scheduler = {
+    schedule: async (_key, timerId, at) => void timers.set(timerId, at),
+    cancel: async (_key, timerId) => void timers.delete(timerId),
+    pending: async () => [],
+  };
+  let nextId = 0;
+  let itemDigest = digest;
+  const desk = new ApprovalDesk({
+    open: {
+      put: async (approval) => void stored.set(approval.id, approval),
+      get: async (id) => stored.get(id),
+      remove: async (id) => void stored.delete(id),
+      list: async () => [...stored.values()],
+    },
+    keys: { verify: async (message, signature) => signed.has(`${signature}|${message}`) },
+    scheduler,
+    hostId,
+    newId: () => `approval-${++nextId}`,
+    now: options.now ?? (() => new Date("2026-11-30T10:00:00.000Z")),
+    onListenerError: (error) => {
+      throw error;
+    },
   });
   const seen: string[] = [];
   desk.events.subscribe((envelope) => seen.push(envelope.event));
-  return { desk, seen };
+  const request = () =>
+    desk.request({
+      kind: "risky-answer",
+      question: "Approve the payment?",
+      digest,
+      waitMs: 60_000,
+      currentDigest: async () => itemDigest,
+    });
+  /** Asks, and returns the outcome's promise once `approval.requested` is out. */
+  const ask = async () => {
+    const requested = new Promise<void>((published) => {
+      const stop = desk.events.subscribe((envelope) => {
+        if (envelope.event !== "approval.requested") return;
+        stop();
+        published();
+      });
+    });
+    const outcome = request();
+    await requested;
+    return { outcome };
+  };
+  const sign = (
+    id: string,
+    answer: "yes" | "no",
+    fields: { host?: string; digest?: string } = {},
+  ) => {
+    const command = {
+      id,
+      digest: fields.digest ?? digest,
+      answer,
+      host: fields.host ?? hostId,
+      signature: `sig${id}`,
+    };
+    signed.add(
+      `${command.signature}|${approvalSignedText(command.host, id, command.digest, answer)}`,
+    );
+    return command;
+  };
+  return {
+    desk,
+    seen,
+    timers,
+    ask,
+    request,
+    sign,
+    changeItem: () => {
+      itemDigest = otherDigest;
+    },
+  };
 }
 
 verifies("app.approval-desk", () => {
-  it("publishes the request and resolves with the first client's yes", async () => {
-    const { desk, seen } = deskWithLog();
-    const outcome = desk.request(approval);
+  it("publishes the request with a deadline and runs the action on a signed yes", async () => {
+    const { desk, seen, timers, ask, sign } = deskWith();
+    const { outcome } = await ask();
+    const [open] = await desk.list();
+    expect(open).toMatchObject({
+      id: "approval-1",
+      kind: "risky-answer",
+      digest,
+      expiresAt: "2026-11-30T10:01:00.000Z",
+    });
+    expect(timers.get("approval-1")).toBe("2026-11-30T10:01:00.000Z");
     expect(seen).toEqual(["approval.requested"]);
-    expect(desk.answer(approval.id, true, "phone")).toBe("answered");
-    expect(desk.answer(approval.id, false, "studio")).toBe("unknown");
+    expect(await desk.answer(sign("approval-1", "yes"))).toBe("approved");
     await expect(outcome).resolves.toBe("approved");
-    expect(seen).toEqual(["approval.requested", "approval.answered"]);
-    expect(desk.open()).toEqual([]);
+    expect(await desk.answer(sign("approval-1", "yes"))).toBe("unknown");
+    expect(timers.size).toBe(0);
   });
 
-  it("lists a waiting approval to a client that connects late, which can answer no", async () => {
-    const { desk } = deskWithLog();
-    const outcome = desk.request(approval);
-    const late = desk.open();
-    expect(late).toEqual([approval]);
-    desk.answer(late[0]?.id ?? "", false, "web");
-    await expect(outcome).resolves.toBe("denied");
+  it("lets a client that connects after the request list it and answer it", async () => {
+    const { desk, ask, sign } = deskWith();
+    const { outcome } = await ask();
+    const [late] = await desk.list();
+    expect(await desk.answer(sign(late?.id ?? "", "no"))).toBe("declined");
+    await expect(outcome).resolves.toBe("declined");
   });
 
-  it("takes an expired approval as no, and a later yes changes nothing", async () => {
-    const { desk } = deskWithLog();
-    const outcome = desk.request(approval);
-    expect(desk.expire(approval.id)).toBe("answered");
-    expect(desk.answer(approval.id, true, "phone")).toBe("unknown");
-    await expect(outcome).resolves.toBe("timed-out");
+  it("answers busy while another approval is open", async () => {
+    const { ask, request } = deskWith();
+    await ask();
+    await expect(request()).resolves.toBe("busy");
   });
 
-  it("refuses a second request with an id that still waits", () => {
-    const { desk } = deskWithLog();
-    void desk.request(approval);
-    expect(() => desk.request(approval)).toThrow(/already waits/);
+  it("declines when the deadline passes, and a later yes finds nothing", async () => {
+    const { desk, ask, sign } = deskWith();
+    const { outcome } = await ask();
+    await desk.onTimer({
+      key: approvalTimerKey,
+      timerId: "approval-1",
+      at: "2026-11-30T10:01:00.000Z",
+    });
+    await expect(outcome).resolves.toBe("declined");
+    expect(await desk.answer(sign("approval-1", "yes"))).toBe("unknown");
   });
+
+  it("declines a yes signed after the deadline even before the timer arrives", async () => {
+    let now = new Date("2026-11-30T10:00:00.000Z");
+    const { desk, ask, sign } = deskWith({ now: () => now });
+    const { outcome } = await ask();
+    now = new Date("2026-11-30T10:01:00.000Z");
+    expect(await desk.answer(sign("approval-1", "yes"))).toBe("declined");
+    await expect(outcome).resolves.toBe("declined");
+  });
+
+  it("declines an approval left open by an earlier start", async () => {
+    const left: OpenApproval = {
+      id: "approval-9",
+      kind: "folder-trust",
+      question: "Trust acme?",
+      digest,
+      expiresAt: "2026-11-30T10:01:00.000Z",
+    };
+    const { desk, seen } = deskWith({ left: [left] });
+    await desk.start();
+    expect(await desk.list()).toEqual([]);
+    expect(seen).toEqual(["approval.answered"]);
+  });
+
+  it("answers item_changed when the item moved on since it was asked", async () => {
+    const { desk, ask, sign, changeItem } = deskWith();
+    const { outcome } = await ask();
+    changeItem();
+    expect(await desk.answer(sign("approval-1", "yes"))).toBe("item_changed");
+    await expect(outcome).resolves.toBe("item_changed");
+  });
+
+  it("answers unknown for an id that names no open approval", async () => {
+    const { desk } = deskWith();
+    expect(await desk.answer({ id: "approval-1\n" })).toBe("unknown");
+    expect(await desk.answer(null)).toBe("unknown");
+  });
+});
+
+verifies("app.approval-desk", () => {
+  const faults: Record<string, (sign: ReturnType<typeof deskWith>["sign"]) => unknown> = {
+    unsigned: (sign) => ({ ...sign("approval-1", "yes"), signature: undefined }),
+    "an unknown key": (sign) => ({ ...sign("approval-1", "yes"), signature: "sigother" }),
+    "another host": (sign) => sign("approval-1", "yes", { host: "other-host" }),
+    "a wrong digest": (sign) => sign("approval-1", "yes", { digest: otherDigest }),
+    "an extra field": (sign) => ({ ...sign("approval-1", "yes"), keyId: "desktop" }),
+    "a newline in a field": (sign) => ({ ...sign("approval-1", "yes"), host: `${hostId}\n` }),
+    "an answer other than yes or no": (sign) => ({ ...sign("approval-1", "yes"), answer: "YES" }),
+  };
+  for (const [fault, command] of Object.entries(faults)) {
+    it(`declines an answer with ${fault}`, async () => {
+      const { desk, ask, sign } = deskWith();
+      const { outcome } = await ask();
+      expect(await desk.answer(command(sign))).toBe("declined");
+      await expect(outcome).resolves.toBe("declined");
+    });
+  }
 });

@@ -105,11 +105,14 @@ export {
   type SandboxReason,
 } from "./agent-placement.ts";
 export {
-  type ApprovalAnswerStatus,
+  type AnswerApprovalStatus,
   ApprovalDesk,
+  type ApprovalDeskParts,
   type ApprovalEvents,
   type ApprovalOutcome,
-  type OpenApproval,
+  type ApprovalRequest,
+  approvalSignedText,
+  approvalTimerKey,
 } from "./approval-desk.ts";
 export { changesBetween, ListCursorError, pageOf } from "./boundary-lists.ts";
 export {
