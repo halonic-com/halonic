@@ -304,7 +304,9 @@ verifies("messenger.activity-steps", () => {
       const url = `https://acme.test/${"a".repeat(200)}`;
       const step = command(3, "acme-deploy", { reason: [{ text: url }] });
       const { page } = await liamsChat(working, answer([step]));
-      const reason = [...panel(page).querySelectorAll("p")].find((each) => each.textContent === url);
+      const reason = [...panel(page).querySelectorAll("p")].find(
+        (each) => each.textContent === url,
+      );
       expect(reason?.className).toContain("break-words");
     });
 
