@@ -1,4 +1,6 @@
 import type { SpawnOptions } from "node:child_process";
+import { closeSync, openSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   effectiveToolScriptLimits,
   type ToolScriptIsolate,
@@ -274,6 +276,44 @@ describe("createNodeWorkerToolScriptIsolate", () => {
             limits: { cpuMs: 10_000, wallClockMs: 15_000 },
           });
           expect(result, behaviour).toMatchObject({ ok: false, reason: "limit.memory" });
+        }
+      },
+    );
+
+    it("refuses a script too large for one frame before it takes a slot or a worker", async () => {
+      const { isolate, starts } = standIn({ maxWorkers: 1 });
+      const result = await run(isolate, "x".repeat(1024 * 1024));
+      expect(result).toEqual({
+        ok: false,
+        reason: "toolscript.failed",
+        message: "The script is too large to run.",
+        log: [],
+        limits: agent,
+      });
+      expect(starts).toEqual([]);
+      // The slot was never taken, so the next run still gets one.
+      expect(await run(isolate, "surroundings")).toMatchObject({ ok: true });
+    });
+
+    it.runIf(process.platform === "linux")(
+      "gives the worker no fd the parent opened, only its three pipes and Node's own",
+      async () => {
+        const canary = openSync(fileURLToPath(import.meta.url), "r");
+        try {
+          const result = await run(standIn().isolate, "fds");
+          expect(result).toMatchObject({ ok: true });
+          const fds = (result.ok ? result.output : []) as { fd: number; target: string }[];
+          expect(fds.map((entry) => entry.target)).not.toContain(fileURLToPath(import.meta.url));
+          expect(
+            fds.filter((entry) => entry.target.startsWith("/")).map((entry) => entry.target),
+          ).toEqual(expect.not.arrayContaining([expect.stringMatching(/\.(ts|js)$/u)]));
+          expect(fds.slice(0, 3).map((entry) => entry.target)).toEqual([
+            expect.stringMatching(/^(pipe|socket):/u),
+            expect.stringMatching(/^(pipe|socket):/u),
+            expect.stringMatching(/^(pipe|socket):/u),
+          ]);
+        } finally {
+          closeSync(canary);
         }
       },
     );

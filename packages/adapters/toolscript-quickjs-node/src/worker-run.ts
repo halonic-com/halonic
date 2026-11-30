@@ -67,16 +67,19 @@ class WorkerRun implements WorkerHandler {
 
   start(request: WorkerRequest, startLimitMs: number): void {
     this.#signal?.addEventListener("abort", this.#cancelled, { once: true });
-    void this.#worker.ready.then((ready) => {
-      if (this.#done) return;
-      if (!ready) {
-        this.gone();
-        return;
-      }
-      this.#after(startLimitMs, "toolscript.failed");
-      this.#watch();
-      this.#worker.assign(request, this);
-    });
+    void this.#worker.ready
+      .then((ready) => {
+        if (this.#done) return;
+        if (!ready) {
+          this.gone();
+          return;
+        }
+        this.#after(startLimitMs, "toolscript.failed");
+        this.#watch();
+        this.#worker.assign(request, this);
+      })
+      // Never an unhandled rejection in the server: whatever throws here ends this run only.
+      .catch(() => this.gone());
   }
 
   started(): void {

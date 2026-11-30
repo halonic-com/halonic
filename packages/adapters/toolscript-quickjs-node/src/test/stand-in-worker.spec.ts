@@ -2,7 +2,7 @@
 // what the request's `code` says, so the parent's side meets each way a
 // worker can go wrong.
 
-import { openSync } from "node:fs";
+import { openSync, readdirSync, readlinkSync } from "node:fs";
 import { stdin, stdout } from "node:process";
 import { encodeFrame, FrameReader, maxFrameBytes } from "../worker-frames.ts";
 import { readyMessage, startedMessage, type WorkerRequest } from "../worker-messages.ts";
@@ -66,6 +66,21 @@ function behave(behaviour: string): void {
     }
     case "fd-bomb":
       for (;;) openSync(process.execPath, "r");
+    case "fds": {
+      // Read before anything else opens a file, so only what the worker started with shows.
+      const fds = readdirSync("/proc/self/fd")
+        .map(Number)
+        .sort((a, b) => a - b);
+      const open = fds.flatMap((fd) => {
+        try {
+          return [{ fd, target: readlinkSync(`/proc/self/fd/${fd}`) }];
+        } catch {
+          return [];
+        }
+      });
+      result({ ok: true, output: open, log: [] });
+      break;
+    }
     case "surroundings":
       result({
         ok: true,

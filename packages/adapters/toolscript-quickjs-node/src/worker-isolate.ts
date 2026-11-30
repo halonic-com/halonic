@@ -6,7 +6,8 @@ import {
   toolScriptDefaultLimits,
 } from "@halonicjs/ports";
 import { refusalOf } from "./plain-input.ts";
-import { failedRun } from "./worker-messages.ts";
+import { fitsInFrame } from "./worker-frames.ts";
+import { failedRun, type WorkerRequest } from "./worker-messages.ts";
 import {
   startWorker,
   type WorkerPlace,
@@ -76,21 +77,21 @@ export function workerIsolate(
       const runLimits = effectiveToolScriptLimits(limits, request.limits);
       const refusal = refusalOf(request, runLimits);
       if (refusal !== undefined) return refusal;
+      const workerRequest: WorkerRequest = {
+        type: "run",
+        runId: request.runId,
+        code: request.code,
+        input: JSON.stringify(request.input),
+        limits: runLimits,
+      };
+      // Refused before it waits for a slot or takes a worker: the frame would never be sent.
+      if (!fitsInFrame(workerRequest)) {
+        return failedRun("toolscript.failed", runLimits, "The script is too large to run.");
+      }
       const release = await slots.take(request.signal);
       if (release === undefined) return failedRun("toolscript.cancelled", runLimits);
       try {
-        return await runInWorker(
-          spare,
-          place.startLimitMs,
-          {
-            type: "run",
-            runId: request.runId,
-            code: request.code,
-            input: JSON.stringify(request.input),
-            limits: runLimits,
-          },
-          request.signal,
-        );
+        return await runInWorker(spare, place.startLimitMs, workerRequest, request.signal);
       } finally {
         release();
       }

@@ -14,6 +14,11 @@ export class FrameError extends Error {
   override readonly name = "FrameError";
 }
 
+/** Whether `value` as JSON fits in one frame. */
+export function fitsInFrame(value: unknown): boolean {
+  return Buffer.byteLength(JSON.stringify(value), "utf8") <= maxFrameBytes;
+}
+
 /** `value` as one frame: its length, then its JSON. */
 export function encodeFrame(value: unknown): Buffer {
   const body = Buffer.from(JSON.stringify(value), "utf8");
