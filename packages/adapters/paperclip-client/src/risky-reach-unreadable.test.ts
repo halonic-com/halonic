@@ -136,7 +136,8 @@ verifies("paperclip-client.risky-reach-unreadable", () => {
     });
 
     it("reads a join without defaults as Paperclip sends it, agentDefaultsPayload null, as no variables", () => {
-      // The shape Paperclip 2026.1117.0 returns for an invite accepted without defaults (HAL-22371).
+      // The shape Paperclip 2026.1117.0 returns for an invite accepted without defaults
+      // (HAL-22371).
       const reach = joinReach({
         requestType: "agent",
         agentName: "Acme Visitor",
