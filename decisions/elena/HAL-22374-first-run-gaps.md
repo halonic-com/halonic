@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22374 (gap G1 of the first-run flow check on HAL-22363; the ways out are the board-approved first-run-flow section 5 on HAL-7985)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:u70QHzNuTTHCiw8mPNo0dqYHmDFD+0YSZS11pihgJwUDzoFw/IYQwnzWH6QL5PnaXqF9vw/2VIgB0zWZbeHIBw==
 
 `first-run.bar` said the bar shows no way out on Model, Run and Approve "until the screens that own
 them are built". Check this computer has shipped, so the bar now offers **Something wrong?** (which
