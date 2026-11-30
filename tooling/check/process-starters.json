@@ -10,7 +10,7 @@
       "scriptsTest": "apps/agent-host/src/scripts.starts.test.ts"
     },
     "apps/agent-host/src/main.ts": {
-      "reason": "The agent host executable's entry point. With createRequire it loads only files of the payload the build embedded, unpacked and checked against their SHA-256 digests: the host's entry, and the manifest's programs (srt's dist/cli.js, which sandbox-srt starts through process.execPath). Any other first argument is not run, so never a skill's scripts.",
+      "reason": "The agent host executable's entry point. With createRequire it loads only files of the payload the build embedded, unpacked and checked against their SHA-256 digests: the host's entry, and the manifest's programs (srt's dist/cli.js, which sandbox-srt starts through process.execPath). It also runs sandbox-srt's fence probe: a .halonic-fence-probe-<hex>.cjs file whose bytes, read once, must match fenceProbeSha256, run from those bytes with runInThisContext and createRequire. Any other first argument is not run, so never a skill's scripts.",
       "scriptsTest": "apps/agent-host/src/main.test.ts"
     },
     "apps/agent-host/src/terminal/open-terminal.ts": {
