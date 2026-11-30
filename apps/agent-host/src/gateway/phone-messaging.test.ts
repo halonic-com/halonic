@@ -88,7 +88,12 @@ verifies("agent-host.gateway-phone-messaging", () => {
   describe("phoneMessaging", () => {
     it("forwards only the view's members, with no files and only `to` of the options", async () => {
       const { calls, messaging, team, reactions } = recordingHub();
-      const view = phoneMessaging(messaging, team, reactions);
+      const view = phoneMessaging({
+        messaging,
+        team,
+        reactions,
+        freshInboxItem: async () => undefined,
+      });
       const file = { name: "a.png", type: "image/png", bytes: new Uint8Array(1) };
       const options = { to: ["agent-bo"], silent: true } as { to: string[] };
       await view.send("conv-1", "Go", [file], options);
@@ -131,7 +136,7 @@ verifies("agent-host.gateway-phone-messaging", () => {
       const workspace = await desktop.messaging.of(desktop.workspace);
       if (workspace === undefined) throw new Error("The workspace has no messaging.");
       await desktop.wait(30_000);
-      const view = phoneMessaging(workspace.messaging, workspace.team, workspace.reactions);
+      const view = phoneMessaging(workspace);
       const conversation = (await view.listConversations())[0]?.id ?? "none";
       const script = [
         ...["sources", "agents", "conversations", "inbox", "work"].map((what) => ({

@@ -1,9 +1,11 @@
-import type {
-  AgentMessaging,
-  MessageReactions,
-  PhoneMessaging,
-  TeamStatus,
-} from "@halonicjs/ports";
+import type { MessageReactions, PhoneMessaging, TeamStatus } from "@halonicjs/ports";
+import { type CheckedMessaging, checkAnswer } from "../messaging/answer-checks.ts";
+
+/** The workspace a paired phone's view reads: its messaging, team status and reactions. */
+export interface PhoneWorkspace extends CheckedMessaging {
+  team: TeamStatus;
+  reactions: MessageReactions;
+}
 
 /**
  * The host's allow-list view of its agent ports for a paired phone
@@ -11,12 +13,10 @@ import type {
  * forwarded on its own, with no spread and no proxy, so a member the hub
  * gains later never reaches a phone without a line here and its own "safe
  * from the phone" decision. `reactions` adds or removes only the person's own.
+ * An answer passes the same checks as Studio's (`checkAnswer`) before it reaches the hub.
  */
-export function phoneMessaging(
-  messaging: AgentMessaging,
-  team: TeamStatus,
-  reactions: MessageReactions,
-): PhoneMessaging {
+export function phoneMessaging(workspace: PhoneWorkspace): PhoneMessaging {
+  const { messaging, team, reactions } = workspace;
   return {
     listSources: () => messaging.listSources(),
     listAgents: () => messaging.listAgents(),
@@ -25,7 +25,12 @@ export function phoneMessaging(
     listInboxItems: () => messaging.listInboxItems(),
     listWork: () => messaging.listWork(),
     search: (text) => messaging.search(text),
-    answer: (item, answer) => messaging.answer(item, answer),
+    answer: async (item, answer) => {
+      // The phone has no confirm step of its own: its Approve is the person's yes.
+      const checked = await checkAnswer(workspace, item, answer, false);
+      if (checked.kind === "refused") return checked.result;
+      return messaging.answer(checked.item.id, answer);
+    },
     // The phone sends no files, and only `to` of the options: nothing else reaches the hub.
     send: (conversation, body, _attachments, options) =>
       messaging.send(

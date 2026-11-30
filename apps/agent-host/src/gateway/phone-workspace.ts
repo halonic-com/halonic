@@ -16,7 +16,7 @@ export function phoneWorkspaceMessaging(pick: PhoneWorkspacePick): PhoneMessagin
   const view = async (): Promise<PhoneMessaging> => {
     const workspace = await pick();
     if (workspace === undefined) throw new Error("No workspace's messaging is open for the phone");
-    return phoneMessaging(workspace.messaging, workspace.team, workspace.reactions);
+    return phoneMessaging(workspace);
   };
   return {
     listSources: async () => (await view()).listSources(),
