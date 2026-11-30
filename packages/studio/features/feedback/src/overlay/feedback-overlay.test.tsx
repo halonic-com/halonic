@@ -258,6 +258,20 @@ verifies("feedback.overlay", () => {
     expect(selected(shell)).toEqual([]);
   });
 
+  it("still selects a box when the canvas has no 2D context, so the overlay never sticks", async () => {
+    // A canvas that can't draw leaves the box showing the live window (Liam's nit on #6284).
+    canvasPrototype["getContext"] = () => null;
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const shell = await mount();
+    dragFrom([10, 10], [18, 18]);
+    expect(quiet).toHaveBeenCalledWith("The still in the box wasn't drawn:", expect.any(Error));
+    await act(async () => pointer("pointerup", 18, 18));
+    expect(selected(shell)).toHaveLength(1);
+    expect(closed).toHaveBeenCalled();
+    expect(kept).toHaveBeenCalledOnce();
+    expect(shell.invoke).not.toHaveBeenCalledWith("plugin:feedback|end");
+  });
+
   it("keeps one dim for the overlay's life, so it doesn't flash on a click or while drawing", async () => {
     await mount();
     const dimBefore = element.querySelector("[data-feedback-dim]");
