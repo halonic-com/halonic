@@ -1,20 +1,11 @@
 import type { ServerResponse } from "node:http";
 import { readInboxAnswer } from "@halonicjs/host-server";
-import {
-  type AnswerResult,
-  type InboxAnswer,
-  type InboxItem,
-  reachIsDenied,
-} from "@halonicjs/ports";
+import type { AnswerResult, InboxAnswer } from "@halonicjs/ports";
 import { type Schema, s } from "@halonicjs/schema-kit";
 import { type HostRoute, sendError, sendJson } from "../server/host-server.ts";
 import { readCheckedBody } from "../server/json-body.ts";
-import {
-  answerDigest,
-  confirmationOf,
-  needsConfirmation,
-  offeredOption,
-} from "./answer-confirmation.ts";
+import { checkAnswer } from "./answer-checks.ts";
+import { answerDigest, confirmationOf, needsConfirmation } from "./answer-confirmation.ts";
 import type { DesktopMessaging } from "./desktop-messaging.ts";
 import type { WorkspaceMessaging } from "./workspace-messaging.ts";
 
@@ -96,15 +87,10 @@ async function answerOnce(
   digest: string | undefined,
 ): Promise<Outcome> {
   const answer: InboxAnswer | null = readInboxAnswer(rawAnswer);
-  if (answer === null) return refused("bad-answer");
-  const found = await freshItem(messaging, item, digest !== undefined);
-  if (found === undefined) return refused("not-found");
-  // An option the item doesn't offer never reaches the shell's dialog, so no page text does.
-  const unoffered = answer.kind === "option" && offeredOption(found, answer.option) === undefined;
-  if (unoffered && needsConfirmation(found, answer)) return refused("bad-answer");
-  // Row C5: an approve that sets a denied variable is refused, as the stepper refuses the name,
-  // before the shell is asked and whatever digest a send carries (`agent-host.risky-answer-denied`).
-  if (needsConfirmation(found, answer) && reachIsDenied(found.reach)) return refused("bad-answer");
+  if (answer === null) return { status: 200, result: { outcome: "refused", reason: "bad-answer" } };
+  const checked = await checkAnswer(messaging, item, answer, digest !== undefined);
+  if (checked.kind === "refused") return { status: 200, result: checked.result };
+  const found = checked.item;
   if (digest !== undefined && digest !== answerDigest(found, answer)) {
     return { status: 409, kind: "item_changed" };
   }
@@ -116,29 +102,6 @@ async function answerOnce(
     };
   }
   return { status: 200, result: await messaging.messaging.answer(found.id, answer) };
-}
-
-/**
- * The workspace's item `item`. The sources' local copy can lag behind them: an agent can resubmit
- * an approval with new variables after a revision request. So for a confirmed send, or an item the
- * copy holds as anything but `normal`, the host first reads the item's source again with a read
- * that starts now, and the person confirms, and the source gets, what the source holds now. When
- * that read fails it throws, so the route answers 502 and sends nothing rather than trust the copy.
- * The item after that read comes from the sources, not the cache, which can still hold the old copy.
- */
-async function freshItem(
-  messaging: WorkspaceMessaging,
-  item: string,
-  confirmed: boolean,
-): Promise<InboxItem | undefined> {
-  const stored = (await messaging.messaging.listInboxItems()).find((each) => each.id === item);
-  const normal = stored !== undefined && (stored.risk === undefined || stored.risk === "normal");
-  if (!confirmed && (stored === undefined || normal)) return stored;
-  return messaging.freshInboxItem(item);
-}
-
-function refused(reason: "bad-answer" | "not-found"): Outcome {
-  return { status: 200, result: { outcome: "refused", reason } };
 }
 
 const refusalText = {
