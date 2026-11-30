@@ -1,0 +1,18 @@
+{
+  "identifier": "desktop-feedback-permission",
+  "description": "On desktop, the window that explains macOS' Screen Recording permission for feedback screenshots (HAL-18817, sketch on HAL-18562) may ask macOS for it through plugin:feedback|permission_request, only from its Continue button and only while it has focus; open Privacy & Security, Screen & System Audio Recording, through plugin:feedback|permission_settings; and close itself through plugin:feedback|end, which also ends a feedback under way. Each command also refuses any other window. It gets no still, no crop and no host settings. It is local only, so the Studio the computer serves gets nothing.",
+  "local": true,
+  "windows": [
+    "feedback-permission"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "feedback:allow-permission-request",
+    "feedback:allow-permission-settings",
+    "feedback:allow-end"
+  ]
+}

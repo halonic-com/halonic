@@ -24,15 +24,16 @@ use objc2_screen_capture_kit::{
     SCWindow,
 };
 
-use crate::display::{DisplayFrame, source_box};
+use crate::display::{DisplayFrame, part_size, source_box};
 use crate::{Access, ScreenArea, Still, StillError, still_from_bgra_rows};
 
 /// How long `take` waits for ScreenCaptureKit. A still takes well under a
 /// second; this only stops a thread waiting for an answer that never comes.
 const WAIT: Duration = Duration::from_secs(5);
 
-/// What ScreenCaptureKit's answer comes back as.
-type Taken = Result<CFRetained<CGImage>, StillError>;
+/// What ScreenCaptureKit's answer comes back as: the image, and the size
+/// in device pixels of the part of the window it holds.
+type Taken = Result<(CFRetained<CGImage>, (u32, u32)), StillError>;
 
 /// Whether Screen Recording is allowed for this app. Never shows a prompt.
 pub(crate) fn access() -> Access {
@@ -77,14 +78,17 @@ pub(crate) fn take(area: &ScreenArea) -> Result<Still, StillError> {
     // SAFETY: the handler matches the selector's signature, and the system
     // copies the block, so it lives until it is called.
     unsafe { SCShareableContent::getShareableContentWithCompletionHandler(&on_content) };
-    let image = receiver
+    let (image, (width, height)) = receiver
         .recv_timeout(WAIT)
         .map_err(|_| failed("ScreenCaptureKit didn't answer"))??;
-    still_from_image(&image, area.width, area.height)
+    still_from_image(&image, width, height)?
+        .padded_to(area.width, area.height)
+        .ok_or_else(|| failed("the display's part is larger than the window"))
 }
 
-/// Asks for a still of the display that holds `area`, sized to `area`'s
-/// device pixels; the answer goes to `sender`.
+/// Asks for a still of the part of `area` on the display that holds its
+/// top-left corner, sized to that part's device pixels; the answer goes to
+/// `sender`.
 fn capture_display(content: &SCShareableContent, area: &ScreenArea, sender: SyncSender<Taken>) {
     // SAFETY: `content` is live for the handler's call, and this runs in it.
     let displays = unsafe { content.displays() }.to_vec();
@@ -97,6 +101,7 @@ fn capture_display(content: &SCShareableContent, area: &ScreenArea, sender: Sync
         send(&sender, Err(failed("display list")));
         return;
     };
+    let size = part_size(area, &source);
     let excluded = NSArray::<SCWindow>::new();
     // SAFETY: a new filter of one live display, excluding no window; the
     // configuration is new and only this call sets it.
@@ -107,8 +112,8 @@ fn capture_display(content: &SCShareableContent, area: &ScreenArea, sender: Sync
             &excluded,
         );
         let configuration = SCStreamConfiguration::new();
-        configuration.setWidth(area.width as usize);
-        configuration.setHeight(area.height as usize);
+        configuration.setWidth(size.0 as usize);
+        configuration.setHeight(size.1 as usize);
         configuration.setSourceRect(CGRect::new(
             CGPoint::new(source.x, source.y),
             CGSize::new(source.width, source.height),
@@ -126,7 +131,9 @@ fn capture_display(content: &SCShareableContent, area: &ScreenArea, sender: Sync
                 error.as_ref(),
             )
         };
-        let taken = image.ok_or_else(|| refused("SCScreenshotManager", error));
+        let taken = image
+            .map(|image| (image, size))
+            .ok_or_else(|| refused("SCScreenshotManager", error));
         send(&sender, taken);
     });
     // SAFETY: the filter and configuration are live, the handler matches

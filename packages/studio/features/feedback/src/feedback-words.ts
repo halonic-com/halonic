@@ -16,6 +16,28 @@ export const feedbackWords = {
   unavailable: "Studio can't take a screenshot for feedback on this system.",
   /** Closes the not-available window. */
   notNow: "Not now",
+  /**
+   * The Screen Recording explainer on macOS, from the sketch's §4 (HAL-18562). `keys` is the
+   * person's current shortcut.
+   */
+  permissionTitle: "Allow screen capture for feedback",
+  permissionWhy:
+    "To send a screenshot with your feedback, macOS needs to let Halonic Studio capture the screen.",
+  permissionHow: (keys: string) =>
+    `Studio takes one picture when you press ${keys} and keeps only the area you select. It never records in the background.`,
+  permissionSteps: [
+    "Choose Continue, then Open System Settings.",
+    "Turn on Halonic Studio under Screen & System Audio Recording.",
+    "If macOS asks, choose Quit & Reopen.",
+  ],
+  /**
+   * After Continue, or once it was used: macOS usually lets Studio capture the screen only after
+   * it restarts (Liam on HAL-22271). Not in the sketch; Sofia checks it.
+   */
+  permissionRestart:
+    "macOS lets Studio capture the screen only after it restarts. If it doesn't restart by itself, quit Halonic Studio and open it again.",
+  continue: "Continue",
+  openSettings: "Open System Settings",
   /** Under the text field when Send is pressed with nothing written. */
   emptyText: "Write a line about what you saw.",
   /** The Send feedback dialog's title, and its two buttons. */

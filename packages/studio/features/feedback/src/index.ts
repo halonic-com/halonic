@@ -17,6 +17,7 @@ export {
   type FeedbackWindowKind,
   type MountedFeedbackWindow,
   mountFeedbackWindow,
+  permissionWindowOf,
 } from "./feedback-windows.tsx";
 export { feedbackWords } from "./feedback-words.ts";
 export {

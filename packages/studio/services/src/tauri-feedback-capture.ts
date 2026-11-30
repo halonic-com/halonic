@@ -1,10 +1,16 @@
-import type { FeedbackCapture, FeedbackStill, FeedbackStillSize } from "@halonicjs/app";
+import type {
+  FeedbackCapture,
+  FeedbackStill,
+  FeedbackStillSize,
+  ScreenAccess,
+} from "@halonicjs/app";
 import type { TauriIpc } from "./tauri-ipc.ts";
 
 /**
  * The shell's commands for the feedback (`feedback_capture.rs`). Each window's capability grants
  * only its own: Studio's own windows (Studio, Halonic Inbox, Halonic Messenger) `start`, `still`,
- * `select` and `end`, the Send feedback window `crop` and `end`, the not-available window `end`.
+ * `select` and `end`, the Send feedback window `crop` and `end`, the not-available window `end`,
+ * and the Screen Recording explainer `permissionRequest`, `permissionSettings` and `end`.
  */
 export const feedbackCommands = {
   /**
@@ -26,6 +32,13 @@ export const feedbackCommands = {
   crop: "plugin:feedback|crop",
   /** Ends the feedback: closes every feedback window and keeps nothing. */
   end: "plugin:feedback|end",
+  /**
+   * The explainer's Continue: asks macOS for Screen Recording, only while the explainer has focus;
+   * answers `granted` or `not_granted`, and `granted` elsewhere.
+   */
+  permissionRequest: "plugin:feedback|permission_request",
+  /** Opens Privacy & Security → Screen & System Audio Recording; does nothing elsewhere. */
+  permissionSettings: "plugin:feedback|permission_settings",
 } as const;
 
 /**
@@ -47,7 +60,17 @@ export function tauriFeedbackCapture(ipc: TauriIpc): FeedbackCapture {
     end: async () => {
       await ipc.invoke(feedbackCommands.end);
     },
+    requestScreenAccess: async () =>
+      screenAccessOf(await ipc.invoke(feedbackCommands.permissionRequest)),
+    openScreenSettings: async () => {
+      await ipc.invoke(feedbackCommands.permissionSettings);
+    },
   };
+}
+
+/** The shell's answer to `permission_request`; anything but `granted` can't be used yet. */
+function screenAccessOf(answer: unknown): ScreenAccess {
+  return answer === "granted" ? "granted" : "not_granted";
 }
 
 /** The `{ width, height }` the shell answers `start` with, or `undefined` for anything else. */

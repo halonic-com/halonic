@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-18970 (plan on HAL-18919); the sentence is checked by Sofia on HAL-18970
 
-Where no screen still can be taken yet, such as on macOS or Linux on Wayland, the feedback
+Where no screen still can be taken yet, such as on Linux on Wayland or macOS before 14, the feedback
 shortcut's window shall say "Studio can't take a screenshot for feedback on this system." with
 a "Not now" button. When the person chooses "Not now" or presses Esc, the window shall call
 `plugin:feedback|end`. The window shall never ask for a still.

@@ -18,6 +18,8 @@ const capture: FeedbackCapture = {
   select: async () => undefined,
   crop: async () => greyCrop(),
   end: async () => undefined,
+  requestScreenAccess: async () => "granted",
+  openScreenSettings: async () => undefined,
 };
 
 function greyCrop() {

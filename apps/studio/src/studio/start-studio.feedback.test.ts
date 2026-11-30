@@ -127,6 +127,20 @@ verifies("studio.feedback-windows", () => {
     );
     expect(called).toEqual([]);
   });
+
+  it("shows only the Screen Recording explainer, with the shortcut the shell handed it, in the window labelled feedback-permission", async () => {
+    const called: string[] = [];
+    const window = Object.assign(webviewLabelled("feedback-permission", called), {
+      __HALONIC_FEEDBACK_PERMISSION__: { asked: false, shortcut: "control+alt+KeyF" },
+    });
+    started = startStudio({ element, window, userAgent: "Mozilla/5.0 (Windows NT 10.0)" });
+    await vi.waitFor(() =>
+      expect(element.textContent).toContain("Allow screen capture for feedback"),
+    );
+    expect(element.textContent).toContain("when you press Ctrl+Alt+F and");
+    expect(element.textContent).not.toContain("Welcome");
+    expect(called).toEqual([]);
+  });
 });
 
 /**

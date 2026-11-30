@@ -350,6 +350,7 @@ export {
   type FeedbackStill,
   type FeedbackStillSize,
   feedbackCaptureKey,
+  type ScreenAccess,
 } from "./feedback-capture.ts";
 export {
   halonicCommand,

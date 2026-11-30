@@ -67,3 +67,20 @@ verifies("feedback.in-app", () => {
     );
   });
 });
+
+verifies("feedback.permission", () => {
+  it("asks the shell for Screen Recording and opens its settings, and counts only granted as usable", async () => {
+    const invoke = vi.fn(async (_command: string) => "granted" as unknown);
+    const capture = tauriFeedbackCapture({ invoke });
+    expect(await capture.requestScreenAccess()).toBe("granted");
+    expect(invoke).toHaveBeenLastCalledWith("plugin:feedback|permission_request");
+    await capture.openScreenSettings();
+    expect(invoke).toHaveBeenLastCalledWith("plugin:feedback|permission_settings");
+    for (const answer of ["not_granted", null, "yes", true]) {
+      invoke.mockResolvedValueOnce(answer);
+      expect(await capture.requestScreenAccess()).toBe("not_granted");
+    }
+    invoke.mockRejectedValueOnce("not_focused");
+    await expect(capture.requestScreenAccess()).rejects.toBe("not_focused");
+  });
+});

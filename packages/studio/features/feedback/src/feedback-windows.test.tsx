@@ -3,12 +3,19 @@ import { tauriFeedbackCapture } from "@halonicjs/studio-services";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { type MountedFeedbackWindow, mountFeedbackWindow } from "./feedback-windows.tsx";
+import {
+  type FeedbackWindow,
+  type MountedFeedbackWindow,
+  mountFeedbackWindow,
+  permissionWindowOf,
+} from "./feedback-windows.tsx";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function fakeShell() {
-  return { invoke: vi.fn(async (_command: string, _args?: Record<string, unknown>) => null) };
+function fakeShell(answer: (command: string) => Promise<unknown> = async () => null) {
+  return {
+    invoke: vi.fn(async (command: string, _args?: Record<string, unknown>) => answer(command)),
+  };
 }
 
 let mounted: MountedFeedbackWindow | undefined;
@@ -25,16 +32,24 @@ afterEach(() => {
   element.remove();
 });
 
-async function mount(kind: "unavailable", shell = fakeShell()) {
+async function mount(window: FeedbackWindow, shell = fakeShell()) {
   await act(async () => {
-    mounted = mountFeedbackWindow(element, { kind }, tauriFeedbackCapture(shell));
+    mounted = mountFeedbackWindow(element, window, tauriFeedbackCapture(shell));
   });
   return shell;
 }
 
+function button(name: string) {
+  return [...element.querySelectorAll("button")].find((each) => each.textContent === name);
+}
+
+function commands(shell: ReturnType<typeof fakeShell>) {
+  return shell.invoke.mock.calls.map(([command]) => command);
+}
+
 verifies("feedback.unavailable", () => {
   it("says capture isn't available here, and Not now or Esc closes it", async () => {
-    const shell = await mount("unavailable");
+    const shell = await mount({ kind: "unavailable" });
     expect(element.textContent).toContain(
       "Studio can't take a screenshot for feedback on this system.",
     );
@@ -46,5 +61,73 @@ verifies("feedback.unavailable", () => {
     const ends = shell.invoke.mock.calls.filter(([command]) => command === "plugin:feedback|end");
     expect(ends).toHaveLength(2);
     expect(shell.invoke).not.toHaveBeenCalledWith("plugin:feedback|start");
+  });
+});
+
+verifies("feedback.permission", () => {
+  const firstTime = { kind: "permission", asked: false, shortcut: "⌘⌥F" } as const;
+
+  it("explains Screen Recording with the person's shortcut, and asks nothing until Continue", async () => {
+    const shell = await mount(firstTime);
+    expect(element.querySelector("h1")?.textContent).toBe("Allow screen capture for feedback");
+    expect(element.textContent).toContain(
+      "Studio takes one picture when you press ⌘⌥F and keeps only the area you select.",
+    );
+    expect(element.textContent).toContain("If macOS asks, choose Quit & Reopen.");
+    expect(button("Open System Settings")).toBeUndefined();
+    expect(commands(shell)).toEqual([]);
+  });
+
+  it("after Continue that isn't usable yet, says Studio must restart and offers System Settings", async () => {
+    const shell = await mount(
+      firstTime,
+      fakeShell(async (command) =>
+        command === "plugin:feedback|permission_request" ? "not_granted" : null,
+      ),
+    );
+    await act(async () => button("Continue")?.click());
+    expect(commands(shell)).toEqual(["plugin:feedback|permission_request"]);
+    expect(element.textContent).toContain("only after it restarts");
+    await act(async () => button("Open System Settings")?.click());
+    expect(commands(shell)).toContain("plugin:feedback|permission_settings");
+    expect(commands(shell)).not.toContain("plugin:feedback|end");
+  });
+
+  it("closes once Continue answers that a still can be taken now", async () => {
+    const shell = await mount(
+      firstTime,
+      fakeShell(async (command) =>
+        command === "plugin:feedback|permission_request" ? "granted" : null,
+      ),
+    );
+    await act(async () => button("Continue")?.click());
+    expect(commands(shell)).toEqual(["plugin:feedback|permission_request", "plugin:feedback|end"]);
+  });
+
+  it("once Continue was used, offers System Settings instead, and Not now or Esc closes", async () => {
+    const shell = await mount({ ...firstTime, asked: true });
+    expect(button("Continue")).toBeUndefined();
+    expect(element.textContent).toContain("only after it restarts");
+    act(() => button("Not now")?.click());
+    act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(commands(shell)).toEqual(["plugin:feedback|end", "plugin:feedback|end"]);
+  });
+
+  it("reads the shell's hint and shortcut from the page, and the defaults without them", () => {
+    const handed = {
+      __HALONIC_FEEDBACK_PERMISSION__: { asked: true, shortcut: "super+alt+KeyF" },
+    };
+    expect(permissionWindowOf(handed, "macos")).toEqual({
+      kind: "permission",
+      asked: true,
+      shortcut: "⌘⌥F",
+    });
+    for (const page of [{}, { __HALONIC_FEEDBACK_PERMISSION__: { asked: "yes", shortcut: 1 } }]) {
+      expect(permissionWindowOf(page, "windows")).toEqual({
+        kind: "permission",
+        asked: false,
+        shortcut: "Ctrl+Shift+F",
+      });
+    }
   });
 });

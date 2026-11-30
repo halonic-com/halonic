@@ -156,6 +156,31 @@ impl Still {
     }
 }
 
+impl Still {
+    /// The still as the top-left part of a `width` × `height` one, the rest
+    /// opaque black: a window cut at its display's edge keeps its size, so
+    /// the page's pixels still match the still's. `None` when the still is
+    /// larger than that.
+    pub fn padded_to(&self, width: u32, height: u32) -> Option<Still> {
+        if self.width > width || self.height > height {
+            return None;
+        }
+        let mut rgba = [0, 0, 0, 0xff].repeat(width as usize * height as usize);
+        let row_bytes = self.width as usize * 4;
+        for row in 0..self.height as usize {
+            let from = row * row_bytes;
+            let to = row * width as usize * 4;
+            rgba.get_mut(to..to + row_bytes)?
+                .copy_from_slice(self.rgba.get(from..from + row_bytes)?);
+        }
+        Some(Still {
+            width,
+            height,
+            rgba,
+        })
+    }
+}
+
 /// Rows of 32-bit BGRA or BGRX pixels, `stride` bytes apart, as a still:
 /// the order Windows' GDI, X11 at depth 24 and macOS' bitmaps hand back. The fourth
 /// byte is ignored, because a screen has nothing behind it, so every pixel

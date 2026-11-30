@@ -106,7 +106,12 @@ export function startStudio(page: StudioPage, desktop = desktopFeatures): Starte
     // The feedback's own small windows start nothing else.
     const feedback = feedbackWindowOf(page.window);
     if (feedback !== undefined) {
-      return startFeedbackWindow(page, { ipc, kind: feedback, display: displaySettingsOf(page) });
+      return startFeedbackWindow(page, {
+        ipc,
+        kind: feedback,
+        display: displaySettingsOf(page),
+        platform,
+      });
     }
     // Quick ask's box starts only itself and the Messenger it asks through, not every feature.
     if (isAskBoxWindow(page.window)) {
