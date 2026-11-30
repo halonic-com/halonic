@@ -7,8 +7,9 @@ WSL 2 running in a Windows 11 VM there. Plan and review: HAL-18572.
 This folder is the setup the board's server session deploys after the pull request merges; the
 server doesn't pull from the repo. It builds the image, the VM and its network (HAL-18572), and
 runs one just-in-time runner per job, each in a fresh VM, behind an admission hook (HAL-18585).
-No workflow uses the runner until the windows-check workflow (HAL-10975) asks for
-`runs-on: [self-hosted, windows, halonic-win]`.
+Only the windows-check workflow (`.github/workflows/windows-check.yml`, HAL-17808) asks for
+`runs-on: [self-hosted, windows, halonic-win]`. Start it with
+`gh workflow run windows-check.yml --ref main`; its result is the `windows-check-part-a` artifact.
 
 ## Isolation
 
@@ -138,9 +139,9 @@ to the repo root unless it starts with `/`).
    *Selected repositories* with only `halonic-com/halonic`, and *Allow public repositories* on (the
    repo is public). The cycle script refuses to register a runner while the group admits any other
    repository.
-3. **Selected workflows, once HAL-10975 lands:** set the group's workflow access to *Selected
+3. **Selected workflows:** set the group's workflow access to *Selected
    workflows* with only the windows-check workflow at `@refs/heads/main`
-   (`halonic-com/halonic/.github/workflows/<its file>@refs/heads/main`). The hook already refuses
+   (`halonic-com/halonic/.github/workflows/windows-check.yml@refs/heads/main`). The hook already refuses
    anything not on `main`; this keeps every other workflow on `main` off the VM too.
 4. **Install and start**, from a checkout of `main`, after a build:
 
