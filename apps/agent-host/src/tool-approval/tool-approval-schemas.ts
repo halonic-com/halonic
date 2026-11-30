@@ -1,4 +1,8 @@
-import { listedToolFingerprintPattern, type WaitingVersion } from "@halonicjs/ports";
+import {
+  listedToolFingerprintPattern,
+  maxWaitingTools,
+  type WaitingVersion,
+} from "@halonicjs/ports";
 import { s } from "@halonicjs/schema-kit";
 import { portSchema } from "../server/port-schema.ts";
 
@@ -29,6 +33,15 @@ const waitingVersion = portSchema<WaitingVersion>(
     })
     .strict(),
 );
+
+/**
+ * The names one source's latest listing holds, so the host forgets the
+ * waiting versions of every other tool of it. A listing the engine reads
+ * holds at most 128 listed tools, fewer than the store keeps waiting.
+ */
+export const forgetWaitingBody = s
+  .object({ location: text, source: text, listedNames: s.array(text).max(maxWaitingTools) })
+  .strict();
 
 /** A version of a listed tool that waits for a person's approval. */
 export const noteWaitingBody = s

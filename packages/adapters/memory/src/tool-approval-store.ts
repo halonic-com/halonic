@@ -55,6 +55,17 @@ export class MemoryToolApprovalStore implements ToolApprovalStore {
     return kept.versions;
   }
 
+  async forgetWaitingExcept(
+    location: string,
+    source: string,
+    listedNames: readonly string[],
+  ): Promise<void> {
+    const { waiting } = this.#source({ location, source });
+    for (const name of [...waiting.keys()]) {
+      if (!listedNames.includes(name)) waiting.delete(name);
+    }
+  }
+
   /**
    * For tests: makes the approval for `key` unreadable, as a damaged file
    * would be. `get` and `list` then throw, and `revoke` still deletes it.

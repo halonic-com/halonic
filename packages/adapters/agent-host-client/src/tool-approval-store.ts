@@ -101,6 +101,16 @@ export class AgentHostToolApprovalStore implements ToolApprovalStore {
     return answer.versions as WaitingVersion[];
   }
 
+  async forgetWaitingExcept(
+    location: string,
+    source: string,
+    listedNames: readonly string[],
+  ): Promise<void> {
+    const where = { location, source };
+    const body = { ...where, listedNames };
+    await this.#call("POST /v1/tool-approvals/forget-waiting", body, where, nothing);
+  }
+
   /** The tools of one source that wait for a person's approval, sorted by name. */
   async waiting(location: string, source: string): Promise<WaitingTool[]> {
     const where = { location, source };

@@ -168,6 +168,24 @@ export class FileToolApprovalStore implements ToolApprovalStore {
     });
   }
 
+  async forgetWaitingExcept(
+    location: string,
+    source: string,
+    listedNames: readonly string[],
+  ): Promise<void> {
+    await this.#refuseInsideWorkspace(location);
+    const key = { location, source };
+    const listed = new Set(listedNames);
+    try {
+      await this.#underSourceLock(key, () =>
+        this.#forgetWaitingWhere(key, (name) => !listed.has(name)),
+      );
+    } catch (error) {
+      // No folder: the source has nothing waiting.
+      if (!isMissing(error)) throw error;
+    }
+  }
+
   /**
    * The tools of one source that wait for a person's approval, each with its
    * versions noted so far, oldest first, sorted by name in UTF-16 code-unit
@@ -235,8 +253,16 @@ export class FileToolApprovalStore implements ToolApprovalStore {
     return text === undefined ? { kind: "read", value: new Map() } : readWaiting(key, text);
   }
 
-  /** Forgets one tool's waiting versions, under the source's lock. Leaves a newer Halonic's file alone. */
+  /** Forgets one tool's waiting versions, under the source's lock. */
   async #forgetWaiting(key: ToolApprovalKey): Promise<void> {
+    await this.#forgetWaitingWhere(key, (name) => name === key.name);
+  }
+
+  /**
+   * Forgets the waiting versions of every tool of the source that `forget`
+   * picks, under the source's lock. Leaves a newer Halonic's file alone.
+   */
+  async #forgetWaitingWhere(key: SourceKey, forget: (name: string) => boolean): Promise<void> {
     const file = join(this.#sourceFolder(key), waitingFile);
     const found = await this.#readWaiting(key);
     if (found.kind === "newer") return;
@@ -244,7 +270,9 @@ export class FileToolApprovalStore implements ToolApprovalStore {
       await rm(file, { force: true });
       return;
     }
-    if (!found.value.delete(key.name)) return;
+    const forgotten = [...found.value.keys()].filter(forget);
+    if (forgotten.length === 0) return;
+    for (const name of forgotten) found.value.delete(name);
     if (found.value.size === 0) {
       await rm(file, { force: true });
     } else {

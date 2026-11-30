@@ -241,6 +241,14 @@ const ROUTES: &[(&str, Route)] = &[
         ),
     ),
     (
+        "POST /v1/tool-approvals/forget-waiting",
+        route(
+            Method::Post,
+            "/v1/tool-approvals/forget-waiting",
+            Answer::Json,
+        ),
+    ),
+    (
         "POST /v1/tool-approvals/waiting",
         route(Method::Post, "/v1/tool-approvals/waiting", Answer::Json),
     ),

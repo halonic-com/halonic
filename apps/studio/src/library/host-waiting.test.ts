@@ -36,7 +36,8 @@ const readNote: ConnectorTool = {
 
 /**
  * Acme's agent host as the approval routes answer: it keeps the approvals and what waits, and a
- * tool comes off the waiting list once it is approved, as the profile's files do.
+ * tool comes off the waiting list once it is approved or a listing of `notes` no longer has it, as
+ * the profile's files do.
  */
 function acmeHost(waiting: string[] = []) {
   const approvals = new Map<string, ToolApproval>();
@@ -59,6 +60,12 @@ function acmeHost(waiting: string[] = []) {
     "POST /v1/tool-approvals/note-waiting": (body) => {
       left.add(String(body["name"]));
       return { status: 200, body: { versions: [body["version"]] } };
+    },
+    // Every tool here is the `notes` connector's, so the listing's names are all that stay.
+    "POST /v1/tool-approvals/forget-waiting": (body) => {
+      const listed = new Set(body["listedNames"] as string[]);
+      for (const name of left) if (!listed.has(name)) left.delete(name);
+      return { status: 200, body: {} };
     },
     "POST /v1/tool-approvals/waiting": () => ({
       status: 200,

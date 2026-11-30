@@ -109,7 +109,9 @@ export const changeWindowMs = waitingVersionKeptMs;
  * Checks one source's listing against its approvals. A listed tool is
  * offered only when its approval has the same server and the same
  * fingerprint; every other listed tool is waiting, and noted with the store
- * so the host can stop asking about a tool its server keeps changing. The
+ * so the host can stop asking about a tool its server keeps changing. A
+ * name the source's waiting list holds but the listing no longer does is
+ * forgotten from it, unless the listing was refused whole. The
  * check only removes tools: it doesn't fence them, check arguments or change
  * a tool's risk.
  *
@@ -171,7 +173,25 @@ export async function approveListedTools(
       keepsChanging: keepsChanging(versions, input.clock.now()),
     });
   }
+  // After the loop, so this listing's versions are noted first. A name
+  // refused for its fingerprint is still listed, so it keeps its versions.
+  if (!listingCutShort(input.listing)) {
+    const listedNames = listed.map((tool) => tool.listedName);
+    await input.store.forgetWaitingExcept(input.location, input.source, listedNames);
+  }
   return { ...where, tools, waiting, refusals, unreadable: null };
+}
+
+/**
+ * Whether `readToolListing` refused the listing whole, because it isn't a
+ * list or holds more than `maxListedTools` tools. Its listed tools aren't
+ * read then, so the names it holds aren't known, and forgetting every other
+ * name would wipe the versions that tell a tool its server keeps changing.
+ * A listing that couldn't be fetched at all never reaches the check: the
+ * MCP client throws rather than cut one short at its page or tool cap.
+ */
+function listingCutShort(listing: ToolListing): boolean {
+  return listing.refusals.some((refusal) => refusal.refused === "listing");
 }
 
 /**

@@ -55,6 +55,7 @@ export const agentHostRequestRoutes = [
   "POST /v1/tool-approvals/approve",
   "POST /v1/tool-approvals/revoke",
   "POST /v1/tool-approvals/note-waiting",
+  "POST /v1/tool-approvals/forget-waiting",
   "POST /v1/tool-approvals/waiting",
   "POST /v1/integration-logs/read",
   "POST /v1/harnesses/runs/send",

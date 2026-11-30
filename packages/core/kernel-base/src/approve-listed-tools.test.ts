@@ -16,6 +16,7 @@ import {
   NotShownToolError,
   type WaitingTool,
 } from "./approve-listed-tools.ts";
+import { maxListedTools } from "./listed-tool-rules.ts";
 import { TestToolApprovalStore } from "./testing/test-tool-approval-store.ts";
 import { readToolListing } from "./tool-listing.ts";
 import { digest } from "./web-crypto-digest.test-helper.ts";
@@ -296,6 +297,76 @@ verifies("ports.listed-tool-approval", () => {
     expect(result.waiting).toEqual([]);
     expect(result.tools).toEqual([]);
     expect(result.refusals.at(-1)).toMatchObject({ name: "lookup", refused: "tool" });
+  });
+});
+
+verifies("ports.listed-tool-approval-waiting", () => {
+  describe("forgetting a tool its server no longer lists", () => {
+    it("forgets a waiting name the next listing lacks, and keeps the listed ones", async () => {
+      const { store, check } = setup();
+      await check([tool("old"), tool("lookup")]);
+      await check([tool("new"), tool("lookup")]);
+      expect(store.waitingNames(location, "notes")).toEqual(["lookup", "new"]);
+    });
+
+    it("forgets every waiting name when a listing that was read fine is empty", async () => {
+      const { store, check } = setup();
+      await check([tool("lookup"), tool("search")]);
+      await check([]);
+      expect(store.waitingNames(location, "notes")).toEqual([]);
+    });
+
+    it("keeps the approval of a tool it forgets the waiting versions of", async () => {
+      const { store, check, approveAll } = setup();
+      await approveAll(await check([tool("lookup", "Finds a note.")]));
+      await check([tool("lookup", "Finds a note, changed.")]);
+      await check([]);
+      expect(store.waitingNames(location, "notes")).toEqual([]);
+      expect((await store.list(location, "notes")).map((approval) => approval.name)).toEqual([
+        "lookup",
+      ]);
+    });
+
+    it("keeps the waiting versions of a name refused for a bad fingerprint", async () => {
+      const { store, check } = setup();
+      await check([tool("lookup", "Version 1.")]);
+      await check([tool("lookup", "Version 2.", { properties: { a: { title: "\ud800" } } })]);
+      expect(store.waitingNames(location, "notes")).toEqual(["lookup"]);
+    });
+
+    it("forgets nothing when the listing isn't a list", async () => {
+      const { store, check } = setup();
+      await check([tool("lookup")]);
+      await check({ tools: [] });
+      expect(store.waitingNames(location, "notes")).toEqual(["lookup"]);
+    });
+
+    it("forgets nothing when the listing is cut for holding too many tools", async () => {
+      const { store, check } = setup();
+      await check([tool("lookup")]);
+      const tooMany = Array.from({ length: maxListedTools + 1 }, (_, n) => tool(`tool_${n}`));
+      const result = await check(tooMany);
+      expect(result.refusals).toContainEqual(expect.objectContaining({ refused: "listing" }));
+      expect(store.waitingNames(location, "notes")).toEqual(["lookup"]);
+    });
+
+    it("forgets nothing when an approval can't be read", async () => {
+      const { store, check, approveAll } = setup();
+      await approveAll(await check([tool("search")]));
+      await check([tool("lookup"), tool("search")]);
+      store.breakApproval("search");
+      await check([tool("search")]);
+      expect(store.waitingNames(location, "notes")).toEqual(["lookup"]);
+    });
+
+    it("keeps counting changes to a tool that stays listed", async () => {
+      const { check } = setup();
+      for (const version of ["1", "2", "3"]) {
+        await check([tool("lookup", `Version ${version}.`), tool(`gone_${version}`)]);
+      }
+      const fourth = await check([tool("lookup", "Version 4.")]);
+      expect(waitingTool(fourth, "lookup").keepsChanging).toBe(true);
+    });
   });
 });
 

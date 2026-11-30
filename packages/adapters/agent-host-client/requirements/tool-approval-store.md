@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-21569 (step 5e of the plan on HAL-21548); `ToolApprovalStore` port v1; `contracts.tool-approval-store`; `agent-host.tool-approval-routes`
 
-The tool approval store stand-in shall implement `ToolApprovalStore` by asking the host's `POST /v1/tool-approvals/get`, `list`, `approve`, `revoke` and `note-waiting`, and shall list the tools of a source that wait for approval with `POST /v1/tool-approvals/waiting`. It shall send only the key's three fields for `get` and `revoke`, never a path or file name. When the host answers 409 `approval_unreadable`, the stand-in shall throw `UnreadableToolApprovalError` naming the workspace, the source and the tool the host named (`null` when it named none); for any other refusal, an `AgentHostError` with the host's kind. It shall refuse an answer whose approval is for another source or tool, and an answer of another shape, rather than give it to the engine.
+The tool approval store stand-in shall implement `ToolApprovalStore` by asking the host's `POST /v1/tool-approvals/get`, `list`, `approve`, `revoke`, `note-waiting` and `forget-waiting`, and shall list the tools of a source that wait for approval with `POST /v1/tool-approvals/waiting`. It shall send only the key's three fields for `get` and `revoke`, never a path or file name. When the host answers 409 `approval_unreadable`, the stand-in shall throw `UnreadableToolApprovalError` naming the workspace, the source and the tool the host named (`null` when it named none); for any other refusal, an `AgentHostError` with the host's kind. It shall refuse an answer whose approval is for another source or tool, and an answer of another shape, rather than give it to the engine.
 
 ## Examples
 
