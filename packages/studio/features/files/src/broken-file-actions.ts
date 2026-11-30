@@ -1,9 +1,6 @@
 import type { MenuEntry, ToastStore } from "@halonicjs/studio-kit";
-import {
-  brokenFileWords,
-  type FileWithErrors,
-  type WorkspaceContext,
-} from "@halonicjs/studio-shell";
+import type { WorkspaceContext } from "@halonicjs/studio-shell";
+import { brokenFileWords, type FileWithErrors } from "@halonicjs/studio-shell/feature";
 import { FILES_VIEW, fileItem } from "./file-item.ts";
 import { FilesHostService } from "./files-host.ts";
 import { requestOpenAtLine } from "./open-at-line.ts";

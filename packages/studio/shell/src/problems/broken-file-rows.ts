@@ -1,22 +1,13 @@
 import { useEffect, useState } from "react";
 import type { OverviewItem } from "../overview/overview-model.ts";
+import { brokenFileWords } from "./broken-file-words.ts";
 import type {
   FilesWithErrorsSource,
   FileWithErrors,
   FileWithErrorsKind,
 } from "./files-with-errors.ts";
 
-/** The words of a broken file's row and its ⋮ menu (C348). */
-export const brokenFileWords = {
-  /** The row's chip: "1 problem", "3 problems". */
-  problems: (count: number) => (count === 1 ? "1 problem" : `${count} problems`),
-  /** The row's reason, under its name: "Line 2: A value has ": " in it." */
-  reason: ({ line, reason }: FileWithErrors["firstError"]) => `Line ${line}: ${reason}`,
-  openFile: "Open file",
-  showInFiles: "Show in Files",
-  /** No dialog, as the file tree deletes: the toast's Undo brings the file back. */
-  delete: "Delete",
-} as const;
+export { brokenFileWords };
 
 /** The last part of a path: `writer.agent.yaml`. */
 function fileName(path: string): string {

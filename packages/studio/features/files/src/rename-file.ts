@@ -1,5 +1,5 @@
 import type { ToastStore } from "@halonicjs/studio-kit";
-import { errorReasonFor } from "@halonicjs/studio-shell";
+import { errorReasonFor } from "@halonicjs/studio-shell/feature";
 import type { FilesHost } from "./files-host.ts";
 import { filesWords } from "./files-words.ts";
 

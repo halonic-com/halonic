@@ -6,6 +6,9 @@ import type { ServiceKey } from "@halonicjs/app";
 import { ShellError } from "./shell-error.ts";
 import type { Studio } from "./studio.ts";
 
+export { type ServiceKey, serviceKey } from "@halonicjs/app";
+export { errorReasonFor } from "./errors/error-message.ts";
+export { brokenFileWords } from "./problems/broken-file-words.ts";
 export {
   FilesWithErrorsService,
   type FilesWithErrorsSource,
