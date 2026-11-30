@@ -41,6 +41,7 @@ import {
   type DeploySummaryFacts,
   deployPlanResult,
   deploySummary,
+  workspaceErrorsError,
 } from "../../output/deploy-plan.ts";
 import { deployStopped } from "../../output/deploy-stop.ts";
 import { HistoryUnavailableError } from "../../run-workspace.ts";
@@ -134,8 +135,8 @@ interface Gated {
 
 /**
  * Works out where the deployment lives, then the gate (3.6): uncommitted
- * changes, refused on production and named on development, then what can't
- * run on Cloudflare. Nothing has reached the host's deploy by then.
+ * changes, refused on production and named on development, then a file of
+ * the commit with an error, then what can't run on Cloudflare. Nothing has reached the host's deploy by then.
  */
 async function gate(
   context: CommandContext,
@@ -156,6 +157,10 @@ async function gate(
     }
     context.warn(words.uncommittedDevelopment(facts.changed, commit).phrase);
   }
+  // The deploy uploads every file of the commit as it is, so one the loader refused (a pasted
+  // key, say) would reach Cloudflare though nothing reads it there.
+  const errors = facts.committed.issues.filter((issue) => issue.severity === "error");
+  if (errors.length > 0) throw workspaceErrorsError(errors, facts.workspace);
   const reach = deployReaches(facts.committed);
   if (reach.kind === "cannot-run") throw cannotRunError(reach.problems, facts.workspace, id);
   return {

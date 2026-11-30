@@ -17,6 +17,18 @@ const routineFile = [
   "trigger: { webhook: { secret: orders-hook } }",
   "run: { workflow: handle-order }",
 ].join("\n");
+/** The workspace the routine sits in, with the workflow it starts. */
+const workspaceFiles = {
+  "workspace.yaml": "id: acme\nname: Acme\n",
+  "hubs/acme/workflows/handle-order.workflow.yaml": [
+    "id: handle-order",
+    "name: Handle order",
+    "initial: done",
+    "states:",
+    "  done:",
+    "    type: final",
+  ].join("\n"),
+};
 
 /** A deploy of Worker `w` from `commit`, whose workspace holds one routine file. */
 function deployOptions(api: ReturnType<typeof fakeCloudflareApi>): DeployOptions {
@@ -27,7 +39,7 @@ function deployOptions(api: ReturnType<typeof fakeCloudflareApi>): DeployOptions
     source: {
       commit: async () => commit,
       changedFileCount: async () => 0,
-      files: async (at) => (at === commit ? { [routinePath]: routineFile } : {}),
+      files: async (at) => (at === commit ? { ...workspaceFiles, [routinePath]: routineFile } : {}),
     },
     validate: async () => {},
     test: async () => {},

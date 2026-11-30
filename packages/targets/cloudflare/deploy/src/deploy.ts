@@ -12,6 +12,7 @@ import { definitionsBucketFor, type ProvisionStep, provision } from "./provision
 import { type UploadProgress, uploadAndSwitch } from "./upload.ts";
 import { versionNote } from "./version-note.ts";
 import { checkWorkFiles } from "./work-files-check.ts";
+import { checkWorkspaceErrors } from "./workspace-errors-check.ts";
 import { writeWorkspaceSnapshot } from "./write-workspace-snapshot.ts";
 
 /** The variable that pins a Worker version to its snapshot; the same name the runtime reads. */
@@ -124,6 +125,7 @@ export interface DeployDone {
  * `HALONIC_DEFINITIONS_VERSION`, so a failed self-test leaves the live version on its own. The lock is taken before anything changes and freed at the end.
  *
  * @throws DeployError `uncommitted-changes` for a production deploy with uncommitted files
+ * @throws DeployError `workspace-has-errors` when a file of the committed workspace has an error
  * @throws DeployError `deploy-aborted` when the signal aborts between steps
  */
 export async function deploy(
@@ -172,6 +174,9 @@ export async function deploy(
 
   checkAborted();
   const files = await options.source.files(commit);
+  // The snapshot uploads every file as it is, so a file the loader refused, such as one with a
+  // pasted key, stops the deploy here, before anything is created or written to the bucket.
+  await checkWorkspaceErrors(files);
   const workWarnings = await checkWorkFiles(files);
   const payload = await options.prepare(commit);
   checkAborted();

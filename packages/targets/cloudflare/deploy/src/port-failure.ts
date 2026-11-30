@@ -39,6 +39,7 @@ const portCodes: Readonly<Record<DeployErrorCode, readonly [DeployFailureCode, R
   "import-refused": ["transfer-failed", "conflict"],
   // The port has no code for a workspace over a cap yet; the kind still says it's the input.
   "work-files-over-cap": ["unexpected", "invalid_input"],
+  "workspace-has-errors": ["unexpected", "invalid_input"],
 };
 
 /**

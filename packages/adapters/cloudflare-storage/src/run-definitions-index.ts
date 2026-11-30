@@ -23,9 +23,10 @@ export type IndexedHubs = Readonly<Record<string, HubDefinitions>>;
 /**
  * The kinds of file the index carries parsed, for the Worker's bridge services: the providers,
  * the model aliases, and the hub and workspace files they sit under. Only these: a provider file
- * names its key's secret, and the loader refuses one with a key pasted into its options, so a
- * provider's key itself isn't written (its `baseUrl`, and an alias's `params`, aren't checked
- * for a key by the loader yet: HAL-21373).
+ * names its key's secret, and the loader leaves out a file it refuses for a pasted key, so no
+ * parsed file here holds a key the loader checks for (a provider's `options`; its `baseUrl` and
+ * an alias's `params` come with HAL-21373). The snapshot's raw files are kept out by the deploy,
+ * which refuses a workspace with any error before it writes them (`deploy.workspace-errors`).
  */
 export const indexedFileKinds = ["provider", "models", "hub", "workspace"] as const;
 

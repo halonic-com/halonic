@@ -5,6 +5,7 @@
 
 import type { CloudflareProblem } from "@halonicjs/app";
 import type { DeployPlan, DeployReach } from "@halonicjs/ports";
+import type { WorkspaceIssue } from "@halonicjs/workspace";
 import type { CommandResult } from "../command.ts";
 import { DetailedError } from "../command.ts";
 import { exitCode } from "../exit-code.ts";
@@ -114,6 +115,35 @@ export function deployPlanResult(
           ],
         }),
   };
+}
+
+/**
+ * The refusal for a commit whose workspace has an error (3.6): each one by
+ * file, line and code, never by its message, which a pasted key's file must
+ * not repeat. The deploy would upload the file as it is.
+ */
+export function workspaceErrorsError(
+  issues: readonly WorkspaceIssue[],
+  workspace: string,
+): DetailedError {
+  const places = issues.map((issue) => ({
+    place: `${issue.file}:${issue.line}`,
+    code: issue.code,
+  }));
+  const fix = words.workspaceErrorsFix();
+  const widest = Math.max(...places.map(({ place }) => place.length));
+  return new DetailedError(
+    "invalid_input",
+    words.workspaceErrors(issues.length, workspace),
+    fix,
+    { code: "workspace-has-errors", errors: places },
+    {
+      lines: places.map(
+        ({ place, code }) => words.workspaceError(place.padEnd(widest), code).phrase,
+      ),
+      fix,
+    },
+  );
 }
 
 /**
