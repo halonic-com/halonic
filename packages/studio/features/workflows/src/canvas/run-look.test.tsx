@@ -1,12 +1,32 @@
 // @vitest-environment jsdom
 
 import { verifies } from "@halonicjs/testing-spec";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { reply } from "../page/page-fixtures.ts";
 import { WorkflowCanvas } from "../page/workflow-canvas.tsx";
 import { show, unmount } from "../test-support.tsx";
 
 afterEach(unmount);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+/**
+ * Stops the clock and holds the light's animation frames, so the test decides when one runs
+ * instead of the browser. Returns a function that runs the frames waiting now, at the stopped time.
+ */
+function holdFrames(): () => void {
+  const stoppedAt = 1000;
+  const waitingFrames: FrameRequestCallback[] = [];
+  vi.spyOn(performance, "now").mockReturnValue(stoppedAt);
+  vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) =>
+    waitingFrames.push(callback),
+  );
+  vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation(() => undefined);
+  return () => {
+    for (const frame of waitingFrames.splice(0)) frame(stoppedAt);
+  };
+}
 
 /** Support reply's run waiting in "write" after "start": "done" is not reached. */
 const waiting = {
@@ -100,11 +120,15 @@ verifies("workflows.canvas.run-look", () => {
   });
 
   it("rests the light on the dot's centre, the card's corner, with a 48 px glow round it", async () => {
+    const runFrames = holdFrames();
     const page = await show(<WorkflowCanvas workflow={reply} look="run" {...waiting} />);
     const write = card(page, "write");
     const lights = page.querySelectorAll<HTMLElement>("[data-testid=point-of-light]");
     expect(lights).toHaveLength(1);
     const corner = `translate(${Number.parseFloat(write.style.left) + 200}px, ${Number.parseFloat(write.style.top)}px)`;
+    expect(lights[0]?.style.transform).toBe(corner);
+    // A frame drawn the moment it appears keeps it there: the float only eases in after that.
+    runFrames();
     expect(lights[0]?.style.transform).toBe(corner);
     const glow = page.querySelector<HTMLElement>("[data-testid=point-of-light-glow]");
     expect(glow?.style.width).toBe("48px");

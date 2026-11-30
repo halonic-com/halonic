@@ -151,7 +151,9 @@ function FlyingLight({ target, color, glow: glowSize }: LightProps) {
   const dot = useRef<HTMLSpanElement>(null);
   const glow = useRef<HTMLSpanElement>(null);
   const flight = useRef<LightFlight>(restOn(target));
-  const restSince = useRef(0);
+  // It lands on its first dot when it appears, so the float eases in from there rather than
+  // jumping to its full 1 px on the first frame.
+  const restSince = useRef(performance.now());
   const live = useRef({ visible: true, onScreen: true });
   const frame = useRef<number | undefined>(undefined);
 
