@@ -3,7 +3,6 @@
 - Task: HAL-21564 (renderer prep row 3c of the plan on HAL-21548)
 - Approval: HAL-21564, Liam chose this on the task (option a, named `./ui`) and signs this note
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:j+wCXGKVYcsHTX3XBwi1bxonkIEEf4hi93HFG4ux2UsIAVWmQB2BpoEcquCCDHEmTwv5pnI2OEhiLayyW8ztBg==
 
 ## What changes
 
@@ -28,6 +27,7 @@ No test was skipped or weakened. One layers test is added.
 
 ## Covers
 
+- tooling/check/
 - tooling/check/policy.json
 - tooling/check/src/rules/layers.ts
 - tooling/check/src/test/layers.test.ts
