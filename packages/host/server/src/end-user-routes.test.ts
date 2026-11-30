@@ -24,6 +24,7 @@ const endUserAllowList = [
   "signed-in GET /api/session",
   "signed-in GET /api/account-menu",
   "signed-in GET /api/waiting-runs",
+  "signed-in GET /api/notice-runs",
   "signed-in POST /api/runs",
   "signed-in GET /api/runs/:runId",
   "signed-in GET /api/runs/:runId/events",

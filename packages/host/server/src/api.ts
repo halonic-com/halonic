@@ -22,6 +22,7 @@ import type { CloudInboxPorts } from "./cloud-inbox-api.ts";
 import type { ManyUserPorts } from "./many-users-api.ts";
 import type { MessagingPorts } from "./messaging-api.ts";
 import type { ModelChoicePort } from "./model-choice-api.ts";
+import type { NoticeFacts } from "./notice-runs.ts";
 import type { PaperclipKeyPorts } from "./paperclip-key-api.ts";
 import type { ProviderKeyStore } from "./provider-key-store.ts";
 import type { RequestCountStore } from "./request-count-store-api.ts";
@@ -371,13 +372,14 @@ export interface WorkspaceFacts {
 export interface WorkspaceInfo {
   describe(): Promise<WorkspaceFacts>;
   /**
-   * By id, each agent's name as its file says, for `GET /api/waiting-runs`.
-   * Read at every request that lists a waiting run. Without it, or when it
-   * fails, the list names no agent and a caller shows the ids.
+   * By id, each agent's name as its file says, for `GET /api/waiting-runs`. Read at every request
+   * that lists a waiting run. Without it, or when it fails, the list names no agent and a caller shows the ids.
    */
   agentNames?(): Promise<ReadonlyMap<string, string>>;
   /** The workflows and test models for the waiting list's `context`; without it there is none. */
   waitFacts?(): Promise<WaitFacts>;
+  /** The names and budget for `GET /api/notice-runs`; without it that list names nothing. */
+  noticeFacts?(): Promise<NoticeFacts>;
 }
 
 /**

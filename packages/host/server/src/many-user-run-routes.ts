@@ -182,6 +182,15 @@ export const waitingHandler: SignedInHandler = async (_request, _body, scoped) =
   return scoped.runRoutes.waitingList(own);
 };
 
+/**
+ * `GET /api/notice-runs`: only the notice runs the principal started, and only their names. The
+ * budget and the month's spend are the scope's totals, with nothing of another person's runs.
+ */
+export const noticeHandler: SignedInHandler = async (_request, _body, scoped) =>
+  scoped.runRoutes.notices(
+    async (run) => (await ownershipOf(scoped, run.id))?.startedBy === scoped.principal.actor,
+  );
+
 /** The start's body as an object with a run id: the caller's, or a new one. `null` when it isn't JSON. */
 function withRunId(body: Uint8Array): { runId: unknown; body: Uint8Array } | null {
   let parsed: unknown;

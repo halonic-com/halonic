@@ -115,6 +115,7 @@ function startServed(userAgent: string, movesOn: boolean): StartedStudio {
         return Response.json({ name: "Acme", sample: true, folder: "~/Projects/acme" });
       }
       if (path === "/api/google/setups") return Response.json({ signIn: "elsewhere", setups: [] });
+      if (path === "/api/notice-runs") return Response.json({ runs: [] });
       if (path === `/api/runs/${review.id}/events` && init?.method === "POST") {
         approved = true;
         return Response.json(

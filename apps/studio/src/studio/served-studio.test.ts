@@ -395,3 +395,61 @@ verifies("inbox.home-next-step", () => {
     expect(element.textContent).not.toContain(demoStep);
   });
 });
+
+verifies("studio.served-notices", () => {
+  it("shows the computer's failed routine runs and used-up budget as the Inbox's Notices", async () => {
+    const endedAt = new Date(Date.now() - 5 * 60_000).toISOString();
+    const failed = {
+      id: "run_digest1",
+      hubId: "acme",
+      workflowId: "digest",
+      kind: "run",
+      status: "failed",
+      reason: "error",
+      parentRunId: null,
+      trigger: { routineId: "acme/morning" },
+      startedAt: new Date(Date.now() - 6 * 60_000).toISOString(),
+      endedAt,
+      lastSeq: 7,
+      cost: 2,
+      accepts: [],
+      approvals: [],
+    };
+    const asked: string[] = [];
+    started = startStudio({
+      element,
+      window,
+      userAgent: "Mozilla/5.0 (X11; Linux x86_64)",
+      fetch: async (path) => {
+        asked.push(path);
+        if (path === "/api/workspace") {
+          return Response.json({ name: "Acme", sample: false, folder: "~/Projects/acme" });
+        }
+        if (path === "/api/notice-runs") {
+          return Response.json({
+            runs: [failed],
+            names: { routines: { "acme/morning": "Morning digest" }, workflows: {} },
+            budget: { monthly: 50, currency: "EUR", monthSpent: 50 },
+          });
+        }
+        return Response.json({ runs: [] });
+      },
+    });
+
+    (await inboxLink()).click();
+    await vi.waitFor(
+      () => {
+        const text = element.textContent ?? "";
+        expect(text).toContain("Notices");
+        expect(text).toContain("Morning digest failed at");
+        expect(text).toContain("This month's estimated spend reached its budget of €50.00.");
+      },
+      { timeout: 4_000 },
+    );
+    expect(asked).toContain("/api/notice-runs");
+    // The served Studio has no run page or workspace settings for these to open.
+    const labels = [...element.querySelectorAll("button")].map((button) => button.textContent);
+    expect(labels).not.toContain("Open run");
+    expect(labels).not.toContain("Change budget");
+  });
+});

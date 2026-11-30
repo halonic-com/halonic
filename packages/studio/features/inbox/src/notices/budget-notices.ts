@@ -44,6 +44,11 @@ export interface BudgetNoticeFacts {
   /** A run's workflow name, for the title. */
   readonly workflowName: (run: RunSummary) => string;
   readonly now: Date;
+  /**
+   * The month's spend when someone else summed it, such as the computer a phone reads (HAL-17819),
+   * whose list carries fewer runs than the month had; else it is summed from the runs given.
+   */
+  readonly monthSpent?: number | undefined;
 }
 
 /** The run budget's own error: "Run budget reached: 5.08 of 5.00 EUR spent." */
@@ -100,6 +105,15 @@ export function monthBudgetUse(
     .filter((run) => run.kind === "run" && monthOf(run.startedAt) === month)
     .reduce((total, run) => total + run.cost, 0);
   return { ...monthly, spent };
+}
+
+/** The month's use: with the spend someone else summed when given, else summed from `runs`. */
+function monthUseOf(
+  runs: readonly RunSummary[],
+  { monthly, monthSpent, now }: BudgetNoticeFacts,
+): MonthBudgetUse | undefined {
+  if (monthly === undefined || monthSpent === undefined) return monthBudgetUse(runs, monthly, now);
+  return { ...monthly, spent: monthSpent };
 }
 
 /** Whether the month's spend is at its budget: the engine's own rule, so the two always agree. */
@@ -176,7 +190,7 @@ export function budgetNotices(
       title: `${facts.workflowName(run)} stopped at its estimated budget${amounts} · ${ago(run.endedAt, now)}`,
     });
   }
-  const use = monthBudgetUse(runs, facts.monthly, now);
+  const use = monthUseOf(runs, facts);
   if (monthBudgetUsedUp(use)) {
     const newest = runs
       .filter((run) => run.kind === "run" && monthOf(run.startedAt) === month)

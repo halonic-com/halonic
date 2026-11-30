@@ -24,6 +24,8 @@ export interface WorkspaceNoticesRuns extends RoutineRunNames {
   monthlyBudget(): number | undefined;
   /** The currency of the workspace's budget, as last read. */
   currency(): string;
+  /** This month's spend as someone else summed it, as last read; without it, it is summed from `list`. */
+  monthSpent?(): number | undefined;
 }
 
 /** What {@link WorkspaceNotices} needs. */
@@ -70,6 +72,7 @@ export class WorkspaceNotices implements InboxNotices {
         monthly: monthly === undefined ? undefined : { limit: monthly, currency: runs.currency() },
         workflowName: (run) => routineRunName(runs, run),
         now: now(),
+        monthSpent: runs.monthSpent?.(),
       }),
     ].sort(newestNoticeFirst);
     this.#reload();

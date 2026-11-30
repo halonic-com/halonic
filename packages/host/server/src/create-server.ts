@@ -31,6 +31,7 @@ import {
   isModelChoiceKeyPath,
   modelChoicePathPrefix,
 } from "./model-choice-routes.ts";
+import { noticeRunsPath } from "./notice-runs.ts";
 import { createPaperclipKeyRoutes, paperclipKeyPathPrefix } from "./paperclip-key-routes.ts";
 import {
   createProviderKeyRoutes,
@@ -103,9 +104,9 @@ function manyUserRoutesOf(
     throw new RangeError("a many-user server can't start with a session verifier made for tests");
   }
   // The Studio page isn't handed on: an end user never gets the pages that set a project up.
-  const { trust, errorLog, workspace } = ports;
+  const { trust, errorLog, workspace, clock } = ports;
   const shown = { ...(workspace === undefined ? {} : { workspace }) };
-  return createManyUserRoutes(config, { trust, errorLog, ...shown }, manyUsers);
+  return createManyUserRoutes(config, { trust, errorLog, clock, ...shown }, manyUsers);
 }
 
 export const createServer: CreateServer = (options) =>
@@ -292,6 +293,20 @@ function buildServer(options: ServerOptions, checks: BuildChecks): ReturnType<Cr
     return (await signIn.isSignedIn(request, context)) ? countRequest() : null;
   }
 
+  /** The lists of runs, the waiting ones and the Notices'; `null` when the address isn't one. */
+  async function runListRoute(
+    request: Request,
+    context: RequestContext,
+    pathname: string,
+  ): Promise<Response | null> {
+    if (request.method !== "GET") return null;
+    if (pathname === waitingRunsPath)
+      return whenSignedIn(request, context, () => runRoutes.waiting());
+    if (pathname === noticeRunsPath)
+      return whenSignedIn(request, context, () => runRoutes.notices());
+    return null;
+  }
+
   async function route(
     request: Request,
     context: RequestContext,
@@ -308,12 +323,10 @@ function buildServer(options: ServerOptions, checks: BuildChecks): ReturnType<Cr
       (await deviceRoutes.route(request, context, body)) ??
       (await messagingRoute(request, context, body, pathname)) ??
       (await paperclipKeyRoute(request, context, body, pathname)) ??
-      (await signedInOnlyRoute(request, context, body, pathname));
+      (await signedInOnlyRoute(request, context, body, pathname)) ??
+      (await runListRoute(request, context, pathname));
     if (earlyAnswer !== null) {
       return earlyAnswer;
-    }
-    if (request.method === "GET" && pathname === waitingRunsPath) {
-      return whenSignedIn(request, context, () => runRoutes.waiting());
     }
     if (pathname.startsWith(runPathPrefix)) {
       return runRoute(request, context, body, pathname.slice(runPathPrefix.length));

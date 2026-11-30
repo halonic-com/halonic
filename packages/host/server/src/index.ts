@@ -123,6 +123,7 @@ export {
 export { messagingPathPrefix } from "./messaging-routes.ts";
 export { messagingRefusals, readInboxAnswer } from "./messaging-wire.ts";
 export type { ModelChoicePort } from "./model-choice-api.ts";
+export { type NoticeFacts, noticeRunsPath } from "./notice-runs.ts";
 export type {
   PaperclipDisconnected,
   PaperclipKeyPorts,
