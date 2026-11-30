@@ -265,3 +265,31 @@ verifies("shell.studio-phone", () => {
     });
   });
 });
+
+verifies("shell.phone-opens-on-page", () => {
+  describe("opening in the phone width", () => {
+    beforeEach(() => media.resize(PHONE_WIDTH));
+
+    it("shows the page the workspace opened on, with Back to the place that lists it", async () => {
+      const studio = renderPhoneWindow([runsFeature, inboxFeature], undefined, (workspace) =>
+        workspace.tabs.openHere(run),
+      );
+      await settle();
+
+      expect(studio.title()).toBe("Run #43");
+      expect(studio.heading()).toBe("Run #43");
+      expect(focusedText()).toBe("Run #43");
+      act(() => studio.button("Back")?.click());
+      await settle();
+      expect(studio.heading()).toBe("Runs");
+    });
+
+    it("shows Home when the workspace opened on Home", async () => {
+      const studio = renderPhoneWindow([runsFeature, inboxFeature]);
+      await settle();
+
+      expect(studio.title()).toBe("Home");
+      expect(studio.button("Back")).toBeNull();
+    });
+  });
+});

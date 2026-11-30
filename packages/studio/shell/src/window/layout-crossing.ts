@@ -4,7 +4,7 @@ import { sectionIdOfLocationKey } from "../phone/settings-list-page.tsx";
 import type { PhonePlaces } from "../phone/use-phone-places.ts";
 import { isSidebarPlace, placeNames, type SidebarPlace } from "../points/frame.ts";
 import { usePageHeadingFocus } from "../tabs/history-moves.ts";
-import { currentLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
+import { currentLocation, homeLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
 import { itemOfLocationKey } from "./item-view.tsx";
 
 /** What the desktop shows for the phone's page as the window widens: see {@link desktopPageOf}. */
@@ -56,6 +56,9 @@ export interface LayoutCrossing {
  * or the tab that already shows it ({@link desktopPageOf}). Focus goes to the page's title, as when
  * a page opens; Settings opened as a dialog takes the focus itself.
  *
+ * A window that first draws at the phone width shows the page the workspace opened on in the same
+ * way, so Open demo lands on Support reply's page at every width (first-run-flow R10, HAL-22374).
+ *
  * It runs before the browser paints, so the new layout never shows the page it had before.
  */
 export function useOpenPageAcrossLayouts(crossing: LayoutCrossing): void {
@@ -66,6 +69,18 @@ export function useOpenPageAcrossLayouts(crossing: LayoutCrossing): void {
   latest.current = crossing;
   const focusNewPage = usePageHeadingFocus();
 
+  // Once, at the first draw: the phone starts on Home, which a workspace opened on Home keeps.
+  const drawn = useRef(false);
+  useLayoutEffect(() => {
+    if (drawn.current) return;
+    drawn.current = true;
+    const { tabs, phone, placeOfKind } = latest.current;
+    const location = currentLocation(tabs.active);
+    if (desktop || location.key === homeLocation.key) return;
+    showOnPhone(phone, location, placeOfKind);
+    focusNewPage();
+  }, [desktop, focusNewPage]);
+
   useLayoutEffect(() => {
     if (wasDesktop.current === desktop) {
       return;
@@ -73,9 +88,7 @@ export function useOpenPageAcrossLayouts(crossing: LayoutCrossing): void {
     wasDesktop.current = desktop;
     const { tabs, phone, placeOfKind, showSettings } = latest.current;
     if (!desktop) {
-      const location = currentLocation(tabs.active);
-      const item = itemOfLocationKey(location.key);
-      phone.show(location, item === undefined ? undefined : placeOfKind(item.kind));
+      showOnPhone(phone, currentLocation(tabs.active), placeOfKind);
       focusNewPage();
       return;
     }
@@ -89,4 +102,14 @@ export function useOpenPageAcrossLayouts(crossing: LayoutCrossing): void {
     }
     focusNewPage();
   }, [desktop, focusNewPage]);
+}
+
+/** Shows a desktop tab's page on the phone, where it lives: above the place that lists its item. */
+function showOnPhone(
+  phone: PhonePlaces,
+  location: TabLocation,
+  placeOfKind: LayoutCrossing["placeOfKind"],
+): void {
+  const item = itemOfLocationKey(location.key);
+  phone.show(location, item === undefined ? undefined : placeOfKind(item.kind));
 }

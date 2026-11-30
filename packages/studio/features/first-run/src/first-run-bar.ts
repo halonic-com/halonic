@@ -12,7 +12,7 @@ export interface BarStep {
 }
 
 /** The ways out the bar may show at its right; each shows once, and only here (first-run-flow 5). */
-export type BarWayOut = "skip" | "cancel";
+export type BarWayOut = "skip" | "something-wrong" | "set-up-later" | "cancel";
 
 /**
  * The strip `1 Demo · 2 Model · 3 Run · 4 Approve` for a first run that is on
@@ -29,6 +29,11 @@ export function barSteps(state: Extract<FirstRunState, { kind: "on" }>): readonl
   }));
 }
 
+/** The strip on "You did it", after the first win: all four steps ticked (first-run-flow 8b.3). */
+export function wonBarSteps(): readonly BarStep[] {
+  return firstRunSteps.map((step, index) => ({ step, number: index + 1, mark: "done" }));
+}
+
 function markOf(index: number, current: number, failed: boolean): BarMark {
   if (index < current) return "done";
   if (index > current) return "todo";
@@ -36,16 +41,28 @@ function markOf(index: number, current: number, failed: boolean): BarMark {
 }
 
 /**
- * The way out at the bar's right for the step the first run is at: **Skip, I'll explore** on the
- * demo screen, and **Cancel run** while the run is going, where the engine can cancel one
- * (`canCancel`). The model screen's **Set up later** comes with its own task, and **Something
- * wrong?** with the Check this computer dialog (HAL-13411); until then those steps show none.
+ * The ways out at the bar's right for the step the first run is at, in the order they show
+ * (first-run-flow 5): **Skip, I'll explore** on the demo screen; **Something wrong?**, which opens
+ * Check this computer, and **Set up later** on Pick a model; **Cancel run** while the run is going,
+ * where the engine can cancel one (`canCancel`); and **Something wrong?** at once after the run
+ * failed, and while it waits for your answer. A run that is going has its **Something wrong?** in
+ * its waiting line from 10 seconds, so the bar doesn't offer it twice.
  */
 export function barWayOut(
   state: Extract<FirstRunState, { kind: "on" }>,
   canCancel: boolean,
-): BarWayOut | undefined {
-  if (state.step === "demo") return "skip";
-  const going = state.step === "run" && state.failed !== true && state.ended !== true;
-  return going && canCancel ? "cancel" : undefined;
+): readonly BarWayOut[] {
+  switch (state.step) {
+    case "demo":
+      return ["skip"];
+    case "model":
+      return ["something-wrong", "set-up-later"];
+    case "approve":
+      return ["something-wrong"];
+    case "run":
+      if (state.failed === true) return ["something-wrong"];
+      // Cancelled or rejected is no fault: the guide card's Run again is the way on.
+      if (state.ended === true) return [];
+      return canCancel ? ["cancel"] : [];
+  }
 }

@@ -14,13 +14,19 @@ export const DESKTOP_WIDTH = 1280;
 
 /**
  * Draws the Studio window with `features`, and the ways a test reads and taps its phone bars. With
- * `folderFacts`, the rail's rules read the open folder's facts from it.
+ * `folderFacts`, the rail's rules read the open folder's facts from it; `beforeDraw` opens pages
+ * in the workspace before the window first draws, as Open demo does.
  */
-export function renderPhoneWindow(features: readonly Feature[], folderFacts?: FolderFactsSource) {
+export function renderPhoneWindow(
+  features: readonly Feature[],
+  folderFacts?: FolderFactsSource,
+  beforeDraw?: (workspace: StudioWorkspace) => void,
+) {
   const shell = createShell({ features, timers: new FakeTimers() });
   const services = new MapTarget();
   shell.services.instantiate(services);
   const workspace = new StudioWorkspace({ toasts: shell.toasts, services, folderFacts });
+  beforeDraw?.(workspace);
   const container = render(
     <StudioWindow
       shell={shell}

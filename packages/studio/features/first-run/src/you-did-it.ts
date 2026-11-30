@@ -32,17 +32,22 @@ export function youDidItSource(
 }
 
 /**
- * The view of "You did it", loaded once it claims an answer, with the runs it reads the record
- * from and quick ask's keys, where the app gives them: the Inbox gives a view only its own props.
+ * The view of "You did it", loaded once it claims an answer, with the first run, which keeps its
+ * bar while the view shows, the runs it reads the record from and quick ask's keys, where the app
+ * gives them: the Inbox gives a view only its own props.
  */
-export function youDidItView(runs: RunsList, askKeys?: AskKeysText): ViewRef {
+export function youDidItView(
+  firstRun: Pick<FirstRun, "showWin">,
+  runs: RunsList,
+  askKeys?: AskKeysText,
+): ViewRef {
   return {
     view: "YouDidItView",
     load: async () => {
       const { YouDidItView } = await import("./ui/you-did-it-view.tsx");
       return {
         YouDidItView: (props: AnsweredViewProps) =>
-          createElement(YouDidItView, { ...props, runs, askKeys }),
+          createElement(YouDidItView, { ...props, firstRun, runs, askKeys }),
       };
     },
   };

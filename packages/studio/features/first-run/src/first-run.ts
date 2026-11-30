@@ -64,6 +64,8 @@ export class FirstRun {
   #lastRunningId: string | undefined;
   /** The run that was the first win here, for "You did it" once the state is `done`. */
   #wonRunId: string | undefined;
+  /** How many "You did it" views show here now; the bar stays while one does. */
+  #winsShown = 0;
 
   constructor(
     runs: FirstRunRuns,
@@ -149,6 +151,31 @@ export class FirstRun {
     return (
       state.kind === "done" && state.folder === this.#device.folder && this.#wonRunId === runId
     );
+  }
+
+  /**
+   * Whether "You did it" shows the first win in the open folder, so the bar stays there with all
+   * four steps ticked until it closes (first-run-flow 2 and 8b.3).
+   */
+  get showsWin(): boolean {
+    const state = this.#state;
+    return this.#winsShown > 0 && state.kind === "done" && state.folder === this.#device.folder;
+  }
+
+  /**
+   * "You did it" shows; the returned function says it closed. It isn't saved: after a restart
+   * "You did it" is gone, and the bar with it.
+   */
+  showWin(): () => void {
+    this.#winsShown += 1;
+    this.#tell();
+    let closed = false;
+    return () => {
+      if (closed) return;
+      closed = true;
+      this.#winsShown -= 1;
+      this.#tell();
+    };
   }
 
   /** Opens the Pick a model screen, from **Run your first workflow** or **Pick another model**. */

@@ -15,6 +15,10 @@ export const barWords = {
   failed: "failed",
   /** The way out on the demo screen. */
   skip: "Skip, I'll explore",
+  /** Opens Check this computer, on Pick a model, after a failed run and at Approve. */
+  somethingWrong: "Something wrong?",
+  /** The model screen's way out: it pauses the first run as Skip does, at Model. */
+  setUpLater: "Set up later",
   /** The way out while the run is going (3.4). */
   cancel: "Cancel run",
   /**

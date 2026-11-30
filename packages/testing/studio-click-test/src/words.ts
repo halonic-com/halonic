@@ -163,6 +163,27 @@ const tryItFile = "packages/studio/features/agents/src/chat/try-it-words.ts";
  */
 export const screenText = {
   places: { text: "Places", file: "packages/studio/shell/src/sidebar/places-list.tsx" },
+  // The first run's guide card and bar, and the dialog Something wrong? opens (HAL-22374).
+  runFirstWorkflow: {
+    text: "Run your first workflow",
+    file: "packages/studio/features/first-run/src/first-run-words.ts",
+  },
+  somethingWrong: {
+    text: "Something wrong?",
+    file: "packages/studio/features/first-run/src/first-run-words.ts",
+  },
+  setUpLater: {
+    text: "Set up later",
+    file: "packages/studio/features/first-run/src/first-run-words.ts",
+  },
+  checkThisComputer: {
+    text: "Check this computer",
+    file: "packages/studio/features/check-computer/src/ui/dialog-words.ts",
+  },
+  supportReply: {
+    text: "Support reply",
+    file: "packages/studio/features/workspace/src/sample/demo-start.ts",
+  },
   // The first-start sandbox modal's title (`settings.sandbox-onboarding`).
   sandboxOnboarding: {
     text: "Keep agents inside your project",

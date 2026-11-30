@@ -27,6 +27,7 @@ import { feedbackOffline } from "./steps/feedback-offline.ts";
 import { fileReviewBar } from "./steps/file-review.ts";
 import { fileMenuToast, newFileDialog } from "./steps/files-kit.ts";
 import { filesTreeSearch } from "./steps/files-tree.ts";
+import { firstRunNarrow } from "./steps/first-run-narrow.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
@@ -94,7 +95,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
- * which each seed a change to review and accept it. The Paperclip
+ * which each seed a change to review and accept it, then the first run in a phone-wide window
+ * (HAL-22374), last because it starts the first run over. The Paperclip
  * steps come straight after Connect Paperclip because a restart after a failing step
  * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
  * between would fail them too; the restart step now checks that this no longer happens.
@@ -172,4 +174,5 @@ export const clickTestSteps: readonly Step[] = [
   codePage,
   codeChangedChip,
   fileReviewBar,
+  firstRunNarrow,
 ];

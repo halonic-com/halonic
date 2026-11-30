@@ -123,6 +123,7 @@ The steps, in `src/steps/`:
 | 70 | Code opens from the rail | `files.rail-entry`, `files.code-page`, `files.code-list-chips`, `files.code-pane-header`, `studio.folder-facts` | in a 1280 × 800 window, Library on the rail, then Code there, opens Code's page, whatever page the steps before left in the tab: the "Code" title over the tree in the list column, the Show chips with All and Problems, and "No file open" in the content pane; "writer" in its Search files and a click on `writer.agent.yaml`'s row show the file's head in the pane, its name as the heading over `hubs/support/agents` (`studio-click-test.code-page-step`) |
 | 71 | Code's Changed chip lists the file with the assistant's changes to review | `files.code-list-changed-chip`, `studio.workspace-file-review` | in a wide window, Library on the rail closes the Code page step 70 left open; a page script seeds a review record for `writer.agent.yaml`, then Code on the rail opens its page again and shows the Changed chip with "1 file to review"; with Changed picked, "writer" in Search files shows the file's row, which opens the file in the pane with its review bar, and Accept file takes it away (`studio-click-test.code-changed-chip-step`) |
 | 72 | A file with the assistant's changes to review shows its review bar | `files.ui.file-review`, `studio.workspace-file-review` | a page script seeds a review record for `writer.agent.yaml` through the shell's file commands; in a wide window, the sidebar's Files view opens the file, whose tab shows the review bar, and Accept file takes it away (`studio-click-test.file-review-steps`) |
+| 73 | In a phone-wide window, Open demo opens Support reply, and the first-run bar has its ways out | `shell.phone-opens-on-page`, `first-run.bar` | from Welcome (the demo closed first, in a wide window), with the first run's state cleared by a page script, in a 390 × 800 window Open demo shows Support reply's page (its window title), not Home; the guide card's Run your first workflow shows the first-run bar with Something wrong? and Set up later, and Something wrong? opens Check this computer, which Escape closes; the window is 800 × 600 again afterwards (`studio-click-test.first-run-narrow-step`) |
 
 Steps 4 to 8 cover the Connections requirements (`requirements/connections-steps.md`, HAL-18868).
 They and steps 9 to 36 come straight after Connect Paperclip: the restart after a failing step used
@@ -181,6 +182,9 @@ the run exits 1 as for any step that didn't pass.
 Step 70 clicks Code on the rail (HAL-21076): it shows there for the demo the same way. It clicks Library first: Code's entry holds file tabs as well as its page, and a click on the selected entry leaves the tab as it is (HAL-21448).
 Steps 71 and 72 each seed a change to review in the demo's Writer file and accept it again: step 71
 through Code's Changed chip (HAL-21371), step 72 through the file's tab in the Files view (HAL-21350).
+Step 73 walks the first run in a phone-wide window (HAL-22374, gaps G1 and G2 of HAL-22363). It
+clears the first run's state so the demo starts it again, and leaves Pick a model open, so it
+comes last.
 Not covered: a toast with two actions on one row (`action` and `secondAction`, HAL-21125). Studio
 shows one only after a failure the click test can't bring about on a real install (a save that
 failed, a routine that couldn't start, an update that didn't install), so the kit's own tests check
