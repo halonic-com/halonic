@@ -3,6 +3,7 @@
 - Task: HAL-22231
 - Approval: Liam reviews and signs this note on the review task for the pull request
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:FwC4gnqpU3go0HwA6/Eg2PUcD8k5HpooNVa4bi1no004WMjX6+r6jLquRSmyZ92Fil2aHFCgceRdaW/383amDA==
 
 ## What changes
 
