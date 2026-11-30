@@ -3,6 +3,7 @@
 - Task: HAL-21554 (plan row 1a on HAL-21548, PR 2 of 2; Liam approved the interface change on HAL-21554)
 - Approval: it changes only `extraExports` in `tooling/check/policy.json`, so Liam signs, after Mateo's check on the review task
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:7QgvcUmbHG0PjnrVfne/8EHmTwBSJlecSgcB9HAa7lltQTJZnntHS8fEcddTG60Z3cSjQd/B5ksQjmiTXld2AA==
 
 ## What changes
 
