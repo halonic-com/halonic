@@ -412,25 +412,25 @@ verifies("remote.phone-messenger-tab", () => {
   });
 });
 
-/** How long one split of `body` takes, in milliseconds. */
-function timeSplit(body: string): number {
+/** How long splitting each of `bodies` takes, in milliseconds. */
+function timeSplits(bodies: readonly string[]): number {
   const started = performance.now();
-  messageParts(body);
+  for (const body of bodies) messageParts(body);
   return performance.now() - started;
 }
 
 /**
- * The fastest of three splits of each body, in milliseconds and at least one, so a split too quick
- * to time still gives a ratio. The two take turns, so a runner that slows down part-way slows both.
+ * The fastest of five rounds of each, in milliseconds. The two take turns, so a runner that slows
+ * down part-way slows both, and the fastest round leaves out a pause for garbage collection.
  */
-function fastestSplits(small: string, large: string): { small: number; large: number } {
-  let fastestSmall = Number.POSITIVE_INFINITY;
-  let fastestLarge = Number.POSITIVE_INFINITY;
-  for (let round = 0; round < 3; round++) {
-    fastestSmall = Math.min(fastestSmall, timeSplit(small));
-    fastestLarge = Math.min(fastestLarge, timeSplit(large));
+function fastestSplits(parts: readonly string[], whole: string): { parts: number; whole: number } {
+  let fastestParts = Number.POSITIVE_INFINITY;
+  let fastestWhole = Number.POSITIVE_INFINITY;
+  for (let round = 0; round < 5; round++) {
+    fastestParts = Math.min(fastestParts, timeSplits(parts));
+    fastestWhole = Math.min(fastestWhole, timeSplits([whole]));
   }
-  return { small: Math.max(fastestSmall, 1), large: Math.max(fastestLarge, 1) };
+  return { parts: fastestParts, whole: fastestWhole };
 }
 
 verifies("remote.phone-messenger-links", () => {
@@ -465,16 +465,16 @@ verifies("remote.phone-messenger-links", () => {
     });
 
     // HAL-20070: unbounded, each `[` and each dot rescanned to the end; 100,000 took seconds.
-    // The split must grow in step with the text: ten times the text takes about ten times as
-    // long, where the rescan took a hundred. A ratio on the same runner, not a fixed time, so a
-    // busy runner can't fail it (HAL-20604).
+    // The split must grow in step with the text: one message of 100,000 characters costs about what
+    // a hundred of 1,000 cost (the rescan: 100x), a tenfold margin either side of the limit. Both
+    // split the same text on the same runner, so a busy runner slows them alike (HAL-21604).
     it.each([
       ["brackets that never close", (size: number) => "[".repeat(size)],
       ["links that never close", (size: number) => "[](".repeat(Math.ceil(size / 3))],
       ["a run of dots after an address", (size: number) => `${pullRequest}${".".repeat(size)}a`],
     ])("splits 100,000 characters of %s in step with the text", (_name, body) => {
-      const { small, large } = fastestSplits(body(10_000), body(100_000));
-      expect(large).toBeLessThan(30 * small);
+      const { parts, whole } = fastestSplits(Array(100).fill(body(1_000)), body(100_000));
+      expect(whole).toBeLessThan(10 * parts);
     });
   });
 });
