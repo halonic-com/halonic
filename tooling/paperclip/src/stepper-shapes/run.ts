@@ -42,9 +42,17 @@ function parseOptions(args: readonly string[]): Options | string {
   return options;
 }
 
+// One line of printable characters: fetch refuses any other header value with
+// an error that quotes it, and the command prints its errors.
+const printableKey = /^[\x21-\x7E]+$/;
+
 function boardOf(env: StepperShapesInput["env"], fetcher: typeof fetch) {
   const { PAPERCLIP_API_URL: url, PAPERCLIP_API_KEY: key, PAPERCLIP_COMPANY_ID: company } = env;
-  if (url === undefined || key === undefined || company === undefined) return undefined;
+  if (url === undefined || key === undefined || company === undefined) {
+    const missing = "PAPERCLIP_API_URL, PAPERCLIP_API_KEY and PAPERCLIP_COMPANY_ID";
+    return `the board needs ${missing}, or use --from.`;
+  }
+  if (!printableKey.test(key)) return "PAPERCLIP_API_KEY isn't one line of printable characters.";
   return { http: paperclipHttp(url, key, fetcher), companyId: company };
 }
 
@@ -62,10 +70,7 @@ async function fromBoard(
   options: Options,
 ): Promise<StepperShapesOutput> {
   const board = boardOf(input.env, input.fetch);
-  if (board === undefined) {
-    const missing = "PAPERCLIP_API_URL, PAPERCLIP_API_KEY and PAPERCLIP_COMPANY_ID";
-    return { exitCode: 2, text: `stepper-shapes: the board needs ${missing}, or use --from.` };
-  }
+  if (typeof board === "string") return { exitCode: 2, text: `stepper-shapes: ${board}` };
   const shapes = repeatedShapes(await readFinishedRequests(board.http.get, board.companyId));
   const report = shapesReport(shapes);
   if (options.openTasksUnder === undefined) return { exitCode: 0, text: report };

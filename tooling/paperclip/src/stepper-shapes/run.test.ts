@@ -58,6 +58,7 @@ const boardAnswers: Record<string, unknown> = {
     { identifier: "ACME-4" },
     { identifier: "ACME-5" },
     { identifier: "ACME-6" },
+    { identifier: "ACME-7" },
     { title: "no identifier" },
   ],
   "/api/issues/ACME-1/documents/stepper-result": resultDocument("rev-1", "succeeded"),
@@ -77,6 +78,8 @@ const boardAnswers: Record<string, unknown> = {
     key: "stepper-result",
     body: "# Something else",
   },
+  "/api/issues/ACME-7/documents/stepper-result": resultDocument("rev-7", "expired"),
+  "/api/issues/ACME-7/documents/stepper-request/revisions/rev-7": requestDocument(variableThenPage),
   "/api/issues/HAL-17488": {
     id: "parent-id",
     projectId: "acme-project",
@@ -117,7 +120,7 @@ verifies("paperclip.stepper-shapes", () => {
   });
 
   describe("runStepperShapes on the board", () => {
-    test("counts finished requests from the revision that ran, leaving out declined ones", async () => {
+    test("counts finished requests from the revision that ran, leaving out declined and expired ones", async () => {
       const { fetcher, calls } = fakePaperclip(boardAnswers);
       const output = await runStepperShapes(input([], fetcher));
       expect(output).toEqual({ exitCode: 0, text: `3× ${shape} (ACME-1, ACME-2, ACME-4)` });
@@ -184,6 +187,18 @@ verifies("paperclip.stepper-shapes", () => {
       const output = await runStepperShapes(input([], fakePaperclip({}).fetcher, {}));
       expect(output.exitCode).toBe(2);
       expect(output.text).toContain("PAPERCLIP_API_KEY");
+    });
+
+    test("a key that isn't one line of printable characters fails before any call, never printed", async () => {
+      const { fetcher, calls } = fakePaperclip(boardAnswers);
+      const key = "acme-key\nmore";
+      const output = await runStepperShapes(input([], fetcher, { ...env, PAPERCLIP_API_KEY: key }));
+      expect(output).toEqual({
+        exitCode: 2,
+        text: "stepper-shapes: PAPERCLIP_API_KEY isn't one line of printable characters.",
+      });
+      expect(output.text).not.toContain("acme-key");
+      expect(calls).toEqual([]);
     });
   });
 

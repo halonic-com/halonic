@@ -71,6 +71,18 @@ verifies("paperclip.stepper-shapes", () => {
         stepperShape(request([{ kind: "browser", url: "https://github.com/", check: { ref: 1 } }])),
       ).toBeUndefined();
     });
+
+    test.each([
+      "https://acme`.example/",
+      "https://acme%60.example/",
+      "https://acme_x.example/",
+      "https://acme'x.example/",
+      "https://localhost/",
+    ])("a browser host that isn't a plain DNS name (%s) has no shape", (url) => {
+      expect(
+        stepperShape(request([{ kind: "browser", url, instructions: ["x"] }])),
+      ).toBeUndefined();
+    });
   });
 
   describe("repeatedShapes", () => {

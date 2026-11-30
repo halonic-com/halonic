@@ -6,6 +6,13 @@ export interface PaperclipHttp {
   readonly post: PaperclipPost;
 }
 
+// A stalled Paperclip would otherwise hang the command.
+const callTimeLimitMs = 30_000;
+
+function timeLimit(): AbortSignal {
+  return AbortSignal.timeout(callTimeLimitMs);
+}
+
 async function answerOf(response: Response, what: string): Promise<unknown> {
   if (!response.ok) {
     throw new Error(`Paperclip answered ${response.status} to ${what}`);
@@ -24,7 +31,7 @@ export function paperclipHttp(apiUrl: string, key: string, fetcher: typeof fetch
   const headers = { Authorization: `Bearer ${key}`, Accept: "application/json" };
   return {
     async get(path) {
-      const response = await fetcher(`${base}${path}`, { headers });
+      const response = await fetcher(`${base}${path}`, { headers, signal: timeLimit() });
       if (response.status === 404) return undefined;
       return await answerOf(response, `GET ${path}`);
     },
@@ -33,6 +40,7 @@ export function paperclipHttp(apiUrl: string, key: string, fetcher: typeof fetch
         method: "POST",
         headers: { ...headers, "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: timeLimit(),
       });
       return await answerOf(response, `POST ${path}`);
     },

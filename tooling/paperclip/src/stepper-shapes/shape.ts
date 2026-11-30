@@ -25,6 +25,7 @@ export interface RepeatedShape {
 }
 
 const referencePattern = /^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+@[1-9][0-9]{0,3}$/;
+const hostPattern = /^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -39,7 +40,10 @@ function referenceOf(value: unknown): string | undefined {
 function hostOf(url: unknown): string | undefined {
   if (typeof url !== "string" || !URL.canParse(url)) return undefined;
   const parsed = new URL(url);
-  return parsed.protocol === "https:" ? parsed.hostname : undefined;
+  if (parsed.protocol !== "https:") return undefined;
+  // A parsed hostname can still hold backticks, quotes or brackets; a shape
+  // goes into a task's title and description, so take plain DNS names only.
+  return hostPattern.test(parsed.hostname) ? parsed.hostname : undefined;
 }
 
 function browserShape(block: Record<string, unknown>): string | undefined {
