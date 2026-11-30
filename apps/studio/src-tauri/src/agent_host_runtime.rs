@@ -4,9 +4,10 @@
 //! distro has another version (`halonic_agent_host::runtime_update`). A
 //! runtime below the pin's `minRuntime` that couldn't be updated keeps the
 //! host stopped; above it, the host starts on the distro's runtime. Either
-//! way the page shows "Sandbox update waiting" with Retry, which runs the
-//! update again (`agent_host_runtime_update_retry`). The native sandbox has
-//! no distro, so it never fetches a part ([`runtime_update_for`]).
+//! way the page shows "The sandbox hasn't updated yet" with **Try again**,
+//! which runs the update again (`agent_host_runtime_update_retry`). The
+//! native sandbox has no distro, so it never fetches a part
+//! ([`runtime_update_for`]).
 
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
@@ -77,6 +78,57 @@ impl DistroRuntime for PreparedDistro<'_> {
     }
 }
 
+/// A distro whose `status` reads and installs each take the host's lock
+/// (HAL-21907), so they never run beside a start, while finding or
+/// downloading the part runs without it: other `agent_host_*` calls don't
+/// wait for a download, and the shared [`PartLocks`] already keeps one
+/// download per part.
+///
+/// [`PartLocks`]: halonic_agent_host::parts::PartLocks
+pub(super) struct HostLocked<'a, T> {
+    pub(super) distro: &'a dyn DistroRuntime,
+    pub(super) host: &'a Mutex<T>,
+}
+
+impl<T> HostLocked<'_, T> {
+    fn locked<A>(&self, step: impl FnOnce() -> Result<A, WslError>) -> Result<A, WslError> {
+        let _host = self
+            .host
+            .lock()
+            .map_err(|_| WslError::Start("the sandbox's lock was poisoned".to_owned()))?;
+        step()
+    }
+}
+
+impl<T> DistroRuntime for HostLocked<'_, T> {
+    fn current(&self) -> Result<Option<String>, WslError> {
+        self.locked(|| self.distro.current())
+    }
+
+    /// Installs `runtime` unless the distro's `current` already is its
+    /// version: the lock was free while the part downloaded, so a start may
+    /// have installed it meanwhile, and its host now runs on it.
+    fn install(&self, runtime: &BundledRuntime) -> Result<(), WslError> {
+        self.locked(|| {
+            if matches!(self.distro.current(), Ok(Some(current)) if current == runtime.version) {
+                return Ok(());
+            }
+            self.distro.install(runtime)
+        })
+    }
+}
+
+/// Whether the caller of [`update_runtime_in_distro`] already holds the
+/// host's lock, as a start does, or the update takes it for each step that
+/// calls the distro ([`HostLocked`]), as **Try again** does.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum HostLock {
+    /// The caller holds it for the whole update.
+    Held,
+    /// Each `status` read and install takes it.
+    Take,
+}
+
 /// Makes the app's pinned runtime the distro's `current`, for a host that
 /// runs there, and logs how it ended. `None` for the native sandbox's host
 /// ([`runtime_update_for`]). `prepared` is the current runtime the
@@ -86,6 +138,7 @@ pub(super) fn update_runtime_in_distro<R: Runtime>(
     kind: HostKind,
     wsl: &Path,
     prepared: Option<Option<String>>,
+    lock: HostLock,
 ) -> Result<Option<RuntimeEnding>, HostRefusal> {
     let app_folder = app_folder()?;
     let profile = cli_profile(app).map_err(HostRefusal::from)?;
@@ -99,8 +152,17 @@ pub(super) fn update_runtime_in_distro<R: Runtime>(
         fetch: fetch.as_ref(),
         wait: &std::thread::sleep,
     };
+    let in_wsl = WslRuntime { wsl };
+    let host_locked = HostLocked {
+        distro: &in_wsl,
+        host: &state.host,
+    };
+    let steps: &dyn DistroRuntime = match lock {
+        HostLock::Held => &in_wsl,
+        HostLock::Take => &host_locked,
+    };
     let distro = PreparedDistro {
-        distro: &WslRuntime { wsl },
+        distro: steps,
         prepared: Cell::new(prepared),
     };
     let ending = runtime_update_for(kind, &source, &distro);
@@ -177,9 +239,10 @@ pub async fn agent_host_runtime_update<R: Runtime>(
     .map_err(|error| HostRefusal::new("io", error))?
 }
 
-/// Retry: runs the runtime's update again, as a start would, for the host
-/// the sandbox choice asks for, and answers the status it left. It holds the
-/// host's lock, so it never runs beside a start. A host that runs keeps
+/// **Try again**: runs the runtime's update again, as a start would, for the
+/// host the sandbox choice asks for, and answers the status it left. Its
+/// `status` reads and install take the host's lock, so they never run beside
+/// a start; the download doesn't ([`HostLocked`]). A host that runs keeps
 /// running and takes the new runtime when it next starts; one the floor
 /// stopped starts on the page's next check. `null` for the native sandbox,
 /// which never fetches a part.
@@ -188,14 +251,12 @@ pub async fn agent_host_runtime_update_retry<R: Runtime>(
     app: AppHandle<R>,
 ) -> Result<Option<RuntimeUpdateStatus>, HostRefusal> {
     tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<AgentHostState>();
-        let _host = state.host.lock().map_err(|_| poisoned())?;
         let (kind, _) = chosen_host(&app)?;
         if matches!(kind, HostKind::Local) {
             return Ok(None);
         }
         let (wsl, _) = distro_host_command_for_real_wsl()?;
-        let ending = update_runtime_in_distro(&app, kind, &wsl, None)?;
+        let ending = update_runtime_in_distro(&app, kind, &wsl, None, HostLock::Take)?;
         Ok(ending.as_ref().map(RuntimeUpdateStatus::of))
     })
     .await

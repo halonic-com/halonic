@@ -1,6 +1,6 @@
 {
   "identifier": "desktop-runtime-update",
-  "description": "On Windows, the app's own page may read whether the sandbox's runtime update waits (agent_host_runtime_update) and run it again (agent_host_runtime_update_retry), for Settings › Agent sandbox's \"Sandbox update waiting\" and its Retry (HAL-20594). The page names nothing: the shell installs only the runtime the app pins, found beside the app, in the profile's parts folder or downloaded from the pin's URL, with the updater's fixed install step. It is local only, so the Studio the computer serves gets none of it.",
+  "description": "On Windows, the app's own page may read whether the sandbox's runtime update waits (agent_host_runtime_update) and run it again (agent_host_runtime_update_retry), for Settings › Agent sandbox's \"The sandbox hasn't updated yet\" and its Try again (HAL-20594). The page names nothing: the shell installs only the runtime the app pins, found beside the app, in the profile's parts folder or downloaded from the pin's URL, with the updater's fixed install step. It is local only, so the Studio the computer serves gets none of it.",
   "local": true,
   "windows": [
     "main",

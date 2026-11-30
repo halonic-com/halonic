@@ -20,7 +20,7 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use super::choice::{HostKind, host_for, saved_setting};
 use super::progress::{FailureCause, StartFailure, StartProgress};
-use super::runtime::update_runtime_in_distro;
+use super::runtime::{HostLock, update_runtime_in_distro};
 use super::start_checks::RealDistro;
 use super::updates::prepare_distro;
 use super::{
@@ -233,7 +233,7 @@ fn install_pinned_runtime<R: Runtime>(
     wsl: &Path,
     prepared: Option<Option<String>>,
 ) -> Result<(), HostRefusal> {
-    match update_runtime_in_distro(app, HostKind::Distro, wsl, prepared)? {
+    match update_runtime_in_distro(app, HostKind::Distro, wsl, prepared, HostLock::Held)? {
         Some(RuntimeEnding::Held { reason }) => Err(runtime_missing(format!(
             "the runtime in Halonic's WSL distro couldn't be updated: {reason}"
         ))),
