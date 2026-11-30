@@ -60,6 +60,12 @@ verifies("paperclip.front-bot-grounding", () => {
     expect(findCredentialShape(`grant_type=x\rcode=${value}`)).toBe(undefined);
   });
 
+  test("a URL password still counts on a diff line", () => {
+    expect(findCredentialShape(["+https://agent", random].join(":") + "@example.test")).toBe(
+      "url-password",
+    );
+  });
+
   test("a URL password still counts after a dotted word", () => {
     expect(findCredentialShape(["see x.https://agent", random].join(":") + "@example.test")).toBe(
       "url-password",

@@ -114,8 +114,9 @@ const extraPatterns: ReadonlyArray<readonly [ExtraShape, RegExp]> = [
   ["jwt", /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\./],
   ["gitlab-token", /\bglpat-[A-Za-z0-9_-]{20,}/],
   ["huggingface-token", /\bhf_[A-Za-z0-9]{34,}/],
-  // The scheme starts only where a run of scheme characters starts, so no run is searched twice.
-  ["url-password", /(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:[^\s:/@]{6,}@/i],
+  // The leak guard's form: it looks back from the password, so no run of scheme characters is
+  // searched from each start, and a scheme after `+`, `-`, a digit or a dot still counts.
+  ["url-password", /(?<=\b[a-z][a-z0-9+.-]*:\/\/[^\s:/@]+:)[^\s:/@]{6,}(?=@)/i],
   ["npm-auth-token", /:_authToken=(?!\$\{)[^\s"']{16,}/],
   [
     "oauth-field",

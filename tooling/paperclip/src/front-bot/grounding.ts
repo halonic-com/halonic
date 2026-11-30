@@ -91,11 +91,11 @@ const credentialIdentifier = /[_-](?:keys?|tokens?|secrets?|passwords?)\b/i;
 /** The same in camelCase, such as `apiKey` or `accessToken`; case-sensitive, so "monkey" isn't one. */
 const camelCaseIdentifier = /[a-z0-9](?:Keys?|Tokens?|Secrets?|Passwords?)\b/;
 /**
- * "type" only in the forms that ask for something ("type it", "type in"), so a
- * progress note such as "Looking at the type errors." still passes.
+ * "type" fails closed: only its noun uses ("the type errors", "the type of the field")
+ * pass, so a progress note about a typecheck is kept and any ask to type something isn't.
  */
 const handOverWords =
-  /\b(?:paste|send|share|provide|enter|post|give|upload)\b|\btype (?:it|them|this|that|in|here)\b/i;
+  /\b(?:paste|send|share|provide|enter|post|give|upload)\b|\btype\b(?![\s-]+(?:errors?|checks?|checking|checker|mismatch(?:es)?|safety|definitions?|annotations?|of)\b)/i;
 
 /** Whether a line names a credential or asks the reader to hand something over. */
 export function asksForCredential(line: string): boolean {
