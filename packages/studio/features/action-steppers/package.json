@@ -5,7 +5,8 @@
   "description": "The Action Steppers feature of the Studio.",
   "exports": {
     ".": "./src/index.ts",
-    "./api": "./src/api.ts"
+    "./api": "./src/api.ts",
+    "./service-keys": "./src/service-keys.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.test.json",
@@ -14,6 +15,7 @@
   },
   "dependencies": {
     "@halonicjs/action-steppers": "workspace:*",
+    "@halonicjs/app": "workspace:*",
     "@halonicjs/events": "workspace:*",
     "@halonicjs/ports": "workspace:*",
     "@halonicjs/schema-kit": "workspace:*",

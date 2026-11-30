@@ -1,5 +1,4 @@
 import type { ItemRef, OpenItemOptions } from "@halonicjs/studio-shell";
-import { createElement } from "react";
 import type { InboxNotices, SandboxFixedNotice } from "../notices/inbox-notices.ts";
 import type { InboxSetupSource, SetupEntry, SetupViewProps } from "../setup-source.ts";
 import { onHoldInboxWords } from "./sandbox-words.ts";
@@ -113,12 +112,9 @@ export function onHoldSetup(agents: HeldAgents, now: () => Date = () => new Date
     view: {
       view: "OnHoldSetupView",
       load: async () => {
-        const { OnHoldSetupView } = await import("../ui/on-hold-setup-view.tsx");
-        // The Inbox gives a view only its own props, so where the button goes is added here.
-        return {
-          OnHoldSetupView: (props: SetupViewProps) =>
-            createElement(OnHoldSetupView, { ...props, review }),
-        };
+        const { onHoldSetupViewWith } = await import("../ui/on-hold-setup-view.tsx");
+        // The Inbox gives a view only its own props, so where the button goes is added there.
+        return { OnHoldSetupView: onHoldSetupViewWith(review) };
       },
     },
     async list() {

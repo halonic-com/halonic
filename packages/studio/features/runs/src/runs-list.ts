@@ -1,8 +1,10 @@
 import { runStanding } from "@halonicjs/app";
-import { type PlaceSignal, type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import type { PlaceSignal } from "@halonicjs/studio-shell";
 import type { RunnableWorkflow, RunsSource, SourcedRun } from "./api.ts";
 import type { WorkflowRef } from "./list/runs-filter.ts";
 import { pageWords } from "./run-words.ts";
+
+export { RunsListService } from "./service-keys.ts";
 
 /** What the Runs list holds now. */
 export interface RunsListState {
@@ -193,6 +195,3 @@ export class RunsList {
     for (const listener of [...this.#listeners]) listener();
   }
 }
-
-/** The open workspace's {@link RunsList}; the Runs feature provides it from `RunsSourceService`. */
-export const RunsListService: ServiceKey<RunsList> = serviceKey<RunsList>("runs.list");

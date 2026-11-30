@@ -1,4 +1,6 @@
-import { announceQuietMs, type ItemRef, type ShownPage } from "@halonicjs/studio-shell";
+import type { ItemRef, ShownPage } from "@halonicjs/studio-shell";
+// The React-free entry, so the Inbox boots without screens (HAL-21562).
+import { announceQuietMs } from "@halonicjs/studio-shell/announcer";
 import type { Inbox } from "./inbox.ts";
 import { needsYouNews, waits } from "./inbox-count.ts";
 import { type InboxItem, isRunItem } from "./inbox-items.ts";

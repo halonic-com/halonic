@@ -3,6 +3,7 @@ import { Button } from "@halonicjs/studio-kit";
 import { useEffect, useId, useRef } from "react";
 import type { OnHoldViewProps } from "../sandbox/on-hold-setup-source.ts";
 import { onHoldInboxWords, sandboxInboxWords } from "../sandbox/sandbox-words.ts";
+import type { SetupViewProps } from "../setup-source.ts";
 import { CardHeader } from "./card-parts.tsx";
 
 /**
@@ -39,4 +40,12 @@ export function OnHoldSetupView({ item, close, openItem, review }: OnHoldViewPro
       </div>
     </section>
   );
+}
+
+/**
+ * The on-hold card's view with where its **Review and confirm** goes: the Inbox gives a view only
+ * its own props, so the source adds `review` here, where React is.
+ */
+export function onHoldSetupViewWith(review: OnHoldViewProps["review"]) {
+  return (props: SetupViewProps) => <OnHoldSetupView {...props} review={review} />;
 }

@@ -3,9 +3,9 @@ import { AccountMenuHostService } from "@halonicjs/studio-feature-account-menu/a
 import {
   ActionCatalogService,
   RequesterPolicyService,
-} from "@halonicjs/studio-feature-action-steppers/api";
-import { RunsListService } from "@halonicjs/studio-feature-runs/api";
-import { HostSettingsService } from "@halonicjs/studio-feature-settings/api";
+} from "@halonicjs/studio-feature-action-steppers/service-keys";
+import { RunsListService } from "@halonicjs/studio-feature-runs/service-keys";
+import { HostSettingsService } from "@halonicjs/studio-feature-settings/service-keys";
 import {
   AgentConnectionsService,
   AgentMessagingService,
@@ -13,11 +13,22 @@ import {
   serverSessionShellKey,
   serviceSignInKey,
 } from "@halonicjs/studio-services";
-import { defineFeature } from "@halonicjs/studio-shell";
+// The React-free entry point, so the Inbox boots without screens (HAL-21562).
+import { defineFeature } from "@halonicjs/studio-shell/feature";
+import { Inbox } from "./inbox.ts";
+import { inboxNewSignal } from "./inbox-count.ts";
+import { inboxReader } from "./inbox-reader.ts";
+import type { InboxNotices } from "./notices/inbox-notices.ts";
+import { joinInboxNotices } from "./notices/merge-notices.ts";
+import { inboxRailEntry } from "./rail-entry.ts";
+import { StoredReadMarks } from "./read-marks.ts";
+import { onHoldSetup } from "./sandbox/on-hold-setup-source.ts";
+import { sandboxSetup } from "./sandbox/sandbox-setup-source.ts";
 import {
   AgentNotifierService,
   HeldAgentsService,
   InboxNoticesService,
+  InboxReaderService,
   InboxRequestsService,
   InboxRunsService,
   InboxService,
@@ -25,15 +36,7 @@ import {
   SandboxPassesService,
   SandboxRefusalsService,
   ServedHomeHintService,
-} from "./api.ts";
-import { Inbox } from "./inbox.ts";
-import { inboxNewSignal } from "./inbox-count.ts";
-import type { InboxNotices } from "./notices/inbox-notices.ts";
-import { joinInboxNotices } from "./notices/merge-notices.ts";
-import { inboxRailEntry } from "./rail-entry.ts";
-import { StoredReadMarks } from "./read-marks.ts";
-import { onHoldSetup } from "./sandbox/on-hold-setup-source.ts";
-import { sandboxSetup } from "./sandbox/sandbox-setup-source.ts";
+} from "./service-keys.ts";
 
 /**
  * The Inbox feature. It builds one {@link Inbox} per open workspace from the
@@ -82,7 +85,7 @@ export const inboxFeature = defineFeature({
     // The folder's desktop notifications, for the agents' items (inbox.agent-notifications-start).
     AgentNotifierService,
   ],
-  provides: [InboxService],
+  provides: [InboxService, InboxReaderService],
   register(studio) {
     studio.rail.add(inboxRailEntry);
     studio.services.provide(InboxService, (services) => {
@@ -112,6 +115,9 @@ export const inboxFeature = defineFeature({
       inbox.readMarks = new StoredReadMarks(services.find(preferenceStoreKey) ?? null);
       return inbox;
     });
+    studio.services.provide(InboxReaderService, (services) =>
+      inboxReader(services.get(InboxService)),
+    );
     studio.places.add({
       id: "inbox",
       view: "InboxPage",

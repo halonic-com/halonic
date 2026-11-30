@@ -5,6 +5,7 @@ import { Button, Callout, ExternalLink, usePresentation } from "@halonicjs/studi
 import { useEffect, useId, useRef, useState } from "react";
 import type { SandboxViewProps } from "../sandbox/sandbox-setup-source.ts";
 import { sandboxDocsBase, sandboxInboxWords } from "../sandbox/sandbox-words.ts";
+import type { SetupViewProps } from "../setup-source.ts";
 import { CardHeader } from "./card-parts.tsx";
 import { QuietLine } from "./quiet-line.tsx";
 
@@ -148,4 +149,12 @@ function RunLine({
       )}
     </li>
   );
+}
+
+/**
+ * The sandbox card's view with its control: the Inbox gives a view only its own props, so the
+ * source adds `control` here, where React is.
+ */
+export function sandboxSetupViewWith(control: SandboxViewProps["control"]) {
+  return (props: SetupViewProps) => <SandboxSetupView {...props} control={control} />;
 }

@@ -4,7 +4,8 @@
 
 import { shortRunId } from "@halonicjs/app";
 import { markHiddenName } from "@halonicjs/std";
-import { clockTime, endedAgo } from "@halonicjs/studio-kit";
+// The React-free entry, so the Inbox boots without screens (HAL-21562).
+import { clockTime, endedAgo } from "@halonicjs/studio-kit/waiting-time";
 import type { ProposalFailure } from "../proposal-decisions.ts";
 import type { ProposalEnding, ProposalFile, ProposalItem } from "../proposal-items.ts";
 

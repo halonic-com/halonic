@@ -29,6 +29,7 @@
   "devDependencies": {
     "@halonicjs/action-steppers": "workspace:*",
     "@halonicjs/testing-contracts": "workspace:*",
+    "@halonicjs/testing-headless-app": "workspace:*",
     "@halonicjs/testing-spec": "workspace:*",
     "@halonicjs/tooling-config": "workspace:*",
     "@types/node": "catalog:",

@@ -1,6 +1,5 @@
 import { type SandboxStartCheck, type SandboxStartResult, sandboxStartWords } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
-import { createElement } from "react";
 import type { InboxNotices, SandboxFixedNotice } from "../notices/inbox-notices.ts";
 import type { InboxSetupSource, SetupEntry, SetupViewProps } from "../setup-source.ts";
 import { sandboxInboxWords } from "./sandbox-words.ts";
@@ -198,12 +197,9 @@ export function sandboxSetup(
     view: {
       view: "SandboxSetupView",
       load: async () => {
-        const { SandboxSetupView } = await import("../ui/sandbox-setup-view.tsx");
-        // The Inbox gives a view only its own props, so the control is added here.
-        return {
-          SandboxSetupView: (props: SetupViewProps) =>
-            createElement(SandboxSetupView, { ...props, control }),
-        };
+        const { sandboxSetupViewWith } = await import("../ui/sandbox-setup-view.tsx");
+        // The Inbox gives a view only its own props, so the control is added there.
+        return { SandboxSetupView: sandboxSetupViewWith(control) };
       },
     },
     async list() {
