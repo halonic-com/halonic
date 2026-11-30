@@ -53,7 +53,7 @@ import { PageCard } from "./page-card.tsx";
 import { pageWords } from "./page-words.ts";
 import { RunsView } from "./runs-view.tsx";
 import { showInChatEntry } from "./show-in-chat-entry.ts";
-import { useAgentCards } from "./use-agent-cards.ts";
+import { useAgentCards } from "./use-agent-cards.tsx";
 import { useAgentView } from "./use-agent-view.tsx";
 import { useLoad } from "./use-load.tsx";
 import { useRenamePlaces } from "./use-rename-places.tsx";
