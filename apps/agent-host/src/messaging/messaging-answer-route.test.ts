@@ -24,12 +24,60 @@ const card: InboxItem = {
   state: { kind: "open" },
 };
 
+/** The same card asking questions, which takes the `answers` to them. */
+const questionCard: InboxItem = {
+  ...card,
+  questions: [
+    {
+      id: "repo",
+      prompt: "Which layout?",
+      selection: "single",
+      options: [{ id: "mono", label: "One repo" }],
+      required: false,
+    },
+    {
+      id: "extras",
+      prompt: "What else?",
+      selection: "multiple",
+      options: [
+        { id: "docs", label: "Docs" },
+        { id: "tests", label: "Tests" },
+      ],
+      required: false,
+      allowOther: true,
+    },
+    { id: "options", prompt: "Pick any", selection: "multiple", options: [], required: false },
+  ],
+};
+
+/** The same card carrying an action, which takes only the stepper's `action-result`. */
+const actionCard: InboxItem = {
+  ...card,
+  action: {
+    definition: "github.approve-run",
+    version: 1,
+    parameters: { owner: "acme", repo: "app", runId: 123456 },
+    expect: { headSha: "abc1234" },
+    expires: "2026-11-25T13:00:00.000Z",
+  },
+};
+
+/**
+ * The card an answer of this kind goes to: the host refuses an answer that doesn't fit its card
+ * (`agent-host.answer-fits-item`).
+ */
+function cardFor(answer: InboxAnswer): InboxItem {
+  if (answer.kind === "answers") return questionCard;
+  if (answer.kind === "action-result") return actionCard;
+  return card;
+}
+
 /** The desktop, with its workspace listing the card and its `answer` replaced by a spy that answers it. */
-async function withAnswerSpy() {
+async function withAnswerSpy(listed: InboxItem = card) {
   desktop = await startDesktop();
   const workspace = await desktop.messaging.of(desktop.workspace);
   if (workspace === undefined) throw new Error("The helper's workspace isn't served.");
-  vi.spyOn(workspace.messaging, "listInboxItems").mockResolvedValue([card]);
+  vi.spyOn(workspace.messaging, "listInboxItems").mockResolvedValue([listed]);
   const answer = vi.spyOn(workspace.messaging, "answer").mockResolvedValue(answered);
   return {
     studio: desktop.studio,
@@ -63,7 +111,7 @@ verifies("agent-host.messaging-answer-route", () => {
   describe("passes every answer Studio's cards send on to the workspace's messaging", () => {
     for (const [name, answer] of Object.entries(cardAnswers)) {
       it(name, async () => {
-        const on = await withAnswerSpy();
+        const on = await withAnswerSpy(cardFor(answer));
 
         const result = await on.studio.answer("card-1", answer);
 
