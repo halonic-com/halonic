@@ -2,6 +2,7 @@
 
 - Approval: HAL-21767, the two [minor]s of the copy check of halonic-com/halonic#6865 (HAL-20267), with the copy check's own recommended wording; Liam approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:Iw9TX/ej4McDP7yA0qcMrUZxAnn4uVVgjal4HzVb12t+QcpFUN1IPiPJciGYGb7seYvhOIoQtn37IT65HC1UAw==
 - Task: HAL-21767
 
 `action-steppers.run` worded a check that found more than one match as
