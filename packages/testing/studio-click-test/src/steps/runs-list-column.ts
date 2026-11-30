@@ -30,9 +30,9 @@ const waitMs = 30_000;
 /**
  * The step for `runs.list-column` (HAL-21158): in a wide window it opens Runs and reads that the
  * list is in the window's list column alone, then opens the first run listed there, reads that
- * the page beside it shows that run, and closes it with the run's ✕ (HAL-21875). The click test's Studio has no agent host, so the list is
- * the workspace's own runs. Studio's 800 × 600 window shows one pane at a time, so it runs in
- * {@link inWideWindow}.
+ * the page beside it shows that run, and closes it with the run's ✕ (HAL-21875). The click
+ * test's Studio has no agent host, so the list is the workspace's own runs. Studio's 800 × 600
+ * window shows one pane at a time, so it runs in {@link inWideWindow}.
  */
 export const runsListColumn: Step = {
   id: "runs-list-column",

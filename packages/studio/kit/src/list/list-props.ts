@@ -40,7 +40,15 @@ interface ListRowBase<Id extends string> {
    * chip takes the trailing part's place, or the first `status` column's. The row stays
    * openable, so it can be fixed.
    */
-  readonly error?: { readonly reason: string; readonly chip: string };
+  readonly error?: {
+    readonly reason: string;
+    readonly chip: string;
+    /**
+     * Whether the chip has its dot. Left out, it's `true`. `false` for a state that's over, as a
+     * failed run's: a dot means live (Running, Needs you), and the chip's word still says it.
+     */
+    readonly dot?: boolean;
+  };
 }
 
 /** One item in a List: an agent, a routine, a file in a picker. */

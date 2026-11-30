@@ -4,6 +4,11 @@ import type { ReactNode } from "react";
 export interface IconTileProps {
   /** One of our 20px line icons, drawn in `currentColor`. */
   readonly children: ReactNode;
+  /**
+   * A round tile in place of the 8px corners, as a content-pane header's picture is (design
+   * HAL-20742). Left out, it's `false`.
+   */
+  readonly round?: boolean;
 }
 
 /**
@@ -16,12 +21,14 @@ export interface IconTileProps {
  *
  * @example
  * <IconTile><FileIcon /></IconTile>
+ * <IconTile round><PlaceIcon name="runs" /></IconTile>
  */
-export function IconTile({ children }: IconTileProps) {
+export function IconTile({ children, round = false }: IconTileProps) {
+  const corners = round ? "rounded-full" : "rounded-sm";
   return (
     <span
       aria-hidden="true"
-      className="inline-grid size-10 shrink-0 place-items-center rounded-sm bg-halo-tint text-accent-text"
+      className={`inline-grid size-10 shrink-0 place-items-center ${corners} bg-halo-tint text-accent-text`}
     >
       <span className="inline-grid size-icon-md place-items-center *:size-full">{children}</span>
     </span>

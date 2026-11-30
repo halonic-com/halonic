@@ -25,5 +25,13 @@ export const iconTileSection: PartSection = {
         </>
       ),
     },
+    {
+      name: "Round",
+      copies: () => (
+        <IconTile round>
+          <ListIcon />
+        </IconTile>
+      ),
+    },
   ],
 };

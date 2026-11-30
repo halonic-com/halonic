@@ -81,6 +81,11 @@ const budget = runRow({
   took: "took 3 min",
 });
 
+const failedError = {
+  reason: "Support reply failed in the step Review. Halonic can’t tell the cause from the log.",
+  chip: "Failed",
+};
+
 const failed: ListColumnsRow = {
   ...runRow({
     id: "01JD6M",
@@ -93,22 +98,29 @@ const failed: ListColumnsRow = {
   }),
   label:
     "Run 01JD6M, Support reply, failed in the step Review. Started by A message arrived, 16:40.",
-  error: {
-    reason: "Support reply failed in the step Review. Halonic can’t tell the cause from the log.",
-    chip: "Failed",
-  },
+  error: failedError,
 };
 
-const days: readonly ListGroup<string, ListColumnsRow>[] = [
-  { id: "today", heading: { name: "Today" }, rows: [running, needsYou, budget] },
-  { id: "yesterday", heading: { name: "Yesterday" }, rows: [failed] },
-];
+/** The runs by day; `failedDot: false` draws the failed run's chip without its dot (HAL-21913). */
+function daysOf(failedDot: boolean): readonly ListGroup<string, ListColumnsRow>[] {
+  const yesterday = failedDot ? failed : { ...failed, error: { ...failedError, dot: false } };
+  return [
+    { id: "today", heading: { name: "Today" }, rows: [running, needsYou, budget] },
+    { id: "yesterday", heading: { name: "Yesterday" }, rows: [yesterday] },
+  ];
+}
 
 /** The Runs list at a width: from 800px the columns sit side by side, below it they stack. */
-function Runs({ width }: { readonly width: "wide" | "narrow" }) {
+function Runs({
+  width,
+  failedDot = true,
+}: {
+  readonly width: "wide" | "narrow";
+  readonly failedDot?: boolean;
+}) {
   return (
     <div className={width === "wide" ? "w-full max-w-page" : "w-150 max-w-full"}>
-      <List label="Runs" groups={days} columns={runColumns} onOpen={ignore} />
+      <List label="Runs" groups={daysOf(failedDot)} columns={runColumns} onOpen={ignore} />
     </div>
   );
 }
@@ -128,6 +140,15 @@ export const listColumnsSection: PartSection = {
   rows: [
     { name: "Default", copies: () => <Runs width="wide" /> },
     { name: "Narrow", copies: () => <Runs width="narrow" /> },
+    {
+      name: "Error chip without its dot",
+      copies: () => (
+        <>
+          <Runs width="wide" failedDot={false} />
+          <Runs width="narrow" failedDot={false} />
+        </>
+      ),
+    },
     { name: "Hover", force: "hover", target: firstRun, copies: () => <Runs width="wide" /> },
     { name: "Focus", force: "focus", target: firstRunCell, copies: () => <Runs width="wide" /> },
   ],
