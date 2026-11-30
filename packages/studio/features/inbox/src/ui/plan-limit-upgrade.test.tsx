@@ -92,7 +92,7 @@ verifies("inbox.plan-limit-upgrade", () => {
       const { root } = openCard(harnessStop(), "Pro");
       expect(root.querySelector("h2")?.textContent).toBe("Ready to continue");
       expect(root.textContent).toContain(
-        "You can continue this run now · Your new plan has room for it.",
+        "You can continue this run now. Your new plan has room for it.",
       );
       expect(button(root, "Continue the run")).toBeDefined();
       expect(maybeButton(root, "Upgrade")).toBeUndefined();

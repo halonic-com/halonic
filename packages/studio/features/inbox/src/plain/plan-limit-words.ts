@@ -21,7 +21,8 @@ export const planLimitWords = {
   upgrade: "Upgrade",
   /** The title once the customer's plan is no longer the one the run stopped on (C3, after an upgrade). */
   readyTitle: "Ready to continue",
-  readyLine: "You can continue this run now · Your new plan has room for it.",
+  /** C3's "·" splits its two lines; in this one line it is a full stop (Chief for Sofia, HAL-22357). */
+  readyLine: "You can continue this run now. Your new plan has room for it.",
   /** After **Continue the run**, as the wait card says it after an answer. Words for 1–6 not in C3: Sofia, HAL-19057. */
   continues: "The run continues.",
   finished: "The run finished.",
