@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: Liam's review of #7077 (HAL-21249), minor and nit; task HAL-21502
 
-If a binding proposal's or a proposal card's `configPath` is missing or isn't exactly `env.` followed by one variable name (ASCII letters, digits and `_`, not starting with a digit), or if a hire's `adapterConfig` or an agent join's `agentDefaultsPayload` is present but isn't an object, then the Paperclip provider shall mark the item's `reach` `envUnreadable`, so the approve fails closed (`paperclip-client.risky-reach-denied`), since it can't tell which variable the approve sets.
+If a binding proposal's or a proposal card's `configPath` is missing or isn't exactly `env.` followed by one variable name (ASCII letters, digits and `_`, not starting with a digit), if a hire's `adapterConfig` is present but isn't an object (`null` included), or if an agent join's `agentDefaultsPayload` is present but is neither an object nor `null`, then the Paperclip provider shall mark the item's `reach` `envUnreadable`, so the approve fails closed (`paperclip-client.risky-reach-denied`), since it can't tell which variable the approve sets. An agent join's `agentDefaultsPayload: null`, which Paperclip sends for a join that brought no defaults, shall set no variables, like a missing field.
 
 ## Examples
 
@@ -20,3 +20,6 @@ If a binding proposal's or a proposal card's `configPath` is missing or isn't ex
 - Given an agent join whose `agentDefaultsPayload` is a string,
   when it is read,
   then its `reach` is `envUnreadable`.
+- Given an agent join whose `agentDefaultsPayload` is `null`, as Paperclip sends a join accepted without defaults,
+  when it is read,
+  then its `reach` names the agent and no variables, and isn't denied.

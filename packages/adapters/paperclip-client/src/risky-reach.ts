@@ -145,8 +145,8 @@ function boundSecret(
 
 /**
  * The variables of a hire's `adapterConfig` or a join's `agentDefaultsPayload`. Settings that are
- * present but not an object (a string, a list, `null`) are `envUnreadable`, so the approve fails
- * closed (`paperclip-client.risky-reach-unreadable`).
+ * present but not an object (a string, a list, a hire's `null`) are `envUnreadable`, so the
+ * approve fails closed (`paperclip-client.risky-reach-unreadable`).
  */
 function settingsReach(
   settings: unknown,
@@ -178,10 +178,13 @@ export function joinReach(record: JsonRecord): InboxReach | undefined {
   if (text(record, "requestType") !== "agent") {
     return undefined;
   }
+  // Paperclip sends `agentDefaultsPayload: null` for a join that brought no defaults, so `null`
+  // sets no variables, like a missing field (HAL-22371).
+  const defaults = field(record, "agentDefaultsPayload");
   return reachOf({
     agent: shown(text(record, "agentName")),
     adapter: shown(text(record, "adapterType")),
-    ...settingsReach(field(record, "agentDefaultsPayload")),
+    ...settingsReach(defaults === null ? undefined : defaults),
   });
 }
 
