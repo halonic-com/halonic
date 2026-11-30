@@ -92,6 +92,8 @@ export const activityWords = {
     backName: "Back to the activity",
     /** The list's label for screen readers: "Commands and thinking, run 3f9c2a". */
     listLabel: (run: string) => `Commands and thinking, run ${run}`,
+    /** Back to the newest step once the person scrolled up the list (P6.3), as in the chat. */
+    jumpToNewest: "Jump to newest",
     running: "Running",
     failed: "Failed",
     ranACommand: "Ran a command",

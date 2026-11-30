@@ -112,7 +112,11 @@ export function ActivityPanel({
         onBack={onBack}
         onList={onList}
       />
-      <div ref={body} className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
+      <div
+        ref={body}
+        data-activity-body=""
+        className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4"
+      >
         {children}
       </div>
     </aside>

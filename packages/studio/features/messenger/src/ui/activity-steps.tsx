@@ -1,5 +1,6 @@
 import type { TeamRunCommandPart, TeamRunStep } from "@halonicjs/ports";
 import {
+  Button,
   ChevronRightIcon,
   decidedAt,
   FileIcon,
@@ -18,6 +19,7 @@ import {
 } from "react";
 import { activityWords } from "../activity-words.ts";
 import { ActivitySkeleton, Section } from "./activity-parts.tsx";
+import { useFollowSteps } from "./use-follow-steps.tsx";
 import type { StepsRead } from "./use-run-steps.tsx";
 
 /*
@@ -117,11 +119,7 @@ export function StepsList({
             {steps.some((step) => step.kind === "thinking") ? null : (
               <p className="text-small text-fg-muted">{words.noThinking}</p>
             )}
-            <StepList
-              steps={steps}
-              first={(read.steps?.total ?? steps.length) - steps.length}
-              label={words.listLabel(run)}
-            />
+            <FollowedList steps={steps} total={read.steps?.total ?? steps.length} run={run} />
           </>
         )}
       </StepsState>
@@ -200,6 +198,43 @@ export function CantReadSteps({ readNow }: { readonly readNow: () => void }) {
 }
 
 /**
+ * The list's steps, kept at the newest while steps come, with **Jump to newest ↓** once the person
+ * scrolled up: the same pill as the chat's new messages, held at the bottom of the panel's body.
+ */
+function FollowedList({
+  steps,
+  total,
+  run,
+}: {
+  readonly steps: readonly TeamRunStep[];
+  readonly total: number;
+  readonly run: string;
+}) {
+  const list = useRef<HTMLOListElement>(null);
+  const follow = useFollowSteps(list, total);
+  return (
+    <>
+      <StepList
+        steps={steps}
+        first={total - steps.length}
+        label={words.listLabel(run)}
+        listRef={list}
+      />
+      {follow.behind ? (
+        <div className="pointer-events-none sticky bottom-0 flex justify-center">
+          <span className="pointer-events-auto">
+            <Button size="sm" variant="secondary" onClick={follow.toNewest}>
+              {words.jumpToNewest}
+              <span aria-hidden="true"> ↓</span>
+            </Button>
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+/**
  * An ordered list of steps. New steps are not announced: they come every few seconds and would
  * drown out everything else (section 3).
  */
@@ -208,6 +243,7 @@ function StepList({
   first,
   label,
   compact = false,
+  listRef,
 }: {
   readonly steps: readonly TeamRunStep[];
   /**
@@ -217,9 +253,10 @@ function StepList({
   readonly first: number;
   readonly label?: string;
   readonly compact?: boolean;
+  readonly listRef?: RefObject<HTMLOListElement | null>;
 }) {
   return (
-    <ol aria-label={label} className="flex flex-col gap-3">
+    <ol ref={listRef} aria-label={label} className="flex flex-col gap-3">
       {steps.map((step, index) => (
         <StepRow key={first + index} step={step} compact={compact} />
       ))}
