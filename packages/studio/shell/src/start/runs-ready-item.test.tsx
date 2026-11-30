@@ -5,6 +5,7 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, type MockInstance, vi } from "vitest";
 import { type Announcer, createAnnouncer } from "../announcer/announcer.ts";
 import { EngineStarting } from "../engine/engine-starting.ts";
+import { installFakePopover } from "../test-support/fake-popover.ts";
 import { FakeWelcomeStart } from "../test-support/fake-welcome-start.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { RunsReadyItem } from "./runs-ready-item.tsx";
@@ -14,8 +15,10 @@ const description = "You can work on files now. Runs and the assistant start onc
 let start: FakeWelcomeStart;
 let announcer: Announcer;
 let announce: MockInstance<Announcer["announce"]>;
+let uninstallPopover: () => void;
 
 beforeEach(() => {
+  uninstallPopover = installFakePopover();
   start = new FakeWelcomeStart();
   announcer = createAnnouncer();
   announce = vi.spyOn(announcer, "announce");
@@ -24,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   unmountAll();
   announcer.dispose();
+  uninstallPopover();
 });
 
 function renderItem(engineStarting?: EngineStarting) {
@@ -46,9 +50,33 @@ verifies("shell.runs-ready-item", () => {
 
     expect(root.textContent).toContain("Getting runs ready…");
     expect(root.textContent).toContain("14 s");
-    expect(root.querySelector(`[title="${description}"]`)).not.toBeNull();
-    expect(root.querySelector(".sr-only")?.textContent).toBe(description);
-    expect(root.querySelector('[tabindex], button, [role="progressbar"]')).toBeNull();
+    const tooltip = root.querySelector("[role=tooltip]") as HTMLElement;
+    expect(tooltip.textContent).toBe(description);
+    expect(root.querySelector("[tabindex]")?.getAttribute("aria-describedby")).toBe(tooltip.id);
+    expect(root.querySelector('button, [role="progressbar"], [title]')).toBeNull();
+  });
+
+  it("is a Tab stop whose description shows on keyboard focus and hides on Escape", () => {
+    const root = renderItem();
+    act(() => start.answer({ state: "starting", phase: "wsl_ready", seconds: 14 }));
+    const item = root.querySelector("[tabindex]") as HTMLElement;
+    const tooltip = root.querySelector("[role=tooltip]") as HTMLElement;
+    expect(item.tabIndex).toBe(0);
+    expect(tooltip.hasAttribute("data-popover-open")).toBe(false);
+
+    // jsdom guesses `:focus-visible`; Tab's focus is the keyboard's.
+    const matches = item.matches.bind(item);
+    vi.spyOn(item, "matches").mockImplementation((selector) =>
+      selector === ":focus-visible" ? true : matches(selector),
+    );
+    act(() => item.focus());
+    expect(tooltip.hasAttribute("data-popover-open")).toBe(true);
+
+    act(() => {
+      item.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(tooltip.hasAttribute("data-popover-open")).toBe(false);
+    expect(document.activeElement).toBe(item);
   });
 
   it("hides while the frame says Starting the engine…", async () => {
@@ -72,7 +100,7 @@ verifies("shell.runs-ready-item", () => {
     act(() => start.answer({ state: "ready", phase: "host_started", seconds: 4 }));
     expect(root.textContent).toBe("");
     expect(announce).toHaveBeenCalledTimes(1);
-    expect(announce).toHaveBeenCalledWith("Runs and the assistant are ready");
+    expect(announce).toHaveBeenCalledWith("Runs and the assistant are ready.");
   });
 
   it("goes without a word when the start fails", () => {

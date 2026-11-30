@@ -54,5 +54,5 @@ export const runsReadyWords = {
   /** The item's tooltip and accessible description. */
   description: "You can work on files now. Runs and the assistant start once this is done.",
   /** Said once, politely, when the item goes because the host has started. */
-  ready: "Runs and the assistant are ready",
+  ready: "Runs and the assistant are ready.",
 } as const;
