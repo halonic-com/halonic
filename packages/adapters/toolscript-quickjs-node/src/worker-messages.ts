@@ -1,7 +1,9 @@
-// What the parent and a run's worker say to each other over the worker's
-// message port, the only channel between them (ADR 2.2). The parent sends
-// one request; the worker answers `started`, then one result. Both cross as
-// JSON text, so only plain data reaches the worker, and the parent measures
+// What the parent and a run's worker process say to each other in frames
+// over its stdin and stdout, the only channel between them (ADR 2.2,
+// HAL-19678). The worker says `ready` once it has started; the parent sends
+// one `run`; the worker answers `started`, then one `result`. Only plain
+// data crosses, every shape is strict, so a key the protocol doesn't name
+// (a run id or a grant from the worker) breaks it, and the parent measures
 // and checks what comes back itself instead of trusting the worker (S16).
 
 import {
@@ -15,6 +17,7 @@ import { parse, s } from "@halonicjs/schema-kit";
 
 /** The one message the parent sends a run's worker. */
 export interface WorkerRequest {
+  readonly type: "run";
   readonly runId: string;
   readonly code: string;
   /** `ctx.input` as JSON text, already checked to be plain data within `limits.inputBytes`. */
@@ -22,15 +25,35 @@ export interface WorkerRequest {
   readonly limits: ToolScriptLimits;
 }
 
+/** The worker process has started and waits for its one run. */
+export const readyMessage = { type: "ready" } as const;
+
 /** The worker has the request and starts the run: the parent's timers start now. */
-export const startedMessage = "started";
+export const startedMessage = { type: "started" } as const;
 
 /** The result message: the worker's `ToolScriptIsolateResult` as JSON text. */
 export interface WorkerResultMessage {
+  readonly type: "result";
   readonly result: string;
 }
 
-const workerResultMessage = s.object({ result: s.string() });
+/** Everything a worker may say, each shape strict. */
+export const workerMessage = s.discriminatedUnion("type", [
+  s.object({ type: s.literal("ready") }).strict(),
+  s.object({ type: s.literal("started") }).strict(),
+  s.object({ type: s.literal("result"), result: s.string() }).strict(),
+]);
+
+/** What the worker accepts from the parent, strict as well. */
+export const workerRequest = s
+  .object({
+    type: s.literal("run"),
+    runId: s.string(),
+    code: s.string(),
+    input: s.string(),
+    limits: s.object({}).passthrough(),
+  })
+  .strict();
 
 const plainData = s.json();
 
@@ -39,13 +62,15 @@ const logLines = (limits: ToolScriptLimits) =>
 
 const resultShape = (limits: ToolScriptLimits) =>
   s.discriminatedUnion("ok", [
-    s.object({ ok: s.literal(true), output: plainData, log: logLines(limits) }),
-    s.object({
-      ok: s.literal(false),
-      reason: s.enum(toolScriptReasons),
-      message: s.string().max(toolScriptMessageCharacters).optional(),
-      log: logLines(limits),
-    }),
+    s.object({ ok: s.literal(true), output: plainData, log: logLines(limits) }).strict(),
+    s
+      .object({
+        ok: s.literal(false),
+        reason: s.enum(toolScriptReasons),
+        message: s.string().max(toolScriptMessageCharacters).optional(),
+        log: logLines(limits),
+      })
+      .strict(),
   ]);
 
 /**
@@ -54,12 +79,13 @@ const resultShape = (limits: ToolScriptLimits) =>
  * a listed reason with a short message. Anything else is `toolscript.failed`.
  * The limits reported are the parent's own, never the worker's.
  */
-export function checkedResult(message: unknown, limits: ToolScriptLimits): ToolScriptIsolateResult {
-  const envelope = parse(workerResultMessage, message);
-  if (!envelope.ok) return failed(limits);
+export function checkedResult(
+  message: WorkerResultMessage,
+  limits: ToolScriptLimits,
+): ToolScriptIsolateResult {
   // The longest a well-formed result can be, so a huge text is refused before it's parsed.
-  if (envelope.value.result.length > resultCharactersAtMost(limits)) return failed(limits);
-  const parsed = parsedJson(envelope.value.result);
+  if (message.result.length > resultCharactersAtMost(limits)) return failed(limits);
+  const parsed = parsedJson(message.result);
   if (!parse(resultShape(limits), parsed).ok) return failed(limits);
   // Checked above; read from `parsed` itself, since the checked copy would assign an own
   // `__proto__` key instead of keeping it as data.
@@ -81,7 +107,12 @@ export function checkedResult(message: unknown, limits: ToolScriptLimits): ToolS
 
 /** A run that failed for a reason of the parent's own, with no log. */
 export function failedRun(
-  reason: "toolscript.failed" | "toolscript.cancelled" | "limit.cpu" | "limit.wall-clock",
+  reason:
+    | "toolscript.failed"
+    | "toolscript.cancelled"
+    | "limit.cpu"
+    | "limit.wall-clock"
+    | "limit.memory",
   limits: ToolScriptLimits,
   message?: string,
 ): ToolScriptIsolateResult {

@@ -4,7 +4,7 @@ Owner: tomas · Layer: adapters · Read the root `AGENTS.md` first; this file ad
 
 ## Scope
 
-Runs each ToolScript in the QuickJS isolate inside a `worker_threads` worker of its own, killed at its CPU limit. For now it takes no host functions (rule steps only); forwarding them over the worker's port is T9's, with S16's parent-side checks, and needs Julian's security review.
+Runs each ToolScript in the QuickJS isolate inside a worker process of its own (HAL-19678), killed at its limits. For now it takes no host functions (rule steps only); forwarding them over the worker's pipes is T9's, after the OS sandbox (HAL-19678 PR 2 and 3), with S16's parent-side checks, and needs Julian's security review.
 
 This package may change only through tasks that name it. Its public API is `src/index.ts`;
 everything else is internal.

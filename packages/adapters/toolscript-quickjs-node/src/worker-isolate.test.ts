@@ -1,4 +1,4 @@
-import type { WorkerOptions } from "node:worker_threads";
+import type { SpawnOptions } from "node:child_process";
 import {
   effectiveToolScriptLimits,
   type ToolScriptIsolate,
@@ -12,7 +12,8 @@ import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { createNodeWorkerToolScriptIsolate, workerKillGraceMs } from "./index.ts";
 import { workerIsolate } from "./worker-isolate.ts";
-import { startWorker, workerStartLimitMs } from "./worker-run.ts";
+import { startWorker, workerStartLimitMs } from "./worker-process.ts";
+import { workerRssLimitBytes } from "./worker-watch.ts";
 
 const agent = toolScriptDefaultLimits.agent;
 
@@ -20,13 +21,19 @@ const agent = toolScriptDefaultLimits.agent;
  * An isolate whose workers run the stand-in, counting each start. The
  * stand-in does what the script's code says, such as `block`.
  */
-function standIn(options: { maxWorkers?: number; startLimitMs?: number } = {}) {
-  const starts: WorkerOptions[] = [];
+function standIn(
+  options: { maxWorkers?: number; startLimitMs?: number; neverReady?: boolean } = {},
+) {
+  const starts: { args: string[]; options: SpawnOptions }[] = [];
   const isolate = workerIsolate(options, {
     entry: new URL("./test/stand-in-worker.spec.ts", import.meta.url),
-    startWorker: (entry, workerOptions) => {
-      starts.push(workerOptions);
-      return startWorker(entry, workerOptions);
+    startWorker: (command, args, spawnOptions) => {
+      starts.push({ args, options: spawnOptions });
+      return startWorker(
+        command,
+        options.neverReady ? [...args, "never-ready"] : args,
+        spawnOptions,
+      );
     },
     startLimitMs: options.startLimitMs ?? workerStartLimitMs,
   });
@@ -80,13 +87,47 @@ describe("createNodeWorkerToolScriptIsolate", () => {
       expect(starts).toEqual([]);
     });
 
-    it("starts the worker with no env, argv, execArgv or workerData, and its heap capped", async () => {
+    it("starts the worker process with three env keys, plain pipes, no shell and its heap capped", async () => {
+      process.env["HALONIC_TEST_SECRET"] = "acme-canary";
+      try {
+        const { isolate, starts } = standIn();
+        const result = await run(isolate, "surroundings");
+        expect(result).toMatchObject({
+          ok: true,
+          output: {
+            env: ["LANG", "PATH", "TZ"],
+            execArgv: [
+              "--max-old-space-size=64",
+              "--disallow-code-generation-from-strings",
+              "--no-addons",
+            ],
+            argv: [],
+          },
+        });
+        expect(JSON.stringify(result)).not.toContain("acme-canary");
+        // The run's worker, then the spare started for the next run.
+        expect(starts).toHaveLength(2);
+        expect(starts[0]?.options).toMatchObject({
+          env: { PATH: "/nonexistent", TZ: "UTC", LANG: "C.UTF-8" },
+          stdio: ["pipe", "pipe", "pipe"],
+          shell: false,
+          detached: false,
+        });
+        expect(starts[0]?.args.join(" ")).not.toMatch(/--allow-|--inspect/u);
+      } finally {
+        delete process.env["HALONIC_TEST_SECRET"];
+      }
+    });
+
+    it("gives each run a worker of its own, the spare started ahead, never a used one", async () => {
       const { isolate, starts } = standIn();
-      const result = await run(isolate, "surroundings");
-      expect(result).toMatchObject({ ok: true, output: { env: [], execArgv: [], argv: [] } });
-      expect(starts).toEqual([
-        { env: {}, argv: [], execArgv: [], resourceLimits: expect.any(Object) },
-      ]);
+      const pids = [];
+      for (let index = 0; index < 3; index += 1) {
+        expect(await run(isolate, "surroundings")).toMatchObject({ ok: true });
+        pids.push(starts.length);
+      }
+      // Each run takes the spare the run before started, and starts the next.
+      expect(pids).toEqual([2, 3, 4]);
     });
 
     it("kills a worker that never reaches the interrupt check at its CPU limit plus the grace", async () => {
@@ -118,11 +159,18 @@ describe("createNodeWorkerToolScriptIsolate", () => {
         {
           entry: new URL("./test/stand-in-worker.spec.ts", import.meta.url),
           // Aborts once the worker has said it started, so the run is under way.
-          startWorker: (entry, options) =>
-            startWorker(entry, options).once("message", () => {
+          // Aborts on the worker's second frame, `started`.
+          startWorker: (command, args, options) => {
+            const worker = startWorker(command, args, options);
+            let frames = 0;
+            worker.stdout?.on("data", () => {
+              frames += 1;
+              if (frames !== 2) return;
               abortedAt = performance.now();
               cancel.abort();
-            }),
+            });
+            return worker;
+          },
           startLimitMs: workerStartLimitMs,
         },
       );
@@ -138,17 +186,19 @@ describe("createNodeWorkerToolScriptIsolate", () => {
         expect(result, behaviour).toMatchObject({ ok: false, reason: "toolscript.failed" });
         expect(JSON.stringify(result), behaviour).not.toContain("acme-internal");
       }
-      const never = standIn({ startLimitMs: 100 }).isolate;
-      expect(await run(never, "never-start")).toMatchObject({
-        ok: false,
-        reason: "toolscript.failed",
-      });
+      for (const options of [{ neverReady: true }, {}]) {
+        const never = standIn({ startLimitMs: 100, ...options }).isolate;
+        expect(await run(never, "never-start")).toMatchObject({
+          ok: false,
+          reason: "toolscript.failed",
+        });
+      }
     });
   });
 
   verifies("toolscript-quickjs-node.parent-checks", () => {
     it("answers toolscript.failed for a result that isn't the right shape or protocol", async () => {
-      for (const behaviour of ["malformed", "unknown"]) {
+      for (const behaviour of ["malformed"]) {
         const result = await run(standIn().isolate, behaviour);
         expect(result, behaviour).toEqual({
           ok: false,
@@ -162,6 +212,24 @@ describe("createNodeWorkerToolScriptIsolate", () => {
     it("measures the output itself and refuses one over outputBytes, whatever the worker says", async () => {
       const result = await run(standIn().isolate, "oversized");
       expect(result).toEqual({ ok: false, reason: "limit.output", log: [], limits: agent });
+    });
+
+    it("kills a worker that breaks the protocol, and keeps no more than a frame of it", async () => {
+      for (const behaviour of ["unknown", "names-a-run", "oversize-header", "not-json", "flood"]) {
+        const result = await run(standIn().isolate, behaviour);
+        expect(result, behaviour).toEqual({
+          ok: false,
+          reason: "toolscript.failed",
+          message: "The run's worker broke the protocol.",
+          log: [],
+          limits: agent,
+        });
+      }
+    });
+
+    it("drops what a worker writes to stderr", async () => {
+      const result = await run(standIn().isolate, "stderr-flood");
+      expect(result).toEqual({ ok: true, output: "acme", log: [], limits: agent });
     });
 
     it("refuses a message longer than the cut", async () => {
@@ -188,12 +256,27 @@ describe("createNodeWorkerToolScriptIsolate", () => {
       const second = run(isolate, "block", { limits: { cpuMs: 100 } });
       cancel.abort();
       expect(await cancelled).toMatchObject({ ok: false, reason: "toolscript.cancelled" });
-      expect(starts).toHaveLength(1);
+      // The first run's worker and the spare.
+      expect(starts).toHaveLength(2);
       // The second run's CPU limit starts with its own worker, so the first's wait doesn't count.
       expect(await first).toMatchObject({ ok: false, reason: "limit.cpu" });
       expect(await second).toMatchObject({ ok: false, reason: "limit.cpu" });
-      expect(starts).toHaveLength(2);
+      expect(starts).toHaveLength(3);
     });
+
+    it.runIf(process.platform === "linux" || process.platform === "darwin")(
+      "kills a worker over its memory or open files with limit.memory, and the parent goes on",
+      { timeout: 20_000 },
+      async () => {
+        expect(workerRssLimitBytes).toBe(256 * 1024 * 1024);
+        for (const behaviour of ["rss-bomb", "fd-bomb"]) {
+          const result = await run(standIn().isolate, behaviour, {
+            limits: { cpuMs: 10_000, wallClockMs: 15_000 },
+          });
+          expect(result, behaviour).toMatchObject({ ok: false, reason: "limit.memory" });
+        }
+      },
+    );
 
     it("refuses a worker limit below 1", () => {
       expect(() => createNodeWorkerToolScriptIsolate({ maxWorkers: 0 })).toThrow(RangeError);

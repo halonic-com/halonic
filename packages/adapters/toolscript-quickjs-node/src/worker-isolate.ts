@@ -7,7 +7,13 @@ import {
 } from "@halonicjs/ports";
 import { refusalOf } from "./plain-input.ts";
 import { failedRun } from "./worker-messages.ts";
-import { runInWorker, startWorker, type WorkerPlace, workerStartLimitMs } from "./worker-run.ts";
+import {
+  startWorker,
+  type WorkerPlace,
+  WorkerSpare,
+  workerStartLimitMs,
+} from "./worker-process.ts";
+import { runInWorker } from "./worker-run.ts";
 import { WorkerSlots } from "./worker-slots.ts";
 
 /** The one file a run's worker starts with, next to this one. */
@@ -22,22 +28,25 @@ export function defaultWorkerLimit(): number {
 export interface NodeWorkerToolScriptIsolateOptions {
   /** The most a run gets; the agent defaults of ADR 2.3 when left out, as the Node engine runs `agent` only (ADR 2.2). */
   readonly limits?: ToolScriptLimits;
-  /** The most runs in a worker at once, the rest waiting in order; {@link defaultWorkerLimit} when left out. */
+  /** The most runs in a worker process at once, the rest waiting in order; {@link defaultWorkerLimit} when left out. */
   readonly maxWorkers?: number;
 }
 
 /**
  * A `ToolScriptIsolate` that runs each script in the QuickJS isolate inside
- * a `worker_threads` worker of its own (ADR "Halonic ToolScript" 2.2), so a
- * busy script never holds the parent's event loop. It takes **no host
+ * a worker process of its own (ADR "Halonic ToolScript" 2.2, HAL-19678), so
+ * a busy or broken script never holds or shares the parent's process. The
+ * worker gets three env keys and talks over its stdio pipes only; one is
+ * started ahead so a run doesn't wait for Node. It takes **no host
  * functions**: a request with any is refused with `toolscript.failed`, as is
- * an input holding a secret handle, so nothing can be called across the
- * worker's port. That fits rule steps, which run with `functions: {}`.
+ * an input holding a secret handle. That fits rule steps, which run with
+ * `functions: {}`.
  *
- * The parent checks every result itself and terminates the worker at its
- * CPU limit plus a short grace, at its wall clock, on cancel, and when the
- * run ends. At most `maxWorkers` run at once; the CPU and wall-clock limits
- * start when a run's worker has started, not while it waits for its turn.
+ * The parent checks every frame and result itself and kills the worker at
+ * its CPU limit plus a short grace, at its wall clock, over its memory or
+ * open files, on cancel, and when the run ends. At most `maxWorkers` run at
+ * once; the CPU and wall-clock limits start when a run's worker has
+ * started, not while it waits for its turn.
  *
  * @example
  * const isolate = createNodeWorkerToolScriptIsolate();
@@ -60,6 +69,7 @@ export function workerIsolate(
 ): ToolScriptIsolate {
   const limits = options.limits ?? toolScriptDefaultLimits.agent;
   const slots = new WorkerSlots(options.maxWorkers ?? defaultWorkerLimit());
+  const spare = new WorkerSpare(place);
   return {
     limits,
     run: async (request) => {
@@ -70,8 +80,10 @@ export function workerIsolate(
       if (release === undefined) return failedRun("toolscript.cancelled", runLimits);
       try {
         return await runInWorker(
-          place,
+          spare,
+          place.startLimitMs,
           {
+            type: "run",
             runId: request.runId,
             code: request.code,
             input: JSON.stringify(request.input),
