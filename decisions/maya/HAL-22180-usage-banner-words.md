@@ -3,6 +3,7 @@
 - Task: HAL-22180
 - Approval: HAL-22180, from the words check HAL-22178; Liam signs
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:S9LTHRdPwEbdFu+jNfTyBHWbAs6S6uEuasteurfl7mnNHbJuGvjV1essrMetwyQQNqmIGoZiFs1rcem73T8bDg==
 
 ## What changes
 
