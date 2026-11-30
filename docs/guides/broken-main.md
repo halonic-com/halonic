@@ -62,6 +62,14 @@ twice and stays inside its time limit (HAL-17600). If that push run is still
 running, was cancelled or doesn't exist yet, the merge base is tested first
 and the walk-back follows only if its tests fail.
 
+A test that fails because of the date fails on every older commit too, so
+walking back can't get past it. So when every failed task is a test task and
+every test file failing in it is one the pull request changes, the job keeps
+the merge base's results as the baseline and doesn't walk back (HAL-18115). A
+notice and the job summary name those files. The build job runs the pull
+request's own copy of them, so a change that doesn't fix them is still red. A
+failing file the pull request doesn't change still walks back.
+
 - The baseline is still a commit on `main`, found with
   `git rev-list --first-parent` and checked against the `push` runs of
   `ci.yml` on `main`. The lookup only reads, so the trust boundary is
