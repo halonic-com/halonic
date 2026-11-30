@@ -3,14 +3,13 @@
  * read and decide them (AI changes 1.2, T14 PR 14a). The app provides it over its review service;
  * where it doesn't, the page finds no service and shows no bar.
  */
-import {
-  type ItemChangeToReview,
-  type ItemReview,
-  type ItemReviewDecision,
-  type ItemReviewHost,
-  type ItemReviewTarget,
-  type ServiceKey,
-  serviceKey,
+import { type ServiceKey, serviceKey } from "@halonicjs/app";
+import type {
+  ItemChangeToReview,
+  ItemReview,
+  ItemReviewDecision,
+  ItemReviewHost,
+  ItemReviewTarget,
 } from "@halonicjs/studio-shell";
 import type { AgentRef } from "./api.ts";
 
