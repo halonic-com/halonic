@@ -3,7 +3,7 @@
 - Task: HAL-21233
 - Approval: Liam signs this note as the CTO; Nora named this way in her review of #7311
 - Kind: internal
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ZIcrvu4Xmy4cUZJ8EqcQIGFVsasjw4MnYIhinmTZ8WQ8wL1/oZ33XGoRF/tHID+CGUy47VciT58USs5Eoc8QAQ==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:96RO/zdAd/3UJHyzuN3WiafkG+O7E7j2e4SMfu86ANSmLz70+NVLF7yIY6SmEGXKHU1d/QLH93Bmu43DtLsdCQ==
 
 ## What changes
 
