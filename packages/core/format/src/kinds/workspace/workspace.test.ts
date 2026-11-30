@@ -53,7 +53,10 @@ verifies("format.keys-in-model-settings", () => {
     yaml("id: acme", "name: Acme", "assistant:", `  params: ${params}`);
 
   it("refuses a key in assistant.params.extra, pointing to the provider's secret", () => {
-    const problems = problemsOf("workspace", withParams(`{ extra: { apiKey: '${anthropicKey}' } }`));
+    const problems = problemsOf(
+      "workspace",
+      withParams(`{ extra: { apiKey: '${anthropicKey}' } }`),
+    );
     expect(summary(problems)).toEqual(["assistant.params.extra.apiKey value-looks-like-key 4"]);
     expect(problems[0]?.message).toContain("provider's secret");
     expect(problems[0]?.message).not.toContain(anthropicKey.slice(13, 30));

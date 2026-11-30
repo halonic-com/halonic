@@ -146,7 +146,11 @@ const anthropicKey = `sk-ant-api03-${"Q7x2Lm9Kp4Rt8Vw3Zc6Nb5Hj1Fd0GsYa".repeat(2
 
 verifies("format.keys-in-model-settings", () => {
   it("refuses a key in params.extra, at its own path, pointing to the provider's secret", () => {
-    const text = yaml("id: clerk", "name: Clerk", `params: { extra: { apiKey: '${anthropicKey}' } }`);
+    const text = yaml(
+      "id: clerk",
+      "name: Clerk",
+      `params: { extra: { apiKey: '${anthropicKey}' } }`,
+    );
     const problems = problemsOf("agent", text);
     expect(summary(problems)).toEqual(["params.extra.apiKey value-looks-like-key 3"]);
     expect(problems[0]?.message).toContain("provider's secret");
@@ -154,7 +158,14 @@ verifies("format.keys-in-model-settings", () => {
   });
 
   it("passes plain params", () => {
-    const text = yaml("id: clerk", "name: Clerk", "params: { temperature: 0.2, extra: { mode: fast } }");
-    expect(parsedValue("agent", text).params).toEqual({ temperature: 0.2, extra: { mode: "fast" } });
+    const text = yaml(
+      "id: clerk",
+      "name: Clerk",
+      "params: { temperature: 0.2, extra: { mode: fast } }",
+    );
+    expect(parsedValue("agent", text).params).toEqual({
+      temperature: 0.2,
+      extra: { mode: "fast" },
+    });
   });
 });

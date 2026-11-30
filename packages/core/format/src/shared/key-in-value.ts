@@ -116,8 +116,13 @@ export function checkKeysIn(
  */
 const queryCredentialName = new RegExp(`${credentialName.source}|^key$|^code$|[-_]key$`, "i");
 
-/** A password after the user name in the URL's authority, before its `@` and host. */
-const passwordInAuthority = /^[a-z][a-z0-9+.-]*:\/\/[^/?#@]*:[^/?#@]+@/i;
+/*
+ * A password after the user name in the URL's authority, before its `@` and
+ * host. Like a query value, it counts only when it looks like a key: trust
+ * already refuses any user info, with its own words for a short password
+ * such as `ops:pw` (HAL-5569).
+ */
+const authorityPassword = /^[a-z][a-z0-9+.-]*:\/\/[^/?#@]*:([^/?#@]+)@/i;
 
 /** The `name=value` pairs of a URL's query and of its fragment. */
 function urlPairs(url: string): string[] {
@@ -143,7 +148,7 @@ function decodeQueryPart(part: string): string {
 
 /**
  * Checks a URL for a pasted key: anywhere in it by the known key formats, as
- * a password before its host, and in each query or fragment value under its
+ * a key-like password before its host, and in each query or fragment value under its
  * parameter's name. Reports at most one `value-looks-like-key` error, at
  * `path`, without repeating the URL.
  *
@@ -159,7 +164,7 @@ function decodeQueryPart(part: string): string {
 export function checkKeyInUrl(url: string, path: Path, place: KeyPlace): KindCheckProblem[] {
   const found =
     findSecretShape(url) !== undefined ||
-    passwordInAuthority.test(url.trim()) ||
+    holdsKey(decodeQueryPart(authorityPassword.exec(url.trim())?.[1] ?? ""), "password") ||
     urlPairs(url).some((pair) => {
       const [name = "", ...rest] = pair.split("=");
       return holdsKey(decodeQueryPart(rest.join("=")), decodeQueryPart(name), queryCredentialName);

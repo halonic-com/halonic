@@ -158,6 +158,7 @@ verifies("format.keys-in-model-settings", () => {
     "https://acme.azurewebsites.net/api/chat?code=abc",
     "https://acme.azure-api.net/openai?subscription-key=none",
     "https://gateway@models.example.com/v1",
+    "https://ops:pw@models.example.com/v1",
     "https://models.example.com/v1#section",
   ])("passes the plain baseUrl %s", (baseUrl) => {
     expect(parsedValue("provider", withBaseUrl(baseUrl)).baseUrl).toBe(baseUrl);
