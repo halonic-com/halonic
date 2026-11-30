@@ -10,6 +10,7 @@ import type {
   SandboxSession,
 } from "@halonicjs/ports";
 import { type Clock, systemClock } from "@halonicjs/std";
+import { fenceFromProbe, fenceProbeCommand } from "./fence-probe.ts";
 import type { ContainerProcess, RunContainer } from "./run-container-types.ts";
 
 /** The signal {@link SandboxProcess.kill} sends. */
@@ -80,10 +81,15 @@ export class ContainerSandbox implements Sandbox {
       bridgeHost: bridge === null ? null : bridge.name,
       allowedSites: [...profile.network.allowedSites],
     });
+    // The proof is settled before open returns, so no program of the run starts unproven.
+    const fence = await fenceFromProbe(
+      container.exec(runId, fenceProbeCommand(profile.workingFolder)),
+    );
     const session = new ContainerSession(
       profile,
       runId,
       container,
+      fence,
       () => clock.now().getTime() >= deadlineMs,
     );
     const signal = options?.signal;
@@ -99,7 +105,7 @@ export class ContainerSandbox implements Sandbox {
 /** One run's session in its container. */
 class ContainerSession implements SandboxSession {
   readonly profile: SandboxProfile;
-  #fence: SandboxFence = { state: "fenced" };
+  #fence: SandboxFence;
   #closing: Promise<void> | null = null;
   readonly #runId: string;
   readonly #container: RunContainer;
@@ -109,9 +115,11 @@ class ContainerSession implements SandboxSession {
     profile: SandboxProfile,
     runId: string,
     container: RunContainer,
+    fence: SandboxFence,
     pastDeadline: () => boolean,
   ) {
     this.profile = profile;
+    this.#fence = fence;
     this.#runId = runId;
     this.#container = container;
     this.#pastDeadline = pastDeadline;
@@ -124,6 +132,9 @@ class ContainerSession implements SandboxSession {
   async start(command: SandboxCommand): Promise<SandboxProcess> {
     if (this.#closing !== null) {
       throw new Error("The sandbox session is closed.");
+    }
+    if (this.#fence.state === "not-fenced") {
+      throw new Error(`No program starts outside a proven fence: ${this.#fence.reason}`);
     }
     const cwd = command.cwd ?? this.profile.workingFolder;
     if (!this.#mayStartIn(cwd)) {

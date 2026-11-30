@@ -143,3 +143,58 @@ describe("ContainerSandbox, programs", () => {
     expect(sandbox.capabilities()).toEqual({ files: "copied", strength: "remote" });
   });
 });
+
+describe("ContainerSandbox, the fence proof", () => {
+  async function openWithProbe(output: string, code: number) {
+    const clock = new HandClock(start);
+    const namespace = new FakeNamespace(clock);
+    namespace.get("run-a");
+    const object = namespace.objects.get("run-a");
+    if (object === undefined) throw new Error("The fake made no container object.");
+    object.container.probeAnswer = { output, code };
+    const session = await sandboxFor("run-a", namespace, clock).open(profile());
+    return { session, container: object.container };
+  }
+
+  it("reports fenced only after the probe's request was refused", async () => {
+    const { session, container } = await openWithProbe("halonic-fence: refused", 0);
+    expect(container.probes).toHaveLength(1);
+    expect(container.processes).toHaveLength(0);
+    expect(session.fence).toEqual({ state: "fenced" });
+  });
+
+  it("reports not-fenced and starts nothing when the probe reached its address", async () => {
+    const { session, container } = await openWithProbe("reached", 0);
+    expect(session.fence).toMatchObject({ state: "not-fenced" });
+    await expect(session.start({ program: "claude", args: [] })).rejects.toThrow(/proven fence/);
+    expect(container.processes).toHaveLength(0);
+  });
+
+  it("reports not-fenced when the probe could not run", async () => {
+    const { session } = await openWithProbe("", 127);
+    expect(session.fence).toEqual({
+      state: "not-fenced",
+      reason: "The fence probe ended with code 127 and no answer.",
+    });
+  });
+
+  it("reports not-fenced when the container refuses to start the probe", async () => {
+    const clock = new HandClock(start);
+    const namespace = new FakeNamespace(clock);
+    const container = namespace.get("run-a");
+    const sandbox = new ContainerSandbox({
+      runId: "run-a",
+      containerFor: () => ({
+        begin: (setup) => container.begin(setup),
+        exec: () => Promise.reject(new Error("no exec")),
+        end: (runId) => container.end(runId),
+      }),
+      clock,
+    });
+    const session = await sandbox.open(profile());
+    expect(session.fence).toEqual({
+      state: "not-fenced",
+      reason: "The fence probe could not start: no exec",
+    });
+  });
+});
