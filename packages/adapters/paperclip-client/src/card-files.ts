@@ -23,6 +23,12 @@ export const cardFileTypes: readonly string[] = [
 /** The largest picture read, in bytes. */
 export const cardFileMaxBytes = 10 * 1024 * 1024;
 
+/**
+ * How long a picture's read may take, answer and body, before it answers `offline`
+ * (`paperclip-client.read-time-limit`): longer than other reads, so a slow line still gets one.
+ */
+export const cardFileReadLimitMs = 300_000;
+
 /** The most files one card lists. */
 export const cardFilesMax = 20;
 
@@ -151,6 +157,8 @@ export class PaperclipCardFiles {
       { path: { attachment: file } },
       {
         accept: cardFileTypes.join(", "),
+        // In 30 seconds a 10 MB picture needs 2.7 Mbit/s; in 5 minutes about 270 kbit/s.
+        limitMs: cardFileReadLimitMs,
         read: async (_name, response) => {
           picture = await readPicture(response);
           return { kind: "ok", body: undefined };

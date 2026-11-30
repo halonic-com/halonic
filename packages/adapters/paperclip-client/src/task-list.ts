@@ -24,13 +24,23 @@ const overlapMs = 30_000;
 const readsPerFullLoad = 10;
 
 /**
- * Where the task list stands: the newest server `updatedAt` it has applied, and, while a pass is
- * unfinished, the last task ID it read. Paperclip pages `afterId` in ID order only, so a page
- * boundary among tasks with equal `updatedAt` values resumes after that ID instead of reading the
- * same tasks again.
+ * How many whole-task reads a page sends at once. A page holds up to {@link largestPage} tasks,
+ * and hundreds of reads sent together, each on its own time limit, would fail together on a slow
+ * server.
+ */
+const wholeReadsAtOnce = 4;
+
+/**
+ * Where the task list stands: the newest server `updatedAt` on any finished pass's first page,
+ * and, while a pass is unfinished, the last task ID it read. Paperclip pages `afterId` in ID order
+ * only, so a page boundary among tasks with equal `updatedAt` values resumes after that ID instead
+ * of reading the same tasks again.
  */
 export interface TaskWatermark {
-  /** The newest `updatedAt` of a finished pass, from Paperclip, never from our clock. */
+  /**
+   * The newest `updatedAt` on any finished pass's first page, from Paperclip, never our clock.
+   * A later page can hold a newer one, but a task on the first page may have changed since.
+   */
   updatedAt: string | undefined;
   /** The last task ID read in the pass that hasn't finished yet. */
   afterId: string | undefined;
@@ -143,8 +153,10 @@ export class PaperclipTaskList {
         );
         pass.started = true;
       }
-      for (const task of page) {
-        await this.#apply(pass, task);
+      // The tasks read whole are read a few at a time; they are applied in page order.
+      const read = await mapFewAtATime(page, wholeReadsAtOnce, (task) => this.#whole(task));
+      for (const task of read) {
+        this.#apply(pass, task);
       }
       if (page.length < this.#pageSize) {
         break;
@@ -200,7 +212,7 @@ export class PaperclipTaskList {
   }
 
   /** Keeps an open task as read, replacing the copy kept before; drops a closed one. */
-  async #apply(pass: Pass, task: JsonRecord): Promise<void> {
+  #apply(pass: Pass, task: JsonRecord): void {
     const id = text(task, "id");
     if (id === undefined) {
       return;
@@ -211,11 +223,19 @@ export class PaperclipTaskList {
       list.delete(id);
       return;
     }
-    list.set(id, await this.#whole(id, task));
+    list.set(id, task);
   }
 
-  /** `task` with its description when it must be read whole, read again only when it changed. */
-  async #whole(id: string, task: JsonRecord): Promise<JsonRecord> {
+  /**
+   * `task` with its description when it is open and must be read whole, read again only when it
+   * changed; `task` as listed otherwise.
+   */
+  async #whole(task: JsonRecord): Promise<JsonRecord> {
+    const id = text(task, "id");
+    const status = text(task, "status");
+    if (id === undefined || status === undefined || !openStates.has(status)) {
+      return task;
+    }
     if (!this.#readWhole(task)) {
       return task;
     }
@@ -225,6 +245,34 @@ export class PaperclipTaskList {
     }
     return asRecord(await this.#reader.read("getTask", { path: { task: id } })) ?? task;
   }
+}
+
+/**
+ * `map` applied to each of `items`, at most `atOnce` at a time; the results keep their order. After
+ * the first failure no item is started, so the next caller's workers don't run beside leftover reads.
+ */
+async function mapFewAtATime<Item, Result>(
+  items: readonly Item[],
+  atOnce: number,
+  map: (item: Item) => Promise<Result>,
+): Promise<Result[]> {
+  const results: Result[] = new Array(items.length);
+  let next = 0;
+  let failed = false;
+  const worker = async (): Promise<void> => {
+    while (!failed && next < items.length) {
+      const index = next;
+      next += 1;
+      try {
+        results[index] = await map(items[index] as Item);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(atOnce, items.length) }, worker));
+  return results;
 }
 
 /** `task` keyed by its ID, or nothing when it has none. */

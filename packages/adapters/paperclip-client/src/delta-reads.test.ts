@@ -166,6 +166,96 @@ verifies("paperclip-client.delta-reads", () => {
       expect(paperclip.seen.filter((request) => request.path.endsWith(taskId(2)))).toHaveLength(1);
     });
 
+    it("reads the tasks of a page that need their description four at a time", async () => {
+      tasks = [1, 2, 3, 4, 5, 6].map((n) => ({ id: taskId(n), status: "todo", updatedAt: before }));
+      for (const task of tasks) {
+        paperclip.on("GET", `/api/issues/${task.id}`, () => ({
+          body: { ...task, description: "Hi" },
+        }));
+      }
+      let inFlight = 0;
+      let mostInFlight = 0;
+      const transport = new PaperclipTransport({
+        address: paperclip.address,
+        key: testKey,
+        fetch: async (input, init) => {
+          inFlight += 1;
+          mostInFlight = Math.max(mostInFlight, inFlight);
+          try {
+            return await paperclip.fetch(input, init);
+          } finally {
+            inFlight -= 1;
+          }
+        },
+      });
+      const list = new PaperclipTaskList(
+        new PaperclipReader(transport, () => new Date(after)),
+        company,
+        {
+          readWhole: () => true,
+        },
+      );
+
+      const read = await list.read();
+
+      expect(ids(read)).toEqual([1, 2, 3, 4, 5, 6].map(taskId));
+      expect(read.map((task) => task["description"])).toEqual(Array(6).fill("Hi"));
+      expect(mostInFlight).toBe(4);
+    });
+
+    it("starts no more whole-task reads once one of them failed", async () => {
+      tasks = [1, 2, 3, 4, 5, 6].map((n) => ({ id: taskId(n), status: "todo", updatedAt: before }));
+      paperclip.on("GET", `/api/issues/${taskId(1)}`, () => ({ status: 500 }));
+      for (const task of tasks.slice(1)) {
+        paperclip.on("GET", `/api/issues/${task.id}`, () => ({
+          body: { ...task, description: "Hi" },
+        }));
+      }
+      const held = [2, 3, 4].map((n) => `/api/issues/${taskId(n)}`);
+      let release = (): void => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const taskReads: Promise<unknown>[] = [];
+      const transport = new PaperclipTransport({
+        address: paperclip.address,
+        key: testKey,
+        fetch: (input, init) => {
+          const path = new URL(input instanceof Request ? input.url : String(input)).pathname;
+          const answer = (async () => {
+            if (held.includes(path)) {
+              await released;
+            }
+            return paperclip.fetch(input, init);
+          })();
+          if (path.startsWith("/api/issues/")) {
+            taskReads.push(answer);
+          }
+          return answer;
+        },
+      });
+      const list = new PaperclipTaskList(
+        new PaperclipReader(transport, () => new Date(after)),
+        company,
+        {
+          readWhole: () => true,
+        },
+      );
+
+      await expect(list.read()).rejects.toThrow();
+      release();
+      // A leftover worker would start its next read only after its held read answered and its body
+      // was parsed, so wait for both before counting.
+      let settled = 0;
+      while (settled < taskReads.length) {
+        settled = taskReads.length;
+        await Promise.allSettled(taskReads);
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+
+      expect(taskReads).toHaveLength(4);
+    });
+
     it("reads the open tasks plainly from a Paperclip that refuses view=index", async () => {
       tasks = open(1, 2);
       paperclip.on("GET", tasksPath, (request) =>

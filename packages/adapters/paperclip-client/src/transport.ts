@@ -93,6 +93,11 @@ interface Payload {
  */
 export interface BodyReader {
   accept: string;
+  /**
+   * How long a read (`GET`) may take, answer and body, before it answers `offline`;
+   * {@link defaultReadLimitMs} when unset.
+   */
+  limitMs?: number;
   read(name: PaperclipRequestName, response: Response): Promise<PaperclipAnswer>;
 }
 
@@ -110,6 +115,13 @@ const jsonBody: BodyReader = {
     }
   },
 };
+
+/**
+ * How long a read may take by default (`paperclip-client.read-time-limit`). Callers share one read
+ * in flight, so a read that stalls on a dead connection would hold them all until the platform's
+ * `fetch` gives up, which takes minutes.
+ */
+const defaultReadLimitMs = 30_000;
 
 const statusFailures: ReadonlyMap<number, PaperclipFailure> = new Map([
   [401, "signed-out"],
@@ -206,6 +218,10 @@ export class PaperclipTransport {
     });
   }
 
+  /**
+   * Sends one request; a read that hasn't answered and been read within the limit answers
+   * `offline` and is aborted. A write has no limit: cut short, it may still have been applied.
+   */
   async #sendWith(
     key: string,
     name: PaperclipRequestName,
@@ -214,6 +230,40 @@ export class PaperclipTransport {
     reader: BodyReader,
   ): Promise<PaperclipAnswer> {
     checkKey(key);
+    if (paperclipRequests[name].method !== "GET") {
+      return this.#exchange(key, name, url, payload, reader, undefined);
+    }
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<PaperclipAnswer>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve({ kind: "failed", failure: "offline" });
+      }, reader.limitMs ?? defaultReadLimitMs);
+    });
+    const exchange = this.#exchange(key, name, url, payload, reader, controller.signal).catch(
+      (error: unknown): PaperclipAnswer => {
+        // The abort fails the body's read too; the limit already answered `offline`.
+        if (controller.signal.aborted) return { kind: "failed", failure: "offline" };
+        throw error;
+      },
+    );
+    try {
+      // Raced as well as aborted: a `fetch` that ignores the signal must not hold the read.
+      return await Promise.race([exchange, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async #exchange(
+    key: string,
+    name: PaperclipRequestName,
+    url: URL,
+    payload: Payload,
+    reader: BodyReader,
+    signal: AbortSignal | undefined,
+  ): Promise<PaperclipAnswer> {
     const { method } = paperclipRequests[name];
     const headers: Record<string, string> = {
       accept: reader.accept,
@@ -230,6 +280,7 @@ export class PaperclipTransport {
         headers,
         body: payload.body,
         redirect: "manual",
+        ...(signal === undefined ? {} : { signal }),
       });
     } catch {
       this.#record(name, "offline", started, 0);
