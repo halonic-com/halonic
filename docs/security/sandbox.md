@@ -175,8 +175,9 @@ Linux and macOS deny them. Windows will too once srt can deny a path that
 doesn't exist yet.
 
 If Halonic updates and the sandbox's runtime in WSL can't, Settings › Agent
-sandbox shows "Sandbox update waiting" with **Try again**, which runs the update
-again. Agents keep running when the old runtime is at or above the floor this
+sandbox shows "The sandbox hasn't updated yet. Agents run on its current version
+until it does." or "The sandbox hasn't updated yet. Agents can't run until it
+does.", with **Try again**, which runs the update again. Agents keep running when the old runtime is at or above the floor this
 Halonic needs, and stay stopped below it. See
 [Fix what stops a run or a deploy](../how-to/fix-what-stops-a-run-or-a-deploy.md).
 
