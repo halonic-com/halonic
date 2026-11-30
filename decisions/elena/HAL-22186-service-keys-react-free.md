@@ -3,6 +3,7 @@
 - Task: HAL-22186
 - Approval: Liam reviews the pull request on HAL-22186. The change reaches a trust root (`tooling/check/src/lib/source-files.ts`), so both guardians sign this note: Liam, then Julian
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:qdAsl4He4PRYOpAOZT2kIcOBsnWbyzUHGHrO+Ww/MYZbXkOs0adh0FuVI9H0Xi3MqlJlODC0uVVP/lUqWEbjAg==
 
 ## What changes
 
