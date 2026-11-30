@@ -30,7 +30,7 @@ function insidePosix(parent: string, child: string): boolean {
 
 /** What {@link ContainerSandbox} needs. */
 export interface ContainerSandboxOptions {
-  /** The run this sandbox serves. Its container object is the one named after it. */
+  /** The container object's name: the run id, after the scope's prefix in a scoped deployment. */
   runId: string;
   /** Gets the container object named `runId`, such as `namespace.get(namespace.idFromName(runId))`. */
   containerFor(runId: string): RunContainer;
