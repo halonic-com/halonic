@@ -3,6 +3,7 @@
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-19678 (Liam approved the entries on #7251)
 - Kind: user-visible
 - Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:YL6D39KI23LAfoZAwThJ+jxRPZi2Sb30IBscJRMgTKRo0NhPsQxGYUgROqHznplxcTuBPvnoJEfFu+6RDRHQDA==
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:3VVpKnHNHX61wkXvHnCyycVDRyIFComGzimWbnujpsOt5Zve6XLgdBuxG9aXK4lddz1+6zIRxRlRpzi3+69vBw==
 
 CI checks `process-starts` with the base's copy of `process-starters.json`
 (HAL-5884). A new entry can already merge before its code, because an entry
