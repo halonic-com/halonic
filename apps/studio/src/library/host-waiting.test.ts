@@ -12,7 +12,7 @@ import {
   MemorySecrets,
   MemoryTokenStore,
 } from "@halonicjs/adapter-memory";
-import type { ConnectorTool, ToolApproval } from "@halonicjs/ports";
+import type { ConnectorTool, ToolApproval, WaitingVersion } from "@halonicjs/ports";
 import { RefusalsFeed } from "@halonicjs/studio-feature-library/api";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
@@ -23,7 +23,10 @@ import { WorkspaceListedTools } from "./workspace-listed-tools.ts";
 
 const location = "memory:folder";
 const grant = { location, fingerprint: "hfp1:made-up" };
-const noted = { fingerprint: `htl1:${"a".repeat(64)}`, firstSeenAt: "2026-11-30T09:00:00.000Z" };
+const noted: WaitingVersion = {
+  fingerprint: `htl1:${"a".repeat(64)}`,
+  firstSeenAt: "2026-11-30T09:00:00.000Z",
+};
 
 const readNote: ConnectorTool = {
   name: "read_note",
@@ -35,7 +38,7 @@ const readNote: ConnectorTool = {
  * Acme's agent host as the approval routes answer: it keeps the approvals and what waits, and a
  * tool comes off the waiting list once it is approved, as the profile's files do.
  */
-function acmeHost(waiting: string[]) {
+function acmeHost(waiting: string[] = []) {
   const approvals = new Map<string, ToolApproval>();
   const left = new Set(waiting);
   const answers: Record<string, (body: Record<string, unknown>) => AgentHostAnswer> = {
@@ -80,12 +83,6 @@ function lateWindow(transport: AgentHostTransport, refusals = new RefusalsFeed()
     "library/connectors/notes.connector.yaml":
       "name: Notes\ntransport:\n  stdio:\n    command: acme-notes-server\n",
   });
-  const status = new WorkspaceConnectorStatus({
-    definitions,
-    refusals,
-    google: { list: async () => [], subscribe: () => () => {} },
-    hostWaiting: hostWaitingOf(approvals, location),
-  });
   const trust = {
     checkLoaded: async () => ({ status: "trusted", grant }),
   } as unknown as Pick<WorkspaceTrust, "checkLoaded">;
@@ -102,13 +99,29 @@ function lateWindow(transport: AgentHostTransport, refusals = new RefusalsFeed()
     listTools: async () => [readNote],
     onApproved: refusals.dropWaiting,
   });
-  return { status, listedTools };
+  const hostErrors: unknown[] = [];
+  const status = new WorkspaceConnectorStatus({
+    definitions,
+    refusals,
+    google: { list: async () => [], subscribe: () => () => {} },
+    hostWaiting: hostWaitingOf(approvals, location),
+    onHostWaitingError: (error) => hostErrors.push(error),
+    onToolsChanged: (tell) => listedTools.subscribe(tell),
+  });
+  return { status, listedTools, hostErrors };
 }
 
 verifies("studio.library-host-waiting", () => {
   it("lists a tool a run noted before the window opened, and lets the person approve it", async () => {
-    const host = acmeHost(["read_note"]);
+    const host = acmeHost();
+    // The run's own client noted it, before this window opened.
+    const run = new AgentHostToolApprovalStore(host.transport);
+    await run.noteWaiting({ location, source: "notes", name: "read_note" }, noted);
     const { status, listedTools } = lateWindow(host.transport);
+    let told = 0;
+    const stop = status.subscribe(() => {
+      told += 1;
+    });
 
     expect(await status.waiting("notes")).toEqual([{ source: "notes", name: "read_note" }]);
 
@@ -119,8 +132,10 @@ verifies("studio.library-host-waiting", () => {
       { name: "read_note", fingerprint: row?.fingerprint ?? "" },
     ]);
 
+    expect(told).toBe(1);
     expect(await status.waiting("notes")).toEqual([]);
     expect(host.approvals.get("read_note")?.source).toBe("notes");
+    stop();
   });
 
   it("approves nothing by listing it: the tool stays off until the person approves it", async () => {
@@ -147,18 +162,19 @@ verifies("studio.library-host-waiting", () => {
     ]);
   });
 
-  it("fails the read when the host refuses the waiting query", async () => {
+  it("lists what this window left waiting and reports the error when the host refuses the waiting query", async () => {
     const refusing = {
       request: async () => ({
         status: 500,
         body: { error: { kind: "approvals_failed", message: "Couldn't read." } },
       }),
     } as unknown as AgentHostTransport;
-    const { status } = lateWindow(refusing);
+    const refusals = new RefusalsFeed();
+    refusals.recordWaiting([{ source: "notes", name: "archive_note" }]);
+    const { status, hostErrors } = lateWindow(refusing, refusals);
 
-    await expect(status.waiting("notes")).rejects.toMatchObject({
-      constructor: AgentHostError,
-      kind: "approvals_failed",
-    });
+    expect(await status.waiting("notes")).toEqual([{ source: "notes", name: "archive_note" }]);
+    expect(hostErrors).toHaveLength(1);
+    expect(hostErrors[0]).toMatchObject({ constructor: AgentHostError, kind: "approvals_failed" });
   });
 });
