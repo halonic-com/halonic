@@ -110,17 +110,36 @@ function daysOf(failedDot: boolean): readonly ListGroup<string, ListColumnsRow>[
   ];
 }
 
-/** The Runs list at a width: from 800px the columns sit side by side, below it they stack. */
+/** The same columns, each with its name over it (`kit.list-column-names`). */
+const namedRunColumns: readonly ListColumn[] = [
+  { kind: "status", key: "status", name: "Status" },
+  { kind: "code", key: "run", name: "Run" },
+  { kind: "main", name: "What ran" },
+  { kind: "text", key: "startedBy", name: "Started by" },
+  { kind: "time", key: "when", name: "Started" },
+];
+
+/**
+ * The Runs list at a width: from 800px the columns sit side by side, below it they stack. With
+ * `named`, the columns' names stand over them while they sit side by side.
+ */
 function Runs({
   width,
   failedDot = true,
+  named = false,
 }: {
   readonly width: "wide" | "narrow";
   readonly failedDot?: boolean;
+  readonly named?: boolean;
 }) {
   return (
     <div className={width === "wide" ? "w-full max-w-page" : "w-150 max-w-full"}>
-      <List label="Runs" groups={daysOf(failedDot)} columns={runColumns} onOpen={ignore} />
+      <List
+        label="Runs"
+        groups={daysOf(failedDot)}
+        columns={named ? namedRunColumns : runColumns}
+        onOpen={ignore}
+      />
     </div>
   );
 }
@@ -146,6 +165,15 @@ export const listColumnsSection: PartSection = {
         <>
           <Runs width="wide" failedDot={false} />
           <Runs width="narrow" failedDot={false} />
+        </>
+      ),
+    },
+    {
+      name: "Column names",
+      copies: () => (
+        <>
+          <Runs width="wide" named />
+          <Runs width="narrow" named />
         </>
       ),
     },

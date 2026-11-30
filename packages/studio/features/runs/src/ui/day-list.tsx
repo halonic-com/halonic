@@ -11,7 +11,7 @@ import { dayGroups } from "../list/runs-filter.ts";
 import { pageWords } from "../run-words.ts";
 
 /** A row's columns, in `halonic runs`' order (checklist 1.2; T8-F1). */
-export const runColumns: readonly ListColumn[] = [
+const runColumns: readonly ListColumn[] = [
   { kind: "status", key: "status" },
   { kind: "code", key: "run" },
   { kind: "main" },

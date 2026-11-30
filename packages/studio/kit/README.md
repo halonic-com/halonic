@@ -1163,6 +1163,12 @@ id or the time. The List throws unless there is exactly one `main`
 column and each other key is used once. While it loads at 800px or more, each skeleton row has a
 bar in each column.
 
+A column may have a `name`, "Started by". The List then draws one row of names over its rows, 36px
+high in `text-caption` and `fg-subtle` with a line under it, each name at its column's width
+(`kit.list-column-names`). The names are for the eye: screen readers hear each row's `label`. They
+show only while the rows draw their columns side by side, and not on a phone, while the List loads
+or while it has no rows. Don't draw a row of names of your own over a List.
+
 ```tsx
 <List
   label="Runs"
