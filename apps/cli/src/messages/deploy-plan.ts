@@ -63,6 +63,14 @@ export const deployPlanMessages = defineMessages("deployPlan", {
   /** 3.6: the fix for one program, plugin or integration, which only runs on this computer. */
   cannotRunOneHereFix: (deployment: string, workspace: string) =>
     phrase`Leave it out of the hubs ${deployment} uses, or run ${workspace} with halonic serve on your own machine.`,
+  /** 3.6: a file of the commit has an error, such as a pasted key; named by place and code, never by value. */
+  workspaceErrors: (count: number, workspace: string) =>
+    count === 1
+      ? phrase`${workspace}'s last commit has an error. Nothing changed on Cloudflare.`
+      : phrase`${workspace}'s last commit has ${count} errors. Nothing changed on Cloudflare.`,
+  workspaceErrorsFix: () =>
+    phrase`Fix them (halonic validate shows each one), commit, then run again.`,
+  workspaceError: (place: string, code: string) => phrase`${place}   (${code})`,
   problem: (path: string, reason: string) => phrase`${path}   ${reason}  (capability-missing)`,
   uncommitted: (count: number) =>
     count === 1

@@ -34,7 +34,7 @@ function setup(
     source: {
       commit: async () => commit,
       changedFileCount: async () => changed,
-      files: async () => ({}),
+      files: async () => ({ "workspace.yaml": "id: acme\nname: Acme\n" }),
     },
     validate: async () => {
       log.push("validate");
@@ -291,5 +291,34 @@ verifies("deploy.work-files-check", () => {
         "files/agents/writer: cloud runs don't copy these files into /work: files/agents/writer/.drafts.md.",
       ],
     });
+  });
+});
+
+verifies("deploy.workspace-errors", () => {
+  // A fake key, built while the test runs so the file holds no key-shaped text for gitleaks.
+  const key = ["q7Xv2mN9pL4r", "T8sW1yZ3bC6d", "F0gH5jKe"].join("");
+  const gateway = `id: gateway\ntype: openai-compatible\nbaseUrl: https://models.example.com/v1\noptions:\n  apiKey: ${key}\n`;
+
+  it("refuses a file with a pasted key before anything is created or uploaded", async () => {
+    const { api, log, options } = setup({ accounts: [], resources: owned, deployment: live });
+    const files = acmeWithWriter({ "providers/gateway.yaml": gateway });
+    const error = (await deploy(api, {
+      ...options,
+      source: { ...options.source, files: async () => files },
+    }).catch((e: unknown) => e)) as DeployError;
+
+    expect(error.code).toBe("workspace-has-errors");
+    expect(error.message).toContain("providers/gateway.yaml:5 (value-looks-like-key)");
+    expect(`${error.message} ${error.fix}`).not.toContain(key);
+    expect(log).toEqual(["validate", "test"]);
+    expect(api.calls).toEqual([]);
+  });
+
+  it("goes on when the workspace has only warnings or nothing wrong", async () => {
+    const { api, options } = setup({ accounts: [], resources: owned, deployment: live });
+    const files = acmeWithWriter({});
+    await expect(
+      deploy(api, { ...options, source: { ...options.source, files: async () => files } }),
+    ).resolves.toMatchObject({ mode: "deployed" });
   });
 });

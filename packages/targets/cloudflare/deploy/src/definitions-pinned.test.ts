@@ -27,7 +27,7 @@ function deployOptions(
     source: {
       commit: async () => commit,
       changedFileCount: async () => 0,
-      files: async () => ({ [notePath]: note }),
+      files: async () => ({ "workspace.yaml": "id: acme\nname: Acme\n", [notePath]: note }),
     },
     validate: async () => {},
     test: async () => {},

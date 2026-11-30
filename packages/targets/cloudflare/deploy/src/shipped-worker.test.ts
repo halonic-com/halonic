@@ -42,7 +42,7 @@ const request: DeployRequest = {
   deployment: { name: "web", accountId: "a1", service: "acme", environment: "production" },
   snapshot: {
     commit: "0123456789abcdef0123456789abcdef01234567",
-    files: new FilesSource({ "halonic.yaml": "name: acme\n" }),
+    files: new FilesSource({ "workspace.yaml": "id: acme\nname: Acme\n" }),
     halonicVersion: "0.2.0",
   },
   secrets: new Map(),

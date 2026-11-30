@@ -26,7 +26,9 @@ export type DeployErrorCode =
   | "export-refused"
   | "import-refused"
   /** An agent's working folder is over the caps of a cloud run's `/work` copy. */
-  | "work-files-over-cap";
+  | "work-files-over-cap"
+  /** The committed workspace has a file with an error, such as one refused for a pasted key. */
+  | "workspace-has-errors";
 
 /** A deploy failure with a stable code. The message never holds a token or a secret. */
 export class DeployError extends Error {
