@@ -63,6 +63,17 @@ verifies("kit.phone-tab-bar", () => {
     expect(onSelect).toHaveBeenCalledWith("agents");
   });
 
+  it('shows a count above 99 as "99+", while the name keeps the number', () => {
+    const { inbox } = renderBar(120);
+    expect(inbox.querySelector('span[aria-hidden="true"]')?.textContent).toMatch(/^99\+,/);
+    expect(inbox.getAttribute("aria-label")).toBe("Inbox, 120 waiting");
+  });
+
+  it("shows 99 itself as a number", () => {
+    const { inbox } = renderBar(99);
+    expect(inbox.querySelector('span[aria-hidden="true"]')?.textContent).toMatch(/^99,/);
+  });
+
   it("shows no count while it is 0", () => {
     const { inbox } = renderBar(0);
     expect(inbox.textContent).toBe("Inbox");
@@ -100,20 +111,22 @@ verifies("kit.phone-tab-bar", () => {
     expect(runs.getAttribute("aria-label")).toBe("Runs, 1 running");
     expect(runs.querySelector('[aria-hidden="true"].absolute')?.className).toContain("bg-running");
     expect(team.getAttribute("aria-label")).toBe("Team, 2 problems");
-    expect(team.querySelector('[aria-hidden="true"].absolute svg')).not.toBeNull();
-    expect(team.querySelector('[aria-hidden="true"].absolute')?.textContent).toContain("2");
+    // The count follows the icon in the pill, rather than sitting on it (HAL-20667).
+    const count = team.querySelector('[aria-hidden="true"]');
+    expect(count?.querySelector("svg")).not.toBeNull();
+    expect(count?.textContent).toContain("2");
 
     // Only the drawing is sized by its wrapper: sized there too, the 6px dot grew to the icon's
     // 20px and hid it (HAL-21386). e2e/phone-tab-bar.spec.ts measures both in a browser.
     for (const tab of [runs, team]) {
-      const signal = tab.querySelector('[aria-hidden="true"].absolute');
+      const signal = tab.querySelector('[aria-hidden="true"]');
       expect(signal?.parentElement?.className).not.toContain("*:size-full");
       expect(tab.querySelector("svg")?.parentElement?.className).toContain("*:size-full");
       // A tab starts from its name's width, so a long name isn't cut while the bar has room.
       expect(tab.className).toContain("flex-auto");
     }
     expect(runs.querySelector('[aria-hidden="true"].absolute')?.className).toContain("size-1.5");
-    expect(team.querySelector('[aria-hidden="true"].absolute')?.className).toContain("size-full");
+    expect(count?.className).toContain("min-w-icon-md");
 
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     await act(async () => runs.dispatchEvent(click));
