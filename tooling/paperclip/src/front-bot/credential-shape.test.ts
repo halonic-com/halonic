@@ -62,13 +62,13 @@ verifies("paperclip.front-bot-grounding", () => {
 
   test("a long earlier comment that names grant_type is checked quickly", () => {
     // Every earlier comment in a chat goes through this check, not only the
-    // short reply. Without the per-line gate and the value's end, this took seconds.
+    // short reply. A search across the line instead of from grant_type took seconds.
     const codes = `${"code=".repeat(800)}${random.repeat(3)}`;
     const comments = [
       `grant_type\n${codes}`,
       `${codes} grant_typ`,
       `${codes}\ngrant_type`,
-      // One protection at a time: a long comment that names grant_type on its first line,
+      // Each slow shape on its own: a long comment that names grant_type on its first line,
       `grant_type\n${"word ".repeat(20_000)}`,
       // a line that ends in a bare carriage return,
       `grant_type\r${codes}`,

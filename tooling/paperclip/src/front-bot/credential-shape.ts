@@ -55,7 +55,11 @@ const oauthCodeInQuery = new RegExp(`[?&]code=${oauthValue}`);
 const grantType = /\bgrant_type\b/g;
 const codeAssignment = new RegExp(String.raw`\bcode${assigned}${oauthValue}${oauthValueEnd}`, "g");
 
-/** A line break of any platform: a line ending in `\r` alone is still its own line. */
+/**
+ * A line break of any platform: a line ending in `\r` alone is still its own line.
+ * The trade-off: a code whose `=` or `:` is followed by a bare `\r` now splits across
+ * two lines and isn't flagged; the leak guard accepts the same per-line limit.
+ */
 const lineBreak = /\r?\n|\r/;
 
 function firstMatchFrom(pattern: RegExp, text: string, from: number): RegExpExecArray | null {
