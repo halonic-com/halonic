@@ -46,8 +46,9 @@ export function navigationView(state: NavigationState): NavigationView {
 /**
  * The history after going to `route`. It drops the routes forward of the
  * current one, as a browser does. With `replace`, `route` takes the current
- * route's place instead of adding one. Going to the route already shown
- * changes nothing.
+ * route's place and the routes forward of it stay, as `history.replaceState`
+ * does, so opening an item after going back keeps Forward. Going to the
+ * route already shown changes nothing.
  *
  * @example
  * const state = navigatedTo(navigationAt(inbox), item);
@@ -61,7 +62,11 @@ export function navigatedTo(
   if (formatRoute(route) === formatRoute(currentRoute(state))) {
     return state;
   }
-  const kept = state.entries.slice(0, state.position + (options.replace === true ? 0 : 1));
+  if (options.replace === true) {
+    const entries = state.entries.map((entry, index) => (index === state.position ? route : entry));
+    return { entries, position: state.position };
+  }
+  const kept = state.entries.slice(0, state.position + 1);
   const entries = [...kept, route].slice(-maxNavigationEntries);
   return { entries, position: entries.length - 1 };
 }

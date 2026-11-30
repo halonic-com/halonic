@@ -36,6 +36,14 @@ verifies("app.navigation-routes", () => {
       expect(state).toEqual({ entries: [item], position: 0 });
     });
 
+    it("keeps the routes forward of the current one when replacing it", () => {
+      const back = navigatedBack(navigatedTo(navigationAt(inbox), library));
+      const replaced = navigatedTo(back, item, { replace: true });
+      expect(replaced).toEqual({ entries: [item, library], position: 0 });
+      expect(navigationView(replaced).canGoForward).toBe(true);
+      expect(currentRoute(navigatedForward(replaced))).toEqual(library);
+    });
+
     it("changes nothing when going to the route already shown, or past either end", () => {
       const start = navigationAt(inbox);
       expect(navigatedTo(start, { view: "inbox", params: {} })).toBe(start);

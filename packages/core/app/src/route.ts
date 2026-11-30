@@ -20,6 +20,11 @@ export interface RouteProblem {
  * its parameters as `name=value` joined by `&`, sorted by name, with values
  * URI-encoded. A route without parameters is its view alone.
  *
+ * It doesn't check its input: the round trip through {@link parseRoute}
+ * holds only for a route that passes the boundary schema, so a hand-built
+ * route such as `{ view: "Inbox", params: {} }` formats to text that
+ * `parseRoute` refuses.
+ *
  * @example
  * formatRoute({ view: "inbox", params: { item: "run 7" } }); // "inbox?item=run%207"
  */
@@ -35,7 +40,8 @@ export function formatRoute(route: Route): string {
 /**
  * Reads a route from its text form ({@link formatRoute}). It accepts the
  * parameters in any order, so `formatRoute(parseRoute(text))` is the
- * canonical text of `text`.
+ * canonical text of `text`. A trailing `?` with nothing after it reads as no
+ * parameters.
  *
  * @returns the route, or the problem: an empty or malformed view, a malformed
  *   or repeated parameter, or a value that isn't valid URI encoding
@@ -53,7 +59,8 @@ export function parseRoute(text: string): Result<Route, RouteProblem> {
   if (!viewPattern.test(view)) {
     return err({ kind: "bad-view", message: `"${view}" is not a view name.` });
   }
-  if (question === -1) {
+  // A trailing `?` with nothing after it means no parameters: hand-edited deep links end up like that.
+  if (question === -1 || question === text.length - 1) {
     return ok({ view, params: {} });
   }
   const params = parseParams(text.slice(question + 1), text);

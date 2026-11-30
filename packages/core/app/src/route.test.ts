@@ -36,13 +36,18 @@ verifies("app.navigation-routes", () => {
       expect(parsed.ok && formatRoute(parsed.value)).toBe("inbox?filter=open&item=a");
     });
 
+    it("reads a trailing ? with nothing after it as no parameters", () => {
+      expect(parseRoute("inbox?")).toEqual({ ok: true, value: { view: "inbox", params: {} } });
+      expect(problemKind("?")).toBe("empty-view");
+    });
+
     it.each([
       ["", "empty-view"],
       ["?item=a", "empty-view"],
       ["Inbox", "bad-view"],
       ["inbox/", "bad-view"],
       ["in box", "bad-view"],
-      ["inbox?", "bad-param"],
+      ["inbox??", "bad-param"],
       ["inbox?item", "bad-param"],
       ["inbox?item=a&&filter=b", "bad-param"],
       ["inbox?=a", "bad-param"],
