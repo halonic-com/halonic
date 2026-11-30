@@ -3,7 +3,7 @@ import { Button } from "../button/button.tsx";
 import type { GridNavigation } from "../grid-navigation/use-grid-navigation.ts";
 import { MoreIcon } from "../icons/more-icon.tsx";
 import { CheckCell, checkColumnWidth } from "./check-cell.tsx";
-import { type ListLook, rowLines } from "./list-lines.ts";
+import { type ListLook, outlineClasses, rowLines } from "./list-lines.ts";
 import {
   plainCorners,
   plainFillMarks,
@@ -25,7 +25,8 @@ import { describesRow } from "./row-parts.tsx";
 /**
  * `fill` goes on the cells, not the row, so the corner cells' radius keeps it inside the box.
  * Selected also has the 2px accent bar on the main cell and, on the row, a high-contrast outline:
- * on the cells it would draw a line between the main cell and the More cell. The current row, the
+ * on the cells it would draw a line between the main cell and the More cell. `selected-forced-row`
+ * and `outlineClasses` keep that outline over the row's cells (HAL-22197). The current row, the
  * open one, has the muted fill and that outline but no bar, as a plain List's: "open" and "picked"
  * look different, and every list column marks its open row the same way (HAL-22137).
  */
@@ -35,8 +36,12 @@ const rowStateClasses = {
     row: "",
     main: "",
   },
-  selected: { fill: "bg-accent-soft", row: "selected-forced", main: "selected-bar" },
-  current: { fill: "bg-surface-muted", row: "selected-forced", main: "" },
+  selected: {
+    fill: "bg-accent-soft",
+    row: "selected-forced selected-forced-row",
+    main: "selected-bar",
+  },
+  current: { fill: "bg-surface-muted", row: "selected-forced selected-forced-row", main: "" },
   // No hover or press: it can't be opened.
   unavailable: { fill: "bg-surface", row: "", main: "" },
   // No hover or press: a click does nothing, as there's no `onOpen` and no selection.
@@ -101,6 +106,19 @@ function cornerClasses(
   const topCorner = side === "left" ? "rounded-tl-md" : "rounded-tr-md";
   const bottomCorner = side === "left" ? "rounded-bl-md" : "rounded-br-md";
   return `${top ? topCorner : ""} ${last ? bottomCorner : ""}`;
+}
+
+/**
+ * The row's own classes. A row with the high-contrast outline also takes the radius of its corner
+ * cells: an outline follows its own element's corners, so in forced colours it runs along a
+ * rounded row's edge and a bordered box's curve instead of crossing them square.
+ */
+function rowClasses(look: ListLook, place: RowPlace, state: RowStateClasses): string {
+  if (state.row === "") {
+    return "group";
+  }
+  const { top, last } = place;
+  return `group ${state.row} ${cornerClasses(look, top, last, "left")} ${cornerClasses(look, top, last, "right")}`;
 }
 
 /**
@@ -182,14 +200,15 @@ function cellClasses(options: CellOptions): { start: string; main: string; end: 
   const bottom = boxed && last ? boxEdgeClasses.bottom : "";
   const bar = state.main === "" ? "" : `${state.main} ${cornerBarClasses(look, top, last)}`;
   const focus = focusClasses(hasCheck, hasMore);
+  const outline = outlineClasses(state.row !== "", hasCheck, hasMore);
   // The row's first cell carries the line from 16px in a flush list, the left corners and the bar.
   const start = `${state.fill} ${bar} ${lines.main} ${bottom} ${boxed ? boxEdgeClasses.start : ""} ${cornerClasses(look, top, last, "left")}`;
   const right = `${cornerClasses(look, top, last, "right")} ${boxed ? boxEdgeClasses.end : ""}`;
   const main = hasCheck ? `${state.fill} ${lines.more} ${bottom}` : start;
   return {
-    start: `${start} focus-ring-row-start`,
-    main: `${focus.main} ${main} ${hasMore ? "" : right}`,
-    end: `${state.fill} ${focus.end} ${lines.more} ${bottom} ${right}`,
+    start: `${start} focus-ring-row-start ${outline.start}`,
+    main: `${focus.main} ${main} ${hasMore ? "" : right} ${outline.main}`,
+    end: `${state.fill} ${focus.end} ${lines.more} ${bottom} ${right} ${outline.end}`,
   };
 }
 
@@ -310,7 +329,7 @@ export function Row<Id extends string>({ row, place, shared }: RowProps<Id>) {
       aria-current={isCurrent ? true : undefined}
       aria-disabled={isUnavailable ? true : undefined}
       {...fillMarks(look, stateName)}
-      className={`group ${state.row}`}
+      className={rowClasses(look, place, state)}
     >
       {hasCheck && selection !== undefined ? (
         <CheckCell

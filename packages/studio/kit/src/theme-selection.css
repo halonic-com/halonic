@@ -51,6 +51,73 @@
 }
 
 /*
+ * With `selected-forced` on a List's row, whose cells have the fills. A cell that is positioned,
+ * for the selected bar or a flush row's line, is painted after its row's outline and covered it
+ * (HAL-22197). The two modes need two answers.
+ *
+ * Forced colours keep only outlines and borders, and only Chromium has the mode. There the row is
+ * a stacking context of its own (`selected-forced-row`) and its cells go under it
+ * (`selected-outline-under`), so the row's outline is drawn over them. The cell with keyboard
+ * focus comes back up: its focus ring stays whole. Never use the cell's class without the row's:
+ * the cell would sink under the page.
+ */
+@utility selected-forced-row {
+  @media (forced-colors: active) {
+    isolation: isolate;
+  }
+}
+
+@utility selected-outline-under {
+  @media (forced-colors: active) {
+    position: relative;
+    z-index: -1;
+
+    @variant focus-visible {
+      z-index: 0;
+    }
+  }
+}
+
+/*
+ * With more contrast a row isn't a stacking context in every WebKit, so the cells draw the
+ * outline themselves, as they draw the row's focus ring: the first cell without its end edge, the
+ * last cell without its start edge, a cell between them only its top and bottom, and a row of one
+ * cell all four. It follows the cells' corners, and the focus ring replaces it while the row has
+ * keyboard focus.
+ */
+@utility selected-outline-whole {
+  @media (prefers-contrast: more) {
+    box-shadow: inset 0 0 0 1px var(--color-border-control);
+  }
+}
+
+@utility selected-outline-start {
+  @media (prefers-contrast: more) {
+    box-shadow:
+      inset 1px 0 0 0 var(--color-border-control),
+      inset 0 1px 0 0 var(--color-border-control),
+      inset 0 -1px 0 0 var(--color-border-control);
+  }
+}
+
+@utility selected-outline-middle {
+  @media (prefers-contrast: more) {
+    box-shadow:
+      inset 0 1px 0 0 var(--color-border-control),
+      inset 0 -1px 0 0 var(--color-border-control);
+  }
+}
+
+@utility selected-outline-end {
+  @media (prefers-contrast: more) {
+    box-shadow:
+      inset -1px 0 0 0 var(--color-border-control),
+      inset 0 1px 0 0 var(--color-border-control),
+      inset 0 -1px 0 0 var(--color-border-control);
+  }
+}
+
+/*
  * A List row with a checkbox or a More column, while its main cell has keyboard focus. The inset
  * ring then goes round the whole row: the first cell draws it without its end edge, the last cell
  * without its start edge and a cell between them only its top and bottom. Only the main cell, of

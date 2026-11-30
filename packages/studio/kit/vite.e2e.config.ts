@@ -14,7 +14,10 @@ export default defineConfig({
     outDir: `${import.meta.dirname}/dist/e2e`,
     emptyOutDir: true,
     rollupOptions: {
-      input: { "phone-tab-bar": `${import.meta.dirname}/e2e/pages/phone-tab-bar.html` },
+      input: {
+        "list-row-outline": `${import.meta.dirname}/e2e/pages/list-row-outline.html`,
+        "phone-tab-bar": `${import.meta.dirname}/e2e/pages/phone-tab-bar.html`,
+      },
     },
   },
   preview: { host: "127.0.0.1" },

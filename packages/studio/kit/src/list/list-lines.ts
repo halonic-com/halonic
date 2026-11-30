@@ -51,6 +51,28 @@ export function rowLines(look: ListLook, first: boolean): RowLines {
 }
 
 /**
+ * A row with the high-contrast outline keeps it over its cells' fills (`theme-selection.css`). In
+ * forced colours every cell goes under the row's own outline. With more contrast the cells draw
+ * it, each its part of the row's edge, like the focus ring's.
+ */
+export function outlineClasses(
+  outlined: boolean,
+  hasCheck: boolean,
+  hasMore: boolean,
+): { start: string; main: string; end: string } {
+  if (!outlined) {
+    return { start: "", main: "", end: "" };
+  }
+  const afterCheck = hasMore ? "selected-outline-middle" : "selected-outline-end";
+  const alone = hasMore ? "selected-outline-start" : "selected-outline-whole";
+  return {
+    start: "selected-outline-under selected-outline-start",
+    main: `selected-outline-under ${hasCheck ? afterCheck : alone}`,
+    end: "selected-outline-under selected-outline-end",
+  };
+}
+
+/**
  * The box round a bordered List, real or loading. Not `overflow-hidden`, which would cut the focus
  * rings of the first and last rows: the corner cells carry the radius instead.
  */

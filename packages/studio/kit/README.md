@@ -91,7 +91,7 @@ The same minimum holds for every script the Studio page loads, not only for CSS.
 | the workflow canvas | `bg-canvas-grid` |
 | the focus ring (keyboard focus only) | `focus-ring`, `focus-ring-inset` for list rows and for a Button at a scrolling box's edge (its `ring="inset"`) |
 | a heading only code focuses (`tabindex="-1"`) | none: the theme rings it; never add `outline-none` |
-| a selected row's mark | `selected-bar`, `selected-forced` |
+| a selected row's mark | `selected-bar`, `selected-forced`; on a table row whose cells have the fills also `selected-forced-row`, with `selected-outline-under` and a `selected-outline-*` edge on each cell, as the List does |
 | Windows high-contrast mode only | `text-forced-disabled` |
 | `--breakpoint-wide` | `wide:`, `max-wide:` (compact) |
 | `--duration-*`, `--layer-*` (plain variables) | `duration-(--duration-base)`, `z-(--layer-toast)` |

@@ -17,8 +17,9 @@ export interface RowStateClasses {
 /**
  * The fills of a plain row in each state. Keyboard focus in a row gives it the hover fill, so
  * its `hoverAction`, shown then too, sits on the fill (HAL-20148). The current row keeps
- * `selected-forced`, so forced colours still outline it, but no accent bar: the fill alone marks
- * it, as in the Messenger.
+ * `selected-forced`, so forced colours still outline it (over its cells, with
+ * `selected-forced-row`; `list-row.tsx` adds the cells' part), but no accent bar: the fill alone
+ * marks it, as in the Messenger.
  */
 export const plainStateClasses = {
   default: {
@@ -29,8 +30,8 @@ export const plainStateClasses = {
     row: "",
     main: "",
   },
-  selected: { fill: "bg-surface-muted", row: "selected-forced", main: "" },
-  current: { fill: "bg-surface-muted", row: "selected-forced", main: "" },
+  selected: { fill: "bg-surface-muted", row: "selected-forced selected-forced-row", main: "" },
+  current: { fill: "bg-surface-muted", row: "selected-forced selected-forced-row", main: "" },
   unavailable: { fill: "", row: "", main: "" },
   inert: { fill: "", row: "", main: "" },
 } as const satisfies Record<string, RowStateClasses>;
