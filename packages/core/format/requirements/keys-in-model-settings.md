@@ -1,7 +1,7 @@
 # format.keys-in-model-settings
 
 - Status: active
-- Since: 0.1.0
+- Since: unreleased
 - Source: HAL-21373 (from the review of HAL-21369); words are those of `format.keys-in-values`
 
 When `parseFile` reads a provider file, the format shall check its `baseUrl` for a key: anywhere in it by the known key formats `findSecretShape` finds, and in each query value under its parameter's name, where `key`, `api_key`, `token`, `access_token` and every credential name of `format.keys-in-values` count as credential names. A `baseUrl` that holds a key shall fail once, with the error `value-looks-like-key` at `baseUrl`, and the message of a provider option, which never repeats the text.
