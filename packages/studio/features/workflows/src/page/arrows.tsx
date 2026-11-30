@@ -2,6 +2,7 @@ import type { WorkflowArrow, WorkflowProblem } from "../api.ts";
 import { type ArrowShape, arrowShape, strayShape } from "../canvas/arrow-path.ts";
 import type { Box } from "../canvas/geometry.ts";
 import { arrowProblems, type ProblemMark, type StepNames } from "../configuration/problem-lines.ts";
+import type { CanvasLook } from "./status-dot.tsx";
 
 /** Props for {@link Arrows}. */
 export interface ArrowsProps {
@@ -13,6 +14,11 @@ export interface ArrowsProps {
   readonly problems?: readonly WorkflowProblem[] | undefined;
   /** How a plate's tooltip names a step: as its card does. */
   readonly stepName?: StepNames | undefined;
+  /**
+   * How the arrows are drawn: on Runs' canvas the path taken is 2 px in `accent` and the rest in
+   * `border-control`, so the path stands out (`workflows.canvas.run-look`).
+   */
+  readonly look?: CanvasLook | undefined;
 }
 
 /** One arrow as the layer draws it. */
@@ -30,7 +36,14 @@ interface PlacedArrow {
  * The arrows between the step cards as one SVG layer. An arrow to a step that isn't there is a
  * short stray arrow ending in its problem's plate, or left out while the checks haven't said why.
  */
-export function Arrows({ arrows, boxes, route, problems = [], stepName }: ArrowsProps) {
+export function Arrows({
+  arrows,
+  boxes,
+  route,
+  problems = [],
+  stepName,
+  look = "editor",
+}: ArrowsProps) {
   return (
     <svg
       aria-hidden="true"
@@ -43,13 +56,13 @@ export function Arrows({ arrows, boxes, route, problems = [], stepName }: Arrows
             key={key}
             data-taken={taken ? "" : undefined}
             // The head uses currentColor too, so line and head change together; forced colours fall back to a system colour.
-            className={lineColour(taken, stray ? mark : undefined)}
+            className={lineColour(taken, stray ? mark : undefined, look)}
           >
             <path
               d={shape.path}
               fill="none"
               stroke="currentColor"
-              strokeWidth={1.5}
+              strokeWidth={taken && look === "run" ? 2 : 1.5}
               strokeDasharray={stray ? "4 3" : undefined}
             />
             <polygon
@@ -99,11 +112,17 @@ function placeArrows(
 }
 
 /** Blue for an arrow the run went along; a stray arrow in its problem's colour; else neutral. */
-function lineColour(taken: boolean, strayMark: ProblemMark | undefined): string {
-  if (taken) return "text-accent-text forced-colors:text-[Highlight]";
+function lineColour(taken: boolean, strayMark: ProblemMark | undefined, look: CanvasLook): string {
+  if (taken) return `${LOOKS[look].taken} forced-colors:text-[Highlight]`;
   if (strayMark !== undefined) return toneOf[strayMark.severity].line;
-  return "text-fg-muted";
+  return LOOKS[look].other;
 }
+
+/** The colours of the path taken and of every other arrow, by how the canvas is drawn. */
+const LOOKS: Record<CanvasLook, { readonly taken: string; readonly other: string }> = {
+  editor: { taken: "text-accent-text", other: "text-fg-muted" },
+  run: { taken: "text-accent", other: "text-border-control" },
+};
 
 /** The classes of a problem's colour: a stray arrow's line, and a plate's fill, edge and line. */
 const toneOf = {

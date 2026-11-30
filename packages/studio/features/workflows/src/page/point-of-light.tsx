@@ -24,6 +24,11 @@ export interface PointOfLightProps {
   readonly color: string;
   /** Overrides the person's `prefers-reduced-motion`, for a test. */
   readonly reducedMotion?: boolean | undefined;
+  /**
+   * The glow's size in px; 24 by default. Runs' canvas lays its 18 px dot over the light, so a
+   * wider glow shows round it (`workflows.canvas.run-look`).
+   */
+  readonly glow?: number | undefined;
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -42,12 +47,14 @@ function usePrefersReducedMotion(): boolean {
 /** One light: a core in exactly the status colour with a soft glow, centred on its box. */
 function Dot({
   color,
+  glow = GLOW,
   style,
   glowOpacity,
   ref,
   glowRef,
 }: {
   readonly color: string;
+  readonly glow?: number | undefined;
   readonly style?: React.CSSProperties;
   readonly glowOpacity: number;
   readonly ref?: React.Ref<HTMLSpanElement>;
@@ -67,10 +74,10 @@ function Dot({
         className="absolute rounded-full forced-colors:hidden"
         style={{
           opacity: glowOpacity,
-          width: GLOW,
-          height: GLOW,
-          left: -GLOW / 2,
-          top: -GLOW / 2,
+          width: glow,
+          height: glow,
+          left: -glow / 2,
+          top: -glow / 2,
           background: `radial-gradient(circle, color-mix(in srgb, ${color} 55%, transparent), transparent 70%)`,
         }}
       />
@@ -82,8 +89,15 @@ function Dot({
   );
 }
 
+/** Where one light sits, its colour and its glow's size. */
+interface LightProps {
+  readonly target: Point;
+  readonly color: string;
+  readonly glow: number | undefined;
+}
+
 /** The still light of reduced motion: it cross-fades from the old dot to the new one, never travels. */
-function StillLight({ target, color }: { readonly target: Point; readonly color: string }) {
+function StillLight({ target, color, glow }: LightProps) {
   // Each dot is keyed by its place, so the old place's element is the one that fades out.
   const [shown, setShown] = useState({ now: target, before: undefined as Point | undefined });
   const [lit, setLit] = useState(false);
@@ -113,6 +127,7 @@ function StillLight({ target, color }: { readonly target: Point; readonly color:
         <Dot
           key={`${shown.before.x},${shown.before.y}`}
           color={color}
+          glow={glow}
           glowOpacity={LIGHT_GLOW_OPACITY_STILL}
           style={{ transform: `translate(${shown.before.x}px, ${shown.before.y}px)`, ...fade(0) }}
         />
@@ -120,6 +135,7 @@ function StillLight({ target, color }: { readonly target: Point; readonly color:
       <Dot
         key={`${shown.now.x},${shown.now.y}`}
         color={color}
+        glow={glow}
         glowOpacity={LIGHT_GLOW_OPACITY_STILL}
         style={{
           transform: `translate(${shown.now.x}px, ${shown.now.y}px)`,
@@ -131,7 +147,7 @@ function StillLight({ target, color }: { readonly target: Point; readonly color:
 }
 
 /** The flying, floating light, moved by `requestAnimationFrame` and not by React renders. */
-function FlyingLight({ target, color }: { readonly target: Point; readonly color: string }) {
+function FlyingLight({ target, color, glow: glowSize }: LightProps) {
   const dot = useRef<HTMLSpanElement>(null);
   const glow = useRef<HTMLSpanElement>(null);
   const flight = useRef<LightFlight>(restOn(target));
@@ -212,7 +228,9 @@ function FlyingLight({ target, color }: { readonly target: Point; readonly color
   const [first] = useState<React.CSSProperties>(() => ({
     transform: `translate(${target.x}px, ${target.y}px)`,
   }));
-  return <Dot color={color} style={first} glowOpacity={1} ref={dot} glowRef={glow} />;
+  return (
+    <Dot color={color} glow={glowSize} style={first} glowOpacity={1} ref={dot} glowRef={glow} />
+  );
 }
 
 /**
@@ -221,12 +239,12 @@ function FlyingLight({ target, color }: { readonly target: Point; readonly color
  * and arrows, takes no clicks and is hidden from assistive technology: the step's own text and
  * dot carry everything it shows.
  */
-export function PointOfLight({ target, color, reducedMotion }: PointOfLightProps) {
+export function PointOfLight({ target, color, reducedMotion, glow }: PointOfLightProps) {
   const preferred = usePrefersReducedMotion();
   if (target === undefined) return null;
   return (reducedMotion ?? preferred) ? (
-    <StillLight target={target} color={color} />
+    <StillLight target={target} color={color} glow={glow} />
   ) : (
-    <FlyingLight target={target} color={color} />
+    <FlyingLight target={target} color={color} glow={glow} />
   );
 }
