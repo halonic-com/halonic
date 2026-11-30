@@ -1,7 +1,7 @@
 # Decision: a stale process-starters entry warns, and the ToolScript worker's entries land ahead of its code
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-19678 (Liam approved the entries on #7251)
-- Kind: internal
+- Kind: user-visible
 - Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:m3JvyFBUl7bGLzYEIEURkMv8nWB8nLPYgkbQo+D04q3gugQbE+zVA+BgWOsd++Bl0I8EjQ4+xXiUPTatIxHPBA==
 
 CI checks `process-starts` with the base's copy of `process-starters.json`
@@ -18,7 +18,9 @@ directions.
   still an error, so the pull request that stops a file starting processes
   removes its entry and no open slot stays behind (Liam's review on #7261).
   A file that starts processes without an entry is an error in both runs.
-  `CheckContext` gets `listsFromBase` for this.
+  `CheckContext` gets `listsFromBase` for this. `tooling/check/src/lib/context.ts`
+  is imported by the guard commands, so this is a trust-root change: it needs
+  both guardians' signatures.
 - `tooling/check/process-starters.json`: adds `worker-process.ts` and
   `worker-watch.ts` of `toolscript-quickjs-node` ahead of #7251, with the
   reasons Liam reviewed there.
