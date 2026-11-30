@@ -55,7 +55,7 @@ import { useAgentCards } from "./use-agent-cards.ts";
 import { type AgentView, agentTabs, useAgentView } from "./use-agent-view.ts";
 import { useLoad } from "./use-load.ts";
 import { useRenamePlaces } from "./use-rename-places.ts";
-import { useTakenNames } from "./use-taken-names.ts";
+import { useTakenNames } from "./use-taken-names.tsx";
 import { focusAfterAdd, focusedIn, mapAdds, pickedPageTab } from "./view-opening.ts";
 
 /** The step that opens an agent's page at its model, as `openItem(agent, { step: "model" })`. */

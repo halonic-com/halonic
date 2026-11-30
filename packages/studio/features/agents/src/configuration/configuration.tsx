@@ -37,7 +37,7 @@ import { HarnessPage } from "./harness-page.tsx";
 import { ModelPage } from "./model-page.tsx";
 import { SubagentsPage } from "./subagents-page.tsx";
 import { ToolsPage } from "./tools-page.tsx";
-import { useNarrowPanel } from "./use-narrow-panel.ts";
+import { useNarrowPanel } from "./use-narrow-panel.tsx";
 
 /** Props for {@link Configuration}. */
 export interface ConfigurationProps {

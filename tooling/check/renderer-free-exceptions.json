@@ -13,12 +13,6 @@
       ],
       "reason": "Imports React (useEffect, useState, useSyncExternalStore) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/agents/src/chat/use-budget-reached.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/agents/src/chat/use-model-key.ts": {
       "uses": [
         "react"
@@ -61,12 +55,6 @@
       ],
       "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/agents/src/configuration/use-narrow-panel.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/agents/src/configuration/use-placement.ts": {
       "uses": [
         "react"
@@ -104,12 +92,6 @@
       "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
     "packages/studio/features/agents/src/page/use-rename-places.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/agents/src/page/use-taken-names.ts": {
       "uses": [
         "react"
       ],
