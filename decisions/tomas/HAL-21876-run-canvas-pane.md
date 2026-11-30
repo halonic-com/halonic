@@ -4,6 +4,10 @@
 - Kind: user-visible
 - Task: HAL-21876
 
+`runs.run-page` no longer puts the run page in the Runs page's content pane where
+`runs.run-canvas` shows the run on its workflow's canvas, because the board's option A for Runs
+(HAL-20742) shows an open run there on the canvas, and both requirements can't hold for that pane.
+
 ## Covers
 
 - runs.run-page
