@@ -72,6 +72,7 @@ import {
   studioPageIsBuilt,
 } from "./no-studio-page.ts";
 import { workspaceNoticeFacts } from "./notice-facts.ts";
+import { workspaceOpenProposalCount } from "./open-proposal-count.ts";
 import { serveRequestLog } from "./request-log.ts";
 import { openServeConsole, type ServeConsole } from "./serve-console.ts";
 import { openServePaperclip } from "./serve-paperclip.ts";
@@ -411,6 +412,7 @@ async function listenOnComputer(
       }),
       ...waitingListFacts(() => versions.live()),
       noticeFacts: workspaceNoticeFacts(() => versions.live()),
+      openProposalCount: workspaceOpenProposalCount(root, environment),
     },
     // With no page, `/` answers 404 and the API is served as usual.
     ...(studioFolder === null ? {} : { studioPage: openStudioPageFolder(studioFolder) }),

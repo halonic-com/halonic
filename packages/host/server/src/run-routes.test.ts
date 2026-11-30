@@ -26,6 +26,7 @@ function setup(
     passwordHash?: string | null;
     stored?: { id: string; status: string; approvals?: unknown[] }[];
     agentNames?: () => Promise<ReadonlyMap<string, string>>;
+    openProposalCount?: () => Promise<number>;
   } = {},
 ) {
   const stored = options.stored ?? [];
@@ -64,12 +65,15 @@ function setup(
     runStore,
     trust,
     errorLog: { record: (error) => calls.logged.push(error) },
-    ...(options.agentNames === undefined
+    ...(options.agentNames === undefined && options.openProposalCount === undefined
       ? {}
       : {
           workspace: {
             describe: async () => ({ name: "Acme", sample: false, folder: "acme", home: null }),
-            agentNames: options.agentNames,
+            ...(options.agentNames === undefined ? {} : { agentNames: options.agentNames }),
+            ...(options.openProposalCount === undefined
+              ? {}
+              : { openProposalCount: options.openProposalCount }),
           },
         }),
     passwordHasher: new FakePasswordHasher(),
@@ -432,6 +436,35 @@ describe("run routes", () => {
         });
       }
       expect(reads).toBe(0);
+    });
+  });
+});
+
+verifies("inbox.proposals-elsewhere-open", () => {
+  describe("GET /api/waiting-runs: the open proposals", () => {
+    it("gives the workspace's count of open proposals", async () => {
+      const { server } = setup({ openProposalCount: async () => 2 });
+      const body = await (await call(server, "GET", "/api/waiting-runs")).json();
+      expect(body).toEqual({ runs: [], agents: {}, openProposals: 2 });
+    });
+
+    it("leaves the count out when the host gives none", async () => {
+      const { server } = setup();
+      const body = await (await call(server, "GET", "/api/waiting-runs")).json();
+      expect(body).toEqual({ runs: [], agents: {} });
+    });
+
+    it("still lists the runs when the count fails, leaves it out and logs why", async () => {
+      const broken = new Error("the proposals folder can't be read");
+      const { server, calls } = setup({
+        openProposalCount: async () => {
+          throw broken;
+        },
+      });
+      const response = await call(server, "GET", "/api/waiting-runs");
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ runs: [], agents: {} });
+      expect(calls.logged).toEqual([broken]);
     });
   });
 });
