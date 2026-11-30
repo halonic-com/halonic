@@ -18,12 +18,28 @@ const pairs = [
 
 const longTitle = "What happens to a customer's plan and unused credit when they leave";
 
-/** Opens the page at a window width and waits for the cards, drawn in Inter. */
+/** The kit's font, as theme-font.css names it. */
+const inter = '1em "Inter Variable"';
+
+/**
+ * Opens the page at a window width and waits for the cards, drawn in Inter.
+ *
+ * `document.fonts.ready` alone isn't enough: on a first, cold page WebKit resolves it before it
+ * has asked for the font, and the cards are then measured in the fallback font, whose narrower
+ * note fits beside "Payment account". So the font is asked for by name, and the header is only
+ * measured once the page says it has it and a frame has been laid out with it.
+ */
 async function openCards(page: Page, width: number) {
   await page.setViewportSize({ width, height: 800 });
   await page.goto("/card-head.html");
   await expect(page.getByRole("region", { name: "Team" })).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  const drawnInInter = await page.evaluate(async (font) => {
+    await document.fonts.load(font);
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return document.fonts.check(font);
+  }, inter);
+  expect(drawnInInter, "the page draws its cards in Inter").toBe(true);
 }
 
 /** Where a card's header draws its name and its actions, inside the header's padding. */
