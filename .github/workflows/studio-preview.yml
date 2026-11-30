@@ -6,7 +6,7 @@
 #   gh workflow run studio-preview.yml --ref main
 #
 # It builds the installer as CI's installer-windows job does (HAL-1202), with
-# Halonic's WSL image and runtime, as version <next patch>-preview.<run
+# the pins of Halonic's WSL image and runtime, as version <next patch>-preview.<run
 # number> (HAL-18308), installs an installer with the release version and
 # then updates it with the preview, silently, and checks that Halonic starts
 # and keeps running.
@@ -51,7 +51,9 @@
 # standing yes). The WSL runtime and image are assets of that pre-release
 # too, halonic-runtime-<version>.tar.gz and halonic-wsl-<image
 # version>.tar.gz, each checked against the pin the installer carries
-# (part-pins.mjs, HAL-20591). Until the click test is proven on main, publishing doesn't
+# (part-pins.mjs, HAL-20591). The installer carries only those pins, and the
+# app downloads the parts from the pre-release (HAL-20595), so a published
+# pre-release is never deleted. Until the click test is proven on main, publishing doesn't
 # wait for it (board, HAL-18477). A run on any other branch, or one that names
 # a build-ref, publishes nothing. Stable builds go to this repo's releases
 # only through release.yml, after the board's release card.
@@ -304,9 +306,17 @@ jobs:
           node $pins publish $staged halonic-com/halonic-preview $tag "$env:RUNNER_TEMP/wsl-runtime" "$env:RUNNER_TEMP/wsl-image"
           if ($LASTEXITCODE -ne 0) { throw 'staging the parts failed' }
           "### WSL parts`n`n``````n$(Get-Content (Join-Path $staged 'SHA256SUMS') -Raw)``````" >> $env:GITHUB_STEP_SUMMARY
+      # The installer ships the pins and no part, and the app downloads the
+      # parts from the pre-release (HAL-20595). A build ref older than
+      # -PinParts (HAL-20591) bundles them, as it did.
       - name: Build the installer
         working-directory: apps/studio/src-tauri
-        run: pwsh windows/build-installer.ps1 -Config "$env:RUNNER_TEMP/preview.conf.json" -Runtime "$env:RUNNER_TEMP/wsl-runtime" -Image "$env:RUNNER_TEMP/wsl-image"
+        run: |
+          $pins = @()
+          if ((Get-Command ./windows/build-installer.ps1).Parameters.ContainsKey('PinParts')) { $pins = @('-PinParts') }
+          "PIN_PARTS=$($pins.Count)" >> $env:GITHUB_ENV
+          pwsh windows/build-installer.ps1 -Config "$env:RUNNER_TEMP/preview.conf.json" -Runtime "$env:RUNNER_TEMP/wsl-runtime" -Image "$env:RUNNER_TEMP/wsl-image" @pins
+          if ($LASTEXITCODE -ne 0) { throw 'building the installer failed' }
       - name: Save the Rust release cache
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && !inputs.build-ref && steps.rust-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -322,7 +332,9 @@ jobs:
       - name: Pack an installer with the release version
         working-directory: apps/studio/src-tauri
         run: |
-          pwsh windows/build-installer.ps1 -Step pack -Runtime "$env:RUNNER_TEMP/wsl-runtime" -Image "$env:RUNNER_TEMP/wsl-image"
+          $pins = @()
+          if ($env:PIN_PARTS -eq '1') { $pins = @('-PinParts') }
+          pwsh windows/build-installer.ps1 -Step pack -Runtime "$env:RUNNER_TEMP/wsl-runtime" -Image "$env:RUNNER_TEMP/wsl-image" @pins
           if ($LASTEXITCODE -ne 0) { throw 'packing the release-version installer failed' }
           $release = (Get-Content tauri.conf.json -Raw | ConvertFrom-Json).version
           New-Item -ItemType Directory older | Out-Null
@@ -372,10 +384,16 @@ jobs:
     # runner of its own: the upgrade install, the Start menu shortcut, WSL as
     # on a PC, and a throwaway Paperclip that holds no secret.
     name: Click through the installed app
-    needs: [resolve, wsl-runtime, wsl-image, installer]
+    # It waits for publish, so the app downloads the WSL parts from the
+    # pre-release its pins name (HAL-20595).
+    needs: [resolve, wsl-runtime, wsl-image, installer, publish]
     # The build jobs are skipped when the run reuses an earlier one's setups;
-    # a failed one (a WSL job's included) leaves nothing to test.
-    if: ${{ !cancelled() && needs.resolve.result == 'success' && !contains(needs.*.result, 'failure') }}
+    # a failed one (a WSL job's included) leaves nothing to test. A failed
+    # publish doesn't stop it: the parts step below stands in for it.
+    if: >-
+      ${{ !cancelled() && needs.resolve.result == 'success'
+      && needs.wsl-runtime.result != 'failure' && needs.wsl-image.result != 'failure'
+      && needs.installer.result != 'failure' }}
     concurrency:
       group: studio-preview-click-test-${{ inputs.nightly && 'nightly' || github.ref }}
       cancel-in-progress: false
@@ -439,6 +457,32 @@ jobs:
         run: |
           wsl --install --no-distribution
           if ($LASTEXITCODE -ne 0) { throw "wsl --install exited $LASTEXITCODE" }
+      # A run that publishes nothing has no release for its pins to download
+      # from, so its own parts go where a download leaves them,
+      # <profile>/parts/<name>-<sha256>.tar.gz, and the app checks them
+      # against its pins as it would a download. A run that reuses an earlier
+      # one's setups downloads from that run's pre-release.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.resolve.outputs.installer-run == '' && needs.publish.result != 'success'
+        with:
+          name: halonic-wsl-runtime
+          path: ${{ runner.temp }}/wsl-runtime
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.resolve.outputs.installer-run == '' && needs.publish.result != 'success'
+        with:
+          name: halonic-wsl-image
+          path: ${{ runner.temp }}/wsl-image
+      - name: Put the run's own WSL parts in the profile's parts folder
+        if: needs.resolve.outputs.installer-run == '' && needs.publish.result != 'success'
+        run: |
+          $parts = Join-Path $env:LOCALAPPDATA 'halonic\parts'
+          New-Item -ItemType Directory -Force $parts | Out-Null
+          foreach ($part in @{ name = 'halonic-runtime'; folder = 'wsl-runtime' }, @{ name = 'halonic-wsl'; folder = 'wsl-image' }) {
+            $archive = Join-Path (Join-Path $env:RUNNER_TEMP $part.folder) "$($part.name).tar.gz"
+            $sha = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+            Copy-Item $archive (Join-Path $parts "$($part.name)-$sha.tar.gz")
+          }
+          "### WSL parts`n`nNo release to download from: the run's own parts are in the profile's parts folder." >> $env:GITHUB_STEP_SUMMARY
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: halonic-installers-${{ needs.resolve.outputs.sha }}

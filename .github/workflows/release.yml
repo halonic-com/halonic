@@ -4,11 +4,14 @@
 #
 # The CLI is the real package, built by `stage-cli` in tooling/publish and
 # checked in a clean folder (HAL-9558). The installer is the real Studio build
-# (HAL-7491), with the WSL runtime the wsl-runtime job packs (HAL-15136) and
-# the WSL image the wsl-image job builds (HAL-16773). Both parts are also
-# release files of their own, halonic-runtime-<version>.tar.gz and
-# halonic-wsl-<image version>.tar.gz, and the installer carries a pin of each
-# (part-pins.mjs, HAL-20591), which the draft-release job checks them against.
+# (HAL-7491). The WSL runtime the wsl-runtime job packs (HAL-15136) and the
+# WSL image the wsl-image job builds (HAL-16773) are release files of their
+# own, halonic-runtime-<version>.tar.gz and halonic-wsl-<image
+# version>.tar.gz. The installer carries only a pin of each (part-pins.mjs,
+# HAL-20591), which the draft-release job checks them against, and the app
+# downloads them from this release when the user sets up WSL (HAL-20595).
+# So a published release is never deleted: every installed version's WSL
+# setup needs its own release's parts.
 # The updater files are added by their own task. The APK comes from the Android Play build (android-play.yml),
 # called on real runs only: it is the APK Play signed, checked against Play's
 # app signing key. Dry runs ship a placeholder so the file name and checksum
@@ -417,7 +420,7 @@ jobs:
         # Empty when the run is unsigned: the helper then has no publisher.
         env:
           HALONIC_SANDBOX_SIGNER: ${{ needs.build.outputs.publisher }}
-        run: pwsh windows/build-installer.ps1 -Step build -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
+        run: pwsh windows/build-installer.ps1 -Step build -PinParts -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
       # What `-Step pack` needs that the checkout doesn't have. The paths are
       # kept relative to src-tauri.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -499,7 +502,7 @@ jobs:
           HALONIC_SANDBOX_SIGNER: ${{ needs.build.outputs.publisher }}
           INSTALLER: ${{ needs.build.outputs.installer }}
         run: |
-          pwsh windows/build-installer.ps1 -Step pack -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
+          pwsh windows/build-installer.ps1 -Step pack -PinParts -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
           # A dry run's tag isn't the app's version, so the installer gets
           # the name the tag gives it.
           $version = (Get-Content tauri.conf.json -Raw | ConvertFrom-Json).version
@@ -547,10 +550,10 @@ jobs:
           # exits 39 (HAL-17810). The runner is elevated, so the step runs.
           $p = Start-Process "dist/$env:INSTALLER" -ArgumentList '/S', '/SANDBOX=1', "/D=$dir" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "The installer exited with $($p.ExitCode)" }
-          foreach ($f in 'halonic-runtime.tar.gz', 'halonic-runtime.json') {
-            if (-not (Test-Path (Join-Path $dir $f))) { throw "$f, the WSL runtime, is missing from the install folder" }
+          # The pins, from which the app downloads the parts (HAL-20595).
+          foreach ($f in 'halonic-runtime.json', 'halonic-wsl.json') {
+            if (-not (Test-Path (Join-Path $dir $f))) { throw "$f, a WSL part's pin, is missing from the install folder" }
           }
-          if (-not (Test-Path (Join-Path $dir 'halonic-wsl.tar.gz'))) { throw 'halonic-wsl.tar.gz, the WSL image, is missing from the install folder' }
           $helper = Join-Path $dir 'halonic-sandbox-elevate.exe'
           Assert-Signed $helper
           # The helper's own check (S-4): the copy it leaves for Installed
@@ -563,37 +566,26 @@ jobs:
           $code = Invoke-Helper $copy 'remove'
           if ($code -ne 0) { throw "remove exited $code" }
           'The helper accepted its own copy, set up the sandbox and removed it.'
-      # The installer PR 5 of HAL-20583 will ship: the pins, no parts. Packed
-      # from the same build, unpacked to check its files (7-Zip unpacks NSIS
-      # installers) and set aside, so the release files keep the bundled
-      # installer (HAL-20591).
-      - name: Pack an installer with the pins only, and check what it holds
-        working-directory: apps/studio/src-tauri
+      # The installer ships the pins and no part (HAL-20595), unpacked to
+      # check its files (7-Zip unpacks NSIS installers).
+      - name: Check that the installer holds the pins and no part
         env:
-          HALONIC_SANDBOX_SIGNER: ${{ needs.build.outputs.publisher }}
           INSTALLER: ${{ needs.build.outputs.installer }}
         run: |
-          $bundled = Join-Path $env:RUNNER_TEMP 'bundled-setup.exe'
-          Move-Item "../../../dist/$env:INSTALLER" $bundled
-          pwsh windows/build-installer.ps1 -Step pack -PinParts -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
-          if ($LASTEXITCODE -ne 0) { throw 'packing the installer with pins failed' }
-          $version = (Get-Content tauri.conf.json -Raw | ConvertFrom-Json).version
-          $pinned = Join-Path $env:RUNNER_TEMP 'pinned-setup.exe'
-          Move-Item "../../../dist/Halonic-$version-windows-x64-setup.exe" $pinned
-          Move-Item $bundled "../../../dist/$env:INSTALLER"
+          $pinned = "dist/$env:INSTALLER"
           $dir = Join-Path $env:RUNNER_TEMP 'pinned-setup'
           & 7z x -y "-o$dir" $pinned | Out-Null
-          if ($LASTEXITCODE -ne 0) { throw '7z could not unpack the installer with pins' }
+          if ($LASTEXITCODE -ne 0) { throw '7z could not unpack the installer' }
           $archives = @(Get-ChildItem $dir -Recurse -File -Filter '*.tar.gz')
-          if ($archives.Count -gt 0) { throw "The installer with pins holds $($archives.Name -join ', ')" }
+          if ($archives.Count -gt 0) { throw "The installer holds $($archives.Name -join ', ')" }
           foreach ($part in @{ pin = 'halonic-runtime.json'; folder = 'wsl-runtime' }, @{ pin = 'halonic-wsl.json'; folder = 'wsl-image' }) {
             $packed = @(Get-ChildItem $dir -Recurse -File -Filter $part.pin)
-            if ($packed.Count -ne 1) { throw "The installer with pins holds $($packed.Count) copies of $($part.pin), not 1" }
+            if ($packed.Count -ne 1) { throw "The installer holds $($packed.Count) copies of $($part.pin), not 1" }
             $built = Join-Path (Join-Path $env:RUNNER_TEMP $part.folder) $part.pin
             if ((Get-FileHash $packed[0].FullName).Hash -ne (Get-FileHash $built).Hash) { throw "$($part.pin) in the installer isn't the pin the build wrote" }
           }
           $mb = [math]::Round((Get-Item $pinned).Length / 1MB, 1)
-          "### Installer with pins`n`n$mb MB, ships halonic-runtime.json and halonic-wsl.json and no part." >> $env:GITHUB_STEP_SUMMARY
+          "### Windows installer`n`n$env:INSTALLER, $mb MB, ships halonic-runtime.json and halonic-wsl.json and no part." >> $env:GITHUB_STEP_SUMMARY
       - uses: $/.github/actions/updater-manifest
         with:
           tag: ${{ needs.build.outputs.tag }}
@@ -699,7 +691,7 @@ jobs:
         shell: pwsh
         env:
           HALONIC_SANDBOX_SIGNER: ${{ needs.build.outputs.publisher }}
-        run: pwsh windows/build-installer.ps1 -Step pack -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
+        run: pwsh windows/build-installer.ps1 -Step pack -PinParts -Runtime (Join-Path $env:RUNNER_TEMP 'wsl-runtime') -Image (Join-Path $env:RUNNER_TEMP 'wsl-image')
       - name: Sign the installer
         if: needs.build.outputs.signed == 'true'
         uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
@@ -718,6 +710,8 @@ jobs:
           INSTALLER: ${{ needs.build.outputs.installer }}
           SIGNED: ${{ needs.build.outputs.signed }}
         run: |
+          $mb = [math]::Round((Get-Item "dist/$env:INSTALLER").Length / 1MB, 1)
+          "### Windows installer`n`n$env:INSTALLER, $mb MB, ships the WSL parts' pins and no part." >> $env:GITHUB_STEP_SUMMARY
           $sig = Get-AuthenticodeSignature "dist/$env:INSTALLER"
           if ($env:SIGNED -ne 'true') {
             if ($sig.Status -ne "NotSigned") { throw "Expected an unsigned installer, found $($sig.Status)" }
