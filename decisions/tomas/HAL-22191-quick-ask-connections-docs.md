@@ -3,6 +3,7 @@
 - Approval: HAL-22191 (docs fixes from the docs check on HAL-19155); the package owner (Liam) approves
   this note in review
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:sXgwpK1QdMEk5z2+QP94+sdycHdurUp671KbPdSKbj0g82Gn60tISKqfe/ajm6QWC5KXQ/u+v/AO76Mpk7XvAA==
 
 ## What changes
 
