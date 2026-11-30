@@ -3,6 +3,7 @@
 - Task: HAL-21564 (renderer prep row 3c of the plan on HAL-21548)
 - Approval: HAL-21564, Liam chose this on the task (option a, named `./ui`) and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:eM2I3x0vfRL7GWqYXgPd78FxnFDh4UiN92bs0GJPiW2MX3PZ0ob9BGJiUTs2V1dJw+Y6s6MKyQlLz30D+xJ6BQ==
 
 ## What changes
 
