@@ -1,4 +1,4 @@
-import { CloseIcon, Menu, type MenuEntry, type MenuTriggerProps } from "@halonicjs/studio-kit";
+import { CloseIcon, FilterChip, Menu, type MenuEntry } from "@halonicjs/studio-kit";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { ProjectChip, ProjectFilter } from "../agent/project-filter.ts";
 import { useChipsThatFit } from "./project-line-fit.ts";
@@ -13,16 +13,13 @@ export interface ProjectLineProps {
 }
 
 /**
- * A pill as the kit's filter chips draw it: 28px on desktop, 32px on a phone or a touch screen,
- * with a 48px hit area. "All", "+N" and the hidden copy's chips keep their width (`shrink-0`); a
- * project chip on the line may narrow, since its name cuts with "…".
+ * The hidden copy's chips, sized as the kit's `FilterChip` draws them, so the copy measures what the
+ * line shows. They are spans, not buttons, since the copy is never pressed or read.
  */
-const chip =
-  "relative inline-flex min-h-control-sm items-center gap-1.5 rounded-full border px-3 text-small transition-colors focus-ring phone:min-h-8 phone:hit-touch touch:min-h-8 touch:hit-touch";
-const off =
-  "border-border-control bg-surface text-fg-muted hover:bg-surface-subtle active:bg-surface-subtle";
-const on =
-  "border-transparent bg-accent-soft font-medium text-accent-text contrast-more:border-accent-text";
+const sampleChip =
+  "inline-flex min-h-control-md shrink-0 items-center gap-1 rounded-full border px-3 text-body font-semibold";
+/** The kit chip's 12px box for its check or a leading mark. */
+const sampleMark = "inline-grid size-3 shrink-0 place-items-center";
 
 /** "No project" has no colour: a ring in the muted text colour. */
 const noProjectDot = "size-2 shrink-0 rounded-full border border-fg-subtle";
@@ -52,35 +49,35 @@ export function ProjectLine({ options, value, onChange }: ProjectLineProps) {
         aria-label="Project"
         className="m-0 flex min-w-0 items-center gap-2 border-0 p-0"
       >
-        <button
-          type="button"
-          aria-pressed={picked === undefined}
-          aria-label={picked === undefined ? `All projects, ${all.count}` : "All projects"}
-          className={`${chip} shrink-0 ${picked === undefined ? on : off}`}
+        <FilterChip
+          label="All"
+          name="All projects"
+          pressed={picked === undefined}
+          {...(picked === undefined
+            ? { count: { value: all.count, name: String(all.count) } }
+            : {})}
           onClick={() => choose("all")}
-        >
-          All
-          {picked === undefined ? <span>{all.count}</span> : null}
-        </button>
+        />
         {shown.map((choice) => (
-          <button
+          <FilterChip
             key={choice.value}
-            type="button"
-            aria-pressed={choice === picked}
-            className={`${chip} min-w-0 ${choice === picked ? on : off}`}
+            label={choice.label}
+            pressed={choice === picked}
+            leading={<ChoiceDot choice={choice} />}
+            {...(choice === picked ? { trailing: <CloseIcon /> } : {})}
+            narrows
             onClick={() => choose(choice === picked ? "all" : choice.value)}
-          >
-            <ChoiceWords choice={choice} />
-            {choice === picked ? (
-              <span aria-hidden="true" className="inline-grid size-3 shrink-0 *:size-full">
-                <CloseIcon />
-              </span>
-            ) : null}
-          </button>
+          />
         ))}
         {hidden.length > 0 ? (
           <Menu
-            trigger={(props) => <MoreButton {...props} count={hidden.length} />}
+            trigger={(props) => (
+              <FilterChip
+                label={`+${hidden.length}`}
+                name={moreProjectsName(hidden.length)}
+                menu={props}
+              />
+            )}
             entries={menuEntries(options, value, choose)}
           />
         ) : null}
@@ -91,15 +88,17 @@ export function ProjectLine({ options, value, onChange }: ProjectLineProps) {
         aria-hidden="true"
         className="invisible absolute start-0 top-0 flex gap-2 whitespace-nowrap"
       >
-        <span className={`${chip} shrink-0 ${on}`}>
-          All<span>{all.count}</span>
+        {/* "All" as it's drawn picked: the kit's check before it and the count's chip after. */}
+        <span className={sampleChip}>
+          <span className={sampleMark} />
+          All<span className="inline-block min-w-5 px-1.5">{all.count}</span>
         </span>
         {choices.map((choice) => (
-          <span key={choice.value} className={`${chip} shrink-0 ${off}`}>
+          <span key={choice.value} className={sampleChip}>
             <ChoiceWords choice={choice} />
           </span>
         ))}
-        <span className={`${chip} shrink-0 ${off}`}>+{choices.length}</span>
+        <span className={sampleChip}>+{choices.length}</span>
       </div>
     </div>
   );
@@ -130,12 +129,14 @@ function useFocusKept(
   };
 }
 
-/** A choice's dot and name, cut with "…" at 144px. */
+/** A choice's dot in the kit's 12px mark box and its name, cut with "…" at 160px, as `FilterChip` has them. */
 function ChoiceWords({ choice }: { readonly choice: ProjectChip }) {
   return (
     <>
-      <ChoiceDot choice={choice} />
-      <span className="min-w-0 max-w-36 truncate">{choice.label}</span>
+      <span className={sampleMark}>
+        <ChoiceDot choice={choice} />
+      </span>
+      <span className="min-w-0 max-w-40 truncate">{choice.label}</span>
     </>
   );
 }
@@ -143,19 +144,6 @@ function ChoiceWords({ choice }: { readonly choice: ProjectChip }) {
 function ChoiceDot({ choice }: { readonly choice: ProjectChip }): ReactNode {
   const dot = choice.project === undefined ? noProjectDot : projectDotClass(choice.project.id);
   return <span aria-hidden="true" className={dot} />;
-}
-
-function MoreButton({ count, ...props }: MenuTriggerProps & { readonly count: number }) {
-  return (
-    <button
-      type="button"
-      {...props}
-      aria-label={moreProjectsName(count)}
-      className={`${chip} shrink-0 ${off}`}
-    >
-      +{count}
-    </button>
-  );
 }
 
 /** "+N"'s spoken name: no "+", which a screen reader reads as "plus", and "project" for one. */
