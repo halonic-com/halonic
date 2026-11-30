@@ -2,6 +2,7 @@
 
 - Approval: the plan is approved on HAL-22237; Liam approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:jIoPHXtBg5L0TKRKgkzRe1Gn91Futuiaw/oP/TO93+IJzvAhp4VdERBMqaQGBJNM9Rg8y5iijLLc5rlGU2ZjAw==
 - Task: HAL-22237
 
 ## What changes
