@@ -10,7 +10,7 @@ import { StepInRunCard } from "../runs/step-card.tsx";
 import { stepInRun } from "../runs/step-in-run.ts";
 import type { RunsLoad } from "../runs/use-runs.ts";
 import { shownRun } from "../start/run-strip.ts";
-import { type StartProblems, StartRunCard } from "../start/start-card.tsx";
+import { type StartProblems, StartRunCard, type StartRunCardProps } from "../start/start-card.tsx";
 import { startWords } from "../start/start-words.ts";
 
 /** The run the page started, as its row and strip say it, once the runs have it; absent before. */
@@ -121,6 +121,8 @@ interface RunDockProps {
   readonly notAnswering: string;
   /** Run's `unavailable`, which the start card's **Start run** takes too while it is open. */
   readonly startUnavailable: ButtonUnavailable | undefined;
+  /** The page's sandbox check, which a **Start run** pressed before it answered waits for. */
+  readonly sandbox?: StartRunCardProps["sandbox"];
   readonly shown: ReturnType<typeof useShownRun>;
   /** Where the run card notes its run, so the Inbox leaves it out of its news; see `ShownRuns`. */
   readonly shownRuns?: ShownRuns | undefined;
@@ -222,6 +224,7 @@ export function RunDock({
   problems,
   notAnswering,
   startUnavailable,
+  sandbox,
   shown,
   shownRuns,
   onDock,
@@ -271,6 +274,8 @@ export function RunDock({
         notAnswering={notAnswering}
         problems={problems}
         unavailable={startUnavailable}
+        sandbox={sandbox}
+        announce={announce}
         onStarted={started}
         onClose={onClose}
       />

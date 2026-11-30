@@ -370,18 +370,31 @@ verifies("agents.chat.sandbox", () => {
     expect(requests).toHaveLength(1);
   });
 
-  it("makes Send wait, saying the engine is still starting, until the check answers", async () => {
+  it("keeps Send on until the check answers; a sent message waits, busy, then goes by itself", async () => {
     let answer: (result: SandboxStartResult) => void = () => {};
     const check = vi.fn(() => new Promise<SandboxStartResult>((resolve) => (answer = resolve)));
-    const { page, announce } = await chatWith({ check });
-    const send = buttonNamed(page, "Send") as HTMLButtonElement;
-    expect(send.getAttribute("aria-disabled")).toBe("true");
-    const reason = page.querySelector(`[id="${send.getAttribute("aria-describedby")}"]`);
-    expect(reason?.textContent).toBe("The engine is still starting…");
-    expect(announce).not.toHaveBeenCalled();
-    await act(async () => answer({ ok: true }));
-    expect(page.textContent).not.toContain("The engine is still starting…");
+    const { page, requests, announce } = await chatWith({ check });
     expect(buttonNamed(page, "Send")?.hasAttribute("aria-disabled")).toBe(false);
+    await sendMessage(page, "Sort this mail");
+    expect(buttonNamed(page, "Send")?.getAttribute("aria-busy")).toBe("true");
+    expect(requests).toHaveLength(0);
+    await act(async () => answer({ ok: true }));
+    expect(requests).toHaveLength(1);
+    expect(announce).toHaveBeenCalledWith("Runs are ready. Starting now.");
+    expect((page.querySelector("textarea") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("sends nothing from a waiting message when the check refuses, and focuses the Callout", async () => {
+    let answer: (result: SandboxStartResult) => void = () => {};
+    const check = vi.fn(() => new Promise<SandboxStartResult>((resolve) => (answer = resolve)));
+    const { page, requests } = await chatWith({ check });
+    await sendMessage(page, "Sort this mail");
+    await act(async () => answer(refused));
+    expect(requests).toHaveLength(0);
+    expect(document.activeElement?.textContent).toBe(
+      "Sorter can't run: the sandbox can't start on this computer.",
+    );
+    expect((page.querySelector("textarea") as HTMLTextAreaElement).value).toBe("Sort this mail");
   });
 
   it("doesn't check the sandbox for an agent on Halonic's own loop", async () => {

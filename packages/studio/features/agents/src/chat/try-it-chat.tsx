@@ -2,7 +2,9 @@ import type { SandboxStartCheck } from "@halonicjs/app";
 import type { ChatComponentName } from "@halonicjs/openui-lang";
 import {
   cantRunWords,
+  EarlyPressLine,
   SandboxCantRunCallout,
+  useEarlyPress,
   useSandboxStart,
 } from "@halonicjs/studio-feature-runs/api";
 import {
@@ -78,6 +80,8 @@ export function TryItChatView(props: TryItChatViewProps) {
   const { turns } = chat.transcript;
   // Halonic's own loop starts no program, so only Claude Code and Codex need the sandbox.
   const sandbox = useSandboxStart(props.sandboxStartCheck, props.harness !== "halonic");
+  // A refusal moves focus to the Callout's first line, which is the box's line then.
+  const early = useEarlyPress(sandbox, { cantRunId: lineId, announce: props.announce });
   const problem = boxProblem({
     held,
     harness: props.harness,
@@ -105,7 +109,8 @@ export function TryItChatView(props: TryItChatViewProps) {
   const sendNow = (message: string, { fromBox = true } = {}) => {
     chat.send(message, refused);
     if (!fromBox) return;
-    setDraft("");
+    // A message that waited for the agent host leaves alone what the person wrote since.
+    setDraft((current) => (current === message ? "" : current));
     setHeld(undefined);
   };
   // The engine found the workspace isn't trusted: the message goes back in the box, unless the
@@ -133,7 +138,10 @@ export function TryItChatView(props: TryItChatViewProps) {
       return;
     }
     // A workspace that isn't trusted keeps the message in the box (H16).
-    if (await chat.mayStart()) sendNow(draft);
+    if (!(await chat.mayStart())) return;
+    // Pressed while the agent host starts, the message waits, then goes by itself (HAL-21951).
+    const message = draft;
+    early.press(() => sendNow(message));
   };
   // A reply's button or form sends its words as if they were typed: the key check and trust hold
   // them as they hold Send, and a message that looks like it holds a key waits in the box (H29),
@@ -190,7 +198,7 @@ export function TryItChatView(props: TryItChatViewProps) {
   const sandboxBlocks = problem?.kind === "sandbox";
   const sandboxRefused = sandboxBlocks && sandbox.refused !== undefined;
   // The Callout stays out of the box's status region, so its buttons aren't read with it; only its
-  // first line is read, once, when it shows (C516 S-5). The line while the host starts isn't read.
+  // first line is read, once, when it shows (C516 S-5).
   const announce = props.announce;
   useEffect(() => {
     if (sandboxRefused) announce?.(cantRunWords.cantRun(name));
@@ -249,9 +257,11 @@ export function TryItChatView(props: TryItChatViewProps) {
           onStop={chat.stop}
           answering={chat.answering}
           sendUnavailable={sendWait()}
+          sendBusy={early.since !== undefined}
           textRef={box}
           line={line()}
         />
+        <EarlyPressLine press={early} />
         {/* The same Callout as Run, under the box; once the sandbox works, the box takes focus. */}
         {sandboxBlocks ? (
           <SandboxCantRunCallout

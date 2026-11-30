@@ -2,9 +2,9 @@
 
 - Status: draft
 - Since: unreleased
-- Source: HAL-13177; HAL-19614; HAL-4291 (checklist 3.1 to 3.3); microcopy 23.3, "Can't run, agent"; harness-states rule 1; `runs.sandbox-cant-run`
+- Source: HAL-13177; HAL-21951 (a message sent while the agent host starts waits); HAL-19614; HAL-4291 (checklist 3.1 to 3.3); microcopy 23.3, "Can't run, agent"; harness-states rule 1; `runs.sandbox-cant-run`
 
-The agents feature shall check whether the sandbox can start once when an agent's Try it chat opens, for an agent whose harness is a program (Claude Code or Codex) and where the workspace provides `sandboxStartCheckKey`. While the check refuses, the chat shall show under the box the same Callout as Run (`runs.sandbox-cant-run`), with no last line, and screen readers shall hear only its first line, once, as it shows, not its buttons; Send shall wait, still focusable, with the Callout's first line as its reason; Enter shall send nothing. While the check hasn't answered, Send shall wait the same way, with "The engine is still starting…" under the box as its reason, which isn't read out (`runs.sandbox-cant-run`). When **Check again** finds the sandbox ready, the Callout shall go, Send shall work again and the box shall take the focus. An agent on Halonic's own loop shall not be checked. Of the lines under the box, the held message and a harness that isn't installed or is too old come before the sandbox (harness-states rule 1).
+The agents feature shall check whether the sandbox can start once when an agent's Try it chat opens, for an agent whose harness is a program (Claude Code or Codex) and where the workspace provides `sandboxStartCheckKey`. While the check refuses, the chat shall show under the box the same Callout as Run (`runs.sandbox-cant-run`), with no last line, and screen readers shall hear only its first line, once, as it shows, not its buttons; Send shall wait, still focusable, with the Callout's first line as its reason; Enter shall send nothing. While the check hasn't answered, Send shall stay on, and a message sent then shall wait for the check as `runs.sandbox-cant-run` says, with Send busy and the waiting line under the box; the message that goes is the one sent, and the box empties only if it still holds it. When the check refuses, the message stays in the box and focus moves to the Callout's first line. When **Check again** finds the sandbox ready, the Callout shall go, Send shall work again and the box shall take the focus. An agent on Halonic's own loop shall not be checked. Of the lines under the box, the held message and a harness that isn't installed or is too old come before the sandbox (harness-states rule 1).
 
 ## Examples
 
@@ -12,7 +12,7 @@ The agents feature shall check whether the sandbox can start once when an agent'
   when its chat shows,
   then the Callout reads "Sorter can't run: the sandbox can't start on this computer." under the box, and Send waits with that line as its reason.
 - Given the same agent and a check that hasn't answered yet,
-  then Send waits with "The engine is still starting…" as its reason; when the check passes, the line goes and Send works.
+  then Send works; a message sent now makes Send busy, and when the check passes, it goes and "Runs are ready. Starting now." is read.
 - Given that Callout and a check that now passes,
   when the person presses Check again,
   then the Callout goes, Send works and the box has the focus.

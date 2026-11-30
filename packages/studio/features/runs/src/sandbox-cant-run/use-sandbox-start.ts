@@ -13,10 +13,9 @@ export type CheckOutcome =
  * - `refused`: the reason code while the sandbox can't start; `undefined` while it can, before the
  *   first check answers, and where nothing can check.
  * - `starting`: the first check hasn't answered yet. Until the agent host has started, the shell
- *   holds the check, and a run pressed now would wait without a word (HAL-19614).
- * - `blocksRun`: a refusal or a first check still out; the page's run controls are off while it
- *   holds. A check that can't run leaves the controls as they are, and the engine still refuses the
- *   run itself.
+ *   holds the check; a press now waits for it through `useEarlyPress` (HAL-21951).
+ * - `blocksRun`: a refusal; the page's run controls are off while it holds. A check that can't run
+ *   leaves the controls as they are, and the engine still refuses the run itself.
  * - `details`: for `other`, the check's own sentences, for **Copy details** only; never shown.
  * - `checking`: a press of **Check again** is waiting for its answer.
  * - `checkFailed`: the last press couldn't check at all.
@@ -47,7 +46,7 @@ export function useSandboxStart(
   needed: boolean,
 ): SandboxStart {
   const [refusal, setRefusal] = useState<Refusal>();
-  // Starting from the first render, so Run is never on for a frame before the check is asked.
+  // Starting from the first render, so a press is never let through before the check is asked.
   const [starting, setStarting] = useState(() => check !== undefined && needed);
   const [checking, setChecking] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
@@ -95,7 +94,7 @@ export function useSandboxStart(
   return {
     refused: refusal?.reason,
     starting,
-    blocksRun: starting || refusal !== undefined,
+    blocksRun: refusal !== undefined,
     details: refusal?.details,
     checking,
     checkFailed,

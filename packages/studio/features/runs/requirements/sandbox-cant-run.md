@@ -2,9 +2,11 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-19614 (the line while the agent host starts); HAL-4291 (checklist 3.1 to 3.3, 3.9, 3.10); HAL-14960 (Copy details for `other`); microcopy 23.3; HAL-11626 R9 (the guide link named for the reason); `app.sandbox-start-words`; `app.sandbox-start-check`.
+- Source: HAL-21951 (a press while the agent host starts waits, then starts by itself; replaces HAL-19614's line); HAL-4291 (checklist 3.1 to 3.3, 3.9, 3.10); HAL-14960 (Copy details for `other`); microcopy 23.3; HAL-11626 R9 (the guide link named for the reason); `app.sandbox-start-words`; `app.sandbox-start-check`.
 
-The runs feature shall give the pages that start runs one Callout, and one check behind it, for a sandbox that can't start. A page shall check once when it opens, where it has a control that would start a program in the sandbox and the workspace provides `sandboxStartCheckKey`. While that first check hasn't answered, the controls that would start a program shall be unavailable, still focusable, and in the Callout's place the page shall show the one muted line "The engine is still starting…", which they name as their description and which isn't read out; once it answers, they follow the answer. Until the agent host has started, the shell holds the check, and a run would wait without a word. Otherwise only a check that refuses shall disable anything: where nothing can check, and when the check itself can't run, the controls stay as they are.
+The runs feature shall give the pages that start runs one Callout, and one check behind it, for a sandbox that can't start. A page shall check once when it opens, where it has a control that would start a program in the sandbox and the workspace provides `sandboxStartCheckKey`. Only a check that refuses shall disable anything: while the first check hasn't answered, where nothing can check, and when the check itself can't run, the controls stay on. Until the agent host has started, the shell holds the first check.
+
+A press on such a control while the first check hasn't answered shall wait, and the control shall show its busy state. From 2 seconds the page shall show the waiting line "Getting runs ready…" with the time waited and **Cancel**; screen readers hear the line once, when it shows. Only one press waits per control: more presses do nothing. **Cancel**, or leaving the page, drops the press and nothing starts. When the check passes, or can't run, the press shall start by itself, with the inputs as they were at the press, and "Runs are ready. Starting now." is read politely. When the check refuses, nothing starts: the Callout shows and takes focus. A waiting press never runs without the sandbox.
 
 While the check refuses, the Callout shall show, in the warning tone and in this order:
 
@@ -29,7 +31,14 @@ While the check refuses, the Callout shall show, in the warning tone and in this
   when the person presses Check again,
   then the Callout goes and "The sandbox works now. You can run Support reply." is read.
 - Given a check that hasn't answered yet,
-  then Run is unavailable and described by "The engine is still starting…", and no Callout shows;
-  when the check answers that the sandbox can start, the line goes and Run works.
+  then Run is on and no Callout shows;
+  when the person presses Run, Run is busy, and from 2 seconds "Getting runs ready…" shows with the time waited and Cancel;
+  when the check answers that the sandbox can start, the line goes, the run starts with the inputs from the press, and "Runs are ready. Starting now." is read.
+- Given a press waiting for the first check,
+  when the check refuses,
+  then nothing starts, and the Callout shows with focus on its first line.
+- Given a press waiting for the first check,
+  when the person presses Cancel,
+  then the line goes and nothing starts when the check passes.
 - Given a check that throws when the page opens,
-  then nothing is disabled and no Callout shows.
+  then nothing is disabled and no Callout shows, and a waiting press starts.
