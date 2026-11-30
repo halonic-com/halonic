@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { EarlyPressLine } from "./early-press-line.tsx";
 import { SandboxCantRunCallout } from "./sandbox-cant-run-callout.tsx";
-import { useEarlyPress } from "./use-early-press.tsx";
+import { type EarlyPress, useEarlyPress } from "./use-early-press.tsx";
 import { useSandboxStart } from "./use-sandbox-start.ts";
 
 beforeEach(() => {
@@ -24,15 +24,19 @@ function Page({
   answer,
   run,
   announce,
+  keepPress,
 }: {
   readonly answer: Promise<SandboxStartResult>;
   readonly run: (input: string) => void;
   readonly announce?: (line: string) => void;
+  /** Gets each `press` drawn before the check answered, for a press made from such a render. */
+  readonly keepPress?: (press: EarlyPress["press"]) => void;
 }) {
   const [check] = useState(() => ({ check: () => answer }));
   const start = useSandboxStart(check, true);
   const cantRunId = useId();
   const early = useEarlyPress(start, { cantRunId, announce });
+  if (start.starting) keepPress?.(early.press);
   const [input, setInput] = useState("first");
   return (
     <>
@@ -135,6 +139,38 @@ verifies("runs.sandbox-cant-run", () => {
     unmountAll();
     await check.answer({ ok: true });
     expect(run).not.toHaveBeenCalled();
+  });
+
+  /** A page whose press the test makes later from a render drawn before the check answered. */
+  function stalePress(check: ReturnType<typeof heldCheck>, run: (input: string) => void) {
+    let kept: EarlyPress["press"] = () => {};
+    const root = render(
+      <Page answer={check.promise} run={run} keepPress={(press) => (kept = press)} />,
+    );
+    return { root, press: () => act(async () => kept(() => run("waited"))) };
+  }
+
+  it("starts a press made from a render before the check passed, as Try it's after the trust gate", async () => {
+    const check = heldCheck();
+    const run = vi.fn();
+    const { root, press: pressLate } = stalePress(check, run);
+    await check.answer({ ok: true });
+    await pressLate();
+    expect(run).toHaveBeenCalledWith("waited");
+    expect(buttonOf(root, "Run").getAttribute("aria-busy")).not.toBe("true");
+  });
+
+  it("starts nothing and moves focus to the Callout for a press made from a render before the check refused", async () => {
+    const check = heldCheck();
+    const run = vi.fn();
+    const { root, press: pressLate } = stalePress(check, run);
+    await check.answer({ ok: false, reason: "bubblewrap-missing" });
+    await pressLate();
+    expect(run).not.toHaveBeenCalled();
+    expect(buttonOf(root, "Run").getAttribute("aria-busy")).not.toBe("true");
+    expect(document.activeElement?.textContent).toBe(
+      "Support reply can't run: the sandbox can't start on this computer.",
+    );
   });
 
   it("starts at once once the check has answered", async () => {

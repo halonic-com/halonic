@@ -46,9 +46,12 @@ export function useEarlyPress(
   latest.current = options;
   const { starting, refused } = sandbox;
 
+  // `since` too: a press made from a render drawn before the check answered, such as Try it's
+  // after the trust gate, waits although the check already has; its own render starts or drops it
+  // (HAL-22024).
   useEffect(() => {
     const start = waiting.current;
-    if (start === undefined || starting) return;
+    if (start === undefined || since === undefined || starting) return;
     waiting.current = undefined;
     setSince(undefined);
     if (refused !== undefined) {
@@ -57,7 +60,7 @@ export function useEarlyPress(
     }
     latest.current.announce?.(cantRunWords.runStarting);
     start();
-  }, [starting, refused]);
+  }, [starting, refused, since]);
 
   // Leaving the page drops the press: an answer after that starts nothing.
   useEffect(
