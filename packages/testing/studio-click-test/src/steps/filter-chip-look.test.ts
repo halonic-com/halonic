@@ -27,6 +27,15 @@ verifies("studio-click-test.inbox-project-chips", () => {
     });
   });
 
+  it("names the Inbox's line as the project line does", async () => {
+    const source = await readFile(
+      new URL("packages/studio/features/inbox/src/ui/project-line.tsx", repo),
+      "utf8",
+    );
+    expect(source).toContain('aria-label="Project"');
+    expect(firstProjectChip.chip).toContain("@aria-label='Project'");
+  });
+
   it("fails as NO_FILTER_CHIPS when the project line shows none", async () => {
     const studio = fakeStudio("Inbox");
     await expect(projectChipLook(studio.context, "The Inbox", 0)).resolves.toMatchObject({

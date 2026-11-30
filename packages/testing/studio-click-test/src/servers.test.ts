@@ -284,6 +284,11 @@ verifies("studio-click-test.paperclip-steps", () => {
       const sent = paperclip.requests.map((request) => `${request.method} ${request.url}`);
       expect(sent.filter((each) => each.includes("/chats/"))).toHaveLength(4);
       expect(sent[0]).toBe("PATCH /api/instance/settings/experimental");
+      // The task has a project, so the Inbox draws its Project line (HAL-21959).
+      const project = paperclip.requests.find((request) => request.url.endsWith("/projects"));
+      expect(JSON.parse(project?.body ?? "")).toMatchObject({ name: seedNames.project });
+      const issue = paperclip.requests.find((request) => request.url.endsWith("/issues"));
+      expect(JSON.parse(issue?.body ?? "")).toHaveProperty("projectId");
       const approval = paperclip.requests.find((request) => request.url.endsWith("/approvals"));
       expect(JSON.parse(approval?.body ?? "")).toMatchObject({
         payload: { title: seedNames.card },
