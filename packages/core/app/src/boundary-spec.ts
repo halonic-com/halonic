@@ -12,6 +12,8 @@ import {
   listChange,
   listPage,
   listRange,
+  navigationView,
+  route,
 } from "./boundary-schema.ts";
 
 /**
@@ -29,6 +31,8 @@ const messages: Readonly<Record<string, Schema>> = {
   listRange,
   listPage,
   listChange,
+  route,
+  navigationView,
 };
 
 /** `value` with every `$ref` to a nested definition renamed as `renames` says. */

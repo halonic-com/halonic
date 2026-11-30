@@ -87,6 +87,29 @@ export const listChange = s
   })
   .strict();
 
+/** A view's name: a feature id (`inbox`), with optional `/` segments of the same form (`runs/step`). */
+export const viewPattern = /^[a-z][a-z0-9]*(-[a-z0-9]+)*(\/[a-z][a-z0-9]*(-[a-z0-9]+)*)*$/;
+
+/** A route parameter's name, such as `item` or `askedAt`. */
+export const paramNamePattern = /^[a-z][a-zA-Z0-9]*$/;
+
+/**
+ * Where a window or tab is, as plain data: a view and its parameters. Values
+ * are strings only, so a route always has the same text form (`formatRoute`)
+ * and a deep link stays stable.
+ */
+export const route = s
+  .object({
+    view: s.string().regex(viewPattern),
+    params: s.record(s.string().regex(paramNamePattern), s.string()),
+  })
+  .strict();
+
+/** What `nav.changed` sends and the `nav.*` commands answer: the current route and where it can go. */
+export const navigationView = s
+  .object({ route, canGoBack: s.boolean(), canGoForward: s.boolean() })
+  .strict();
+
 /** A command as a message. */
 export type CommandMessage = Infer<typeof commandMessage>;
 /** Why a command failed, as plain data. */
@@ -113,3 +136,7 @@ export type ListPage<Item extends Identified = ListedItem> = Omit<
   Infer<typeof listPage>,
   "items"
 > & { items: Item[] };
+/** Where a window or tab is: a view and its string parameters. */
+export type Route = Infer<typeof route>;
+/** The current route and whether back and forward can go anywhere. */
+export type NavigationView = Infer<typeof navigationView>;
