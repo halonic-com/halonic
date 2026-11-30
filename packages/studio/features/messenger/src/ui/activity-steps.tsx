@@ -333,7 +333,6 @@ function useIsCut(
   compact: boolean,
 ): boolean {
   const [cut, setCut] = useState(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new text or clamp changes what is cut
   useLayoutEffect(() => {
     const element = paragraph.current;
     if (element === null) return;
