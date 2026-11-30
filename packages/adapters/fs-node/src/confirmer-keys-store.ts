@@ -13,13 +13,13 @@ const keyFileName = "confirmer-key.json";
 /** An Ed25519 public key is 32 bytes. */
 const publicKeyLength = 32;
 
-/** What {@link FileConfirmerKeys.register} did: kept the key, or found one already kept. */
+/** What {@link FileConfirmerKeys.register} did: kept the key (or already kept that same key), or found another one kept. */
 export type ConfirmerKeyRegistration = "registered" | "taken";
 
 /**
  * The one confirmer key a host trusts, as a JSON file in a private folder of
  * the user's profile. The first key registered wins and is never replaced:
- * a second registration, from anyone, is `taken`. Only the host's start-up
+ * registering it again is `registered`, and any other key, from anyone, is `taken`. Only the host's start-up
  * channel may call `register`, so an agent can never put in a key of its own
  * and sign its own answers. Signatures are checked with the Web Crypto API.
  * The folder must never be inside a workspace, and a key file that is a link
@@ -35,7 +35,8 @@ export class FileConfirmerKeys implements ConfirmerKeys {
 
   /**
    * Keeps `publicKey`, a raw Ed25519 public key as base64url without padding,
-   * unless a key is already kept.
+   * unless a key is already kept. `registered` when it is now the kept key,
+   * `taken` when another key is.
    *
    * @throws {RangeError} when `publicKey` isn't a raw Ed25519 public key.
    */
@@ -54,11 +55,13 @@ export class FileConfirmerKeys implements ConfirmerKeys {
       await link(temporary, file);
       return "registered";
     } catch (error) {
-      if (isAlreadyThere(error)) return "taken";
-      throw error;
+      if (!isAlreadyThere(error)) throw error;
     } finally {
       await rm(temporary, { force: true });
     }
+    // The shell offers its key on every start, so only a different key is `taken`:
+    // the lost-key line in its log then means a real mismatch.
+    return (await this.#keeps(bytes)) ? "registered" : "taken";
   }
 
   async verify(message: string, signature: string): Promise<boolean> {
@@ -68,6 +71,12 @@ export class FileConfirmerKeys implements ConfirmerKeys {
     if (publicKey === undefined) return false;
     const key = await importKey(publicKey);
     return crypto.subtle.verify("Ed25519", key, signatureBytes, new TextEncoder().encode(message));
+  }
+
+  /** Whether the kept key is exactly `bytes`. */
+  async #keeps(bytes: Uint8Array): Promise<boolean> {
+    const kept = await this.#publicKey();
+    return kept?.every((byte, index) => byte === bytes[index]) === true;
   }
 
   /** The kept key's bytes, `undefined` when none is kept. */

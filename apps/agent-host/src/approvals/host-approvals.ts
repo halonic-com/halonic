@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { FileConfirmerKeys } from "@halonicjs/adapter-fs-node";
 import type { ProfileFolder } from "@halonicjs/profile";
+import { type RiskyAnswerGate, riskyAnswerWaitMs } from "../messaging/risky-answer-gate.ts";
 import { profileOf } from "../profile-folder.ts";
 import type { HostRoute } from "../server/host-server.ts";
 import type { ConfirmerKeyResult } from "../stdio/shell-channel.ts";
@@ -17,9 +18,11 @@ import {
  */
 export const localApprovalHostId = "this-computer";
 
-/** The approval desk's routes, and the call that stops its desk with the host. */
+/** The approval desk's routes, the gate risky answers wait on, and the call that stops its desk. */
 export interface HostApprovalRoutes {
   readonly routes: HostRoute[];
+  /** The desk a risky inbox answer waits on; none without a profile folder. */
+  readonly riskyAnswers: RiskyAnswerGate | undefined;
   close(): Promise<void>;
 }
 
@@ -28,14 +31,14 @@ export interface HostApprovalRoutes {
  * none without one. The desk starts now, in the background, and each route waits for it, so the
  * host's start doesn't. A desk that fails to start is logged and each route then answers 500.
  *
- * Risky answers, folder trust and instruction trust don't wait on this desk yet: the desktop
- * still confirms in its own dialog until it signs answers (HAL-21572), and turns the gate on then.
+ * Risky inbox answers wait on this desk (`riskyAnswers`): Studio's shell answers them with its
+ * signed yes or no (HAL-21572). Folder and instruction trust don't wait on it yet.
  */
 export function hostApprovalRoutes(
   profile: ProfileFolder | undefined,
   log: (text: string) => void,
 ): HostApprovalRoutes {
-  if (profile === undefined) return { routes: [], close: async () => {} };
+  if (profile === undefined) return { routes: [], riskyAnswers: undefined, close: async () => {} };
   const started: Promise<HostApprovalDesk> = startHostApprovalDesk(
     profile,
     localApprovalHostId,
@@ -53,13 +56,18 @@ export function hostApprovalRoutes(
     },
     log,
   });
+  // A desk that failed to start rejects the request, and the answer route answers 502 for it.
+  const riskyAnswers: RiskyAnswerGate = {
+    desk: { request: async (request) => (await started).desk.request(request) },
+    waitMs: riskyAnswerWaitMs,
+  };
   // A desk that failed to start already stopped its scheduler; its failure is logged above.
   const close = () =>
     started.then(
       (host) => host.close(),
       () => {},
     );
-  return { routes, close };
+  return { routes, riskyAnswers, close };
 }
 
 /**

@@ -6,11 +6,15 @@ import { WSL_SHARED_FOLDERS } from "@halonicjs/adapter-sandbox-srt";
 import { FileSecretStore } from "@halonicjs/adapter-secrets-file";
 import type { Harness, SecretStore } from "@halonicjs/ports";
 import { type ProfileFolder, secretsFile } from "@halonicjs/profile";
-import { confirmerKeyRegistration, hostApprovalRoutes } from "./approvals/host-approvals.ts";
+import {
+  confirmerKeyRegistration,
+  type HostApprovalRoutes,
+  hostApprovalRoutes,
+} from "./approvals/host-approvals.ts";
 import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
+import { type HostMessaging, hostMessaging } from "./messaging/host-messaging.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
 import type { HostKeychain } from "./secrets/host-keychain.ts";
-import type { HostRoute } from "./server/host-server.ts";
 import { openWorkspaceReporting } from "./server/opened-workspaces.ts";
 import type { HostConnection } from "./stdio/frame-stream.ts";
 import { ShellChannel } from "./stdio/shell-channel.ts";
@@ -84,14 +88,36 @@ export function shellChannelOf(
 }
 
 /**
+ * The routes over files in the profile and the desktop engine's agent
+ * messaging, whose risky answers wait on the profile's approval desk
+ * (`agent-host.approval-desk-gate`), so the desk is made first.
+ */
+export function profileServices(
+  profile: ProfileFolder | undefined,
+  workspaceRoots: readonly string[],
+  pairings: SecretStore | undefined,
+): { messaging: HostMessaging; profileFiles: ReturnType<typeof profileFileRoutes> } {
+  const profileFiles = profileFileRoutes(profile, workspaceRoots);
+  const messaging = hostMessaging(
+    profile,
+    workspaceRoots,
+    logToError,
+    pairings,
+    profileFiles.riskyAnswers,
+  );
+  return { messaging, profileFiles };
+}
+
+/**
  * The routes over files in the profile that every client reads through the
  * host: the integrations' request logs, the listed tool approvals and the
- * approval desk, and the call that stops the desk. None without a profile folder.
+ * approval desk, the gate risky answers wait on, and the call that stops the
+ * desk. None without a profile folder.
  */
 export function profileFileRoutes(
   profile: ProfileFolder | undefined,
   workspaceRoots: readonly string[],
-): { routes: HostRoute[]; close(): Promise<void> } {
+): Pick<HostApprovalRoutes, "routes" | "riskyAnswers" | "close"> {
   const approvals = hostApprovalRoutes(profile, logToError);
   return {
     routes: [
@@ -99,6 +125,7 @@ export function profileFileRoutes(
       ...hostToolApprovalRoutes(profile, workspaceRoots, logToError),
       ...approvals.routes,
     ],
+    riskyAnswers: approvals.riskyAnswers,
     close: approvals.close,
   };
 }

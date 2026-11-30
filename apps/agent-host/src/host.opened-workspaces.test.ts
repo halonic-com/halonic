@@ -186,6 +186,14 @@ verifies("agent-host.messaging-only", () => {
       expect(await host.stop()).toBe(0);
     });
 
+    it("serves its approval desk, which its risky answers wait on", async () => {
+      const host = await relayedHost(["--messaging-only"]);
+      const listed = await host.post("/v1/approvals/list", {});
+      expect(listed.status).toBe(200);
+      expect(JSON.parse(listed.body)).toEqual({ approvals: [] });
+      expect(await host.stop()).toBe(0);
+    });
+
     it("serves only the choice's GET route, and only with a choice", () => {
       const nothingYet = { current: () => null, start: () => Promise.reject(new Error("unused")) };
       const withChoice = messagingOnlyRoutes("1.2.3", [], nothingYet);

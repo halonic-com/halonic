@@ -60,6 +60,13 @@ pub(crate) const CONFIRMER_SERVICE: &str = "halonic-approval";
 /// The user of the confirmer key's entry.
 pub(crate) const CONFIRMER_USER: &str = "approval-confirmer";
 
+/// The keychain entry for the approval confirmer's private key: service
+/// [`CONFIRMER_SERVICE`], user [`CONFIRMER_USER`]. Making it touches no
+/// keychain.
+pub(crate) fn confirmer_entry() -> Result<Entry, SecretError> {
+    raw_entry(CONFIRMER_SERVICE, CONFIRMER_USER)
+}
+
 fn entry_in(service: &str, name: &SecretName) -> Result<Entry, SecretError> {
     raw_entry(service, name.as_str())
 }
@@ -80,7 +87,7 @@ impl DesktopKeychain {
     ///
     /// When the keychain can't be reached or refused access.
     pub fn confirmer_key(&self) -> Result<Option<String>, SecretError> {
-        match raw_entry(CONFIRMER_SERVICE, CONFIRMER_USER)?.get_password() {
+        match confirmer_entry()?.get_password() {
             Ok(key) => Ok(Some(key)),
             Err(Error::NoEntry) => Ok(None),
             Err(error) => Err(secret_error(error)),
@@ -93,9 +100,7 @@ impl DesktopKeychain {
     ///
     /// When the keychain can't be reached or refused access.
     pub fn set_confirmer_key(&self, key: &str) -> Result<(), SecretError> {
-        raw_entry(CONFIRMER_SERVICE, CONFIRMER_USER)?
-            .set_password(key)
-            .map_err(secret_error)
+        confirmer_entry()?.set_password(key).map_err(secret_error)
     }
 }
 

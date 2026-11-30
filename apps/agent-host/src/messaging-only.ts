@@ -1,4 +1,5 @@
 import type { SrtSandbox } from "@halonicjs/adapter-sandbox-srt";
+import { hostApprovalRoutes } from "./approvals/host-approvals.ts";
 import { workspaceRootsOf } from "./connector-places.ts";
 import type { HostIo } from "./host.ts";
 import { argumentAfter, logToError, shellChannelOf } from "./host-parts.ts";
@@ -34,6 +35,9 @@ export const messagingOnlyPrefixes = ["/v1/messaging/", "/v1/paperclip/"] as con
  * down. It only reads: its trust check opens srt's canary session and
  * nothing else, and it never chooses again after a save.
  *
+ * It also serves its approval desk's `/v1/approvals/` routes: its risky
+ * inbox answers wait on that desk, and Studio's shell answers them there.
+ *
  * The workspaces are the `--sweep-root`s, as for the full host, but none is
  * swept: this host takes no profile lock and opens no agent's sandbox. With
  * `--keychain-relay`, the shell names the folders opened later on its
@@ -59,14 +63,25 @@ export async function serveMessagingOnly(
   const log = (text: string) => io.writeError(text);
   const keychain = hostKeychainOf(args, profile, log);
   const channel = shellChannelOf(keychain, workspaceRoots, profileFolder, log);
-  const messaging = hostMessaging(profile, workspaceRoots, logToError, keychain?.pairings);
+  // Risky answers wait on this host's own approval desk, which Studio's shell answers.
+  const approvals = hostApprovalRoutes(profile, logToError);
+  const messaging = hostMessaging(
+    profile,
+    workspaceRoots,
+    logToError,
+    keychain?.pairings,
+    approvals.riskyAnswers,
+  );
   const choice =
     profileFolder === undefined
       ? undefined
       : hostSandboxChoice({ id: "srt", sandbox: makeSandbox() }, profileFolder);
   const host = {
-    routes: messagingOnlyRoutes(version, messaging.routes, choice),
-    stop: () => messaging.stop(),
+    routes: messagingOnlyRoutes(version, messaging.routes, choice, approvals.routes),
+    stop: async () => {
+      await messaging.stop();
+      await approvals.close();
+    },
     listeningOn: () => {},
   };
   return await serveHost(args, io, host, channel);
@@ -74,7 +89,8 @@ export async function serveMessagingOnly(
 
 /**
  * `/v1/health`, the routes of `messaging` under {@link messagingOnlyPrefixes},
- * and `GET /v1/sandbox/choice` when there is a `choice`: a route added to the
+ * `GET /v1/sandbox/choice` when there is a `choice`, and the approval desk's
+ * `approvals` routes, which its risky answers wait on: a route added to the
  * messaging later under another path is left out, rather than served by this
  * host unnoticed, and so is choosing again after a save.
  */
@@ -82,10 +98,11 @@ export function messagingOnlyRoutes(
   version: string,
   messaging: readonly HostRoute[],
   choice?: Pick<SandboxChoiceSource, "current" | "start">,
+  approvals: readonly HostRoute[] = [],
 ): HostRoute[] {
   const served = messaging.filter((route) =>
     messagingOnlyPrefixes.some((prefix) => route.path.startsWith(prefix)),
   );
   const choiceRoutes = choice === undefined ? [] : [sandboxChoiceReadRoute(choice)];
-  return [healthRoute(version), ...served, ...choiceRoutes];
+  return [healthRoute(version), ...served, ...choiceRoutes, ...approvals];
 }

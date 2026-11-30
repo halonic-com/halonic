@@ -4,8 +4,12 @@ import type { InboxAnswer, InboxItem } from "@halonicjs/ports";
 import { type CheckedMessaging, checkAnswer } from "./answer-checks.ts";
 import { type AnswerConfirmation, answerDigest, confirmationOf } from "./answer-confirmation.ts";
 
-/** How long the person has to answer a risky approve on the desk: five minutes. */
-export const riskyAnswerWaitMs = 5 * 60_000;
+/**
+ * How long the person has to answer a risky approve on the desk: 90 seconds. The page's answer
+ * waits on the desk, and Studio's shell gives a host call 120 seconds, so the desk ends it first
+ * and the page gets the host's answer rather than a timeout.
+ */
+export const riskyAnswerWaitMs = 90_000;
 
 /** The approval desk a risky answer waits on, and how long it waits. */
 export interface RiskyAnswerGate {

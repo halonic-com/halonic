@@ -28,6 +28,7 @@ import { MessagingEngineSetting } from "./messaging-engine-setting.ts";
 import { messagingRoutes } from "./messaging-routes.ts";
 import { paperclipFeedback } from "./paperclip-provider.ts";
 import { ReplyWatch } from "./reply-watch.ts";
+import type { RiskyAnswerGate } from "./risky-answer-gate.ts";
 import { ServerPairings } from "./server-engine.ts";
 import { ServerEnginePairing } from "./server-pairing.ts";
 import { serverPairingRoutes } from "./server-pairing-routes.ts";
@@ -68,6 +69,7 @@ export function hostMessaging(
   workspaceRoots: readonly string[],
   log: (text: string) => void,
   pairingSecrets?: SecretStore,
+  riskyAnswers?: RiskyAnswerGate,
 ): HostMessaging {
   const keys = new PaperclipKeys();
   const feedback = feedbackRoutes({
@@ -165,7 +167,7 @@ export function hostMessaging(
         usesServer,
         mayStart,
       }),
-      ...messagingRoutes({ messaging, sync, replies, log, mayStart }),
+      ...messagingRoutes({ messaging, sync, replies, log, mayStart, gate: riskyAnswers }),
       syncDiagnosticsRoute(counters),
       ...paperclipSignInRoutes({ signIn, workspaceRoots, log, usesServer }),
       ...feedback,

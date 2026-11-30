@@ -9,6 +9,7 @@
 //! another, it says so in shell.log, and the host's gates decline what they
 //! would have asked.
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use halonic_agent_host::{AgentHost, ConfirmerKeyResult};
@@ -16,12 +17,21 @@ use halonic_approval_confirmer::{Confirmer, ConfirmerError, KeyStore, LOST_KEY_F
 use halonic_keychain::DesktopKeychain;
 use tauri::{AppHandle, Manager, Runtime};
 
-/// The shell's confirmer key, read or made once it is first needed.
+/// The host id a signed answer names, as the host's `localApprovalHostId`
+/// (`apps/agent-host/src/approvals/host-approvals.ts`): one host serves one
+/// profile on this computer.
+pub(crate) const LOCAL_HOST_ID: &str = "this-computer";
+
+/// The shell's confirmer key, read or made once it is first needed, and
+/// the approvals it has asked the person about.
 pub(crate) struct ConfirmerState {
     store: Arc<dyn KeyStore>,
     /// The key once it was read or made. A failure isn't kept, so a
     /// keychain unlocked later is found on the next start of a host.
     confirmer: Mutex<Option<Arc<Confirmer>>>,
+    /// The approvals already asked about, so two answers waiting together
+    /// never show one approval twice.
+    asked: Mutex<HashSet<String>>,
 }
 
 impl Default for ConfirmerState {
@@ -36,7 +46,25 @@ impl ConfirmerState {
         Self {
             store,
             confirmer: Mutex::default(),
+            asked: Mutex::default(),
         }
+    }
+
+    /// Whether the person hasn't been asked about the approval `id` yet;
+    /// it counts as asked from now on.
+    pub(crate) fn claim(&self, id: &str) -> bool {
+        self.asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(id.to_owned())
+    }
+
+    /// Drops the approval `id` from those asked about, once it has ended.
+    pub(crate) fn forget(&self, id: &str) {
+        self.asked
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(id);
     }
 
     /// The shell's confirmer key, read from the keychain or made there the
