@@ -83,9 +83,9 @@ verifies("shell.welcome-start", () => {
     expect(button(root, "Open folder").getAttribute("aria-disabled")).toBeNull();
   });
 
-  it("shows the waiting line from 2 seconds and turns the buttons off, saying why", () => {
+  it("shows the waiting line from 2 seconds and turns the buttons off while the engine waits, saying why", () => {
     const root = renderWelcome();
-    start.answer({ state: "starting", seconds: 3 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 3 });
 
     expect(root.textContent).toContain("Starting Halonic…");
     expect(root.textContent).toContain("3 s");
@@ -102,7 +102,7 @@ verifies("shell.welcome-start", () => {
     expect(document.activeElement?.textContent).toContain("Open demo");
     expect(root.textContent).toContain("New here?");
 
-    start.answer({ state: "starting", seconds: 3 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 3 });
     expect(root.textContent).not.toContain("New here?");
     // No description points at the hidden time line.
     const describedBy = button(root, "Open demo").getAttribute("aria-describedby") ?? "";
@@ -121,12 +121,12 @@ verifies("shell.welcome-start", () => {
 
   it("leaves focus on a busy button when the line shows", async () => {
     const root = renderWelcome();
-    start.answer({ state: "starting", seconds: 1 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 1 });
     // jsdom's click doesn't focus the button, as a press in a browser does.
     button(root, "Open folder").focus();
     await act(async () => button(root, "Open folder").click());
 
-    start.answer({ state: "starting", seconds: 3 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 3 });
     expect(document.activeElement?.textContent).toContain("Opening…");
   });
 
@@ -211,17 +211,42 @@ verifies("shell.welcome-start", () => {
     },
   );
 
-  it("holds a press before the start is ready and runs it once it is", async () => {
+  it("holds a press before the engine is ready and runs it once it is", async () => {
     const onOpenFolder = vi.fn(async () => undefined);
     const root = renderWelcome(onOpenFolder);
-    start.answer({ state: "starting", seconds: 1 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 1 });
 
     await act(async () => button(root, "Open folder").click());
     expect(onOpenFolder).not.toHaveBeenCalled();
     expect(button(root, "Opening…").getAttribute("aria-busy")).toBe("true");
 
-    await act(async () => start.answer({ state: "ready", seconds: 1 }));
+    await act(async () => start.answer({ state: "starting", phase: "engine_ready", seconds: 1 }));
     expect(onOpenFolder).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Open demo and Open folder on while only the agent host still starts (HAL-21485)", () => {
+    const root = renderWelcome();
+    start.answer({ state: "starting", phase: "wsl_ready", seconds: 3 });
+
+    expect(root.textContent).toContain("Starting Halonic…");
+    expect(root.textContent).not.toContain(offLine);
+    for (const label of ["Open demo", "Open folder"]) {
+      expect(button(root, label).getAttribute("aria-disabled")).toBeNull();
+    }
+  });
+
+  it("opens a folder and the demo while the agent host is still starting (HAL-21485)", async () => {
+    const onOpenFolder = vi.fn(async () => undefined);
+    const onTrySample = vi.fn(async () => undefined);
+    const root = render(
+      <Welcome onOpenFolder={onOpenFolder} onTrySample={onTrySample} start={start} />,
+    );
+    start.answer({ state: "starting", phase: "wsl_ready", seconds: 3 });
+
+    await act(async () => button(root, "Open folder").click());
+    expect(onOpenFolder).toHaveBeenCalledTimes(1);
+    await act(async () => button(root, "Open demo").click());
+    expect(onTrySample).toHaveBeenCalledTimes(1);
   });
 
   it("opens a Recent row while the agent host is still starting", async () => {
@@ -251,7 +276,7 @@ verifies("shell.welcome-start", () => {
   it("drops a held press when the start fails", async () => {
     const onOpenFolder = vi.fn(async () => undefined);
     const root = renderWelcome(onOpenFolder);
-    start.answer({ state: "starting", seconds: 1 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 1 });
     await act(async () => button(root, "Open folder").click());
 
     await act(async () => start.answer({ state: "failed", seconds: 60, cause: "timed_out" }));
@@ -266,9 +291,9 @@ verifies("shell.welcome-start", () => {
       return null;
     }
     render(<Holder watched={start} />);
-    start.answer({ state: "starting", seconds: 1 });
+    start.answer({ state: "starting", phase: "page_loaded", seconds: 1 });
     const task = vi.fn(async () => "opened");
-    const held = state?.afterStart(task);
+    const held = state?.afterEngine(task);
 
     unmountAll();
     await expect(held).resolves.toBeUndefined();

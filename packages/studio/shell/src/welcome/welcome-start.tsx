@@ -30,20 +30,16 @@ import { welcomeStartWords } from "./welcome-start-words.ts";
 export interface WelcomeStartState {
   readonly view: StartView;
   /**
-   * From 2 s of waiting and while the start has failed, the id of the line that says why Open
-   * demo and Open folder are off; `undefined` while they are on.
+   * While the start's engine has waited 2 s or more, and while the start has failed, the id of
+   * the line that says why Open demo and Open folder are off; `undefined` while they are on.
    */
   readonly offId: string | undefined;
   /**
-   * Runs `task` once the start is ready, for a press that came before it was: the pressed button
-   * shows its busy state meanwhile. When the start fails instead, `task` doesn't run and the
-   * answer is `undefined`.
-   */
-  afterStart<T>(task: () => Promise<T>): Promise<T | undefined>;
-  /**
-   * As {@link afterStart}, but runs `task` once the start's engine is ready, without waiting for
-   * the agent host: opening a workspace doesn't need it, and on Windows it starts through several
-   * `wsl.exe` steps (HAL-19599). Runs and the assistant still wait for the host and its check.
+   * Runs `task` once the start's engine is ready, for a press that came before it was: the
+   * pressed button or Recent row shows its busy state meanwhile. It doesn't wait for the agent
+   * host: opening a workspace doesn't need it, and on Windows it starts through several `wsl.exe`
+   * steps (HAL-19599, HAL-21485). Runs and the assistant still wait for the host and its check.
+   * When the start fails instead, `task` doesn't run and the answer is `undefined`.
    */
   afterEngine<T>(task: () => Promise<T>): Promise<T | undefined>;
   /** Whether the start's engine is ready, or the start has failed: a held press waits no more. */
@@ -53,9 +49,8 @@ export interface WelcomeStartState {
 /** Where a held press stands: run it, keep it waiting, or drop it. */
 type Gate = "ready" | "waiting" | "failed";
 
-/** A press held until its gate opens or the start fails. */
+/** A press held until the engine is ready or the start fails. */
 interface Held {
-  readonly forEngine: boolean;
   readonly settle: (ready: boolean) => void;
 }
 
@@ -79,7 +74,7 @@ function startShows(view: StartView): boolean {
  * Follows the app's start for Welcome. Without one (a served Studio) the start is ready.
  *
  * @example
- * const { view, offId, afterStart } = useWelcomeStart(start);
+ * const { view, offId, afterEngine } = useWelcomeStart(start);
  */
 export function useWelcomeStart(start: WelcomeStart | undefined): WelcomeStartState {
   const subscribe = useCallback(
@@ -88,16 +83,12 @@ export function useWelcomeStart(start: WelcomeStart | undefined): WelcomeStartSt
   );
   const report = useSyncExternalStore<StartReport | undefined>(subscribe, () => start?.report);
   const view = start === undefined ? alwaysReady : startView(report);
-  const startGate: Gate = view.kind;
   const engine: Gate = start === undefined ? "ready" : engineGate(view, report);
   const waiters = useRef<Held[]>([]);
   useEffect(() => {
-    waiters.current = waiters.current.filter(({ forEngine, settle }) => {
-      const gate = forEngine ? engine : startGate;
-      if (gate !== "waiting") settle(gate === "ready");
-      return gate === "waiting";
-    });
-  }, [startGate, engine]);
+    if (engine === "waiting") return;
+    for (const { settle } of waiters.current.splice(0)) settle(engine === "ready");
+  }, [engine]);
   // A press held when Welcome goes away ends without running, so its promise doesn't hang.
   useEffect(
     () => () => {
@@ -105,24 +96,21 @@ export function useWelcomeStart(start: WelcomeStart | undefined): WelcomeStartSt
     },
     [],
   );
-  const held = useCallback(
-    async <T,>(forEngine: boolean, task: () => Promise<T>): Promise<T | undefined> => {
-      const gate = forEngine ? engine : startGate;
+  const afterEngine = useCallback(
+    async <T,>(task: () => Promise<T>): Promise<T | undefined> => {
       const ready =
-        gate === "waiting"
-          ? await new Promise<boolean>((settle) => waiters.current.push({ forEngine, settle }))
-          : gate === "ready";
+        engine === "waiting"
+          ? await new Promise<boolean>((settle) => waiters.current.push({ settle }))
+          : engine === "ready";
       return ready ? task() : undefined;
     },
-    [startGate, engine],
+    [engine],
   );
-  const afterStart = useCallback(<T,>(task: () => Promise<T>) => held(false, task), [held]);
-  const afterEngine = useCallback(<T,>(task: () => Promise<T>) => held(true, task), [held]);
   const offId = useId();
   return {
     view,
-    offId: startShows(view) ? offId : undefined,
-    afterStart,
+    // The buttons work once the engine does, while the agent host may still start (HAL-21485).
+    offId: startShows(view) && engine !== "ready" ? offId : undefined,
     afterEngine,
     engineReady: engine !== "waiting",
   };

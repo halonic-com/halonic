@@ -66,7 +66,7 @@ export interface WorkspaceWindowProps {
    * item stays hidden (`shell.resource-status-item`).
    */
   readonly resources?: ResourceWatch | undefined;
-  /** How far Halonic's start has got, which Welcome shows (`shell.welcome-start`). */
+  /** How far Halonic's start has got, which Welcome and the status bar show (`shell.welcome-start`). */
   readonly start?: WelcomeStart | undefined;
 }
 
@@ -300,6 +300,7 @@ export function WorkspaceWindow({
         regionFormat={regionFormat}
         chosenFormat={chosenFormat}
         resources={resources}
+        start={start}
         switcher={{ workspace: { name: shown.value.name, folder: shown.location }, menu, busy }}
         badges={
           freshCopy === undefined || !switcher.recent.isSample(shown.location) ? null : (

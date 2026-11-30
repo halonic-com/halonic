@@ -1167,7 +1167,8 @@ reasons in `cantOpenWords`), and **Copy details** when Halonic can't explain it
 
 Give `Welcome` the app's `start` (a `WelcomeStart`) and it shows how far Halonic's start has got
 (`shell.welcome-start`). `startView` reads the window's `StartReport`: from 2 seconds the kit's
-waiting line "Starting Halonic…" with **Open demo** and **Open folder** off, keeping room for its
+waiting line "Starting Halonic…", with **Open demo** and **Open folder** off only while the window's
+engine waits (they open a workspace while the agent host still starts, HAL-21485), keeping room for its
 10 s and 30 s sentences and **Something wrong?** so nothing moves, and a failed start as
 "Halonic's engine didn't start" with the cause's sentence (`welcome-start-words.ts`), **Try again**,
 **Check this computer** and **Copy report**. A sandbox that isn't set up yet counts as ready.
@@ -1175,7 +1176,11 @@ waiting line "Starting Halonic…" with **Open demo** and **Open folder** off, k
 the engine's own checks as "Not checked" (`shell.welcome-lite-check`). It opens on its title, and on
 close gives focus back to its link, or to Welcome's leading button when that link has gone. The
 desktop app's `watchStart` calls `engine_ready` once and polls `start_status` until the start is
-ready, and reads it as ready after two failed calls in a row (`studio.start-watch`).
+ready, and reads it as ready after two failed calls in a row (`studio.start-watch`). Give
+`StudioWindow` the same `start` and, while a workspace is open and the agent host still starts, the
+status bar's first item says "Getting runs ready…" with the time waited from 2 seconds, then "Runs
+and the assistant are ready" once to a screen reader (`RunsReadyItem`, `shell.runs-ready-item`). It
+hides while the frame says "Starting the engine…".
 
 `StudioWorkspace` is the window's state for one workspace: its `tabs`, `recent` (Ctrl K's Recent),
 `saving`, `engineStarting` and `services`. Create one when the workspace opens and `dispose()` it

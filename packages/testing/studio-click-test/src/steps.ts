@@ -49,6 +49,7 @@ import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
 import { cardJoin, cardSecret, cardTool } from "./steps/run-cards.ts";
 import { runsFilters } from "./steps/runs-filters.ts";
 import { runsListColumn } from "./steps/runs-list-column.ts";
+import { runsReady } from "./steps/runs-ready.ts";
 import { overviewRecap, searchTask } from "./steps/search-overview.ts";
 import { settingsFormats, settingsTheme } from "./steps/settings-display.ts";
 import { settingsHostSections } from "./steps/settings-host.ts";
@@ -128,6 +129,7 @@ export const clickTestSteps: readonly Step[] = [
   feedbackFrozenBox,
   disconnect,
   demoWorkspace,
+  runsReady,
   windowTabs,
   closeWorkspace,
   settingsTheme,

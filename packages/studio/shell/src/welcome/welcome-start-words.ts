@@ -12,7 +12,7 @@ export const welcomeStartWords = {
   /** Takes the 10 s sentence's place at 30 s. */
   stillStarting:
     "Still starting. The first start unpacks Halonic's files, which can take up to a minute.",
-  /** Why Open demo and Open folder are off, from 2 s and while the start has failed. */
+  /** Why Open demo and Open folder are off: the engine has waited 2 s, or the start has failed. */
   buttonsOff: (demo: boolean) =>
     demo
       ? "Open demo and Open folder work once the engine is running."
@@ -41,4 +41,18 @@ export const welcomeStartWords = {
     wsl_failed:
       "WSL didn't answer when Halonic started its engine. Restart Windows, then try again.",
   } satisfies Record<FailedCause, string>,
+} as const;
+
+/**
+ * The words of the status bar's item while the agent host still starts (HAL-21485), as Sofia
+ * approved them on HAL-21881. They name what the person waits for, runs and the assistant, never
+ * "agents" (the person's own agents) or "the engine" (the window's own engine).
+ */
+export const runsReadyWords = {
+  /** The item, after a still dot and before the time waited. */
+  gettingReady: "Getting runs ready…",
+  /** The item's tooltip and accessible description. */
+  description: "You can work on files now. Runs and the assistant start once this is done.",
+  /** Said once, politely, when the item goes because the host has started. */
+  ready: "Runs and the assistant are ready",
 } as const;
