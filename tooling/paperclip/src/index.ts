@@ -1,5 +1,18 @@
 /** Public entry point of tooling/paperclip, for tests and other tooling. The plugin worker is src/plugin/worker.ts. */
 
+export {
+  checkWorkflow,
+  PATTERNS,
+  type PatternKey,
+  type PatternReport,
+} from "./ci-fast-path/checks.ts";
+export { type FastPathOptions, OPTIONS_PATH, parseOptions } from "./ci-fast-path/options.ts";
+export {
+  type FastPathReport,
+  fastPathReport,
+  formatReport,
+  type ReadRepoFile,
+} from "./ci-fast-path/report.ts";
 export { doneOnly, type HostApi, paperclipHost } from "./plugin/host.ts";
 export {
   type JobApi,

@@ -1,0 +1,30 @@
+{
+  "workflow": ".github/workflows/ci.yml",
+  "jobs": {
+    "changes": "changes",
+    "ciOk": "ci-ok",
+    "failFast": "fail-fast"
+  },
+  "earlyChecks": {
+    "job": "guard-files",
+    "command": "\"$BASE_DIR/$guard\" --base \"$BASE_DIR\" --skip-test-runs"
+  },
+  "signatureReuse": {
+    "job": "signature-reuse",
+    "note": "decisions/{headRef}.md",
+    "line": "^- Signature: ed25519:",
+    "skips": [
+      "build",
+      "base-tests"
+    ],
+    "mayFail": [
+      "guard-files",
+      "guard"
+    ]
+  },
+  "queueShards": {
+    "job": "build",
+    "pullRequestList": "BUILD_SHARDS",
+    "queueList": "QUEUE_BUILD_SHARDS"
+  }
+}
