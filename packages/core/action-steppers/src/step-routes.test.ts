@@ -136,7 +136,14 @@ verifies("action-steppers.api-steps", () => {
 
     it("takes a text body field's pattern from its parameter", () => {
       const [route] = routesOf(
-        definition([{ ...setWaitTimer, body: [{ name: "repo", kind: "parameter" }] }]),
+        // Not under `/repos/{owner}/{repo}`: a placeholder can't share a text body field's name.
+        definition([
+          {
+            ...setWaitTimer,
+            path: "/orgs/{owner}/repos",
+            body: [{ name: "repo", kind: "parameter" }],
+          },
+        ]),
       );
 
       expect(route).toMatchObject({

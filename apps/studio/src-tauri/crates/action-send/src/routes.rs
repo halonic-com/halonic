@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::find::{Find, parse_find};
 pub use crate::kinds::{Method, Risk};
 use crate::operation_route::{OperationRoute, operation_route};
 use crate::pattern::Pattern;
@@ -65,6 +66,9 @@ pub struct CallRoute {
     pub query: Vec<QueryPair>,
     pub body: Vec<BodyField>,
     pub keep: Vec<String>,
+    /// For a `GET` only: the values that pick the item of a list answer the
+    /// kept fields are read from (`find`).
+    pub find: Option<Find>,
     /// The name the user types before an `irreversible` call is sent; only
     /// such a call has one, and it must.
     pub target: Option<Vec<TargetPart>>,
@@ -121,6 +125,7 @@ pub(crate) struct RouteFile {
     pub path: Option<String>,
     pub body: Option<Vec<BodyFieldFile>>,
     pub keep: Option<Vec<String>>,
+    pub find: Option<Value>,
     pub address: Option<String>,
     pub target: Option<String>,
     pub operation: Option<String>,
@@ -236,6 +241,16 @@ fn call_route(route: RouteFile) -> Result<CallRoute, String> {
     if method == Method::Get && !body.is_empty() {
         return Err("a GET has no body".to_owned());
     }
+    if let Some(name) = shared_name(&placeholders, &body) {
+        return Err(format!(
+            "`{name}` is both a placeholder and a text body field"
+        ));
+    }
+    let find = match route.find.as_ref() {
+        Some(_) if method != Method::Get => return Err("only a GET has a find".to_owned()),
+        Some(find) => Some(parse_find(find)?),
+        None => None,
+    };
     let keep = route.keep.unwrap_or_default();
     if let Some(name) = keep.iter().find(|name| !is_kept_name(name)) {
         return Err(format!("`{name}` isn't a kept field name"));
@@ -249,8 +264,23 @@ fn call_route(route: RouteFile) -> Result<CallRoute, String> {
         query,
         body,
         keep,
+        find,
         target,
     })
+}
+
+/// A text body field named like a placeholder. The page sends the two values
+/// apart, so they could differ, and a target would name only one of them
+/// (Liam's review of #6974, HAL-21212). A constant, number or secret may
+/// share a placeholder's name: the page never sends it as text.
+fn shared_name<'a>(
+    placeholders: &BTreeMap<String, Pattern>,
+    body: &'a [BodyField],
+) -> Option<&'a str> {
+    body.iter()
+        .filter(|field| matches!(field.kind, BodyKind::Text(_)))
+        .map(|field| field.name.as_str())
+        .find(|name| placeholders.contains_key(*name))
 }
 
 /// The names a target may use: the placeholders, and the text body fields,
@@ -320,6 +350,7 @@ fn guided_route(route: RouteFile, origins: &[WebOrigin]) -> Result<GuidedRoute, 
         || route.path.is_some()
         || route.body.is_some()
         || route.keep.is_some()
+        || route.find.is_some()
         || route.target.is_some()
         || route.operation.is_some()
     {

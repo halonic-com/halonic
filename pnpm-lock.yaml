@@ -6011,6 +6011,9 @@ importers:
 
   packages/testing/contracts:
     dependencies:
+      '@halonicjs/action-steppers':
+        specifier: workspace:*
+        version: link:../../core/action-steppers
       '@halonicjs/events':
         specifier: workspace:*
         version: link:../../core/events

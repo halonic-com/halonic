@@ -207,7 +207,13 @@ impl<T: Transport, K: Tokens, D: Dialogs> Sender<'_, T, K, D> {
         }
         let shape = call.route.service.answers;
         if (200..300).contains(&status) {
-            return match kept_fields(&answer, shape, &call.route.keep, &hidden) {
+            return match kept_fields(
+                &answer,
+                shape,
+                &call.route.keep,
+                call.route.find.as_deref(),
+                &hidden,
+            ) {
                 Ok(kept) => SendResult::Answered {
                     status,
                     kept,

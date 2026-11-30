@@ -7,6 +7,7 @@
 use halonic_shell_log::find_key_shape;
 use serde_json::{Map, Value};
 
+use crate::find::find_item;
 use crate::send::Answer;
 use crate::services::AnswerShape;
 
@@ -75,8 +76,22 @@ fn answer_fields(body: Value, shape: AnswerShape) -> Result<Map<String, Value>, 
     }
 }
 
+/// The fields of the list item a route's `find` picks: the answer's own list,
+/// or an envelope's `result` list. Nothing when there is no list or no item
+/// matches, so each `requires` rule stops the stepper with its reason.
+fn found_fields(body: &Value, shape: AnswerShape, find: &[(String, Value)]) -> Map<String, Value> {
+    let list = match shape {
+        AnswerShape::Plain => Some(body),
+        AnswerShape::Envelope => body.get("result"),
+    };
+    list.and_then(|list| find_item(list, find))
+        .cloned()
+        .unwrap_or_default()
+}
+
 /// The route's kept fields that the answer has as plain values. Nothing
-/// when the answer isn't a JSON object. A dotted name such as
+/// when the answer isn't a JSON object, or, for a route with a `find`, when
+/// no item of its list matches. A dotted name such as
 /// `triggering_actor.login` walks into objects, one key per segment, and the
 /// value comes back under the dotted name; a path that is missing or passes
 /// through a non-object is left out. A text or number value that holds a
@@ -86,12 +101,16 @@ pub fn kept_fields(
     answer: &Answer,
     shape: AnswerShape,
     keep: &[String],
+    find: Option<&[(String, Value)]>,
     hidden: &[&str],
 ) -> Result<Map<String, Value>, MoreThanOne> {
     let Some(body) = json_body(answer) else {
         return Ok(Map::new());
     };
-    let fields = answer_fields(body, shape)?;
+    let fields = match find {
+        Some(find) => found_fields(&body, shape, find),
+        None => answer_fields(body, shape)?,
+    };
     Ok(keep
         .iter()
         .filter_map(|name| {

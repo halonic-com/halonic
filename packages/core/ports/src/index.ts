@@ -4,6 +4,7 @@ export {
   type ActionBodyField,
   type ActionBodyFieldKind,
   type ActionCallRoute,
+  type ActionFindValue,
   type ActionGuidedRoute,
   type ActionKeptPlaceholder,
   type ActionKeptRef,

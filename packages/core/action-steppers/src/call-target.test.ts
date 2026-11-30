@@ -134,4 +134,50 @@ verifies("action-steppers.call-target", () => {
       }
     });
   });
+
+  describe("routesOf and a name shared by a placeholder and a body field", () => {
+    // Liam's review of #6974 (HAL-21212): the page sends the two values apart, so they could differ.
+    it("throws for a placeholder that is also a text body field, at any risk", () => {
+      const shared: CallStep = {
+        ...approve,
+        body: [{ name: "repo", kind: "parameter" }],
+      };
+      const { target: _, ...untargeted } = shared;
+      for (const [step, risk] of [
+        [shared, "irreversible"],
+        [untargeted, "admin"],
+      ] as const) {
+        expect(() => routesOf(definition(step, risk))).toThrow(
+          `${where}: {repo} is both a placeholder and a text body field`,
+        );
+      }
+    });
+
+    it("throws for a prefixed body field of the placeholder's name", () => {
+      const prefixed: CallStep = {
+        ...approve,
+        body: [{ name: "repo", kind: "prefixed-parameter", prefix: "acme-", parameter: "owner" }],
+      };
+      expect(() => routesOf(definition(prefixed))).toThrow(
+        `${where}: {repo} is both a placeholder and a text body field`,
+      );
+    });
+
+    it("takes a constant or integer body field of the placeholder's name", () => {
+      const step: CallStep = {
+        ...approve,
+        body: [
+          { name: "repo", kind: "constant", value: "acme-label" },
+          { name: "runId", kind: "parameter" },
+        ],
+      };
+      expect(routesOf(definition(step))[0]).toMatchObject({
+        placeholders: expect.objectContaining({ repo: expect.any(String) }),
+        body: [
+          { name: "repo", kind: "constant", value: "acme-label" },
+          { name: "runId", kind: "integer" },
+        ],
+      });
+    });
+  });
 });
