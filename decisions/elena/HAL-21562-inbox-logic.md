@@ -2,6 +2,7 @@
 
 - Approval: a change to `tooling/check/renderer-free-exceptions.json` is a change to the guard; Liam approves this note in his review of the pull request
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:QymTew50wt63e0zDIpzsS34JCZvOzRhFlJ+h8LjE7mSTM46wQObiLFx8elEr3rbHMxx9Vt10CrAdW1zDkaboAw==
 - Task: HAL-21562
 
 ## What changes
