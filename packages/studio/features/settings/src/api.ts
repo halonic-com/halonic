@@ -2,7 +2,7 @@
  * The services and types other features may use. Features import each
  * other only through this file.
  */
-import type { HostSettings, RunnerUnfencedReason } from "@halonicjs/app";
+import { type HostSettings, hostSettingsKey, type RunnerUnfencedReason } from "@halonicjs/app";
 import type { UpdaterHost } from "@halonicjs/studio-services";
 import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type {
@@ -21,8 +21,7 @@ import type { RestartRunsHost } from "./updater/restart-runs.ts";
  * the sandbox default. The app makes one `HostSettings` over the profile's store, loads it, and
  * gives it to every workspace (`settings.ai-agent-prefs`).
  */
-export const HostSettingsService: ServiceKey<HostSettings> =
-  serviceKey<HostSettings>("settings.host");
+export const HostSettingsService: ServiceKey<HostSettings> = hostSettingsKey;
 
 export type { DisplayPref } from "./display-prefs.ts";
 export { DisplaySettings, type SaveOutcome } from "./display-settings.ts";

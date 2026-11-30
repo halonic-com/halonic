@@ -1,6 +1,9 @@
-import { HostSettingsService } from "@halonicjs/studio-feature-settings/api";
-import { defineFeature, type WorkspaceContext } from "@halonicjs/studio-shell";
-import { KeepAwakeService, RemoteControlService } from "./api.ts";
+import { hostSettingsKey } from "@halonicjs/app";
+import type { WorkspaceContext } from "@halonicjs/studio-shell";
+// The React-free entry point, so the feature boots without screens.
+import { defineFeature } from "@halonicjs/studio-shell/feature";
+import { KeepAwakeService, RemoteControlService, RemotePhonesService } from "./api.ts";
+import { RemotePhones } from "./remote-phones.ts";
 import { followRemote, remoteNow } from "./remote-state.ts";
 import { DESCRIPTION, summary } from "./settings/remote-text.ts";
 
@@ -9,13 +12,20 @@ import { DESCRIPTION, summary } from "./settings/remote-text.ts";
  * revokes them, and the status bar item that says how remote is doing. Both show only while
  * the host's `RemoteControl` says remote is available, which stays false until the gateway
  * passes its attack suite (build plan decision 19). On the desktop it also keeps the computer
- * awake while remote is on and it's plugged in, when the person turned that on (`remote.keep-awake`).
+ * awake while remote is on and it's plugged in, when the person turned that on (`remote.keep-awake`),
+ * and offers the paired phones by range as `RemotePhonesService` (`remote.phones-ranged`).
  */
 export const remoteFeature = defineFeature({
   id: "remote",
   title: "Remote",
-  wants: [RemoteControlService, HostSettingsService, KeepAwakeService],
+  wants: [RemoteControlService, hostSettingsKey, KeepAwakeService],
+  provides: [RemotePhonesService],
   register(studio) {
+    // Built only when read, so a Studio without a `RemoteControl` still starts.
+    studio.services.provide(
+      RemotePhonesService,
+      (services) => new RemotePhones(services.get(RemoteControlService)),
+    );
     studio.settings.add({
       id: "remote",
       title: "Remote",

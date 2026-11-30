@@ -17,6 +17,11 @@ also shows "Keep this computer awake while it's plugged in", a host setting that
 (`remote.keep-awake`). A view drawn with the window's dialog hosts tells the shell whenever remote
 turns on or off, so the sleep lock follows remote while Settings is closed.
 
+Remote's logic is plain TypeScript with no React, so it runs without screens: the screens reach it
+through thin hooks in `.tsx` files. Over the `RemoteControlService` it offers `RemotePhonesService`,
+the paired phones read by range and changed by id (`remote.phones-ranged`). `src/headless.test.ts`
+pairs a phone through a fake host and reads one range in a fresh Node with no React loaded.
+
 ## Phone tabs
 
 The phone's screen of a paired computer shows Inbox, Messenger and Agents, in that order

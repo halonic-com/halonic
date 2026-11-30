@@ -445,48 +445,6 @@
       ],
       "reason": "Imports React (Dispatch, SetStateAction, useCallback, useEffect and more) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
     },
-    "packages/studio/features/remote/src/keep-awake/use-keep-awake.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/remote/src/pairing/pairing-flow.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/remote/src/phone/chat-drafts.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useMemo, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/remote/src/phone/inbox/use-phone-inbox.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/remote/src/phone/use-nearby.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/remote/src/phone/use-phone-reactions.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useCallback, useEffect, useRef, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
-    "packages/studio/features/remote/src/remote-state.ts": {
-      "uses": [
-        "react"
-      ],
-      "reason": "Imports React (useEffect, useState) in a feature .ts file. Listed when the rule landed (HAL-21551); moves out in the renderer prep (HAL-21548)."
-    },
     "packages/studio/features/routines/src/page/run-now-gate.ts": {
       "uses": [
         "react"
