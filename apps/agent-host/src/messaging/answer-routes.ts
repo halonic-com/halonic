@@ -51,8 +51,8 @@ type Outcome =
  *   `digest`; otherwise it is 409 `item_changed` and sends nothing.
  *
  * Both read the item again from the workspace's messaging first; an item it no longer lists is
- * refused with `not-found`, unsent. An approve whose reach sets a variable on row C5's deny list
- * is refused with `bad-answer`, unsent and unasked.
+ * refused with `not-found`, unsent. An approve whose reach is denied, such as one that sets a
+ * variable on row C5's deny list, is refused with `bad-answer`, unsent and unasked.
  */
 export function answerRoutes(deps: AnswerRouteDeps): HostRoute[] {
   const route = <T extends { workspace: string; item: string; answer: unknown }>(

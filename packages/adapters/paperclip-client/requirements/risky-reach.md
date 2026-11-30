@@ -8,21 +8,21 @@ The Paperclip provider shall give each of these `risky` items a `reach`, read fr
 
 ## Examples
 
-- Given a pending `hire_agent` approval for Iris on the adapter `process`, whose `env` binds `ACME_DEPLOY_TOKEN` to a `secret_ref` and sets `ACME_REGION` to a plain value,
+- Given a pending `hire_agent` approval for Iris on the adapter `process`, whose `env` binds `ACME_DEPLOY_TOKEN` to a `secret_ref` and sets `LOG_LEVEL` to a plain value,
   when the inbox is read,
-  then its `reach` names the agent Iris, the adapter `process`, `ACME_DEPLOY_TOKEN` as binding a secret and `ACME_REGION` as not, and holds neither the plain value nor the secret's ID.
-- Given Cy's join request as an agent on the adapter `process`, whose defaults set `ACME_TOKEN`,
+  then its `reach` names the agent Iris, the adapter `process`, `ACME_DEPLOY_TOKEN` as binding a secret and `LOG_LEVEL` as not, and holds neither the plain value nor the secret's ID.
+- Given Cy's join request as an agent on the adapter `process`, whose defaults set `LOG_LEVEL`,
   when the inbox is read,
-  then its `reach` names the agent Cy, the adapter `process` and `ACME_TOKEN`, and a person's join request has no `reach`.
+  then its `reach` names the agent Cy, the adapter `process` and `LOG_LEVEL`, and a person's join request has no `reach`.
 - Given Ada's proposal to give Bo the secret "Acme deploy token" at `env.ACME_DEPLOY_TOKEN`,
   when the inbox is read,
   then its `reach` names the agent Bo, the secret "Acme deploy token" and the setting path `env.ACME_DEPLOY_TOKEN`.
 - Given a `hire_agent` approval whose `env` sets 120 variables,
   when the inbox is read,
   then its `reach` names 100 of them and counts 20 left out.
-- Given a `hire_agent` approval whose `env` binds `ACME_VAULT` with a type Paperclip may add later, `vault_ref`,
+- Given a `hire_agent` approval whose `env` binds `ACME_VAULT_KEY` with a type Paperclip may add later, `vault_ref`,
   when the inbox is read,
-  then its `reach` names `ACME_VAULT` as binding a secret.
+  then its `reach` names `ACME_VAULT_KEY` as binding a secret.
 - Given a confirmation card whose `payload.secretProposal` gives Bo "Acme deploy token" at `env.ACME_DEPLOY_TOKEN`,
   when the inbox is read,
   then it is `risky`, its `reach` names the agent Bo, the secret and the setting path, and only its Reject declines.

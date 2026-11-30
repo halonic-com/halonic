@@ -81,9 +81,67 @@ verifies("paperclip-client.risky-reach-denied", () => {
       expect(item?.reach?.secret?.denied).toBe(true);
     });
 
+    it("marks a binding proposal or a card whose variable isn't key-shaped as denied", () => {
+      for (const configPath of ["env.ACME_REGION", "env.TZ", "env.lc_all", "env.ACME_TOKENS"]) {
+        const item = secretProposalToItem(context, binding(configPath));
+        expect(item?.reach?.secret?.denied, configPath).toBe(true);
+        expect(reachIsDenied(item?.reach), configPath).toBe(true);
+      }
+      const card = cardToItem(context, "t0000000-0000-4000-8000-000000000001", {
+        id: "c0000000-0000-4000-8000-000000000002",
+        kind: "request_confirmation",
+        status: "pending",
+        createdByAgentId: agentAda,
+        payload: {
+          version: 1,
+          prompt: "Give Bo the region?",
+          secretProposal: {
+            targetAgentName: "Bo",
+            sourceSecretLabel: "Acme region",
+            configPath: "env.ACME_REGION",
+          },
+        },
+        createdAt: "2026-11-27T09:55:00.000Z",
+      });
+      expect(card?.reach?.secret).toEqual({
+        name: "Acme region",
+        settingPath: "env.ACME_REGION",
+        denied: true,
+      });
+      expect(reachIsDenied(card?.reach)).toBe(true);
+      const unnamed = secretProposalToItem(context, binding("env.ACME_REGION", false));
+      expect(unnamed?.reach).toEqual({ agent: "Bo", envUnreadable: true });
+    });
+
+    it("marks a hire's plain setting that binds a secret as denied", () => {
+      for (const type of ["secret_ref", "user_secret_ref"]) {
+        const item = approvalToItem(context, hire({ LC_ALL: { type } }), undefined);
+        expect(item?.reach?.env, type).toEqual([
+          { name: "LC_ALL", bindsSecret: true, denied: true },
+        ]);
+        expect(reachIsDenied(item?.reach), type).toBe(true);
+      }
+    });
+
+    it("marks a hire's or a join's plain value under a key-shaped name as denied", () => {
+      const env = { OPENAI_API_KEY: { type: "plain" }, ANTHROPIC_API_KEY: "made-up" };
+      const item = approvalToItem(context, hire(env), undefined);
+      expect(item?.reach?.env).toEqual([
+        { name: "OPENAI_API_KEY", bindsSecret: false, denied: true },
+        { name: "ANTHROPIC_API_KEY", bindsSecret: false, denied: true },
+      ]);
+      expect(reachIsDenied(item?.reach)).toBe(true);
+      const reach = joinReach({
+        requestType: "agent",
+        agentName: "Cy",
+        agentDefaultsPayload: { env: { ACME_TOKEN: "made-up" } },
+      });
+      expect(reach?.env).toEqual([{ name: "ACME_TOKEN", bindsSecret: false, denied: true }]);
+    });
+
     it("marks a hire's denied variables, plain or secret, and names them first", () => {
       const many = Object.fromEntries(
-        Array.from({ length: 120 }, (_, index) => [`ACME_${index}_TOKEN`, { type: "plain" }]),
+        Array.from({ length: 120 }, (_, index) => [`ACME_${index}_TOKEN`, { type: "secret_ref" }]),
       );
       const env = { ...many, LD_PRELOAD: { type: "plain" }, ACME_HOST: { type: "secret_ref" } };
       const item = approvalToItem(context, hire(env), undefined);
@@ -91,7 +149,7 @@ verifies("paperclip-client.risky-reach-denied", () => {
         { name: "LD_PRELOAD", bindsSecret: false, denied: true },
         { name: "ACME_HOST", bindsSecret: true, denied: true },
       ]);
-      expect(item?.reach?.env?.[2]).toEqual({ name: "ACME_0_TOKEN", bindsSecret: false });
+      expect(item?.reach?.env?.[2]).toEqual({ name: "ACME_0_TOKEN", bindsSecret: true });
       expect(item?.reach).not.toHaveProperty("envUnreadable");
       expect(item !== undefined && inboxItemFits(item)).toBe(true);
       expect(reachIsDenied(item?.reach)).toBe(true);
@@ -173,11 +231,11 @@ verifies("paperclip-client.risky-reach-denied", () => {
       const reach = joinReach({
         requestType: "agent",
         agentName: "Cy",
-        agentDefaultsPayload: { env: { ACME_TOKEN: "x", ACME_REGION: "eu" } },
+        agentDefaultsPayload: { env: { ACME_TOKEN: { type: "secret_ref" }, ACME_REGION: "eu" } },
       });
       expect(reach?.env).toEqual([
         { name: "ACME_REGION", bindsSecret: false, denied: true },
-        { name: "ACME_TOKEN", bindsSecret: false },
+        { name: "ACME_TOKEN", bindsSecret: true },
       ]);
       expect(reachIsDenied(reach)).toBe(true);
     });

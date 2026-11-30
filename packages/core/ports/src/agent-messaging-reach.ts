@@ -15,7 +15,11 @@ export interface InboxReachEnv {
   name: string;
   /** Whether it binds a secret kept by the source rather than a plain value. */
   bindsSecret: boolean;
-  /** Set when the name is on row C5's deny list, plain or secret: the approve is refused. */
+  /**
+   * Set when the source refuses the variable, such as a name on row C5's deny list, a secret
+   * bound to a name that isn't key-shaped or a plain value under one that is: the approve is
+   * refused.
+   */
   denied?: true;
 }
 
@@ -25,7 +29,10 @@ export interface InboxReachSecret {
   name: string;
   /** Where the agent would read it, such as `env.ACME_DEPLOY_TOKEN`. */
   settingPath?: string;
-  /** Set when the setting path is a variable on row C5's deny list: the approve is refused. */
+  /**
+   * Set when the source refuses the setting path's variable, such as one that isn't key-shaped
+   * or is on row C5's deny list: the approve is refused.
+   */
   denied?: true;
 }
 
@@ -52,8 +59,8 @@ export interface InboxReach {
 }
 
 /**
- * Whether approving an item with `reach` would set a variable on row C5's deny list, or variables
- * the source couldn't tell by name (`ports.agent-messaging-reach-denied`). The app refuses such an
+ * Whether approving an item with `reach` would set a variable the source refuses, such as one on
+ * row C5's deny list, or variables the source couldn't tell by name (`ports.agent-messaging-reach-denied`). The app refuses such an
  * approve before it asks the person, as the stepper refuses the name.
  */
 export function reachIsDenied(reach: InboxReach | undefined): boolean {
