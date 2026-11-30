@@ -55,6 +55,8 @@ verifies("integration-kit.local-http-hosts", () => {
   it("leaves every IPv6 metadata address in http-kit's table out of the format's private network", () => {
     const metadataHosts = ipv6MetadataHostsOfHttpKit();
     expect(metadataHosts).toContain("[fd00:ec2::254]");
+    // An entry written in another form would be skipped, not checked.
+    expect(metadataHosts).toHaveLength(ipv6MetadataEntriesOfHttpKit());
     for (const host of metadataHosts) {
       expect(classifyAddress(host.slice(1, -1))).toBe("metadata");
       expect(isLocalUrl(`http://${host}/`)).toBe(false);
@@ -63,12 +65,24 @@ verifies("integration-kit.local-http-hosts", () => {
   });
 });
 
-/** Every whole IPv6 address `http-kit`'s address table classes as `metadata`, as `URL` writes it. */
-function ipv6MetadataHostsOfHttpKit(): string[] {
-  const table = readFileSync(
+/** The source of `http-kit`'s address table. */
+function httpKitAddressTable(): string {
+  return readFileSync(
     join(import.meta.dirname, "..", "..", "http-kit", "src", "address-class.ts"),
     "utf8",
   );
+}
+
+/** How many `metadata` lines of `http-kit`'s table hold an IPv6 address, whatever their form. */
+function ipv6MetadataEntriesOfHttpKit(): number {
+  return httpKitAddressTable()
+    .split("\n")
+    .filter((line) => line.includes('"metadata"') && /block\(\[0x[0-9a-f]{2},/.test(line)).length;
+}
+
+/** Every whole IPv6 address `http-kit`'s address table classes as `metadata`, as `URL` writes it. */
+function ipv6MetadataHostsOfHttpKit(): string[] {
+  const table = httpKitAddressTable();
   const blocks = table.matchAll(/block\(\[([^\]]+)\],\s*128,\s*"metadata"\)/g);
   return [...blocks].map((found) => {
     const bytes = (found[1] ?? "").split(",").map((byte) => Number(byte.trim()));

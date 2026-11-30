@@ -62,8 +62,10 @@ function toolNameProblems(plugin: Plugin): KindCheckProblem[] {
   return declaredTools(plugin)
     .filter((tool) => !TOOL_NAME_PATTERN.test(tool.name))
     .map((tool) => {
-      if (/\s/u.test(tool.name) && !HIDDEN_MARK.test(tool.name)) {
-        const oneWord = tool.name.trim().split(/\s+/u).join("-");
+      const oneWord = tool.name.trim().split(/\s+/u).join("-");
+      // Only suggest one word when that word is itself a good tool name.
+      const spaceOnly = !HIDDEN_MARK.test(tool.name) && TOOL_NAME_PATTERN.test(oneWord);
+      if (/\s/u.test(tool.name) && spaceOnly) {
         const message = `the tool name "${tool.name}" has a space; use one word, such as ${oneWord}`;
         return problem(plugin, "tool-name-space", tool.path, message);
       }

@@ -155,6 +155,7 @@ verifies("format.plugin-checks", () => {
     ["a text-direction mark", "find\u202Eorder"],
     ["a space and a zero-width space", "find \u200Border"],
     ["a dot", "find.order"],
+    ["a space and a '!'", "find order!"],
     ["65 characters", "f".repeat(65)],
   ])("fails a tool name with %s, without repeating it", (_, name) => {
     const problems = problemsOf(
