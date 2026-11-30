@@ -88,6 +88,16 @@ export function countLine(kind: LibraryItemKind, count: number, blocked = 0): st
   return blocked > 0 ? `${line} · ${blocked} blocked` : line;
 }
 
+/**
+ * The Plugins row's detail on a phone (P8 on HAL-11945): "No plugins yet", "1 plugin",
+ * "2 plugins", and how many of them aren't trusted yet when any isn't, "2 plugins · 1 not trusted yet".
+ */
+export function pluginCountLine(count: number, notTrusted = 0): string {
+  if (count === 0) return "No plugins yet";
+  const line = `${count} plugin${count === 1 ? "" : "s"}`;
+  return notTrusted > 0 ? `${line} · ${notTrusted} not trusted yet` : line;
+}
+
 /** The kind's one sentence: under the title on a phone, in the content pane on the desktop. */
 export function tabSentence(kind: LibraryItemKind): string {
   return kindWords[kind].sentence;

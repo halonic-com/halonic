@@ -101,6 +101,7 @@ export const agentHostRequestRoutes = [
   "POST /v1/messaging/server-engine/use-this-computer",
   "POST /v1/plugins/run-state",
   "POST /v1/plugins/run-state/check-again",
+  "GET /v1/plugins/list",
   "GET /v1/plugins/tools",
   "GET /v1/unfenced-runs",
   "POST /v1/unfenced-runs/allow",

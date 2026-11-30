@@ -21,6 +21,7 @@ import { NewCollectionHostService } from "../new-collection-host.ts";
 import { type ConnectorRef, NewConnectorHostService } from "../new-connector-host.ts";
 import { type NewConnectorRequest, takeNewConnectorRequests } from "../new-connector-request.ts";
 import { NewSkillHostService } from "../new-skill-host.ts";
+import { PluginCountHostService } from "../plugin-count-host.ts";
 import { sharedHubKey } from "../shared-hub-key.ts";
 import { requestSkillInstructionsFocus } from "../skill-focus-request.ts";
 import type { SkillRef } from "../skill-host.ts";
@@ -33,6 +34,7 @@ import { NewSkillDialog } from "./new-skill-dialog.tsx";
 import { OpenAsFileSheet, type OpenedFile } from "./open-as-file-sheet.tsx";
 import { useBlockedConnectors } from "./use-blocked-connectors.ts";
 import { type KindSlot, shownKind, useLibraryKind, useNamedKind } from "./use-library-kind.tsx";
+import { usePluginCount } from "./use-plugin-count.tsx";
 
 export { sharedHubKey };
 
@@ -152,6 +154,7 @@ export function LibraryPlace(props: PlaceListPageProps) {
     context.services.find(ConnectorStatusHostService),
     onList,
   );
+  const pluginCount = usePluginCount(context.services.find(PluginCountHostService), onList);
   if (onList) {
     const plugins = context.settingsSections?.find(({ id }) => id === "plugins");
     const { openSettings } = context;
@@ -159,6 +162,7 @@ export function LibraryPlace(props: PlaceListPageProps) {
       <LibraryKindList
         counts={counts}
         blockedConnectors={blockedConnectors}
+        {...(pluginCount === undefined ? {} : { plugins: pluginCount })}
         onOpenKind={(kind) => openPlaceList?.("library", kind, tabLabel(kind))}
         {...(plugins === undefined || openSettings === undefined
           ? {}

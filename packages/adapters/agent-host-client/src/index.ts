@@ -61,6 +61,7 @@ export {
   type PaperclipSignInState,
 } from "./paperclip-sign-in.ts";
 export { AgentHostPlacementStore } from "./placement-store.ts";
+export { type AgentHostListedPlugin, AgentHostPluginList } from "./plugin-list.ts";
 export { AgentHostPluginRunStates, type PluginRunState } from "./plugin-run-state.ts";
 export { AgentHostPluginSecrets } from "./plugin-secrets.ts";
 export { AgentHostPluginTools } from "./plugin-tools.ts";
