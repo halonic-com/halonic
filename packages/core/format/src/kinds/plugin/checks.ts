@@ -3,6 +3,7 @@
 // backend's code matches its sheet needs the code, so the integration kit
 // checks that when the plugin loads.
 import type { KindCheckProblem } from "../../kind.ts";
+import { HIDDEN_MARK, NO_HIDDEN_MARKS } from "../../shared/shown-text.ts";
 import { checkIntegrationSheet } from "../integration/kind.ts";
 import { SIGN_IN_KIT } from "../integration/sign-in-checks.ts";
 import { backendSheet } from "./backend.ts";
@@ -18,7 +19,7 @@ import { uiProblems } from "./ui-checks.ts";
 /**
  * The rules over several fields of a plugin: it has a backend or local
  * tools, its id and secret names aren't too long, its backend passes the
- * integration sheet's checks and starts no program, no id is used twice, no tool name has a space, no tool or secret name is in two parts, a
+ * integration sheet's checks and starts no program, no id is used twice, each tool name is one word of letters, digits, `_` or `-`, no tool or secret name is in two parts, a
  * local tool's environment names its own secrets and the plugin's settings
  * and sets none of the variables Halonic sets itself, and its `ui` names
  * what the plugin declares.
@@ -48,17 +49,26 @@ function partProblems(plugin: Plugin): KindCheckProblem[] {
   return [problem(plugin, "no-part", [], message)];
 }
 
+/** A tool name a model's tool calls accept: 1 to 64 letters, digits, `_` or `-`. */
+const TOOL_NAME_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
  * A tool's name is one word: a model calls a tool by its name, and a command
  * or card that names it would otherwise be the only problem shown (HAL-14304).
+ * The user approves it in the trust sheet, so it has no hidden mark either; a
+ * message never repeats a name that has one.
  */
 function toolNameProblems(plugin: Plugin): KindCheckProblem[] {
   return declaredTools(plugin)
-    .filter((tool) => /\s/u.test(tool.name))
+    .filter((tool) => !TOOL_NAME_PATTERN.test(tool.name))
     .map((tool) => {
-      const oneWord = tool.name.trim().split(/\s+/u).join("-");
-      const message = `the tool name "${tool.name}" has a space; use one word, such as ${oneWord}`;
-      return problem(plugin, "tool-name-space", tool.path, message);
+      if (/\s/u.test(tool.name) && !HIDDEN_MARK.test(tool.name)) {
+        const oneWord = tool.name.trim().split(/\s+/u).join("-");
+        const message = `the tool name "${tool.name}" has a space; use one word, such as ${oneWord}`;
+        return problem(plugin, "tool-name-space", tool.path, message);
+      }
+      const message = `use a tool name of 1 to 64 letters, digits, '_' or '-', such as get-forecast; ${NO_HIDDEN_MARKS}`;
+      return problem(plugin, "tool-name", tool.path, message);
     });
 }
 

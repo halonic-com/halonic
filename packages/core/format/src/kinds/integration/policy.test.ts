@@ -375,17 +375,21 @@ verifies("format.integration-host-class", () => {
     }
   });
 
-  it.each(["https://169.254.169.254", "https://[::]", "https://100.100.100.100"])(
-    "refuses %s under every class",
-    (url) => {
-      for (const addressClass of ADDRESS_CLASSES) {
-        expect(problems(fromSetting(addressClass, true), { url })).toEqual([
-          "hosts.0 setting-outside-class",
-          "secrets.mcp-key.hosts.0 setting-outside-class",
-        ]);
-      }
-    },
-  );
+  it.each([
+    "https://169.254.169.254",
+    "https://[::]",
+    "https://100.100.100.100",
+    "https://[fd00:ec2::254]",
+    "https://[fd20:ce::254]",
+    "https://[fd00:c1::a9fe:a9fe]",
+  ])("refuses %s under every class", (url) => {
+    for (const addressClass of ADDRESS_CLASSES) {
+      expect(problems(fromSetting(addressClass, true), { url })).toEqual([
+        "hosts.0 setting-outside-class",
+        "secrets.mcp-key.hosts.0 setting-outside-class",
+      ]);
+    }
+  });
 
   it("says what the class allows and the host it got", () => {
     const resolved = integrationPolicy(fromSetting("private", true), {

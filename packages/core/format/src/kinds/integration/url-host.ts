@@ -123,7 +123,22 @@ export function isLocalUrl(url: string): boolean {
   return found !== undefined && isLocalAddress(found.hostname);
 }
 
-/** Loopback, or `10/8`, `172.16/12`, `192.168/16`, `100.64/10` or IPv6 `fc00::/7`. */
+/**
+ * The cloud metadata services that sit inside IPv6 `fc00::/7`, as `URL` writes
+ * them: AWS, Google Cloud and Oracle Cloud. Like `169.254.169.254`, they serve
+ * a cloud machine's credentials, so they are never a private network address.
+ * The kit's address table (`http-kit`) counts them as `metadata` too.
+ */
+const IPV6_METADATA_HOSTS: ReadonlySet<string> = new Set([
+  "[fd00:ec2::254]",
+  "[fd20:ce::254]",
+  "[fd00:c1::a9fe:a9fe]",
+]);
+
+/**
+ * Loopback, or `10/8`, `172.16/12`, `192.168/16`, `100.64/10` or IPv6
+ * `fc00::/7` apart from the cloud metadata addresses in it.
+ */
 export function isLocalAddress(hostname: string): boolean {
   if (isLoopback(hostname)) {
     return true;
@@ -138,7 +153,7 @@ export function isLocalAddress(hostname: string): boolean {
       isSharedAddress(v4)
     );
   }
-  return /^\[f[cd][0-9a-f]{2}:/.test(hostname);
+  return /^\[f[cd][0-9a-f]{2}:/.test(hostname) && !IPV6_METADATA_HOSTS.has(hostname);
 }
 
 /**
