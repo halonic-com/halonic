@@ -35,6 +35,10 @@ pub struct Held {
     /// A press's still is being taken: another press now would start a
     /// second capture.
     capturing: bool,
+    /// The label of the Studio window whose press was refused as
+    /// `unavailable` or `no_permission`: "Send without a screenshot" in the
+    /// window that says so shows the Send feedback dialog there, once.
+    refused: Option<String>,
 }
 
 /// The state of the window that asks for a still.
@@ -76,8 +80,21 @@ impl Held {
             crop: None,
             press: self.press + 1,
             capturing: self.capturing,
+            refused: None,
         };
         self.press
+    }
+
+    /// Remembers `window` as the one whose press was refused because no
+    /// still can be taken, in place of any window remembered before.
+    pub fn refuse(&mut self, window: &str) {
+        self.refused = Some(window.to_owned());
+    }
+
+    /// The window whose press was refused, taken out, so only the first
+    /// "Send without a screenshot" after that press gets it.
+    pub fn take_refused(&mut self) -> Option<String> {
+        self.refused.take()
     }
 
     /// What a press of the shortcut does. A capture marks the still as

@@ -122,7 +122,7 @@ verifies("studio.feedback-windows", () => {
     start("feedback-unavailable", called);
     await vi.waitFor(() =>
       expect(element.textContent).toBe(
-        "Studio can't take a screenshot for feedback on this system.Not now",
+        "Studio can't take a screenshot for feedback on this system.Send without a screenshotNot now",
       ),
     );
     expect(called).toEqual([]);

@@ -59,7 +59,8 @@ fn only_the_explainer_window_is_granted_its_two_commands_and_never_served() {
         json!([
             "feedback:allow-permission-request",
             "feedback:allow-permission-settings",
-            "feedback:allow-end"
+            "feedback:allow-end",
+            "feedback:allow-without-screenshot"
         ])
     );
 }

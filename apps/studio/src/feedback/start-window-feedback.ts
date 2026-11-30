@@ -18,11 +18,13 @@ import {
   provideShellHostSettings,
   type TauriIpc,
   tauriAgentHostTransport,
+  tauriChannelIpc,
   tauriFeedbackCapture,
 } from "@halonicjs/studio-services";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
 import { halonicVersion } from "../studio/open-trusts.ts";
 import { hostSettingsOf } from "../studio/window-host-settings.ts";
+import { windowLabelOf } from "../studio/window-label.ts";
 import { FolderFeedbackSender } from "./folder-feedback-sender.ts";
 import { MainWindowFeedback, type ShownFolder } from "./main-window-feedback.ts";
 
@@ -136,7 +138,7 @@ export function startWindowFeedback(
   }
   const services = new ServiceRegistry();
   provideShellHostSettings(services, page.window);
-  services.provide(feedbackCaptureKey, tauriFeedbackCapture(ipc));
+  services.provide(feedbackCaptureKey, tauriFeedbackCapture(ipc, feedbackEventsOf(page.window)));
   let settings: HostSettings | undefined;
   void hostSettingsOf(services, page.window).then((loaded) => {
     settings = loaded;
@@ -166,4 +168,14 @@ export function startWindowFeedback(
     inApp.stop();
     stopSending();
   };
+}
+
+/**
+ * What the window's capture hears the shell's feedback events with: its callback table and its own
+ * label, so it listens on this window alone. `undefined` outside the shell, where nothing is sent.
+ */
+function feedbackEventsOf(window: object) {
+  const ipc = tauriChannelIpc(window);
+  const label = windowLabelOf(window);
+  return ipc === undefined || label === undefined ? undefined : { ipc, label };
 }

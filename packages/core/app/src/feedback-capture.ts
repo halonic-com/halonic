@@ -53,6 +53,21 @@ export interface FeedbackCapture {
   requestScreenAccess(): Promise<ScreenAccess>;
   /** Opens System Settings at Privacy & Security → Screen & System Audio Recording. */
   openScreenSettings(): Promise<void>;
+  /**
+   * "Send without a screenshot", for the window that says capture isn't available and the
+   * explainer only; the shell refuses any other window as `not_a_feedback_window`. It closes both
+   * and tells the Studio window whose press was refused to show the Send feedback dialog without a
+   * crop, once: after that, or once that window closed, it rejects with `gone`. The calling window
+   * hears nothing back.
+   */
+  sendWithoutScreenshot(): Promise<void>;
+  /**
+   * Calls `listener` when the window that says capture isn't available, or the explainer, chose
+   * "Send without a screenshot" after this window's press was refused; for Studio's own windows,
+   * which hear only what is sent to them. It carries nothing. Gives the function that stops it,
+   * which the caller runs when that feedback ends.
+   */
+  onWithoutScreenshot(listener: () => void): () => void;
 }
 
 /** Whether Studio can read the screen now: `granted` only once a still can be taken. */

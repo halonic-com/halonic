@@ -4,13 +4,14 @@ import type {
   FeedbackStillSize,
   ScreenAccess,
 } from "@halonicjs/app";
-import type { TauriIpc } from "./tauri-ipc.ts";
+import type { TauriCallbacks, TauriIpc } from "./tauri-ipc.ts";
 
 /**
  * The shell's commands for the feedback (`feedback_capture.rs`). Each window's capability grants
  * only its own: Studio's own windows (Studio, Halonic Inbox, Halonic Messenger) `start`, `still`,
- * `select` and `end`, the Send feedback window `crop` and `end`, the not-available window `end`,
- * and the Screen Recording explainer `permissionRequest`, `permissionSettings` and `end`.
+ * `select` and `end`, the Send feedback window `crop` and `end`, the not-available window `end` and
+ * `withoutScreenshot`, and the Screen Recording explainer `permissionRequest`, `permissionSettings`,
+ * `end` and `withoutScreenshot`.
  */
 export const feedbackCommands = {
   /**
@@ -39,17 +40,36 @@ export const feedbackCommands = {
   permissionRequest: "plugin:feedback|permission_request",
   /** Opens Privacy & Security → Screen & System Audio Recording; does nothing elsewhere. */
   permissionSettings: "plugin:feedback|permission_settings",
+  /**
+   * The small windows' "Send without a screenshot": tells the Studio window whose press was refused
+   * to show the dialog without a crop; refused as `gone` once it did, or once that window closed.
+   */
+  withoutScreenshot: "plugin:feedback|without_screenshot",
 } as const;
+
+/** The event the shell sends only the Studio window whose press was refused, with no payload. */
+export const withoutScreenshotEvent = "feedback://without-screenshot";
+
+/**
+ * What a Studio window's capture needs to hear the shell's events: the IPC's callback table and
+ * the window's own label, the only window it listens on.
+ */
+export interface FeedbackEvents {
+  readonly ipc: TauriIpc & TauriCallbacks;
+  readonly label: string;
+}
 
 /**
  * The desktop app's {@link FeedbackCapture}: each call is one of the shell's
- * {@link feedbackCommands}, and a refusal rejects with the shell's code as is.
+ * {@link feedbackCommands}, and a refusal rejects with the shell's code as is. Given `events`, it
+ * hears {@link withoutScreenshotEvent} on that window alone; without, as in the small windows, it
+ * hears nothing.
  *
  * @example
- * const capture = tauriFeedbackCapture(ipc);
+ * const capture = tauriFeedbackCapture(ipc, { ipc: channelIpc, label: "main" });
  * const size = await capture.start(); // { width: 1600, height: 1000 }
  */
-export function tauriFeedbackCapture(ipc: TauriIpc): FeedbackCapture {
+export function tauriFeedbackCapture(ipc: TauriIpc, events?: FeedbackEvents): FeedbackCapture {
   return {
     start: async () => stillSizeOf(await ipc.invoke(feedbackCommands.start)),
     still: async () => readStill(await ipc.invoke(feedbackCommands.still)),
@@ -65,6 +85,40 @@ export function tauriFeedbackCapture(ipc: TauriIpc): FeedbackCapture {
     openScreenSettings: async () => {
       await ipc.invoke(feedbackCommands.permissionSettings);
     },
+    sendWithoutScreenshot: async () => {
+      await ipc.invoke(feedbackCommands.withoutScreenshot);
+    },
+    onWithoutScreenshot: (listener) =>
+      events === undefined ? () => undefined : listenWithoutScreenshot(events, listener),
+  };
+}
+
+/**
+ * Listens for {@link withoutScreenshotEvent} on the window `events` names only, and ignores what it
+ * carries. A refused listen or unlisten is logged. Gives the function that stops it.
+ */
+function listenWithoutScreenshot(events: FeedbackEvents, listener: () => void): () => void {
+  const { ipc, label } = events;
+  const handler = ipc.transformCallback(() => listener());
+  const listening = ipc.invoke("plugin:event|listen", {
+    event: withoutScreenshotEvent,
+    target: { kind: "Window", label },
+    handler,
+  });
+  listening.catch((error: unknown) => {
+    ipc.unregisterCallback(handler);
+    console.error("Send without a screenshot isn't heard:", error);
+  });
+  return () => {
+    ipc.unregisterCallback(handler);
+    // A refused listen was logged above and has nothing to stop.
+    const stop = (eventId: unknown) =>
+      ipc.invoke("plugin:event|unlisten", { event: withoutScreenshotEvent, eventId });
+    listening
+      .then(stop, () => undefined)
+      .catch((error: unknown) => {
+        console.error("Send without a screenshot is still heard:", error);
+      });
   };
 }
 

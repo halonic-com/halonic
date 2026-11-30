@@ -384,5 +384,8 @@ fn each_feedback_window_is_granted_only_its_own_commands_and_never_served() {
         "../capabilities/desktop-feedback-unavailable.json"
     ));
     assert_eq!(unavailable["windows"], json!(["feedback-unavailable"]));
-    assert_eq!(unavailable["permissions"], json!(["feedback:allow-end"]));
+    assert_eq!(
+        unavailable["permissions"],
+        json!(["feedback:allow-end", "feedback:allow-without-screenshot"])
+    );
 }

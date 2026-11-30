@@ -72,8 +72,10 @@ export interface InAppFeedbackParts {
  * {@link stillLifetime}. The dialog's Select again closes it and starts a new selection, whose
  * dialog opens with the text kept (`feedback.select-again`). Cancel, the ✕ or Esc with text written
  * shows "Feedback discarded", whose Undo brings the dialog back with that text and crop
- * (`feedback.undo-discard`). While Studio isn't connected to Paperclip the shortcut is let through
- * as if unheard. Gives its {@link InAppFeedback}, whose `start` begins a feedback as the shortcut
+ * (`feedback.undo-discard`). When the shell refused the press with a window that says capture isn't
+ * available, or the explainer, and the person chose "Send without a screenshot" there, the dialog
+ * shows here without a crop; the window hears that only after its own press was refused, once.
+ * While Studio isn't connected to Paperclip the shortcut is let through as if unheard. Gives its {@link InAppFeedback}, whose `start` begins a feedback as the shortcut
  * does, for Help and Ctrl K (`feedback.help-send-feedback`).
  */
 export function startInAppFeedback(parts: InAppFeedbackParts): InAppFeedback {
@@ -109,6 +111,7 @@ export function startInAppFeedback(parts: InAppFeedbackParts): InAppFeedback {
     start,
     stop: () => {
       window.removeEventListener("keydown", onKey, true);
+      flow.stopHearing();
       flow.layer.close();
     },
   };
@@ -129,7 +132,9 @@ export interface InAppFeedback {
 /**
  * The window's feedback from a still to the dialog: `begin` asks the shell for a still and shows
  * the overlay, whose selection shows the dialog with `text` in its field; `refused` runs when no
- * still comes. The dialog's Select again begins anew with its text.
+ * still comes. The dialog's Select again begins anew with its text. After a press the shell refused
+ * with a small window, it hears that window's "Send without a screenshot", until it is heard or the
+ * next press.
  */
 function feedbackFlow(parts: InAppFeedbackParts) {
   const { capture, window } = parts;
@@ -138,7 +143,7 @@ function feedbackFlow(parts: InAppFeedbackParts) {
   // The window as it was at the press, before the overlay or the dialog showed.
   let pressed = noPressedWindow;
 
-  const showDialog = (text: string, crop?: StillImage) => {
+  const showDialog = (text: string, crop?: StillImage, withoutScreenshot = false) => {
     layer.show(
       <WindowSendFeedback
         parts={parts}
@@ -148,8 +153,10 @@ function feedbackFlow(parts: InAppFeedbackParts) {
         pressed={pressed}
         initialText={text}
         {...(crop === undefined ? {} : { initialCrop: crop })}
-        selectAgain={selectAgain}
-        onDiscarded={(draft) => parts.toasts.show(discardedToast(() => undo(draft)))}
+        {...(withoutScreenshot ? { withoutScreenshot } : { selectAgain })}
+        onDiscarded={(draft) =>
+          parts.toasts.show(discardedToast(() => undo(draft, withoutScreenshot)))
+        }
         onClose={layer.close}
       />,
       "dialog",
@@ -157,14 +164,38 @@ function feedbackFlow(parts: InAppFeedbackParts) {
   };
 
   // Undo while another feedback shows, or starts, would take that one away, so it does nothing.
-  const undo = (draft: FeedbackDraft) => {
-    if (layer.showing() === undefined && !starting) showDialog(draft.text, draft.crop ?? undefined);
+  const undo = (draft: FeedbackDraft, withoutScreenshot: boolean) => {
+    if (layer.showing() === undefined && !starting) {
+      showDialog(draft.text, draft.crop ?? undefined, withoutScreenshot);
+    }
+  };
+
+  // Set only while this window's own press was refused with a small window: the event counts then
+  // alone, and once. Any other window's press, or none, leaves it unset (HAL-22275).
+  let hearing: (() => void) | undefined;
+  const stopHearing = () => {
+    hearing?.();
+    hearing = undefined;
+  };
+  const hearWithoutScreenshot = () => {
+    stopHearing();
+    hearing = capture.onWithoutScreenshot(() => {
+      if (hearing === undefined) return;
+      stopHearing();
+      if (layer.showing() === undefined && !starting) showDialog("", undefined, true);
+    });
   };
 
   const begin = (text: string, refused: () => void) => {
     starting = true;
+    stopHearing();
     askStill(capture)
       .then((still) => {
+        if (still === "window-shown") {
+          pressed = pressedWindowOf(window.document.title);
+          hearWithoutScreenshot();
+          return refused();
+        }
         if (still === undefined) return refused();
         pressed = pressedWindowOf(window.document.title);
         const onSelected = () => showDialog(text);
@@ -192,7 +223,7 @@ function feedbackFlow(parts: InAppFeedbackParts) {
     afterRepaint(window, () => begin(text, refused));
   }
 
-  return { layer, begin, beginOnceDrawn, starting: () => starting };
+  return { layer, begin, beginOnceDrawn, stopHearing, starting: () => starting };
 }
 
 /** The Send feedback dialog, saying how Send goes as the window's connection changes. */
@@ -209,15 +240,16 @@ function WindowSendFeedback({
 }
 
 /**
- * The still's size the shell answers `start` with, or `undefined` when it gives none. It refuses
- * as `unavailable` once it showed the window that says capture isn't available, as `no_permission`
- * once it showed the Screen Recording explainer, and as `busy` while a still is being taken;
- * anything else is logged.
+ * The still's size the shell answers `start` with, `window-shown` when it refused as `unavailable`
+ * once it showed the window that says capture isn't available, or as `no_permission` once it
+ * showed the Screen Recording explainer, or `undefined` when it gives none. It refuses as `busy`
+ * while a still is being taken; anything else is logged.
  */
-async function askStill(capture: FeedbackCapture): Promise<StillSize | undefined> {
+async function askStill(capture: FeedbackCapture): Promise<StillSize | "window-shown" | undefined> {
   try {
     return await capture.start();
   } catch (refusal) {
+    if (windowRefusals.has(refusal)) return "window-shown";
     if (!quietRefusals.has(refusal)) {
       console.error("The feedback didn't start:", refusal);
     }
@@ -225,8 +257,11 @@ async function askStill(capture: FeedbackCapture): Promise<StillSize | undefined
   }
 }
 
-/** The refusals of `start` the shell already showed a window for, or that need nothing shown. */
-const quietRefusals: ReadonlySet<unknown> = new Set(["unavailable", "no_permission", "busy"]);
+/** The refusals of `start` the shell showed a small window for, which offers to send without one. */
+const windowRefusals: ReadonlySet<unknown> = new Set(["unavailable", "no_permission"]);
+
+/** The refusals of `start` that need nothing shown. */
+const quietRefusals: ReadonlySet<unknown> = new Set(["busy"]);
 
 /** Runs `then` once the window has drawn twice, so what was just taken away is off the screen. */
 function afterRepaint(window: Window, then: () => void) {

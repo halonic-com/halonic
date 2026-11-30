@@ -1,5 +1,6 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it, vi } from "vitest";
+import { FakeShell } from "./fake-shell.test-helper.ts";
 import { readStill, tauriFeedbackCapture } from "./tauri-feedback-capture.ts";
 
 function answer(width: number, height: number, pixels: number): Uint8Array {
@@ -82,5 +83,70 @@ verifies("feedback.permission", () => {
     }
     invoke.mockRejectedValueOnce("not_focused");
     await expect(capture.requestScreenAccess()).rejects.toBe("not_focused");
+  });
+});
+
+verifies("feedback.in-app", () => {
+  it("asks the shell to send without a screenshot and rejects with its refusal", async () => {
+    const invoke = vi.fn(async (_command: string) => null as unknown);
+    const capture = tauriFeedbackCapture({ invoke });
+    await capture.sendWithoutScreenshot();
+    expect(invoke).toHaveBeenLastCalledWith("plugin:feedback|without_screenshot");
+    invoke.mockRejectedValueOnce("gone");
+    await expect(capture.sendWithoutScreenshot()).rejects.toBe("gone");
+  });
+
+  it("hears Send without a screenshot on its own window only, until it stops", async () => {
+    const shell = new FakeShell()
+      .answer("plugin:event|listen", () => 4)
+      .answer("plugin:event|unlisten", () => null);
+    const capture = tauriFeedbackCapture(shell, { ipc: shell, label: "inbox" });
+    let heard = 0;
+    const stop = capture.onWithoutScreenshot(() => {
+      heard += 1;
+    });
+    const listen = shell.callsOf("plugin:event|listen")[0];
+    expect(listen?.["event"]).toBe("feedback://without-screenshot");
+    expect(listen?.["target"]).toEqual({ kind: "Window", label: "inbox" });
+    const channel = `__CHANNEL__:${Number(listen?.["handler"])}`;
+    shell.send(channel, { event: "feedback://without-screenshot", id: 4, payload: null });
+    expect(heard).toBe(1);
+    stop();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(shell.registered(channel)).toBe(false);
+    expect(shell.callsOf("plugin:event|unlisten")).toEqual([
+      { event: "feedback://without-screenshot", eventId: 4 },
+    ]);
+  });
+
+  it("hears nothing without a window to listen on, as in the small windows", () => {
+    const invoke = vi.fn(async (_command: string) => null as unknown);
+    const stop = tauriFeedbackCapture({ invoke }).onWithoutScreenshot(() => {
+      throw new Error("heard");
+    });
+    stop();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it("logs a refused listen and stops nothing then", async () => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const shell = new FakeShell();
+      const stop = tauriFeedbackCapture(shell, { ipc: shell, label: "main" }).onWithoutScreenshot(
+        () => undefined,
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(logged).toHaveBeenCalledWith(
+        "Send without a screenshot isn't heard:",
+        "command plugin:event|listen not allowed",
+      );
+      stop();
+      await Promise.resolve();
+      expect(shell.callsOf("plugin:event|unlisten")).toEqual([]);
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

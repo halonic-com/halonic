@@ -1,6 +1,6 @@
 {
   "identifier": "desktop-feedback-unavailable",
-  "description": "On desktop, the window that says screen capture for feedback isn't available on this system (macOS, Linux on Wayland) may close itself through plugin:feedback|end, which also ends a feedback under way (HAL-18970). It gets no still and no crop. It is local only, so the Studio the computer serves gets nothing.",
+  "description": "On desktop, the window that says screen capture for feedback isn't available on this system (macOS, Linux on Wayland) may close itself through plugin:feedback|end, which also ends a feedback under way (HAL-18970), and choose Send without a screenshot through plugin:feedback|without_screenshot, which tells only the Studio window whose press was refused to show the Send feedback dialog without a crop (HAL-22275). It gets no still and no crop, and hears nothing back. It is local only, so the Studio the computer serves gets nothing.",
   "local": true,
   "windows": [
     "feedback-unavailable"
@@ -11,6 +11,7 @@
     "windows"
   ],
   "permissions": [
-    "feedback:allow-end"
+    "feedback:allow-end",
+    "feedback:allow-without-screenshot"
   ]
 }

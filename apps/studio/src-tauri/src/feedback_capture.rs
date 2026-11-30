@@ -30,6 +30,8 @@ mod held;
 mod permission;
 #[path = "feedback_shortcut.rs"]
 mod shortcut;
+#[path = "feedback_without_screenshot.rs"]
+mod without_screenshot;
 use held::{
     CallerState, Capturing, Held, Press, STILL_LIFETIME, SelectedBox, UNAVAILABLE_WINDOW,
     still_bytes,
@@ -62,7 +64,8 @@ pub fn commands<R: Runtime>() -> TauriPlugin<R> {
             end,
             shortcut::shortcut_set,
             permission::permission_request,
-            permission::permission_settings
+            permission::permission_settings,
+            without_screenshot::without_screenshot
         ])
         .setup(|app, _api| {
             app.manage(FeedbackCapture::default());
@@ -102,6 +105,7 @@ pub async fn start<R: Runtime>(window: WebviewWindow<R>) -> Result<Started, &'st
         return Err("not_focused");
     }
     let app = window.app_handle().clone();
+    let pressed = window.label().to_owned();
     let press = held(&app).on_press();
     match press {
         Press::Ignore => Err("busy"),
@@ -118,6 +122,9 @@ pub async fn start<R: Runtime>(window: WebviewWindow<R>) -> Result<Started, &'st
                 Ok(started) => Ok(started),
                 Err(error) => {
                     let shown = shown_for(error.downcast_ref::<StillError>());
+                    if shown != Shown::Nothing {
+                        held(&app).refuse(&pressed);
+                    }
                     match shown {
                         Shown::Explainer => permission::show_permission(&app),
                         Shown::Unavailable => show_unavailable(&app),
@@ -310,3 +317,6 @@ mod press_tests;
 #[cfg(test)]
 #[path = "feedback_capture_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "feedback_without_screenshot_tests.rs"]
+mod without_screenshot_tests;
