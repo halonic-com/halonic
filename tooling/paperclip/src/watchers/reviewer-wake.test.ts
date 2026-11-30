@@ -1,6 +1,9 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, test } from "vitest";
 import { head, liamApproved, now, pull, repo } from "../fast-track/fast-track.test-helper.ts";
+import { branchOwner } from "../pr-watcher/decide.ts";
+import { reviewerOfPull } from "../reviewer-paths-who.ts";
+import { emptyReviewerCache, withReviewers } from "../snapshot/reviewers.ts";
 import type { OpenFacts, Snapshot, SnapshotPull } from "../snapshot/shape.ts";
 import {
   emptyReviewerWake,
@@ -95,6 +98,37 @@ verifies("paperclip.merge-watchers-reviewer-wake", () => {
     expect(due?.map((wake) => [wake.reviewer, wake.pulls.map((listed) => listed.number)])).toEqual([
       ["Nora", [306]],
       ["Liam", [307]],
+    ]);
+  });
+
+  test("routes by the path rules: Julian's paths wake Julian, Liam's wake Liam, a liam/ branch still wakes Julian (HAL-17987)", async () => {
+    const files: Record<number, string[]> = {
+      320: ["packages/studio/acme-panel/src/panel.ts"],
+      321: [".github/workflows/ci.yml"],
+      322: [".github/workflows/ci.yml"],
+    };
+    const snapshot = snapshotOf(
+      waiting(320),
+      waiting(321),
+      waiting(322, {}, { branch: "liam/HAL-322-thing" }),
+    );
+    const routed = await withReviewers(snapshot, {
+      repo: watched,
+      before: emptyReviewerCache,
+      read: async (_, number) => {
+        const branch = number === 322 ? "liam/HAL-322-thing" : `mateo/HAL-${number}-thing`;
+        const paths = { files: files[number] ?? [], changedLines: 10, sensitive: false };
+        return { head, reviewer: reviewerOfPull(paths, branchOwner(branch)) };
+      },
+      log: () => {},
+    });
+    const [, due] = passes([
+      [routed.snapshot, at(0)],
+      [routed.snapshot, at(61)],
+    ]);
+    expect(due?.map((wake) => [wake.reviewer, wake.pulls.map((listed) => listed.number)])).toEqual([
+      ["Julian", [320, 322]],
+      ["Liam", [321]],
     ]);
   });
 
