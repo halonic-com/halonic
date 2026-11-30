@@ -1,0 +1,26 @@
+# Decision: a stale process-starters entry warns, and the ToolScript worker's entries land ahead of its code
+
+- Approval: https://paperclip.halonic.com/HAL/issues/HAL-19678 (Liam approved the entries on #7251)
+- Kind: internal
+
+CI checks `process-starts` with the base's copy of `process-starters.json`
+(HAL-5884). A new entry can already merge before its code, because an entry
+whose file doesn't exist only warns. The other direction couldn't merge at
+all: code that stops starting processes failed the base's copy, which still
+names the file, and the entry couldn't go first while the file still starts
+processes. #7251 (ToolScript worker threads to worker processes) needs both
+directions.
+
+- `tooling/check/src/rules/process-starts.ts`: an entry whose file no longer
+  starts processes is a warning instead of an error. A file that starts
+  processes without an entry is still an error, so the check is no weaker
+  for what it guards. The stale entry goes in the next pull request.
+- `tooling/check/process-starters.json`: adds `worker-process.ts` and
+  `worker-watch.ts` of `toolscript-quickjs-node` ahead of #7251, with the
+  reasons Liam reviewed there.
+
+The test for a stale entry now expects a warning; no other test changed.
+
+## Covers
+
+- tooling/check/

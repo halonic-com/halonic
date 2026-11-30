@@ -147,8 +147,10 @@ function checkEntry(
     );
     return;
   }
+  // The other way round: the code that stops starting processes merges
+  // while the base's list still names it, so a stale entry only warns too.
   if (!starts) {
-    report.error(
+    report.warning(
       startersPath,
       `${at}: the file no longer imports child_process, worker_threads, cluster or vm or loads a module the check can't follow (or is exempt). Remove the entry. ${guide}`,
     );

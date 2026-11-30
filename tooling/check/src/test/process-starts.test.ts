@@ -158,11 +158,19 @@ describe("tooling/check: process-starts", () => {
     expect(problems([testing, withTest])).toEqual([]);
   });
 
-  it("flags a stale entry", () => {
+  it("only warns about a stale entry, so the code can stop starting processes before its entry goes", () => {
     const pkg = adapter({ "src/launch.ts": "export const run = 1;\n", "src/launch.test.ts": "" });
-    const found = problems([pkg], starters({ [launcher]: validEntry }));
-    expect(found).toHaveLength(1);
-    expect(found[0]).toContain("no longer imports");
+    const root = writeFixtureRepo([pkg], {
+      extraFiles: { [startersPath]: starters({ [launcher]: validEntry }) },
+    });
+    try {
+      const found = checkProcessStarts(loadContext(root)).problems;
+      expect(found).toHaveLength(1);
+      expect(found[0]?.severity).toBe("warning");
+      expect(found[0]?.message).toContain("no longer imports");
+    } finally {
+      removeFixtureRepo(root);
+    }
   });
 
   it("only warns about an entry whose file and test don't exist yet", () => {
