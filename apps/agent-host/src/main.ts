@@ -12,6 +12,9 @@
 //     runs one of the payload's programs, as Node would. sandbox-srt starts
 //     srt's command line this way, with `process.execPath`, which is this
 //     executable.
+//   halonic-agent-host <session temp folder>/.halonic-fence-probe-<id>.cjs [arguments]
+//     runs sandbox-srt's fence probe, recognised by its digest: sandbox-srt
+//     starts it with `process.execPath` too, before a session's first program.
 //   halonic-agent-host --profile-folder <folder> coding-tools [arguments]
 //     serves the coding tools server for a harness program, from the
 //     payload a running host unpacked (coding-tools-mode.ts).
@@ -30,6 +33,7 @@ import { createRequire, registerHooks } from "node:module";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { getRawAsset, isSea } from "node:sea";
 import { pathToFileURL } from "node:url";
+import { runInThisContext } from "node:vm";
 import type { PayloadManifest } from "./payload-manifest.ts";
 import type { StartTimes } from "./start-timing.ts";
 
@@ -348,6 +352,22 @@ export function payloadProgram(
   return undefined;
 }
 
+/** The SHA-256 of sandbox-srt's `fenceProbeScript`, the only script run as the probe; a test checks it. */
+export const fenceProbeSha256 = "8f209ace4cf955bd0a16c6e8f5b8c72f8575406192640733e5a2c9f801f51aaa";
+
+// sandbox-srt's `probeFilePrefix`, 8 hex digits and `.cjs`.
+const fenceProbeName = /^\.halonic-fence-probe-[0-9a-f]{8}\.cjs$/;
+
+/** The fence probe's source, when `argument` is an absolute path to a probe file holding exactly its script. */
+export function fenceProbeSource(argument: string | undefined): string | undefined {
+  if (argument === undefined || !isAbsolute(argument)) return undefined;
+  if (!fenceProbeName.test(basename(argument))) return undefined;
+  // A file that can't be read isn't the probe: the host's own arguments are checked next.
+  const bytes = existsSync(argument) ? readFileSync(argument) : undefined;
+  if (bytes === undefined || sha256(bytes) !== fenceProbeSha256) return undefined;
+  return new TextDecoder().decode(bytes);
+}
+
 /** The value of `--profile-folder`, and the arguments left for the host. */
 export function hostArguments(args: readonly string[]): {
   profileFolder: string | undefined;
@@ -366,6 +386,16 @@ async function start(version: string, manifest: PayloadManifest): Promise<number
     // The program reads its arguments from process.argv, as it would under Node.
     process.argv = [process.execPath, program, ...args.slice(1)];
     createRequire(program)(program);
+    return 0;
+  }
+  const probe = fenceProbeSource(args[0]);
+  if (probe !== undefined && args[0] !== undefined) {
+    process.argv = [process.execPath, args[0], ...args.slice(1)];
+    // The bytes whose digest was checked run, not the file read again.
+    const probeMain = runInThisContext(`(function (require) {${probe}\n})`) as (
+      require: NodeJS.Require,
+    ) => void;
+    probeMain(createRequire(args[0]));
     return 0;
   }
   const { profileFolder, rest } = hostArguments(args);

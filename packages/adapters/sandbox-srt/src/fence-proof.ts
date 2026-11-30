@@ -13,8 +13,10 @@ const probeTimeoutMs = 15_000;
  * fence lets through, to prove the probe can see the session's folders at
  * all), reads the canary file (which the fence hides) and connects to the
  * canary port on loopback (which the fence blocks). It reports each result.
+ * Exported so the single-file agent host, whose `process.execPath` is
+ * itself, can recognise this script by its digest and run it.
  */
-const probeScript = `
+export const fenceProbeScript = `
 const fs = require("node:fs");
 const net = require("node:net");
 const [control, canary, port] = process.argv.slice(2);
@@ -126,7 +128,7 @@ export async function proveFence(input: FenceProofInput): Promise<SandboxFence> 
     await writeFile(canaryFile, randomBytes(16).toString("hex"));
     await writeFile(controlFile, "control");
     // A file, not `node -e`: the script has quotes and line breaks, which cmd.exe can't be given on Windows.
-    await writeFile(probeFile, probeScript);
+    await writeFile(probeFile, fenceProbeScript);
     return await runProbe(input, probeFile, controlFile, canaryFile, canaryPort);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);

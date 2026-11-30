@@ -13,11 +13,14 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { fenceProbeScript, probeFilePrefix } from "@halonicjs/adapter-sandbox-srt";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   claimPayload,
   codingToolsPayloadRefusal,
+  fenceProbeSha256,
+  fenceProbeSource,
   hostArguments,
   payloadFolder,
   payloadProgram,
@@ -407,5 +410,29 @@ verifies("agent-host.coding-tools-mode", () => {
       expect(codingToolsPayloadRefusal(folder(), manifest)).toMatch(/unchanged/);
       expect(readFileSync(cli, "utf8")).toBe("changed");
     });
+  });
+});
+
+describe("fenceProbeSource", () => {
+  const probeFile = () => join(profile, `${probeFilePrefix}0a1b2c3d.cjs`);
+
+  it("knows sandbox-srt's probe script by its digest", () => {
+    expect(createHash("sha256").update(fenceProbeScript).digest("hex")).toBe(fenceProbeSha256);
+  });
+
+  it("is the script in a probe file that holds exactly sandbox-srt's probe", () => {
+    writeFileSync(probeFile(), fenceProbeScript);
+    expect(fenceProbeSource(probeFile())).toBe(fenceProbeScript);
+  });
+
+  it("is nothing for a changed script, another name, a relative path or a missing file", () => {
+    writeFileSync(probeFile(), `${fenceProbeScript}process.exit(3);`);
+    expect(fenceProbeSource(probeFile())).toBeUndefined();
+    const other = join(profile, "probe.cjs");
+    writeFileSync(other, fenceProbeScript);
+    expect(fenceProbeSource(other)).toBeUndefined();
+    expect(fenceProbeSource(`${probeFilePrefix}0a1b2c3d.cjs`)).toBeUndefined();
+    expect(fenceProbeSource(join(profile, `${probeFilePrefix}ffffffff.cjs`))).toBeUndefined();
+    expect(fenceProbeSource(undefined)).toBeUndefined();
   });
 });

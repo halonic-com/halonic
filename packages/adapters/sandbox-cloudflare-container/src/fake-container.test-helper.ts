@@ -1,5 +1,5 @@
 import type { Clock } from "@halonicjs/std";
-import { probeRefused } from "./fence-probe.ts";
+import { fenceProbeCommand, probeRefused } from "./fence-probe.ts";
 import { RunContainerState, type RunContainerStorage } from "./run-container-state.ts";
 import type { ContainerControl, ContainerProcess, RunContainer } from "./run-container-types.ts";
 
@@ -97,7 +97,8 @@ export class FakeContainer implements ContainerControl<FakeGate> {
   }
 
   exec(command: string[]): Promise<ContainerProcess> {
-    if (command[0] === "node" && command[1] === "-e") {
+    const probeCommand = fenceProbeCommand("/");
+    if (command.join("\0") === [probeCommand.program, ...probeCommand.args].join("\0")) {
       const probe = new FakeProcess(command, this.probeAnswer.output);
       probe.finish(this.probeAnswer.code);
       this.probes.push(probe);

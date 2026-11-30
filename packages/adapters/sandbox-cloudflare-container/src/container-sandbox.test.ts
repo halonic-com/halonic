@@ -1,8 +1,9 @@
 import type { SandboxProfile } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContainerSandbox } from "./container-sandbox.ts";
-import { FakeNamespace, HandClock } from "./fake-container.test-helper.ts";
+import { FakeNamespace, FakeProcess, HandClock } from "./fake-container.test-helper.ts";
+import { fenceFromProbe, fenceProbeCommand } from "./fence-probe.ts";
 
 const start = Date.UTC(2026, 10, 24);
 
@@ -196,5 +197,54 @@ describe("ContainerSandbox, the fence proof", () => {
       state: "not-fenced",
       reason: "The fence probe could not start: no exec",
     });
+  });
+
+  it("reports not-fenced when the probe printed the refused answer but failed", async () => {
+    const { session } = await openWithProbe("halonic-fence: refused", 1);
+    expect(session.fence).toEqual({
+      state: "not-fenced",
+      reason: "The fence probe ended with code 1 and no answer.",
+    });
+  });
+
+  it("refuses environment variables that would change the probe", async () => {
+    const clock = new HandClock(start);
+    const namespace = new FakeNamespace(clock);
+    const sandbox = sandboxFor("run-a", namespace, clock);
+    const unsafe = { ...profile(), env: { NODE_OPTIONS: "--require x", https_proxy: "p" } };
+    await expect(sandbox.open(unsafe)).rejects.toThrow(/NODE_OPTIONS, https_proxy/);
+    expect(namespace.objects.size).toBe(0);
+  });
+});
+
+describe("fenceFromProbe", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("kills a probe that doesn't end in time and reports not-fenced", async () => {
+    vi.useFakeTimers();
+    const probe = new FakeProcess(["node"]);
+    const proof = fenceFromProbe(Promise.resolve(probe), 1000);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await proof).toEqual({
+      state: "not-fenced",
+      reason: "The fence probe didn't end within 1000 ms.",
+    });
+    expect(probe.killedWith).toBe(9);
+  });
+
+  it("kills the probe and reports not-fenced when its answer can't be read", async () => {
+    const probe = new FakeProcess(["node"]);
+    const failing = Object.assign(probe, { exitCode: Promise.reject(new Error("lost")) });
+    expect(await fenceFromProbe(Promise.resolve(failing))).toEqual({
+      state: "not-fenced",
+      reason: "The fence probe's answer couldn't be read: lost",
+    });
+    expect(probe.killedWith).toBe(9);
+  });
+
+  it("doesn't follow the canary's redirects", () => {
+    expect(fenceProbeCommand("/work").args[1]).toContain('redirect: "manual"');
   });
 });

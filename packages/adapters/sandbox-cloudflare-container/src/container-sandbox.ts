@@ -10,7 +10,7 @@ import type {
   SandboxSession,
 } from "@halonicjs/ports";
 import { type Clock, systemClock } from "@halonicjs/std";
-import { fenceFromProbe, fenceProbeCommand } from "./fence-probe.ts";
+import { fenceFromProbe, fenceProbeCommand, probeUnsafeEnvKeys } from "./fence-probe.ts";
 import type { ContainerProcess, RunContainer } from "./run-container-types.ts";
 
 /** The signal {@link SandboxProcess.kill} sends. */
@@ -71,6 +71,12 @@ export class ContainerSandbox implements Sandbox {
     if (bridge !== null && bridge.kind !== "socket") {
       throw new Error("A Cloudflare container reaches the bridge only by name (the socket kind).");
     }
+    const unsafeKeys = probeUnsafeEnvKeys(profile.env);
+    if (unsafeKeys.length > 0) {
+      throw new Error(
+        `A Cloudflare container refuses these environment variables: ${unsafeKeys.join(", ")}.`,
+      );
+    }
     const { runId, containerFor, clock = systemClock } = this.#options;
     const deadlineMs = clock.now().getTime() + profile.timeLimitMs;
     const container = containerFor(runId);
@@ -82,6 +88,7 @@ export class ContainerSandbox implements Sandbox {
       allowedSites: [...profile.network.allowedSites],
     });
     // The proof is settled before open returns, so no program of the run starts unproven.
+    // fenceFromProbe never throws, so a started container never outlives a failed open here.
     const fence = await fenceFromProbe(
       container.exec(runId, fenceProbeCommand(profile.workingFolder)),
     );
