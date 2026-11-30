@@ -2,6 +2,7 @@
 
 - Approval: the task asks for this change (HAL-20595, PR 5 of the plan on HAL-20583, which Liam approved and Julian approved for security); Liam approves and signs this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:/noNcIa4NPccMc8vqLROfDvZcF7COaAUfU7aAq0apv0+tdFi0tiDT3uPrP/ss4doIrRUhr/x/My7r2B1hIF9Bg==
 
 ## What changes
 
