@@ -12,18 +12,20 @@ export type StillState =
  * The Send feedback dialog's crop, drawn on `canvas` once the shell gave it. Without one, such as
  * after two minutes, or on a canvas that can't draw, it is `failed`: the dialog then says so and
  * offers to send the text alone, so nothing typed is lost (Noah's design on HAL-19384). Given the
- * `kept` crop, as after Undo, it draws that and asks the shell for nothing.
+ * `kept` crop, as after Undo, it draws that and asks the shell for nothing. With `none`, for the
+ * dialog without a screenshot, it asks the shell for nothing and stays `loading`.
  */
 export function useStill(
   capture: FeedbackCapture,
   canvas: RefObject<HTMLCanvasElement | null>,
   kept?: StillImage,
+  none = false,
 ): StillState {
   const [state, setState] = useState<StillState>(
     kept === undefined ? { kind: "loading" } : { kind: "ready", still: kept },
   );
   useEffect(() => {
-    if (kept !== undefined) return;
+    if (kept !== undefined || none) return;
     let current = true;
     capture
       .crop()
@@ -37,7 +39,7 @@ export function useStill(
     return () => {
       current = false;
     };
-  }, [capture, kept]);
+  }, [capture, kept, none]);
   useEffect(() => {
     if (state.kind !== "ready" || canvas.current === null) return;
     try {

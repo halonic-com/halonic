@@ -2,7 +2,7 @@
 
 - Status: active
 - Since: unreleased
-- Source: board request (26 Nov): the shortcut only in the focused window, the overlay inside it; the shell's commands in `studio.src-tauri.feedback-capture`; the Send feedback dialog in the same window (HAL-19528)
+- Source: board request (26 Nov): the shortcut only in the focused window, the overlay inside it; the shell's commands in `studio.src-tauri.feedback-capture`; the Send feedback dialog in the same window (HAL-19528); the dialog without a screenshot after a refused press (HAL-22275, plan OK by Liam there)
 
 While one of Studio's own windows on the desktop (Studio, Halonic Inbox, Halonic Messenger) is
 focused, the Feedback feature shall hear the feedback shortcut in that window and only there, before
@@ -12,7 +12,15 @@ another is saved, matched by its physical key and exactly its modifiers; a saved
 none of Ctrl, Alt and ⌘ shall count as Ctrl+Shift+F. When the person presses it
 and no overlay shows, the feature shall call `plugin:feedback|start` and, when the shell answers the
 still's width and height, show the selection overlay (`feedback.overlay`) in that window. When the
-shell refuses with `unavailable`, `no_permission` or `busy`, the feature shall show nothing. When the shell has kept
+shell refuses with `unavailable`, `no_permission` or `busy`, the feature shall show nothing. When
+the shell refused that window's own press with `unavailable` or `no_permission` and then sends it
+`feedback://without-screenshot`, because the person chose "Send without a screenshot" in the window
+the shell showed (`feedback.unavailable`, `feedback.permission`), the feature shall show the Send
+feedback dialog in that window without a crop: no crop box, no "Couldn't load the screenshot.", no
+Select again, and the line with the app and window it was pressed in; its Send shall send the text
+with no screenshot, so the task has no attachment. The feature shall hear that event only after
+the window's own press was refused, once, and stop hearing it at the window's next press or when
+the feature stops; it shall ignore it while a feedback shows or starts. When the shell has kept
 the crop of the box selected on the overlay, the feature shall show the Send feedback dialog
 (`feedback.send-window`) in that same window. While the dialog shows, a press shall leave it as it
 is, with its text, and ask nothing of the shell. When the
@@ -43,3 +51,9 @@ still, the feature shall take it away. The feature shall ignore a held key's rep
 - Given Studio's window on macOS,
   when the person presses ⌘⇧F and the shell answers `unavailable`,
   then no overlay shows.
+- Given that press, and the person chose "Send without a screenshot" in the window that says capture isn't available,
+  when the shell sends `feedback://without-screenshot`,
+  then the Send feedback dialog shows with no crop, and Send sends a task with no attachment.
+- Given a press the shell answered with a still,
+  when the window hears `feedback://without-screenshot`,
+  then no Send feedback dialog shows for it.

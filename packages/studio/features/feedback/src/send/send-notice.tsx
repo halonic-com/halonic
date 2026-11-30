@@ -89,7 +89,7 @@ function ProblemCallout({
       action={{ label: feedbackWords.tryAgain, onClick: () => onSend(problem.retry) }}
     >
       {/* With no reason, the title stands alone (Sofia's check on HAL-19391). */}
-      {reason === "" ? null : feedbackWords.refusedText(reason)}
+      {reason === "" ? null : feedbackWords.refusedText(reason, problem.retry !== "none")}
     </Callout>
   );
 }

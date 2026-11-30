@@ -173,6 +173,7 @@ fn main() {
         "shortcut_set",
         "permission_request",
         "permission_settings",
+        "without_screenshot",
     ]);
     // Quick ask's commands (HAL-18787), as the `quick-ask` plugin:
     // `plugin:quick-ask|hide` needs `quick-ask:allow-hide`.

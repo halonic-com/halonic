@@ -1,7 +1,7 @@
 import type { FeedbackCapture } from "@halonicjs/app";
 import { Button } from "@halonicjs/studio-kit";
 import { useState } from "react";
-import { endFeedback } from "../end-feedback.ts";
+import { endFeedback, sendWithoutScreenshot } from "../end-feedback.ts";
 import { feedbackWords } from "../feedback-words.ts";
 import { useEscapeEnds } from "../use-escape-ends.ts";
 
@@ -23,7 +23,8 @@ export interface CapturePermissionProps {
  * (`feedback.permission`, sketch on HAL-18562 §4). Only its Continue asks macOS, so a key press
  * never brings up the system's prompt. After Continue, or once it was used, it offers "Open System
  * Settings" and says that macOS applies the permission only after Studio restarts. "Not now" or Esc
- * closes it. "Send without a screenshot" joins it with the not-available window (HAL-18563 PR C2).
+ * closes it. "Send without a screenshot", on the left, closes it and shows the Send feedback dialog
+ * without a crop in the Studio window where the shortcut was pressed.
  */
 export function CapturePermission({ capture, asked, shortcut }: CapturePermissionProps) {
   useEscapeEnds(capture);
@@ -55,19 +56,24 @@ export function CapturePermission({ capture, asked, shortcut }: CapturePermissio
         </ol>
         {askedNow ? <p className="text-fg-muted">{feedbackWords.permissionRestart}</p> : null}
       </div>
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" onClick={() => endFeedback(capture)}>
-          {feedbackWords.notNow}
+      <div className="flex justify-between gap-2">
+        <Button variant="ghost" onClick={() => sendWithoutScreenshot(capture)}>
+          {feedbackWords.sendWithoutScreenshot}
         </Button>
-        {askedNow ? (
-          <Button variant="primary" onClick={onOpenSettings}>
-            {feedbackWords.openSettings}
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={() => endFeedback(capture)}>
+            {feedbackWords.notNow}
           </Button>
-        ) : (
-          <Button variant="primary" onClick={() => void onContinue()}>
-            {feedbackWords.continue}
-          </Button>
-        )}
+          {askedNow ? (
+            <Button variant="primary" onClick={onOpenSettings}>
+              {feedbackWords.openSettings}
+            </Button>
+          ) : (
+            <Button variant="primary" onClick={() => void onContinue()}>
+              {feedbackWords.continue}
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );

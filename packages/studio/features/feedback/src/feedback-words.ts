@@ -83,10 +83,15 @@ export const feedbackWords = {
   notConnectedTitle: "Studio isn't connected to Paperclip",
   notConnectedText:
     "Send saves your feedback on this computer and sends it automatically once Studio is connected to Paperclip.",
-  /** Above the footnote when Paperclip refused the feedback; `reason` has no full stop at its end. */
+  /**
+   * Above the footnote when Paperclip refused the feedback; `reason` has no full stop at its end.
+   * A Send without a screenshot leaves only the text (Noah's check on HAL-22318).
+   */
   refusedTitle: "Couldn't send your feedback",
-  refusedText: (reason: string) =>
-    `Paperclip said: ${reason}. Your text and screenshot are still here.`,
+  refusedText: (reason: string, withScreenshot: boolean) =>
+    withScreenshot
+      ? `Paperclip said: ${reason}. Your text and screenshot are still here.`
+      : `Paperclip said: ${reason}. Your text is still here.`,
   tryAgain: "Try again",
   /** Above the footnote when the crop couldn't be made into a PNG. */
   noPngTitle: "Couldn't prepare the screenshot",

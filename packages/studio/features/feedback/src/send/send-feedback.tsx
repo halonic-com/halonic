@@ -6,7 +6,7 @@ import { feedbackWords } from "../feedback-words.ts";
 import type { StillImage } from "../overlay/still.ts";
 import { type StillState, useStill } from "../overlay/use-still.ts";
 import { feedbackTitle } from "../payload.ts";
-import { CropView, PressLine } from "./crop-view.tsx";
+import { CropView, PressedOnlyLine, PressLine } from "./crop-view.tsx";
 import { type FeedbackDetails, type SendOutgoing, useHandOn } from "./hand-on.ts";
 import { noPressedWindow, type PressedWindow } from "./pressed-window.ts";
 import { canvasPng, type PngEncoder } from "./screenshot-png.ts";
@@ -42,6 +42,12 @@ export interface SendFeedbackProps {
    * (`feedback.select-again`). Without it there's no Select again.
    */
   readonly selectAgain?: (text: string) => void;
+  /**
+   * Shows the dialog without a screenshot, as after "Send without a screenshot" in the window that
+   * says capture isn't available or the explainer: no crop, no Select again, and Send sends the text
+   * alone. The shell is asked for no crop.
+   */
+  readonly withoutScreenshot?: boolean;
   /** Saves the crop as a PNG; the page's canvas unless a test gives another. */
   readonly encodePng?: PngEncoder;
 }
@@ -54,7 +60,8 @@ export interface SendFeedbackProps {
  * "Write a line about what you saw." and sends nothing. A refused Send keeps the dialog open and
  * says why (`feedback.send-states`). Cancel, the ✕ and Esc end the feedback and keep nothing; with
  * text written, they first hand what was written to `onDiscarded` (`feedback.undo-discard`). Each
- * way out takes the dialog away and ends the capture.
+ * way out takes the dialog away and ends the capture. With `withoutScreenshot` it has no crop and
+ * Send sends the text alone (`feedback.in-app`).
  */
 export function SendFeedback(props: SendFeedbackProps) {
   const { canvas, textField, cancel, still, text, error, type, submit, handing, again } =
@@ -74,20 +81,24 @@ export function SendFeedback(props: SendFeedbackProps) {
       // The dialog opens to be typed in (sketch §2).
       initialFocus={() => textField.current}
       describedBy={footnoteId}
-      onConfirm={() => submit("crop")}
+      onConfirm={() => submit(props.withoutScreenshot === true ? "none" : "crop")}
       onCancel={cancel}
     >
       {/* The order classes show the crop, its line, the text, the notice and the footnote in that
           order, while Tab goes text → Select again → Cancel → Send (design check on HAL-19208). */}
       <div className="flex flex-col gap-4 pt-3" data-feedback-send="">
-        <CropView
-          canvas={canvas}
-          still={still}
-          pressed={props.pressed ?? noPressedWindow}
-          sending={handing.sending}
-          onSelectAgain={again}
-          onSendWithoutScreenshot={() => submit("none")}
-        />
+        {props.withoutScreenshot === true ? (
+          <PressedOnlyLine pressed={props.pressed ?? noPressedWindow} />
+        ) : (
+          <CropView
+            canvas={canvas}
+            still={still}
+            pressed={props.pressed ?? noPressedWindow}
+            sending={handing.sending}
+            onSelectAgain={again}
+            onSendWithoutScreenshot={() => submit("none")}
+          />
+        )}
         <div className="order-3">
           <TextBox
             ref={textField}
@@ -98,12 +109,14 @@ export function SendFeedback(props: SendFeedbackProps) {
             onChange={type}
           />
         </div>
-        <PressLine
-          still={still}
-          pressed={props.pressed ?? noPressedWindow}
-          sending={handing.sending}
-          onSelectAgain={again}
-        />
+        {props.withoutScreenshot === true ? null : (
+          <PressLine
+            still={still}
+            pressed={props.pressed ?? noPressedWindow}
+            sending={handing.sending}
+            onSelectAgain={again}
+          />
+        )}
         <div className="order-4 empty:hidden">
           <SendNotice
             problem={handing.problem}
@@ -129,7 +142,7 @@ function useSendDialog(props: SendFeedbackProps) {
     props.onClose();
     endFeedback(capture);
   };
-  const still = useStill(capture, canvas, props.initialCrop);
+  const still = useStill(capture, canvas, props.initialCrop, props.withoutScreenshot === true);
   const sending = useSend(props, end, still, textField);
   const again = selectAgain === undefined ? undefined : () => selectAgain(sending.text);
   const cancel = () => {

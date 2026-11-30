@@ -20,6 +20,8 @@ const capture: FeedbackCapture = {
   end: async () => undefined,
   requestScreenAccess: async () => "granted",
   openScreenSettings: async () => undefined,
+  sendWithoutScreenshot: async () => undefined,
+  onWithoutScreenshot: () => () => undefined,
 };
 
 function greyCrop() {

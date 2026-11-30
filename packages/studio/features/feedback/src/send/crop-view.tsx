@@ -106,6 +106,21 @@ export function PressLine(props: PressLineProps) {
   );
 }
 
+/**
+ * The dialog without a screenshot has no crop: only "{App} · {Window title}" of the window the
+ * shortcut was pressed in, where the line under the crop would be.
+ */
+export function PressedOnlyLine({ pressed }: { readonly pressed: PressedWindow }) {
+  return (
+    <p
+      className="order-2 min-w-0 truncate font-mono text-caption text-fg-muted"
+      data-feedback-pressed=""
+    >
+      {pressLine(pressed, "") || lineHeight}
+    </p>
+  );
+}
+
 /** The skeleton fill over the whole box, after 300 ms, breathing three times. */
 function CropSkeleton() {
   const shown = useShownAfterWait(true);

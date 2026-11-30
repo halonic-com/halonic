@@ -62,7 +62,40 @@ verifies("feedback.unavailable", () => {
     expect(ends).toHaveLength(2);
     expect(shell.invoke).not.toHaveBeenCalledWith("plugin:feedback|start");
   });
+
+  it("offers Send without a screenshot, which asks the shell for that and nothing else", async () => {
+    await expectSendsWithoutScreenshot({ kind: "unavailable" });
+  });
 });
+
+/**
+ * "Send without a screenshot" asks the shell once; when the shell refuses, as `gone` once the
+ * window that pressed closed, the window says why in the console and ends the feedback.
+ */
+async function expectSendsWithoutScreenshot(shown: FeedbackWindow) {
+  const shell = await mount(shown);
+  await act(async () => button("Send without a screenshot")?.click());
+  expect(commands(shell)).toEqual(["plugin:feedback|without_screenshot"]);
+  act(() => mounted?.unmount());
+  mounted = undefined;
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const refusing = await mount(
+      shown,
+      fakeShell(async (command) =>
+        command === "plugin:feedback|without_screenshot" ? Promise.reject("gone") : null,
+      ),
+    );
+    await act(async () => button("Send without a screenshot")?.click());
+    expect(commands(refusing)).toEqual([
+      "plugin:feedback|without_screenshot",
+      "plugin:feedback|end",
+    ]);
+    expect(logged).toHaveBeenCalledWith("The feedback can't be sent without a screenshot:", "gone");
+  } finally {
+    logged.mockRestore();
+  }
+}
 
 verifies("feedback.permission", () => {
   const firstTime = { kind: "permission", asked: false, shortcut: "⌘⌥F" } as const;
@@ -111,6 +144,10 @@ verifies("feedback.permission", () => {
     act(() => button("Not now")?.click());
     act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
     expect(commands(shell)).toEqual(["plugin:feedback|end", "plugin:feedback|end"]);
+  });
+
+  it("offers Send without a screenshot, which asks the shell for that and not macOS", async () => {
+    await expectSendsWithoutScreenshot(firstTime);
   });
 
   it("reads the shell's hint and shortcut from the page, and the defaults without them", () => {

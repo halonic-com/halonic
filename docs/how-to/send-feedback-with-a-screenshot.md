@@ -41,4 +41,6 @@ In **Settings › Keyboard**, find the **Send feedback** row and choose **Change
 
 ## Where it doesn't work
 
-On macOS, and on Linux with Wayland, Studio can't take a screenshot. The shortcut, or **Send feedback** in **Help**, opens a small window that says "Studio can't take a screenshot for feedback on this system." Choose **Not now** to close it.
+On macOS, and on Linux with Wayland, Studio can't take a screenshot. The shortcut, or **Send feedback** in **Help**, opens a small window that says "Studio can't take a screenshot for feedback on this system." Choose **Not now** to close it. Choose **Send without a screenshot** to write your feedback anyway: the Send feedback dialog opens without a picture in the window where you pressed the shortcut, and the task gets no attachment.
+
+On macOS, until you allow Screen Recording for Studio, the shortcut opens a window that explains how to allow it. It offers **Send without a screenshot** too.
