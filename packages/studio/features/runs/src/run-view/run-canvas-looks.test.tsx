@@ -79,6 +79,10 @@ verifies("runs.run-canvas-looks", () => {
   });
 
   it("joins the steps' marks with a line and draws no rule between the steps", async () => {
+    // jsdom lays nothing out; give the marks a size so the card draws its line.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 20, 20),
+    );
     const root = await openOnCanvas(
       running.id,
       fakeSource([running], { [running.id]: threeSteps }),
@@ -89,6 +93,7 @@ verifies("runs.run-canvas-looks", () => {
     expect(card?.querySelector("[data-step-mark]")?.className).toContain("z-[1]");
     // The kit's flush rows draw their rule as the main cell's `::before`, which the card hides.
     expect(card?.querySelector("table")?.closest("[class*='before:hidden']")).not.toBeNull();
+    expect(card?.querySelector("[data-part='step-line']")).not.toBeNull();
   });
 
   it("runs the line from the first step's mark to the last one's", () => {

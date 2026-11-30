@@ -37,7 +37,7 @@ export function blockedFailure(
 
 /**
  * The failed banner for a run the sandbox stopped: which sites, and **See the step**. On the
- * canvas (`strip`) it is a strip across the pane, as the run's other failed banners are.
+ * canvas (`strip`) it is a strip across the pane, as a failed run's banner is.
  */
 export function BlockedFailureBanner({
   failure,

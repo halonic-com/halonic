@@ -16,8 +16,9 @@ import { routineOf, startedVersion } from "./run-page-shared.tsx";
  * The card docked at the canvas's right: Every step, a hairline, then Details, both headed in
  * small capitals. It is the kit's `SidePanel` frame (scrolling body, hairline at its left) without
  * a header row or the panel's focus on mount: the card is part of the page, so opening a run, a
- * run that shows after loading, or a step panel closing leaves focus where it was. While a step panel stands in its place it stays mounted
- * but hidden, so the panel's close can give focus back to the row that opened it.
+ * run that shows after loading, or a step panel closing leaves focus where it was. While a step
+ * panel stands in its place it stays mounted but hidden, so the panel's close can give focus back
+ * to the row that opened it.
  */
 export function DockedCard({
   run,
