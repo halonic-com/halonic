@@ -268,6 +268,9 @@ export interface WorkflowConfiguration extends WorkflowRef {
   readonly problems: readonly WorkflowProblem[];
 }
 
+// The canvas Runs shows an open run on (`RunCanvasService`, workflows.canvas.run-canvas): the app
+// provides it from this, as Runs and Workflows can't provide each other's services.
+export { runCanvasOf } from "./canvas/run-canvas-service.tsx";
 export type { NewWorkflow, TrashedWorkflow, WorkflowHub, WorkflowUsers } from "./lifecycle-api.ts";
 export { type WorkflowReviewHost, WorkflowReviewService } from "./review-api.ts";
 export type { WorkflowTestCase, WorkflowTestResult, WorkflowTests } from "./tests-api.ts";
