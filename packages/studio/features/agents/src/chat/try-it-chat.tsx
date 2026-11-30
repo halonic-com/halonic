@@ -113,6 +113,13 @@ export function TryItChatView(props: TryItChatViewProps) {
     setFocusLink((count) => count + 1);
     return true;
   };
+  // Send anyway on a sandbox that can't start brings up the Callout; its first line takes focus
+  // once it has rendered.
+  const [focusCallout, setFocusCallout] = useState(0);
+  useEffect(() => {
+    if (focusCallout === 0) return;
+    document.getElementById(lineId)?.focus();
+  }, [focusCallout, lineId]);
 
   const sendNow = (message: string, { fromBox = true } = {}) => {
     // A message that couldn't start, because another turn did first, stays in the box.
@@ -126,8 +133,7 @@ export function TryItChatView(props: TryItChatViewProps) {
   const refused = (message: string) => {
     setDraft((current) => (current === "" ? message : current));
     void chat.askTrust().then((trusted) => {
-      if (!trusted) return;
-      chat.send(message, refused);
+      if (!trusted || !chat.send(message, refused)) return;
       setDraft((current) => (current === message ? "" : current));
     });
   };
@@ -138,6 +144,13 @@ export function TryItChatView(props: TryItChatViewProps) {
     const hold = keyChecked ? undefined : chatSecretHold(draft);
     if (hold !== undefined) {
       setHeld(hold);
+      return;
+    }
+    // The sandbox can't start, so a press would start nothing: Send anyway takes the held line
+    // away, and the Callout shows in its place with focus on its first line (HAL-21996).
+    if (sandbox.blocksRun) {
+      setHeld(undefined);
+      setFocusCallout((count) => count + 1);
       return;
     }
     // Send anyway takes the held line away, so the model's line shows in its place.
@@ -200,6 +213,14 @@ export function TryItChatView(props: TryItChatViewProps) {
 
   const sandboxBlocks = problem?.kind === "sandbox";
   const sandboxRefused = sandboxBlocks && sandbox.refused !== undefined;
+  // Try again waits until the engine answers again (H13). While the sandbox can't start, it would
+  // start nothing: it waits in its place with the Callout's first line as its reason (states D5),
+  // and isn't offered while a line that comes before the Callout shows instead (HAL-21996).
+  const lastTryAgain = (): TryAgain | undefined => {
+    if (chat.engineQuiet) return undefined;
+    if (!sandbox.blocksRun) return { onClick: tryAgain };
+    return sandboxBlocks ? { onClick: tryAgain, unavailable: { reason: lineId } } : undefined;
+  };
   // The Callout stays out of the box's status region, so its buttons aren't read with it; only its
   // first line is read, once, when it shows (C516 S-5).
   const announce = props.announce;
@@ -243,13 +264,7 @@ export function TryItChatView(props: TryItChatViewProps) {
                 name={name}
                 ui={replyUi(index)}
                 openModels={props.ways.goToKeyField}
-                // Try again waits until the engine answers again (H13), and isn't offered while the
-                // sandbox can't start, where it would start nothing.
-                tryAgain={
-                  index === turns.length - 1 && !chat.engineQuiet && !sandboxBlocks
-                    ? tryAgain
-                    : undefined
-                }
+                tryAgain={index === turns.length - 1 ? lastTryAgain() : undefined}
               />
             </Fragment>
           ))}
@@ -285,6 +300,9 @@ export function TryItChatView(props: TryItChatViewProps) {
   );
 }
 
+/** The last reply's Try again: what it does, and its reason while it waits. */
+type TryAgain = Pick<ChatAction, "onClick" | "unavailable">;
+
 function Reply({
   turn,
   name,
@@ -298,7 +316,7 @@ function Reply({
   /** Opens Models, where keys are kept, for a failure because of the model's key. */
   readonly openModels: () => void;
   /** Only the last reply offers Try again: it sends its message again. */
-  readonly tryAgain: (() => void) | undefined;
+  readonly tryAgain: TryAgain | undefined;
 }) {
   return (
     <ChatMessage from="reply" heading={tryItWords.said(name)} busy={turn.end === undefined}>
@@ -337,7 +355,7 @@ function EndLine({
   readonly end: ReplyEnd;
   readonly name: string;
   readonly openModels: () => void;
-  readonly tryAgain: (() => void) | undefined;
+  readonly tryAgain: TryAgain | undefined;
 }) {
   const copy = useCopyDetails();
   const details = end.kind === "failed" ? end.details : undefined;
@@ -345,7 +363,7 @@ function EndLine({
   if (details !== undefined) {
     again = [{ label: copyDetailsWords.label, onClick: () => void copy(details) }];
   } else if (tryAgain !== undefined && !("toolsRan" in end && end.toolsRan)) {
-    again = [{ label: tryItWords.tryAgain, onClick: tryAgain }];
+    again = [{ label: tryItWords.tryAgain, ...tryAgain }];
   }
   const fixKey: ChatAction[] =
     end.kind === "failed" && end.needsKey === true

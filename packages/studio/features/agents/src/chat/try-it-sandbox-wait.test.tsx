@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-import type { SandboxStartResult } from "@halonicjs/app";
+import type { SandboxStartCheck, SandboxStartResult } from "@halonicjs/app";
 import type { SavedChat } from "@halonicjs/ports";
 import { createToastStore, ToastStoreProvider } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { AgentHarnessId } from "../api.ts";
+import type { HarnessStrip } from "../configuration/harness-strip.ts";
 import { buttonNamed, redraw, show, unmount } from "../test-support.tsx";
-import { Chat, memorySessions, scriptedHost, sendMessage } from "./try-it-test-support.tsx";
+import { TryItChatView } from "./try-it-chat.tsx";
+import { Chat, memorySessions, scriptedHost, sendMessage, sorter } from "./try-it-test-support.tsx";
+import { useTryItChat } from "./use-try-it-chat.ts";
 
 afterEach(() => unmount());
 
@@ -92,8 +95,11 @@ verifies("agents.chat.sandbox", () => {
     expect(box(page).value).toBe("");
   });
 
-  /** A turn that failed on Halonic's own loop, then the agent moved to Claude Code: check held. */
-  async function failedTurnWhileStarting() {
+  /**
+   * A turn that failed on Halonic's own loop, then the agent moved to Claude Code, whose check is
+   * held and whose strip is `harnessStrip`.
+   */
+  async function failedTurnWhileStarting(harnessStrip: HarnessStrip | null = null) {
     const script = scriptedHost();
     const held = heldCheck();
     const chat = (harness: AgentHarnessId) => (
@@ -102,6 +108,7 @@ verifies("agents.chat.sandbox", () => {
           host={script.host}
           announce={vi.fn()}
           harness={harness}
+          harnessStrip={harness === "halonic" ? null : harnessStrip}
           sandboxStartCheck={held.check}
         />
       </ToastStoreProvider>
@@ -133,4 +140,85 @@ verifies("agents.chat.sandbox", () => {
     expect(lastSent(requests)).toBe("Sort only today's mail");
     expect(box(page).value).toBe("");
   });
+
+  it("keeps Try again in its place, waiting on the Callout's first line, when the check refuses", async () => {
+    const { page, requests, answer } = await failedTurnWhileStarting();
+    buttonNamed(page, "Try again")?.focus();
+    await answer(refused);
+    const again = buttonNamed(page, "Try again") as HTMLButtonElement;
+    expect(document.activeElement).toBe(again);
+    expect(again.getAttribute("aria-disabled")).toBe("true");
+    expect(document.getElementById(again.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      cantRun,
+    );
+    await act(async () => again.click());
+    expect(requests).toHaveLength(1);
+  });
+
+  it("doesn't offer Try again while the check refuses under a held message", async () => {
+    const { page, answer } = await failedTurnWhileStarting();
+    await sendMessage(page, key);
+    await answer(refused);
+    expect(page.textContent).toContain("Send anyway");
+    expect(page.textContent).not.toContain(cantRun);
+    expect(buttonNamed(page, "Try again")).toBeUndefined();
+  });
+
+  it("doesn't offer Try again while the check refuses under a harness that isn't installed", async () => {
+    const { page, answer } = await failedTurnWhileStarting("not-installed");
+    await answer(refused);
+    expect(page.textContent).toContain("Sorter can't run until Claude Code is installed.");
+    expect(buttonNamed(page, "Try again")).toBeUndefined();
+  });
+
+  it("brings up the Callout with focus on its first line when Send anyway meets a refusing check", async () => {
+    const { page, requests, answer } = await failedTurnWhileStarting();
+    await sendMessage(page, key);
+    await answer(refused);
+    await act(async () => buttonNamed(page, "Send anyway")?.click());
+    expect(page.textContent).not.toContain("Send anyway");
+    expect(document.activeElement?.textContent).toBe(cantRun);
+    expect(requests).toHaveLength(1);
+    expect(box(page).value).toBe(key);
+  });
+
+  it("keeps a waiting message in the box when it can't go once the check passes", async () => {
+    const { host, requests } = scriptedHost();
+    const held = heldCheck();
+    const page = await show(
+      <ToastStoreProvider store={createToastStore()}>
+        <ChatThatCantSend host={host} sandboxStartCheck={held.check} />
+      </ToastStoreProvider>,
+    );
+    await sendMessage(page, "Sort this mail");
+    await held.answer({ ok: true });
+    expect(requests).toHaveLength(0);
+    expect(box(page).value).toBe("Sort this mail");
+  });
 });
+
+const refused: SandboxStartResult = { ok: false, reason: "bubblewrap-missing" };
+const cantRun = "Sorter can't run: the sandbox can't start on this computer.";
+/** Text shaped like a key, so Send holds it and offers Send anyway. */
+const key = `sk-${"a1B2".repeat(6)}`;
+
+/** Sorter's chat whose every send answers that another turn started first. */
+function ChatThatCantSend({
+  host,
+  sandboxStartCheck,
+}: {
+  readonly host: ReturnType<typeof scriptedHost>["host"];
+  readonly sandboxStartCheck: SandboxStartCheck;
+}) {
+  const chat = useTryItChat({ host, agent: sorter, name: "Sorter", announce: () => {} });
+  return (
+    <TryItChatView
+      chat={{ ...chat, send: () => false }}
+      name="Sorter"
+      harness="claude-code"
+      harnessStrip={null}
+      ways={{ goToKeyField: () => {}, openHarness: () => {}, setTheKey: () => {} }}
+      sandboxStartCheck={sandboxStartCheck}
+    />
+  );
+}
