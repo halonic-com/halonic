@@ -71,12 +71,16 @@ fn served_page_test_sees_runs_granted_to_the_local_main_window_only() {
 }
 
 #[test]
-fn served_page_test_sees_run_file_save_granted_to_the_local_main_window_only() {
-    // A remote page must never reach the save dialog or a run's files.
+fn served_page_test_sees_run_file_save_granted_to_the_local_main_and_rail_windows_only() {
+    // A remote page must never reach the save dialog or a run's files. The
+    // rail entries' own windows show the Runs page too (HAL-22569).
     let text = include_str!("../../capabilities/desktop-run-files.json");
     let capability: Value = serde_json::from_str(text).expect("the capability is JSON");
     assert_eq!(capability["local"], true);
-    assert_eq!(capability["windows"], json!(["main"]));
+    assert_eq!(
+        capability["windows"],
+        json!(["main", "home", "code", "library", "runs", "changes"])
+    );
     assert!(capability.get("remote").is_none(), "{capability}");
     assert_eq!(capability["permissions"], json!(["allow-run-file-save"]));
 }
