@@ -3,6 +3,7 @@
 - Task: HAL-21526
 - Approval: Liam signs this note as the CTO; Nora named this way in her review of #7444
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:YcVwaAen/5ZavCAoYqsxjozd2Dildi2oMqFIY14+SDvYhu4Ul6SMUCm7/zLiulrGka9s6LxHkK9ofSrT0L7bAQ==
 
 ## What changes
 
