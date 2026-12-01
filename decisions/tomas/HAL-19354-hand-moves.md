@@ -3,6 +3,7 @@
 - Task: HAL-19354
 - Approval: the board's scope on HAL-19354 of 30 Nov ("no reversing hand moves"), after the board supervisor's audits found the mover undoing the board's own seat moves. Liam approves the change in review on HAL-19354.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:mEGzqoh0g/1eFpHKRLrXyqjAZ/wJ2l9/kZJVlVbljYxG/b5UoFOgQUUZB9NEIaOgsFth954QALbmxQVvtrn7Cw==
 
 ## What changes
 
