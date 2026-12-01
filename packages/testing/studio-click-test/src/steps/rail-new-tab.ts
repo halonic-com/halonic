@@ -66,7 +66,7 @@ async function opensInNewTab(context: StepContext): Promise<StepOutcome> {
   return outcome;
 }
 
-/** Ctrl-clicks the rail's Inbox and reads the strip: one more tab, on the Inbox, in its place. */
+/** Ctrl-clicks the rail's Inbox and reads the strip: one more Inbox tab, after the active one. */
 async function ctrlClicksInbox(
   context: StepContext,
   before: number,
