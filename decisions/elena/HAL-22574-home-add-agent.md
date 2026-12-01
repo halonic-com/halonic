@@ -2,6 +2,7 @@
 
 - Approval: HAL-22574, PR 2 plan approved by Liam (the click-test step in the same PR); Liam signs this note in review
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:yYYhtVgWJLZc9iMdtNcotLTcZXiV+KzlhEkFovJ9HkJHgrOWGlXEbWvwDgxkqcOnFO9QTpO33mAOvypGtNioDg==
 
 ## What changes
 
