@@ -3,6 +3,7 @@
 - Task: HAL-22526
 - Approval: Liam signs this note as the CTO
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:/+GJQCEcZdKuM2PULyXT0K0UaxynHv4TJx3nTG9a/dYfQRrnxoDlrLubJNd4hVcJD8Aij2paxAm5Gav8NthYCA==
 
 ## What changes
 
