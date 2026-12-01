@@ -90,6 +90,7 @@ function runConnectors(
     listedToolApproval: await studioListedToolApproval({
       definitions,
       folder: { locationOf: async () => location },
+      hostLocationOf: async () => null,
       approvals,
       digest: webCryptoDigest,
       clock,

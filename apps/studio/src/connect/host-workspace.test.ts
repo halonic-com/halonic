@@ -3,7 +3,9 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { hostWorkspaceChat, shellHostLocation } from "./host-workspace.ts";
 
-/** A workspace on a Windows drive, apart from the path, so no line reads as a path on one machine. */
+/**
+ * A workspace on a Windows drive, apart from the path, so no line reads as a path on one machine.
+ */
 const windowsLocation = `${"D:"}\\Work\\Acme demo`;
 const hostLocation = "/mnt/halonic/acme-demo";
 

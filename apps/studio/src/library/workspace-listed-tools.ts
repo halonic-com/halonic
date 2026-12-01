@@ -34,7 +34,7 @@ import {
 } from "@halonicjs/studio-feature-library/api";
 import { filesOf, harnessWorkingFolders, type LoadedWorkspace } from "@halonicjs/workspace";
 import type { ToolLister } from "../connect/agent-host-tool-lister.ts";
-import { type HostLocationOf, hostWorkspace } from "../connect/host-workspace.ts";
+import { type HostLocationOf, hostRootOf, hostWorkspace } from "../connect/host-workspace.ts";
 import { loadOpenFolder } from "../studio/folder-items.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
 import { connectorProgramCommand } from "./connector-program-command.ts";
@@ -174,7 +174,7 @@ export class WorkspaceListedTools implements ListedToolsHost {
   async removeApproval(connectorId: string, toolName: string): Promise<void> {
     const { connector, location } = await this.#open(connectorId);
     await revokeNamedTool(this.#options.approvals, {
-      location,
+      location: await hostRootOf(this.#options.hostLocationOf, location),
       source: connector.id,
       name: toolName,
     });
@@ -207,7 +207,7 @@ export class WorkspaceListedTools implements ListedToolsHost {
 
   /** Starts the connector and checks what it lists against the approvals, as a run would. */
   async #check(source: OpenedSource): Promise<ListedToolApprovalCheck> {
-    const { workspace, connector, location } = source;
+    const { workspace, connector } = source;
     if ("http" in connector.transport) {
       throw new KindedError("unavailable", "Studio can't list this server's tools yet");
     }
@@ -217,8 +217,8 @@ export class WorkspaceListedTools implements ListedToolsHost {
     }
     const grant = trusted.grant;
     const config = connectorConfigOf(connector);
-    // The host gets its own path of the folder; the approvals stay keyed by the real location,
-    // which the Library's waiting list and the CLI read.
+    // The host gets its own path of the folder, and keeps the approvals under it: its approvals
+    // routes answer only for a folder it serves.
     const host = await hostWorkspace(this.#options.folder, this.#options.hostLocationOf);
     const listed = await this.#options
       .listTools(config, {
@@ -234,10 +234,10 @@ export class WorkspaceListedTools implements ListedToolsHost {
         throw new ConnectorCouldntList(listingFailureOf(error, config, source), { cause: error });
       });
     const check = await checkConnectorTools({
-      location,
+      location: host.root,
       connector,
       listed,
-      trust: grant,
+      trust: host.grantOf(grant),
       store: this.#options.approvals,
       digest: this.#options.digest,
       clock: this.#options.clock,

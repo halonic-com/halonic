@@ -33,7 +33,7 @@ import type { RunVersionLoads } from "../engine/page-run-versions.ts";
 import { loadOpenFolder } from "../studio/folder-items.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
 import { agentHostConnectorFactory } from "./agent-host-tool-lister.ts";
-import { type HostLocationOf, hostWorkspace, joinedUnder } from "./host-workspace.ts";
+import { type HostLocationOf, hostRootOf, hostWorkspace, joinedUnder } from "./host-workspace.ts";
 
 /** The sheet hosts of a page's run: none, since the page starts no runner connector. */
 const NO_SHEET_HOSTS: SheetHosts = { plugins: new Map(), integrations: new Map() };
@@ -120,9 +120,11 @@ export function studioRunConnectors(input: StudioRunConnectorsInput): FolderRunC
 export interface StudioListedToolApprovalInput {
   /** The workspace's files, for the connectors' files as they are now. */
   readonly definitions: DefinitionSource;
-  /** The whole folder, for its real location: the approvals' key. */
+  /** The whole folder, for its real location. */
   readonly folder: Pick<FolderReader, "locationOf">;
-  /** The approvals the Library writes, the profile's `tool-approvals` the CLI reads too. */
+  /** Where the agent host sees the folder: the approvals' key (HAL-22663). */
+  readonly hostLocationOf: HostLocationOf;
+  /** The approvals the Library writes, which the agent host keeps in its profile. */
   readonly approvals: ToolApprovalStore;
   readonly digest: Digest;
   readonly clock: Clock;
@@ -132,13 +134,13 @@ export interface StudioListedToolApprovalInput {
 
 /**
  * The runs' approval check of listed tools, against what a person approved in the Library. The
- * key and the address are the ones the Library approves at (`WorkspaceListedTools`): the folder's
- * real location, and the connector's server with no pin, since Studio starts none with one.
+ * key and the address are the ones the Library approves at (`WorkspaceListedTools`): the folder as
+ * the agent host knows it, and the connector's server with no pin, since Studio starts none with one.
  *
  * @throws Error when the workspace folder has no location
  *
  * @example
- * const listedToolApproval = await studioListedToolApproval({ definitions, folder, approvals, digest, clock, reportWaiting });
+ * const listedToolApproval = await studioListedToolApproval({ definitions, folder, hostLocationOf, approvals, digest, clock, reportWaiting });
  */
 export async function studioListedToolApproval(
   input: StudioListedToolApprovalInput,
@@ -147,7 +149,7 @@ export async function studioListedToolApproval(
   if (location === null) throw new Error("the workspace folder has no location");
   return {
     kind: "store",
-    location,
+    location: await hostRootOf(input.hostLocationOf, location),
     store: input.approvals,
     digest: input.digest,
     clock: input.clock,

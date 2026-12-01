@@ -50,6 +50,7 @@ function serviceWithAgentHost() {
       listedToolApproval: await studioListedToolApproval({
         definitions: files,
         folder: { locationOf: async () => location },
+        hostLocationOf: async () => null,
         approvals: new MemoryToolApprovalStore(),
         digest: webCryptoDigest,
         clock: { now: () => new Date("2026-11-21T09:00:00.000Z") },

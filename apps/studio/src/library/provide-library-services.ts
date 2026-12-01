@@ -78,7 +78,7 @@ export function provideLibraryServices(
       hostWaiting:
         listedTools === undefined
           ? undefined
-          : hostWaitingOf(listedTools.approvals, parts.location),
+          : hostWaitingOf(listedTools.approvals, parts.location, shellHostLocation(parts.ipc)),
       onHostWaitingError: (error) => console.error(error),
       onToolsChanged:
         listedTools === undefined ? undefined : (tell) => listedTools.review.subscribe(tell),

@@ -77,6 +77,7 @@ export async function openStudioRunConnectors({
     listedToolApproval: await studioListedToolApproval({
       definitions: new TauriDefinitionStore(files, location),
       folder: new TauriFolderReader(ipc, location),
+      hostLocationOf,
       approvals: new AgentHostToolApprovalStore(transport),
       digest: webCryptoDigest,
       clock: systemClock,

@@ -112,7 +112,7 @@ function lateWindow(transport: AgentHostTransport, refusals = new RefusalsFeed()
     definitions,
     refusals,
     google: { list: async () => [], subscribe: () => () => {} },
-    hostWaiting: hostWaitingOf(approvals, location),
+    hostWaiting: hostWaitingOf(approvals, location, async () => null),
     onHostWaitingError: (error) => hostErrors.push(error),
     onToolsChanged: (tell) => listedTools.subscribe(tell),
   });

@@ -78,9 +78,21 @@ export function hostWorkspaceChat(
   location: string,
 ): (provider: string, request: ChatRequest) => Promise<ChatResponse> {
   return async (provider, request) => {
-    const root = (await hostLocationOf(location)) ?? location;
+    const root = await hostRootOf(hostLocationOf, location);
     return await new AgentHostChat(transport, root).chat(provider, request);
   };
+}
+
+/**
+ * The folder the agent host knows the workspace at `location` by: its host path, or `location`
+ * itself when the host runs beside the shell. The host keeps tool approvals under it too, and
+ * answers `unknown_workspace` for any folder it doesn't serve.
+ */
+export async function hostRootOf(
+  hostLocationOf: HostLocationOf,
+  location: string,
+): Promise<string> {
+  return (await hostLocationOf(location)) ?? location;
 }
 
 /**

@@ -237,7 +237,9 @@ verifies("studio.engine-service", () => {
 });
 
 verifies("studio.host-workspace-location", () => {
-  /** A workspace on a Windows drive, apart from the path, so no line reads as a path on one machine. */
+  /**
+   * A workspace on a Windows drive, apart from the path, so no line reads as a path on one machine.
+   */
   const windowsLocation = `${"D:"}\\Work\\Acme demo`;
   const hostLocation = "/mnt/halonic/acme-demo";
 
