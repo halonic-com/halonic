@@ -16,7 +16,7 @@ import { closeDialogs, onWorkspaceWithoutSettings, openPlace } from "./open-demo
 import { inWideWindow } from "./wide-window.ts";
 
 /** How long the demo's run may take, with its test model, to reach its wait step. */
-const cardWaitMs = 3 * 60_000;
+export const cardWaitMs = 3 * 60_000;
 
 /** An invented customer's email, as in the demo's own test of Support reply. */
 const customerMail = "Hi, my order #1042 arrived damaged. Can I get a refund? — Sam (invented)";
@@ -76,7 +76,7 @@ async function checkAnswerRow(context: StepContext): Promise<StepOutcome> {
 }
 
 /** Starts Support reply from the Inbox's request form with the invented email. */
-async function requestReply(context: StepContext): Promise<StepOutcome> {
+export async function requestReply(context: StepContext): Promise<StepOutcome> {
   if (!(await openPlace(context, screenText.inbox.text))) {
     return { passed: false, code: "NO_INBOX", note: "No Inbox in Places." };
   }

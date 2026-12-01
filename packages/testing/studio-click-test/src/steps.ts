@@ -30,6 +30,7 @@ import { filesTreeSearch } from "./steps/files-tree.ts";
 import { firstRunNarrow } from "./steps/first-run-narrow.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
+import { homeNeedsYou } from "./steps/home-needs-you.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
 import { libraryListColumn } from "./steps/library-list-column.ts";
@@ -89,7 +90,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * after Open demo, which closes and reopens the demo, and the wait card's answers, which
  * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
  * window (HAL-20772) and the rail's waiting count (HAL-21413), then the Runs list's filters,
- * which filter the wait card's run (HAL-21418),
+ * which filter the wait card's run (HAL-21418), then Home's Needs you (HAL-22439), which starts
+ * four runs of its own, after the Runs filters that read the wait card's run,
  * then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
@@ -170,6 +172,7 @@ export const clickTestSteps: readonly Step[] = [
   runsListColumn,
   railWaitingCount,
   runsFilters,
+  homeNeedsYou,
   messengerInStudio,
   filesTreeSearch,
   fileMenuToast,
