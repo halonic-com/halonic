@@ -43,6 +43,8 @@ export const firstRunWonText = {
 /** How long the first run, on Sample answers, may take to reach its wait step. */
 const runWaitMs = 3 * 60_000;
 const showWaitMs = 30_000;
+/** Longer than the Inbox card's 1 s guard against a press that comes too soon. */
+const decisionGuardMs = 1_500;
 
 const { empty: emptyLine, youDidIt: youDidItTitle } = firstRunWonText;
 // Pick a model's options are native radios inside a <label> with the title (`OptionCard`), so the
@@ -120,12 +122,16 @@ async function winFirstRun(context: StepContext): Promise<StepOutcome> {
 /**
  * Clicks Approve on the run's card. Open Inbox may leave the card closed in the Inbox's list, as
  * the click test's run 46584004720 saw, so the card is then opened from its row, as `wait-card`
- * does.
+ * does. The click waits out the card's 1 s guard (`inbox.approval-card`), which silently drops a
+ * pointer press in the card's first second, as the click test's run 46591408799 saw.
  */
 async function approveRunCard(context: StepContext): Promise<boolean> {
-  if (await clickXPathWhenShown(context, answerParts.first, 10_000)) return true;
-  await clickRow(context, screenText.waitTitle.text, 10_000);
-  return clickXPathWhenShown(context, answerParts.first, 20_000);
+  if (!(await foundWithin(context, answerParts.first, 10_000))) {
+    await clickRow(context, screenText.waitTitle.text, 10_000);
+    if (!(await foundWithin(context, answerParts.first, 20_000))) return false;
+  }
+  await context.sleep(decisionGuardMs);
+  return clickXPathWhenShown(context, answerParts.first, 10_000);
 }
 
 /** Closes "You did it", reads where focus went, then tries Run again in the empty pane. */

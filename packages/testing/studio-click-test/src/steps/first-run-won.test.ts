@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { button, fakeStudio } from "../fake-studio.test-helper.ts";
 import { basicsText, buttonLabels, screenText } from "../words.ts";
 import { firstRunWon, firstRunWonParts, firstRunWonText } from "./first-run-won.ts";
+import { answerParts } from "./wait-card.ts";
 
 const { sample, continue: continueWord, openInbox, youDidIt, empty, needsYou } = firstRunWonText;
 const welcomeText = `${basicsText.welcomeTitle.text} ${buttonLabels.openDemo.text}`;
@@ -39,7 +40,10 @@ function welcome(
   button(studio, "main", screenText.runFirstWorkflow.text, () => show(sample.text));
   button(studio, "main", sample.text);
   button(studio, "main", continueWord.text, () => show(openInbox.text));
-  button(studio, "main", openInbox.text, () => show(screenText.waitTitle.text));
+  button(studio, "main", openInbox.text, () => {
+    studio.elements.set(answerParts.first, 1);
+    show(screenText.waitTitle.text);
+  });
   button(studio, "main", approveName, () => {
     studio.elements.set(firstRunWonParts.youDidIt, 1);
     show(youDidIt.text);
@@ -128,14 +132,37 @@ verifies("studio-click-test.first-run-won-step", () => {
     const studio = welcome();
     const main = studio.windows.get("main");
     const approve = main?.buttons.get(approveName);
-    // Until its row is clicked, the card's title is only the row's: Approve can't be clicked.
-    studio.shownWithin.set(approveName, "(");
+    // Until its row is clicked, the card's title is only the row's: Approve doesn't show.
+    button(studio, "main", openInbox.text, () => {
+      if (main !== undefined) main.text = screenText.waitTitle.text;
+    });
     button(studio, "main", approveName, () => {
-      studio.shownWithin.delete(approveName);
+      studio.elements.set(answerParts.first, 1);
       if (approve !== undefined) button(studio, "main", approveName, approve);
     });
     await expect(firstRunWon.run(studio.context)).resolves.toEqual({ passed: true });
     expect(studio.clicks.filter((name) => name === approveName)).toHaveLength(2);
+  });
+
+  it("waits out the card's 1 s guard before Approve, which drops an earlier click", async () => {
+    const studio = welcome();
+    const main = studio.windows.get("main");
+    const approve = main?.buttons.get(approveName);
+    // The fake's clock moves only on the step's sleeps, as the guard counts from the card showing.
+    let clock = 0;
+    let shownAt = 0;
+    const sleep = async (ms: number) => {
+      clock += ms;
+    };
+    button(studio, "main", openInbox.text, () => {
+      shownAt = clock;
+      studio.elements.set(answerParts.first, 1);
+      if (main !== undefined) main.text = screenText.waitTitle.text;
+    });
+    button(studio, "main", approveName, () => {
+      if (clock - shownAt >= 1_000) approve?.();
+    });
+    await expect(firstRunWon.run({ ...studio.context, sleep })).resolves.toEqual({ passed: true });
   });
 
   it("fails as NO_WAIT_ANSWERS when the run's card has no Approve", async () => {
