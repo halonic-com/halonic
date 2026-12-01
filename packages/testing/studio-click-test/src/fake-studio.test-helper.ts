@@ -82,6 +82,8 @@ export interface FakeStudio {
   readonly demoFiles: Map<string, string>;
   /** Every demo file a step wrote, with its text, in order. */
   readonly demoWrites: { readonly path: string; readonly text: string }[];
+  /** Every demo file a step removed, in order. */
+  readonly demoRemoves: string[];
   /** Every drag a step held down, in order. */
   readonly drags: { readonly from: Point; readonly to: Point }[];
   /** What a held drag does to the page, such as drawing a box. */
@@ -133,6 +135,7 @@ export function fakeStudio(text = ""): FakeStudio {
     resizeRefusal: undefined,
     demoFiles: new Map(),
     demoWrites: [],
+    demoRemoves: [],
     drags: [],
     onDrag: () => undefined,
     dragHeld: false,
@@ -313,6 +316,13 @@ export function fakeStudio(text = ""): FakeStudio {
         write: async (path: string, text: string) => {
           studio.demoWrites.push({ path, text });
           studio.demoFiles.set(path, text);
+        },
+        remove: async (path: string) => {
+          studio.demoRemoves.push(path);
+          studio.demoFiles.delete(path);
+        },
+        removeEmptyFolder: async (path: string) => {
+          studio.demoRemoves.push(`${path}/`);
         },
       },
       sandboxParts: async () => studio.sandboxParts,

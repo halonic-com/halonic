@@ -65,7 +65,12 @@ export interface StepContext {
 /** Reads and writes a file of the demo's folder, by its path in the demo, such as `providers/mock.yaml`. */
 export interface DemoFiles {
   read(path: string): Promise<string>;
+  /** Writes the file, making the folders it is in when the demo has none yet. */
   write(path: string, text: string): Promise<void>;
+  /** Removes the file; one that isn't there is fine. */
+  remove(path: string): Promise<void>;
+  /** Removes the folder when it is empty; one that isn't there, or still holds files, stays as it is. */
+  removeEmptyFolder(path: string): Promise<void>;
 }
 
 /** One step of the click test, as a person would do it. */
