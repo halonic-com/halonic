@@ -188,7 +188,8 @@ whose code is gone for good.
 
 The Studio is getting a second renderer (web, phone) next to the desktop
 app (HAL-21548). Feature logic can only move to it when it doesn't depend on
-React or on the desktop shell, so `renderer-free` keeps new code that way:
+React or on the desktop shell, so `renderer-free` keeps new code that way
+(what a renderer may use instead: [The app boundary](app-boundary.md)):
 
 - In a Studio feature (layer `studio`, name starting
   `@halonicjs/studio-feature-`), a `.ts` file may not import `react`,

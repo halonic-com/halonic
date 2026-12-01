@@ -4,6 +4,7 @@ The Studio's feature registry and the contribution points features plug into, wi
 frame and the parts inside it. The registry, the points and the window's state (announcer, close
 stack, engine, save state, tabs) have no React; `ShellFrame`, `WindowTabStrip`, `TitleBarBrand`,
 `HistoryButtons`, `StatusBarSaveNote`, `StatusBarItems`, `EngineLine` and `SidebarResizeEdge` are React components.
+What a second renderer (web, phone) may use from the app: [The app boundary](../../../docs/guides/app-boundary.md).
 
 - **Layer:** studio
 - **Owner:** elena
