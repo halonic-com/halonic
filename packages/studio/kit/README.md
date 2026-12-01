@@ -1236,7 +1236,8 @@ item on the right under a `ContentHeader`.
 - **`PlainList` and `PlainRow`** draw a list of buttons, one per row, each a Tab stop: the
   Messenger's chats. A row has a 48px picture (`Avatar size="sidebar"`), a title over one line, a
   time, a violet `flag` dot, an `unread` count or dot, and an `action` shown in place of the time on
-  hover or focus.
+  hover or focus. A hovered row is filled `surface-subtle`, a step lighter than the `current` row's
+  `surface-muted`, so only the open row looks open.
 - **A `plain` `List`** draws the same rows inside the List's grid: one Tab stop, the arrows between
   rows, a heading, loading rows and an Empty state. Use it where the list already is a `List`, as
   the Inbox's Needs you is, so its keyboard and its states stay. Its rows take `unread` too, drawn
