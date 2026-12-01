@@ -54,9 +54,9 @@ export interface StepBodyProps {
   /** Where the sign-in can run: the button here, or the text for another computer. */
   readonly signInEntry: SignInEntry;
   /** What step 7's sign-in needs from the host and the record. */
-  readonly signIn: Omit<SignInPanelProps, "answering" | "whileWaiting">;
+  readonly signIn: Omit<SignInPanelProps, "answering" | "whileWaiting" | "clientIdStep">;
   /** The last check per service, shown above the button once a sign-in has come back. */
-  readonly results: SignInResultsProps;
+  readonly results: Omit<SignInResultsProps, "credentialsStep">;
   /** The note for a sign-in that came back for another account. */
   readonly wrongAccount: WrongAccountProps;
   /** How the last sign-in ended without signing anyone in, as a note above the button. */
@@ -112,6 +112,9 @@ export function StepBody(props: StepBodyProps) {
       });
       // Google's error page never comes back, so leaving to fix the cause ends the wait first. A
       // failed cancel must not stop the person: the host drops the sign-in after 10 minutes anyway.
+      // The client and credentials steps come right before the sign-in, after step 4 is left in or
+      // out, so their numbers follow from its own.
+      const fixSteps = { client: step.number - 2, credentials: step.number - 1 };
       const leaveWaiting = (id: StepId) => {
         props.signIn.cancel().catch(() => {});
         props.onOpenStep(id);
@@ -131,9 +134,10 @@ export function StepBody(props: StepBodyProps) {
           <SignInEnded
             {...props.signInEnded}
             adminNote={note}
+            secretStep={fixSteps.credentials}
             onOpenSecretStep={() => props.onOpenStep("credentials")}
           />
-          <SignInResults {...props.results} />
+          <SignInResults {...props.results} credentialsStep={fixSteps.credentials} />
           {props.signInEntry.kind === "elsewhere" ? (
             <SignInElsewhere
               accountRef={props.accountRef}
@@ -144,12 +148,14 @@ export function StepBody(props: StepBodyProps) {
             <SignInPanel
               {...props.signIn}
               answering={props.answering}
+              clientIdStep={fixSteps.credentials}
               whileWaiting={
                 <GoogleErrorList
                   accountType={props.accountType}
                   publishing={props.publishing}
                   email={props.results.email}
                   adminNote={note}
+                  steps={fixSteps}
                   onOpenStep={leaveWaiting}
                   onClearConsentTick={() => props.onConsentTick(false)}
                 />

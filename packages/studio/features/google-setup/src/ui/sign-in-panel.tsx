@@ -19,7 +19,9 @@ export interface SignInPanelProps {
   /** When the last sign-in came back cancelled, refused or blocked, from the setup record. */
   readonly signInEndedAt: string | null;
   readonly answering: boolean;
-  /** Opens step 6, for "check the client ID". */
+  /** The number of the step that holds the client ID: 6, or 5 in *Testing*. */
+  readonly clientIdStep: number;
+  /** Opens that step, for "check the client ID". */
   readonly onOpenClientStep: () => void;
   /** What shows under the waiting state: Google's own error pages, which never come back here. */
   readonly whileWaiting: ReactNode;
@@ -53,7 +55,7 @@ const googleSignInOrigin = new URL(googleAuthEndpoint).origin;
 export function SignInPanel(props: SignInPanelProps) {
   const { start, cancel, signInStartedAt, lastSignInAt, wrongAccountAt, signInEndedAt } = props;
   const { answering } = props;
-  const { onOpenClientStep, whileWaiting } = props;
+  const { clientIdStep, onOpenClientStep, whileWaiting } = props;
   const openSignIn = useOpenSignIn();
   const notAnswering = useNotAnswering();
   const reason = useId();
@@ -148,9 +150,9 @@ export function SignInPanel(props: SignInPanelProps) {
         <Callout tone="attention">
           <span className="flex flex-col items-start gap-1">
             The sign-in didn't come back, or Google showed an error page instead. If it did, check
-            the client ID in step 6. Then sign in again.
+            the client ID in step {clientIdStep}. Then sign in again.
             <Button variant="ghost" size="sm" onClick={onOpenClientStep}>
-              Open step 6
+              Open step {clientIdStep}
             </Button>
           </span>
         </Callout>

@@ -1,6 +1,6 @@
 import type { AccountType, PersonalPublishing, StepId } from "@halonicjs/google-setup";
 import { Button, CopyButton, Disclosure } from "@halonicjs/studio-kit";
-import { type ErrorAction, errorRows } from "./google-error-rows.ts";
+import { type ErrorAction, errorRows, type FixSteps } from "./google-error-rows.ts";
 
 /** Props for {@link GoogleErrorList}. */
 export interface GoogleErrorListProps {
@@ -11,6 +11,8 @@ export interface GoogleErrorListProps {
   readonly email: string;
   /** The note for the admin, for the row about an admin block. */
   readonly adminNote: string;
+  /** The numbers the fixes name and their buttons open. */
+  readonly steps: FixSteps;
   readonly onOpenStep: (step: StepId) => void;
   /** Clears step 3's required tick, so step 3 asks for it again. */
   readonly onClearConsentTick: () => void;
@@ -40,7 +42,7 @@ export function GoogleErrorList(props: GoogleErrorListProps) {
   return (
     <Disclosure summary="Google showed an error instead?">
       <ul className="flex flex-col gap-3 p-4 text-body">
-        {errorRows(accountType, email, props.publishing).map((row) => (
+        {errorRows(accountType, email, props.publishing, props.steps).map((row) => (
           <li key={row.code} className="flex flex-col items-start gap-1">
             <strong className="text-body-strong">{row.code}</strong>
             <span>{row.fix}</span>

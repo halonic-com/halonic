@@ -62,6 +62,8 @@ export interface SignInResultsProps {
   readonly answering: boolean;
   /** A personal *Testing* app's sign-in: when Google ends it, and when Studio reminds you. */
   readonly weekly: WeeklySignIn | null;
+  /** The number of the step that holds the client ID and secret, for a refused client. */
+  readonly credentialsStep: number;
 }
 
 /**
@@ -100,7 +102,7 @@ export function SignInResults(props: SignInResultsProps) {
     setChecking(true);
     setNote(null);
     try {
-      setNote(checkAgainText(await onCheckAgain()));
+      setNote(checkAgainText(await onCheckAgain(), props.credentialsStep));
     } catch (error) {
       setNote(failureLine("check again", error));
     } finally {
