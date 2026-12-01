@@ -1,8 +1,9 @@
-import { startsOnRunVersion } from "@halonicjs/adapter-workspace-engine-node";
+import { startsOnRunVersion, VersionRefusedError } from "@halonicjs/adapter-workspace-engine-node";
 import type { RunVersion } from "@halonicjs/events";
 import type { RunExecutor, StartRunRequest } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
+import { startRefusals } from "./start-refusals.ts";
 
 /** An executor that records the starts it is given; nothing else is called in these tests. */
 function recordingExecutor(): { executor: RunExecutor; starts: StartRunRequest[] } {
@@ -17,7 +18,9 @@ function recordingExecutor(): { executor: RunExecutor; starts: StartRunRequest[]
   return { executor, starts };
 }
 
-const nothingLive = { message: "Nothing is live yet, so there is nothing to run." };
+const refusals = startRefusals;
+
+const live: RunVersion = { reads: "live-version", commit: "abc123", versionDate: "2026-11-30" };
 
 const request: StartRunRequest = { hubId: "lab", workflowId: "change", input: {} };
 
@@ -35,7 +38,7 @@ verifies("agent-host.engine-run-version", () => {
       versionDate: "2026-11-30",
     };
     let current = atOpen;
-    const runs = startsOnRunVersion(executor, async () => current, nothingLive);
+    const runs = startsOnRunVersion(executor, async () => current, refusals);
 
     await runs.start(request);
     current = afterSave;
@@ -56,7 +59,7 @@ verifies("agent-host.engine-run-version", () => {
       async () => {
         throw new Error("The current version must not be read.");
       },
-      nothingLive,
+      refusals,
     ).start(named);
 
     expect(starts).toEqual([named]);
@@ -66,11 +69,37 @@ verifies("agent-host.engine-run-version", () => {
     const { executor, starts } = recordingExecutor();
 
     await expect(
-      startsOnRunVersion(executor, async () => null, nothingLive).start(request),
+      startsOnRunVersion(executor, async () => null, refusals).start(request),
     ).rejects.toMatchObject({
       kind: "conflict",
       message: "Nothing is live yet, so there is nothing to run.",
     });
     expect(starts).toEqual([]);
+  });
+
+  it("words a start refused because local only changed, never with the reason's id (HAL-22325)", async () => {
+    const refused = new VersionRefusedError({
+      reason: "local-only-changed",
+      savedNow: true,
+      savedAtStart: false,
+    });
+    const executor = {
+      id: "acme",
+      start: async () => {
+        throw refused;
+      },
+    } as unknown as RunExecutor;
+
+    const failure = await startsOnRunVersion(executor, async () => live, refusals)
+      .start(request)
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({
+      kind: "conflict",
+      message: refusals.localOnlyChanged.message,
+      cause: refused,
+    });
+    expect(failure).not.toBeInstanceOf(VersionRefusedError);
+    expect(refusals.localOnlyChanged.message).not.toContain("local-only-changed");
   });
 });

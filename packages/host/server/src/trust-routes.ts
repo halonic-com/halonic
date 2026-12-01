@@ -1,5 +1,5 @@
 import { isAgentRunsNotAvailable, isRunTargetNotFound, type RunTargetKind } from "@halonicjs/ports";
-import { errorKindOf } from "@halonicjs/std";
+import { errorKindOf, KindedError } from "@halonicjs/std";
 import type { ServerPorts, TrustGate } from "./api.ts";
 import { kindedErrorResponse } from "./error-response.ts";
 import { errorResponse, type ServerError, serverErrors } from "./errors.ts";
@@ -90,7 +90,10 @@ export function startFailureResponse(error: unknown): Response {
   // Not built yet, not broken: 501 instead of 500. TODO(engine step 4): remove when the agent loop lands.
   if (isAgentRunsNotAvailable(error)) return errorResponse(serverErrors.notImplemented);
   // A conflict is the workspace's state, not a fault: its words are written to be shown.
-  if (errorKindOf(error) === "conflict") return kindedErrorResponse(error);
+  // Only a KindedError: any other value goes on to the log as an internal error (HAL-22325).
+  if (error instanceof KindedError && errorKindOf(error) === "conflict") {
+    return kindedErrorResponse(error);
+  }
   throw error;
 }
 

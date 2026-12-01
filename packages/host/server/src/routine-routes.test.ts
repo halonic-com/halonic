@@ -166,6 +166,15 @@ verifies("server.engine-routines", () => {
       });
     });
 
+    it("logs a start that throws a plain conflict-shaped value, and answers 500 (HAL-22325)", async () => {
+      const plain = { kind: "conflict", message: "not for the caller" };
+      const { server, calls } = testEngine({ routines: [placedRoutine()], startFails: plain });
+      const answer = await sendTo(server, "POST", runNow);
+      expect(answer.status).toBe(500);
+      expect(JSON.stringify(await answer.json())).not.toContain("not for the caller");
+      expect(calls.logged).toContain(plain);
+    });
+
     it("answers 400 with validate's reason for an input that names no trigger value, and starts nothing", async () => {
       const run = { workflow: "send-digest", input: { day: "{{trigger.date}}" } };
       const { server, calls } = testEngine({ routines: [placedRoutine({ run })] });

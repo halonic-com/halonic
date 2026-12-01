@@ -55,7 +55,7 @@ export function testEngine(
   options: {
     routines?: PlacedRoutine[];
     trust?: TrustDecision;
-    startFails?: Error;
+    startFails?: unknown;
     listFails?: Error;
     maxBodyBytes?: number;
     /** Whether the address check lets a turn's settings through; it does unless this says otherwise. */

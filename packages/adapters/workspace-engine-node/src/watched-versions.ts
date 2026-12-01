@@ -428,13 +428,13 @@ export class WatchedVersions {
 
   /**
    * The workspace a run of `version` reads; the one read last for a start
-   * that names none. A commit's load is kept as committed, and Local only
-   * saved on is counted on every read, so a save during the watch counts
-   * from the next run.
+   * that names none, as while nothing is live. A commit's load, and the one
+   * read last, is kept as read, and Local only saved on is counted on every
+   * read, so a save during the watch counts from the next run (HAL-22325).
    */
   async #versionAt(version: RunVersion | undefined): Promise<WatchedVersion> {
     if (version === undefined) {
-      return this.#latest;
+      return await withSavedLocalOnlyOf(this.#latest, this.#dir.store);
     }
     if (version.reads === "saved-files") {
       return await loadWatched(this.#dir.store, await savedIntegrations(this.#dir));
