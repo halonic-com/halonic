@@ -65,6 +65,9 @@ use workspace_location::WorkspaceMounts;
 mod bodies;
 use bodies::{ANSWER_LIMIT, read_answer, request_body};
 
+#[path = "agent_host_project_mounts.rs"]
+mod project_mounts;
+
 #[path = "agent_host_unfenced_allow.rs"]
 mod unfenced_allow;
 

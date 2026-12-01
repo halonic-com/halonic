@@ -129,6 +129,8 @@ fn save_choice<R: Runtime>(
     put_copy_back_when_unsaved(saved, put_back)?;
     if moves_host(before.map(|(kind, _)| kind), after) {
         drop(host.take());
+        // Stopped, the host serves nothing: its mounts go now.
+        super::project_mounts::unmount_stopped_host(&state)?;
         // Whether a messaging host runs beside the shell follows where the host runs.
         drop(state.messaging_host.lock().map_err(|_| poisoned())?.take());
         state.streams.end(|_| true);

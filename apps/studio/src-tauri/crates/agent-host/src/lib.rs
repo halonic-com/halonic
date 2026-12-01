@@ -26,6 +26,7 @@ mod paperclip_key_kept;
 mod paperclip_restore;
 mod paperclip_routes;
 pub mod parts;
+mod project_mounts;
 mod relay;
 mod route_kinds;
 mod routes;
@@ -64,6 +65,10 @@ pub use paperclip_key_kept::{KeptRefusal, is_connection_name, paperclip_key_kept
 pub use paperclip_restore::{HandOver, RestoreChecks, RestoreHost, restore_paperclip_keys};
 pub use paperclip_routes::{
     APPROVALS_ANSWER, APPROVALS_LIST, KEY_HAND_OVER, SIGN_IN_CANCEL, SIGN_IN_CONFIRM,
+};
+pub use project_mounts::{
+    PROJECT_MOUNT_ROOT, mount_project, project_mount_command, project_mount_name,
+    project_mount_path, project_unmount_command, unmount_project, windows_folder_allowed,
 };
 use relay::Relay;
 pub use route_kinds::{Answer, Method, Route};

@@ -20,6 +20,7 @@ use tauri::{AppHandle, Manager, Runtime};
 
 use super::choice::{HostKind, host_for, saved_setting};
 use super::progress::{FailureCause, StartFailure, StartProgress};
+use super::project_mounts::{sync_running_host, unmount_stopped_host};
 use super::runtime::{HostLock, update_runtime_in_distro};
 use super::start_checks::RealDistro;
 use super::updates::prepare_distro;
@@ -44,8 +45,11 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
         {
             note_host_started(&state.progress);
             running.name_workspaces(&opened_folders(&app));
+            sync_running_host(&app, &state, running)?;
             return Ok(running.handshake().clone());
         }
+        // A host that exited serves nothing: its mounts go before another starts.
+        unmount_stopped_host(&state)?;
         let (mut started, distro) = match start_host(&app, &state) {
             Ok(started) => {
                 note_host_started(&state.progress);
@@ -56,6 +60,7 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
                 return Err(refusal);
             }
         };
+        state.workspace_mounts.host_started(distro.clone())?;
         // Read after the start, so apt and `status` never hold it up.
         match distro {
             Some(wsl) => {
@@ -65,6 +70,7 @@ pub(super) async fn running_host<R: Runtime>(app: &AppHandle<R>) -> Result<Hands
         }
         // A folder opened while the host started, after its command was made.
         started.name_workspaces(&opened_folders(&app));
+        sync_running_host(&app, &state, &started)?;
         // Only a real host has the start-up channel, and tests keep off the keychain.
         if matches!(state.launch, Launch::Real) {
             crate::agent_host_confirmer::register(&app, &started);

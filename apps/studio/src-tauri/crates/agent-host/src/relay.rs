@@ -18,7 +18,8 @@
 //!
 //! Id 0 is never a client's: when the shell lets it, the host sends its
 //! secret requests on it and gets their answers there (`host_secrets.rs`,
-//! [`secrets`]).
+//! [`secrets`]), and only the shell sends its notices there, such as the
+//! folders it names (`opened_workspaces.rs`).
 
 use std::io::{self, Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
@@ -90,9 +91,9 @@ pub(crate) struct Relay {
     waiting: Option<(TcpListener, Receiver<ToHost>, Receiver<Deadline>)>,
     /// Where the host's secret requests are answered; `None` refuses them.
     host_secrets: Option<Arc<dyn SecretBackend>>,
-    /// The host's answers to the confirmer key notice, once it serves with
-    /// its secrets answered (`secrets.rs`).
-    confirmer: Option<Receiver<crate::ConfirmerKeyResult>>,
+    /// The host's answers to the shell's notices on id 0, once it serves
+    /// with its secrets answered (`secrets.rs`).
+    answers: Option<secrets::ShellAnswers>,
 }
 
 impl Relay {
@@ -124,7 +125,7 @@ impl Relay {
             shared,
             waiting: Some((listener, frames, deadlines_to_keep)),
             host_secrets: None,
-            confirmer: None,
+            answers: None,
         })
     }
 
@@ -160,8 +161,8 @@ impl Relay {
         let shared = Arc::clone(&self.shared);
         spawn("relay-deadlines", move || shared.keep_deadlines(&deadlines));
         let secrets = self.host_secrets.take().map(|backend| {
-            let (requests, confirmer) = self.shared.start_answering_secrets(backend);
-            self.confirmer = Some(confirmer);
+            let (requests, answers) = self.shared.start_answering_secrets(backend);
+            self.answers = Some(answers);
             requests
         });
         let shared = Arc::clone(&self.shared);

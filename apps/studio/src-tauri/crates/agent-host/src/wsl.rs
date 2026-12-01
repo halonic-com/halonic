@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 
 use crate::console_window::new_command;
 
-mod run;
+pub(crate) mod run;
 
 pub(crate) use run::{Input, run_within_bytes};
 use run::{run, run_within, wait_within};
@@ -411,7 +411,9 @@ fn reader_sha256(file: &mut File) -> Result<String, WslError> {
         .collect())
 }
 
-fn distro_command(wsl: &Path, user: &str, program: &str) -> Command {
+/// `program` in Halonic's distro as `user`, from `/`, with no Windows
+/// variables copied in.
+pub(crate) fn distro_command(wsl: &Path, user: &str, program: &str) -> Command {
     let mut command = new_command(wsl);
     // `WSLENV` names Windows variables that wsl.exe copies into the distro.
     command.env_remove("WSLENV");
