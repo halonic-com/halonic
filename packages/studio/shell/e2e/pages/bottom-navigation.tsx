@@ -21,7 +21,7 @@ import type { RailEntry } from "../../src/points/rail.ts";
  * Inbox carries its count and Runs the running dot, so every item has its widest look. The page has
  * a line far wider than a phone, as a real page's text does, so a frame that takes its width from
  * its content runs off the window (C606). The `long` parameter makes the page long enough to
- * scroll (HAL-22592).
+ * scroll (HAL-22592), and ends with an `sr-only` line below the fold (HAL-22659).
  */
 const places = [
   showPlace("home", undefined),
@@ -85,11 +85,15 @@ createRoot(root).render(
         workflow from the guide card and check that each of its steps finished.
       </p>
       {long ? (
-        <ul>
-          {Array.from({ length: 40 }, (_, index) => (
-            <li key={index} className="h-12 px-4">{`Run ${index}`}</li>
-          ))}
-        </ul>
+        <>
+          <ul>
+            {Array.from({ length: 40 }, (_, index) => (
+              <li key={index} className="h-12 px-4">{`Run ${index}`}</li>
+            ))}
+          </ul>
+          {/* Absolutely placed, as the kit's month bars end (HAL-22659). */}
+          <p className="sr-only">40 runs in the last 3 months.</p>
+        </>
       ) : null}
     </ShellFrame>
   </StrictMode>,

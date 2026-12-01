@@ -206,6 +206,13 @@ function desktopFrameClass(desktop: boolean, hasRail: boolean): string {
 }
 
 /**
+ * Where a narrow window's rail shows names it is 72px wide (`IconRail`), so there the title bar
+ * starts 20px in to keep the Places button on its axis; in a short one the rail has no names and
+ * is 64px again.
+ */
+const narrowTitleBarStart = "ps-5 short:ps-4";
+
+/**
  * On a cramped phone window (400 % zoom, a phone held sideways) the bars would leave the page no
  * room, so the column scrolls as one, bars included, as a kit Dialog does (component specs 8, "Short
  * of room"). The content still fills the room left, so the bottom navigation stays at the bottom of
@@ -214,7 +221,12 @@ function desktopFrameClass(desktop: boolean, hasRail: boolean): string {
  */
 const phoneColumn = "cramped:overflow-y-auto";
 const phoneContent = "cramped:flex-[1_0_auto]";
-const phonePage = "cramped:overflow-visible";
+/**
+ * `relative` makes the phone's page the box its absolutely placed parts sit in, such as the kit's
+ * `sr-only` lines: without it they were placed against the frame and stretched the document, so
+ * the whole window scrolled its bars away (HAL-22659).
+ */
+const phonePage = "relative cramped:overflow-visible";
 
 /**
  * Both layouts are one tree: the phone puts its own bars where the desktop's panel top and status
@@ -235,7 +247,7 @@ function FrameLayers(props: ShellFrameProps & { readonly presentation: Presentat
     >
       {desktop ? (
         <header
-          className={`flex h-titlebar shrink-0 items-end gap-0.5 ${drawer.narrow ? "ps-4" : ""}`}
+          className={`flex h-titlebar shrink-0 items-end gap-0.5 ${drawer.narrow ? narrowTitleBarStart : ""}`}
         >
           {drawer.narrow ? (
             <span className="self-center">
