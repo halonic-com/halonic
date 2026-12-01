@@ -340,8 +340,8 @@ function ConversationHeader({
 /**
  * The line under the chat's name: the connection's names, then the agent's state. The state is
  * the part that changes, so it never shrinks; the names take the ellipsis instead: "Paperclip ·
- * Ac… · Idle" (Noah's look check of 0.2.1, HAL-22593). Under about 90px there's no room for a
- * letter and the ellipsis, so the names and their dot hide (Noah's design check, HAL-22614).
+ * Ac… · Idle" (Noah's look check of 0.2.1, HAL-22593). Under 90px the names and their dot hide,
+ * whatever the state word, so a phone's narrow line reads "Idle" (Noah's design check, HAL-22614).
  */
 function HeaderLine({ names, state }: { readonly names: string; readonly state: string }) {
   if (names === "") return state;

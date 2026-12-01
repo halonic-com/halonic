@@ -73,7 +73,8 @@ verifies("messenger.touch-and-narrow", () => {
     it("still shows the row's action with a fine pointer", async () => {
       const page = await openMessenger(acme());
       const chief = byText(page, "nav li", "Chief");
-      expect(chief?.querySelector('button[aria-label="Mark as read: Chief"]')).not.toBeNull();
+      if (chief === undefined) throw new Error("no row for Chief");
+      expect(chief.querySelector('button[aria-label="Mark as read: Chief"]')).not.toBeNull();
     });
   });
 

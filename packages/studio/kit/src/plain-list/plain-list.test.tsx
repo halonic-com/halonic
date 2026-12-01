@@ -78,7 +78,7 @@ verifies("kit.plain-list", () => {
     expect(flag.textContent).toBe("needs you");
   });
 
-  it("fills a hovered row lighter than the open row, so a neighbour never looks open", () => {
+  it("fills a hovered row fainter than the open row, so a neighbour never looks open", () => {
     const { button } = renderRow();
 
     // Noah's look check of 0.2.1 (HAL-22593): both were surface-muted.

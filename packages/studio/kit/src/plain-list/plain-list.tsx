@@ -72,7 +72,7 @@ export function PlainList({ label, children, listRef }: PlainListProps) {
 }
 
 /**
- * A hovered or pressed row is filled `surface-subtle`, a step lighter than the open row's
+ * A hovered or pressed row is filled `surface-subtle`, a step fainter than the open row's
  * `surface-muted`, so the row under the pointer never looks open too (Noah's look check of 0.2.1,
  * HAL-22593). The open row keeps its fill under the pointer.
  */

@@ -8,7 +8,7 @@ function coarseList(): MediaQueryList | undefined {
   return typeof window.matchMedia === "function" ? window.matchMedia(coarseQuery) : undefined;
 }
 
-/** A list without `addEventListener` (Safari before 14, a test's stand-in) never says it changed. */
+/** A list without `addEventListener` (old Safari, a test's stand-in) never says it changed. */
 function subscribe(onChange: () => void): () => void {
   const list = coarseList();
   if (list === undefined || typeof list.addEventListener !== "function") return () => undefined;
