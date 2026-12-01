@@ -9,7 +9,12 @@ import type {
   LibraryListing,
   RemovedLibraryItem,
 } from "@halonicjs/studio-feature-library/api";
-import { type FolderLayout, filesOf, type LoadedFileOf, type LoadedWorkspace } from "@halonicjs/workspace";
+import {
+  type FolderLayout,
+  filesOf,
+  type LoadedFileOf,
+  type LoadedWorkspace,
+} from "@halonicjs/workspace";
 import { deleteWithUndo } from "../files/undoable-delete.ts";
 import { loadOpenFolder } from "../studio/folder-items.ts";
 
