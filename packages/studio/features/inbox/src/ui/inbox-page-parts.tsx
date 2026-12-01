@@ -2,13 +2,26 @@
 // opens and is current, and the item the decided card's **Next** opens. Kept apart from
 // `InboxView`, which puts them together.
 
-import { framedPanelClass, ListColumnHeader } from "@halonicjs/studio-kit";
+import { framedPanelClass, ListColumnHeader, type ListEmpty } from "@halonicjs/studio-kit";
 import type { ReactNode } from "react";
 import type { InboxItem } from "../inbox-items.ts";
 import type { NextItem } from "./decided-bar.tsx";
 import { itemTitle } from "./inbox-row.tsx";
+import { nothingWaiting } from "./nothing-open.tsx";
 import type { InboxPart } from "./open-slot.ts";
 import type { AgentItems } from "./use-agent-items.tsx";
+
+/**
+ * The list's empty state (microcopy 10.1): a phone has no pane beside the list, so it says the
+ * title and description in full; elsewhere, and over an `afterClose` view, which says its own
+ * line under the list, only the short line.
+ */
+export function listEmptyOf(phone: boolean, afterClose: boolean): ListEmpty {
+  if (phone && !afterClose) {
+    return { title: nothingWaiting.title, description: nothingWaiting.description };
+  }
+  return { title: "Nothing is waiting for you.", plain: true };
+}
 
 /** The props of {@link ListHeader}. */
 interface ListHeaderProps {

@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 import type { RunSummary } from "@halonicjs/events";
+import { PresentationProvider } from "@halonicjs/studio-kit";
 import type { ViewRef } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { AnsweredViewProps, InboxAnsweredView } from "../answered-view.ts";
+import type {
+  AfterCloseViewProps,
+  AnsweredViewProps,
+  InboxAnsweredView,
+} from "../answered-view.ts";
 import { Inbox } from "../inbox.ts";
 import type { InboxRuns } from "../inbox-runs.ts";
 import { waitingRun } from "../test-runs.test-helper.ts";
@@ -64,11 +69,14 @@ function DoneView({ close }: AnsweredViewProps) {
   );
 }
 
-function EmptyAfterView() {
+/** The first run's view after Close, in short: its line, and **Run again**, which opens run `r9`. */
+function EmptyAfterView({ openItem }: AfterCloseViewProps) {
   return (
     <section>
       <p>Nothing needs you right now.</p>
-      <button type="button">Run again</button>
+      <button type="button" onClick={() => openItem?.({ kind: "run", hub: "local", id: "r9" })}>
+        Run again
+      </button>
     </section>
   );
 }
@@ -253,5 +261,55 @@ verifies("inbox.answered-view-close", () => {
     expect(page.textContent).not.toContain("Your run is done.");
     expect(document.activeElement?.tagName).toMatch(/^H\d$/);
     expect(focusedText()).toContain("Needs you");
+  });
+});
+
+verifies("inbox.answered-view-close-one-pane", () => {
+  it("shows afterClose with Run again under the list in a narrow window, and opens its run", async () => {
+    const openItem = vi.fn();
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { page } = await windowOf({ inbox, now, requests, wide: false, openPage: openItem });
+    await approveAndLeave(page, page);
+    const list = page.querySelector<HTMLElement>('[data-pane="list"]');
+    await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
+    expect(list?.textContent).toContain("Nothing is waiting for you.");
+    expect(focusedText()).toContain("Needs you");
+    const buttons = [...page.querySelectorAll("button")].filter(
+      (each) => each.textContent === "Run again",
+    );
+    expect(buttons).toHaveLength(1);
+    await press(buttons[0]);
+    expect(openItem).toHaveBeenCalledWith({ kind: "run", hub: "local", id: "r9" });
+  });
+
+  it("shows afterClose with Run again under the list on a phone, over the list's short line", async () => {
+    const openItem = vi.fn();
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const root = render(
+      <PresentationProvider presentation="phone">
+        <InboxView inbox={inbox} now={now} requests={requests} openPage={openItem} />
+      </PresentationProvider>,
+    );
+    await settled();
+    await approveAndLeave(root, root);
+    const list = root.querySelector<HTMLElement>('[data-pane="list"]');
+    await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
+    expect(list?.textContent).toContain("Nothing is waiting for you.");
+    expect(list?.textContent).not.toContain("Approvals and questions from your runs show up here.");
+    expect(focusedText()).toContain("Needs you");
+    const buttons = [...root.querySelectorAll("button")].filter(
+      (each) => each.textContent === "Run again",
+    );
+    expect(buttons).toHaveLength(1);
+    await press(buttons[0]);
+    expect(openItem).toHaveBeenCalledWith({ kind: "run", hub: "local", id: "r9" });
+  });
+
+  it("shows no afterClose under the list in a narrow window while other items wait", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review, another]);
+    const { page } = await windowOf({ inbox, now, requests, wide: false });
+    await approveAndLeave(page, page);
+    expect(page.textContent).toContain("Send the refund?");
+    expect(page.textContent).not.toContain("Nothing needs you right now.");
   });
 });

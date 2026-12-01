@@ -30,6 +30,7 @@ import { fileMenuToast, newFileDialog } from "./steps/files-kit.ts";
 import { filesTreeSearch } from "./steps/files-tree.ts";
 import { firstRunNarrow } from "./steps/first-run-narrow.ts";
 import { firstRunWon } from "./steps/first-run-won.ts";
+import { firstRunWonNarrow } from "./steps/first-run-won-narrow.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { homeNeedsYou } from "./steps/home-needs-you.ts";
@@ -177,6 +178,7 @@ export const clickTestSteps: readonly Step[] = [
   renameLine,
   placesOpen,
   focusRingAfterPointer,
+  firstRunWonNarrow,
   firstRunWon,
   waitCardAnswers,
   inboxListColumn,

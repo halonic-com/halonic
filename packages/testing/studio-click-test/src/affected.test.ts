@@ -83,6 +83,7 @@ verifies("studio-click-test.affected-steps", () => {
         "card-cannot-run",
         "disconnect",
         "places-open",
+        "first-run-won-narrow",
         "first-run-won",
         "wait-card",
         "inbox-list-column",
