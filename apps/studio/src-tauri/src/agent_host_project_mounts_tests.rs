@@ -145,6 +145,39 @@ fn project_mounts_close_the_folder_in_the_host_before_unmounting_it() {
     assert_eq!(mounts.location(FOLDER).expect("not poisoned"), None);
 }
 
+/// Requirement `project-mounts`: a host that doesn't answer the close in
+/// time doesn't keep the folder mounted, since the person closed it.
+#[test]
+fn project_mounts_unmount_a_closed_folder_when_the_host_doesnt_answer() {
+    let seen = Seen::default();
+    let mounts = WorkspaceMounts::default();
+    let distro = Distro {
+        seen: &seen,
+        refuse_mount: false,
+    };
+    let answering = Host {
+        seen: &seen,
+        mounts: &mounts,
+        answers: true,
+    };
+    sync_mounts(&mounts, &open(&[FOLDER]), &distro, &answering).expect("synced");
+    let silent = Host {
+        answers: false,
+        ..answering
+    };
+
+    sync_mounts(&mounts, &[], &distro, &silent).expect("synced");
+
+    assert_eq!(
+        seen.steps()[2..],
+        [
+            "close /mnt/halonic/acme-demo, page none",
+            "unmount acme-demo"
+        ]
+    );
+    assert_eq!(mounts.location(FOLDER).expect("not poisoned"), None);
+}
+
 /// Requirement `project-mounts`: a host that doesn't answer gets no path
 /// for the page, the mount goes again, and the folder isn't tried again
 /// for that host.

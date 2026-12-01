@@ -10,6 +10,10 @@
 //!   named to the host, and the page gets that path once the host answered
 //!   `noticed`.
 //!
+//! So a folder the person closed stays mounted, and named to the host, until
+//! the page next calls the host or the host stops; syncing as soon as a
+//! folder closes is HAL-22719.
+//!
 //! When the host stops or exits, its mounts are unmounted before another
 //! host starts; the new one gets every open folder mounted and named again.
 
