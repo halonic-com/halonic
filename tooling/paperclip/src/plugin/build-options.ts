@@ -11,10 +11,22 @@ export function gitBlobSha(bytes: Uint8Array): string {
   return createHash("sha1").update(`blob ${bytes.byteLength}\0`).update(bytes).digest("hex");
 }
 
+/**
+ * The reviewer scope: `reviewer-paths.ts` and its relative-import closure,
+ * by path under `tooling/paperclip/src/`. `merge-control-scope.test.ts` keeps
+ * this list equal to the closure as esbuild bundles it.
+ */
+export const reviewerScopeFiles: readonly string[] = [
+  "reviewer-paths.ts",
+  "reviewer-paths-manifest.ts",
+  "reviewer-paths-routine.ts",
+  "routing.ts",
+];
+
 /** The blob shas of the reviewer scope this build compiles in (HAL-18132 item 5). */
 export function reviewerScopeBlobs(): ScopeBlobs {
-  const blob = (file: string) => gitBlobSha(readFileSync(new URL(file, import.meta.url)));
-  return { reviewerPaths: blob("../reviewer-paths.ts"), routing: blob("../routing.ts") };
+  const blob = (file: string) => gitBlobSha(readFileSync(new URL(`../${file}`, import.meta.url)));
+  return Object.fromEntries(reviewerScopeFiles.map((file) => [file, blob(file)]));
 }
 
 /**
@@ -34,10 +46,8 @@ export const workerBuildOptions = {
   target: "node24",
   loader: { ".yaml": "text" },
   // The reviewer scope's blobs, so merge control can tell when `main` has moved on.
-  define: {
-    HALONIC_BUILT_REVIEWER_PATHS_BLOB: JSON.stringify(reviewerScopeBlobs().reviewerPaths),
-    HALONIC_BUILT_ROUTING_BLOB: JSON.stringify(reviewerScopeBlobs().routing),
-  },
+  // A string, not an object: esbuild bundles an object define as a module of its own.
+  define: { HALONIC_BUILT_REVIEWER_SCOPE: JSON.stringify(JSON.stringify(reviewerScopeBlobs())) },
   banner: {
     js: 'import { createRequire as __pluginCreateRequire } from "node:module"; const require = __pluginCreateRequire(import.meta.url);',
   },

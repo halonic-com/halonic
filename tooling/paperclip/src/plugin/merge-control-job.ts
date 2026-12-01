@@ -68,11 +68,10 @@ import {
   reviewerTasksPass,
 } from "./merge-control-reviewer-tasks.ts";
 import {
-  builtReviewerScope,
   type MainScope,
-  reviewerScopeStep,
+  reviewerScopeCheck,
   type ScopeDriftState,
-  scopeCheckDue,
+  scopeFilesDue,
 } from "./merge-control-scope.ts";
 import { verdictGateOn, verdictReviewerIds } from "./review-verdict-declaration.ts";
 import { resolveSecretSetting, SettingUnreadable } from "./secret-setting.ts";
@@ -116,7 +115,7 @@ export interface MergeFacts {
 export type MergeFactsReader = (
   companyId: string,
   now: Date,
-  options?: ReadOptions & { readonly reviewerScope?: boolean },
+  options?: ReadOptions & { readonly reviewerScope?: readonly string[] },
 ) => Promise<MergeFacts>;
 
 /** What a pass ends with: whether it degraded, and its GitHub budget line. */
@@ -367,8 +366,8 @@ export async function mergeControlPass(
 /** The reader's options: lean on a low REST pool (only REST reads skip), `main`'s scope hourly. */
 function readOptionsOf(stored: StoredMergeControl, settings: MergeControlSettings, now: Date) {
   const lean = isLow(stored.budget?.read, settings.budget.read, now, "rest");
-  const reviewerScope = scopeCheckDue(builtReviewerScope(), stored.scopeDrift, now);
-  return reviewerScope ? { lean, reviewerScope } : { lean };
+  const reviewerScope = scopeFilesDue(stored.scopeDrift, now);
+  return reviewerScope === undefined ? { lean } : { lean, reviewerScope };
 }
 
 async function lockedPass(
@@ -421,11 +420,11 @@ async function lockedPass(
   const calls = { read: facts.reads ?? noCalls, write: writes.calls() };
   const budget = passBudget(stored.budget, calls, settings.budget, now, writeLimitForced(results));
   const refusals = refusedEnqueues(decision.actions, results);
-  const scope = await reviewerScopeStep(ctx, {
+  const scope = reviewerScopeCheck(ctx, {
     companyId,
     alertTask: settings.alertTask,
     before: stored.scopeDrift,
-    asked: options.reviewerScope === true,
+    asked: options.reviewerScope !== undefined,
     main: facts.mainScope,
     now,
   });
@@ -466,13 +465,15 @@ async function lockedPass(
     settings: settings.reviewerTasks,
     before: stored.reviewerTasks ?? {},
   });
-  await stateClient.set(passStateKey(companyId), {
-    version: 1,
-    state,
-    shadow,
-    budget: budget.stored,
-    reviewerTasks,
-    ...scope.kept,
-  });
+  const save = (kept: typeof scope.kept) =>
+    stateClient.set(passStateKey(companyId), {
+      version: 1,
+      state,
+      shadow,
+      budget: budget.stored,
+      reviewerTasks,
+      ...kept,
+    });
+  await scope.saveThenPost(save);
   return { degraded: budget.degraded, summary };
 }

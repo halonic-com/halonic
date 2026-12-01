@@ -97,9 +97,10 @@ verifies("paperclip.merge-control-reviewer-scope", () => {
     });
     const worker = result.outputFiles.find((file) => file.path.endsWith("worker.js"))?.text ?? "";
     const blobs = reviewerScopeBlobs();
-    expect(worker).toContain(blobs.reviewerPaths);
-    expect(worker).toContain(blobs.routing);
+    for (const sha of Object.values(blobs)) {
+      expect(worker).toContain(sha);
+    }
     const routing = await promisify(execFile)("git", ["hash-object", "src/routing.ts"]);
-    expect(blobs.routing).toBe(routing.stdout.trim());
+    expect(blobs["routing.ts"]).toBe(routing.stdout.trim());
   });
 });
