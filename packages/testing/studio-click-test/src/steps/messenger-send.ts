@@ -52,9 +52,8 @@ const pictureWaitMs = 10_000;
  * every agent, not its initials (HAL-19151). The seeded channel's row shows its lead's and one
  * more member's pictures, a front and a behind tile, not one neutral tile (HAL-20212). On the
  * open chat's filled row, the picture's tile keeps a fill of its own, so its circle shows
- * (HAL-19751). The row is exactly
- * 72px high and its picture 48px (HAL-20558, HAL-20675). The chat's header and message box
- * have the new design's sizes (HAL-20763).
+ * (HAL-19751). The row is exactly 72px high and its picture 48px (HAL-20558, HAL-20675). The
+ * chat's header and message box have the new design's sizes (HAL-20763).
  */
 export const messengerSend: Step = {
   id: "messenger-send",

@@ -102,7 +102,7 @@ async function listedSources(context: StepContext): Promise<Listed> {
   } catch {
     // Not JSON: said below, as a read that failed.
   }
-  return { sources: [], unread: `not a list of sources: ${text}` };
+  return { sources: [], unread: `not a list of row ids: ${text}` };
 }
 
 /**

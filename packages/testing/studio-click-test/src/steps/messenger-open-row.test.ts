@@ -26,6 +26,8 @@ const rowFill = "rgb(236, 236, 240)";
 /**
  * A Messenger whose sent message reaches Paperclip, drawing the agent's picture in its row and
  * header, with the row's and the tile's backgrounds as given; `shown` false is a narrow window.
+ * `channelShown` lists the channel tiles drawn; `listClosesOnClick` takes the list away once a
+ * row is clicked, as a narrow window does.
  */
 function studioWithOpenRow(
   tileFill: string,
@@ -154,7 +156,7 @@ verifies("studio-click-test.messenger-channel-picture", () => {
     });
   });
 
-  it("does not take a list the click closed for a missing picture", async () => {
+  it("fails a missing picture when the list is gone after the click", async () => {
     const studio = studioWithOpenRow(wide, true, [], true);
     await expect(messengerSend.run(studio.context)).resolves.toMatchObject({
       code: "NO_CHANNEL_PICTURE",

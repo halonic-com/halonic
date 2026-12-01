@@ -66,6 +66,7 @@ function seededPaperclip(request: IncomingMessage): { status: number; json: unkn
     "/api/companies": "co1",
     "/api/companies/co1/issues": "t1",
     "/api/companies/co1/approvals": "a1",
+    "/api/companies/co1/labels": "lb1",
     "/api/companies/co1/chats/ag1": "chat1",
   };
   if (url === "/api/companies/co1/agents")
@@ -301,7 +302,7 @@ verifies("studio-click-test.paperclip-steps", () => {
         .filter((request) => request.url.endsWith("/issues"))
         .map((request) => JSON.parse(request.body))
         .find((body) => body.title === seedNames.channel);
-      expect(channel).toMatchObject({ labelIds: ["other"], status: "backlog" });
+      expect(channel).toMatchObject({ labelIds: ["lb1"], status: "backlog" });
       const [lead, member] = [5, 6].map((number) => `ag${number}`);
       expect(channel.description).toContain(
         `<!-- halonic-channel ${JSON.stringify({ lead, members: [lead, member] })} -->`,
