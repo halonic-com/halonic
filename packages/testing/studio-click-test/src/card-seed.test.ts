@@ -96,8 +96,9 @@ verifies("studio-click-test.card-steps", () => {
         chatId: "chat-1",
         cardsFile: await emptyCardsFile(),
       };
+      // Nothing refused: the message ends there, with no empty quote.
       await expect(seedCard(call, setup, yesNoCard, async () => undefined)).rejects.toThrow(
-        "the agent never posted the yes-no card on its chat",
+        /the agent never posted the yes-no card on its chat$/,
       );
       const messages = calls.filter((each) => each.path === "/api/issues/chat-1/comments");
       expect(messages).toHaveLength(3);
@@ -128,6 +129,23 @@ verifies("studio-click-test.card-steps", () => {
         'the agent never posted the yes-no card on its chat; Paperclip refused: refused tool echo: HTTP 409 {"code":"approval_path_missing"}',
       );
       await expect(failure).rejects.not.toThrow("old");
+    });
+
+    it("quotes only the newest 1,200 characters of the refusals", async () => {
+      const { call } = fakeCall(undefined);
+      const cardsFile = await emptyCardsFile();
+      const setup = { companyId: "co1", agentId: "agent-1", chatId: "chat-1", cardsFile };
+      const agentRefuses = async () => {
+        await appendFile(
+          refusalsFileOf(cardsFile),
+          `refused tool echo: HTTP 409 ${"x".repeat(500)}\n`,
+        );
+      };
+      const failure = seedCard(call, setup, yesNoCard, agentRefuses);
+      const quoted = await failure.catch(
+        (error: Error) => error.message.split("Paperclip refused: ")[1],
+      );
+      expect(quoted).toHaveLength(1_200);
     });
   });
 

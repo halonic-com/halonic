@@ -9,7 +9,7 @@
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 const { CARDS_FILE, PAPERCLIP_API_URL, PAPERCLIP_API_KEY, PAPERCLIP_RUN_ID } = process.env;
-const { REFUSALS_FILE, PAPERCLIP_WAKE_REASON } = process.env;
+const { REFUSALS_FILE } = process.env;
 // The run's own connection tools: where it asks to connect an app, and the token that lets it.
 const {
   PAPERCLIP_RUNTIME_TOOLS_CONNECTION_REQUEST_URL: connectionRequestUrl,
@@ -55,12 +55,15 @@ for (const post of posts) {
   if (!answer.ok && !held) await logRefusal(post, answer);
 }
 
-/** Writes a refused post and Paperclip's answer, with what woke this run, to the run log and file. */
+/** Writes a refused post and Paperclip's answer, with this run's id, to the run log and file. */
 async function logRefusal(post: Post, answer: Response): Promise<void> {
-  const run = `run ${PAPERCLIP_RUN_ID}, woken by ${PAPERCLIP_WAKE_REASON ?? "?"}`;
-  const line = `refused ${describe(post)} (${run}): HTTP ${answer.status} ${await answer.text()}`;
+  const line = `refused ${describe(post)} (run ${PAPERCLIP_RUN_ID}): HTTP ${answer.status} ${await answer.text()}`;
   console.error(line);
-  if (REFUSALS_FILE !== undefined) await appendFile(REFUSALS_FILE, `${line}\n`);
+  if (REFUSALS_FILE === undefined) return;
+  // A file that can't be written goes to the run log too, and the run still ends well (see above).
+  await appendFile(REFUSALS_FILE, `${line}\n`).catch((error: unknown) => {
+    console.error(`could not write ${REFUSALS_FILE}: ${String(error)}`);
+  });
 }
 
 /** A post in a few words, for its refusal line. */
@@ -103,8 +106,9 @@ function postAs(post: { path: string; body: unknown }): Promise<Response> {
 
 /**
  * Calls `tool` through the tool gateway, in a session of this run on the task `issueId`. The
- * session takes its task from the run when it has one; a run with none, such as one an answered
- * decision woke, would have nowhere to post an ask-first call's card (HAL-22588).
+ * session takes its task from the run when it has one; a run with none, such as the one approving
+ * step 28's strategy approval in the Messenger wakes, would have nowhere to post an ask-first
+ * call's card (HAL-22588).
  */
 async function callTool(tool: string, parameters: unknown, issueId: string): Promise<Response> {
   if (gatewayToken === undefined) {

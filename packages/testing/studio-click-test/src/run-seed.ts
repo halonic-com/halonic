@@ -26,8 +26,8 @@ export async function seedToolCall(
     priority: 10,
     selectors: { toolName: fixture.tool },
   });
-  // The chat goes with each call: a run an answered decision woke has no task, and its gateway
-  // session would then have nowhere to post the card (HAL-22588).
+  // The chat goes with each call: the run step 28's approved strategy approval wakes has no task,
+  // and its gateway session would then have nowhere to post the card (HAL-22588).
   const posts = surfaces.map((surface) => ({
     tool: fixture.tool,
     parameters: { message: promptOn(fixture, surface) },
