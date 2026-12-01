@@ -71,8 +71,13 @@ export function PlainList({ label, children, listRef }: PlainListProps) {
   );
 }
 
+/**
+ * A hovered or pressed row is filled `surface-subtle`, a step fainter than the open row's
+ * `surface-muted`, so the row under the pointer never looks open too (Noah's look check of 0.2.1,
+ * HAL-22593). The open row keeps its fill under the pointer.
+ */
 const rowClasses =
-  "flex w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-muted focus-ring aria-[current=true]:bg-surface-muted";
+  "flex w-full items-center gap-3 rounded-md px-3 text-start transition-colors duration-(--duration-fast) ease-standard not-aria-[current=true]:hover:bg-surface-subtle not-aria-[current=true]:active:bg-surface-subtle focus-ring aria-[current=true]:bg-surface-muted";
 
 /**
  * A row with a picture is a sidebar's bigger one, exactly 72px with 6px above and below
@@ -87,10 +92,12 @@ const sizeClasses = (picture: ReactNode) =>
  * A row with an action keeps the hover fill while the pointer is on the action or the row has
  * focus, because the action covers the title's end with that same fill (HAL-19622).
  */
-const withActionClasses = "group-hover:bg-surface-muted group-focus-within:bg-surface-muted";
+const withActionClasses =
+  "not-aria-[current=true]:group-hover:bg-surface-subtle not-aria-[current=true]:group-focus-within:bg-surface-subtle";
 
 /**
- * The action sits over the title's end, so it carries the row's fill and covers what's under it.
+ * The action sits over the title's end, so it carries the row's fill, the open row's own on the
+ * open row, and covers what's under it.
  * While hidden it takes no clicks, so a tap where hover doesn't apply opens the row instead; it
  * stays in the tab order. Its visible box is 20px high, centred on the time's line in the 72px row
  * (`top-4`, HAL-19735, HAL-20675), so its fill and its inset focus ring end clear of the unread
@@ -99,7 +106,7 @@ const withActionClasses = "group-hover:bg-surface-muted group-focus-within:bg-su
  * time (HAL-19656).
  */
 const actionClasses =
-  "absolute end-3 -me-1 top-4 inline-flex min-h-5 items-center rounded-sm bg-surface-muted ps-2 pe-1 text-small text-fg-muted opacity-0 pointer-events-none transition-opacity duration-(--duration-fast) hover:text-fg focus-ring-inset after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100";
+  "absolute end-3 -me-1 top-4 inline-flex min-h-5 items-center rounded-sm bg-surface-subtle group-has-[[aria-current=true]]:bg-surface-muted ps-2 pe-1 text-small text-fg-muted opacity-0 pointer-events-none transition-opacity duration-(--duration-fast) hover:text-fg focus-ring-inset after:absolute after:-inset-y-0.5 after:inset-x-0 after:content-[''] group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100";
 
 /**
  * One row of a `PlainList`: its picture, its title over one line, its time on the right and its
@@ -117,14 +124,9 @@ export function PlainRow(props: PlainRowProps) {
   const hidesTime =
     action === undefined ? "" : "group-hover:invisible group-focus-within:invisible";
   return (
-    // The row marks its muted fill, so the Avatar's tile on it steps up (`kit.avatar-on-row-fill`).
-    <li
-      data-row-id={id}
-      data-hover-fill="muted"
-      data-fill={current ? "muted" : undefined}
-      data-focus-fill={action === undefined ? undefined : "muted"}
-      className="group relative"
-    >
+    // The open row marks its muted fill, so the Avatar's tile on it steps up
+    // (`kit.avatar-on-row-fill`); a hovered or focused row's subtle fill leaves the tile as it is.
+    <li data-row-id={id} data-fill={current ? "muted" : undefined} className="group relative">
       <button
         type="button"
         aria-current={current ? "true" : undefined}

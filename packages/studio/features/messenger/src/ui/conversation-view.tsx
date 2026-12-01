@@ -322,15 +322,43 @@ function ConversationHeader({
     <ContentHeader
       picture={<ChatAvatar row={row} pictures={pictures} size="header" />}
       title={chatName(row)}
-      line={[row.source?.label ?? "", activity].filter((part) => part !== "").join(" · ")}
+      line={<HeaderLine names={row.source?.label ?? ""} state={activity} />}
       actions={
-        <>
+        // Edge to edge on a phone, so the line under the name keeps the room the 48px buttons
+        // take (Noah's design check, HAL-22614).
+        <div className="flex shrink-0 items-center gap-4 phone:gap-0">
           {children}
           {find}
           <ActivityButton />
           {menu}
-        </>
+        </div>
       }
     />
+  );
+}
+
+/**
+ * The line under the chat's name: the connection's names, then the agent's state. The state is
+ * the part that changes, so it never shrinks; the names take the ellipsis instead: "Paperclip ·
+ * Ac… · Idle" (Noah's look check of 0.2.1, HAL-22593). Under 90px the names and their dot hide,
+ * whatever the state word, so a phone's narrow line reads "Idle" (Noah's design check, HAL-22614).
+ */
+function HeaderLine({ names, state }: { readonly names: string; readonly state: string }) {
+  if (names === "") return state;
+  if (state === "") return names;
+  return (
+    <span className="block @container">
+      <span className="flex min-w-0">
+        <span data-header-names className="min-w-0 truncate @max-[90px]:hidden">
+          {names}
+        </span>
+        <span data-header-dot className="shrink-0 whitespace-pre @max-[90px]:hidden">
+          {" · "}
+        </span>
+        <span data-header-state className="shrink-0">
+          {state}
+        </span>
+      </span>
+    </span>
   );
 }

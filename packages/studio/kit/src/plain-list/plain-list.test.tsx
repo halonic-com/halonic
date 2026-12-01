@@ -78,6 +78,20 @@ verifies("kit.plain-list", () => {
     expect(flag.textContent).toBe("needs you");
   });
 
+  it("fills a hovered row fainter than the open row, so a neighbour never looks open", () => {
+    const { button } = renderRow();
+
+    // Noah's look check of 0.2.1 (HAL-22593): both were surface-muted.
+    expect(classesOf(button)).toEqual(
+      expect.arrayContaining([
+        "not-aria-[current=true]:hover:bg-surface-subtle",
+        "not-aria-[current=true]:active:bg-surface-subtle",
+        "aria-[current=true]:bg-surface-muted",
+      ]),
+    );
+    expect(classesOf(button)).not.toContain("hover:bg-surface-muted");
+  });
+
   it("runs the action from a button of its own, in the time's place, without selecting", () => {
     const onSelect = vi.fn();
     const onClick = vi.fn();
@@ -119,11 +133,17 @@ verifies("kit.plain-list", () => {
     });
     const action = row.querySelector(":scope > button:last-child") as HTMLButtonElement;
 
-    expect(classesOf(action)).toEqual(expect.arrayContaining(["bg-surface-muted", "ps-2"]));
+    expect(classesOf(action)).toEqual(
+      expect.arrayContaining([
+        "bg-surface-subtle",
+        "group-has-[[aria-current=true]]:bg-surface-muted",
+        "ps-2",
+      ]),
+    );
     expect(classesOf(button)).toEqual(
       expect.arrayContaining([
-        "group-hover:bg-surface-muted",
-        "group-focus-within:bg-surface-muted",
+        "not-aria-[current=true]:group-hover:bg-surface-subtle",
+        "not-aria-[current=true]:group-focus-within:bg-surface-subtle",
       ]),
     );
   });
@@ -180,7 +200,9 @@ verifies("kit.plain-list", () => {
   it("leaves a row without an action on its own hover fill", () => {
     const { button } = renderRow();
 
-    expect(classesOf(button)).toContain("hover:bg-surface-muted");
-    expect(classesOf(button)).not.toContain("group-focus-within:bg-surface-muted");
+    expect(classesOf(button)).toContain("not-aria-[current=true]:hover:bg-surface-subtle");
+    expect(classesOf(button)).not.toContain(
+      "not-aria-[current=true]:group-focus-within:bg-surface-subtle",
+    );
   });
 });

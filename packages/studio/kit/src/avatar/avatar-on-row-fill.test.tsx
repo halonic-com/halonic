@@ -83,23 +83,21 @@ verifies("kit.avatar-on-row-fill", () => {
 
     expect(classesOf(row)).toContain("aria-[current=true]:bg-surface-muted");
     expect(tile.getAttribute("data-picture")).toBe("drawn");
-    expect(fillMarkOf(tile)).toEqual({ marked: item, fill: "muted", hover: "muted", focus: null });
+    expect(fillMarkOf(tile)).toEqual({ marked: item, fill: "muted", hover: null, focus: null });
   });
 
-  it("marks a PlainRow muted on hover and press, and on focus only when it has an action", () => {
+  it("marks no muted fill on a hovered or focused PlainRow, which is filled surface-subtle", () => {
+    // A hovered row is lighter than the open one (HAL-22593), so its tile keeps surface-muted.
     const plain = renderPlainRow();
-    expect(classesOf(plain.row)).toContain("hover:bg-surface-muted");
-    expect(fillMarkOf(plain.tile)).toEqual({
-      marked: plain.item,
-      fill: null,
-      hover: "muted",
-      focus: null,
-    });
+    expect(classesOf(plain.row)).toContain("not-aria-[current=true]:hover:bg-surface-subtle");
+    expect(fillMarkOf(plain.tile).marked).toBeNull();
     unmountAll();
 
     const withAction = renderPlainRow({ withAction: true });
-    expect(classesOf(withAction.row)).toContain("group-focus-within:bg-surface-muted");
-    expect(fillMarkOf(withAction.tile).focus).toBe("muted");
+    expect(classesOf(withAction.row)).toContain(
+      "not-aria-[current=true]:group-focus-within:bg-surface-subtle",
+    );
+    expect(fillMarkOf(withAction.tile).marked).toBeNull();
   });
 
   it("marks a plain List row muted on hover at rest, and while current", () => {

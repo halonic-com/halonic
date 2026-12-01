@@ -4,6 +4,7 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { listWords } from "../list-words.ts";
 import { holds } from "../messenger.ts";
 import { messengerWords } from "../messenger-words.ts";
+import { iconTouchSize } from "./chat-search.tsx";
 
 const words = listWords.find;
 
@@ -84,7 +85,7 @@ export function FindButton({ find }: { readonly find: Find }) {
       aria-label={words.button}
       aria-expanded={find.open}
       onClick={() => (find.open ? find.field.current?.focus() : find.show())}
-      className="rounded-sm p-1 text-fg-muted hover:text-fg aria-expanded:text-fg focus-ring *:size-4"
+      className={`rounded-sm p-1 text-fg-muted hover:text-fg aria-expanded:text-fg focus-ring *:size-4 ${iconTouchSize}`}
     >
       <SearchIcon />
     </button>

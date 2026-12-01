@@ -947,15 +947,17 @@ window width. Tests set the provider directly.
 
 A neutral fill on a `surface-muted` fill disappears, so it steps up with `on-muted:`
 (`on-muted:bg-border on-muted:text-fg`). The muted fill marks itself: `data-fill="muted"` while it
-is muted (an unselected tab, the active menu item, the open sidebar row), `data-hover-fill="muted"` when
-it's muted only on hover and press (a sidebar row), `data-focus-fill="muted"` when it's also muted
-while focus is inside it (a sidebar row with an action), and `data-focus-visible-fill="muted"` when
-it's muted while keyboard focus is inside it, but not after a click (a `plain` List's row). `PlainRow` and a `plain` List's rows set them
-themselves. With more contrast `border` is too dark under `fg`, so the step is
+is muted (an unselected tab, the active menu item, the open `PlainRow`), `data-hover-fill="muted"`
+when it's muted only on hover and press (a `plain` List's row, a filter chip that is off),
+`data-focus-fill="muted"` when it's also muted while focus is inside it (no kit part sets it now),
+and `data-focus-visible-fill="muted"` when it's muted while keyboard focus is inside it, but not
+after a click (a `plain` List's row). `PlainRow` and a `plain` List's rows set them themselves. A
+hovered `PlainRow` is filled `surface-subtle` and marks nothing, so a tile on it stays as it is.
+With more contrast `border` is too dark under `fg`, so the step is
 `surface` instead (`contrast-more:on-muted:bg-surface`), set apart by the chip's own edge.
 
 An `Avatar`'s neutral tile steps up to `surface` (`on-muted:bg-surface`), so its circle stays
-visible on a hovered or open sidebar row (`kit.avatar-on-row-fill`).
+visible on an open `PlainRow` and on a hovered or open `plain` List row (`kit.avatar-on-row-fill`).
 
 A coloured chip's soft fill is see-through, so on a muted fill it would darken with it and drop
 its text below 4.5:1, as the "Needs you" counter on an unselected tab did. There it lays its soft
@@ -1236,7 +1238,8 @@ item on the right under a `ContentHeader`.
 - **`PlainList` and `PlainRow`** draw a list of buttons, one per row, each a Tab stop: the
   Messenger's chats. A row has a 48px picture (`Avatar size="sidebar"`), a title over one line, a
   time, a violet `flag` dot, an `unread` count or dot, and an `action` shown in place of the time on
-  hover or focus.
+  hover or focus. A hovered row is filled `surface-subtle`, a step fainter than the `current` row's
+  `surface-muted`, so only the open row looks open.
 - **A `plain` `List`** draws the same rows inside the List's grid: one Tab stop, the arrows between
   rows, a heading, loading rows and an Empty state. Use it where the list already is a `List`, as
   the Inbox's Needs you is, so its keyboard and its states stay. Its rows take `unread` too, drawn

@@ -9,6 +9,7 @@ import type { AgentPictures } from "./agent-pictures.ts";
 import { ChatAvatar } from "./chat-avatar.tsx";
 import { Highlighted } from "./chat-search.tsx";
 import { ChatsSkeleton, useFadeIn } from "./load-states.tsx";
+import { useCoarsePointer } from "./use-coarse-pointer.tsx";
 
 /** The props of {@link ConversationList}. */
 export interface ConversationListProps {
@@ -74,6 +75,8 @@ export function ConversationList({
   // The rows fade in once they arrive in the skeleton's place.
   const list = useRef<HTMLDivElement>(null);
   useFadeIn(list, rows !== undefined);
+  // A touch screen has no hover, so a row keeps its time; the chat's ··· menu has the action.
+  const touch = useCoarsePointer();
   if (rows === undefined) return <ChatsSkeleton onRetry={onRetry} />;
   if (rows.length === 0 && pinned.length === 0) {
     return <p className="px-2 py-4 text-small text-fg-muted">{messengerWords.noChats}</p>;
@@ -90,7 +93,7 @@ export function ConversationList({
         pictures={pictures}
         now={now}
         unread={count}
-        action={current ? undefined : rowAction(row, count, marks)}
+        action={current || touch ? undefined : rowAction(row, count, marks)}
         named={manySources}
         line={search?.lines.get(row.conversation.id) ?? rowLine(row)}
         highlight={search?.text ?? ""}
