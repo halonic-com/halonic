@@ -1,7 +1,7 @@
 # workspace.code-folder-items
 
 - Status: active
-- Since: 0.1.0
+- Since: unreleased
 - Source: HAL-22570 (plan on HAL-22568, decisions 1–5)
 
 When `loadWorkspace` reads a folder with `layout: "code-folder"`, the workspace package shall list, read and version only the folder's `.halonic/` folder, place its files as the registered kinds place them at a workspace project's root, skip Halonic's own data there (`review`, `proposals`, `briefs`, `staging`) and a hub's own `.halonic/` without an issue, warn about any other file no kind places as at a project's root, report no issue for a missing `.halonic/workspace.yaml`, which is optional there, and give every path it returns (`files`, `issues`, `ignored`, `leftOut`, `ruleFiles`) from the folder's root with the `.halonic/` prefix. `folderLayoutOf` shall call a folder a workspace project when `workspace.yaml` is at its root, and a code folder otherwise.
