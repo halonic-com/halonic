@@ -14,6 +14,7 @@ import { nextHistory, type SeatHistory, withTrends } from "./projection.ts";
 import { buildSeats, parseConnections, parseSeatReadings } from "./readings.ts";
 import { batchComment, moveLine, stuckNote } from "./report.ts";
 import type { SeatResets } from "./reset.ts";
+import { capAgents, type RunCapMemory, runCapStep } from "./run-caps.ts";
 import type { ParkedRun, SeatRuns } from "./runs.ts";
 import type { SeatMoverSettings } from "./settings.ts";
 
@@ -37,7 +38,7 @@ export interface AgentRow {
 }
 
 /** What the pass keeps between passes. */
-export interface SeatMoverMemory {
+export interface SeatMoverMemory extends RunCapMemory {
   /** The last shadow batch commented, so an unchanged plan isn't commented again. */
   readonly lastShadow?: string;
   /** `agentId|seat` of each agent the board was told has no legal seat. */
@@ -86,10 +87,10 @@ const quotaLookbackMs = 60 * 60_000;
 /** At most this many parked runs released in one pass. */
 const releasesPerPass = 10;
 
-function connectionOf(agent: AgentRow): string | undefined {
+/** The seat an agent is pinned to; a router or no connection gives none. */
+export function connectionOf(agent: AgentRow): string | undefined {
   const connection = agent.runtimeConfig?.["aiConnection"] as Record<string, unknown> | undefined;
   const id = connection?.["connectionId"];
-  // Only a seat the agent is pinned to; a router or no connection is left alone.
   return connection?.["mode"] === "delegated" && typeof id === "string" ? id : undefined;
 }
 
@@ -228,6 +229,8 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
   for (const move of plan.moves) {
     deps.log(`Seat mover (${settings.mode}): ${moveLine(move, seats)}`);
   }
+  const moving = new Set(plan.moves.map((move) => move.agent.id));
+  await runCapStep(deps, capAgents(agentRows, connectionOf), seats, moving);
   if (settings.mode === "shadow") {
     await shadowReport(deps, plan, seats);
     return plan;

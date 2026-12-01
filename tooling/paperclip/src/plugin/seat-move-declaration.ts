@@ -172,6 +172,30 @@ export const seatMoverConfigProperties = {
         description:
           "The id of the task told once when an agent must move and no seat may take it. Empty: the log task.",
       },
+      runCapMode: {
+        type: "string",
+        enum: ["off", "shadow", "act"],
+        title: "Run caps",
+        description:
+          "off: leaves every agent's run cap alone. shadow: logs and comments the caps it would set. act: sets heartbeat.maxConcurrentRuns (the same PATCH of runtimeConfig, only that number changed), only for agents with a range below. Runs only while the mode above is shadow or act.",
+        default: d.runCapMode,
+      },
+      runCaps: list(
+        "Run-cap ranges",
+        "Entries like tomas=4-8: the lowest and highest run cap the board allows the agent (1 to 20). A cap goes up by one while the agent's seat has room, at most the number below an hour, and drops to the lowest at once when the seat is full or filling. Agents without an entry are never touched.",
+        [],
+      ),
+      runCapRaiseBelowPercent: percent(
+        "Raise caps below",
+        "A run cap goes up only while the seat's 5-hour use, projected to its next reading, is below this and its week is below the weekly stop.",
+        d.runCapRaiseBelowPercent,
+      ),
+      runCapRaisesPerHour: {
+        type: "integer",
+        minimum: 1,
+        title: "Cap raises an hour",
+        default: d.runCapRaisesPerHour,
+      },
     },
   },
 };
