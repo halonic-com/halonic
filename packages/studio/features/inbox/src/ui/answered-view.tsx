@@ -49,7 +49,9 @@ export function AnsweredView<Props extends object = AnsweredViewProps>({
 /**
  * The empty item pane after Close on an answered view (`inbox.answered-view-close`): its source's
  * `afterClose` view when it has one, else what the pane shows with nothing open (`children`),
- * which also shows while the view loads and if it can't load.
+ * which also shows while the view loads and if it can't load. A one-pane Inbox has no item pane
+ * while nothing is open, so it draws this under the Needs you list instead, with no `children`
+ * (`inbox.answered-view-close-one-pane`).
  */
 export function AfterClose({
   view,
@@ -60,7 +62,8 @@ export function AfterClose({
   readonly view: ViewRef | undefined;
   /** Notes where focus was when the view goes. */
   readonly root: (node: HTMLElement | null) => (() => void) | undefined;
-  readonly children: ReactNode;
+  /** None under the list of a one-pane Inbox, which has no empty pane to fall back to. */
+  readonly children?: ReactNode;
 }) {
   if (view === undefined) return children;
   return (

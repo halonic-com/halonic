@@ -35,6 +35,7 @@ import {
   itemPaneClass,
   ListHeader,
   listClassOf,
+  listEmptyOf,
   listScrollClass,
   needsYouCount,
   nextItem,
@@ -47,7 +48,7 @@ import { ItemHeader, openHeading } from "./item-header.tsx";
 import { kitMotion, useGlidingState } from "./list-motion.ts";
 import { failureReason, isSignedOut, loadFailed, openItemWords, StaleLine } from "./load-lines.tsx";
 import { needsYouListed } from "./needs-you-listed.ts";
-import { NothingOpen, nothingWaiting } from "./nothing-open.tsx";
+import { NothingOpen } from "./nothing-open.tsx";
 import { NoticesSection } from "./notices-section.tsx";
 import { OpenCard } from "./open-card.tsx";
 import { type InboxPart, inList, inPane, type OpenSlot, rowsInList } from "./open-slot.ts";
@@ -274,6 +275,9 @@ export function InboxView({
     },
     slideBack: (render) => paneMotion(listPane.current, render, "back"),
   });
+  // One pane at a time has no item pane while nothing is open: afterClose goes under the list.
+  const listAfterClose = onePane ? afterClose : undefined;
+  const paneAfterClose = onePane ? undefined : afterClose;
   // Opening an item marks it read; an agent's row, each of its cards (`inbox.read-marks`).
   const reading = useReadMarks(inbox.readMarks, open, agent.openItemKeys);
   const openKey = open?.key ?? agent.openKey;
@@ -378,11 +382,7 @@ export function InboxView({
                 {...currentRow(openKey)}
                 // The Messenger's plain rows (`inbox.plain-rows`); still a grid: the arrows work.
                 plain
-                empty={
-                  phone
-                    ? { title: nothingWaiting.title, description: nothingWaiting.description }
-                    : { title: "Nothing is waiting for you.", plain: true }
-                }
+                empty={listEmptyOf(phone, listAfterClose !== undefined)}
                 // The loading skeleton's heading takes no headingRef, so a last-notice dismiss
                 // during a refresh can't move focus to it. Known and accepted.
                 loading={!state.loaded}
@@ -393,6 +393,7 @@ export function InboxView({
                 onRetry={retry}
               />
             )}
+            <AfterClose view={listAfterClose} openItem={openPage} root={afterCloseRoot} />
             {agent.settlers}
             {state.loaded && !failedFirst && proposals === undefined && inbox.proposalsElsewhere ? (
               <ProposalsElsewhere />
@@ -437,7 +438,7 @@ export function InboxView({
             {open === null ? (
               agent.card(
                 now,
-                <AfterClose view={afterClose} openItem={openPage} root={afterCloseRoot}>
+                <AfterClose view={paneAfterClose} openItem={openPage} root={afterCloseRoot}>
                   <NothingOpen loaded={state.loaded} waiting={state.items.length}>
                     {request.form}
                   </NothingOpen>

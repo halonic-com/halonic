@@ -77,6 +77,29 @@ export const firstRunWonParts = {
 const { close: closeButton, runAgain: runAgainButton, requestForm, runWaits } = firstRunWonParts;
 
 /**
+ * Where Close's **Run again** shows, and what shows there instead while something else waits in
+ * Needs you, with the notes for either miss.
+ */
+export interface RunAgainPlace {
+  /** Run again's XPath. */
+  readonly runAgain: string;
+  /** What shows, in Run again's place or beside it, while something else waits. */
+  readonly othersWaiting: string;
+  /** The note for `OTHERS_WAITING`. */
+  readonly othersNote: string;
+  /** The note for `NO_RUN_AGAIN`. */
+  readonly missingNote: string;
+}
+
+/** The empty item pane of a wide window, which shows the request form while items wait. */
+const inItemPane: RunAgainPlace = {
+  runAgain: runAgainButton,
+  othersWaiting: requestForm,
+  othersNote: "The pane shows the request form: something else waits in Needs you.",
+  missingNote: "The pane shows neither Run again nor the form.",
+};
+
+/**
  * The first run won, then closed (HAL-22406, gap G4 of HAL-22363): from Welcome, with the first
  * run's state cleared, Open demo and the guide card start the first run on Sample answers, and its
  * **Open Inbox** opens its card. Approve shows "Your first run is done."; its Close puts focus on
@@ -106,7 +129,7 @@ export const firstRunWon: Step = {
 };
 
 /** Opens the demo, starts the first run on Sample answers and approves its card in the Inbox. */
-async function winFirstRun(context: StepContext): Promise<StepOutcome> {
+export async function winFirstRun(context: StepContext): Promise<StepOutcome> {
   const opened = await openDemo(context);
   if (!opened.passed) return opened;
   const page = await supportReplyShown(context);
@@ -133,7 +156,7 @@ async function winFirstRun(context: StepContext): Promise<StepOutcome> {
  * does. The click waits out the card's 1 s guard (`inbox.approval-card`), which silently drops a
  * pointer press in the card's first second, as the click test's run 46591408799 saw.
  */
-async function approveRunCard(context: StepContext): Promise<boolean> {
+export async function approveRunCard(context: StepContext): Promise<boolean> {
   if (!(await foundWithin(context, answerParts.first, 10_000))) {
     await clickRow(context, screenText.waitTitle.text, 10_000);
     if (!(await foundWithin(context, answerParts.first, 20_000))) return false;
@@ -142,8 +165,14 @@ async function approveRunCard(context: StepContext): Promise<boolean> {
   return clickXPathWhenShown(context, answerParts.first, 10_000);
 }
 
-/** Closes "You did it", reads where focus went, then tries Run again in the empty pane. */
-async function closeAndRunAgain(context: StepContext): Promise<StepOutcome> {
+/**
+ * Closes "You did it", reads where focus went, then tries Run again where `place` says: the empty
+ * pane by default.
+ */
+export async function closeAndRunAgain(
+  context: StepContext,
+  place: RunAgainPlace = inItemPane,
+): Promise<StepOutcome> {
   const { needsYou, runPage } = firstRunWonText;
   if (!(await clickXPathWhenShown(context, closeButton, 10_000))) {
     return failure(context, "NO_CLOSE");
@@ -156,15 +185,14 @@ async function closeAndRunAgain(context: StepContext): Promise<StepOutcome> {
     const note = `Close left focus on ${on}, not the ${needsYou.text} heading.`;
     return { passed: false, code: "FOCUS_LOST", note };
   }
-  if (!(await foundWithin(context, runAgainButton, 10_000))) {
-    // The form means something else waits in Needs you: the step ran too late to check Run again.
-    if ((await context.driver.count(requestForm).catch(() => 0)) > 0) {
-      const note = "The pane shows the request form: something else waits in Needs you.";
-      return failure(context, "OTHERS_WAITING", note);
+  if (!(await foundWithin(context, place.runAgain, 10_000))) {
+    // Something else waits in Needs you: the step ran too late to check Run again.
+    if ((await context.driver.count(place.othersWaiting).catch(() => 0)) > 0) {
+      return failure(context, "OTHERS_WAITING", place.othersNote);
     }
-    return failure(context, "NO_RUN_AGAIN", "The pane shows neither Run again nor the form.");
+    return failure(context, "NO_RUN_AGAIN", place.missingNote);
   }
-  await context.driver.click(runAgainButton);
+  await context.driver.click(place.runAgain);
   const shown = await waitForTitle(context, runPage.text);
   if (!shown) return failure(context, "NO_RUN_PAGE", "Run again opened no run's page.");
   if (!(await foundWithin(context, runWaits, runWaitMs))) {

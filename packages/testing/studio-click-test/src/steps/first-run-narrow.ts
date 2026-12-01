@@ -10,7 +10,7 @@ import { inSizedWindow, inWideWindow, type WindowSizing } from "./wide-window.ts
 export const phoneWindow: WindowSize = { width: 390, height: 800 };
 
 /** Below 600px wide Studio shows its phone layout (`shell.layout-points`). */
-const phoneSizing: WindowSizing = {
+export const phoneSizing: WindowSizing = {
   size: phoneWindow,
   fits: (size) => size.width < 600,
   code: "NO_PHONE_WINDOW",
