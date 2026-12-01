@@ -5,12 +5,13 @@ import { poolDays } from "../forecast/pool.ts";
 import { type ForecastRun, forecastRuns } from "../forecast/scenarios.ts";
 import type { SeatForecastInput } from "../forecast/seat-forecast.ts";
 import { dayMs, hourMs, windowReadings } from "../forecast/types.ts";
+import type { SeatReading } from "../records.ts";
 import { counted, forecastSeats } from "./calibrate-job.ts";
 import type { ForecastStore } from "./forecast-store.ts";
 import type { HistoryStore } from "./history-store.ts";
 import { type ReadJobApi, type SeatsOwner, seatsOwner } from "./read-job.ts";
 import type { SeatsStore } from "./store.ts";
-import type { RecentReadings } from "./stored-readings.ts";
+import type { RecentReadings, StoredReadings } from "./stored-readings.ts";
 
 /** The part of the plugin context `seats.forecast` uses, so tests can fake it. */
 export interface ForecastJobApi extends ReadJobApi {
@@ -20,6 +21,8 @@ export interface ForecastJobApi extends ReadJobApi {
 /** What `seats.forecast` reads from and writes to, so tests can fake it. */
 export interface ForecastJobDeps {
   readonly readings: RecentReadings;
+  /** Each seat's newest stored reading and newest good one, of any age, for the empty-forecast alert. */
+  readonly stored: Pick<StoredReadings, "latest">;
   readonly history: Pick<HistoryStore, "placementsSince">;
   readonly forecast: Pick<
     ForecastStore,
@@ -111,6 +114,9 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
   if (current === undefined) {
     return;
   }
+  if (current.seats.length === 0) {
+    await alertEmptyForecast(ctx, deps, owner, now);
+  }
   const points = pointsOf(current);
   await deps.forecast.saveForecastPoints(points);
   await deps.forecast.removeForecastPointsBefore(before(now, keepForecastPointDays * dayMs));
@@ -123,4 +129,47 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
     `seats.forecast: ${counted(current.seats.length, "seat window")}, ${counted(runs.length - 1, "scenario")}, ${counted(points.length, "forecast point")} stored, ${counted(uncalibrated, "agent")} without a fit for a window, ${counted(owner.settings.forecast.ignoredEntries, "settings entry", "settings entries")} left out or corrected; pool run-out (P50) ${runOut}.`,
     { companyId: owner.companyId },
   );
+}
+
+/**
+ * Logs an error when the forecast has no seat window although the seats have
+ * stored readings. The forecast uses only good readings of the last day, so
+ * either `seats.read` stopped storing (HAL-22450) or its reads have failed
+ * since the newest good one. The message gives the age of the newest good
+ * reading across the seats, or says that no seat has one. Seats with no
+ * stored reading at all, such as on a fresh install, raise nothing.
+ */
+async function alertEmptyForecast(
+  ctx: ForecastJobApi,
+  deps: ForecastJobDeps,
+  owner: SeatsOwner,
+  now: Date,
+): Promise<void> {
+  const seatIds = new Set(owner.settings.seats.map((seat) => seat.id));
+  const stored = (await deps.stored.latest()).filter((seat) => seatIds.has(seat.seatId));
+  if (stored.length === 0) {
+    return;
+  }
+  const window = `the forecast reads only good readings of the last ${counted(readingDays * 24, "hour")}`;
+  const newestGood = newestAt(stored.map((seat) => seat.lastGood));
+  if (newestGood === undefined) {
+    ctx.logger.error(
+      `seats.forecast: no seat window to forecast, and no seat has a good stored reading; ${window}. Check that the seats are signed in and seats.read succeeds.`,
+      { companyId: owner.companyId },
+    );
+    return;
+  }
+  const hours = (now.getTime() - newestGood) / hourMs;
+  ctx.logger.error(
+    `seats.forecast: no seat window to forecast, but the seats have stored readings; the newest good one is ${hours.toFixed(1)} hours old and ${window}. Check that seats.read still stores readings and that they succeed.`,
+    { companyId: owner.companyId },
+  );
+}
+
+/** The newest time among the readings, in epoch milliseconds, or undefined when there is none. */
+function newestAt(readings: readonly (SeatReading | undefined)[]): number | undefined {
+  const times = readings.flatMap((reading) =>
+    reading === undefined ? [] : [Date.parse(reading.at)],
+  );
+  return times.length === 0 ? undefined : Math.max(...times);
 }
