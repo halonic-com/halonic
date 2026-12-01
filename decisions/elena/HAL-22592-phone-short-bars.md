@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22592 (the look owner's design decision in the task, finding 1 of the 0.2.1 look check on HAL-22563; Liam signs this note with the pull request)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:DOKQckYtRMRAv85kebd8YVD01Qx4+RtY28kWUF4cEZJRPZmreVW8nNhP9cY92jEgYDTfFYQKuztAxFZZxomlAQ==
 - Task: HAL-22592
 
 ## What changes
