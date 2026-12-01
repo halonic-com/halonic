@@ -130,9 +130,11 @@ export function startServedStudio(
         shell,
         ...shortcut,
         workspace,
+        host,
         language,
         chosenFormat: chosenFormatOf(display),
-        // The served Studio has one window: Studio opens in this tab, at its normal address.
+        // The served Studio has one window: Studio opens in this tab, at its normal address. It always
+        // has its workspace here, so the lone view never offers "Open Halonic".
         openStudio: () => openNormalAddress(page.window),
         openInMainWindow: () => openNormalAddress(page.window),
       });

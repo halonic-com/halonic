@@ -53,6 +53,47 @@ function startAt(address: string): StartedStudio {
   });
 }
 
+/** A run of Acme's that waits for your OK, so Home's Needs you lists it. */
+const waiting = {
+  id: "run_acme1",
+  status: "waiting",
+  workflowId: "reply",
+  hubId: "support",
+  startedAt: "2026-11-19T10:00:00.000Z",
+  lastSeq: 4,
+  accepts: ["approve", "reject"],
+  approvals: [
+    {
+      agent: "writer",
+      tool: "read_note",
+      connector: "notes",
+      args: {},
+      callId: "call_1",
+      at: "2026-11-19T10:00:01.000Z",
+      state: "draft",
+      branch: null,
+      item: null,
+    },
+  ],
+};
+
+/**
+ * A phone's page at `/studio/?app=home` whose tab records the addresses it goes to: jsdom's own
+ * window can't navigate, and its location can't be replaced.
+ */
+function homeAlonePage(opened: string[]): object {
+  return Object.assign(new EventTarget(), {
+    document,
+    localStorage: window.localStorage,
+    matchMedia: phoneMediaQueries,
+    location: {
+      pathname: "/studio/",
+      search: "?app=home",
+      assign: (address: string) => opened.push(address),
+    },
+  });
+}
+
 /** The element `selector` finds, once the page draws it. */
 function shown(selector: string): Promise<Element> {
   return vi.waitFor(
@@ -98,6 +139,33 @@ verifies("shell.phone-shortcut", () => {
       await started.stop();
       started = undefined;
     }
+  });
+
+  it("opens Studio at its normal address in the same tab for a page of another sub-app", async () => {
+    const opened: string[] = [];
+    started = startStudio({
+      element,
+      window: homeAlonePage(opened),
+      userAgent: "Mozilla/5.0 (Linux; Android 15)",
+      fetch: async (path) =>
+        path === "/api/workspace"
+          ? Response.json({ name: "Acme", sample: false, folder: "~/Projects/acme" })
+          : Response.json({ runs: [waiting], agents: { writer: "Writer" } }),
+    });
+
+    const item = await vi.waitFor(
+      () => {
+        const found = [...element.querySelectorAll<HTMLElement>("[role=gridcell]")].find((each) =>
+          /Writer wants to use read_note/.test(each.textContent ?? ""),
+        );
+        expect(found).toBeDefined();
+        return found as HTMLElement;
+      },
+      { timeout: 4_000 },
+    );
+    item.click();
+
+    expect(opened).toEqual(["/studio/"]);
   });
 
   it("opens Studio at the page's own address, without the shortcut's query", () => {

@@ -8,7 +8,9 @@ Where Halonic is served to a browser, when the page's address names one of the s
 
 When the address has no `?app=`, or names Settings or a sub-app the served Studio doesn't have, the served Studio shall show today's layout.
 
-When a sub-app shown alone asks for Studio, through its "Open Halonic" button or a page of another sub-app, the served Studio shall open its normal address in the same tab.
+When a sub-app shown alone opens a page of another sub-app, the served Studio shall open its normal address in the same tab.
+
+While a sub-app is shown alone, its pages shall run as the served page does, on a phone or in a computer's browser, as they do in today's layout (`studio.served-inbox-trust`, `shell.page-unreachable`).
 
 ## Examples
 
@@ -18,7 +20,7 @@ When a sub-app shown alone asks for Studio, through its "Open Halonic" button or
 - Given Halonic served on Acme,
   when the person opens `/?app=home`,
   then the page shows Home alone, with no rail and no bottom bar.
-- Given Halonic served on Acme, which has no Messenger,
+- Given Halonic served on Acme (the served Studio has no Messenger),
   when the person opens `/?app=messenger`,
   then the page shows today's layout.
 - Given Halonic served on Acme,

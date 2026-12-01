@@ -56,7 +56,43 @@ afterEach(async () => {
   await started?.stop();
   started = undefined;
   element.remove();
+  window.history.replaceState(null, "", "/");
 });
+
+/** The computer that serves Acme, which refuses every answer: the workspace isn't trusted. */
+async function untrustedAcme(path: string): Promise<Response> {
+  if (path === "/api/workspace") {
+    return Response.json({ name: "Acme", sample: false, folder: "~/Projects/acme" });
+  }
+  if (path.startsWith("/api/runs/")) {
+    return Response.json(
+      { code: "workspace_not_trusted", message: "This workspace isn't trusted." },
+      { status: 403 },
+    );
+  }
+  if (path === "/api/google/setups") {
+    return Response.json({ signIn: "elsewhere", setups: [] });
+  }
+  return Response.json({ runs: [waiting], agents: { writer: "Writer" } });
+}
+
+/** Approves Writer's waiting item in the Inbox shown, then checks the card says where to fix the trust. */
+async function approveAndExpectFixElsewhere(): Promise<void> {
+  (await shown("main [role=gridcell]", /Writer wants to use read_note/)).click();
+  // A button's text holds its busy label too: "ApproveApproving…".
+  (await shown("main button", /^Approve/)).click();
+
+  await vi.waitFor(
+    () => expect(element.textContent).toContain("Fix this on your computer: Settings › Trust"),
+    { timeout: 4_000 },
+  );
+  expect(element.textContent).toContain(
+    "This workspace isn't trusted yet, so Halonic can't send your answer.",
+  );
+  const buttons = [...element.querySelectorAll("main button")].map((b) => b.textContent);
+  expect(buttons).not.toContain("Open run");
+  expect(buttons).not.toContain("Review");
+}
 
 /** The first element under `selector` whose text matches `text`, once the window has drawn it. */
 function shown(selector: string, text: RegExp): Promise<HTMLElement> {
@@ -80,38 +116,25 @@ verifies("studio.served-inbox-trust", () => {
       element,
       window,
       userAgent: "Mozilla/5.0 (Linux; Android 15)",
-      fetch: async (path) => {
-        if (path === "/api/workspace") {
-          return Response.json({ name: "Acme", sample: false, folder: "~/Projects/acme" });
-        }
-        if (path.startsWith("/api/runs/")) {
-          return Response.json(
-            { code: "workspace_not_trusted", message: "This workspace isn't trusted." },
-            { status: 403 },
-          );
-        }
-        if (path === "/api/google/setups") {
-          return Response.json({ signIn: "elsewhere", setups: [] });
-        }
-        return Response.json({ runs: [waiting], agents: { writer: "Writer" } });
-      },
+      fetch: untrustedAcme,
     });
     expect(started.host).toBe("phone");
 
     (await shown('nav[aria-label="Places"] a', /Inbox$/)).click();
-    (await shown("main [role=gridcell]", /Writer wants to use read_note/)).click();
-    // A button's text holds its busy label too: "ApproveApproving…".
-    (await shown("main button", /^Approve/)).click();
+    await approveAndExpectFixElsewhere();
+  });
 
-    await vi.waitFor(
-      () => expect(element.textContent).toContain("Fix this on your computer: Settings › Trust"),
-      { timeout: 4_000 },
-    );
-    expect(element.textContent).toContain(
-      "This workspace isn't trusted yet, so Halonic can't send your answer.",
-    );
-    const buttons = [...element.querySelectorAll("main button")].map((b) => b.textContent);
-    expect(buttons).not.toContain("Open run");
-    expect(buttons).not.toContain("Review");
+  it("says where to fix the trust in the Inbox opened alone at /?app=inbox", {
+    timeout: 20_000,
+  }, async () => {
+    window.history.replaceState(null, "", "/?app=inbox");
+    started = startStudio({
+      element,
+      window,
+      userAgent: "Mozilla/5.0 (Linux; Android 15)",
+      fetch: untrustedAcme,
+    });
+
+    await approveAndExpectFixElsewhere();
   });
 });

@@ -5,7 +5,10 @@ import {
   type Shell,
 } from "@halonicjs/studio-shell";
 
-/** The address's query parameter that names the sub-app a shortcut opens alone (`shell.phone-shortcut`). */
+/**
+ * The address's query parameter that names the sub-app a shortcut opens alone
+ * (`shell.phone-shortcut`).
+ */
 export const shortcutParameter = "app";
 
 /**
