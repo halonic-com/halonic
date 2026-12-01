@@ -194,6 +194,9 @@ verifies("quick-ask.offline", () => {
       const dot = line?.querySelector(".bg-attention-fill");
       expect(page.querySelector("[data-working]")).toBeNull();
       expect(line?.textContent).toBe(lost);
+      expect(page.querySelector("footer [data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
       // The lost line already says where the answer comes, so it stands alone (HAL-21545).
       expect(page.querySelector("[data-pending]")?.textContent).toBe(lost);
       // The dot stays on the first line when the words wrap.
