@@ -3,8 +3,9 @@
 // `app.new-library-item`). Nothing is written here: the caller puts the
 // text at the path as one change, so it can be undone and shows in Changes.
 
+import { RESERVED_FOLDER } from "@halonicjs/format";
 import { err, ok, type Result, slugify, uniqueName } from "@halonicjs/std";
-import { filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
+import { type FolderLayout, filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
 import { writeFrontMatter, writeYamlFile } from "@halonicjs/yaml";
 import type { LibraryItemKind } from "./who-uses.ts";
 
@@ -65,30 +66,49 @@ export type NewLibraryItemError =
 const secretNamePattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /**
+ * Where an item's path, given as at a workspace project's root, sits in a folder with `layout`:
+ * unchanged in a workspace project, under `.halonic/` in a code folder
+ * (`app.new-library-item-code-folder`).
+ *
+ * @example
+ * itemPathIn("code-folder", "hubs/default/hub.yaml"); // ".halonic/hubs/default/hub.yaml"
+ */
+export function itemPathIn(layout: FolderLayout, path: string): string {
+  return layout === "code-folder" ? `${RESERVED_FOLDER}/${path}` : path;
+}
+
+/**
  * Where a Library item's file sits, for its kind, hub and id; the same places the kinds register.
  * A skill is a folder with `SKILL.md`; the other kinds are one file. Collections live only at the
- * workspace root, so a hub is ignored for them.
+ * workspace root, so a hub is ignored for them. In a code folder the places are under `.halonic/`.
  */
 export function libraryItemPath(
   kind: LibraryItemKind,
   { hub, id }: { readonly hub: string | null; readonly id: string },
+  layout: FolderLayout = "workspace-project",
 ): string {
   const root = kind !== "collection" && hub !== null ? `hubs/${hub}/` : "";
+  return itemPathIn(layout, `${root}${libraryPlaceOf(kind, id)}`);
+}
+
+/** A Library item's path inside its hub's folder, or the workspace root's. */
+function libraryPlaceOf(kind: LibraryItemKind, id: string): string {
   switch (kind) {
     case "skill":
-      return `${root}library/skills/${id}/SKILL.md`;
+      return `library/skills/${id}/SKILL.md`;
     case "knowledge":
-      return `${root}library/knowledge/${id}.yaml`;
+      return `library/knowledge/${id}.yaml`;
     case "collection":
       return `library/collections/${id}.collection.yaml`;
     case "connector":
-      return `${root}library/connectors/${id}.connector.yaml`;
+      return `library/connectors/${id}.connector.yaml`;
   }
 }
 
 /** Where a new item's file sits for an id. */
-function pathOf(item: NewLibraryItem, id: string): string {
-  return libraryItemPath(item.kind, { hub: item.kind === "collection" ? null : item.hub, id });
+function pathOf(item: NewLibraryItem, id: string, layout: FolderLayout): string {
+  const hub = item.kind === "collection" ? null : item.hub;
+  return libraryItemPath(item.kind, { hub, id }, layout);
 }
 
 /**
@@ -105,7 +125,7 @@ function knownPaths(workspace: LoadedWorkspace): Set<string> {
 }
 
 /** The first id, from the name's, whose file is not a known path and whose id no loaded item has. */
-function freeId(workspace: LoadedWorkspace, item: NewLibraryItem): string {
+function freeId(workspace: LoadedWorkspace, item: NewLibraryItem, layout: FolderLayout): string {
   const hub = item.kind === "collection" ? null : item.hub;
   const taken = filesOf(workspace, item.kind)
     .filter((file) => file.hub === hub)
@@ -113,7 +133,7 @@ function freeId(workspace: LoadedWorkspace, item: NewLibraryItem): string {
   const paths = knownPaths(workspace);
   const base = slugify(item.name);
   let id = uniqueName(base, taken);
-  for (let suffix = 2; paths.has(pathOf(item, id)); suffix++) {
+  for (let suffix = 2; paths.has(pathOf(item, id, layout)); suffix++) {
     id = uniqueName(`${base}-${suffix}`, taken);
   }
   return id;
@@ -189,7 +209,9 @@ function textOf(item: NewLibraryItem, id: string): string {
  * has it, or when a file already sits at the path, even one that doesn't
  * load. A new MCP connector asks about every tool (`tools.approve: all`); a
  * Google connector asks about the tools that change or send something. This
- * is the one place those rules live. Nothing is connected or started.
+ * is the one place those rules live. Nothing is connected or started. In a
+ * code folder, `workspace` is loaded with that layout and the file goes under
+ * `.halonic/`.
  *
  * @example
  * newLibraryFile(workspace, { kind: "collection", name: "Claims" });
@@ -198,6 +220,7 @@ function textOf(item: NewLibraryItem, id: string): string {
 export function newLibraryFile(
   workspace: LoadedWorkspace,
   item: NewLibraryItem,
+  layout: FolderLayout = "workspace-project",
 ): Result<NewLibraryFile, NewLibraryItemError> {
   if (item.name.trim() === "") {
     return err("name_missing");
@@ -211,6 +234,6 @@ export function newLibraryFile(
   if (item.kind === "connector" && item.secret && !secretNamePattern.test(item.secret)) {
     return err("secret_invalid");
   }
-  const id = freeId(workspace, item);
-  return ok({ id, path: pathOf(item, id), text: textOf(item, id) });
+  const id = freeId(workspace, item, layout);
+  return ok({ id, path: pathOf(item, id, layout), text: textOf(item, id) });
 }

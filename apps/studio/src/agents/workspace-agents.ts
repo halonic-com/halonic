@@ -1,4 +1,4 @@
-import { type ChatAnswer, maxTurnLimit } from "@halonicjs/app";
+import { type ChatAnswer, itemPathIn, maxTurnLimit } from "@halonicjs/app";
 import { promptFor } from "@halonicjs/openui-lang";
 import { KindedError, slugify, uniqueName } from "@halonicjs/std";
 import type {
@@ -28,9 +28,10 @@ import type {
   TryItChanges,
 } from "@halonicjs/studio-feature-agents/api";
 import { loopRefusal } from "@halonicjs/studio-feature-agents/api";
-import { filesOf, loadWorkspace, modelAliases } from "@halonicjs/workspace";
+import { filesOf, modelAliases } from "@halonicjs/workspace";
 import { editYaml, type YamlEdit } from "@halonicjs/yaml";
 import { hubFilesFor } from "../studio/first-hub.ts";
+import { loadFolderItems } from "../studio/folder-items.ts";
 import { aliasSummaryOf } from "./agent-alias-summary.ts";
 import {
   agentGone,
@@ -433,8 +434,9 @@ export class WorkspaceAgents implements AgentsHost {
    */
   async create({ name, hubId, instructions = "" }: NewAgent): Promise<AgentRef> {
     const workspace = await this.#load();
-    const hubFiles = hubFilesFor(workspace.issues, this.#hubs, hubId);
-    const folder = agentFolder(hubId);
+    const layout = this.#parts.layout ?? "workspace-project";
+    const hubFiles = hubFilesFor(workspace.issues, this.#hubs, hubId, layout);
+    const folder = itemPathIn(layout, agentFolder(hubId));
     const taken = (await this.#parts.files.list(folder))
       .filter((path) => path.startsWith(`${folder}/`) && path.endsWith(agentSuffix))
       .map((path) => path.slice(folder.length + 1, -agentSuffix.length))
@@ -452,7 +454,8 @@ export class WorkspaceAgents implements AgentsHost {
 
   /** Loads the workspace from its files as they are now, and keeps its hubs for {@link WorkspaceAgents.hubs}. */
   async #load() {
-    const workspace = await loadWorkspace(unsavedWorkspaceSource(this.#parts.files));
+    const layout = this.#parts.layout ?? "workspace-project";
+    const workspace = await loadFolderItems(this.#parts.files, layout, unsavedWorkspaceSource);
     this.#hubs = filesOf(workspace, "hub").map((file) => ({
       id: file.value.id,
       name: file.value.name,

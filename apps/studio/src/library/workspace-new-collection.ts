@@ -1,4 +1,4 @@
-import { newLibraryFile } from "@halonicjs/app";
+import { itemPathIn, newLibraryFile } from "@halonicjs/app";
 import { KindedError } from "@halonicjs/std";
 import type {
   CollectionRef,
@@ -6,7 +6,8 @@ import type {
   NewCollectionDraft,
   NewCollectionHost,
 } from "@halonicjs/studio-feature-library/api";
-import { type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import type { FolderLayout, LoadedWorkspace } from "@halonicjs/workspace";
+import { loadFolderItems } from "../studio/folder-items.ts";
 import { unsavedSource } from "./workspace-library-items.ts";
 import type { WorkspaceSkillsParts } from "./workspace-skills.ts";
 
@@ -43,12 +44,12 @@ export class WorkspaceNewCollection implements NewCollectionHost {
     const made =
       this.#snapshot === undefined
         ? undefined
-        : newLibraryFile(this.#snapshot, { kind: "collection", name });
-    return made?.ok ? made.value.path : collectionsFolder;
+        : newLibraryFile(this.#snapshot, { kind: "collection", name }, this.#layout);
+    return made?.ok ? made.value.path : itemPathIn(this.#layout, collectionsFolder);
   }
 
   async create({ name }: NewCollectionDraft): Promise<CollectionRef> {
-    const made = newLibraryFile(await this.#load(), { kind: "collection", name });
+    const made = newLibraryFile(await this.#load(), { kind: "collection", name }, this.#layout);
     if (!made.ok) throw new KindedError("invalid_input", "Give it a name.");
     const { id, path, text } = made.value;
     this.#parts.files.change(`Added collection ${id}`, { [path]: text });
@@ -56,8 +57,12 @@ export class WorkspaceNewCollection implements NewCollectionHost {
     return { hub: null, id };
   }
 
+  get #layout(): FolderLayout {
+    return this.#parts.layout ?? "workspace-project";
+  }
+
   async #load(): Promise<LoadedWorkspace> {
-    this.#snapshot = await loadWorkspace(unsavedSource(this.#parts.files));
+    this.#snapshot = await loadFolderItems(this.#parts.files, this.#layout, unsavedSource);
     return this.#snapshot;
   }
 }

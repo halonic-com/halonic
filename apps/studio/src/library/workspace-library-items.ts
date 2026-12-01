@@ -10,6 +10,7 @@ import type {
   RemovedLibraryItem,
 } from "@halonicjs/studio-feature-library/api";
 import {
+  type FolderLayout,
   filesOf,
   type LoadedFileOf,
   type LoadedWorkspace,
@@ -26,6 +27,11 @@ export interface WorkspaceLibraryItemsParts {
   };
   /** Calls `listener` after every change of the workspace's files; returns the way to stop. */
   readonly onChange: (listener: () => void) => () => void;
+  /**
+   * How the open folder holds its items (`studio.new-in-code-folder`): a code folder's are under
+   * `.halonic/`. A workspace project when absent. The New dialogs' hosts read it so far.
+   */
+  readonly layout?: FolderLayout;
 }
 
 /**

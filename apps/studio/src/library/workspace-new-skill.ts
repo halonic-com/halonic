@@ -1,4 +1,4 @@
-import { type NewLibraryItemError, newLibraryFile } from "@halonicjs/app";
+import { itemPathIn, type NewLibraryItemError, newLibraryFile } from "@halonicjs/app";
 import { KindedError } from "@halonicjs/std";
 import type {
   LibraryItemPlace,
@@ -7,7 +7,8 @@ import type {
   NewSkillHub,
   SkillRef,
 } from "@halonicjs/studio-feature-library/api";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { type FolderLayout, filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
+import { loadFolderItems } from "../studio/folder-items.ts";
 import { unsavedSource } from "./workspace-library-items.ts";
 import type { WorkspaceSkillsParts } from "./workspace-skills.ts";
 
@@ -59,13 +60,17 @@ export class WorkspaceNewSkill implements NewSkillHost {
     const made =
       this.#snapshot === undefined
         ? undefined
-        : newLibraryFile(this.#snapshot, { kind: "skill", name, description: "-", hub });
+        : newLibraryFile(
+            this.#snapshot,
+            { kind: "skill", name, description: "-", hub },
+            this.#layout,
+          );
     if (made?.ok) return made.value.path.replace(/SKILL\.md$/, "");
-    return `${hub === null ? "" : `hubs/${hub}/`}library/skills/`;
+    return itemPathIn(this.#layout, `${hub === null ? "" : `hubs/${hub}/`}library/skills/`);
   }
 
   async create(draft: NewSkillDraft): Promise<SkillRef> {
-    const made = newLibraryFile(await this.#load(), { kind: "skill", ...draft });
+    const made = newLibraryFile(await this.#load(), { kind: "skill", ...draft }, this.#layout);
     if (!made.ok) throw new KindedError("invalid_input", refusals[made.error] ?? cantMake);
     const { id, path, text } = made.value;
     this.#parts.files.change(`Added skill ${id}`, { [path]: text });
@@ -73,8 +78,12 @@ export class WorkspaceNewSkill implements NewSkillHost {
     return { hub: draft.hub, id };
   }
 
+  get #layout(): FolderLayout {
+    return this.#parts.layout ?? "workspace-project";
+  }
+
   async #load(): Promise<LoadedWorkspace> {
-    this.#snapshot = await loadWorkspace(unsavedSource(this.#parts.files));
+    this.#snapshot = await loadFolderItems(this.#parts.files, this.#layout, unsavedSource);
     return this.#snapshot;
   }
 }

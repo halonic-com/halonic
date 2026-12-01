@@ -1,4 +1,5 @@
 import type { RunEvent, RunSummary } from "@halonicjs/events";
+import type { FolderLayout } from "@halonicjs/workspace";
 import type { WatchItemTryItChanges } from "../changes/try-it-changes.ts";
 import type { PageRuns } from "../engine/page-refusal.ts";
 
@@ -24,6 +25,11 @@ export interface WorkspaceWorkflowsParts {
   readonly folder?: string;
   /** Calls `listener` after every change of the workspace's files; returns the way to stop. */
   readonly onChange: (listener: () => void) => () => void;
+  /**
+   * How the open folder holds its items (`studio.new-in-code-folder`): a code folder's are under
+   * `.halonic/`. A workspace project when absent.
+   */
+  readonly layout?: FolderLayout;
   /** The workspace's runs, which the rows count, and the way to hear one start, move on or end. */
   readonly runs: {
     list(): Promise<readonly { readonly summary: RunSummary }[]>;
