@@ -104,7 +104,8 @@ export class StepperRun {
   /**
    * Reads the request's record and the user's sign-in, so a request opened again resumes. An end
    * the last run reached but didn't answer, say because the window closed in between or the source
-   * refused the answer, is answered now: a stop as failed, every step done as succeeded.
+   * refused the answer, is answered now: a stop as failed, every step done as succeeded. Only an
+   * item that is still open is answered, and only before the request expires.
    */
   open = (): Promise<void> => this.resume();
 
@@ -169,10 +170,14 @@ export class StepperRun {
     for (const listener of this.listeners) listener();
   }
 
-  /** Reads the request again and sends the answer it still owes, if its steps have ended. */
+  /**
+   * Reads the request again and sends the answer it still owes, if its steps have ended. An item
+   * answered or closed elsewhere has had its answer, so nothing is sent on top of it and the Inbox
+   * goes on saying who answered it (`inbox.agent-inbox-items`).
+   */
   private async resume(): Promise<void> {
     await this.refresh();
-    await this.endIfDone();
+    if (this.options.item.state.kind === "open") await this.endIfDone();
   }
 
   /** Checks the item again and rebuilds the view from the record and the sign-in. */

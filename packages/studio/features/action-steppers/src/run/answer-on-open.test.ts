@@ -1,4 +1,4 @@
-import type { AnswerResult, InboxAnswer } from "@halonicjs/ports";
+import type { AnswerResult, InboxAnswer, InboxItemState } from "@halonicjs/ports";
 import { createActionSteps } from "@halonicjs/studio-services";
 import { FakeActionRecords, FakeActionSender } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
@@ -31,7 +31,8 @@ const succeeded: InboxAnswer = {
 /**
  * The `acme/app` variable request, signed in, with every step recorded as done and no answer sent:
  * the source refused the answer after the last step, and the card closed. `source.refuses` says
- * whether it still does; `open` opens the request in a new stepper, as a later window does.
+ * whether it still does; `open` opens the request in a new stepper, as a later window does, with
+ * the state the item has by then. `asked` counts every answer put to the source, refused or not.
  */
 async function doneButUnanswered() {
   const fake = new FakeActionSender({
@@ -45,15 +46,18 @@ async function doneButUnanswered() {
   await fake.signIn("github");
   const source = { refuses: true };
   const answers: InboxAnswer[] = [];
+  const asked = { count: 0 };
   const answer = (sent: InboxAnswer): Promise<AnswerResult> => {
+    asked.count += 1;
     if (source.refuses) return Promise.resolve({ outcome: "refused", reason: "bad-answer" });
     answers.push(sent);
     return Promise.resolve({ outcome: "answered", answeredAt: at.toISOString() });
   };
-  const item = actionItem(variableRequest);
+  const openItem = actionItem(variableRequest);
   const context = { catalog: acmeRunCatalog, policy: allowsAcme };
   /** A new stepper over the same record, not opened yet. */
-  const stepper = (): StepperRun => {
+  const stepper = (state: InboxItemState): StepperRun => {
+    const item = { ...openItem, state };
     const review = reviewActionItem(item, acmeSource, { ...context, now: at });
     if (review.kind !== "stepper") throw new Error(`unreadable: ${review.reasons.join("; ")}`);
     return new StepperRun(review.view, {
@@ -66,8 +70,8 @@ async function doneButUnanswered() {
     });
   };
   /** Opens a stepper the way the card does: a failure of `open` is kept for the card's line. */
-  const open = async (): Promise<StepperRun> => {
-    const run = stepper();
+  const open = async (state: InboxItemState = { kind: "open" }): Promise<StepperRun> => {
+    const run = stepper(state);
     await run.open().catch((error: unknown) => run.fail(error));
     return run;
   };
@@ -80,7 +84,7 @@ async function doneButUnanswered() {
   await first.idle();
   expect(first.failure).toEqual(refused);
   await first.close();
-  return { fake, records, answers, source, open };
+  return { fake, records, answers, asked, source, open };
 }
 
 verifies("action-steppers.shell-run", () => {
@@ -125,6 +129,30 @@ verifies("action-steppers.shell-run", () => {
       const run = await open();
       expect(answers).toEqual([succeeded]);
       expect(run.current().stage).toEqual({ kind: "finished" });
+    });
+
+    it.each<[string, InboxItemState]>([
+      [
+        "answered elsewhere",
+        {
+          kind: "answered",
+          by: { kind: "person", name: "Acme admin" },
+          answer: { kind: "action-result", outcome: "declined", steps: [] },
+          answeredAt: at.toISOString(),
+        },
+      ],
+      ["closed by the agent", { kind: "closed", reason: "cancelled", closedAt: at.toISOString() }],
+    ])("sends no answer for an item %s since", async (_name, state) => {
+      const { records, answers, asked, source, open } = await doneButUnanswered();
+      const askedBefore = asked.count;
+      source.refuses = false;
+      const run = await open(state);
+      // The item has its answer or its end already: the owed one isn't sent on top of it.
+      expect(asked.count).toBe(askedBefore);
+      expect(answers).toEqual([]);
+      expect(run.failure).toBeUndefined();
+      expect(run.current().stage.kind).not.toBe("finished");
+      expect((await records.read(request)).at(-1)?.type).not.toBe("action.finished");
     });
   });
 });
