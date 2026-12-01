@@ -1,13 +1,26 @@
 import type { RunVersion } from "@halonicjs/events";
 import type { RunExecutor } from "@halonicjs/ports";
 import { KindedError } from "@halonicjs/std";
+import { VersionRefusedError } from "./version-refused.ts";
 
-/** What a start that names no version is told while nothing is live, in its caller's words. */
+/** What a refused start is told, in its caller's words. */
 export interface NothingLiveRefusal {
   /** The sentence the refusal carries. */
   readonly message: string;
   /** What to do about it, when the caller words one. */
   readonly fix?: string;
+}
+
+/** A start's refusals in its caller's words, as the server shows them to Studio. */
+export interface StartRefusals {
+  /** While nothing is live, as after Turn on history before a first version. */
+  readonly nothingLive: NothingLiveRefusal;
+  /**
+   * When the version turns local only on or off, which a running engine
+   * can't change. The refusal's own message is its id, for the log
+   * (HAL-22325), so it never reaches the caller.
+   */
+  readonly localOnlyChanged: NothingLiveRefusal;
 }
 
 /**
@@ -19,26 +32,27 @@ export interface NothingLiveRefusal {
  * the agent host's engine role and `halonic serve` (HAL-22248).
  *
  * @param runVersion the version a run started now reads; `null` while nothing is live
- * @param nothingLive the refusal's words when `runVersion` gives `null`
- * @throws from `start` a `conflict` when nothing is live, as after Turn on history
- * before a first version, so no run is recorded and the server answers 409
+ * @param refusals the words of a start refused while nothing is live or because local only changed
+ * @throws from `start` a `conflict` in `refusals`' words when nothing is live, as after Turn on
+ * history before a first version, or the version changes local only, so no run is recorded and
+ * the server answers 409
  */
 export function startsOnRunVersion(
   executor: RunExecutor,
   runVersion: () => Promise<RunVersion | null>,
-  nothingLive: NothingLiveRefusal,
+  refusals: StartRefusals,
 ): RunExecutor {
   const cancel = executor.cancel?.bind(executor);
   return {
     id: executor.id,
     start: async (request) => {
-      if (request.version !== undefined) return await executor.start(request);
-      const version = await runVersion();
-      if (version === null) {
-        const options = nothingLive.fix === undefined ? undefined : { fix: nothingLive.fix };
-        throw new KindedError("conflict", nothingLive.message, options);
+      const version = request.version ?? (await runVersion());
+      if (version === null) throw conflictIn(refusals.nothingLive);
+      try {
+        return await executor.start({ ...request, version });
+      } catch (error) {
+        throw inCallerWords(error, refusals);
       }
-      return await executor.start({ ...request, version });
     },
     startAgent: (request) => executor.startAgent(request),
     send: (runId, event, payload, options) => executor.send(runId, event, payload, options),
@@ -46,4 +60,20 @@ export function startsOnRunVersion(
     ...(cancel === undefined ? {} : { cancel }),
     chatTurn: (request) => executor.chatTurn(request),
   };
+}
+
+/** `error` in `refusals`' words when local only changed, else as it is. */
+function inCallerWords(error: unknown, refusals: StartRefusals): unknown {
+  if (!(error instanceof VersionRefusedError)) return error;
+  if (error.refusal.reason !== "local-only-changed") return error;
+  return conflictIn(refusals.localOnlyChanged, error);
+}
+
+/** A `conflict` that carries `words`, as the server shows a conflict's message and fix. */
+function conflictIn(words: NothingLiveRefusal, cause?: unknown): KindedError {
+  const fix = words.fix === undefined ? {} : { fix: words.fix };
+  return new KindedError("conflict", words.message, {
+    ...fix,
+    ...(cause === undefined ? {} : { cause }),
+  });
 }

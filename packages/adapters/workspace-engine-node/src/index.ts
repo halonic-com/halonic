@@ -24,7 +24,11 @@ export {
   openLocalEngine,
 } from "./local-engine.ts";
 export type { LocalRunConnectorsInput, TrustedVersion } from "./local-run-connectors.ts";
-export { type NothingLiveRefusal, startsOnRunVersion } from "./run-version-starts.ts";
+export {
+  type NothingLiveRefusal,
+  type StartRefusals,
+  startsOnRunVersion,
+} from "./run-version-starts.ts";
 export {
   approvedIntegrations,
   type IntegrationsFolder,

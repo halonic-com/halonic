@@ -1,8 +1,9 @@
-import { startsOnRunVersion } from "@halonicjs/adapter-workspace-engine-node";
+import { startsOnRunVersion, VersionRefusedError } from "@halonicjs/adapter-workspace-engine-node";
 import type { RunVersion } from "@halonicjs/events";
 import type { RunExecutor, StartRunRequest } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
+import { startRefusals } from "./start-refusals.ts";
 
 const live: RunVersion = { reads: "live-version", commit: "abc123", versionDate: "2026-11-14" };
 
@@ -19,7 +20,7 @@ function recordingExecutor(): { executor: RunExecutor; starts: StartRunRequest[]
   return { executor, starts };
 }
 
-const nothingLive = { message: "Nothing is live." };
+const refusals = startRefusals();
 
 const request: StartRunRequest = { hubId: "lab", workflowId: "change", input: {} };
 
@@ -27,7 +28,7 @@ verifies("cli.commands.serve.harness", () => {
   it("gives a start that names no version the live one", async () => {
     const { executor, starts } = recordingExecutor();
 
-    await startsOnRunVersion(executor, async () => live, nothingLive).start(request);
+    await startsOnRunVersion(executor, async () => live, refusals).start(request);
 
     expect(starts).toEqual([{ ...request, version: live }]);
   });
@@ -41,7 +42,7 @@ verifies("cli.commands.serve.harness", () => {
       async () => {
         throw new Error("The live version must not be read.");
       },
-      nothingLive,
+      refusals,
     ).start(named);
 
     expect(starts).toEqual([named]);
@@ -51,10 +52,36 @@ verifies("cli.commands.serve.harness", () => {
     const { executor, starts } = recordingExecutor();
 
     await expect(
-      startsOnRunVersion(executor, async () => null, nothingLive).start(request),
+      startsOnRunVersion(executor, async () => null, refusals).start(request),
     ).rejects.toMatchObject({
       kind: "conflict",
     });
     expect(starts).toEqual([]);
+  });
+
+  it("words a start refused because local only changed, never with the reason's id (HAL-22325)", async () => {
+    const refused = new VersionRefusedError({
+      reason: "local-only-changed",
+      savedNow: true,
+      savedAtStart: false,
+    });
+    const executor = {
+      id: "acme",
+      start: async () => {
+        throw refused;
+      },
+    } as unknown as RunExecutor;
+
+    const failure = await startsOnRunVersion(executor, async () => live, refusals)
+      .start(request)
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({
+      kind: "conflict",
+      message: refusals.localOnlyChanged.message,
+      cause: refused,
+    });
+    expect(failure).not.toBeInstanceOf(VersionRefusedError);
+    expect(refusals.localOnlyChanged.message).not.toContain("local-only-changed");
   });
 });

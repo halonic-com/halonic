@@ -1,10 +1,11 @@
-import { cp, mkdtemp } from "node:fs/promises";
+import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { FolderDefinitionStore } from "@halonicjs/adapter-fs-node";
 import { GitRunner, GitVcs } from "@halonicjs/adapter-git";
 import { testGit } from "@halonicjs/adapter-git/testing";
+import { workspaceModelSettings } from "@halonicjs/adapter-workspace-models";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { removeTestFolder } from "./test/remove-folder.ts";
@@ -108,5 +109,44 @@ verifies("app.runs-read-latest-version", () => {
 
     // Never the saved files in its place: Run and Run now refuse with a conflict.
     expect(await versions.routines.runVersion()).toBeNull();
+  });
+});
+
+/** Sets `privacy.localOnly` in the saved workspace.yaml. */
+async function saveLocalOnly(on: boolean): Promise<void> {
+  const file = join(dir.root, "workspace.yaml");
+  const text = await readFile(file, "utf8");
+  await writeFile(file, text.replace(/localOnly: (true|false)/, `localOnly: ${on}`));
+}
+
+verifies("app.runs-read-latest-version", () => {
+  it("counts Local only saved on while nothing is live, so no secret goes to a provider (HAL-22325)", {
+    timeout: 60_000,
+  }, async () => {
+    const git = await testGit();
+    let historyOn = false;
+    const openHistory: OpenWorkspaceHistory = async (root) => {
+      if (!historyOn) return null;
+      const own = await GitRunner.create({ git });
+      return { vcs: new GitVcs(root, { runner: own, author }), close: () => own.close() };
+    };
+    await saveLocalOnly(false);
+    versions = await WatchedVersions.open(dir, openHistory);
+    versions.checkWith({ trust: async () => null, sandbox: async () => {} });
+    const watched = versions;
+    const gate = workspaceModelSettings(() => watched.trustedLive());
+    const openai = { type: "openai", model: "gpt-5", local: false, secret: "openai-key" };
+    expect(await versions.trustedLive()).not.toBeNull();
+
+    // Turn on history runs git init only: no version yet. Then Local only is saved on.
+    const runner = await GitRunner.create({ git });
+    runners.push(runner);
+    await new GitVcs(dir.root, { runner, author }).init();
+    historyOn = true;
+    expect(await versions.routines.runVersion()).toBeNull();
+    await saveLocalOnly(true);
+
+    expect(await versions.trustedLive()).toBeNull();
+    expect(await gate.allows("support", openai)).toBe(false);
   });
 });

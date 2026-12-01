@@ -16,10 +16,7 @@ import { realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { makePrivateFolder } from "@halonicjs/adapter-fs-node";
 import { createScryptHasher } from "@halonicjs/adapter-password-scrypt";
-import {
-  type NothingLiveRefusal,
-  startsOnRunVersion,
-} from "@halonicjs/adapter-workspace-engine-node";
+import { startsOnRunVersion } from "@halonicjs/adapter-workspace-engine-node";
 import { workspaceModelSettings } from "@halonicjs/adapter-workspace-models";
 import type { RoutineEngine } from "@halonicjs/engine";
 import { workspaceTemplatePath } from "@halonicjs/format";
@@ -80,6 +77,7 @@ import { ServePaperclipTools } from "./serve-paperclip-tools.ts";
 import { type ServedRoutines, servedRoutines } from "./serve-routines.ts";
 import { servedRuleIsolate } from "./serve-rules.ts";
 import { servedModelChoice } from "./served-model-choice.ts";
+import { startRefusals } from "./start-refusals.ts";
 import { studioPageIsOutdated } from "./studio-page-age.ts";
 import { studioPlacesFor } from "./studio-places.ts";
 import { waitingListFacts } from "./wait-facts.ts";
@@ -259,7 +257,7 @@ async function serveVersions(
         executor: startsOnRunVersion(
           engine.executor,
           () => versions.routines.runVersion(),
-          nothingLive(),
+          startRefusals(),
         ),
         trust: workspaceTrustGate(dir, setup.trust(), () => versions.liveVersion()),
       });
@@ -371,7 +369,7 @@ async function listenOnComputer(
   }
   const studioFolder = studioFolderOf(setup);
   const ports: ServerPorts = {
-    runs: startsOnRunVersion(parts.executor, () => versions.routines.runVersion(), nothingLive()),
+    runs: startsOnRunVersion(parts.executor, () => versions.routines.runVersion(), startRefusals()),
     runStore: parts.runs,
     secrets: context.secrets,
     providerKeys: providerKeysOf(keys),
@@ -464,9 +462,4 @@ function stopped(signal: AbortSignal): Promise<void> {
   return new Promise((resolve) =>
     signal.addEventListener("abort", () => resolve(), { once: true }),
   );
-}
-
-/** A served run's refusal while nothing is live, in `serve`'s words. */
-function nothingLive(): NothingLiveRefusal {
-  return { message: plainText(serveMessages.noLiveVersion().phrase) };
 }
