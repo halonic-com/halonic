@@ -33,7 +33,7 @@ export const serveMessages = defineMessages("serve", {
   noLiveVersion: () => phrase`No version of the workspace is live yet.`,
   /** A served run's start when its version turns local only on or off, which a running serve can't change. */
   localOnlyChanged: () =>
-    phrase`Local only changed since serve started, and a running serve can't change it. Stop serve and start it again to run it.`,
+    phrase`Local only changed after serve started, so serve needs a restart to use it. Stop serve and start it again.`,
   /** For the log: the serve's Paperclip connectors were asked to build another kind of connector. */
   notPaperclipConnector: (id: string) => phrase`Connector "${id}" isn't a Paperclip connector.`,
   /** `--port` is not a port number. */

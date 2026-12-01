@@ -7,7 +7,7 @@ export const startRefusals: StartRefusals = {
     fix: "Create a first version, then try again.",
   },
   localOnlyChanged: {
-    message: "Local only changed since the engine started, and a running engine can't change it.",
+    message: "Local only changed after the engine started, so the engine needs a restart to use it.",
     fix: "Quit Halonic and open it again, then try again.",
   },
 };
