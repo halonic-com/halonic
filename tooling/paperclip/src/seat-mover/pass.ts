@@ -52,6 +52,8 @@ export interface SeatMoverMemory {
   readonly projectionLeft?: Readonly<Record<string, string>>;
   /** Agent id → the seat it sat on at the last pass, to notice hand moves. */
   readonly seenOn?: Readonly<Record<string, string>>;
+  /** When `seenOn` was recorded; older seats show no hand move (HAL-19354). */
+  readonly seenAt?: string;
 }
 
 /** Where the mover last moved an agent, and when. */
@@ -247,9 +249,7 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
 async function rememberHandMoves(deps: SeatMoverDeps, agentRows: readonly AgentRow[]) {
   const memory = await deps.memory.get();
   const noted = noteHandMoves(memory, connectionOf, agentRows, deps.now);
-  if (noted !== memory) {
-    await deps.memory.set(noted);
-  }
+  await deps.memory.set(noted);
   return noted;
 }
 
