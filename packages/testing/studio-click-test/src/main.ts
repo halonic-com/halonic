@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { chooseSteps } from "./affected.ts";
+import { makeFolder, pickInFolderPicker } from "./folder-picker.ts";
 import { findMainWindow } from "./main-window.ts";
 import { startPaperclipBoard } from "./paperclip-board.ts";
 import { powershell, runPowershell } from "./powershell.ts";
@@ -131,6 +132,11 @@ async function contextFor(current: Driver): Promise<StepContext> {
     demoFiles,
     setPaperclipReachable: (reachable) => board.setReachable(reachable),
     sandboxParts,
+    pickNewFolder: async (name, files, waitMs) => {
+      const folder = join(required("USERPROFILE"), "Documents", name);
+      await makeFolder(folder, files);
+      return pickInFolderPicker(folder, waitMs);
+    },
   };
 }
 

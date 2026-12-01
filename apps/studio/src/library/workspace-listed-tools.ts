@@ -32,14 +32,10 @@ import {
   listedToolsSnapshot,
   WorkspaceNotTrusted,
 } from "@halonicjs/studio-feature-library/api";
-import {
-  filesOf,
-  harnessWorkingFolders,
-  type LoadedWorkspace,
-  loadWorkspace,
-} from "@halonicjs/workspace";
+import { filesOf, harnessWorkingFolders, type LoadedWorkspace } from "@halonicjs/workspace";
 import type { ToolLister } from "../connect/agent-host-tool-lister.ts";
 import { resolveWorkingFolders } from "../connect/studio-run-connectors.ts";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
 import { connectorProgramCommand } from "./connector-program-command.ts";
 
@@ -195,7 +191,7 @@ export class WorkspaceListedTools implements ListedToolsHost {
   }
 
   async #open(connectorId: string): Promise<OpenedSource> {
-    const workspace = await loadWorkspace(this.#options.definitions);
+    const workspace = await loadOpenFolder(this.#options.definitions);
     const file = filesOf(workspace, "connector").find(
       (candidate) => candidate.value.id === connectorId,
     );

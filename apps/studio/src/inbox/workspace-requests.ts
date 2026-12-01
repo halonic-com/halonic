@@ -8,7 +8,8 @@ import {
   type RequestWorkflow,
   type StartedRun,
 } from "@halonicjs/studio-feature-inbox/api";
-import { filesOf, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 
 /** What {@link WorkspaceRequests} needs of the workspace's files and the page's engine. */
 export interface WorkspaceRequestsParts {
@@ -97,7 +98,7 @@ export class WorkspaceRequests implements InboxRequests {
       read: (path) => files.read(path),
       version: async () => "unsaved",
     };
-    const workspace = await loadWorkspace(source);
+    const workspace = await loadOpenFolder(source);
     return filesOf(workspace, "workflow").flatMap((file) => {
       const { start } = file.value;
       if (file.hub === null || start === undefined) return [];

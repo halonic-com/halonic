@@ -33,7 +33,8 @@ import type {
   ModelOption,
 } from "@halonicjs/studio-feature-assistant/api";
 import { EngineNotAnswering, WorkspaceUntrusted } from "@halonicjs/studio-shell";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { acceptedFiles, isAuthoringSkillPath } from "./accepted-files.ts";
 import { answerSiteCard, noDocs } from "./chat-docs.ts";
 import { answerWithFailure } from "./chat-failure.ts";
@@ -119,7 +120,7 @@ export class WorkspaceAssistant implements AssistantHost {
   async authoringOnly(chatId: string): Promise<boolean> {
     if (this.#parts.isTrusted() || this.#parts.answerAuthoring === undefined) return false;
     const chat = await this.#chats.get(chatId);
-    const loaded = await loadWorkspace(this.#parts.files);
+    const loaded = await loadOpenFolder(this.#parts.files);
     const settings = chatSettingsOf(chat.model, loaded, this.#parts.settings);
     return chat.kind === "build" && settings.agent !== undefined;
   }
@@ -137,7 +138,7 @@ export class WorkspaceAssistant implements AssistantHost {
 
   /** A new chat starts on the model of flow-assistant 5.2's order. */
   async newChat(kind: ChatKind, about?: ChatAbout): Promise<Chat> {
-    const loaded = await loadWorkspace(this.#parts.files);
+    const loaded = await loadOpenFolder(this.#parts.files);
     const recent = (await this.#chats.list()).find((chat) => chat.kind === "build");
     const model: ChatModel =
       assistantModelOf(loaded) !== null || deviceModelOf(this.#parts.settings) !== undefined
@@ -215,12 +216,12 @@ export class WorkspaceAssistant implements AssistantHost {
 
   /** The Assistant model first when one is set, then the aliases by name, each with its problem. */
   async models(): Promise<readonly ModelOption[]> {
-    const loaded = await loadWorkspace(this.#parts.files);
+    const loaded = await loadOpenFolder(this.#parts.files);
     return modelOptionsOf(loaded, this.#parts.settings, this.#parts.hasKey ?? (async () => true));
   }
 
   async agents(): Promise<readonly ChatAgent[]> {
-    return chatAgentsOf(await loadWorkspace(this.#parts.files));
+    return chatAgentsOf(await loadOpenFolder(this.#parts.files));
   }
 
   async itemsToReview(chatId?: string): Promise<readonly ItemToReview[]> {
@@ -259,7 +260,7 @@ export class WorkspaceAssistant implements AssistantHost {
   }
 
   async authoringSkill(): Promise<string | null> {
-    return ownAuthoringSkill(await loadWorkspace(this.#parts.files))?.path ?? null;
+    return ownAuthoringSkill(await loadOpenFolder(this.#parts.files))?.path ?? null;
   }
 
   /** Only writes where no file is: one the workspace can't load is still the person's. */
@@ -291,7 +292,7 @@ export class WorkspaceAssistant implements AssistantHost {
   }
 
   async #answerOn(chat: KeptChat, request: AssistantAnswerRequest, signal: AbortSignal) {
-    const loaded: LoadedWorkspace = await loadWorkspace(this.#parts.files);
+    const loaded: LoadedWorkspace = await loadOpenFolder(this.#parts.files);
     const sent: ChatMessage | undefined =
       request.message === undefined ? undefined : { role: "user", content: request.message };
     let keepSent = sent;
@@ -375,7 +376,9 @@ export class WorkspaceAssistant implements AssistantHost {
     const accepted =
       proposed.length === 0
         ? loaded
-        : await loadWorkspace(await acceptedFiles(this.#parts.files, this.#parts.review, proposed));
+        : await loadOpenFolder(
+            await acceptedFiles(this.#parts.files, this.#parts.review, proposed),
+          );
     return { role: "system", content: authoringInstructions(accepted) };
   }
 

@@ -14,9 +14,9 @@ import {
   filesOf,
   type LoadedFileOf,
   type LoadedWorkspace,
-  loadWorkspace,
 } from "@halonicjs/workspace";
 import { deleteWithUndo } from "../files/undoable-delete.ts";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 
 /** What {@link WorkspaceLibraryItems} needs of the workspace's files. */
 export interface WorkspaceLibraryItemsParts {
@@ -118,7 +118,7 @@ export class WorkspaceLibraryItems implements LibraryItemsHost {
   }
 
   async list(kind: LibraryItemKind): Promise<LibraryListing> {
-    const workspace = await loadWorkspace(this.#source());
+    const workspace = await loadOpenFolder(this.#source());
     const items = filesOf(workspace, kind) as Item[];
     const entryOf = (item: Item): LibraryEntry => {
       const detail = detailOf(item);
@@ -178,7 +178,7 @@ export class WorkspaceLibraryItems implements LibraryItemsHost {
   /** Reads every item's name again; a failed read keeps the names from before. */
   async #readNames(): Promise<void> {
     try {
-      const workspace = await loadWorkspace(this.#source());
+      const workspace = await loadOpenFolder(this.#source());
       for (const kind of ["skill", "knowledge", "collection", "connector"] as const) {
         for (const item of filesOf(workspace, kind) as Item[]) {
           this.remember(
@@ -218,7 +218,7 @@ export function unsavedSource(files: WorkspaceLibraryItemsParts["files"]): Defin
  * can sit, so a problem Studio shows is one `halonic validate` finds.
  *
  * @example
- * (await loadWorkspace(checkedSource(files))).issues; // no "unknown model alias" for an alias in models.yaml
+ * (await loadOpenFolder(checkedSource(files))).issues; // no "unknown model alias" for an alias in models.yaml
  */
 export function checkedSource(files: WorkspaceLibraryItemsParts["files"]): DefinitionSource {
   return {

@@ -10,6 +10,7 @@ import type {
 } from "@halonicjs/studio-shell";
 import { filesChangedGapMs, spaced } from "../changes/changes-wakes.ts";
 import { type FolderPaths, inCodeFolder } from "./code-folder-inside.ts";
+import type { FolderItems, FolderItemsAnswer } from "./folder-items.ts";
 
 /** How the rail names each answer the open folder's history gives. */
 const gitStates: Readonly<Record<ChangesRead["kind"], FolderGitState>> = {
@@ -33,6 +34,8 @@ interface FactServices {
   readonly inbox: Watched<{ readonly items: Parameters<typeof waitingCount>[0] }> | undefined;
   /** The folder's paths, which say whether a code folder is inside. */
   readonly paths: FolderPaths | undefined;
+  /** The folder's kind and whether it holds items, read when the paths are listed. */
+  readonly items?: FolderItems | undefined;
   /**
    * Calls its listener whenever the window comes to the front, and returns a function that stops
    * it. A folder made outside Studio while the window was behind shows then (rail flows, line 7).
@@ -44,9 +47,8 @@ interface FactServices {
  * The open folder's facts for the icon rail (`studio.folder-facts`), read from the folder's own
  * services: the Changes list for the git state, the Runs list for recorded runs, the Inbox for
  * what waits. They read git and runs themselves; the facts list the folder's paths for a code
- * folder inside, while the rail listens and at most once per {@link filesChangedGapMs}, and again
- * when the window comes to the front. Studio
- * opens workspace projects only for now, so the kind is a workspace project with items.
+ * folder inside, and load it for its kind and items, while the rail listens and at most once per
+ * {@link filesChangedGapMs}, and again when the window comes to the front.
  */
 export class FolderFactsFromServices implements FolderFactsSource {
   readonly #services: FactServices;
@@ -55,8 +57,12 @@ export class FolderFactsFromServices implements FolderFactsSource {
   #codeFolderInside = false;
   /** Whether the paths were listed once, or can't be: without `paths` there is nothing to list. */
   #settled: boolean;
+  /** Until the first load answers, and while loads fail, a workspace project with items. */
+  #items: FolderItemsAnswer = { kind: "workspace-project", hasItems: true };
   /** Counts the listings asked for, so only the newest one's answer counts. */
   #listing = 0;
+  /** Counts the loads asked for, so only the newest one's answer counts. */
+  #itemsReading = 0;
   #facts: FolderFacts;
   #stop: (() => void) | undefined;
 
@@ -96,7 +102,10 @@ export class FolderFactsFromServices implements FolderFactsSource {
     const changed = () => this.#changed();
     // Every keystroke is a change of the files, so a burst of them lists once at its start and
     // once at its end, as the Changes list reads git (HAL-14812).
-    const listing = spaced(() => this.#listPaths(), filesChangedGapMs);
+    const listing = spaced(() => {
+      this.#listPaths();
+      this.#readItems();
+    }, filesChangedGapMs);
     const stops = [
       changes?.subscribe(changed),
       runs?.subscribe(changed),
@@ -112,6 +121,7 @@ export class FolderFactsFromServices implements FolderFactsSource {
       listing.stop();
       // An answer that comes after the rail stopped listening is dropped.
       this.#listing += 1;
+      this.#itemsReading += 1;
       for (const stop of stops) stop?.();
     };
     // What changed before the first listener came, such as a run starting, shows at once.
@@ -154,6 +164,25 @@ export class FolderFactsFromServices implements FolderFactsSource {
     this.#tell();
   }
 
+  /** Loads the folder for its kind and items; the last answer stays as for the paths. */
+  #readItems(): void {
+    const items = this.#services.items;
+    if (items === undefined) return;
+    this.#itemsReading += 1;
+    const reading = this.#itemsReading;
+    items.read().then(
+      (answer) => {
+        if (reading !== this.#itemsReading) return;
+        this.#items = answer;
+        this.#changed();
+      },
+      (error: unknown) => {
+        if (reading !== this.#itemsReading) return;
+        console.error("The folder's items could not be loaded for the icon rail.", error);
+      },
+    );
+  }
+
   #changed(): void {
     const next = this.#read();
     if (sameFacts(next, this.#facts)) return;
@@ -171,8 +200,8 @@ export class FolderFactsFromServices implements FolderFactsSource {
     const read = changes?.state.read;
     if (read !== undefined) this.#git = gitStates[read.kind];
     return {
-      kind: "workspace-project",
-      hasItems: true,
+      kind: this.#items.kind,
+      hasItems: this.#items.hasItems,
       hasCodeFolderInside: this.#codeFolderInside,
       git: this.#git,
       runsRecorded: (runs?.state.runs.length ?? 0) > 0,
@@ -183,13 +212,15 @@ export class FolderFactsFromServices implements FolderFactsSource {
 
 /**
  * The facts of a folder whose services are built: `shell.services.instantiate(services)` ran.
- * Without `paths`, as in a browser, no code folder is inside. `front` says when the window comes
+ * Without `paths`, as in a browser, no code folder is inside; without `items`, the folder is a
+ * workspace project with items. `front` says when the window comes
  * to the front (`frontOf`), where the facts are read again.
  */
 export function folderFactsOf(
   services: ServiceTarget,
   paths?: FolderPaths,
   front?: (listener: () => void) => () => void,
+  items?: FolderItems,
 ): FolderFactsSource {
   return new FolderFactsFromServices({
     changes: find(services, ChangesListService),
@@ -197,6 +228,7 @@ export function folderFactsOf(
     inbox: find(services, InboxService),
     paths,
     front,
+    items,
   });
 }
 

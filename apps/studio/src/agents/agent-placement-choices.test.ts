@@ -13,6 +13,7 @@ const chosenAt = "2026-11-09T14:02:00.000Z";
 /** One workspace's files: the saved ones, and the text with unsaved changes. */
 function workspace() {
   const saved: Record<string, string> = {
+    "workspace.yaml": "id: acme\nname: Acme\n",
     "hubs/acme/hub.yaml": "id: acme\nname: Acme\n",
     [writerPath]: "id: writer\nname: Writer\nharness: claude-code\n",
   };

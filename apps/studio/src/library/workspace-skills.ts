@@ -5,7 +5,7 @@ import type {
   SkillRef,
   SkillSource,
 } from "@halonicjs/studio-feature-library/api";
-import { loadWorkspace } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { unsavedSource, type WorkspaceLibraryItemsParts } from "./workspace-library-items.ts";
 
 /** What {@link WorkspaceSkills} needs of the workspace's files. */
@@ -54,7 +54,7 @@ export class WorkspaceSkills implements SkillHost {
   }
 
   async usage(skill: SkillRef) {
-    const workspace = await loadWorkspace(unsavedSource(this.#parts.files));
+    const workspace = await loadOpenFolder(unsavedSource(this.#parts.files));
     return whoUses(workspace, { kind: "skill", id: skill.id, hub: skill.hub });
   }
 

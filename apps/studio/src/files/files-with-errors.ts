@@ -4,17 +4,13 @@ import {
   type FileWithErrorsKind,
   fileWithErrorsKinds,
 } from "@halonicjs/studio-shell";
-import {
-  type LoadedWorkspace,
-  loadWorkspace,
-  placeOf,
-  type WorkspaceIssue,
-} from "@halonicjs/workspace";
+import { type LoadedWorkspace, placeOf, type WorkspaceIssue } from "@halonicjs/workspace";
 import { readYaml } from "@halonicjs/yaml";
 import {
   checkedSource,
   type WorkspaceLibraryItemsParts,
 } from "../library/workspace-library-items.ts";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 
 /** What {@link WorkspaceFilesWithErrors} needs of the workspace's files. */
 export interface FilesWithErrorsParts {
@@ -40,7 +36,7 @@ export class WorkspaceFilesWithErrors implements FilesWithErrorsSource {
 
   async list(): Promise<readonly FileWithErrors[]> {
     const { files } = this.#parts;
-    return filesWithErrors(await loadWorkspace(checkedSource(files)), (path) => files.read(path));
+    return filesWithErrors(await loadOpenFolder(checkedSource(files)), (path) => files.read(path));
   }
 
   subscribe(listener: () => void): () => void {

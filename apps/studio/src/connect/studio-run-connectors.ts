@@ -28,8 +28,9 @@ import {
   type ToolApprovalStore,
   workspaceSecrets,
 } from "@halonicjs/ports";
-import { definitionsOf, filesOf, harnessWorkingFolders, loadWorkspace } from "@halonicjs/workspace";
+import { definitionsOf, filesOf, harnessWorkingFolders } from "@halonicjs/workspace";
 import type { RunVersionLoads } from "../engine/page-run-versions.ts";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
 import { agentHostConnectorFactory } from "./agent-host-tool-lister.ts";
 
@@ -88,7 +89,7 @@ export function studioRunConnectors(input: StudioRunConnectorsInput): FolderRunC
     versionOf: async (run) => {
       const workspace =
         input.versions === undefined
-          ? await loadWorkspace(input.definitions)
+          ? await loadOpenFolder(input.definitions)
           : (await input.versions.loadedOf(run)).workspace;
       const checked = await input.trust.checkLoaded(workspace);
       const workingFolders = harnessWorkingFolders(workspace);
@@ -188,7 +189,7 @@ async function addressOf(
   connectorId: string,
   digest: Digest,
 ): Promise<ConnectorToolAddress> {
-  const connector = filesOf(await loadWorkspace(definitions), "connector")
+  const connector = filesOf(await loadOpenFolder(definitions), "connector")
     .map((file) => file.value)
     .find((candidate) => candidate.id === connectorId);
   if (connector === undefined) {

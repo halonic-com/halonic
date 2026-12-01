@@ -1,3 +1,4 @@
+import { loadOpenFolder } from "../studio/folder-items.ts";
 // Opens the page's engine as soon as a workspace needs it (HAL-14205), not
 // only at the first run or send: when the workspace may start runs and has a
 // routine that starts on a clock or a run timer waiting, so the routines start
@@ -7,7 +8,7 @@
 import { runTimerCollection } from "@halonicjs/adapter-workspace-models";
 import { type DefinitionSource, foldRecords, type RecordStore } from "@halonicjs/ports";
 import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
 
 /** The open workspace's {@link EngineAutoOpen}, so the workspace's registry disposes it first. */
 export const engineAutoOpenKey: ServiceKey<EngineAutoOpen> =
@@ -74,7 +75,7 @@ export class EngineAutoOpen {
 
   async #checkOnce(): Promise<void> {
     if (this.#stopped) return;
-    const workspace = await loadWorkspace(this.#parts.definitions);
+    const workspace = await loadOpenFolder(this.#parts.definitions);
     const needed = hasClockRoutine(workspace) || (await this.#hasRunTimers());
     if (!needed || this.#stopped) return;
     if (!(await this.#parts.mayStart(workspace).catch(() => false)) || this.#stopped) return;

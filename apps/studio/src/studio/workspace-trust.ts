@@ -10,12 +10,8 @@ import {
   trustSubjectOf,
 } from "@halonicjs/app";
 import type { DefinitionSource, Digest, FolderReader } from "@halonicjs/ports";
-import {
-  filesOf,
-  type LoadedWorkspace,
-  loadWorkspace,
-  reachesOnlyTheTestModel,
-} from "@halonicjs/workspace";
+import { filesOf, type LoadedWorkspace, reachesOnlyTheTestModel } from "@halonicjs/workspace";
+import { loadOpenFolder } from "./folder-items.ts";
 
 /** What {@link WorkspaceTrust} reads a folder's trust from, all through the desktop shell. */
 export interface WorkspaceTrustSources {
@@ -221,7 +217,7 @@ export class WorkspaceTrust {
     this.#failure = undefined;
     this.#changed();
     try {
-      const workspace = await loadWorkspace(this.#sources.definitions);
+      const workspace = await loadOpenFolder(this.#sources.definitions);
       const { check, subject } = await this.#checkSubject(workspace, { readOnly: false });
       const name = filesOf(workspace, "workspace")[0]?.value.name;
       if (mine !== this.#latest) return;

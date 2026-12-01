@@ -164,7 +164,9 @@ verifies("studio.entry", () => {
   it("opens every place in the sidebar of a desktop folder without a page stopping", async () => {
     started = startStudio({
       element,
-      window: desktopWebview(),
+      // A workspace project, whose rail shows every entry; a folder without `workspace.yaml` is a
+      // code folder (HAL-22571).
+      window: desktopWebview({ "workspace.yaml": "id: acme\nname: Acme\n" }),
       userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
       storage: memoryStorage(),
     });

@@ -14,7 +14,8 @@ import type {
 } from "@halonicjs/studio-feature-google-setup/api";
 import type { SecretText } from "@halonicjs/studio-kit";
 import { EngineNotAnswering } from "@halonicjs/studio-shell";
-import { filesOf, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { googleAccountOf } from "./google-account.ts";
 import { googleServices } from "./google-services.ts";
 
@@ -120,7 +121,7 @@ export class WorkspaceGoogleSetupAccounts implements GoogleSetupAccounts {
 
   async list(): Promise<readonly GoogleSetupAccount[]> {
     const { definitions, folder, digest, setups, workspaceKey } = this.#options;
-    const connectors = filesOf(await loadWorkspace(definitions), "connector").flatMap(
+    const connectors = filesOf(await loadOpenFolder(definitions), "connector").flatMap(
       ({ value }) =>
         "google" in value.transport
           ? [{ id: value.id, email: value.transport.google.account }]

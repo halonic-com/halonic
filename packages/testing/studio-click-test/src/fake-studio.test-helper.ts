@@ -95,6 +95,10 @@ export interface FakeStudio {
   onRelease: () => void;
   /** The sandbox parts `sandboxParts` reads; none by default. */
   sandboxParts: SandboxPart[];
+  /** The folders a step picked, with their files, in order. */
+  readonly pickedFolders: { readonly name: string; readonly files: Record<string, string> }[];
+  /** What picking a folder does to the page, such as opening it; why it couldn't, if it can't. */
+  onPickFolder: () => string | undefined;
   readonly context: StepContext;
 }
 
@@ -138,6 +142,8 @@ export function fakeStudio(text = ""): FakeStudio {
     dragHeld: false,
     onRelease: () => undefined,
     sandboxParts: [],
+    pickedFolders: [],
+    onPickFolder: () => undefined,
     context: undefined as unknown as StepContext,
   };
   const window = () => studio.windows.get(studio.current) ?? { text: "", buttons: new Map() };
@@ -316,6 +322,10 @@ export function fakeStudio(text = ""): FakeStudio {
         },
       },
       sandboxParts: async () => studio.sandboxParts,
+      pickNewFolder: async (name: string, files: Readonly<Record<string, string>>) => {
+        studio.pickedFolders.push({ name, files: { ...files } });
+        return studio.onPickFolder();
+      },
     } satisfies StepContext,
   });
   return studio;

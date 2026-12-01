@@ -1,3 +1,4 @@
+import { loadOpenFolder } from "../studio/folder-items.ts";
 // The versions the page's engine starts its runs from (HAL-14229), the window's side of the CLI's
 // `WatchedVersions`: Run, the Inbox form and Run now read the live version, as
 // `app.runs-read-latest-version` says, or the saved files with history off. A run's definitions,
@@ -14,7 +15,6 @@ import type { DefinitionSource } from "@halonicjs/ports";
 import {
   filesOf,
   type LoadedWorkspace,
-  loadWorkspace,
   runDefinitionsOf,
   VersionSource,
 } from "@halonicjs/workspace";
@@ -207,7 +207,7 @@ export class PageRunVersions {
 
 /** Loads `source`, with the texts of its agents' and skills' files. */
 async function loadVersion(source: DefinitionSource): Promise<LoadedVersion> {
-  const workspace = await loadWorkspace(source);
+  const workspace = await loadOpenFolder(source);
   const fileTexts = new Map<string, string>();
   for (const file of [...filesOf(workspace, "agent"), ...filesOf(workspace, "skill")]) {
     const text = await source.read(file.path);
