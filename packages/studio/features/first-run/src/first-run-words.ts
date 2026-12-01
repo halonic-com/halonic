@@ -118,3 +118,12 @@ export const youDidItWords = {
     "Later: connect Gmail or Google Drive. About 15 minutes, once. It's in Settings when you want it.",
   close: "Close",
 } as const;
+
+/**
+ * The Inbox's empty pane once "You did it" closes (first-run-flow 6, "Empty Inbox after the first
+ * win"): the Inbox's own empty line, word for word as its pane says it, with **Run again**.
+ */
+export const afterWinWords = {
+  empty: "Approvals and questions from your runs show up here.",
+  runAgain: "Run again",
+} as const;

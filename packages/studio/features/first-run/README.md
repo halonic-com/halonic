@@ -29,6 +29,8 @@ When the first run's Approve finishes its run, "You did it" takes the wait card'
 model path from the Runs feature's `runModelPath`, two next steps, the quiet Google line and **Close**.
 **Run it again with your own message** opens Support reply's page at its Run form (the Workflows
 feature's `RUN_FORM_STEP`, `workflows.page.open-run-form`).
+**Close** leaves the Inbox's empty line in the pane with **Run again** (`first-run.you-did-it-run-again`,
+through the answered view's `afterClose`), which starts Support reply with Sam's email and opens the new run.
 
 **Help › First run** (`first-run.help`) shows only in the demo. **Show the guide again** takes a paused or
 dismissed first run up again at its step, and **Start over** turns the first run off and asks the app for a

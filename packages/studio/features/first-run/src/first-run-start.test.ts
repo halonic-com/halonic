@@ -242,3 +242,26 @@ verifies("first-run.run", () => {
     });
   });
 });
+
+verifies("first-run.you-did-it-run-again", () => {
+  it("Run again starts Support reply with Sam's email, with no change line or caption", async () => {
+    const { firstRun } = firstRunOf({ kind: "done", folder });
+    const runStart = host();
+    const start = new FirstRunStart(firstRun, runStart);
+    await expect(start.runAgain()).resolves.toBe(runId);
+    expect(runStart.startRun).toHaveBeenCalledWith(
+      { hubId: "support", workflowId: "support-reply" },
+      refundQuestion,
+    );
+    expect(start.additions(runId)).toBeUndefined();
+  });
+
+  it("Run again passes on why the run didn't start, and can't start one without an engine", async () => {
+    const { firstRun } = firstRunOf({ kind: "done", folder });
+    const refused = host({ startRun: vi.fn(async () => Promise.reject(new Error("Not trusted"))) });
+    await expect(new FirstRunStart(firstRun, refused).runAgain()).rejects.toThrow("Not trusted");
+    const served = new FirstRunStart(firstRun, undefined);
+    expect(served.canStart).toBe(false);
+    await expect(served.runAgain()).rejects.toThrow();
+  });
+});

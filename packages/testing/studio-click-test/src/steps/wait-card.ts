@@ -7,6 +7,7 @@ import {
   clickXPathWhenShown,
   foundWithin,
   lastWords,
+  rowsContaining,
   waitForText,
   xpathString,
 } from "../screen.ts";
@@ -33,6 +34,12 @@ const { messageBox, send: sendButton } = requestParts;
 /** The wait card is a region named by its title, the step's first line (`inbox.wait-card`). */
 const waitCard = `//section[@aria-labelledby=//*[normalize-space()=${xpathString(screenText.waitTitle.text)}]/@id]`;
 
+/**
+ * The Inbox's rows for a card titled as this step's. An earlier step's run may already wait with
+ * that title, as the first run's Run again does (`first-run-won`), so the step waits for one more.
+ */
+export const reviewRows = rowsContaining(screenText.waitTitle.text);
+
 /** The card's two answers and the row that holds them. */
 export const answerParts = {
   first: `${waitCard}${buttonNamed(screenText.waitApprove.text)}`,
@@ -46,8 +53,9 @@ export const answerParts = {
  * The wait card step, `wait-card` (HAL-20621): in a wide window, the demo's Support reply,
  * started from the Inbox's New request with an invented email, waits at its review step, and that
  * card's answers sit in one right-aligned row at their natural width, the first, Approve, at the
- * right end (`inbox.wait-card`). It leaves the step waiting: the next step reads only the Inbox's
- * list column, which a waiting card doesn't change.
+ * right end (`inbox.wait-card`). It counts the cards with that title before Send and waits for one
+ * more, so a run left waiting by an earlier step can't pass for its own. It leaves the step
+ * waiting: the next step reads only the Inbox's list column, which a waiting card doesn't change.
  */
 export const waitCardAnswers: Step = {
   id: "wait-card",
@@ -62,7 +70,7 @@ async function checkAnswerRow(context: StepContext): Promise<StepOutcome> {
   await closeDialogs(context);
   const requested = await requestReply(context);
   if (!requested.passed) return requested;
-  const card = await openWaitCard(context);
+  const card = await openWaitCard(context, requested.waitingBefore);
   if (!card.passed) return card;
   const { driver } = context;
   const [row, first, other] = await Promise.all([
@@ -75,8 +83,13 @@ async function checkAnswerRow(context: StepContext): Promise<StepOutcome> {
   return { passed: false, code: "WAIT_ANSWERS_LAYOUT", note: fault };
 }
 
-/** Starts Support reply from the Inbox's request form with the invented email. */
-export async function requestReply(context: StepContext): Promise<StepOutcome> {
+/**
+ * Starts Support reply from the Inbox's request form with the invented email, counting the cards
+ * with the step's title that wait before Send.
+ */
+export async function requestReply(
+  context: StepContext,
+): Promise<Extract<StepOutcome, { passed: false }> | { passed: true; waitingBefore: number }> {
   if (!(await openPlace(context, screenText.inbox.text))) {
     return { passed: false, code: "NO_INBOX", note: "No Inbox in Places." };
   }
@@ -87,20 +100,22 @@ export async function requestReply(context: StepContext): Promise<StepOutcome> {
     const { text } = await waitForText(context, 0, () => undefined);
     return { passed: false, code: "NO_REQUEST_FORM", note: lastWords(text) };
   }
+  const waitingBefore = await context.driver.count(reviewRows);
   await context.driver.type(messageBox, customerMail);
   if (!(await clickXPathWhenShown(context, sendButton, 10_000))) {
     return { passed: false, code: "NO_SEND", note: "The request form has no Send." };
   }
-  return { passed: true };
+  return { passed: true, waitingBefore };
 }
 
-/** Waits for the run's card, opening it from its row unless the Inbox opened it already. */
-async function openWaitCard(context: StepContext): Promise<StepOutcome> {
-  const listed = await waitForText(context, cardWaitMs, (text) =>
-    text.includes(screenText.waitTitle.text) ? true : undefined,
-  );
-  if (listed.value !== true) {
-    return { passed: false, code: "NO_WAIT_CARD", note: lastWords(listed.text) };
+/**
+ * Waits for the run's card, one more than the `waitingBefore` Send found, opening it from its row
+ * unless the Inbox opened it already.
+ */
+async function openWaitCard(context: StepContext, waitingBefore: number): Promise<StepOutcome> {
+  if (!(await foundWithin(context, `(${reviewRows})[${waitingBefore + 1}]`, cardWaitMs))) {
+    const { text } = await waitForText(context, 0, () => undefined);
+    return { passed: false, code: "NO_WAIT_CARD", note: lastWords(text) };
   }
   if (await foundWithin(context, answerParts.first, 10_000)) return { passed: true };
   await clickRow(context, screenText.waitTitle.text, 10_000);
