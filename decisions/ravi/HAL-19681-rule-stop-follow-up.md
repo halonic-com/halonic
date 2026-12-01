@@ -2,6 +2,7 @@
 
 - Approval: HAL-19681, Liam's review of #7426 asks for this follow-up; Liam approves this note in review
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:X8tIOA5Wh6VbcdJDW1pOO97fyoW8VJ2ELpaXQA5MfkNv0J0rB0s2d56JBHpRvxDhWrBtPzkgErn8oZvjUhq4AQ==
 
 ## What changes
 
