@@ -79,4 +79,14 @@ verifies("studio-click-test.steps", () => {
     expect(studio.clicks).not.toContain(buttonLabels.openDemo.text);
     expect(waits).toBeLessThan(5);
   });
+
+  // The other side of the rail check: without the rail, Welcome is still up and the step waits on.
+  it("keeps waiting on Welcome while Open demo stays off and no rail shows", async () => {
+    const studio = fakeStudio(`Welcome ${buttonLabels.openDemo.text} Starting the engine…`);
+
+    const outcome = await onWorkspace(studio.context);
+
+    expect(outcome).toMatchObject({ passed: false, code: "ENGINE_NOT_STARTED" });
+    expect(studio.clicks).not.toContain(buttonLabels.openDemo.text);
+  });
 });

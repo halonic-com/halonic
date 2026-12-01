@@ -93,7 +93,8 @@ async function closeSandboxOnboarding(context: StepContext): Promise<StepOutcome
 /**
  * Puts the main window on a workspace: a restarted app opens on Welcome
  * (run 45665141501), where Settings isn't, so a step after a restart opens
- * the demo again first.
+ * the demo again first. The start may reopen that workspace itself while Welcome shows, so the
+ * window's Places rail showing ends the wait as well.
  */
 export async function onWorkspace(context: StepContext): Promise<StepOutcome> {
   await context.driver.switchToWindow(context.mainWindow);
