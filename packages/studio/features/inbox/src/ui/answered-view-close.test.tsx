@@ -117,7 +117,13 @@ async function approveAndClose(source: InboxAnsweredView, waiting = [review]) {
   return { root, arrive };
 }
 
-const focusedText = () => document.activeElement?.textContent ?? "";
+// jsdom moves focus to the body when the focused element leaves the page, and the body's text
+// holds every heading, so focus on the body counts as no focus.
+const focusedText = () => {
+  const focused = document.activeElement;
+  if (!focused || focused === document.body) return "";
+  return focused.textContent ?? "";
+};
 
 verifies("inbox.answered-view-close", () => {
   it("puts focus on the Needs you heading after Close on a view that took an answered card's place", async () => {

@@ -21,7 +21,7 @@ When you close a view that took an answered card's place (`inbox.answered-view`)
 - Given that `afterClose` view in the pane,
   when you press **New request**, in the list's header, also in the window's list column,
   then the pane shows the request form with focus in Message.
-- Given the request form in the pane, focus in Message and "Send the refund?" waiting,
+- Given the request form in the pane after that Close, focus in Message and "Send the refund?" waiting,
   when the refund is answered elsewhere and nothing waits,
   then the pane keeps the form and focus stays in Message.
 - Given that `afterClose` view in the pane with focus on its **Run again**,
