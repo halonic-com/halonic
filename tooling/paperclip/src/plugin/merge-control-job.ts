@@ -67,6 +67,13 @@ import {
   readReviewerTaskSettings,
   reviewerTasksPass,
 } from "./merge-control-reviewer-tasks.ts";
+import {
+  builtReviewerScope,
+  type MainScope,
+  reviewerScopeStep,
+  type ScopeDriftState,
+  scopeCheckDue,
+} from "./merge-control-scope.ts";
 import { verdictGateOn, verdictReviewerIds } from "./review-verdict-declaration.ts";
 import { resolveSecretSetting, SettingUnreadable } from "./secret-setting.ts";
 import { withVerdictChecks } from "./verdict-shadow.ts";
@@ -101,13 +108,15 @@ export interface MergeFacts {
   readonly observed: readonly ObservedAction[];
   /** What the reads cost on the read token; none when the reader doesn't say. */
   readonly reads?: PassCalls;
+  /** `main`'s reviewer scope, when the pass asked for it and the read worked (HAL-18132). */
+  readonly mainScope?: MainScope;
 }
 
 /** Reads a company's facts (`merge-control-reader.ts`), lean when the read budget is low. */
 export type MergeFactsReader = (
   companyId: string,
   now: Date,
-  options?: ReadOptions,
+  options?: ReadOptions & { readonly reviewerScope?: boolean },
 ) => Promise<MergeFacts>;
 
 /** What a pass ends with: whether it degraded, and its GitHub budget line. */
@@ -133,6 +142,8 @@ export interface MergeControlSettings {
   readonly verdictReviewers: Readonly<Record<string, string>>;
   /** The review tasks' switches (HAL-20636). */
   readonly reviewerTasks: ReviewerTaskSettings;
+  /** The reader alert task (HAL-16007) a reviewer scope behind `main` is reported on. */
+  readonly alertTask: string;
 }
 
 const modes: readonly MergeControlMode[] = ["off", "shadow", "act"];
@@ -182,6 +193,7 @@ export function readMergeControlSettings(
     verdictReviewers: verdictReviewerIds(config),
     rules: rulesOf(config),
     reviewerTasks: readReviewerTaskSettings(config),
+    alertTask: readSettings(config).watchers.tasks.readerAlertTask,
   };
 }
 
@@ -194,6 +206,8 @@ export interface StoredMergeControl {
   readonly budget?: StoredBudget;
   /** The open review tasks, by `<number>:<reviewer>` (HAL-20636); missing before the first. */
   readonly reviewerTasks?: ReviewerTasks;
+  /** The last reviewer scope check (HAL-18132); missing before the first. */
+  readonly scopeDrift?: ScopeDriftState;
 }
 
 /** The stored entry, or a fresh one; another version is refused, not guessed at. */
@@ -350,6 +364,13 @@ export async function mergeControlPass(
   );
 }
 
+/** The reader's options: lean on a low REST pool (only REST reads skip), `main`'s scope hourly. */
+function readOptionsOf(stored: StoredMergeControl, settings: MergeControlSettings, now: Date) {
+  const lean = isLow(stored.budget?.read, settings.budget.read, now, "rest");
+  const reviewerScope = scopeCheckDue(builtReviewerScope(), stored.scopeDrift, now);
+  return reviewerScope ? { lean, reviewerScope } : { lean };
+}
+
 async function lockedPass(
   ctx: MergeControlApi,
   stateClient: MergeStateClient,
@@ -365,8 +386,7 @@ async function lockedPass(
     info(wait.summary);
     return wait;
   }
-  // Only REST reads can be skipped, so only a low REST pool makes the pass lean.
-  const lean = isLow(stored.budget?.read, settings.budget.read, now, "rest");
+  const options = readOptionsOf(stored, settings, now);
   let facts: MergeFacts;
   try {
     // The secret settings are checked before any GitHub call (HAL-18132): the
@@ -374,7 +394,7 @@ async function lockedPass(
     if (settings.mode === "act") {
       await resolveSecretSetting(ctx.secrets, settings.queueToken, companyId, "mergeQueueToken");
     }
-    facts = await readFacts(companyId, now, { lean });
+    facts = await readFacts(companyId, now, options);
   } catch (error) {
     if (error instanceof SettingUnreadable) {
       return unreadablePass(ctx.logger, companyId, error);
@@ -401,7 +421,15 @@ async function lockedPass(
   const calls = { read: facts.reads ?? noCalls, write: writes.calls() };
   const budget = passBudget(stored.budget, calls, settings.budget, now, writeLimitForced(results));
   const refusals = refusedEnqueues(decision.actions, results);
-  const summary = `${budget.summary}${refusalSummary(refusals)}`;
+  const scope = await reviewerScopeStep(ctx, {
+    companyId,
+    alertTask: settings.alertTask,
+    before: stored.scopeDrift,
+    asked: options.reviewerScope === true,
+    main: facts.mainScope,
+    now,
+  });
+  const summary = `${budget.summary}${refusalSummary(refusals)}${scope.summary}`;
   for (const line of [...passLines(decision, results, refusals), summary]) {
     info(line);
   }
@@ -444,6 +472,7 @@ async function lockedPass(
     shadow,
     budget: budget.stored,
     reviewerTasks,
+    ...scope.kept,
   });
   return { degraded: budget.degraded, summary };
 }

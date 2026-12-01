@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { verifies } from "@halonicjs/testing-spec";
 import { build } from "esbuild";
 import { expect, it } from "vitest";
-import { workerBuildOptions } from "./build-options.ts";
+import { reviewerScopeBlobs, workerBuildOptions } from "./build-options.ts";
 
 /**
  * The worker bundle with the workflow engine in it (HAL-17774), built in
@@ -84,5 +84,22 @@ verifies("paperclip.fast-track-lifecycle", () => {
     } finally {
       await rm(folder, { recursive: true, force: true });
     }
+  });
+});
+
+verifies("paperclip.merge-control-reviewer-scope", () => {
+  it("compiles the reviewer scope's git blob shas into the worker", async () => {
+    const result = await build({
+      ...workerBuildOptions,
+      write: false,
+      outdir: "dist",
+      logLevel: "silent",
+    });
+    const worker = result.outputFiles.find((file) => file.path.endsWith("worker.js"))?.text ?? "";
+    const blobs = reviewerScopeBlobs();
+    expect(worker).toContain(blobs.reviewerPaths);
+    expect(worker).toContain(blobs.routing);
+    const routing = await promisify(execFile)("git", ["hash-object", "src/routing.ts"]);
+    expect(blobs.routing).toBe(routing.stdout.trim());
   });
 });

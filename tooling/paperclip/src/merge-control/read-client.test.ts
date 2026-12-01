@@ -273,4 +273,14 @@ verifies("paperclip.merge-control-github-limits", () => {
     const notBefore = Date.parse((refused as ReadRefused).notBefore ?? "");
     expect(notBefore).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
   });
+
+  test("a 403 saying rate limit exceeded is the limit even without x-ratelimit-remaining: 0", async () => {
+    const github = fakeGitHub([
+      { status: 403, body: { message: "API rate limit exceeded for installation." } },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    const refused = await reader.get("/repos/acme/app/pulls").catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ReadRefused);
+    expect((refused as ReadRefused).message).toBe("GitHub's limit for the read token is used up.");
+  });
 });

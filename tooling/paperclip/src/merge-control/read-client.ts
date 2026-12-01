@@ -181,6 +181,9 @@ function limitTracker() {
 
 const secondaryLimit = /secondary rate limit/i;
 
+/** GitHub's primary limit in words, for a 403 that comes without `x-ratelimit-remaining: 0`. */
+const primaryLimit = /rate limit exceeded/i;
+
 /** GitHub's GraphQL answer over the limit: 200 with a `RATE_LIMITED` error, "API rate limit exceeded …". */
 const graphqlLimit = /\brate limit\b/i;
 
@@ -200,7 +203,8 @@ function graphqlRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRef
 
 /**
  * Why GitHub refused a read for its limits, or undefined for another
- * failure: a 429, a 403 once the pool is used up, GitHub's secondary
+ * failure: a 429, a 403 once the pool is used up or saying "rate limit
+ * exceeded", GitHub's secondary
  * limit (a 403 with `retry-after` or that message), or a GraphQL query
  * answered 200 with a rate-limit error.
  */
@@ -216,7 +220,7 @@ function limitRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRefus
   let refused: ReadRefused;
   if (secondaryLimit.test(error?.message ?? "") || retryAfter !== null) {
     refused = new ReadRefused("GitHub's secondary rate limit refused the read token.");
-  } else if (status === 429 || pool.remaining === 0) {
+  } else if (status === 429 || pool.remaining === 0 || primaryLimit.test(error?.message ?? "")) {
     const until = pool.resetAt === null ? "" : ` until ${pool.resetAt.slice(11, 16)} UTC`;
     refused = new ReadRefused(`GitHub's limit for the read token is used up${until}.`);
   } else {

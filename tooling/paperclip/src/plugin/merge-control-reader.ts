@@ -22,6 +22,7 @@ import type { PrioTask, TaskPriority } from "../rules/queue-prio.ts";
 import { everyIssue } from "./host.ts";
 import { companyConfig, readSettings, requestTimeoutMs } from "./job.ts";
 import { type MergeFactsReader, queueLoginOf, rulesOf } from "./merge-control-job.ts";
+import { type MainScope, readMainScope } from "./merge-control-scope.ts";
 import { resolveSecretSetting } from "./secret-setting.ts";
 
 /**
@@ -162,6 +163,19 @@ export function mergeFactsReader(ctx: MergeReaderApi, plainFetch: PlainFetch): M
       }
       throw error;
     });
-    return { ...facts, reads: reader.calls() };
+    // Only the blob ids, after the facts; a failed read leaves the check for the next hour.
+    let mainScope: MainScope | undefined;
+    if (options.reviewerScope === true) {
+      mainScope = await readMainScope(reader.query, settings.repo).catch((error: unknown) => {
+        ctx.logger.info(
+          `Merge control: couldn't read main's reviewer scope: ${(error as Error).message}`,
+          {
+            companyId,
+          },
+        );
+        return undefined;
+      });
+    }
+    return { ...facts, reads: reader.calls(), ...(mainScope === undefined ? {} : { mainScope }) };
   };
 }
