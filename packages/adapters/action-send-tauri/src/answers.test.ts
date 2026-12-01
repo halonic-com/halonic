@@ -145,6 +145,20 @@ verifies("action-send-tauri.answers", () => {
       }
     });
 
+    it("takes unreadable only on a successful status with nothing kept and no text", () => {
+      const unusable = { outcome: "answered", status: 200, kept: {}, unusable: "unreadable" };
+      expect(readSendResult(unusable)).toEqual(unusable);
+      const malformed = [
+        { ...unusable, status: 500 },
+        { ...unusable, status: 302 },
+        { ...unusable, kept: { id: "acme-secret" } },
+        { ...unusable, error: "Paperclip's answer couldn't be read." },
+      ];
+      for (const answer of malformed) {
+        expect(failureOf(() => readSendResult(answer))).toBe("malformed-answer");
+      }
+    });
+
     it("caps the service's message even if the shell didn't", () => {
       const error = "x".repeat(maxActionErrorLength + 50);
       const result = readSendResult({ outcome: "answered", status: 500, kept: {}, error });

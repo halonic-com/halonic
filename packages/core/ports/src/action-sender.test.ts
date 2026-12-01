@@ -78,9 +78,23 @@ verifies("ports.action-sender", () => {
       unusable: "more-than-one",
     };
     const text = "The service found more than one match.";
-    // @ts-expect-error: the only reason is `more-than-one`, never free text the caller would show
+    // @ts-expect-error: the reasons are named ones, never free text the caller would show
     const worded: ActionSendResult = { ...unusable, unusable: text };
     expect(unusable.outcome === "answered" && unusable.unusable).toBe("more-than-one");
+    expect([worded]).toHaveLength(1);
+  });
+
+  it("marks a successful answer whose body couldn't be read, with no text of its own", () => {
+    const unreadable: ActionSendResult = {
+      outcome: "answered",
+      status: 200,
+      kept: {},
+      unusable: "unreadable",
+    };
+    const text = "Paperclip's answer couldn't be read.";
+    // @ts-expect-error: the shell's own sentence never rides along as the reason
+    const worded: ActionSendResult = { ...unreadable, unusable: text };
+    expect(unreadable.outcome === "answered" && unreadable.unusable).toBe("unreadable");
     expect([worded]).toHaveLength(1);
   });
 });

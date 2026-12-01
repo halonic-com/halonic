@@ -7,7 +7,7 @@
 mod set_secret_support;
 mod support;
 
-use halonic_action_send::{Refusal, SendResult, SetSecretStep, Unusable};
+use halonic_action_send::{Answer, Refusal, SendResult, SetSecretStep, Unusable};
 use serde_json::{Value, json};
 use set_secret_support::{
     COMPANY, ORIGIN, STEP, VALUE, answer, assert_value_only_in, catalog, company, existing, keys,
@@ -332,6 +332,69 @@ fn two_secrets_of_that_name_ask_for_nothing_and_write_nothing() {
     assert_eq!(*error, None);
     assert!(outcome.dialogs.asked().is_empty());
     assert!(outcome.network.bodies().is_empty());
+}
+
+#[test]
+fn an_unreadable_answer_carries_no_text_and_writes_nothing() {
+    let keys = keys(true);
+    let garbled = Answer {
+        status: 200,
+        content_type: Some("application/json".to_owned()),
+        body: b"{ not json".to_vec(),
+        ..Answer::default()
+    };
+    let outcome = set_secret(
+        &keys,
+        STEP,
+        typing_the_value(),
+        vec![me(), company(), garbled],
+    );
+    assert_eq!(
+        outcome.result,
+        SendResult::Answered {
+            status: 200,
+            kept: serde_json::Map::new(),
+            error: None,
+            unusable: Some(Unusable::Unreadable)
+        }
+    );
+    assert!(outcome.dialogs.asked().is_empty());
+    assert!(outcome.network.bodies().is_empty());
+}
+
+#[test]
+fn an_unreadable_catalog_after_a_conflict_carries_no_text_and_sends_only_the_create() {
+    let keys = keys(true);
+    let garbled = Answer {
+        status: 200,
+        content_type: Some("application/json".to_owned()),
+        body: b"{ not json".to_vec(),
+        ..Answer::default()
+    };
+    let outcome = set_secret(
+        &keys,
+        STEP,
+        typing_the_value(),
+        vec![
+            me(),
+            company(),
+            catalog(json!([])),
+            answer(409, json!({ "error": "Secret key already exists" })),
+            garbled,
+        ],
+    );
+    assert_eq!(
+        outcome.result,
+        SendResult::Answered {
+            status: 200,
+            kept: serde_json::Map::new(),
+            error: None,
+            unusable: Some(Unusable::Unreadable)
+        }
+    );
+    let bodies = outcome.network.bodies();
+    assert_eq!(bodies.len(), 1);
+    assert_eq!(bodies[0].0, "/api/companies/c0ffee00-acme/secrets");
 }
 
 #[test]

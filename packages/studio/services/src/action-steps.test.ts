@@ -155,6 +155,24 @@ verifies("services.action-steps", () => {
       });
     });
 
+    it("records a 2xx answer whose body couldn't be read as failed, with no text", async () => {
+      const { records, steps } = await setUp(() => ({ status: 200, unreadable: true }));
+      expect(await steps.runStep("req-1", step)).toEqual({
+        outcome: "answered",
+        status: 200,
+        kept: {},
+        unusable: "unreadable",
+      });
+      expect((await records.read("req-1")).at(-1)).toEqual({
+        type: "action.step.failed",
+        request: "req-1",
+        at,
+        step: 1,
+        failure: "unreadable",
+        status: 200,
+      });
+    });
+
     it("leaves only the start when the user cancels in the shell's dialog, so the step can run again", async () => {
       const { fake, records } = await setUp();
       const confirmedRoute: ActionRoute = { ...setVariable, risk: "admin" };

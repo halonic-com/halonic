@@ -122,13 +122,15 @@ pub enum SendResult {
 
 /// Why a check step's `2xx` answer can't be used: `ActionUnusable` in
 /// `@halonicjs/ports`. Studio words it itself, so no text goes back with it
-/// that could read as the service's (HAL-20267).
+/// that could read as the service's (HAL-20267, HAL-21318).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Unusable {
     /// The list answer held more than one item, and a step works on exactly
     /// one.
     MoreThanOne,
+    /// The answer's body couldn't be read, so nothing could be kept from it.
+    Unreadable,
 }
 
 /// Everything a send needs from the shell.

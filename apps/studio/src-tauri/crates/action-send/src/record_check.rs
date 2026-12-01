@@ -27,6 +27,7 @@ const STEP_FAILURES: &[&str] = &[
     "malformed",
     "state-changed",
     "more-than-one",
+    "unreadable",
 ];
 /// Every way a request may end: `ActionOutcome`.
 const OUTCOMES: &[&str] = &["succeeded", "failed", "declined", "expired"];

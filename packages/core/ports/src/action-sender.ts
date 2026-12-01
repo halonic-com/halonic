@@ -240,10 +240,10 @@ export type ActionRefusal =
 
 /**
  * Why a `GET` step's successful answer, or an operation's lookup before it writes, can't be used. `more-than-one`: the
- * answer listed more than one match, and a step works on exactly one. The sender sends no text with it, so the caller
- * words it itself.
+ * answer listed more than one match, and a step works on exactly one. `unreadable`: the answer's body couldn't be read,
+ * so nothing could be kept from it. The sender sends no text with either, so the caller words it itself.
  */
-export type ActionUnusable = "more-than-one";
+export type ActionUnusable = "more-than-one" | "unreadable";
 
 /** What sending a step did. `cancelled`: the user closed the sender's native dialog, and nothing was sent. */
 export type ActionSendResult =

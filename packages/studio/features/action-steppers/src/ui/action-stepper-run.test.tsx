@@ -109,7 +109,28 @@ verifies("action-steppers.run", () => {
       expect(line).toContain(`Failed: ${words}`);
       expect(line).not.toContain("refused");
       // The status stays only in Copy details (HAL-21767).
-      expect(line).not.toContain("status");
+      expect(line).not.toMatch(/status/i);
+      await click(button(root, "Copy details"));
+      expect(copied).toEqual([`Status 200. ${words}`]);
+    });
+
+    it("words an answer that couldn't be read itself, never as the service's refusal or words", async () => {
+      const outcome = stepOutcome({
+        type: "action.step.failed",
+        request: "req-1",
+        at: "2026-11-25T09:00:00.000Z",
+        step: 2,
+        failure: "unreadable",
+        status: 200,
+      });
+      const { root, copied } = show(
+        withOutcomes(routineRequest(), [{ kind: "succeeded" }, outcome]),
+      );
+      const words = "GitHub's answer couldn't be read.";
+      const line = root.querySelectorAll("ol > li")[1]?.textContent;
+      expect(line).toContain(`Failed: ${words}`);
+      expect(line).not.toContain("refused");
+      expect(line).not.toMatch(/status/i);
       await click(button(root, "Copy details"));
       expect(copied).toEqual([`Status 200. ${words}`]);
     });
