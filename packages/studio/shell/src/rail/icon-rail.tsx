@@ -204,14 +204,15 @@ const nameColumn = [
 /**
  * An entry's name under its icon at a tablet's width (`shell.rail-tablet`), in the text colour
  * while selected and muted otherwise. The button already has the name, so a screen reader doesn't
- * hear it twice.
+ * hear it twice. Caption is already the smallest size, and "Messenger" at its normal spacing is
+ * about 65px, a pixel wider than the rail, so the names are set a little tighter.
  */
 function RailName({ label, selected }: { readonly label: string; readonly selected: boolean }) {
   return (
     <span
       aria-hidden="true"
       data-rail-name=""
-      className={`max-w-full text-center text-caption leading-tight ${selected ? "text-fg" : "text-fg-muted"}`}
+      className={`max-w-full text-center text-caption leading-tight tracking-tight ${selected ? "text-fg" : "text-fg-muted"}`}
     >
       {label}
     </span>
