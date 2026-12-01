@@ -65,7 +65,12 @@ function Page({ firstRun }: { readonly firstRun: FirstRun }) {
 function renderBar(firstRun: FirstRun, runCommand = vi.fn(), runStart?: RunStartHost) {
   const start = new FirstRunStart(firstRun, runStart);
   const get = (key: unknown) => (key === FirstRunStartService ? start : firstRun);
-  const context = { services: { get }, runCommand } as unknown as WorkspaceContext;
+  const announce = vi.fn();
+  const context = {
+    services: { get },
+    runCommand,
+    announcer: { announce },
+  } as unknown as WorkspaceContext;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -78,7 +83,7 @@ function renderBar(firstRun: FirstRun, runCommand = vi.fn(), runStart?: RunStart
       </PresentationProvider>,
     ),
   );
-  return { bar: container, runCommand };
+  return { bar: container, runCommand, announce, root, context };
 }
 
 const buttonsOf = (bar: HTMLElement) =>
@@ -132,6 +137,73 @@ verifies("first-run.bar", () => {
       expect(buttonsOf(bar)).toEqual([]);
       act(() => vi.advanceTimersByTime(1));
       expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says once, politely, that Something wrong? is in the bar when the run passes 10 seconds", () => {
+    vi.useFakeTimers();
+    try {
+      const firstRun = firstRunOf(on("run"));
+      const { bar, announce, root, context } = renderBar(firstRun);
+      const heading = bar.querySelector("h1");
+      if (!heading) throw new Error("the stand-in page has no heading");
+      heading.tabIndex = -1;
+      heading.focus();
+      act(() => vi.advanceTimersByTime(9_999));
+      expect(announce).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(announce).toHaveBeenCalledExactlyOnceWith(
+        "The run is taking a while. Something wrong? is in the first-run bar.",
+        "polite",
+      );
+      expect(document.activeElement).toBe(heading);
+      act(() =>
+        root.render(
+          <PresentationProvider presentation="desktop">
+            <FirstRunBar context={context} />
+            <Page firstRun={firstRun} />
+          </PresentationProvider>,
+        ),
+      );
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
+      expect(announce).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says it again when the run goes on after Approve and passes 10 seconds once more", () => {
+    vi.useFakeTimers();
+    try {
+      const firstRun = firstRunOf(on("run"));
+      const { announce } = renderBar(firstRun);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(announce).toHaveBeenCalledOnce();
+      act(() => firstRun.send({ kind: "run-waiting" }));
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(announce).toHaveBeenCalledOnce();
+      act(() => firstRun.send({ kind: "run-started" }));
+      act(() => vi.advanceTimersByTime(9_999));
+      expect(announce).toHaveBeenCalledOnce();
+      act(() => vi.advanceTimersByTime(1));
+      expect(announce).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says nothing when Something wrong? is there from the start, after a failed run or at Approve", () => {
+    vi.useFakeTimers();
+    try {
+      const failed = renderBar(firstRunOf(on("run", { failed: true })));
+      const approve = renderBar(firstRunOf(on("approve")));
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(buttonsOf(failed.bar)).toEqual(["Something wrong?"]);
+      expect(failed.announce).not.toHaveBeenCalled();
+      expect(approve.announce).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
