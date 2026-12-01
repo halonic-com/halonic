@@ -7,7 +7,7 @@ import { type AssistantAddedHosts, AssistantHosts, type HostsNamedIn } from "./a
 import type { ListenerErrorHandler } from "./event-bus.ts";
 import { catchUp } from "./review-catch-up.ts";
 import { ReviewFiles, type ReviewServiceOptions } from "./review-files.ts";
-import { isNeverWritten } from "./review-gate.ts";
+import { isNotAllowed } from "./review-gate.ts";
 import { type FileWriter, ReviewWriteHook } from "./review-hook.ts";
 import { decideInFile, fileReview, type InFileTarget } from "./review-parts.ts";
 import { proposeDelete, proposeWrite, sameCard } from "./review-propose.ts";
@@ -202,7 +202,7 @@ export class ReviewService {
     const done: ReviewedFile[] = [];
     const held: string[] = [];
     for (const entry of files) {
-      const restored = isNeverWritten(entry.path, this.files.layout)
+      const restored = isNotAllowed(entry.path, this.files.layout)
         ? null
         : await this.files.turn(entry.path, async () => {
             let record = entry.record[to];

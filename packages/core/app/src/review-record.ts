@@ -7,7 +7,7 @@ import { isReservedPath } from "@halonicjs/format";
 import type { Digest, ExpectedContent } from "@halonicjs/ports";
 import { bytesToHex, encodeUtf8, err, isPlainObject, ok, type Result } from "@halonicjs/std";
 import type { FolderLayout } from "@halonicjs/workspace";
-import { isNeverWritten } from "./review-gate.ts";
+import { isNotAllowed } from "./review-gate.ts";
 
 /** The version of the record's JSON. A record of another version counts as unreadable. */
 const reviewRecordFormat = 1;
@@ -168,12 +168,12 @@ function readOptionalFields(
  * item there, so it has no record.
  */
 export function isHalonicData(path: string, layout: FolderLayout): boolean {
-  return isReservedPath(path) && (layout === "workspace-project" || isNeverWritten(path, layout));
+  return isReservedPath(path) && (layout === "workspace-project" || isNotAllowed(path, layout));
 }
 
 /** Whether a value from a record is a path the review service could have written a record for. */
 function isReviewablePath(path: unknown, layout: FolderLayout): path is string {
-  return typeof path === "string" && !isNeverWritten(path, layout);
+  return typeof path === "string" && !isNotAllowed(path, layout);
 }
 
 function readCard(value: unknown): ReviewCard | null {

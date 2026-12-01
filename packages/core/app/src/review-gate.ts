@@ -162,19 +162,36 @@ export function proposalRefusal(
   trusted: boolean,
   layout: FolderLayout = "workspace-project",
 ): ProposalRefusal | null {
-  const inItems = layout === "code-folder" ? pathInItemsFolder(path) : undefined;
-  const itemPath = layout === "code-folder" ? inItems?.join("/") : path;
+  const itemPath = layout === "code-folder" ? pathInItemsFolder(path)?.join("/") : path;
   const isItem = itemPath !== undefined && placeOf(itemPath) !== undefined;
   if (!trusted && !isItem) {
     return "untrusted";
   }
+  return isNotAllowed(path, layout) ? "not-allowed" : null;
+}
+
+/**
+ * Whether the assistant may never write the file at `path`, in any mode:
+ * a path {@link isNeverWritten} refuses, a credential file
+ * ({@link isCredentialFile}), or, in a code folder, a file in its
+ * `.halonic/` that no kind places there, `.halonic` itself included. The
+ * one check that `propose_file`, Undo and Redo, and the review records
+ * share, so a step or a record can't bring back what a proposal may not
+ * write. A folder to list is judged by {@link isNeverWritten} alone: a
+ * folder is never an item.
+ *
+ * @param layout - where the folder keeps its items; a workspace project by default
+ *
+ * @example
+ * isNotAllowed(".halonic/notes.txt", "code-folder"); // true
+ * isNotAllowed(".halonic/agents/clerk.agent.yaml", "code-folder"); // false
+ */
+export function isNotAllowed(path: string, layout: FolderLayout = "workspace-project"): boolean {
   if (isNeverWritten(path, layout) || isCredentialFile(path)) {
-    return "not-allowed";
+    return true;
   }
-  if (inItems !== undefined && !isItem) {
-    return "not-allowed";
-  }
-  return null;
+  const inItems = layout === "code-folder" ? pathInItemsFolder(path) : undefined;
+  return inItems !== undefined && placeOf(inItems.join("/")) === undefined;
 }
 
 /** What {@link storeRefusing} gives when the store refused the path. */

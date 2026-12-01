@@ -6,7 +6,7 @@ import type { Digest } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import type { FolderLayout } from "@halonicjs/workspace";
 import { describe, expect, it } from "vitest";
-import { isNeverWritten, proposalRefusal } from "./review-gate.ts";
+import { isNeverWritten, isNotAllowed, proposalRefusal } from "./review-gate.ts";
 import { ReviewRecords } from "./review-records.ts";
 import { ReviewService } from "./review-service.ts";
 import { TestDefinitionStore } from "./testing/memory-definition-store.ts";
@@ -107,7 +107,33 @@ verifies("app.assistant-no-git-or-halonic", () => {
 
     it.each(neverWritten)("never writes %j, nor restores it, nor keeps a record of it", (path) => {
       expect(isNeverWritten(path, "code-folder")).toBe(true);
+      expect(isNotAllowed(path, "code-folder")).toBe(true);
     });
+
+    it.each([...notItems, ".halonic"])("never restores %j nor keeps a record of it", (path) => {
+      expect(isNotAllowed(path, "code-folder")).toBe(true);
+    });
+
+    it.each([...neverWritten, ...notItems])(
+      "holds an Undo or Redo step that names %j and touches nothing",
+      async (path) => {
+        const { store, recordStore, review } = setUp({ trusted: true, layout: "code-folder" });
+        const written = await proposeNew(review, clerk);
+        if (written.status !== "written") {
+          throw new Error(`expected a write, got ${written.status}`);
+        }
+        const forged = { files: written.step.files.map((file) => ({ ...file, path })) };
+        const logBefore = [...store.log];
+        const recordsBefore = new Map(recordStore.files);
+        for (const to of ["after", "before"] as const) {
+          const outcome = await review.restore(forged, to);
+          expect(outcome).toEqual({ status: "done", step: { files: [] }, held: [path] });
+        }
+        expect(store.log).toEqual(logBefore);
+        expect(store.files.has(path)).toBe(false);
+        expect(recordStore.files).toEqual(recordsBefore);
+      },
+    );
   });
 
   describe("in a workspace project", () => {
