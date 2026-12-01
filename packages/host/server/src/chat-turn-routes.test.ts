@@ -4,6 +4,7 @@ import {
   ModelCallError,
   type RunExecutor,
 } from "@halonicjs/ports";
+import { KindedError } from "@halonicjs/std";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import type { ModelSettingsGate, Server, TrustDecision, TrustGate } from "./api.ts";
@@ -372,6 +373,43 @@ describe("chat turn model address", () => {
       ).toBe(200);
       expect(asked).toHaveLength(1);
       expect(calls.turns).toHaveLength(2);
+    });
+  });
+});
+
+describe("chat turn refusal", () => {
+  verifies("server.chat-turn-refusal", () => {
+    const refusal = new KindedError(
+      "conflict",
+      "Local only changed since the engine started, so it doesn't take chat turns.",
+      { fix: "Restart the engine." },
+    );
+
+    it("answers a conflict as 409 with its own sentence and fix, and logs it", async () => {
+      const { server, calls } = setup({
+        chatTurn: async () => {
+          throw refusal;
+        },
+      });
+      const response = await turn(server, valid);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        code: "conflict",
+        message: refusal.message,
+        fix: "Restart the engine.",
+      });
+      expect(calls.logged).toEqual([refusal]);
+    });
+
+    it("keeps any other kinded error a 502 model_call_failed", async () => {
+      const { server } = setup({
+        chatTurn: async () => {
+          throw new KindedError("unavailable", "The disk is full.");
+        },
+      });
+      const response = await turn(server, valid);
+      expect(response.status).toBe(502);
+      expect(await codeOf(response)).toBe("model_call_failed");
     });
   });
 });
