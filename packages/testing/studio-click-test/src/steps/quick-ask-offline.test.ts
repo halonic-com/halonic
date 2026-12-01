@@ -4,8 +4,14 @@ import { type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import type { StepContext } from "../runner.ts";
 import { clickTestSteps } from "../steps.ts";
 import { keys } from "../webdriver.ts";
-import { quickAskParts } from "./quick-ask-look.ts";
-import { lostSource, offlineParts, offlineQuestion, quickAskOffline } from "./quick-ask-offline.ts";
+import { quickAskParts, quickAskTextarea } from "./quick-ask-look.ts";
+import {
+  lostSource,
+  offlineParts,
+  offlineQuestion,
+  quickAskOffline,
+  showBoxScript,
+} from "./quick-ask-offline.ts";
 
 const source = "Paperclip · Acme Click Test";
 const canClose = "You can close this. The answer comes to your chat with Acme Clicky.";
@@ -17,6 +23,8 @@ const muted = "rgba(0, 0, 0, 0.66)";
 
 /** How the fake box differs from the app's, for one test. */
 interface Breaks {
+  /** The box doesn't draw, even once its page hears the focus event. */
+  readonly neverDraws?: boolean;
   /** "You can close this" stays under the lost line. */
   readonly canCloseStays?: boolean;
   /** The lost line never shows. */
@@ -67,16 +75,17 @@ function openPicker(studio: FakeStudio, breaks: Breaks): void {
 }
 
 /**
- * A fake Studio whose `ask` window draws quick ask: asking shows "You can close this", and
- * Paperclip going and coming back swaps the lost line and the offline hint in and out, as the box
- * does.
+ * A fake Studio whose `ask` window draws quick ask: as on the runner, the box draws only once its
+ * hidden-then-shown page hears the focus event; asking shows "You can close this", and Paperclip
+ * going and coming back swaps the lost line and the offline hint in and out, as the box does.
  */
 function withAskBox(breaks: Breaks = {}): { studio: FakeStudio; context: StepContext } {
   const studio = fakeStudio();
   const ask = { text: "", buttons: new Map<string, () => void>() };
   studio.windows.set("ask", ask);
-  studio.elements.set(quickAskParts.chip, 1);
+  // As the box's send() does: Enter sends nothing until the agents are read and the chip shows.
   ask.buttons.set(keys.enter, () => {
+    if (!studio.elements.has(quickAskParts.chip)) return;
     ask.text = `${offlineQuestion} ${canClose}`;
   });
   ask.buttons.set(keys.tab, () => openPicker(studio, breaks));
@@ -97,8 +106,30 @@ function withAskBox(breaks: Breaks = {}): { studio: FakeStudio; context: StepCon
       studio.elements.delete(part);
     }
   };
+  const { driver } = studio.context;
+  let focused = false;
   const context: StepContext = {
     ...studio.context,
+    driver: {
+      ...driver,
+      runAsync: async (script, args) => {
+        if (script === showBoxScript && breaks.neverDraws !== true) {
+          focused = true;
+          studio.elements.set(quickAskTextarea, 1);
+        }
+        return driver.runAsync(script, args);
+      },
+      // The agents come after the box draws: the chip shows on the first read after the focus.
+      count: async (xpath) => {
+        if (xpath === quickAskParts.chip && focused) studio.elements.set(quickAskParts.chip, 1);
+        return driver.count(xpath);
+      },
+      // As WebDriver does: typing into a text box the page hasn't drawn fails.
+      type: async (xpath, text) => {
+        if ((await driver.count(xpath)) === 0) throw new Error(`no such element: ${xpath}`);
+        return driver.type(xpath, text);
+      },
+    },
     setPaperclipReachable: (reachable) => {
       studio.reachability.push(reachable);
       if (reachable) online();
@@ -192,6 +223,17 @@ verifies("studio-click-test.quick-ask-offline", () => {
         passed: false,
         code: "NOT_ASKED",
       });
+      expect(studio.reachability).toEqual([]);
+    });
+
+    it("fails as NO_BOX, asking nothing, when the box doesn't draw after the focus event", async () => {
+      const { studio, context } = withAskBox({ neverDraws: true });
+      await expect(quickAskOffline.run(context)).resolves.toMatchObject({
+        passed: false,
+        code: "NO_BOX",
+      });
+      expect(studio.scriptBodies).toEqual([showBoxScript]);
+      expect(studio.typed).toEqual([]);
       expect(studio.reachability).toEqual([]);
     });
 
