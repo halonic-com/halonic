@@ -142,6 +142,12 @@ const blobList = (blobs: Readonly<Record<string, string | null>>) =>
     .map(([file, sha]) => `${file} ${short(sha)}`)
     .join(", ");
 
+/** The alert key: full shas, so two scope versions sharing a 7-character prefix still alert. */
+const scopeKey = (blobs: Readonly<Record<string, string | null>>) =>
+  Object.entries(blobs)
+    .map(([file, sha]) => `${file} ${sha ?? "missing"}`)
+    .join(", ");
+
 function sameScope(built: ScopeBlobs, main: MainScope): boolean {
   const files = Object.keys(built);
   return (
@@ -189,7 +195,7 @@ export function scopeDriftPass(
   if (sameScope(built, main)) {
     return { state: { checkedAt, main }, alert: undefined };
   }
-  const key = blobList(main.blobs);
+  const key = scopeKey(main.blobs);
   const alert = before?.alerted === key ? undefined : scopeAlertText(built, main);
   return { state: { checkedAt, main, alerted: key }, alert };
 }

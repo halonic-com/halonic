@@ -39,6 +39,7 @@ import { type PassNudge, passTrigger } from "./merge-control-trigger.ts";
 import { gitHubPrints, type MergerNudge, mergerWake } from "./merger-wake.ts";
 import { keepMonitorCheck } from "./monitor-check.ts";
 import { registerNextStepTools } from "./next-step-tools.ts";
+import { paperclipReach } from "./paperclip-reach.ts";
 import { prWatcherPassRouteKey } from "./pr-watcher-pass-declaration.ts";
 import { handlePrWatcherPass } from "./pr-watcher-pass-route.ts";
 import { readyStep, registerPrWriteTools } from "./pr-write-tools.ts";
@@ -92,14 +93,21 @@ export const plugin = definePlugin({
     context = ctx;
     // Each job only dispatches; its pass runs in a call scoped to the company (scheduled.ts).
     const lifecycle = lifecycleRunner(ctx);
+    // The watcher and merge control decide nothing on a pass that can't reach Paperclip (HAL-18132).
+    const reach = paperclipReach(ctx);
     // Its reviewer run reads go to Paperclip's own API with Node's fetch, like the task effort handler's.
-    const watcher = scheduledPerCompany(ctx, roster, "pr-watch", (companyId, now) =>
-      runWatcher(
-        ctx,
-        now,
-        async () => [companyId],
-        lifecycle,
-        (url, init) => fetch(url, init),
+    const watcher = scheduledPerCompany(
+      ctx,
+      roster,
+      "pr-watch",
+      reach.guard("pr-watch", (companyId, now) =>
+        runWatcher(
+          reach.context,
+          now,
+          async () => [companyId],
+          lifecycle,
+          reach.fetch((url, init) => fetch(url, init)),
+        ),
       ),
     );
     ctx.jobs.register("pr-watch", () => watcher.dispatch());
@@ -110,11 +118,16 @@ export const plugin = definePlugin({
     );
     ctx.jobs.register("board-check", () => boardJob.dispatch());
     // Off unless the board sets a mode: the pass then returns before reading anything.
-    const readFacts = mergeFactsReader(ctx, (url, init) => fetch(url, init));
+    const readFacts = mergeFactsReader(reach.context, (url, init) => fetch(url, init));
     // The worker's one pass lock: merge control's state is written only through it.
-    const lock = passLock(ctx.state);
-    const mergeJob = scheduledPerCompany(ctx, roster, "merge-control", (companyId, now) =>
-      mergeControlPass(ctx, lock, companyId, now, readFacts).then(() => undefined),
+    const lock = passLock(reach.context.state);
+    const mergeJob = scheduledPerCompany(
+      ctx,
+      roster,
+      "merge-control",
+      reach.guard("merge-control", (companyId, now) =>
+        mergeControlPass(reach.context, lock, companyId, now, readFacts).then(() => undefined),
+      ),
     );
     ctx.jobs.register("merge-control", () => mergeJob.dispatch());
     nudgeMergeControl = passTrigger(

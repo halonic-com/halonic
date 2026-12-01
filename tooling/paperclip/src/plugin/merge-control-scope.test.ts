@@ -175,6 +175,36 @@ verifies("paperclip.merge-control-reviewer-scope", () => {
     expect(scopeDriftPass(built, synced.state, main("f".repeat(40)), at(240)).alert).toBeDefined();
   });
 
+  test("a changed imported scope file alone alerts once, though the other files match", () => {
+    const routine = "reviewer-paths-routine.ts";
+    const fourFiles = {
+      ...built,
+      [routine]: "1".repeat(40),
+      "reviewer-paths-manifest.ts": "2".repeat(40),
+    };
+    const onMain = { commit: "c".repeat(40), blobs: { ...fourFiles, [routine]: "3".repeat(40) } };
+    const first = scopeDriftPass(fourFiles, undefined, onMain, at(0));
+    expect(first.alert).toContain(`${routine} 3333333`);
+    expect(scopeDriftPass(fourFiles, first.state, onMain, at(60)).alert).toBeUndefined();
+  });
+
+  test("two main scopes that share a 7-character prefix each alert", () => {
+    const first = scopeDriftPass(
+      built,
+      undefined,
+      main(`${"d".repeat(7)}${"1".repeat(33)}`),
+      at(0),
+    );
+    const second = scopeDriftPass(
+      built,
+      first.state,
+      main(`${"d".repeat(7)}${"2".repeat(33)}`),
+      at(60),
+    );
+    expect(first.alert).toBeDefined();
+    expect(second.alert).toBeDefined();
+  });
+
   test("a scope file missing on main counts as drift", () => {
     const gone = scopeDriftPass(built, undefined, main(null), at(0));
     expect(gone.alert).toContain("routing.ts missing");
