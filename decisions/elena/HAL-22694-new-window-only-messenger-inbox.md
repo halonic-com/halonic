@@ -2,6 +2,7 @@
 
 - Approval: Liam's decision on HAL-22694 (the narrow fix for the 0.2.2 A0 delta, Low 1, on HAL-22685)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:RjDm7g+GExGrbGHotzfTpfDngUPsQGyqKLOt2VREQs12zUnivL/umbcdRpOY/nPWmIpczcEFbuxOAjyu9gh+Bg==
 - Task: HAL-22694
 
 ## What changes
