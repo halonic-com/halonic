@@ -31,12 +31,13 @@ static HANDED: Mutex<Vec<(FrameApp, isize)>> = Mutex::new(Vec::new());
 /// The labels of the windows that sit in a frame now.
 static FRAMED: Mutex<Vec<&'static str>> = Mutex::new(Vec::new());
 
-/// The frame app for `app`, or `None` for quick ask, which has none.
+/// The frame app for `app`, or `None` for quick ask and the rail entries'
+/// windows, which have none (HAL-22569: they group with Studio's).
 pub fn frame_app(app: FocusedApp) -> Option<FrameApp> {
     match app {
         FocusedApp::Inbox => Some(FrameApp::Inbox),
         FocusedApp::Messenger => Some(FrameApp::Messenger),
-        FocusedApp::Ask => None,
+        _ => None,
     }
 }
 
@@ -224,6 +225,7 @@ mod tests {
         assert_eq!(frame_app(FocusedApp::Inbox), Some(FrameApp::Inbox));
         assert_eq!(frame_app(FocusedApp::Messenger), Some(FrameApp::Messenger));
         assert_eq!(frame_app(FocusedApp::Ask), None);
+        assert_eq!(frame_app(FocusedApp::Runs), None);
         for app in [FocusedApp::Inbox, FocusedApp::Messenger] {
             let frame = frame_app(app).expect("a frame");
             assert_eq!(frame.name(), app.name());

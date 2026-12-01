@@ -69,7 +69,9 @@ fn clicked_item(extra: &Map<String, Value>) -> Option<NotificationClicked> {
 
 /// The windows that can open an item of `kind`, the one it belongs to first.
 fn windows_for(kind: Option<&str>) -> [&'static str; 3] {
-    let [studio, inbox, messenger] = focused_apps::window_labels();
+    let studio = focused_apps::STUDIO_WINDOW;
+    let inbox = focused_apps::FocusedApp::Inbox.name();
+    let messenger = focused_apps::FocusedApp::Messenger.name();
     match kind {
         Some("inbox-item" | "inbox") => [inbox, studio, messenger],
         Some("conversation") => [messenger, studio, inbox],

@@ -139,15 +139,16 @@ fn app_for(label: &str) -> Option<FocusedApp> {
     if label == STUDIO_WINDOW {
         return None;
     }
-    [FocusedApp::Inbox, FocusedApp::Messenger]
-        .into_iter()
-        .find(|app| app.name() == label)
+    FocusedApp::window_named(label)
 }
 
 /// A window changed: the list is written again when what shows, or the
 /// app window last focused, changed.
 pub fn window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
     let app = window.app_handle();
+    if matches!(event, WindowEvent::Destroyed) {
+        crate::focused_apps::app_windows::closed(app, window.label());
+    }
     if !window_labels().contains(&window.label()) || !keeps_a_list(app) {
         return;
     }

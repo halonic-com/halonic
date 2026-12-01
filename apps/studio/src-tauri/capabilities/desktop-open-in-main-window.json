@@ -1,0 +1,22 @@
+{
+  "identifier": "desktop-open-in-main-window",
+  "description": "On desktop, a focused app's window may send an item of another sub-app to Studio's window through open_in_main_window, which brings Studio's window forward, or opens it when it was closed, and tells its page to open the item in its active tab (HAL-22569). The command takes the item's name only and shows only Studio's window. Studio's own window doesn't get it, and it is local only, so the Studio the computer serves gets nothing.",
+  "local": true,
+  "windows": [
+    "inbox",
+    "messenger",
+    "home",
+    "code",
+    "library",
+    "runs",
+    "changes"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "allow-open-in-main-window"
+  ]
+}

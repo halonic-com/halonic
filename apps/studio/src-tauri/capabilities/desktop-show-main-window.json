@@ -1,10 +1,15 @@
 {
   "identifier": "desktop-show-main-window",
-  "description": "On desktop, a focused app's window (Halonic Inbox or Halonic Messenger) may bring Studio's main window forward, or open it when it was closed, through show_main_window, which its \"Open Halonic\" button calls while it has no workspace to open (HAL-18188). The command takes nothing and shows only Studio's window. Studio's own window doesn't get it, and it is local only, so the Studio the computer serves gets nothing.",
+  "description": "On desktop, a focused app's window (Halonic Inbox, Halonic Messenger or a rail entry's own window such as Halonic Runs, HAL-22569) may bring Studio's main window forward, or open it when it was closed, through show_main_window, which its \"Open Halonic\" button calls while it has no workspace to open (HAL-18188). The command takes nothing and shows only Studio's window. Studio's own window doesn't get it, and it is local only, so the Studio the computer serves gets nothing.",
   "local": true,
   "windows": [
     "inbox",
-    "messenger"
+    "messenger",
+    "home",
+    "code",
+    "library",
+    "runs",
+    "changes"
   ],
   "platforms": [
     "linux",

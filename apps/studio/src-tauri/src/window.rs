@@ -59,11 +59,12 @@ pub fn open_focused<R: Runtime, M: Manager<R>>(
             format!("{}'s icon didn't set: {error}", app.title()),
         );
     }
-    // Windows takes both of the window's icons from the app's .ico.
+    // Windows takes both of the window's icons from the app's .ico. A rail
+    // entry's window keeps Studio's icon and taskbar ID, so it groups with
+    // Studio's (HAL-22569).
     #[cfg(windows)]
-    crate::window_icons::set(&window, app);
-    #[cfg(windows)]
-    {
+    if app.has_own_entry() {
+        crate::window_icons::set(&window, app);
         let app_id = app.app_user_model_id(&manager.config().identifier);
         // Without its own ID the window still works, in Halonic's entry.
         if let Err(error) = halonic_window_app_id::set(window.hwnd()?.0, &app_id) {

@@ -1,0 +1,23 @@
+{
+  "identifier": "desktop-window-request",
+  "description": "On desktop, Studio's window and the focused apps' windows may take what the shell kept for them, once, through take_window_request, which their page calls on start (HAL-22569): the workspace an app window was opened on, or the item an app window sent Studio's window. The command takes nothing; the shell finds the window from the call. It is local only, so the Studio the computer serves gets nothing.",
+  "local": true,
+  "windows": [
+    "main",
+    "inbox",
+    "messenger",
+    "home",
+    "code",
+    "library",
+    "runs",
+    "changes"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "allow-take-window-request"
+  ]
+}

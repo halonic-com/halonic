@@ -24,6 +24,7 @@ import type { StartedStudio, StudioPage } from "./start-studio.ts";
 import { followSystemRegion } from "./system-region.ts";
 import { readWindowContent, type WindowContent, WindowContentKeeper } from "./window-content.ts";
 import { windowLabelOf } from "./window-label.ts";
+import { takeWindowRequest } from "./window-request.ts";
 
 /** What a focused app's window is started with, besides its page. */
 export interface FocusedAppParts {
@@ -81,7 +82,8 @@ interface FoundWorkspace {
 
 /**
  * Starts a focused app's window (`studio.focused-app-window`): only that app, on the approved
- * frame, for the workspace it showed before, or else the one Studio last had open, opened as a
+ * frame, for the workspace Studio's window opened it on (HAL-22569), else the one it showed before,
+ * or else the one Studio last had open, opened as a
  * Recent row opens it (`studio.window-content`). The window is drawn at once, saying it reads the
  * workspace, before it waits on the shell for anything (`studio.focused-app-start`, HAL-20489), so
  * the page's own "Starting Halonic…" text never stays. With no workspace in Recent, or one that
@@ -163,7 +165,10 @@ export function startFocusedApp(page: StudioPage, parts: FocusedAppParts): Start
   };
 }
 
-/** Opens the workspace the window showed, or the first in Recent; `undefined` when there is none. */
+/**
+ * Opens the workspace Studio's window opened this window on, else the one the window showed, or
+ * the first in Recent; `undefined` when there is none.
+ */
 async function openFocusedWorkspace(
   page: StudioPage,
   parts: FocusedAppParts,
@@ -175,8 +180,10 @@ async function openFocusedWorkspace(
     storage: page.storage ?? noStorage,
     platform: parts.platform,
   };
-  const content = await readWindowContent(ipc);
-  const location = locationToOpen(device.recent.list(), content);
+  const [shown, requested] = await Promise.all([readWindowContent(ipc), takeWindowRequest(ipc)]);
+  // What the window showed belongs to its last workspace; on another it starts empty.
+  const content = contentFor(requested.workspace, shown);
+  const location = requested.workspace ?? locationToOpen(device.recent.list(), content);
   if (location === undefined) return undefined;
   const open =
     parts.openWorkspace ?? ((at: string) => openFolder(shell, page.window, at, display, device));
@@ -244,6 +251,12 @@ export function locationToOpen(
 ): string | undefined {
   const kept = recent.find((remembered) => remembered.location === content.workspace);
   return (kept ?? recent[0])?.location;
+}
+
+/** What the window showed, kept only while it opens on that workspace again. */
+function contentFor(requested: string | undefined, shown: WindowContent): WindowContent {
+  if (requested === undefined || requested === shown.workspace) return shown;
+  return {};
 }
 
 /** Brings Studio's window forward through the shell; a window that can't show says why in the console. */
