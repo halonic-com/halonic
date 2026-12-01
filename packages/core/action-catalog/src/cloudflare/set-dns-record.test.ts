@@ -102,14 +102,33 @@ verifies("action-catalog.cloudflare-set-dns-record", () => {
     });
 
     it("stops before the change when the record changed since the request", async () => {
-      const { sender, gate } = await checkThenGate("content-changed");
+      const { read, gate } = await checkThenGate("content-changed");
+      expect(read).toMatchObject({ outcome: "answered", kept: { content: "198.51.100.7" } });
       expect(gate).toMatchObject({
         ok: false,
         check: 1,
         cause: "expect",
         message: 'This changed since the request: "content".',
       });
-      expect(sender.sent).toHaveLength(1);
+    });
+
+    it("stops when Cloudflare's one record has another name than the request", async () => {
+      expect((await checkThenGate("other-name")).gate).toMatchObject({
+        ok: false,
+        cause: "requires",
+        message: "Cloudflare's record doesn't have the name this request changes.",
+      });
+    });
+
+    it("stops when Cloudflare finds two records of this type and name", async () => {
+      const { read, gate } = await checkThenGate("two-records");
+      expect(read).toEqual({
+        outcome: "answered",
+        status: 200,
+        kept: {},
+        unusable: "more-than-one",
+      });
+      expect(gate).toMatchObject({ ok: false, check: 1, cause: "expect" });
     });
 
     it("stops when the record was replaced by another with the same content", async () => {
@@ -129,7 +148,8 @@ verifies("action-catalog.cloudflare-set-dns-record", () => {
     });
 
     it("stops with its own reason when Cloudflare counts no record", () => {
-      const kept = new Map([[1, { id: recordId, content: "192.0.2.10", total_count: 0 }]]);
+      const record = { id: recordId, type: "A", name: "www.acme.example", content: "192.0.2.10" };
+      const kept = new Map([[1, { ...record, total_count: 0 }]]);
       expect(checkStepGate(definition, 2, expected, kept, parameters)).toMatchObject({
         ok: false,
         cause: "requires",

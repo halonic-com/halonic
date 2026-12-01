@@ -47,7 +47,7 @@ export const catalogEntries = {
   },
   "cloudflare/add-email-route": {
     definition: cloudflareAddEmailRoute,
-    sourceHash: "75c25eb0dced3ed6909efb0b29d733ac7ab8f8ef513199855e1a18add5ac778d",
+    sourceHash: "049f1cca4219c54eed47e1983a61b815a762aaebb6279f1b52b32e3682c447b5",
   },
   "cloudflare/create-token": {
     definition: cloudflareCreateToken,
@@ -59,7 +59,7 @@ export const catalogEntries = {
   },
   "cloudflare/set-dns-record": {
     definition: cloudflareSetDnsRecord,
-    sourceHash: "f4185a81630c31e8997acd0f8bc919ee93acdae2ab0829ab4552c5b4084307b3",
+    sourceHash: "53ffb609fb1ffebdfc7d3f468162917d9f43f61a8b257a97902179840c50de22",
   },
   "device/check-android-build": {
     definition: deviceCheckAndroidBuild,

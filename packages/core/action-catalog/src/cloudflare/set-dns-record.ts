@@ -16,7 +16,9 @@ const recordsPage = "https://dash.cloudflare.com/{accountId}/{zone}/dns/records"
  * vanished since the request stops the stepper. The `PATCH` sends only
  * `content`, which leaves the record's type, name, TTL and proxy as they are.
  * Adding a record is a separate definition (`add-dns-record`, not yet built).
- * The token needs Zone · DNS · Edit on this one zone.
+ * The token needs Zone · DNS · Edit on this one zone. Nothing binds `zone`
+ * to `zoneId`: `zone` only names the zone in the preview and the manual
+ * guide's address, and the calls use `zoneId` alone.
  */
 export const definition: StepperDefinition<Parameters> = {
   id: "cloudflare.set-dns-record",
@@ -53,6 +55,17 @@ export const definition: StepperDefinition<Parameters> = {
           name: "id",
           equalsParameter: "recordId",
           reason: "Cloudflare's record of this type and name isn't the one this request changes.",
+        },
+        // The query already filters by both; these bind what was kept to the request too.
+        {
+          name: "type",
+          equalsParameter: "type",
+          reason: "Cloudflare's record isn't of the type this request changes.",
+        },
+        {
+          name: "name",
+          equalsParameter: "name",
+          reason: "Cloudflare's record doesn't have the name this request changes.",
         },
       ],
       requiredExpect: ["content"],

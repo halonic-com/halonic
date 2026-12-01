@@ -19,8 +19,8 @@ const localPart: TextParameter = { kind: "text", pattern: /^[a-z0-9._+-]{1,64}$/
  * (HAL-20267), and an agent seldom knows a destination's id. The rule's API
  * body nests the address inside `matchers` and `actions` lists, which the
  * shell's flat body fields can't send yet. So the user checks the destination
- * is verified and makes the rule on the dashboard. Adding a destination stays
- * by hand in any case, since Cloudflare emails a link its owner must click.
+ * is verified and makes the rule on the dashboard. Decision 4 allows only a
+ * destination that is already verified, so the guide stops when it isn't.
  * Source: https://developers.cloudflare.com/email-routing/setup/email-routing-addresses/
  */
 export const definition: StepperDefinition<Parameters> = {
@@ -45,10 +45,11 @@ export const definition: StepperDefinition<Parameters> = {
       address: "https://dash.cloudflare.com/{accountId}/{zone}/email/routing/routes",
       instructions: [
         "Sign in to Cloudflare if the page asks.",
-        "Open the **Destination addresses** tab and check that {destinationUser}@{destinationDomain} is listed as **Verified**. If it isn't listed, click **Add destination address** and add it: Cloudflare forwards nothing to it until its owner clicks the link Cloudflare emails them.",
+        "Open the **Destination addresses** tab and find the address whose name is {destinationUser} at the domain {destinationDomain}.",
+        "If it isn't listed as **Verified**, stop: this guide only forwards to a destination that is already verified.",
         "Open the **Routing rules** tab and, under **Custom addresses**, click **Create address**.",
         "Set **Custom address** to {local}.",
-        "Set **Action** to **Send to an email** and **Destination** to {destinationUser}@{destinationDomain}.",
+        "Set **Action** to **Send to an email** and **Destination** to that verified address.",
         "Click **Save**, then check that the rule for {local} is listed as **Active**.",
       ],
       // From the public docs; nobody has walked it on the live page yet.
