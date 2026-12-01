@@ -269,15 +269,18 @@ export class WatchedVersions {
   }
 
   /**
-   * Refuses once {@link latest}, with Local only saved now counted, no
-   * longer keeps the local only this watch started with. A chat turn's model
-   * resolves on {@link latest} and its executor read local only once, at
-   * open, so a turn checks this first, as a run's version is checked (HAL-22558).
+   * Refuses once {@link latest}, with Local only saved now counted, or the
+   * live version no longer keeps the local only this watch started with. A
+   * chat turn's model resolves on {@link latest} and its executor read local
+   * only once, at open, so a turn checks this first, as a run's version is
+   * checked (HAL-22558). The live version counts too, so saving Local only
+   * off again after making it live doesn't let a turn through.
    *
    * @throws {VersionRefusedError} `local-only-changed` once local only changed
    */
   async keepsLocalOnly(): Promise<void> {
     await this.#versionAllowedAt(undefined);
+    this.#keepingLocalOnly(await this.#liveVersion());
   }
 
   /**

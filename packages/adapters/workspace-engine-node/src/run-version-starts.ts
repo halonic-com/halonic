@@ -28,7 +28,8 @@ export interface StartRefusals {
  * (Studio's Run and Run now, a served run) reads the version a routine tick
  * would read now, so it records which version it ran and a later saved change
  * reaches it (HAL-22229). The server's start routes never pass a version, so a
- * caller can't pick one. Everything else goes to `executor` as it is. Shared by
+ * caller can't pick one. A chat turn first checks `localOnlyKept`; everything
+ * else goes to `executor` as it is. Shared by
  * the agent host's engine role and `halonic serve` (HAL-22248).
  *
  * @param runVersion the version a run started now reads; `null` while nothing is live

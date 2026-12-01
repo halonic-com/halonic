@@ -189,3 +189,35 @@ verifies("app.runs-read-latest-version", () => {
     expect(turns).toBe(1);
   });
 });
+
+verifies("app.runs-read-latest-version", () => {
+  it("refuses a chat turn once Local only is made live on, even if saved off again (HAL-22558)", {
+    timeout: 60_000,
+  }, async () => {
+    const git = await testGit();
+    const runner = await GitRunner.create({ git });
+    runners.push(runner);
+    const vcs = new GitVcs(dir.root, { runner, author });
+    await saveLocalOnly(false);
+    await vcs.init();
+    await vcs.stage(await dir.store.list());
+    await vcs.commit("First version");
+    const openHistory: OpenWorkspaceHistory = async (root) => {
+      const own = await GitRunner.create({ git });
+      return { vcs: new GitVcs(root, { runner: own, author }), close: () => own.close() };
+    };
+    versions = await WatchedVersions.open(dir, openHistory);
+    versions.checkWith({ trust: async () => null, sandbox: async () => {} });
+    await versions.keepsLocalOnly();
+
+    // Saved on, made live, then saved off again: the live version still changed it.
+    await saveLocalOnly(true);
+    await vcs.stage(await dir.store.list());
+    await vcs.commit("Local only on");
+    await saveLocalOnly(false);
+
+    await expect(versions.keepsLocalOnly()).rejects.toMatchObject({
+      refusal: { reason: "local-only-changed" },
+    });
+  });
+});
