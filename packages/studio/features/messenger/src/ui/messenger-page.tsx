@@ -14,9 +14,10 @@ import {
 } from "@halonicjs/studio-shell";
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ChatOpensService, MessengerService } from "../api.ts";
+import { ChatOpensService, MessengerService, MessengerViewStateService } from "../api.ts";
 import { type ChatPins, type PinnedChat, pinnedFirst } from "../chat-pins.ts";
 import type { ConversationRow, Messenger } from "../messenger.ts";
+import { MessengerViewState } from "../messenger-view-state.ts";
 import { messengerWords } from "../messenger-words.ts";
 import { WithActivity } from "./activity-host.tsx";
 import { type AgentPictures, pictureOfAgent } from "./agent-pictures.ts";
@@ -34,6 +35,8 @@ import { useShownChat } from "./use-shown-chat.tsx";
 /** The props of {@link MessengerPage}. */
 export interface MessengerPageProps {
   readonly messenger: Messenger;
+  /** What the page shows and was asked to show (`MessengerViewStateService`); without it, its own. */
+  readonly view?: MessengerViewState | undefined;
   /** The pinned chats; kept on this device by default (`messenger.pinned-chats`). */
   readonly pins?: ChatPins | undefined;
   /** Where the pins and the activity panel's choice are kept; without it, for this page only. */
@@ -78,6 +81,7 @@ export interface MessengerPageProps {
  */
 export function MessengerPage({
   messenger,
+  view: givenView,
   onConnect,
   words = engineWords["desktop-app"],
   opens,
@@ -86,6 +90,9 @@ export function MessengerPage({
   slot,
   listInFrame = false,
 }: MessengerPageProps) {
+  // A test that draws the page alone gives no view state: the page keeps its own.
+  const [ownView] = useState(() => new MessengerViewState(messenger));
+  const view = givenView ?? ownView;
   const listed = useListedChats(messenger, pins, preferences, true);
   const { rows, connected, changed, readAgain, pictures, waiting, pinning } = listed;
   // One chat or the "Needs you" panel shows in the content pane (`messenger.needs-you`).
@@ -96,16 +103,16 @@ export function MessengerPage({
   const { onePane, list, chat } = onePaneState;
   // A chat handed over or picked here wins over the chat the window kept (`messenger.window-chat`).
   const select = (conversation: MessagingId) => {
-    messenger.shown.choose();
+    view.shown.choose();
     onePaneState.select(conversation);
   };
   useFadeIn(chat, needsYou ? "needs-you" : open?.conversation.id);
   const openHandedOver = (conversation: MessagingId) => {
-    messenger.shown.choose();
+    view.shown.choose();
     setSelected(conversation);
   };
   useChatOpens(opens, openHandedOver, open?.conversation.id, chat);
-  useShownChat(messenger, open?.conversation.id, setSelected);
+  useShownChat(view, open?.conversation.id, setSelected);
   // In one pane, nothing connected shows the panel, so a narrow window still offers Connect.
   const somethingOpen = open !== undefined || needsYou;
   const panelFirst = somethingOpen || connected === false;
@@ -144,7 +151,7 @@ export function MessengerPage({
             needsYou={needsYou}
             onSelect={select}
             onNeedsYou={() => {
-              messenger.shown.choose();
+              view.shown.choose();
               openNeedsYou();
             }}
             listRef={list}
@@ -407,6 +414,7 @@ export function MessengerWindow({ context }: PlaceViewProps) {
   return (
     <MessengerPage
       messenger={context.services.get(MessengerService)}
+      view={context.services.get(MessengerViewStateService)}
       words={engineWordsOf(context)}
       opens={context.services.find(ChatOpensService)}
       preferences={context.services.find(preferenceStoreKey)}
@@ -429,6 +437,7 @@ export function MessengerTabPage({ context, open, setOpen, listInFrame }: PlaceL
   return (
     <MessengerPage
       messenger={context.services.get(MessengerService)}
+      view={context.services.get(MessengerViewStateService)}
       words={engineWordsOf(context)}
       preferences={context.services.find(preferenceStoreKey)}
       slot={{ open, setOpen }}

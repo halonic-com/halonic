@@ -5,6 +5,7 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { type HeldAgent, onHoldSetup } from "../sandbox/on-hold-setup-source.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
@@ -56,9 +57,14 @@ async function openCard(
   const inbox = new Inbox(fakeRuns([]).runs);
   inbox.addSetupSource(source);
   await settled();
-  inbox.openSetup("sandbox-on-hold", "acme/writer");
+  const view = new InboxViewState(inbox);
+  view.openSetup("sandbox-on-hold", "acme/writer");
   const root = render(
-    <InboxView inbox={inbox} {...(options.openPage && { openPage: options.openPage })} />,
+    <InboxView
+      inbox={inbox}
+      view={view}
+      {...(options.openPage && { openPage: options.openPage })}
+    />,
   );
   await until(() => root.querySelector("section h2"));
   return {

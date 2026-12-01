@@ -3,11 +3,13 @@ import type { ChatOpens } from "@halonicjs/studio-services";
 import type { ChatPinBoard } from "./chat-pin-board.ts";
 import type { Messenger } from "./messenger.ts";
 import type { MessengerLists } from "./messenger-lists.ts";
+import type { MessengerViewState } from "./messenger-view-state.ts";
 
 export type { ChatPinBoard, PinToggle } from "./chat-pin-board.ts";
 export type { PinnedChat } from "./chat-pins.ts";
 export type { ConversationRow, DraftOutcome, Messenger, MessengerTab } from "./messenger.ts";
 export type { ListedRow, MessengerLists } from "./messenger-lists.ts";
+export type { MessengerViewState } from "./messenger-view-state.ts";
 export type { ShownChat } from "./shown-chat.ts";
 export type { TranscriptProps } from "./ui/transcript.tsx";
 
@@ -30,6 +32,14 @@ export const loadMessengerTranscript = async () => {
  * loads fine and only asking for the Messenger fails.
  */
 export const MessengerService: ServiceKey<Messenger> = serviceKey<Messenger>("messenger");
+
+/**
+ * What the open workspace's Messenger page shows and was asked to show: the shown chat and a chat
+ * to show again as the window reopens. Apart from `MessengerService`, which holds no page state
+ * (HAL-21571).
+ */
+export const MessengerViewStateService: ServiceKey<MessengerViewState> =
+  serviceKey<MessengerViewState>("messenger.view");
 
 /**
  * The chats quick ask's box hands to Messenger's window; the app provides it in the desktop shell

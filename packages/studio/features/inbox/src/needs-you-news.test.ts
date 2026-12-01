@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import { fakeRuns } from "./fake-runs.test-helper.ts";
 import { Inbox } from "./inbox.ts";
 import type { InboxItem } from "./inbox-items.ts";
-import { needsYouNewsKey, watchNeedsYou } from "./needs-you-news.ts";
+import { needsYouNewsKey, ShownRuns, watchNeedsYou } from "./needs-you-news.ts";
 import { waitingRun } from "./test-runs.test-helper.ts";
 
 const asking = (id: string, title: string) => waitingRun(id, { waitingFor: { title, body: "" } });
@@ -50,8 +50,10 @@ async function watched(
   const said: string[] = [];
   const clock = { ms: 0 };
   const shown = { page };
+  const shownRuns = new ShownRuns();
   watchNeedsYou(inbox, {
     shown: () => shown.page,
+    shownRuns,
     title,
     say: (key, text) => {
       expect(key).toBe(needsYouNewsKey);
@@ -63,7 +65,7 @@ async function watched(
     runs.change(next);
     await inbox.refresh();
   };
-  return { inbox, said, clock, shown, change, proposals };
+  return { inbox, shownRuns, said, clock, shown, change, proposals };
 }
 
 verifies("inbox.needs-you-news", () => {
@@ -122,9 +124,9 @@ verifies("inbox.needs-you-news", () => {
   });
 
   it("leaves out a run a page noted, only while that page shows", async () => {
-    const { inbox, said, clock, shown, change } = await watched([r1], { item: workflowPage });
-    const stop = inbox.shownRuns.add("r2", workflowPage);
-    inbox.shownRuns.add("r3", workflowPage);
+    const { shownRuns, said, clock, shown, change } = await watched([r1], { item: workflowPage });
+    const stop = shownRuns.add("r2", workflowPage);
+    shownRuns.add("r3", workflowPage);
 
     await change([r1, r2]);
     shown.page = { place: "home" };

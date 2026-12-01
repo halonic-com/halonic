@@ -36,7 +36,7 @@ const openTitle = (page: HTMLElement) => page.querySelector("section h2")?.textC
  * The window on an Inbox with one approval and Google's setup of one account, whose view says what
  * it was asked to reach each time it opens.
  */
-async function openWithSetup(view: Partial<WindowProps> = {}) {
+async function openWithSetup(props: Partial<WindowProps> = {}) {
   const inbox = new Inbox(fakeRuns([notes]).runs, now);
   inbox.readMarks = new StoredReadMarks(null);
   const asked: (SetupFocus | undefined)[] = [];
@@ -53,22 +53,22 @@ async function openWithSetup(view: Partial<WindowProps> = {}) {
   });
   inbox.addSetupSource(google.source);
   await settled();
-  const drawn = await windowOf({ inbox, now, wide: true, ...view });
+  const drawn = await windowOf({ inbox, now, wide: true, ...props });
   return { ...drawn, inbox, google, asked };
 }
 
 verifies("inbox.list-column", () => {
   it("hands the page what an ask to open pointed at, not the list column", async () => {
-    const { page, inbox, asked } = await openWithSetup();
-    await act(async () => inbox.openSetup("google", "acct-1", "secret"));
+    const { page, view, asked } = await openWithSetup();
+    await act(async () => view.openSetup("google", "acct-1", "secret"));
     await settled();
     expect(openTitle(page)).toBe("Step 4 of 7 · Scopes");
     expect(asked.at(-1)).toBe("secret");
   });
 
   it("asks for nothing when the setup opens again from its row in the list column", async () => {
-    const { listColumn, page, inbox, asked } = await openWithSetup();
-    await act(async () => inbox.openSetup("google", "acct-1", "secret"));
+    const { listColumn, page, view, asked } = await openWithSetup();
+    await act(async () => view.openSetup("google", "acct-1", "secret"));
     await settled();
     await press(cell(listColumn, "create_note"));
     expect(openTitle(page)).toContain("create_note");
@@ -96,8 +96,8 @@ verifies("inbox.list-column", () => {
 
   it("puts the text another page sent into the page's Message, with focus there", async () => {
     const requests = requestsStarting([support], async () => ({ runId: "r9", hubId: "local" }));
-    const { page, inbox } = await openWithSetup({ requests });
-    await act(async () => inbox.requestNewRequest("Refund order #1042"));
+    const { page, view } = await openWithSetup({ requests });
+    await act(async () => view.requestNewRequest("Refund order #1042"));
     await settled();
     const message = page.querySelector<HTMLTextAreaElement>("form[data-request-form] textarea");
     expect(message?.value).toBe("Refund order #1042");
@@ -160,7 +160,7 @@ verifies("inbox.page", () => {
     const drawn = await openWithSetup();
     await press(cell(drawn.listColumn, "create_note"));
     await drawn.leave();
-    drawn.inbox.openSetup("google", "acct-1");
+    drawn.view.openSetup("google", "acct-1");
     await drawn.leave(false);
     expect(openTitle(drawn.page)).toBe("Step 4 of 7 · Scopes");
   });
@@ -169,7 +169,7 @@ verifies("inbox.page", () => {
     const drawn = await openWithSetup({ strict: true });
     await press(cell(drawn.listColumn, "create_note"));
     await drawn.leave();
-    drawn.inbox.openSetup("google", "acct-1");
+    drawn.view.openSetup("google", "acct-1");
     await drawn.leave(false);
     expect(openTitle(drawn.page)).toBe("Step 4 of 7 · Scopes");
   });
@@ -198,11 +198,11 @@ verifies("inbox.secret-hold", () => {
     const key = drawn.inbox.state.items.find((each) => each.key !== setupItemKey)?.key ?? "";
 
     await drawn.leave();
-    drawn.inbox.setAside(key, "the secret is in the vault");
+    drawn.view.setAside(key, "the secret is in the vault");
     await drawn.leave(false);
-    expect(drawn.inbox.peekAside(key)).toBe("the secret is in the vault");
+    expect(drawn.view.peekAside(key)).toBe("the secret is in the vault");
 
     await press(cell(drawn.listColumn, "create_note"));
-    expect(drawn.inbox.peekAside(key)).toBeUndefined();
+    expect(drawn.view.peekAside(key)).toBeUndefined();
   });
 });

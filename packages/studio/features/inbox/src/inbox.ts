@@ -19,7 +19,6 @@ import {
   type WaitItem,
 } from "./inbox-items.ts";
 import type { InboxRuns } from "./inbox-runs.ts";
-import { ShownRuns } from "./needs-you-news.ts";
 import type { InboxNotices } from "./notices/inbox-notices.ts";
 import {
   doneItems,
@@ -29,8 +28,7 @@ import {
   type RunProposalEntry,
 } from "./proposal-items.ts";
 import { type ReadMarks, StoredReadMarks } from "./read-marks.ts";
-import type { InboxSetupSource, SetupEntry, SetupFocus } from "./setup-source.ts";
-import { ShownItem } from "./shown-item.ts";
+import type { InboxSetupSource, SetupEntry } from "./setup-source.ts";
 import type { InboxWaitContext } from "./wait-context.ts";
 
 /** What the Inbox holds now. */
@@ -91,10 +89,6 @@ export class Inbox {
   extraNotices: InboxNotices | undefined;
   /** Which items the person opened (`inbox.read-marks`); the feature keeps them on the device. */
   readMarks: ReadMarks = new StoredReadMarks(null);
-  /** The runs other pages show and announce, so the Inbox's "Waiting for you" leaves them out. */
-  readonly shownRuns = new ShownRuns();
-  /** The item the page shows, for its window to keep (`inbox.window-item`). */
-  readonly shownItem = new ShownItem();
   #state: InboxState = {
     items: [],
     done: [],
@@ -129,12 +123,6 @@ export class Inbox {
   #openElsewhere = 0;
   #loads = 0;
   #disposed = false;
-  #toOpen: string | undefined;
-  #toFocus: SetupFocus | undefined;
-  #newRequestAsked = false;
-  #newRequestText: string | undefined;
-  /** Notes set aside by item key while their writer goes elsewhere. They are in memory only. */
-  readonly #setAside = new Map<string, string>();
 
   readonly #now: () => Date;
 
@@ -270,66 +258,6 @@ export class Inbox {
   }
 
   /**
-   * Asks the Inbox page to open the item with this key, as Home's Needs you does before it opens
-   * the Inbox. The page takes the request when it shows, or at once if it's showing.
-   */
-  requestOpen(key: string, focus?: SetupFocus): void {
-    this.#toOpen = key;
-    this.#toFocus = focus;
-    for (const listener of [...this.#listeners]) listener();
-  }
-
-  /**
-   * Asks the Inbox page to show the request form with focus in Message, as **New request** does,
-   * such as the Try the sample card's first step. The page takes the request when it shows, or at
-   * once if it's showing. With `message`, the form opens with it in Message, unless something is
-   * typed there already.
-   */
-  requestNewRequest(message?: string): void {
-    this.#newRequestAsked = true;
-    this.#newRequestText = message;
-    for (const listener of [...this.#listeners]) listener();
-  }
-
-  /** Whether the page was asked for the request form, once: the request is cleared as it's taken. */
-  takeNewRequest(): boolean {
-    const asked = this.#newRequestAsked;
-    this.#newRequestAsked = false;
-    return asked;
-  }
-
-  /** The message {@link requestNewRequest} came with, once. Call it right after {@link takeNewRequest}. */
-  takeNewRequestText(): string | undefined {
-    const text = this.#newRequestText;
-    this.#newRequestText = undefined;
-    return text;
-  }
-
-  /**
-   * Asks the Inbox page to open an account's setup item, at its current step. The connector page,
-   * the library's connector chip, the run banner and the routine chip call it, then open the Inbox
-   * place, as Home's Needs you does with {@link requestOpen}.
-   *
-   * @example
-   * inbox.openSetup("google", accountRef);
-   * openPlace("inbox");
-   *
-   * @param focus What to reach in the item, such as `"secret"` for its secret field.
-   */
-  openSetup(provider: string, account: string, focus?: SetupFocus): void {
-    this.requestOpen(setupKey(provider, account), focus);
-  }
-
-  /**
-   * Keeps a note for an item while its writer is somewhere else, such as a note held for a secret
-   * while the secret goes to its field. It stays in memory, is never saved, and leaves with
-   * {@link takeAside}.
-   */
-  setAside(key: string, note: string): void {
-    this.#setAside.set(key, note);
-  }
-
-  /**
    * The event you answered the item `key` with in this window, such as "approve", or `undefined`
    * when you didn't (`inbox.answered-header`).
    */
@@ -357,18 +285,6 @@ export class Inbox {
     return this.#runs.waitContext?.(runId);
   }
 
-  /** The note set aside for an item, left in place: for a render that reads it before {@link takeAside}. */
-  peekAside(key: string): string | undefined {
-    return this.#setAside.get(key);
-  }
-
-  /** The note set aside for an item, once: it is removed as it is taken. */
-  takeAside(key: string): string | undefined {
-    const note = this.#setAside.get(key);
-    this.#setAside.delete(key);
-    return note;
-  }
-
   /** Lets a source drop a `fixed` item once it isn't open any more. */
   releaseSetup(item: SetupItem): void {
     if (item.fixed === true) this.setupSource(item.provider)?.release?.(item.account);
@@ -378,20 +294,6 @@ export class Inbox {
   setupSource(provider: string): InboxSetupSource | undefined {
     for (const source of this.#setupSources.keys()) if (source.provider === provider) return source;
     return undefined;
-  }
-
-  /** The item the page was asked to open, once: the request is cleared as it's taken. */
-  takeOpenRequest(): InboxItem | undefined {
-    const key = this.#toOpen;
-    this.#toOpen = undefined;
-    return key === undefined ? undefined : this.#state.items.find((item) => item.key === key);
-  }
-
-  /** What the request just taken asked to reach in its item, once. Call it right after {@link takeOpenRequest}. */
-  takeOpenFocus(): SetupFocus | undefined {
-    const focus = this.#toFocus;
-    this.#toFocus = undefined;
-    return focus;
   }
 
   /** Calls `listener` after every change of {@link state}. Returns a function that stops the calls. */
@@ -412,7 +314,6 @@ export class Inbox {
     this.#setupItems.clear();
     this.#answeredViews.clear();
     this.#answers.clear();
-    this.#setAside.clear();
     this.#listeners.clear();
   }
 

@@ -3,6 +3,7 @@ import type { EngineWords, ItemRef, OpenItemOptions, ViewRef } from "@halonicjs/
 import { useEffect, useState } from "react";
 import type { Inbox } from "../inbox.ts";
 import type { InboxItem } from "../inbox-items.ts";
+import type { InboxViewState } from "../inbox-view-state.ts";
 import { secretTarget } from "../plain/secret-target.ts";
 import type { ProposalDecisions } from "../proposal-decisions.ts";
 import type { SetupFocus } from "../setup-source.ts";
@@ -22,6 +23,8 @@ import type { TrustReview } from "./workspace-trust.ts";
 export interface OpenCardProps {
   readonly item: InboxItem;
   readonly inbox: Inbox;
+  /** The page's asks and notes: a note set aside for a secret, and the setup item it goes to. */
+  readonly view: InboxViewState;
   /** Everything waiting, to find the account a pasted secret belongs to. */
   readonly items: readonly InboxItem[];
   readonly focus: SetupFocus | undefined;
@@ -54,6 +57,7 @@ export interface OpenCardProps {
 export function OpenCard({
   item,
   inbox,
+  view,
   next,
   now,
   answering,
@@ -75,10 +79,10 @@ export function OpenCard({
 }: OpenCardProps) {
   // A note set aside for a secret comes back with the card, once. It is read while rendering and
   // removed in an effect, so a render React throws away doesn't lose it.
-  const [aside] = useState(() => inbox.peekAside(item.key));
+  const [aside] = useState(() => view.peekAside(item.key));
   useEffect(() => {
-    inbox.takeAside(item.key);
-  }, [inbox, item.key]);
+    view.takeAside(item.key);
+  }, [view, item.key]);
   const facts = item.kind === "setup" ? undefined : runFacts?.(item.runId);
   // Read each time the card opens: a waiting run may still call a model once it is answered.
   const modelPath = useRunModelPath(
@@ -96,9 +100,9 @@ export function OpenCard({
   // With no account to set up and no place to open, the button would do nothing, so it isn't offered.
   const somewhereToGo = target.kind === "setup" || openNewConnector !== undefined;
   const goToSecret = (note: string) => {
-    inbox.setAside(item.key, note);
+    view.setAside(item.key, note);
     if (target.kind === "setup") {
-      inbox.openSetup(target.provider, target.account, "secret");
+      view.openSetup(target.provider, target.account, "secret");
       return;
     }
     // With no account to set up, the secret goes in a connector: Library > **New connector**.

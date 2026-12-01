@@ -1,4 +1,4 @@
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxService, InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import { RunsListService } from "@halonicjs/studio-feature-runs/api";
 import { defineFeature } from "@halonicjs/studio-shell";
 import { GoogleSetupAccountsService, GoogleSetupSourceService } from "./api.ts";
@@ -13,7 +13,8 @@ import { googleSetupSource } from "./google-setup-source.ts";
 export const googleSetupFeature = defineFeature({
   id: "google-setup",
   title: "Google setup",
-  needs: [GoogleSetupAccountsService, InboxService, RunsListService],
+  // The badges and the connector block open an account's setup item through the Inbox's page state.
+  needs: [GoogleSetupAccountsService, InboxService, InboxViewStateService, RunsListService],
   provides: [GoogleSetupSourceService],
   register(studio) {
     studio.services.provide(GoogleSetupSourceService, (services) => {

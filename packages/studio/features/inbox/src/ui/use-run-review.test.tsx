@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { RunsList, type RunsSource } from "@halonicjs/studio-feature-runs/api";
 import { verifies } from "@halonicjs/testing-spec";
-import { act } from "react";
+import { act, useState } from "react";
 import { afterEach, expect, it } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
@@ -44,8 +45,9 @@ function runsList(): RunsList {
 
 /** The Inbox page as `InboxPage` draws it: the view, and the hook that takes a run's request. */
 function Page({ inbox, runs }: { inbox: Inbox; runs: RunsList }) {
-  useRunReview(inbox, runs);
-  return <InboxView inbox={inbox} now={() => new Date(2026, 10, 8, 10, 43)} />;
+  const [view] = useState(() => new InboxViewState(inbox));
+  useRunReview(inbox, view, runs);
+  return <InboxView inbox={inbox} view={view} now={() => new Date(2026, 10, 8, 10, 43)} />;
 }
 
 async function settled(): Promise<void> {

@@ -1,4 +1,4 @@
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import {
   currentApiOffs,
   RunsListService,
@@ -47,7 +47,7 @@ function badgesFor(
 export function ConnectorBadges({ context }: ConnectorBadgesProps) {
   const { badges, openPlace } = context;
   const accounts = context.services.get(GoogleSetupAccountsService);
-  const inbox = context.services.get(InboxService);
+  const inboxView = context.services.get(InboxViewStateService);
   const runs = context.services.get(RunsListService);
 
   useEffect(() => {
@@ -64,7 +64,7 @@ export function ConnectorBadges({ context }: ConnectorBadgesProps) {
       removers = [];
       for (const badge of badgesFor(listed, runs.state.runs, {
         fixAccount: (ref) => {
-          inbox.openSetup("google", ref);
+          inboxView.openSetup("google", ref);
           openPlace?.("inbox");
         },
         openRun: (hub, id) => context.openItem?.({ kind: "run", hub, id }),
@@ -81,7 +81,7 @@ export function ConnectorBadges({ context }: ConnectorBadgesProps) {
       unsubscribeRuns();
       for (const remove of removers) remove();
     };
-  }, [accounts, inbox, runs, badges, openPlace, context]);
+  }, [accounts, inboxView, runs, badges, openPlace, context]);
 
   return null;
 }

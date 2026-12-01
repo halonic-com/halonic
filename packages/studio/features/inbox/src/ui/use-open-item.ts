@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Inbox } from "../inbox.ts";
 import type { InboxItem, SetupItem } from "../inbox-items.ts";
+import type { InboxViewState } from "../inbox-view-state.ts";
 import type { SetupFocus } from "../setup-source.ts";
 
 /** The item open in the Inbox's pane, and how to change it. */
@@ -54,11 +55,16 @@ function itemOf(key: string, kept: InboxItem | null, lists: OpenLists): InboxIte
 
 /**
  * The open item: it follows its setup source's latest step, keeps the last one once the setup is
- * done, and opens what Home's Needs you or another page asked for (`Inbox.requestOpen`), now and
+ * done, and opens what Home's Needs you or another page asked for (`InboxViewState.requestOpen`), now and
  * on each change. Which item is open is kept by its key in `shared`; a view that didn't open it
  * itself, as the page beside the window's list column, finds it in `lists` and keeps it from then.
  */
-export function useOpenItem(inbox: Inbox, lists: OpenLists, shared: SharedOpen): OpenItem {
+export function useOpenItem(
+  inbox: Inbox,
+  view: InboxViewState,
+  lists: OpenLists,
+  shared: SharedOpen,
+): OpenItem {
   const { key, setKey, leads } = shared;
   const { items } = lists;
   const [kept, setKept] = useState<InboxItem | null>(null);
@@ -105,22 +111,22 @@ export function useOpenItem(inbox: Inbox, lists: OpenLists, shared: SharedOpen):
   );
   const shownKey = open?.key;
   useEffect(() => {
-    if (leads) inbox.shownItem.note(shownKey);
-  }, [inbox, shownKey, leads]);
+    if (leads) view.shownItem.note(shownKey);
+  }, [view, shownKey, leads]);
   const latestSetKey = useRef(setKey);
   latestSetKey.current = setKey;
   useEffect(() => {
     if (!leads) return;
     const take = () => {
-      const item = inbox.takeOpenRequest();
+      const item = view.takeOpenRequest();
       if (item === undefined) return;
-      setAsked({ key: item.key, focus: inbox.takeOpenFocus() });
+      setAsked({ key: item.key, focus: view.takeOpenFocus() });
       setKept(item);
       latestSetKey.current(item.key);
     };
     take();
-    return inbox.subscribe(take);
-  }, [inbox, leads]);
+    return view.subscribe(take);
+  }, [view, leads]);
   const openItem = (item: InboxItem | null) => {
     setAsked(undefined);
     setKept(item);

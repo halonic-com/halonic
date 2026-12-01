@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
 import type { InboxRuns } from "../inbox-runs.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { pendingApproval, waitingRun } from "../test-runs.test-helper.ts";
 import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
@@ -109,10 +110,11 @@ verifies("inbox.page", () => {
       const runs = fakeRuns([notes, review]).runs;
       const inbox = new Inbox(runs);
       await inbox.refresh();
-      inbox.requestOpen(inbox.state.items[1]?.key ?? "");
+      const view = new InboxViewState(inbox);
+      view.requestOpen(inbox.state.items[1]?.key ?? "");
       const root = render(
         <PresentationProvider presentation="phone">
-          <InboxView inbox={inbox} />
+          <InboxView inbox={inbox} view={view} />
         </PresentationProvider>,
       );
       await settled();

@@ -1,4 +1,4 @@
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import type { ItemPageSectionViewProps } from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useState } from "react";
 import { type GoogleSetupAccount, GoogleSetupAccountsService } from "../api.ts";
@@ -20,7 +20,7 @@ interface Reading {
  */
 export function ConnectorSection({ item, context }: ItemPageSectionViewProps) {
   const accounts = context.services.get(GoogleSetupAccountsService);
-  const inbox = context.services.get(InboxService);
+  const inboxView = context.services.get(InboxViewStateService);
   const [reading, setReading] = useState<Reading | undefined>(undefined);
 
   const read = useCallback(async () => {
@@ -47,7 +47,7 @@ export function ConnectorSection({ item, context }: ItemPageSectionViewProps) {
       answering={answering}
       viewOnly={context.host === "phone"}
       onOpenSetup={(accountRef) => {
-        inbox.openSetup("google", accountRef);
+        inboxView.openSetup("google", accountRef);
         context.openPlace?.("inbox");
       }}
       onDisconnect={async () => {

@@ -8,8 +8,14 @@ import {
   type HomeCardProps,
 } from "@halonicjs/studio-shell";
 import { type ReactNode, use, useCallback, useSyncExternalStore } from "react";
-import { InboxService, type ServedHomeHint, ServedHomeHintService } from "../api.ts";
+import {
+  InboxService,
+  InboxViewStateService,
+  type ServedHomeHint,
+  ServedHomeHintService,
+} from "../api.ts";
 import type { Inbox } from "../inbox.ts";
+import type { InboxViewState } from "../inbox-view-state.ts";
 import { inboxRow } from "./inbox-row.tsx";
 import { SignedOutLine } from "./load-lines.tsx";
 import type { RunFactsOf } from "./run-facts.ts";
@@ -22,6 +28,7 @@ export const NEEDS_YOU_ROWS = 3;
 export function NeedsYouCard({ context, attempt }: HomeCardProps) {
   const { openPlace } = context;
   const inbox = context.services.get(InboxService);
+  const view = context.services.get(InboxViewStateService);
   const runFacts = useRunFacts(context.services.find(RunsListService), inbox);
   return (
     <NeedsYouView
@@ -30,9 +37,23 @@ export function NeedsYouCard({ context, attempt }: HomeCardProps) {
       served={context.services.find(ServedHomeHintService)}
       words={engineWordsOf(context)}
       attempt={attempt}
-      {...(openPlace === undefined ? {} : { openInbox: () => openPlace("inbox") })}
+      {...(openPlace === undefined ? {} : { openInbox: inboxOpener(view, openPlace) })}
     />
   );
+}
+
+/**
+ * Opens the Inbox place from Home's Needs you, on the item with `key` when a row asks: the page
+ * takes the ask from `view` as it shows (`InboxViewState.requestOpen`).
+ */
+export function inboxOpener(
+  view: InboxViewState,
+  openPlace: (place: "inbox") => void,
+): (key?: string) => void {
+  return (key) => {
+    if (key !== undefined) view.requestOpen(key);
+    openPlace("inbox");
+  };
 }
 
 /** Props for {@link NeedsYouView}. */
@@ -40,8 +61,11 @@ export interface NeedsYouViewProps {
   readonly inbox: Inbox;
   /** The facts of the run behind an item, so a row reads as the Inbox page's; without them it has none. */
   readonly runFacts?: RunFactsOf | undefined;
-  /** Opens the Inbox place; left out where the card isn't in a window, so rows can't open. */
-  readonly openInbox?: () => void;
+  /**
+   * Opens the Inbox place, on the item with `key` when there is one; left out where the card isn't
+   * in a window, so rows can't open.
+   */
+  readonly openInbox?: (key?: string) => void;
   /** The clock for the waiting times; tests pass a fixed one. */
   readonly now?: () => Date;
   /** The section's Try again count from {@link HomeCardProps}; a new one loads again after a failed first load. */
@@ -98,18 +122,13 @@ export function NeedsYouView({
   // A fixed setup item stays in the Inbox while it is open, but nothing waits on it.
   const waiting = state.items.filter((item) => item.kind !== "setup" || item.fixed !== true);
   const shown = waiting.slice(0, NEEDS_YOU_ROWS);
-  const open = (key: string) => {
-    inbox.requestOpen(key);
-    openInbox?.();
-  };
-
   return (
     <>
       <SignedOutLine error={state.loaded ? state.error : undefined} words={words} />
       <List
         label="Needs you"
         rows={shown.map((item) => inboxRow(item, now(), runFacts))}
-        {...(openInbox === undefined ? {} : { onOpen: open })}
+        {...(openInbox === undefined ? {} : { onOpen: openInbox })}
         empty={{
           title: "Nothing is waiting for you.",
           plain: true,
@@ -117,7 +136,7 @@ export function NeedsYouView({
         }}
       />
       {openInbox !== undefined && waiting.length > NEEDS_YOU_ROWS ? (
-        <Button variant="ghost" size={phone ? "touch" : "md"} onClick={openInbox}>
+        <Button variant="ghost" size={phone ? "touch" : "md"} onClick={() => openInbox()}>
           {`See all ${waiting.length} in Inbox`}
         </Button>
       ) : null}

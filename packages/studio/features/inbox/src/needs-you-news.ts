@@ -11,7 +11,7 @@ import { type InboxItem, isRunItem } from "./inbox-items.ts";
  * shows, the Inbox doesn't say "Waiting for you" for the run.
  *
  * @example
- * const stop = inbox.shownRuns.add(runId, { kind: "workflow", hub, id: workflowId });
+ * const stop = view.shownRuns.add(runId, { kind: "workflow", hub, id: workflowId });
  */
 export class ShownRuns {
   readonly #shown = new Set<{ readonly runId: string; readonly on: ItemRef }>();
@@ -46,6 +46,8 @@ export const needsYouNewsKey = "inbox.needs-you";
 export interface NeedsYouNewsOptions {
   /** The page the window shows (`WorkspaceContext.shown`); without it, no page says it itself. */
   readonly shown?: (() => ShownPage) | undefined;
+  /** The runs other pages show (`InboxViewState.shownRuns`); without it, only a run's own page does. */
+  readonly shownRuns?: ShownRuns | undefined;
   /** An item's title, as its row shows it. */
   readonly title: (item: InboxItem) => string;
   /** Reads the last text for a key once 2 s pass without another: `announcer.announceState`. */
@@ -67,6 +69,7 @@ export interface NeedsYouNewsOptions {
  */
 export function watchNeedsYou(inbox: Inbox, options: NeedsYouNewsOptions): () => void {
   const now = options.now ?? Date.now;
+  const shownRuns = options.shownRuns ?? new ShownRuns();
   let known = inbox.state.loaded ? waitingKeys(inbox.state.items) : undefined;
   let news: string[] = [];
   let lastAt = Number.NEGATIVE_INFINITY;
@@ -79,7 +82,7 @@ export function watchNeedsYou(inbox: Inbox, options: NeedsYouNewsOptions): () =>
     const page = options.shown?.() ?? {};
     if (page.place === "inbox") return;
     const arrived = items.filter(
-      (item) => waits(item) && !before.has(item.key) && !saidOn(inbox.shownRuns, item, page),
+      (item) => waits(item) && !before.has(item.key) && !saidOn(shownRuns, item, page),
     );
     if (arrived.length === 0) return;
     const at = now();

@@ -1,10 +1,11 @@
 import type { Inbox } from "./inbox.ts";
+import type { InboxViewState } from "./inbox-view-state.ts";
 
 /**
  * The item the Inbox's page shows, by key, for its window to keep (`inbox.window-item`).
  *
  * @example
- * inbox.shownItem.watch((item) => keep({ item }));
+ * view.shownItem.watch((item) => keep({ item }));
  */
 export class ShownItem {
   #key: string | undefined;
@@ -31,11 +32,16 @@ export class ShownItem {
 
 /**
  * Opens the item with `key` again as the Inbox's window reopens (`inbox.window-item`), once the
- * list has loaded and only while the item is still in it, through {@link Inbox.requestOpen}.
+ * list has loaded and only while the item is still in it, through {@link InboxViewState.requestOpen}.
  * Resolves whether it asked; an item that is gone, or a list that fails to load, leaves the list
  * showing. Once `signal` aborts, it stops listening and resolves `false` without asking.
  */
-export function reopenItem(inbox: Inbox, key: string, signal?: AbortSignal): Promise<boolean> {
+export function reopenItem(
+  inbox: Inbox,
+  view: InboxViewState,
+  key: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
   return new Promise((resolve) => {
     let stop = (): void => {};
     let done = false;
@@ -47,7 +53,7 @@ export function reopenItem(inbox: Inbox, key: string, signal?: AbortSignal): Pro
     };
     if (signal?.aborted) return giveUp();
     signal?.addEventListener("abort", giveUp, { once: true });
-    // `requestOpen` calls the Inbox's listeners, this one too, so it settles only once.
+    // `done` is set before `requestOpen`, so a listener it calls never settles this twice.
     const settle = (): void => {
       const { loaded, error, items } = inbox.state;
       if (done || (!loaded && error === undefined)) return;
@@ -55,7 +61,7 @@ export function reopenItem(inbox: Inbox, key: string, signal?: AbortSignal): Pro
       stop();
       signal?.removeEventListener("abort", giveUp);
       const listed = items.some((item) => item.key === key);
-      if (listed) inbox.requestOpen(key);
+      if (listed) view.requestOpen(key);
       resolve(listed);
     };
     settle();

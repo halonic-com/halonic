@@ -2,6 +2,7 @@ import type { SandboxStartResult } from "@halonicjs/app";
 import type { RunSummary } from "@halonicjs/events";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import { waitingRun } from "../test-runs.test-helper.ts";
 import { type SandboxRefusals, sandboxSetup } from "./sandbox-setup-source.ts";
 
@@ -84,6 +85,8 @@ export function sandboxInbox(
   inbox.addSetupSource(source);
   return {
     inbox,
+    /** The Inbox's page state, as `InboxViewStateService` gives it. */
+    view: new InboxViewState(inbox),
     source,
     notices,
     /** A check passed on another screen. */

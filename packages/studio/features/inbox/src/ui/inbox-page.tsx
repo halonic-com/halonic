@@ -19,6 +19,7 @@ import {
   InboxNoticesService,
   InboxRequestsService,
   InboxService,
+  InboxViewStateService,
   ProposalDecisionsService,
   ServedHomeHintService,
 } from "../api.ts";
@@ -78,6 +79,7 @@ interface InboxOfProps extends PlaceViewProps {
 /** The open workspace's Inbox, from `InboxService`: the whole of it, or one `part`. */
 function InboxOf({ context, framed, slot, part }: InboxOfProps) {
   const inbox = context.services.get(InboxService);
+  const view = context.services.get(InboxViewStateService);
   const appNotices = context.services.find(InboxNoticesService);
   // The merge keeps one identity per source pair, so the section doesn't reload on every render.
   const notices = useMemo(
@@ -90,10 +92,11 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
   const planAccount = usePlanAccount(context.services.find(AccountMenuHostService));
   // Effects run children first, so the view below already listens for the item this opens. The
   // list in the window's list column leaves a run's request to the page beside it.
-  useRunReview(inbox, inPane(part, runs));
+  useRunReview(inbox, view, inPane(part, runs));
   return (
     <InboxView
       inbox={inbox}
+      view={view}
       framed={framed}
       slot={slot}
       part={part}
@@ -163,7 +166,7 @@ export function InboxWindow({ context }: PlaceViewProps) {
  * The Inbox (flow-inbox 3.1, UX checklist 2.1, 2.3, 2.9 and 2.10): "Inbox", then Needs you, a
  * grid of what waits for you, setup items first, then newest first, with its count in the heading
  * ("Needs you, 2 waiting, 1 new"), beside the open item's card. Nothing is open at first, unless Home's Needs you asked
- * for an item (`Inbox.requestOpen`) or a run's **Review in Inbox** for what the run waits on. Enter or a click opens a
+ * for an item (`InboxViewState.requestOpen`) or a run's **Review in Inbox** for what the run waits on. Enter or a click opens a
  * row's card, which takes focus; once decided, the card stays, with **Next** to the next item.
  *
  * A setup item opens its source's view (`SetupPane`); **Not now** and Escape close it and put
@@ -190,6 +193,7 @@ export function InboxWindow({ context }: PlaceViewProps) {
  */
 export function InboxView({
   inbox,
+  view: givenView,
   framed = false,
   now = () => new Date(),
   words = engineWords["desktop-app"],
@@ -220,7 +224,7 @@ export function InboxView({
   const read = useCallback(() => inbox.state, [inbox]);
   const list = useRef<HTMLDivElement>(null);
   const state = useGlidingState(subscribe, read, list, motion);
-  const opened = useInboxOpen(inbox, state, slot, part);
+  const opened = useInboxOpen(inbox, givenView, state, slot, part);
   const { open, focus, openItem, openAt } = opened.own;
   const checks = useActionChecks({
     catalog: actionCatalog,
@@ -286,7 +290,7 @@ export function InboxView({
   const answer = open === null ? undefined : inbox.answerOf(open.key);
   const heading = openHeading(open, place !== null, agent.heading, now(), runFacts, answer);
   const request = useRequestPane({
-    inbox,
+    view: opened.view,
     requests,
     phone: onePane,
     list,
@@ -444,6 +448,7 @@ export function InboxView({
                 key={open.key}
                 item={open}
                 inbox={inbox}
+                view={opened.view}
                 next={nextItem(state.items, open, openAt.current, openItem)}
                 items={state.items}
                 focus={focus}

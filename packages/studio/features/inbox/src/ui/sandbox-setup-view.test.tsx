@@ -39,9 +39,9 @@ async function openCard(
   announce?: (line: string) => void,
 ) {
   await settled();
-  t.inbox.openSetup("sandbox", "this-computer");
+  t.view.openSetup("sandbox", "this-computer");
   const root = render(
-    <InboxView inbox={t.inbox} now={now} openRun={openRun} announce={announce} />,
+    <InboxView inbox={t.inbox} view={t.view} now={now} openRun={openRun} announce={announce} />,
   );
   await until(() => root.querySelector("section h2"));
   return root;
@@ -173,7 +173,7 @@ verifies("inbox.sandbox-row", () => {
     await act(async () => button(root, "Check again")?.click());
     await settled();
     expect(t.inbox.state.items).toHaveLength(2);
-    act(() => t.inbox.openSetup("google", "acct-1"));
+    act(() => t.view.openSetup("google", "acct-1"));
     await settled();
     expect(t.inbox.state.items.map((item) => item.key)).toEqual(["setup:google:acct-1"]);
   });

@@ -7,8 +7,8 @@ import type { MessagingId } from "@halonicjs/ports";
  * person picked, it drops the ask and every later one, so a kept chat never replaces it.
  *
  * @example
- * messenger.shown.watch((chat) => keep({ chat }));
- * await messenger.reopen("chat-1"); // asks only while the chat is still listed
+ * view.shown.watch((chat) => keep({ chat }));
+ * await view.reopen("chat-1"); // asks only while the chat is still listed
  */
 export class ShownChat {
   #id: MessagingId | undefined;

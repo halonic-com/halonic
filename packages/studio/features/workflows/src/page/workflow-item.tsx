@@ -5,7 +5,7 @@ import {
   WHERE_IT_RUNS_STEP,
 } from "@halonicjs/studio-feature-agents/api";
 import { ItemChatService, ShowInChatService } from "@halonicjs/studio-feature-assistant/api";
-import { InboxService } from "@halonicjs/studio-feature-inbox/api";
+import { InboxViewStateService } from "@halonicjs/studio-feature-inbox/api";
 import {
   openModelsOf,
   RunsListService,
@@ -63,7 +63,7 @@ export function WorkflowPage({ item, context, step, asked }: ItemViewProps) {
       {...(context.runCommand && {
         openBudget: () => void context.runCommand?.(openBudgetCommand),
       })}
-      shownRuns={context.services.find(InboxService)?.shownRuns}
+      shownRuns={context.services.find(InboxViewStateService)?.shownRuns}
       filesWithErrors={context.services.find(FilesWithErrorsService)}
       {...(chatFor && { chatFor })}
       closeStack={context.closeStack}

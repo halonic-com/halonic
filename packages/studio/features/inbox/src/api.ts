@@ -32,6 +32,7 @@ export {
   inboxListName,
 } from "./inbox-reader.ts";
 export type { InboxRuns } from "./inbox-runs.ts";
+export type { InboxViewState } from "./inbox-view-state.ts";
 export { ShownRuns } from "./needs-you-news.ts";
 export {
   type BudgetNoticeFacts,
@@ -84,6 +85,7 @@ export {
   InboxRequestsService,
   InboxRunsService,
   InboxService,
+  InboxViewStateService,
   ProposalDecisionsService,
   SandboxPassesService,
   SandboxRefusalsService,

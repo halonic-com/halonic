@@ -1,6 +1,7 @@
 import { useNarrow } from "@halonicjs/studio-kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import {
   type InboxPart,
   type Opened,
@@ -58,6 +59,8 @@ export interface InboxOpen {
   readonly own: OpenItem;
   /** The agents' open row, for `useAgentItems`. */
   readonly agent: SharedAgentOpen;
+  /** The page's asks and notes: the workspace's, or the page's own when it was given none. */
+  readonly view: InboxViewState;
 }
 
 /**
@@ -66,13 +69,17 @@ export interface InboxOpen {
  */
 export function useInboxOpen(
   inbox: Inbox,
+  givenView: InboxViewState | undefined,
   lists: OpenLists,
   slot: OpenSlot | undefined,
   part: InboxPart | undefined,
 ): InboxOpen {
+  // A test that draws the page alone gives no view state: the page keeps its own.
+  const [ownView] = useState(() => new InboxViewState(inbox));
+  const view = givenView ?? ownView;
   const [opened, setOpened] = useOpened(slot);
   useEmptiesOnLeave(slot, part);
-  const own = useOpenItem(inbox, lists, {
+  const own = useOpenItem(inbox, view, lists, {
     key: opened?.kind === "own" ? opened.key : undefined,
     // Closing the Inbox's own item leaves an agent's row open: it isn't the one that closes.
     setKey: (key) => {
@@ -81,7 +88,11 @@ export function useInboxOpen(
     },
     leads: part !== "list",
   });
-  return { own, agent: { opened: opened?.kind === "agent" ? opened : undefined, setOpened } };
+  return {
+    own,
+    agent: { opened: opened?.kind === "agent" ? opened : undefined, setOpened },
+    view,
+  };
 }
 
 /**

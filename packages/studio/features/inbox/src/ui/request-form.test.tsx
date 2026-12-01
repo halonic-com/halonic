@@ -7,6 +7,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { InboxViewState } from "../inbox-view-state.ts";
 import {
   BudgetUsedUp,
   type InboxRequests,
@@ -191,7 +192,7 @@ verifies("inbox.request", () => {
       unmountAll();
       const asked = await open(requests, { phone: true });
       await act(async () => {
-        asked.inbox.requestNewRequest();
+        asked.view.requestNewRequest();
       });
       expect(document.activeElement).toBe(message(asked.root));
     });
@@ -366,31 +367,33 @@ verifies("inbox.request", () => {
 
     it("shows the form with focus in Message when another page asks for it, even before the Inbox shows", async () => {
       const inbox = new Inbox(fakeRuns([waitingRun("r1", {})]).runs);
-      inbox.requestNewRequest();
+      const view = new InboxViewState(inbox);
+      view.requestNewRequest();
       const root = render(
         <ToastStoreProvider store={createToastStore()}>
-          <InboxView inbox={inbox} requests={fakeRequests([support]).requests} />
+          <InboxView inbox={inbox} view={view} requests={fakeRequests([support]).requests} />
         </ToastStoreProvider>,
       );
       await settled();
       expect(document.activeElement).toBe(message(root));
-      expect(inbox.takeNewRequest()).toBe(false);
+      expect(view.takeNewRequest()).toBe(false);
     });
 
     it("opens the form with the message another page asks for, and keeps what is already typed", async () => {
       const inbox = new Inbox(fakeRuns([waitingRun("r1", {})]).runs);
-      inbox.requestNewRequest("Hi, a sample email");
+      const view = new InboxViewState(inbox);
+      view.requestNewRequest("Hi, a sample email");
       const root = render(
         <ToastStoreProvider store={createToastStore()}>
-          <InboxView inbox={inbox} requests={fakeRequests([support]).requests} />
+          <InboxView inbox={inbox} view={view} requests={fakeRequests([support]).requests} />
         </ToastStoreProvider>,
       );
       await settled();
       expect(message(root).value).toBe("Hi, a sample email");
       expect(document.activeElement).toBe(message(root));
-      expect(inbox.takeNewRequestText()).toBeUndefined();
+      expect(view.takeNewRequestText()).toBeUndefined();
       await act(async () => {
-        inbox.requestNewRequest("Another email");
+        view.requestNewRequest("Another email");
       });
       expect(message(root).value).toBe("Hi, a sample email");
     });

@@ -5410,6 +5410,9 @@ importers:
       '@halonicjs/studio-feature-inbox':
         specifier: workspace:*
         version: link:../inbox
+      '@halonicjs/testing-headless-app':
+        specifier: workspace:*
+        version: link:../../../testing/headless-app
       '@halonicjs/testing-spec':
         specifier: workspace:*
         version: link:../../../testing/spec

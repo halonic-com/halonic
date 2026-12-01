@@ -51,7 +51,7 @@ own list show the chats alone.
 
 - **Layer:** studio
 - **Owner:** elena
-- **Public API:** `@halonicjs/studio-feature-messenger` (the feature) and `@halonicjs/studio-feature-messenger/api` (`MessengerService`)
+- **Public API:** `@halonicjs/studio-feature-messenger` (the feature) and `@halonicjs/studio-feature-messenger/api` (`MessengerService`, and `MessengerViewStateService` for the chat the page shows and a chat to show again as its window reopens, kept apart from the `Messenger`, HAL-21571)
 - **Requirements:** `messenger.conversations`, `messenger.chat-search`, `messenger.find-in-chat`, `messenger.needs-you`, `messenger.channel-authority`, `messenger.author-from-source`, `messenger.channel-messages`, `messenger.channel-create`, `messenger.members`
 
 ## Example

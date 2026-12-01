@@ -7,6 +7,7 @@ import type { RunsList } from "@halonicjs/studio-feature-runs/api";
 import type { ActionSteps, AgentConnections } from "@halonicjs/studio-services";
 import type { EngineWords, ItemRef, OpenItemOptions } from "@halonicjs/studio-shell";
 import type { Inbox } from "../inbox.ts";
+import type { InboxViewState } from "../inbox-view-state.ts";
 import type { InboxNotices } from "../notices/inbox-notices.ts";
 import type { ProposalDecisions } from "../proposal-decisions.ts";
 import type { InboxRequests } from "../request/inbox-requests.ts";
@@ -20,6 +21,8 @@ import type { TrustReview } from "./workspace-trust.ts";
 /** Props for `InboxView`. */
 export interface InboxViewProps {
   readonly inbox: Inbox;
+  /** What the page shows and was asked to show (`InboxViewStateService`); without it, its own. */
+  readonly view?: InboxViewState | undefined;
   /** In the Inbox's own window: the list on the frame and the item on a framed panel. */
   readonly framed?: boolean | undefined;
   /** The clock for the waiting times; tests pass a fixed one. */
