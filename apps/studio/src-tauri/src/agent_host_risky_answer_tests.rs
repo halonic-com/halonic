@@ -304,9 +304,9 @@ fn without_a_key_even_a_yes_is_sent_as_an_unsigned_no() {
     let (answer, _) = answer_with(&shell, approve("risky"), true);
 
     // Sending the same yes again ends the same way, so the page is told why.
-    let refusal = answer.expect_err("unconfirmed");
-    assert_eq!(as_json(&refusal)["kind"], "unconfirmed");
-    assert_eq!(as_json(&refusal)["reason"], "no-key");
+    let refusal = serde_json::to_value(answer.expect_err("unconfirmed")).expect("JSON");
+    assert_eq!(refusal["kind"], "unconfirmed");
+    assert_eq!(refusal["reason"], "no-key");
     let _ = next_request(&fake);
     let (route, sent) = next_request(&fake);
     assert_eq!(route, "POST /v1/approvals/answer");
@@ -321,9 +321,9 @@ fn a_signed_yes_the_host_declines_is_refused_as_another_key() {
 
     let (answer, _) = answer_with(&shell, approve("other-key"), true);
 
-    let refusal = answer.expect_err("unconfirmed");
-    assert_eq!(as_json(&refusal)["kind"], "unconfirmed");
-    assert_eq!(as_json(&refusal)["reason"], "other-key");
+    let refusal = serde_json::to_value(answer.expect_err("unconfirmed")).expect("JSON");
+    assert_eq!(refusal["kind"], "unconfirmed");
+    assert_eq!(refusal["reason"], "other-key");
     let _ = next_request(&fake);
     let (_, sent) = next_request(&fake);
     assert_eq!(sent, signed(&shell, Said::Yes));
