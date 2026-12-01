@@ -6,7 +6,7 @@ import { failedText, type ManualAnswer } from "./card-parts.tsx";
  */
 const unconfirmedKind = "unconfirmed";
 
-/** What the person does when the agent host keeps another computer's key: the shell's `LOST_KEY_FIX`. */
+/** What the person does when the agent host is set up with another computer's key: the shell's `LOST_KEY_FIX`. */
 const otherKeyFix =
   "Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again.";
 
@@ -14,8 +14,8 @@ const otherKeyFix =
 const wayOut = "You can still choose another answer.";
 
 const unconfirmedText = {
-  "no-key": `Studio couldn't confirm your approval on this computer: it can't read its approval key from the system keychain. Unlock the keychain, then close Studio and open it again. ${wayOut}`,
-  "other-key": `Studio couldn't confirm your approval on this computer: the agent host keeps another computer's approval key. ${otherKeyFix} ${wayOut}`,
+  "no-key": `Studio can't read its approval key from the system keychain, so it can't confirm approvals on this computer. Unlock the keychain, then close Studio and open it again. ${wayOut}`,
+  "other-key": `The agent host is set up with another computer's approval key, so Studio can't confirm approvals on this computer. ${otherKeyFix} ${wayOut}`,
 } as const;
 
 /**
