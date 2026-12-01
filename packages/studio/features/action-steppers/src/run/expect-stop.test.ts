@@ -84,13 +84,9 @@ verifies("action-steppers.expect-stop", () => {
         {
           kind: "action-result",
           outcome: "failed",
+          // What the check read stays here: the user never approved the step (HAL-22456).
           steps: [
-            {
-              step: 1,
-              outcome: "succeeded",
-              status: 200,
-              kept: { required_approving_review_count: 1 },
-            },
+            { step: 1, outcome: "succeeded", status: 200 },
             { step: 2, outcome: "failed", failure: "state-changed" },
           ],
         },

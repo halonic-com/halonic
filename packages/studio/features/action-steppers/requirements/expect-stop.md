@@ -2,9 +2,11 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-20233, a follow-up from the security review of #6708 on HAL-20229; architecture note on HAL-17491, sections 2.3 and 6.2; requirement `action-steppers.expect-check`
+- Source: HAL-20233, a follow-up from the security review of #6708 on HAL-20229; architecture note on HAL-17491, sections 2.3 and 6.2; requirement `action-steppers.expect-check`; decision on HAL-22456 (option 2), task HAL-22462
 
 When a request's `check` step has succeeded and what it kept differs from the request's `expect`, the stepper shall send none of the later steps, end the request as failed with the next step failed as `state-changed`, and show "This changed since the request: …" with each changed value's requested and current values shown apart from that sentence. Once a `check` step has succeeded, each step's line shall show the definition's preview with the values the check kept.
+
+When the answer to the requester lists a step as failed with `state-changed`, whichever gate stopped the request, the answer shall hold no kept field's value and none of a service's own words, of any step: each step lists only its number, its outcome, its status, its failure and whether the user did it by hand. An answer that lists no such step shall stay as it was.
 
 ## Examples
 
@@ -20,3 +22,6 @@ When a request's `check` step has succeeded and what it kept differs from the re
 - Given the check read 1 required review,
   when the request shows,
   then step 2's line reads "Required reviews on `main` today: 1. After: 2."
+- Given the request that expects 2 required reviews, whose check read 1,
+  when the stepper answers the requester,
+  then the answer lists step 1 as succeeded with status 200 and step 2 as failed with `state-changed`, and holds no `required_approving_review_count`.
