@@ -348,10 +348,31 @@ export interface AiChats {
   /** Opens the chat as its tab, next to the active one: a Ctrl-click, Cmd-click or middle click. */
   openInTab(chatId: string, context: WorkspaceContext): void;
   /**
-   * Draws the chat for Home's pane: its title, which renames it, ⋮ with Delete chat…, and the
-   * chat. `onLeave` is called when the chat leaves Home: deleted, or shown in the panel or a tab.
+   * Draws the chat for Home's pane: its title, which renames it, ⋮, and the chat. ⋮ lists the
+   * caller's `actions` first, in their order, then a divider, Rename, a divider and Delete chat…;
+   * without actions it starts at Rename. The actions are read on every draw, so the caller swaps
+   * one by rendering again. `onLeave` is called when the chat leaves Home: deleted, or shown in
+   * the panel or a tab.
    */
-  render(chatId: string, context: WorkspaceContext, onLeave: () => void): ReactNode;
+  render(
+    chatId: string,
+    context: WorkspaceContext,
+    onLeave: () => void,
+    actions?: readonly ChatMenuAction[],
+  ): ReactNode;
+}
+
+/**
+ * An entry the caller adds to the ⋮ of a chat it draws through {@link AiChats.render}, in its
+ * own words: the Assistant draws it and calls `onSelect` when it is picked.
+ */
+export interface ChatMenuAction {
+  /** Unique within the menu, and steady across draws: the menu keys the entry by it. */
+  readonly id: string;
+  /** What the menu shows. */
+  readonly label: string;
+  /** Called when the person picks the entry. */
+  onSelect(): void;
 }
 
 /** Home's AI chats, provided by the Assistant feature while the app gives it a host. */

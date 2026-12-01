@@ -32,8 +32,10 @@ export const aiChats: AiChats = {
     buildChatsOf(context.services.get(AssistantHostService)).moveToTab(chatId);
     context.openItemInNewTab?.(chatTabItem(chatId));
   },
-  render(chatId, context, onLeave) {
-    return <HomeChatView chatId={chatId} context={context} onLeave={onLeave} />;
+  render(chatId, context, onLeave, actions) {
+    return (
+      <HomeChatView chatId={chatId} context={context} onLeave={onLeave} actions={actions ?? []} />
+    );
   },
 };
 
@@ -51,6 +53,7 @@ export function aiChatsOf(services: ServiceLookup): AiChats {
     newChat: (context) => aiChats.newChat(ours(context)),
     open: (chatId, context) => aiChats.open(chatId, ours(context)),
     openInTab: (chatId, context) => aiChats.openInTab(chatId, ours(context)),
-    render: (chatId, context, onLeave) => aiChats.render(chatId, ours(context), onLeave),
+    render: (chatId, context, onLeave, actions) =>
+      aiChats.render(chatId, ours(context), onLeave, actions),
   };
 }

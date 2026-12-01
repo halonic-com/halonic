@@ -12,7 +12,7 @@ import {
   useFormatLocale,
 } from "@halonicjs/studio-kit";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import type { AssistantHost, ChatAgent, ChatSummary } from "../api.ts";
+import type { AssistantHost, ChatAgent, ChatMenuAction, ChatSummary } from "../api.ts";
 import { buildChatWords } from "../chat/build-chat-words.ts";
 import type { Announce, BuildChats, ChatView } from "../chat/build-chats.ts";
 import { chatTime, chatMenuWords as words } from "../chat/chat-menu-words.ts";
@@ -149,10 +149,11 @@ export function DesktopActions(
 /**
  * The header's ⋮ (Rename, Delete chat…) and the Delete dialog, for a kept chat only. Delete chat
  * is a danger item, below a divider (component specs 14). A chat tab's title is its rename field,
- * so its ⋮ has no Rename.
+ * so its ⋮ has no Rename. Home's pane adds its own `actions` first, above a divider.
  */
 export function ChatMoreActions(
   props: Pick<ChatHeaderProps, "chats" | "view" | "announce"> & {
+    readonly actions?: readonly ChatMenuAction[] | undefined;
     readonly onRename?: (() => void) | undefined;
     /** Where focus goes once the chat is deleted: the empty panel's New chat (flow 2.2). */
     readonly afterDelete: () => HTMLElement | null;
@@ -175,6 +176,7 @@ export function ChatMoreActions(
           />
         )}
         entries={[
+          ...callerEntries(props.actions ?? []),
           ...(props.onRename === undefined
             ? []
             : [
@@ -200,6 +202,17 @@ export function ChatMoreActions(
       ) : null}
     </>
   );
+}
+
+/** The caller's entries for ⋮ and the divider under them; none without actions. */
+function callerEntries(actions: readonly ChatMenuAction[]): MenuEntry[] {
+  if (actions.length === 0) return [];
+  const entries: MenuEntry[] = actions.map((action) => ({
+    id: action.id,
+    label: action.label,
+    onSelect: () => action.onSelect(),
+  }));
+  return [...entries, "divider"];
 }
 
 /**
