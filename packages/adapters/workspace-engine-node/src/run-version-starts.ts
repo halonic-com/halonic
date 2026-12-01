@@ -16,8 +16,8 @@ export interface StartRefusals {
   /** While nothing is live, as after Turn on history before a first version. */
   readonly nothingLive: NothingLiveRefusal;
   /**
-   * When the version turns local only on or off, which a running engine
-   * can't change. The refusal's own message is its id, for the log
+   * When local only changed after the engine started, for a start or a chat turn (HAL-22558):
+   * the engine needs a restart to use it. The refusal's own message is its id, for the log
    * (HAL-22325), so it never reaches the caller.
    */
   readonly localOnlyChanged: NothingLiveRefusal;
