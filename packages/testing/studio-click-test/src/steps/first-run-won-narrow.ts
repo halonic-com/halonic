@@ -31,8 +31,8 @@ export const underList: RunAgainPlace = {
 
 /**
  * The first run won, then closed, in a phone-wide window (HAL-22577, the narrow half of gap G4 of
- * HAL-22363): `first-run-won`'s walk at 390 × 800, where the Inbox has no item pane, so Close shows
- * the list with focus on Needs you and **Run again** under it
+ * HAL-22363): `first-run-won`'s walk at 390 × 800, where the Inbox has no item pane, so Close
+ * shows the list with focus on Needs you and **Run again** under it
  * (`inbox.answered-view-close-one-pane`), which opens a new run's page that waits. Then, so
  * `first-run-won` after it finds nothing else waiting, it opens that run's card from **Review in
  * Inbox** or **Open Inbox** and approves it, passing once the card's Approve is gone.
