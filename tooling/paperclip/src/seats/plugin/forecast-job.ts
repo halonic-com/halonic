@@ -21,7 +21,7 @@ export interface ForecastJobApi extends ReadJobApi {
 /** What `seats.forecast` reads from and writes to, so tests can fake it. */
 export interface ForecastJobDeps {
   readonly readings: RecentReadings;
-  /** Each seat's newest stored reading, of any age, for the empty-forecast alert. */
+  /** Each seat's newest stored reading and newest good one, of any age, for the empty-forecast alert. */
   readonly stored: Pick<StoredReadings, "latest">;
   readonly history: Pick<HistoryStore, "placementsSince">;
   readonly forecast: Pick<
@@ -72,19 +72,33 @@ function pointsOf(run: ForecastRun): StoredForecastPoint[] {
 }
 
 /** What one forecast run reads, so `seats.plan` forecasts from the same data as `seats.forecast`. */
-export type ForecastInputDeps = Pick<ForecastJobDeps, "readings" | "history" | "store"> & {
-  readonly forecast: Pick<ForecastStore, "usageSince" | "calibrationsSince" | "latestActivity">;
+export type ForecastInputDeps = Pick<
+  ForecastJobDeps,
+  "readings" | "history" | "store"
+> & {
+  readonly forecast: Pick<
+    ForecastStore,
+    "usageSince" | "calibrationsSince" | "latestActivity"
+  >;
 };
 
 /** Loads everything one run reads, as of `now`: the forecast's input and each agent's newest activity. */
-export async function forecastInput(deps: ForecastInputDeps, owner: SeatsOwner, now: Date) {
+export async function forecastInput(
+  deps: ForecastInputDeps,
+  owner: SeatsOwner,
+  now: Date,
+) {
   const at = now.toISOString();
   const activity = await deps.forecast.latestActivity(before(now, activityMs));
-  const usage = await deps.forecast.usageSince(before(now, profileDays * dayMs));
+  const usage = await deps.forecast.usageSince(
+    before(now, profileDays * dayMs),
+  );
   const input: SeatForecastInput = {
     now: at,
     seats: forecastSeats(owner.settings, await deps.store.manualResets(), at),
-    readings: windowReadings(await deps.readings.since(before(now, readingDays * dayMs))),
+    readings: windowReadings(
+      await deps.readings.since(before(now, readingDays * dayMs)),
+    ),
     placements: await deps.history.placementsSince(at),
     profiles: activity.map((row) => demandProfile(row, usage, at)),
     calibrations: await deps.forecast.calibrationsSince(
@@ -102,7 +116,10 @@ export async function forecastInput(deps: ForecastInputDeps, owner: SeatsOwner, 
  * forecast points for `seats.accuracy` and keeps the newest runs for the
  * page. It proposes and changes nothing, and logs counts only.
  */
-export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDeps): Promise<void> {
+export async function runSeatsForecast(
+  ctx: ForecastJobApi,
+  deps: ForecastJobDeps,
+): Promise<void> {
   const owner = await seatsOwner(ctx);
   if (owner === undefined) {
     return;
@@ -119,12 +136,18 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
   }
   const points = pointsOf(current);
   await deps.forecast.saveForecastPoints(points);
-  await deps.forecast.removeForecastPointsBefore(before(now, keepForecastPointDays * dayMs));
+  await deps.forecast.removeForecastPointsBefore(
+    before(now, keepForecastPointDays * dayMs),
+  );
   await ctx.state.set(latestForecastKey(owner.companyId), runs);
   const headroom = current.pool.headroomDaysP50;
   const runOut =
-    headroom === undefined ? `none within ${poolDays} days` : `in ${headroom.toFixed(1)} days`;
-  const uncalibrated = new Set(current.uncalibrated.map((missing) => missing.agentId)).size;
+    headroom === undefined
+      ? `none within ${poolDays} days`
+      : `in ${headroom.toFixed(1)} days`;
+  const uncalibrated = new Set(
+    current.uncalibrated.map((missing) => missing.agentId),
+  ).size;
   ctx.logger.info(
     `seats.forecast: ${counted(current.seats.length, "seat window")}, ${counted(runs.length - 1, "scenario")}, ${counted(points.length, "forecast point")} stored, ${counted(uncalibrated, "agent")} without a fit for a window, ${counted(owner.settings.forecast.ignoredEntries, "settings entry", "settings entries")} left out or corrected; pool run-out (P50) ${runOut}.`,
     { companyId: owner.companyId },
@@ -135,8 +158,9 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
  * Logs an error when the forecast has no seat window although the seats have
  * stored readings. The forecast uses only good readings of the last day, so
  * either `seats.read` stopped storing (HAL-22450) or its reads have failed
- * since the newest good one; the message gives that reading's age. A seat
- * with no stored reading at all, such as on a fresh install, raises nothing.
+ * since the newest good one. The message gives the age of the newest good
+ * reading across the seats, or says that no seat has one. Seats with no
+ * stored reading at all, such as on a fresh install, raise nothing.
  */
 async function alertEmptyForecast(
   ctx: ForecastJobApi,
@@ -145,7 +169,9 @@ async function alertEmptyForecast(
   now: Date,
 ): Promise<void> {
   const seatIds = new Set(owner.settings.seats.map((seat) => seat.id));
-  const stored = (await deps.stored.latest()).filter((seat) => seatIds.has(seat.seatId));
+  const stored = (await deps.stored.latest()).filter((seat) =>
+    seatIds.has(seat.seatId),
+  );
   if (stored.length === 0) {
     return;
   }
@@ -166,7 +192,9 @@ async function alertEmptyForecast(
 }
 
 /** The newest time among the readings, in epoch milliseconds, or undefined when there is none. */
-function newestAt(readings: readonly (SeatReading | undefined)[]): number | undefined {
+function newestAt(
+  readings: readonly (SeatReading | undefined)[],
+): number | undefined {
   const times = readings.flatMap((reading) =>
     reading === undefined ? [] : [Date.parse(reading.at)],
   );

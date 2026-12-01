@@ -14,6 +14,9 @@ When `seats.forecast` finds no seat window to forecast while at least one seat i
 - Given that seat's newest reading failed 6 minutes ago and its newest good one is 25 hours old,
   when `seats.forecast` runs,
   then the error gives 25.0 hours.
+- Given three made-up seats: one whose newest good reading is 30 hours old, one 25 hours old, and one with only failed readings,
+  when `seats.forecast` runs,
+  then the error gives 25.0 hours, the newest good reading across the seats.
 - Given that every stored reading of the seat failed,
   when `seats.forecast` runs,
   then the error says no seat has a good stored reading.

@@ -6,16 +6,28 @@ import type { Calibration } from "../forecast/calibrate.ts";
 import type { ForecastRun } from "../forecast/scenarios.ts";
 import type { WindowKey } from "../forecast/types.ts";
 import type { AgentUsage, SeatReading } from "../records.ts";
-import { type ForecastJobApi, type ForecastJobDeps, runSeatsForecast } from "./forecast-job.ts";
+import {
+  type ForecastJobApi,
+  type ForecastJobDeps,
+  runSeatsForecast,
+} from "./forecast-job.ts";
 import type { StoredSeatReadings } from "./stored-readings.ts";
 
 // Made-up company, seat, folder, connection, agent and model only.
 const settings = {
-  seats: [{ id: "seat-a", role: "pool", configDir: "/srv/seats/a", connectionId: "conn-a" }],
+  seats: [
+    {
+      id: "seat-a",
+      role: "pool",
+      configDir: "/srv/seats/a",
+      connectionId: "conn-a",
+    },
+  ],
   scenarios: [{ id: "leaner", label: "Leaner prompts", demandFactor: 0.5 }],
 };
 const now = new Date("2026-11-23T12:00:00.000Z");
-const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString();
+const at = (minutes: number) =>
+  new Date(now.getTime() + minutes * 60_000).toISOString();
 
 /** `agent-1`'s tokens in each 10-minute bucket of the last 2 hours. */
 const usage: AgentUsage[] = Array.from({ length: 12 }, (_, index) => ({
@@ -83,7 +95,9 @@ function setup(
       info: (message) => void logs.push(message),
       error: (message) => void errors.push(message),
     },
-    state: { set: async (key: ScopeKey, value) => void state.set(key.stateKey, value) },
+    state: {
+      set: async (key: ScopeKey, value) => void state.set(key.stateKey, value),
+    },
   };
   const deps: ForecastJobDeps = {
     readings: {
@@ -94,7 +108,13 @@ function setup(
     },
     history: {
       placementsSince: async () => [
-        { agentId: "agent-1", seatId: "seat-a", from: at(-600), to: undefined, source: "observed" },
+        {
+          agentId: "agent-1",
+          seatId: "seat-a",
+          from: at(-600),
+          to: undefined,
+          source: "observed",
+        },
       ],
     },
     forecast: {
@@ -113,7 +133,8 @@ function setup(
         },
       ],
       saveForecastPoints: async (saved) => void points.push(...saved),
-      removeForecastPointsBefore: async (before) => void removedBefore.push(before),
+      removeForecastPointsBefore: async (before) =>
+        void removedBefore.push(before),
     },
     store: { manualResets: async () => [] },
     now: () => now,
@@ -130,7 +151,9 @@ verifies("paperclip.seats-forecast-job", () => {
 
     await runSeatsForecast(ctx, deps);
 
-    expect(points.map((point) => [point.seatId, point.window, point.horizon])).toEqual([
+    expect(
+      points.map((point) => [point.seatId, point.window, point.horizon]),
+    ).toEqual([
       ["seat-a", "session", 60],
       ["seat-a", "session", 300],
       ["seat-a", "session", 1440],
@@ -138,7 +161,9 @@ verifies("paperclip.seats-forecast-job", () => {
       ["seat-a", "week", 300],
       ["seat-a", "week", 1440],
     ]);
-    expect(points.every((point) => point.madeAt === now.toISOString())).toBe(true);
+    expect(points.every((point) => point.madeAt === now.toISOString())).toBe(
+      true,
+    );
     expect(removedBefore).toEqual(["2026-11-16T12:00:00.000Z"]);
     const runs = state.get("latest") as ForecastRun[];
     expect(runs.map((run) => run.scenario)).toEqual(["current", "leaner"]);
@@ -174,7 +199,11 @@ verifies("paperclip.seats-forecast-job", () => {
     await runSeatsForecast(ctx, deps);
 
     const runs = state.get("latest") as ForecastRun[];
-    expect(runs.map((run) => run.scenario)).toEqual(["current", "leaner", "fewer"]);
+    expect(runs.map((run) => run.scenario)).toEqual([
+      "current",
+      "leaner",
+      "fewer",
+    ]);
     expect(logs[0]).toContain("2 settings entries left out or corrected");
   });
 
@@ -203,10 +232,16 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
   });
 
   test("takes the age from the newest good reading when the newer ones failed", async () => {
-    const failed: SeatReading = { ...goodReading, at: at(-6), error: "signed-out" };
+    const failed: SeatReading = {
+      ...goodReading,
+      at: at(-6),
+      error: "signed-out",
+    };
     const { ctx, deps, errors } = setup({
       recent: [failed],
-      stored: [{ seatId: "seat-a", latest: failed, lastGood: stalled.lastGood }],
+      stored: [
+        { seatId: "seat-a", latest: failed, lastGood: stalled.lastGood },
+      ],
     });
 
     await runSeatsForecast(ctx, deps);
@@ -216,7 +251,11 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
   });
 
   test("says no seat has a good reading when every stored reading failed", async () => {
-    const failed: SeatReading = { ...goodReading, at: at(-6), error: "signed-out" };
+    const failed: SeatReading = {
+      ...goodReading,
+      at: at(-6),
+      error: "signed-out",
+    };
     const { ctx, deps, errors } = setup({
       recent: [failed],
       stored: [{ seatId: "seat-a", latest: failed, lastGood: undefined }],
@@ -227,6 +266,51 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
     expect(errors).toEqual([
       "seats.forecast: no seat window to forecast, and no seat has a good stored reading; the forecast reads only good readings of the last 24 hours. Check that the seats are signed in and seats.read succeeds.",
     ]);
+  });
+
+  test("takes the newest good reading across seats, skipping seats with none", async () => {
+    const failed: SeatReading = {
+      ...goodReading,
+      seatId: "seat-b",
+      at: at(-6),
+      error: "signed-out",
+    };
+    const seatC: StoredSeatReadings = {
+      seatId: "seat-c",
+      latest: { ...goodReading, seatId: "seat-c", at: at(-30 * 60) },
+      lastGood: { ...goodReading, seatId: "seat-c", at: at(-30 * 60) },
+    };
+    const { ctx, deps, errors } = setup({
+      settings: {
+        ...settings,
+        seats: [
+          ...settings.seats,
+          {
+            id: "seat-b",
+            role: "pool",
+            configDir: "/srv/seats/b",
+            connectionId: "conn-b",
+          },
+          {
+            id: "seat-c",
+            role: "pool",
+            configDir: "/srv/seats/c",
+            connectionId: "conn-c",
+          },
+        ],
+      },
+      recent: [],
+      stored: [
+        seatC,
+        stalled,
+        { seatId: "seat-b", latest: failed, lastGood: undefined },
+      ],
+    });
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("the newest good one is 25.0 hours old");
   });
 
   test("logs nothing when no seat has a stored reading", async () => {
