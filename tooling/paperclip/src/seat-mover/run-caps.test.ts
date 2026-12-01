@@ -118,6 +118,17 @@ verifies("paperclip.seat-mover-run-caps", () => {
       ]);
     });
 
+    test("never raises a cap below the range on a board-excluded or paid-API seat", () => {
+      const excluded = { ...withCaps, excludedSeats: ["fresh"] };
+      const fresh = seatsOf(seat("Fresh", 20, 30));
+      expect(planRunCaps([builder(2)], fresh, excluded, {}, now)).toEqual([]);
+      const paid = seatsOf(seat("Fresh", 20, 30, { method: "api_key" }));
+      expect(planRunCaps([builder(2)], paid, withCaps, {}, now)).toEqual([]);
+      expect(planRunCaps([builder(10)], paid, withCaps, {}, now)).toEqual([
+        expect.objectContaining({ from: 10, to: 8, reason: "out-of-range" }),
+      ]);
+    });
+
     test("drops to the bottom of the range at once when the seat is full", () => {
       const full = planRunCaps([builder(7)], seatsOf(seat("Fresh", 85, 30)), withCaps, {}, now);
       expect(full).toEqual([expect.objectContaining({ from: 7, to: 4, reason: "seat-full" })]);
