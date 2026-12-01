@@ -4411,6 +4411,9 @@ importers:
       '@halonicjs/studio-feature-agents':
         specifier: workspace:*
         version: link:../agents
+      '@halonicjs/studio-feature-assistant':
+        specifier: workspace:*
+        version: link:../assistant
       '@halonicjs/studio-feature-feedback':
         specifier: workspace:*
         version: link:../feedback

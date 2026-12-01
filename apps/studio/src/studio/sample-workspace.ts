@@ -5,6 +5,7 @@ import {
   sampleSteps,
 } from "@halonicjs/studio-feature-first-run/api";
 import type { RecentStorage, RecentWorkspaces } from "@halonicjs/studio-feature-workspace";
+import type { FolderItems } from "./folder-items.ts";
 
 /** The storage key for the steps done in one folder; the folder's location is the key, as Recent's. */
 function stepsKey(location: string): string {
@@ -114,4 +115,20 @@ export function sampleWorkspaceOf(
       }
     },
   };
+}
+
+/**
+ * The first run's facts of the folder with its own items added (`first-run.code-folder-offer`), so
+ * Get set up can offer "Add an agent to this folder" in a code folder without items. Without a way
+ * to read the folder, as in a browser, `sample` stays as it is.
+ *
+ * @example
+ * withFolderItems(sampleWorkspaceOf(location, recent, storage), folderItemsOf(files, location));
+ */
+export function withFolderItems(
+  sample: SampleWorkspace,
+  items: FolderItems | undefined,
+): SampleWorkspace {
+  if (items === undefined) return sample;
+  return { ...sample, folderItems: () => items.read() };
 }

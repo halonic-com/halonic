@@ -19,6 +19,7 @@ import { homeLocation, type TabSet } from "../tabs/tab-set.ts";
 import { LoadedView } from "../view-loading.tsx";
 import { usePlaceOpenItem } from "../window/place-open-items.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
+import { HomeOpenChat } from "./home-section.tsx";
 
 /** Home's words that the shell's Home view adds. "Back to Home" waits on the board's wording pick. */
 export const homeViewWords = {
@@ -70,12 +71,15 @@ export function HomeView(props: HomeViewProps) {
   const { narrow, open, setOpen, column: listColumn, back } = useHomePanes(tabs, tabId);
   if (phone) return sections;
   const slot = { context, open, setOpen };
+  // A section in the pane opens a chat there, as a row of the list does.
   const pane = (
-    <LoadedView<HomeContentPaneProps>
-      view={view.contentPane}
-      name={name}
-      props={{ ...slot, sections }}
-    />
+    <HomeOpenChat value={setOpen}>
+      <LoadedView<HomeContentPaneProps>
+        view={view.contentPane}
+        name={name}
+        props={{ ...slot, sections }}
+      />
+    </HomeOpenChat>
   );
   // The pane names the page while it loads; the column says nothing, so "Loading Home" is said
   // once.

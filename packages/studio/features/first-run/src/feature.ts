@@ -1,4 +1,5 @@
 import { AgentsHostService } from "@halonicjs/studio-feature-agents/api";
+import { AiChatsService, ItemChatService } from "@halonicjs/studio-feature-assistant/api";
 import { AskKeysTextService } from "@halonicjs/studio-feature-feedback/api";
 import { InboxService } from "@halonicjs/studio-feature-inbox/api";
 import {
@@ -40,8 +41,11 @@ export const firstRunFeature = defineFeature({
   // A paused first run has a setup item in the Inbox, where there is one. Get set up reads the
   // agents and the model files where the app has them, and a key or a check to judge step 1.
   // The run starts and cancels where the app has an engine, and Pick a model saves a choice
-  // where it has files. "You did it" names quick ask's keys where they work.
+  // where it has files. "You did it" names quick ask's keys where they work. Get set up's offer
+  // in a code folder starts a chat where the Assistant is.
   wants: [
+    AiChatsService,
+    ItemChatService,
     InboxService,
     AskKeysTextService,
     AgentsHostService,

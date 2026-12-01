@@ -30,7 +30,13 @@ verifies("assistant.chat.item-page", () => {
         (key) => key.name === ItemChatService.name || key.name === ShowInChatService.name,
       ),
     );
-    expect(users.map((feature) => feature.id).sort()).toEqual(["agents", "library", "workflows"]);
+    // First Run's Get set up starts a chat in a code folder (`first-run.code-folder-offer`).
+    expect(users.map((feature) => feature.id).sort()).toEqual([
+      "agents",
+      "first-run",
+      "library",
+      "workflows",
+    ]);
     for (const feature of users) {
       const services = limitedLookup(feature, { get: () => undefined, find: () => undefined });
       expect(() => services.find(AssistantHostService)).toThrow(

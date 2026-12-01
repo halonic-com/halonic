@@ -16,6 +16,7 @@ import { changesPlainLists } from "./steps/changes-plain-lists.ts";
 import { changesPullRequests } from "./steps/changes-pull-requests.ts";
 import { closeWorkspace } from "./steps/close-workspace.ts";
 import { codeChangedChip } from "./steps/code-changed-chip.ts";
+import { codeFolderOffer } from "./steps/code-folder-offer.ts";
 import { codeFolderOpen } from "./steps/code-folder-open.ts";
 import { codePage } from "./steps/code-page.ts";
 import { connectPaperclip } from "./steps/connect-paperclip.ts";
@@ -207,4 +208,5 @@ export const clickTestSteps: readonly Step[] = [
   codeChangedChip,
   fileReviewBar,
   codeFolderOpen,
+  codeFolderOffer,
 ];

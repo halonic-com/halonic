@@ -3,7 +3,7 @@
  * file. The app provides `SampleWorkspaceService` and `FirstRunDeviceService` for each open folder.
  */
 import type { ModelChoiceService } from "@halonicjs/app";
-import { type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
+import { type FolderKind, type ServiceKey, serviceKey } from "@halonicjs/studio-shell";
 import type { OwnCardMemory } from "./own-progress.ts";
 
 export type { OwnCardMemory } from "./own-progress.ts";
@@ -42,6 +42,19 @@ export interface SampleWorkspace {
    * Without it the app has no such dialog and the card offers no button.
    */
   startOwnWorkspace?(): void;
+  /**
+   * Reads the open folder's own items, not the sample's: the folder's kind and whether it holds
+   * an item of a registered kind (`first-run.code-folder-offer`). Read each time Home opens.
+   * Absent where the app can't read the folder's files.
+   */
+  folderItems?(): Promise<FolderItemsFacts>;
+}
+
+/** The open folder's kind and whether it holds items, as {@link SampleWorkspace.folderItems} reads them. */
+export interface FolderItemsFacts {
+  readonly kind: FolderKind;
+  /** Always for a workspace project; for a code folder, while an item of a registered kind loads. */
+  readonly hasItems: boolean;
 }
 
 /** The sample facts of the open folder, provided by the app (`first-run.sample-card`). */

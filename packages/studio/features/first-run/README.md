@@ -43,6 +43,13 @@ after 5 seconds, and offers **Check again** and **Open Models** when it doesn't 
 visit in which the last step gets done, ending with "You're set up. Get set up won't show here again."; `SampleWorkspace`'s `ownCardMemory` and `recordOwnCard` remember it per
 folder, so it is gone the next time Home opens.
 
+In a code folder without items, Get set up shows one row instead, **Add an agent to this folder**
+(`first-run.code-folder-offer`). The app answers `SampleWorkspace.folderItems` with the folder's kind and
+whether it holds items, read each time Home opens. The row starts a new chat with those words in its box,
+unsent, through the Assistant's `AiChats.newChat`, and opens it in Home's content pane with the card's
+`openChat`; on a phone, which has no such pane, `ItemChat.describe` opens it in the side panel. Without
+`folderItems`, or when it fails (the error goes to the console), Get set up shows the three steps.
+
 `ModelChoiceHostService` is the engine side of the Pick a model screen's **Test and continue**: the app
 provides it for each open folder. `test` makes one tiny call through the adapter a run uses, with only the
 pasted key in memory, and gives the outcome; a passed test gives a `testId`. `preview` gives the trust line's

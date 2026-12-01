@@ -1,7 +1,7 @@
 import { RecentWorkspaces } from "@halonicjs/studio-feature-workspace";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it, vi } from "vitest";
-import { sampleWorkspaceOf } from "./sample-workspace.ts";
+import { sampleWorkspaceOf, withFolderItems } from "./sample-workspace.ts";
 
 /** A page storage that keeps text, and fails to write when `full` is set. */
 function storage(full = false) {
@@ -125,5 +125,19 @@ verifies("first-run.one-state", () => {
     recent.markSample("/docs/Acme sample");
 
     expect(marked).not.toHaveBeenCalled();
+  });
+});
+
+verifies("first-run.code-folder-offer", () => {
+  it("gives Get set up the folder's items where the app can read them, and none where it can't", async () => {
+    const recent = new RecentWorkspaces(storage());
+    const sample = sampleWorkspaceOf("/work/acme-api", recent, storage());
+    const read = vi.fn(async () => ({ kind: "code-folder", hasItems: false }) as const);
+    await expect(withFolderItems(sample, { read }).folderItems?.()).resolves.toEqual({
+      kind: "code-folder",
+      hasItems: false,
+    });
+    expect(withFolderItems(sample, undefined).folderItems).toBeUndefined();
+    expect(withFolderItems(sample, { read }).isSample()).toBe(false);
   });
 });
