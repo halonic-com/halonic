@@ -293,6 +293,20 @@ verifies("inbox.answered-header", () => {
     expect(header.querySelector("h2 + p")?.textContent).toMatch(/^Approved by you/);
   });
 
+  it.each([
+    ["desktop", false],
+    ["phone", true],
+  ])("shows the first-run flow's green done mark in the header on %s", async (_, narrow) => {
+    const { root } = await openInbox(fakeRuns([notes, review]).runs, undefined, narrow);
+    await open(rowTitled(root, "Approve this reply?"));
+    await act(async () => {
+      buttonNamed(root, "Approve")?.click();
+    });
+    await settled();
+    const classes = itemHeader(root).querySelector('[data-mark="done"]')?.className.split(" ");
+    expect(classes).toEqual(expect.arrayContaining(["bg-success", "text-on-success", "size-10"]));
+  });
+
   it("says Rejected by you in the header once you reject", async () => {
     const { root } = await openInbox(fakeRuns([notes, review]).runs);
     await open(rowTitled(root, "create_note"));

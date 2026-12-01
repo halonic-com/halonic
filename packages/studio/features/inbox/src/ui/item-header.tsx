@@ -1,5 +1,4 @@
 import {
-  Avatar,
   BackIcon,
   Button,
   ChevronDownIcon,
@@ -64,18 +63,19 @@ function decidedLine(event: string): string {
   return "Answered by you";
 }
 
-/** The done tick on the header's 40px tile, in place of the item's own mark. */
+/**
+ * The done tick on the header's 40px tile, in place of the item's own mark: the first-run flow's
+ * green done mark (`TickIcon` on `bg-success`), so "done" looks the same everywhere in the flow.
+ */
 function doneMark(): ReactNode {
   return (
-    <Avatar
-      name=""
-      size="header"
-      glyph={
-        <span data-mark="done" className="flex size-full">
-          <TickIcon />
-        </span>
-      }
-    />
+    <span
+      aria-hidden="true"
+      data-mark="done"
+      className="grid size-10 shrink-0 place-items-center rounded-full bg-success text-on-success *:size-6 forced-colors:border forced-colors:border-[CanvasText]"
+    >
+      <TickIcon />
+    </span>
   );
 }
 
