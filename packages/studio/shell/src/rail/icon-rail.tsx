@@ -61,6 +61,7 @@ export interface IconRailProps {
    * `useNarrowWindow()` (`shell.rail-tablet`). Left out, the names are tooltips alone.
    */
   readonly names?: boolean | undefined;
+  /**
    * Opens an entry's sub-app in a window of its own, from the entry's menu
    * (`shell.rail-entry-window`). Left out, as outside the desktop app, entries have no menu.
    */

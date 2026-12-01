@@ -33,13 +33,13 @@ function studioThat(opens: OnPick = "once", title = "Runs · Acme · Halonic Run
 }
 
 verifies("studio-click-test.rail-entry-window-step", () => {
-  it("runs right after the agent sandbox step and right before the More page step", () => {
+  it("runs right after the agent sandbox step and right before the tablet rail step", () => {
     const ids = clickTestSteps.map((step) => step.id);
     const at = ids.indexOf("rail-entry-window");
     expect(ids.slice(at - 1, at + 2)).toEqual([
       "sandbox-wsl-setup",
       "rail-entry-window",
-      "more-follows-rail",
+      "rail-tablet",
     ]);
   });
 
