@@ -38,7 +38,10 @@ definition's own reason (`action-steppers.shell-check-gate`), and so does a rule
 the check kept with one of the request's parameters, or a request whose `expect` lacks a name the
 check lists in `requiredExpect` ("This request leaves out what the agent saw before asking, so
 Halonic can't check this step. Decline it and ask again.",
-`action-steppers.shell-gate-request`). A `parameter-list` body field sends its definition step's
+`action-steppers.shell-gate-request`). Whichever gate stopped it, the answer then holds no kept
+value and none of a service's own words, of any step, only each step's number, outcome, status
+and failure: the user never approved the step, so what the check read stays on this computer
+(`withoutReadValues`). A `parameter-list` body field sends its definition step's
 parameter as a one-item list, such as `environment_ids: [161]`, and **Show the request** shows the
 same body. A `check` that names `changedAfterStart`, such as the Actions secret's
 `updated_at`, is done only when that time is later than when the stepper first opened the guided

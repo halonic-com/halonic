@@ -135,6 +135,24 @@ verifies("action-steppers.stepper-items", () => {
       expect(blockAnswer(answer)).toEqual(answerOf("failed", [{ ...failed, step: 1 }]));
     });
 
+    it("fails block 1 with no kept value and none of the service's words when a gate stopped", () => {
+      const answer = answerOf("failed", [
+        { step: 1, outcome: "succeeded", status: 200, kept: { content: "203.0.113.7" } },
+        {
+          step: 2,
+          outcome: "failed",
+          status: 409,
+          failure: "service-error",
+          error: { untrusted: true, text: "A record with content 203.0.113.7 exists already." },
+        },
+        { step: 3, outcome: "failed", failure: "state-changed" },
+      ]);
+
+      expect(blockAnswer(answer)).toEqual(
+        answerOf("failed", [{ step: 1, outcome: "failed", status: 409, failure: "service-error" }]),
+      );
+    });
+
     it("lists no block for a run stopped part-way, and keeps declined and expired as they are", () => {
       expect(blockAnswer(answerOf("failed", [{ step: 1, outcome: "succeeded" }]))).toEqual(
         answerOf("failed", []),

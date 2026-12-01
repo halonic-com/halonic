@@ -9,6 +9,7 @@ import type {
   AnswerResult,
   InboxAnswer,
 } from "@halonicjs/ports";
+import { withoutReadValues } from "./record-fold.ts";
 
 /** The block's number: a request that runs here is exactly one `use` block. */
 const onlyBlock = 1;
@@ -18,14 +19,17 @@ const onlyBlock = 1;
  * so they stay as they are. Otherwise the block failed as its first failed step did, or, when a
  * step ran and none failed, it succeeded with every step's kept fields, "done by hand" when the
  * user did any step by hand, or skipped when every step was skipped. A run the user stopped
- * part-way, with no failed step, lists no block: the port has no failure for "stopped".
+ * part-way, with no failed step, lists no block: the port has no failure for "stopped". When a
+ * gate stopped the run (a step failed with `state-changed`), the block holds no kept field and
+ * none of a service's words, whichever step it failed as.
  *
  * @example
  * blockAnswer({ kind: "action-result", outcome: "succeeded", steps: [{ step: 1, outcome: "succeeded", byHand: true }] });
  * // => { kind: "action-result", outcome: "succeeded", steps: [{ step: 1, outcome: "succeeded", byHand: true }] }
  */
 export function blockAnswer(answer: ActionResultAnswer): ActionResultAnswer {
-  const block = blockStep(answer);
+  // Before the block is picked: it may be a step that failed before the one a gate stopped at.
+  const block = blockStep(withoutReadValues(answer));
   return { ...answer, steps: block === undefined ? [] : [block] };
 }
 

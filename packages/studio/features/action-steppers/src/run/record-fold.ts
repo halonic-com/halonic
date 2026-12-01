@@ -124,6 +124,8 @@ function resultStep(
  * The `action-result` answer for a request that ended with `outcome` (HAL-17491 1.3, step 5): each
  * step that ended, in order, with its status and kept fields. A step in `secretSteps` says only
  * "set on <day>". Declined and expired requests list no steps, as the answer's check demands.
+ * Once a step is listed as failed with `state-changed`, no step lists a kept field or a service's
+ * words ({@link withoutReadValues}).
  *
  * @param day - the day the stepper ended, such as "25 Nov 2026", from the injected clock
  * @param stateChanged - the steps listed as failed with `state-changed` instead of what the record
@@ -147,7 +149,37 @@ export function resultAnswer(
   for (const step of stateChanged)
     steps.push({ step, outcome: "failed", failure: "state-changed" });
   steps.sort((first, second) => first.step - second.step);
-  return { kind: "action-result", outcome, steps };
+  return withoutReadValues({ kind: "action-result", outcome, steps });
+}
+
+/**
+ * The answer as it may leave this computer (decision on HAL-22456). A step failed with
+ * `state-changed` means a gate stopped the request, so the user never approved that step and
+ * nothing a step read goes to the requester: no kept field and none of a service's own words, of
+ * any step. An answer no gate stopped is returned as it is.
+ *
+ * @example
+ * withoutReadValues({ kind: "action-result", outcome: "failed", steps: [
+ *   { step: 1, outcome: "succeeded", status: 200, kept: { content: "203.0.113.7" } },
+ *   { step: 2, outcome: "failed", failure: "state-changed" },
+ * ] }).steps[0]; // => { step: 1, outcome: "succeeded", status: 200 }
+ */
+export function withoutReadValues(answer: ActionResultAnswer): ActionResultAnswer {
+  if (!answer.steps.some((step) => step.failure === "state-changed")) return answer;
+  return { ...answer, steps: answer.steps.map(outcomeOnly) };
+}
+
+/**
+ * The step with only what Studio itself decided or counted: its number, outcome, status and
+ * failure, and that the user did it by hand. Fields are copied by name, so a field the answer
+ * gains later stays here until someone lists it.
+ */
+function outcomeOnly(from: ActionResultStep): ActionResultStep {
+  const step: ActionResultStep = { step: from.step, outcome: from.outcome };
+  if (from.status !== undefined) step.status = from.status;
+  if (from.failure !== undefined) step.failure = from.failure;
+  if (from.byHand === true) step.byHand = true;
+  return step;
 }
 
 /**
