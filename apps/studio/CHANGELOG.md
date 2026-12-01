@@ -1,5 +1,67 @@
 # @halonicjs/app-studio
 
+## 0.2.1
+
+### Patch Changes
+
+- 1489ada: The agent host now refuses an answer that doesn't fit its card, such as an empty reply, before it reaches Paperclip. On a paired phone, Request changes on a Paperclip approval needs a note the phone can't add yet, so the phone now says "Answer this on your computer." for it.
+- ec10096: The installed agent host proves its sandbox fence again: sessions it opens no longer read as not fenced.
+- e553180: An agent's Configuration tab and its Model page now count the error for a model the agent's harness can't use, such as a model Codex can't call, so an agent that `halonic run` would refuse shows a counter before you open the page.
+- 045dd7e: The background engine and `halonic serve` now notice history that was turned on while they run: the next Run, Run now and routine tick read the live version without a restart. While history is on but nothing is live yet, Run and Run now say "Nothing is live yet" instead of a server error.
+- 7a9514d: A served Studio signed in through Halonic Cloud shows a banner under the top bar when a payment failed (Update card), a trial is ending (Manage plan, can be closed) or there is no plan (Choose a plan, Export my data).
+- d196b15: Connecting a Paperclip no longer puts Code on the rail: the workspace's `connections` folder doesn't count as a code folder.
+- 11ab81d: Integrations no longer reach AWS's EKS Pod Identity address `fd00:ec2::23` under the home-network setting; it counts as a cloud credential service, like `fd00:ec2::254`.
+- d174797: Screen readers now hear "Starting the engine…" once while a workspace's engine starts, so a wait for a Run or an answer is no longer silent.
+- 5096b04: On macOS 14 and later, the feedback shortcut now takes a screenshot once Screen Recording is allowed for Halonic Studio in System Settings. Without it, Studio says it can't take a screenshot, as before, and macOS shows no prompt.
+- f5807b7: The macOS Screen Recording explainer now says that Studio, not macOS, must restart, and a screen reader announces that line after **Continue**.
+- 3262aa0: On macOS, the feedback shortcut now explains why Studio needs Screen Recording and helps you turn it on, instead of saying screenshots aren't available.
+- 83cd788: Where Studio can't take a screenshot for feedback, or macOS hasn't allowed it yet, the window that says so now offers "Send without a screenshot": it opens the Send feedback dialog without a picture, in the window where you pressed the shortcut.
+- 4e4002a: First run, closer to its design: Open demo's toast says where the copy went ("Created Acme demo in Documents."). While the first run waits, the workflow's Run button steps back so Open Inbox is the one main button, and a run on the built-in test model shows the Sample answers chip beside Needs you. An item you approved or rejected in the Inbox shows the done tick and "Approved by you" or "Rejected by you" in its header. The phone's Inbox no longer tells a new user where run proposals show; that line comes back only when a proposal is open.
+- ad3d1bb: The first-run bar now has a way out on every step: **Something wrong?** (which opens Check this computer) and **Set up later** on Pick a model, **Something wrong?** once the run has been going 10 seconds, at once after a failed run, and while the run waits for your answer. After the first win, the bar stays with all four steps ticked until you close "You did it". In a window at the phone width, Open demo now opens Support reply's page, as it does in a wider one.
+- bddb0ea: A tool its server renamed or removed no longer stays in the Library under "Off until you review them": it leaves that list the next time the server's tools are listed.
+- 0c1aacf: Plugins and integrations: a plugin's tool name is 1 to 64 letters, digits, `_` or `-`, and a tool's description and argument texts may not hold control, invisible or text-direction characters. A `private` setting no longer accepts the AWS, Google Cloud or Oracle Cloud IPv6 metadata address.
+- 71f63d1: Messenger: a command with a long URL or path stays inside the activity panel in the Commands and thinking list.
+- 2f3fc59: Messenger: a step's reason with a long URL or path wraps inside the activity panel in Commands and thinking.
+- 9a399c7: Inbox: in a served Studio with Cloud sign-in, a run waiting at a plan limit that a bigger plan raises has **Upgrade**, which opens Choose a plan for that limit. Once the plan has changed, the card reads "Ready to continue".
+- 56ab560: Changes: private files such as `.env` and `.envrc` no longer show up in the Changes list, and Create version never records them, even when a `.gitignore` doesn't list them.
+- 3c9f768: In the desktop app, Run and Run now start on the workspace as it is now, not as it was when the background engine started, and the run records the version it read.
+- c0c9c0e: A served window and the phone show again that changes your runs propose wait in the desktop app, when the computer has an open proposal.
+- d7f72cb: Home's Needs you shows at most three rows on a computer too, with "See all N in Inbox" when more wait.
+- 6af0bd1: An integration limited to the home network no longer reaches the Google Cloud and Oracle Cloud IPv6 instance metadata addresses.
+- cc5c311: In the Inbox, Close on "You did it", and Back to Inbox in a narrow window, now put focus on the Needs you heading instead of leaving it nowhere, so a keyboard or screen reader user is back in the list.
+- fb55cba: The Inbox no longer approves a Paperclip secret binding, a hire or an agent join that would set a variable it doesn't allow. A secret must be bound to a key's name, such as `ACME_API_KEY`, and a plain value may only set `TZ`, `LANG`, `LC_ALL`, `LOG_LEVEL`, `NO_COLOR`, `FORCE_COLOR` or `CI`. So it refuses `NODE_OPTIONS`, `PATH`, `LD_PRELOAD` or `ACME_REGION`, and a key written in as a plain value. It refuses one whose variables it can't read too. You can still reject them, or decide them in Paperclip itself.
+- 17e212a: When Halonic can't run an Inbox card, Decline stays in view and the reasons scroll in the card body, except in a short window, where the whole card scrolls.
+- bad75f8: The Library lists the tools a run left waiting for approval even when the window opened after the run, and the person can approve them there.
+- b99a35f: The open row in a list now looks the same everywhere: a grey tint with no blue bar, in the Runs list, Home, recent chats, Every step and History, as it already did in the Inbox. A row you ticked keeps the blue fill and bar.
+- 8215dfa: In Windows high-contrast mode and with "more contrast" on, a list's picked row and its open row now show their whole outline; part of a picked row's outline used to be hidden.
+- 67ffc91: With two or more connections, a connection whose chat or Inbox read failed once no longer loses its chats and Inbox cards when it goes offline.
+- faac945: On a phone, More lists what the rail shows for the open folder: Code, Library and Changes, then Settings. Agents, Workflows and Routines are in Library's list. Home shows Needs you, Recent runs and Spend only while the rail shows Inbox and Runs. The rail reads the folder again when the window comes to the front, so a folder made in another program shows without a restart, and an entry that appears fades in.
+- 6542a36: With a local model server that leaves tool call ids out, the Build chat now shows a site card for every docs site the Assistant asks about, not only the first.
+- 54700f8: Answers from a paired phone now pass the same checks as answers in Studio.
+- 2a2bd67: On the phone's Inbox, Reply stays off until the reply box holds text, and a reply is sent without its leading and trailing spaces.
+- 10e1d6e: The phone Inbox filters its cards by project with chips above the list. A card with options also offers Reply, and the note that answers wait for the computer shows a Wi-Fi mark.
+- 02dc6cd: On the phone's Inbox, Reply's send button says why it's off while the reply box is empty: "Type a reply first." in its tooltip and to screen readers.
+- c4940f6: The phone tab bar shows a count above 99 as "99+", and a long count or a problems count grows away from the icon instead of over it.
+- 947f445: A Ctrl-click, a Cmd-click or a middle click on an app in the icon rail opens its page in a new tab next to the one you are on, and on a changed agent, workflow or routine in Changes it opens that item in a new tab. A plain click works as before.
+- 2e810c4: Approving something risky in the Inbox, such as hiring an agent, still asks in Studio's own window, but the agent host now holds the approval and takes only a yes Studio signed with its own key. An approve with no answer within 90 seconds sends nothing. If such approves always end without sending, the Inbox guide says how to give the agent host Studio's key again.
+- 233c362: Make live and run on a routine now starts its run in a workspace that has no version yet: the first version holds the routine's file and every other changed item but private files such as `.env`, so the run finds its workflow and agents.
+- c7b11a6: A routine's Make live and run now also puts its new workflow, agents and hub file in the version, when no version has them yet, so the run starts instead of ending in "Couldn't start".
+- f681ad0: On an open run in Runs, the path the run took stands out on its canvas: it is drawn thicker in blue, and the arrows it didn't take are lighter. Each step it reached has a larger status dot on its card's corner that shows its mark, the step it is in has a border in its state's colour, and the steps it hasn't reached have grey titles.
+- b8347bc: Runs looks as designed: the All runs table's rows lie flat on the pane with a hairline between them, the open run's card heads Every step and Details alike with a line joining the steps' marks, and a failed run's banner is a strip across the pane like a waiting run's, except when the sandbox can't start on this computer.
+- 4d69a8b: The Runs list and the Inbox's list now start with the same header: the title at one size, in the same place, so it no longer jumps when you switch between the two.
+- a79819e: The status bar's "Getting runs ready…" item is now a Tab stop: its explanation shows on keyboard focus as well as on hover, and Escape hides it.
+- eb5ea67: In the Runs table every run now has a hairline below it, a day's last run too, and the highlight under the pointer has rounded corners.
+- 6a498f7: An app update no longer downloads the WSL sandbox's runtime again when it hasn't changed.
+- bee146c: When a stepper stops a request before its change, such as when what Halonic read on the service differs from what the agent saw, the agent now gets only how each step ended, not what Halonic read or the service's own messages.
+- a661287: `halonic validate` now says in words when a tool file names an action Halonic does not have, and lists the actions a tool can use.
+- 52237b3: Checking a provider's base URL for a pasted password now takes one pass over the URL, however long it is.
+- 2c7291c: The usage banner now reads "You've used 95% of your plan's agent time · It resets on 2 Dec 2026", and the Inbox plan-limit card uses the same short date.
+- ffed4cd: On Windows, pressing Trust in a workspace's trust check now saves the trust, so the workspace's programs, such as a stdio connector, can start. Before, the trust store refused the folder's path and nothing started.
+- a2491ea: Workflows: the point of light no longer jumps 1 px off its dot on the first frame after it appears; its float eases in from the dot.
+- eb38e9b: Workflows: when the point of light comes back on screen, it lands exactly on the active step's dot and eases into its float again, instead of jumping straight into it.
+- b670353: Settings › Agent sandbox now repairs a WSL sandbox set up with an earlier Halonic, whose Linux system lacked a library the agent host needs: setting it up again saves a backup of the old system beside it and puts in the current one. Your sandbox choice is kept.
+- 11a85c5: Settings › Agent sandbox sets up WSL on a computer that never had Halonic's Linux system: the setup makes the folder the system goes in, and the system now holds the library the agent host needs to start. When the setup doesn't finish, the app's log says why.
+
 ## 0.2.0
 
 ### Minor Changes
