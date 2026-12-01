@@ -1,0 +1,16 @@
+{
+  "identifier": "desktop-open-app-window",
+  "description": "On desktop, Studio's window may open a rail entry, such as Runs, in a window of its own through open_app_window, on the workspace it has open, or bring that window forward when it is open (HAL-22569). The command takes an app's name and a workspace location; it opens only the shell's own app windows and refuses any other name as unknown_app. The app windows don't get it, and it is local only, so the Studio the computer serves gets nothing.",
+  "local": true,
+  "windows": [
+    "main"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "allow-open-app-window"
+  ]
+}

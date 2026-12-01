@@ -15,9 +15,19 @@
 //! Quick ask (`--app ask`, HAL-18787) is a focused app too, but its window
 //! is the box `quick_ask` shows over other apps: no Start menu shortcut,
 //! taskbar entry or icon of its own.
+//!
+//! Every other rail entry, such as Runs, opens in its own window too
+//! (HAL-22569, `--app runs` or Studio's "Open in new window",
+//! `app_windows`). Those windows have no Start menu shortcut, frame, taskbar
+//! ID or icon of their own: they take Studio's icon and group with Studio
+//! on the taskbar.
 
 use tauri::image::Image;
 use tauri::{AppHandle, Builder, Manager, Runtime, WebviewWindow};
+
+// Public to the crate, since `generate_handler!` needs the commands at their own path.
+#[path = "app_windows.rs"]
+pub mod app_windows;
 
 /// The argument that names the app to open.
 const APP_ARGUMENT: &str = "--app";
@@ -31,17 +41,30 @@ pub enum FocusedApp {
     Inbox,
     Messenger,
     Ask,
+    Home,
+    Code,
+    Library,
+    Runs,
+    Changes,
 }
 
 impl FocusedApp {
     /// Every focused app with a Start menu shortcut, as the installer adds
     /// them. Quick ask has none: its keys open it. Only the tests read it,
-    /// since `--app` parsing goes through `STARTED`.
+    /// since `--app` parsing goes through `named`.
     #[cfg(test)]
     pub const ALL: [FocusedApp; 2] = [FocusedApp::Inbox, FocusedApp::Messenger];
 
-    /// Every focused app `--app` can name.
-    const STARTED: [FocusedApp; 3] = [FocusedApp::Inbox, FocusedApp::Messenger, FocusedApp::Ask];
+    /// Every focused app with a window of its own: all but quick ask's box.
+    pub const WINDOWS: [FocusedApp; 7] = [
+        FocusedApp::Inbox,
+        FocusedApp::Messenger,
+        FocusedApp::Home,
+        FocusedApp::Code,
+        FocusedApp::Library,
+        FocusedApp::Runs,
+        FocusedApp::Changes,
+    ];
 
     /// Its name after `--app`, which is also its window's label.
     pub fn name(self) -> &'static str {
@@ -49,6 +72,11 @@ impl FocusedApp {
             FocusedApp::Inbox => "inbox",
             FocusedApp::Messenger => "messenger",
             FocusedApp::Ask => "ask",
+            FocusedApp::Home => "home",
+            FocusedApp::Code => "code",
+            FocusedApp::Library => "library",
+            FocusedApp::Runs => "runs",
+            FocusedApp::Changes => "changes",
         }
     }
 
@@ -59,14 +87,27 @@ impl FocusedApp {
             FocusedApp::Messenger => "Halonic Messenger",
             // Read by screen readers only: the box has no title bar.
             FocusedApp::Ask => "Ask an agent",
+            FocusedApp::Home => "Halonic Home",
+            FocusedApp::Code => "Halonic Code",
+            FocusedApp::Library => "Halonic Library",
+            FocusedApp::Runs => "Halonic Runs",
+            FocusedApp::Changes => "Halonic Changes",
         }
+    }
+
+    /// Whether it has a Start menu shortcut, and so on Windows its own
+    /// taskbar ID, icon and frame: only the Inbox and the Messenger. The
+    /// other windows group with Studio's.
+    #[cfg_attr(not(any(windows, test)), expect(dead_code))]
+    pub fn has_own_entry(self) -> bool {
+        matches!(self, FocusedApp::Inbox | FocusedApp::Messenger)
     }
 
     /// Its window's icon, 64 by 64 raw RGBA like the tray's (so it stays
     /// sharp on the taskbar at 125–200% scaling): the halo with the app's
     /// glyph, from the same drawing as its shortcut's icon
-    /// (`icons/apps/<name>.ico`). `None` for quick ask, which has no
-    /// taskbar entry.
+    /// (`icons/apps/<name>.ico`). `None` for an app without its own entry,
+    /// whose window keeps Studio's icon.
     pub fn icon(self) -> Option<Image<'static>> {
         self.icon_bytes().map(|bytes| Image::new(bytes, 64, 64))
     }
@@ -75,20 +116,20 @@ impl FocusedApp {
         match self {
             FocusedApp::Inbox => Some(include_bytes!("../icons/apps/inbox.rgba")),
             FocusedApp::Messenger => Some(include_bytes!("../icons/apps/messenger.rgba")),
-            FocusedApp::Ask => None,
+            _ => None,
         }
     }
 
     /// The .ico its Start menu shortcut carries (`icons/apps/<name>.ico`).
     /// On Windows its window takes its small and large icons from it, at the
     /// sizes the window's display asks for (HAL-19716), instead of shrinking
-    /// the 64 px one. `None` for quick ask.
+    /// the 64 px one. `None` for an app without its own entry.
     #[cfg(any(windows, test))]
     pub fn ico(self) -> Option<&'static [u8]> {
         match self {
             FocusedApp::Inbox => Some(include_bytes!("../icons/apps/inbox.ico")),
             FocusedApp::Messenger => Some(include_bytes!("../icons/apps/messenger.ico")),
-            FocusedApp::Ask => None,
+            _ => None,
         }
     }
 
@@ -100,8 +141,18 @@ impl FocusedApp {
         format!("{identifier}.{}", self.name())
     }
 
+    /// The focused app `--app` names: any with a window, or quick ask.
     fn named(name: &str) -> Option<FocusedApp> {
-        FocusedApp::STARTED
+        if name == FocusedApp::Ask.name() {
+            return Some(FocusedApp::Ask);
+        }
+        FocusedApp::window_named(name)
+    }
+
+    /// The focused app with a window of its own named `name`, never quick
+    /// ask's box.
+    pub fn window_named(name: &str) -> Option<FocusedApp> {
+        FocusedApp::WINDOWS
             .into_iter()
             .find(|app| app.name() == name)
     }
@@ -127,12 +178,12 @@ pub fn requested<S: AsRef<str>>(arguments: &[S]) -> Option<FocusedApp> {
 }
 
 /// Every window the shell opens, by label: Studio's first, then each app's.
-pub fn window_labels() -> [&'static str; 3] {
-    [
-        STUDIO_WINDOW,
-        FocusedApp::Inbox.name(),
-        FocusedApp::Messenger.name(),
-    ]
+pub fn window_labels() -> [&'static str; 8] {
+    let mut labels = [STUDIO_WINDOW; 8];
+    for (index, app) in FocusedApp::WINDOWS.into_iter().enumerate() {
+        labels[index + 1] = app.name();
+    }
+    labels
 }
 
 /// The first of `labels` whose window is open, or `None` when none is.
@@ -149,7 +200,8 @@ pub fn show<R: Runtime>(handle: &AppHandle<R>, app: Option<FocusedApp>) -> tauri
     if app == Some(FocusedApp::Ask) {
         return crate::quick_ask::show_box(handle);
     }
-    // On Windows the Inbox and the Messenger open in their own frames.
+    // On Windows the Inbox and the Messenger open in their own frames
+    // (`app_frames::frame_app` names no other app).
     #[cfg(windows)]
     if let Some(app) = app
         && let Some(shown) = crate::app_frames::show(handle, app)
@@ -198,7 +250,7 @@ pub fn started_again<R: Runtime>(handle: &AppHandle<R>, arguments: &[String]) {
 /// no workspace to open has an "Open Halonic" button, which brings Studio's
 /// window forward, or opens it when it was closed, so a workspace can be
 /// chosen there. It takes nothing from the page and only ever shows Studio's
-/// window. Only the focused apps' windows are granted it
+/// window. Only the focused apps' windows, every rail entry's included, are granted it
 /// (capabilities/desktop-show-main-window.json). A window that can't show
 /// is refused as `failed`, with the reason in the shell's log.
 #[tauri::command]
@@ -225,159 +277,5 @@ fn bring_forward<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn requested_reads_the_app_after_its_argument() {
-        assert_eq!(
-            requested(&["Halonic.exe", "--app", "inbox"]),
-            Some(FocusedApp::Inbox)
-        );
-        assert_eq!(
-            requested(&["Halonic.exe", "--app=messenger"]),
-            Some(FocusedApp::Messenger)
-        );
-    }
-
-    /// `studio.src-tauri.quick-ask-window`: `--app ask` opens the box,
-    /// which the installer gives no shortcut of its own.
-    #[test]
-    fn requested_reads_quick_ask_which_has_no_start_menu_shortcut() {
-        assert_eq!(
-            requested(&["halonic-studio", "--app", "ask"]),
-            Some(FocusedApp::Ask)
-        );
-        assert_eq!(
-            requested(&["halonic-studio", "--app=ask"]),
-            Some(FocusedApp::Ask)
-        );
-        assert_eq!(requested(&["halonic-studio", "--app=Ask"]), None);
-        assert!(!FocusedApp::ALL.contains(&FocusedApp::Ask));
-        assert!(FocusedApp::Ask.icon().is_none());
-        assert!(FocusedApp::Ask.ico().is_none());
-    }
-
-    #[test]
-    fn requested_is_studio_without_a_known_app() {
-        assert_eq!(requested(&["Halonic.exe"]), None);
-        assert_eq!(requested(&["Halonic.exe", "--app"]), None);
-        assert_eq!(requested(&["Halonic.exe", "--app", "runs"]), None);
-        assert_eq!(requested(&["Halonic.exe", "--app=Inbox"]), None);
-        assert_eq!(requested(&["Halonic.exe", "inbox"]), None);
-    }
-
-    #[test]
-    fn each_app_is_titled_as_its_shortcut() {
-        assert_eq!(FocusedApp::Inbox.title(), "Halonic Inbox");
-        assert_eq!(FocusedApp::Messenger.title(), "Halonic Messenger");
-    }
-
-    #[test]
-    fn each_app_has_its_own_64_by_64_icon() {
-        for app in FocusedApp::ALL {
-            let bytes = app
-                .icon_bytes()
-                .expect("an app with a shortcut has an icon");
-            assert_eq!(bytes.len(), 64 * 64 * 4, "{}", app.name());
-            let icon = app.icon().expect("its icon");
-            assert_eq!((icon.width(), icon.height()), (64, 64));
-        }
-        assert_ne!(
-            FocusedApp::Inbox.icon_bytes(),
-            FocusedApp::Messenger.icon_bytes()
-        );
-    }
-
-    /// HAL-19716: a window's icons come from its app's .ico, at each size
-    /// Windows asks for at 100 to 200% display scaling (small 16 to 32 px,
-    /// large 32 to 64 px), so the taskbar never takes Halonic's exe icon.
-    #[test]
-    fn each_app_has_an_ico_image_for_every_window_icon_size() {
-        for app in FocusedApp::ALL {
-            let ico = app.ico().expect("an app with a shortcut has an .ico");
-            for pixels in [16, 20, 24, 30, 32, 36, 40, 48, 64] {
-                let image = halonic_window_app_id::image_for(ico, pixels)
-                    .unwrap_or_else(|| panic!("{}'s .ico at {pixels} px", app.name()));
-                assert_eq!(&image[..4], b"\x89PNG", "{} at {pixels} px", app.name());
-            }
-        }
-        assert_ne!(FocusedApp::Inbox.ico(), FocusedApp::Messenger.ico());
-    }
-
-    /// `studio.src-tauri.app-frames`: each frame carries the shell's
-    /// identifier, the name and title of its app, and so its taskbar ID.
-    #[test]
-    fn each_frame_matches_its_focused_app() {
-        use halonic_app_frame::FrameApp;
-        let config: serde_json::Value =
-            serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json");
-        assert_eq!(config["identifier"], halonic_app_frame::IDENTIFIER);
-        for (app, frame) in [
-            (FocusedApp::Inbox, FrameApp::Inbox),
-            (FocusedApp::Messenger, FrameApp::Messenger),
-        ] {
-            assert_eq!(frame.name(), app.name());
-            assert_eq!(frame.title(), app.title());
-            assert_eq!(
-                frame.app_user_model_id(),
-                app.app_user_model_id(halonic_app_frame::IDENTIFIER)
-            );
-            assert_eq!(Some(frame.ico()), app.ico());
-        }
-    }
-
-    #[test]
-    fn app_user_model_id_adds_the_name_to_the_identifier() {
-        assert_eq!(
-            FocusedApp::Messenger.app_user_model_id("com.halonic.studio"),
-            "com.halonic.studio.messenger"
-        );
-    }
-
-    #[test]
-    fn show_opens_each_window_once() {
-        let app = crate::shell(tauri::test::mock_builder())
-            .build(tauri::generate_context!())
-            .expect("the shell builds on the mock runtime");
-        show(app.handle(), Some(FocusedApp::Inbox)).expect("the Inbox opens");
-        show(app.handle(), Some(FocusedApp::Inbox)).expect("the Inbox comes forward");
-        show(app.handle(), None).expect("Studio opens");
-        let mut labels: Vec<String> = app.webview_windows().into_keys().collect();
-        labels.sort();
-        assert_eq!(labels, ["inbox", "main"]);
-    }
-
-    #[test]
-    fn show_main_window_opens_studio_beside_a_focused_app() {
-        let app = crate::shell(tauri::test::mock_builder())
-            .build(tauri::generate_context!())
-            .expect("the shell builds on the mock runtime");
-        show(app.handle(), Some(FocusedApp::Messenger)).expect("the Messenger opens");
-        tauri::async_runtime::block_on(show_main_window(app.handle().clone()))
-            .expect("Studio opens");
-        tauri::async_runtime::block_on(show_main_window(app.handle().clone()))
-            .expect("Studio comes forward");
-        let mut labels: Vec<String> = app.webview_windows().into_keys().collect();
-        labels.sort();
-        assert_eq!(labels, ["main", "messenger"]);
-    }
-
-    #[test]
-    fn show_main_window_is_granted_to_the_focused_apps_only_and_never_served() {
-        let capability: serde_json::Value = serde_json::from_str(include_str!(
-            "../capabilities/desktop-show-main-window.json"
-        ))
-        .expect("the capability");
-        assert_eq!(capability["local"], true);
-        assert_eq!(
-            capability["windows"],
-            serde_json::json!(["inbox", "messenger"])
-        );
-        assert!(capability.get("remote").is_none());
-        assert_eq!(
-            capability["permissions"],
-            serde_json::json!(["allow-show-main-window"])
-        );
-    }
-}
+#[path = "focused_apps_tests.rs"]
+mod tests;

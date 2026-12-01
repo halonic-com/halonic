@@ -28,8 +28,7 @@
 //! (capabilities/desktop-keep-awake.json), in the focused apps' windows only
 //! `show_main_window` (capabilities/desktop-show-main-window.json), in every app window
 //! `window_content_get` and `window_content_set` (capabilities/desktop-window-content.json), in the main window only
-//! `take_pending_notification_click` (capabilities/desktop-pending-notification-click.json), and the page's close request
-//! (capabilities/desktop-window.json), the title bar's `set_frame_colour` (capabilities/desktop-frame-colour.json), the note of a long wait `command_wait_note` (capabilities/desktop-command-wait-note.json), in the main window only `open_sign_in` (capabilities/desktop-sign-in-window.json), its notifications
+//! `take_pending_notification_click` (capabilities/desktop-pending-notification-click.json), the app windows' commands (`focused_apps::app_windows`), and the page's close request (capabilities/desktop-window.json), the title bar's `set_frame_colour` (capabilities/desktop-frame-colour.json), the note of a long wait `command_wait_note` (capabilities/desktop-command-wait-note.json), in the main window only `open_sign_in` (capabilities/desktop-sign-in-window.json), its notifications
 //! (capabilities/desktop-notifications.json) and the `wsl_*` commands of the sandbox
 //! backup (capabilities/desktop-sandbox-backup.json) and the `action_*` commands of
 //! user-only action steppers (capabilities/desktop-actions.json) and, on macOS and
@@ -465,6 +464,12 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             open_windows_track::window_content_set,
             #[cfg(desktop)]
             notification_clicks::pending_click::take_pending_notification_click,
+            #[cfg(desktop)]
+            focused_apps::app_windows::open_app_window,
+            #[cfg(desktop)]
+            focused_apps::app_windows::open_in_main_window,
+            #[cfg(desktop)]
+            focused_apps::app_windows::take_window_request,
             frame_colour::set_frame_colour,
             command_wait_note::command_wait_note,
             sign_in_window::open_sign_in,

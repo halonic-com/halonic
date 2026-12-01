@@ -48,10 +48,16 @@ function desktopMediaQueries(query: string): MediaQueryList {
 }
 
 /** The desktop app's webview in the window the shell labelled `label`, over the Acme folder. */
-function webviewLabelled(label: string, called: string[] = [], region?: string) {
+function webviewLabelled(
+  label: string,
+  called: string[] = [],
+  region?: string,
+  requested: unknown = null,
+) {
   const invoke = async (command: string) => {
     called.push(command);
     if (command === "system_region") return region ?? null;
+    if (command === "take_window_request") return requested;
     if (command === "resource_report") {
       return { engineMemoryBytes: 0, childProcesses: [], dataBytes: 0, freeDiskBytes: 0 };
     }
@@ -160,6 +166,23 @@ verifies("studio.focused-app-window", () => {
     );
     expect(element.querySelector('[data-focused-app="messenger"]')).not.toBeNull();
     expect(studioFrame(element)).toBe(false);
+    vi.restoreAllMocks();
+  }, 30_000);
+
+  it("opens the workspace Studio's window opened it on, not the first in Recent", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const called: string[] = [];
+    started = startStudio({
+      element,
+      window: webviewLabelled("inbox", called, undefined, { workspace: "/work/globex" }),
+      userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+      storage: storageWithAcme(true),
+    });
+
+    await vi.waitFor(() => expect(document.title).toBe("Inbox · globex · Halonic Inbox"), {
+      timeout: 15_000,
+    });
+    expect(called.filter((command) => command === "take_window_request")).toHaveLength(1);
     vi.restoreAllMocks();
   }, 30_000);
 
