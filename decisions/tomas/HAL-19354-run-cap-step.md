@@ -3,6 +3,7 @@
 - Task: HAL-19354
 - Approval: the board's scope on HAL-19354 of 30 Nov ("a run-cap step driven by the burn projection: raise/lower heavy builder caps within the board ranges, +2/h max"). Liam approves the change in review on HAL-19354; Julian gives the security sign-off, since the step is a new kind of write with the board key.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:fFwoDk2wOts53Tv4wtzD8cdTeVQEOIXSAVcHGxdNdjb4rc/DqezzQ17ZBPmV0/VcGewhy+U9lmJ4f9JwSdezBw==
 
 ## What changes
 
