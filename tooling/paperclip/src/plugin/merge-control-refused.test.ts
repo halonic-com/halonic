@@ -117,6 +117,7 @@ verifies("paperclip.merge-control-reader-rules", () => {
       [502, "Bad Gateway"],
       [403, "API rate limit exceeded"],
       [429, "Too Many Requests"],
+      [200, "API rate limit exceeded"],
     ] as const) {
       const github = refusingGitHub(message, status);
       const result = await github.passAt(0, [pull(3)]);
@@ -144,5 +145,25 @@ verifies("paperclip.merge-control-reader-rules", () => {
       error: "The operation timed out.",
     };
     expect(refusedEnqueues([enqueue], [timedOut])).toEqual([]);
+    // GitHub's limit is never a refusal, even if its text read like GitHub's answer.
+    const limited: ActResult = {
+      action: "enqueue #5",
+      outcome: "failed",
+      error: "Merge control: the enqueue write answered 200: API rate limit exceeded.",
+      limit: { notBefore: undefined },
+    };
+    expect(refusedEnqueues([enqueue], [limited])).toEqual([]);
+  });
+});
+
+verifies("paperclip.merge-control-github-limits", () => {
+  test("an enqueue GitHub's limit refuses with 200 degrades the pass and is sent again later", async () => {
+    const github = refusingGitHub("API rate limit exceeded for installation.", 200);
+    const result = await github.passAt(0, [pull(3)]);
+    expect(result?.degraded).toBe(true);
+    expect(result?.summary).not.toContain("enqueues GitHub refused");
+    expect(github.errors).toEqual([]);
+    await github.passAt(6, [pull(3)]);
+    expect(github.enqueues).toHaveLength(2);
   });
 });

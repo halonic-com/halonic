@@ -38,13 +38,19 @@ export function refusalReason(error: string): string {
   return reason.slice(0, 60);
 }
 
-/** The enqueues of this pass GitHub answered with a refusal, in action order. */
+/**
+ * The enqueues of this pass GitHub answered with a refusal, in action order.
+ * A result GitHub's limit stopped is never one, whatever its text says: it is
+ * tried again next pass.
+ */
 export function refusedEnqueues(
   actions: readonly MergeAction[],
   results: readonly ActResult[],
 ): Refusal[] {
   return actions.flatMap((action, index) => {
-    const error = results[index]?.outcome === "failed" ? results[index]?.error : undefined;
+    const result = results[index];
+    const error =
+      result?.outcome === "failed" && result.limit === undefined ? result.error : undefined;
     if (action.kind !== "enqueue" || error === undefined || !answered.test(error)) {
       return [];
     }

@@ -2,7 +2,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, test } from "vitest";
 import { type Fetch, gitHubReader } from "../pr-watcher/github.ts";
 import { gitHubQueryReader } from "../snapshot/graphql.ts";
-import { defaultBudget, noCalls, type PassCalls, passBudget } from "./budget.ts";
+import { defaultBudget, noCalls, type PassCalls, passBudget, retryAt } from "./budget.ts";
 import {
   capacityAnswers,
   graphqlAnswer,
@@ -278,5 +278,22 @@ verifies("paperclip.merge-control-reader-rules", () => {
     expect(await at(89)("/repos/acme/app/actions/runs")).toBe(1);
     expect(await at(90)("/repos/acme/app/actions/runs")).toBe(2);
     expect(paths).toHaveLength(2);
+  });
+});
+
+verifies("paperclip.merge-control-github-limits", () => {
+  test("a token may make its budget once per pool in an hour: up to twice the setting", () => {
+    const both = { ...noCalls, calls: 11_000, byPool: { rest: 5_500, graphql: 5_500 } };
+    const result = passBudget(undefined, { read: both, write: noCalls }, defaultBudget, now);
+    expect(result.summary).toContain("REST 6500 of 12000/h left");
+    expect(result.summary).toContain("GraphQL 6500 of 12000/h left");
+    expect(result.degraded).toBe(false);
+  });
+
+  test("a retry-after is kept between now and 60 minutes ahead", () => {
+    const at = now.getTime();
+    expect(retryAt(at, 30)).toBe("2026-11-24T12:00:30.000Z");
+    expect(retryAt(at, 1e300)).toBe("2026-11-24T13:00:00.000Z");
+    expect(retryAt(at, -5)).toBe("2026-11-24T12:00:00.000Z");
   });
 });
