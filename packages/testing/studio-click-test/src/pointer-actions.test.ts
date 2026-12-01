@@ -57,15 +57,20 @@ interface Sent {
 
 /**
  * A msedgedriver behind `fetch` that keeps each command: it opens session `s1`, finds element
- * `e1` for any XPath, or nothing when `finds` is false, and answers null to the rest.
+ * `e1` for any XPath, or nothing when `finds` is false, refuses a post of actions when `acts` is
+ * false, as when the element went stale before the move, and answers null to the rest.
  */
-function driverServer(finds = true): Sent[] {
+function driverServer(finds = true, acts = true): Sent[] {
   const sent: Sent[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const path = new URL(url).pathname;
     const body: unknown = typeof init.body === "string" ? JSON.parse(init.body) : undefined;
     sent.push({ method: init.method ?? "GET", path, body });
     if (path === "/session") return Response.json({ value: { sessionId: "s1" } });
+    if (path === "/session/s1/actions" && init.method === "POST" && !acts) {
+      const value = { error: "stale element reference", message: "the element left the page" };
+      return Response.json({ value }, { status: 404 });
+    }
     if (path !== "/session/s1/element") return Response.json({ value: null });
     if (finds) return Response.json({ value: { [w3cName]: "e1" } });
     const value = { error: "no such element", message: "nothing for the XPath" };
@@ -136,6 +141,17 @@ verifies("studio-click-test.pointer-clicks", () => {
       await expect(driver.ctrlClick("//nav//button")).rejects.toThrow("no such element");
       await expect(driver.middleClick("//nav//button")).rejects.toThrow("no such element");
       expect(sent.map((command) => command.path)).not.toContain("/session/s1/actions");
+    });
+
+    it("releases the actions and throws WebDriver's error when it refuses them", async () => {
+      const sent = driverServer(true, false);
+      const driver = await openSession("http://127.0.0.1:9515", "127.0.0.1:9222");
+      await expect(driver.ctrlClick("//nav//button")).rejects.toThrow("stale element reference");
+      // Ctrl went down before the move was refused, so the release still follows the post.
+      expect(sent.slice(2)).toEqual([
+        { method: "POST", path: "/session/s1/actions", body: ctrlClickActions },
+        { method: "DELETE", path: "/session/s1/actions", body: undefined },
+      ]);
     });
   });
 });

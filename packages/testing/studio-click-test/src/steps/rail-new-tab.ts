@@ -66,7 +66,7 @@ async function opensInNewTab(context: StepContext): Promise<StepOutcome> {
   return outcome;
 }
 
-/** Ctrl-clicks the rail's Inbox and reads the strip: one more tab, on the Inbox, after the active one. */
+/** Ctrl-clicks the rail's Inbox and reads the strip: one more tab, on the Inbox, in its place. */
 async function ctrlClicksInbox(
   context: StepContext,
   before: number,
@@ -96,6 +96,10 @@ async function ctrlClicksInbox(
     const note = "The Ctrl-click made another tab the active one; the active tab should stay.";
     return { passed: false, code: "ACTIVE_TAB_CHANGED", note };
   }
+  // The window has one tab when this runs, so "right after the active one" is also the strip's
+  // end: this catches a tab opened before the active one or on another page. That the tab opens
+  // beside the active one and not at the end of a longer strip is the shell's own test
+  // (`tab-set.test.ts`, three tabs).
   if ((await driver.count(inboxAfterActive)) === 1) return { passed: true };
   const note = "The tab right after the active one isn't on the Inbox.";
   return { passed: false, code: "INBOX_TAB_NOT_NEXT", note };

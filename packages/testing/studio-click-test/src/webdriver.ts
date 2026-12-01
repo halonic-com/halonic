@@ -161,9 +161,15 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
     return readElement(found);
   };
   const pointerClick = async (xpath: string, click: ClickKind): Promise<void> => {
-    await call("POST", "/actions", clickActions(await find(xpath), click));
-    // Lets go of anything the actions left held, as `pressKeys` does after its keys.
-    await call("DELETE", "/actions");
+    // Found before anything is sent: an XPath that finds nothing sends no actions.
+    const actions = clickActions(await find(xpath), click);
+    try {
+      await call("POST", "/actions", actions);
+    } finally {
+      // WebDriver acts tick by tick, so Ctrl is already down when the move onto the element is
+      // refused: the release also runs then, or later steps' clicks would arrive as Ctrl-clicks.
+      await call("DELETE", "/actions");
+    }
   };
   return {
     click: async (xpath) => {
