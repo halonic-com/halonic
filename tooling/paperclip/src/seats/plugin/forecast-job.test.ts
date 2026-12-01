@@ -203,7 +203,7 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
   });
 
   test("takes the age from the newest good reading when the newer ones failed", async () => {
-    const failed = { ...goodReading, at: at(-6), error: "signed out" } as SeatReading;
+    const failed: SeatReading = { ...goodReading, at: at(-6), error: "signed-out" };
     const { ctx, deps, errors } = setup({
       recent: [failed],
       stored: [{ seatId: "seat-a", latest: failed, lastGood: stalled.lastGood }],
@@ -216,7 +216,7 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
   });
 
   test("says no seat has a good reading when every stored reading failed", async () => {
-    const failed = { ...goodReading, at: at(-6), error: "signed out" } as SeatReading;
+    const failed: SeatReading = { ...goodReading, at: at(-6), error: "signed-out" };
     const { ctx, deps, errors } = setup({
       recent: [failed],
       stored: [{ seatId: "seat-a", latest: failed, lastGood: undefined }],
