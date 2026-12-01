@@ -22,9 +22,9 @@ export interface InboxAnsweredView {
   readonly view: ViewRef;
   /**
    * The view the item pane shows once you close the answered view, such as first-run's empty line
-   * with **Run again**, in place of what it shows with nothing open (the request form), while
-   * nothing waits and until another item opens or **New request** asks for the form
-   * (`inbox.answered-view-close`). Its module exports a component that takes
+   * with **Run again**, in place of what it shows with nothing open (the request form), until
+   * something waits, another item opens or **New request** asks for the form, and not again after
+   * that (`inbox.answered-view-close`). Its module exports a component that takes
    * {@link AfterCloseViewProps}. Left out, the pane shows what it shows with nothing open.
    */
   readonly afterClose?: ViewRef | undefined;

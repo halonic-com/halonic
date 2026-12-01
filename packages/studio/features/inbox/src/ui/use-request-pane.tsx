@@ -266,6 +266,8 @@ export function useRequestPane(options: {
     }
     if (phone) {
       formAsked.current = true;
+      // Nothing is open here, but what took the form's place goes, for a window that widens.
+      closeItem();
       setSheetOpen(true);
       return;
     }

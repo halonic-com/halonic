@@ -259,7 +259,7 @@ export function InboxView({
     ...state.items.filter(waits).map((item) => ({ ...readRow(item), items: 1 })),
     ...agent.order,
   ];
-  const { close, closeAnswered, afterClose, dropAfterClose } = useCloseItem({
+  const { close, closeAnswered, afterClose, afterCloseRoot, dropAfterClose } = useCloseItem({
     list,
     needsYouHeading,
     anyOpen,
@@ -433,7 +433,7 @@ export function InboxView({
             {open === null ? (
               agent.card(
                 now,
-                <AfterClose view={afterClose} openItem={openPage}>
+                <AfterClose view={afterClose} openItem={openPage} root={afterCloseRoot}>
                   <NothingOpen loaded={state.loaded} waiting={state.items.length}>
                     {request.form}
                   </NothingOpen>

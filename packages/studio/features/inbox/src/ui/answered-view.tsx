@@ -54,10 +54,20 @@ export function AnsweredView<Props extends object = AnsweredViewProps>({
 export function AfterClose({
   view,
   openItem,
+  root,
   children,
-}: AfterCloseViewProps & { readonly view: ViewRef | undefined; readonly children: ReactNode }) {
+}: AfterCloseViewProps & {
+  readonly view: ViewRef | undefined;
+  /** Notes where focus was when the view goes. */
+  readonly root: (node: HTMLElement | null) => (() => void) | undefined;
+  readonly children: ReactNode;
+}) {
   if (view === undefined) return children;
-  return <AnsweredView view={view} props={{ openItem }} fallback={children} />;
+  return (
+    <div ref={root} className="contents">
+      <AnsweredView view={view} props={{ openItem }} fallback={children} />
+    </div>
+  );
 }
 
 /** Where a wait card's `answeredViews` comes from, and what a view that claims an answer gets. */

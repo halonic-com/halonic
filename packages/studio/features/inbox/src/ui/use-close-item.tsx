@@ -1,5 +1,5 @@
 import type { ViewRef } from "@halonicjs/studio-shell";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { listRows } from "./open-slot.ts";
 
@@ -32,10 +32,12 @@ export interface CloseItem {
    */
   readonly closeAnswered: (afterClose: ViewRef | undefined) => void;
   /**
-   * The view the empty pane shows in place of the request form while nothing waits, until another
+   * The view the empty pane shows in place of the request form, until something waits, another
    * item opens or the form is asked for.
    */
   readonly afterClose: ViewRef | undefined;
+  /** For the element around `afterClose`: notes whether focus was inside it when it went. */
+  readonly afterCloseRoot: (node: HTMLElement | null) => (() => void) | undefined;
   /** Drops `afterClose`, as **New request** does: the form takes the pane back. */
   readonly dropAfterClose: () => void;
 }
@@ -53,10 +55,27 @@ export function useCloseItem({
   slideBack,
 }: CloseItemOptions): CloseItem {
   const [afterClose, setAfterClose] = useState<ViewRef | undefined>(undefined);
-  // Only until another item opens: closing that one leaves the pane as it always is.
+  // "Empty Inbox after the first win" (first-run-flow section 6): once something waits or another
+  // item opens, it's gone for good, so the pane never swaps the form for it under your cursor.
+  const gone = anyOpen || waiting > 0;
   useEffect(() => {
-    if (anyOpen) setAfterClose(undefined);
-  }, [anyOpen]);
+    if (gone && afterClose !== undefined) setAfterClose(undefined);
+  }, [gone, afterClose]);
+  const shown = gone ? undefined : afterClose;
+  // Detaching runs before the view leaves the page, while focus is still where it was.
+  const focusWasInView = useRef(false);
+  const afterCloseRoot = useCallback((node: HTMLElement | null) => {
+    if (node === null) return undefined;
+    return () => {
+      focusWasInView.current = node.contains(node.ownerDocument.activeElement);
+    };
+  }, []);
+  // A card that arrives takes the view's place: focus on its button would drop to the page body.
+  useEffect(() => {
+    if (shown !== undefined || !focusWasInView.current) return;
+    focusWasInView.current = false;
+    if (!anyOpen) headingOf(needsYouHeading.current, list.current)?.focus();
+  }, [shown, anyOpen, needsYouHeading, list]);
   const close = () => {
     const row = listRows(list.current)?.querySelector<HTMLElement>(
       'tr[aria-current="true"] [role="gridcell"]',
@@ -74,11 +93,11 @@ export function useCloseItem({
     );
     headingOf(needsYouHeading.current, list.current)?.focus();
   };
-  // "Empty Inbox after the first win" (first-run-flow section 6): only while nothing waits.
   return {
     close,
     closeAnswered,
-    afterClose: waiting === 0 ? afterClose : undefined,
+    afterClose: shown,
+    afterCloseRoot,
     dropAfterClose: () => setAfterClose(undefined),
   };
 }

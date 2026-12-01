@@ -8,18 +8,21 @@ import type { AnsweredViewProps, InboxAnsweredView } from "../answered-view.ts";
 import { Inbox } from "../inbox.ts";
 import type { InboxRuns } from "../inbox-runs.ts";
 import { waitingRun } from "../test-runs.test-helper.ts";
+import { fakeModal, restoreModal } from "../test-support/modal.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { InboxView } from "./inbox-page.tsx";
 import { button, requestsStarting, settled, support } from "./request-form.test-helper.tsx";
 import { cell, press, windowOf } from "./studio-window.test-helper.tsx";
 
-// jsdom has no popover API, which the open item's More actions menu uses.
+// jsdom has no popover API, which the open item's More actions menu uses, and no modal dialogs.
 beforeEach(() => {
+  fakeModal();
   HTMLElement.prototype.showPopover = () => undefined;
   HTMLElement.prototype.hidePopover = () => undefined;
 });
 afterEach(() => {
   unmountAll();
+  restoreModal();
   vi.restoreAllMocks();
   Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
   Reflect.deleteProperty(HTMLElement.prototype, "hidePopover");
@@ -62,7 +65,12 @@ function DoneView({ close }: AnsweredViewProps) {
 }
 
 function EmptyAfterView() {
-  return <p>Nothing needs you right now.</p>;
+  return (
+    <section>
+      <p>Nothing needs you right now.</p>
+      <button type="button">Run again</button>
+    </section>
+  );
 }
 
 const doneView: ViewRef = { view: "DoneView", load: async () => ({ DoneView }) };
@@ -132,6 +140,27 @@ verifies("inbox.answered-view-close", () => {
     expect(root.querySelector("form[data-request-form]")).not.toBeNull();
   });
 
+  it("keeps the form, and focus in Message, when Needs you empties under it", async () => {
+    const { root, arrive } = await approveAndClose(finishedApprove(emptyAfter), [review, another]);
+    const message = root.querySelector<HTMLElement>("form[data-request-form] textarea");
+    act(() => message?.focus());
+    await arrive([]);
+    expect(root.textContent).not.toContain("Nothing needs you right now.");
+    expect(document.activeElement).toBe(message);
+  });
+
+  it("puts focus on the Needs you heading when a card arrives while focus is in afterClose", async () => {
+    const { root, arrive } = await approveAndClose(finishedApprove(emptyAfter));
+    await vi.waitFor(() => expect(root.textContent).toContain("Nothing needs you right now."));
+    act(() => button(root, "Run again").focus());
+    await arrive([another]);
+    expect(root.textContent).not.toContain("Nothing needs you right now.");
+    expect(focusedText()).toContain("Needs you");
+    // Gone for good: nothing waits again, and the form stays.
+    await arrive([]);
+    expect(root.textContent).not.toContain("Nothing needs you right now.");
+  });
+
   it("gives the pane back to the request form from New request, with focus in Message", async () => {
     const { root } = await approveAndClose(finishedApprove(emptyAfter));
     await vi.waitFor(() => expect(root.textContent).toContain("Nothing needs you right now."));
@@ -191,6 +220,24 @@ verifies("inbox.answered-view-close", () => {
     await press(button(listColumn, "New request"));
     expect(page.textContent).not.toContain("Nothing needs you right now.");
     expect(document.activeElement).toBe(page.querySelector("form[data-request-form] textarea"));
+  });
+
+  it("opens no request sheet when the window narrows after the list column's New request", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { listColumn, page, resize } = await windowOf({ inbox, now, requests, wide: true });
+    await approveAndLeave(listColumn, page);
+    await press(button(listColumn, "New request"));
+    await resize(false);
+    expect(document.querySelector("dialog")).toBeNull();
+  });
+
+  it("shows the form, not afterClose, when the window widens after New request in a narrow one", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { page, resize } = await windowOf({ inbox, now, requests, wide: false });
+    await approveAndLeave(page, page);
+    await press(button(page, "New request"));
+    await resize(true);
+    expect(page.textContent).not.toContain("Nothing needs you right now.");
   });
 
   it("puts focus on the Needs you heading after Back to Inbox in a narrow window", async () => {
