@@ -157,6 +157,7 @@ mod server_session;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod server_session_brief;
 mod shell_setup;
+mod shell_state;
 mod sign_in_window;
 #[cfg(desktop)]
 mod starts_after_setup;
@@ -205,26 +206,7 @@ pub fn run() {
 /// The shell's state, plugins and commands, on any runtime, so the tests
 /// check the same app that ships.
 fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
-    let builder = builder
-        .manage(navigation::ConfirmedAddress::default())
-        .manage(git::GitState::default())
-        .manage(secrets::SecretsState::default())
-        .manage(halonic_trust_grant::TrustState::default())
-        .manage(host_settings::HostSettingsState::default())
-        .manage(runs::RunState::default())
-        .manage(engine_lock::EngineLockState::default())
-        .manage(records::RecordState::default())
-        .manage(agent_host::AgentHostState::default())
-        .manage(agent_host_confirmer::ConfirmerState::default())
-        .manage(engine::EngineState::default())
-        .manage(http_fetch::HttpFetchState::from_env())
-        .manage(sandbox_backup::BackupState::default())
-        .manage(files::FileState::default())
-        .manage(plugin_source::PluginSources::default())
-        .manage(plugin_git::PluginGitExports::default())
-        .manage(phone_tunnel_events::TunnelWatchers::default())
-        .manage(server_session::ServerSessionState::default())
-        .manage(phone_nearby::NearbyState::default());
+    let builder = shell_state::manage(builder);
     // The window that shows the whole brief before Claude Code starts on
     // the user's server, and its page, served to that window only.
     #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -325,6 +307,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             agent_host::agent_host_stream_end,
             agent_host::choice_save::agent_host_sandbox_choice_save,
             agent_host::choice_native::agent_host_sandbox_choice_native,
+            agent_host::workspace_location::agent_host_workspace_location,
             agent_host::paperclip_key::agent_host_paperclip_restore,
             agent_host::paperclip_key::agent_host_paperclip_key_kept,
             agent_host::updates::agent_host_security_updates,

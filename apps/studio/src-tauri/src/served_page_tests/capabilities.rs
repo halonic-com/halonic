@@ -109,6 +109,7 @@ fn served_page_test_sees_the_agent_host_granted_to_the_local_main_window_only() 
             "allow-agent-host-security-updates",
             "allow-agent-host-sandbox-choice-save",
             "allow-agent-host-sandbox-choice-native",
+            "allow-agent-host-workspace-location",
             "allow-agent-host-paperclip-restore",
             "allow-agent-host-paperclip-key-kept",
             "allow-engine-ready",

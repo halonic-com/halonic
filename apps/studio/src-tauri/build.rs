@@ -54,6 +54,7 @@ fn main() {
         "agent_host_runtime_update_retry",
         "agent_host_sandbox_choice_save",
         "agent_host_sandbox_choice_native",
+        "agent_host_workspace_location",
         "agent_host_paperclip_restore",
         "agent_host_paperclip_key_kept",
         "engine_ready",
