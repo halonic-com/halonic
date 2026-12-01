@@ -28,7 +28,8 @@ export interface RunRulesOptions {
   readonly isolate: ToolScriptIsolate | undefined;
   /**
    * Gives a rule's stop to the isolate as an `AbortSignal`. Without it, a
-   * stopped rule runs to its end, and its result isn't recorded.
+   * stopped rule runs to its end: on a cancel its result is recorded, and the
+   * ended run ignores it; on the engine's close it isn't recorded.
    */
   readonly abortOnStop: AbortOnStop | undefined;
   /** Records an input for a run; one the run no longer takes changes nothing. */
@@ -54,6 +55,9 @@ export class RunRules {
 
   /** Runs the call `callId` of `runId`, when the run still waits on it. */
   async run(runId: string, callId: string): Promise<void> {
+    // A timer that fires just before `close()` gets here after `stopAll()`:
+    // its fresh stop would never be told to stop, so it starts no worker.
+    if (this.#options.isClosed()) return;
     const slot = JSON.stringify([runId, callId]);
     if (this.#running.has(slot)) return;
     const stop = new StopSource();

@@ -10,6 +10,7 @@ import { expect, it, vi } from "vitest";
 import { KernelRuns } from "../kernel/kernel-test-kit.test-helper.ts";
 import type { AbortOnStop } from "./abort-on-stop.ts";
 import { type RunsSetup, runsOn } from "./local-runs-test-kit.test-helper.ts";
+import { RunRules } from "./run-rules.ts";
 
 const rulePath = "rules/match.rule.js";
 const ruleCode = "export function run(ctx) { return { merge: ctx.input.prs.slice(1) }; }";
@@ -178,6 +179,28 @@ verifies("engine.rule-state", () => {
 
     expect(isolate.requests[0]?.signal?.aborted).toBe(true);
     expect(runs.logs.get("run_1")).toHaveLength(before ?? -1);
+  });
+
+  it("starts no rule for a timer that arrives once the engine is closing", async () => {
+    const isolate = new FakeIsolate({ ok: true, output: null, ...trace });
+    const unread = (): never => {
+      throw new Error("A closing engine reads no run.");
+    };
+    const record = vi.fn(async () => {});
+    const rules = new RunRules({
+      store: { events: unread, snapshot: unread },
+      blobs: { get: unread },
+      isolate,
+      abortOnStop,
+      record,
+      now: () => "2026-12-01T00:00:00.000Z",
+      isClosed: () => true,
+    });
+
+    await rules.run("run_1", "call_1");
+
+    expect(isolate.requests).toEqual([]);
+    expect(record).not.toHaveBeenCalled();
   });
 
   it("fails the run when its definitions hold no code for the rule", async () => {
