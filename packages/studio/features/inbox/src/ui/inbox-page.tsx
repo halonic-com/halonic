@@ -382,7 +382,7 @@ export function InboxView({
                 {...currentRow(openKey)}
                 // The Messenger's plain rows (`inbox.plain-rows`); still a grid: the arrows work.
                 plain
-                empty={listEmptyOf(phone, listAfterClose !== undefined)}
+                {...listEmptyOf(phone, listAfterClose !== undefined)}
                 // The loading skeleton's heading takes no headingRef, so a last-notice dismiss
                 // during a refresh can't move focus to it. Known and accepted.
                 loading={!state.loaded}
