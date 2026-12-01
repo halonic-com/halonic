@@ -141,7 +141,7 @@ verifies("shell.phone-shortcut", () => {
     }
   });
 
-  it("opens Studio at its normal address in the same tab for a page of another sub-app", async () => {
+  it("opens Studio at its normal address in the same tab, with the page of another sub-app open", async () => {
     const opened: string[] = [];
     started = startStudio({
       element,
@@ -165,7 +165,7 @@ verifies("shell.phone-shortcut", () => {
     );
     item.click();
 
-    expect(opened).toEqual(["/studio/"]);
+    expect(opened).toEqual(["/studio/?open=inbox"]);
   });
 
   it("opens Studio at the page's own address, without the shortcut's query", () => {
@@ -173,5 +173,14 @@ verifies("shell.phone-shortcut", () => {
 
     expect(normalAddressOf(page)).toBe("/studio/");
     expect(normalAddressOf({})).toBe("/");
+    expect(normalAddressOf(page, "run/run_acme1")).toBe("/studio/?open=run%2Frun_acme1");
+  });
+
+  it("opens the page the normal address names, in today's layout", async () => {
+    started = startAt("/?open=inbox");
+
+    const here = await shown(`${bottomBar} [aria-current="page"]`);
+    expect(here.textContent).toContain("Inbox");
+    expect(element.querySelector("[data-focused-app]")).toBeNull();
   });
 });
