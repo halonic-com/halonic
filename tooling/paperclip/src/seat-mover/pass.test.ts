@@ -380,6 +380,19 @@ verifies("paperclip.seat-mover-job", () => {
       await seatMoverPass(deps(fake, agents, { settings: { mode: "act" } }).deps);
       expect(fake.writes).toEqual([]);
     });
+
+    test("a failing run-cap step doesn't stop the seat moves", async () => {
+      const agents = [row("kim", "A")];
+      const fake = world({ A: [85, 10], B: [20, 10] }, agents);
+      // Stored raises the step can't read make it throw.
+      const memory = {
+        value: { capRaisedAt: { "a-kim": "broken" } } as unknown as SeatMoverMemory,
+      };
+      const runCaps = { kim: { min: 4, max: 8 } };
+      const settings = { mode: "act" as const, runCapMode: "act" as const, runCaps };
+      await seatMoverPass(deps(fake, agents, { settings, memory }).deps);
+      expect(fake.writes).toEqual(["move a-kim c-B"]);
+    });
   });
 });
 

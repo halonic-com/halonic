@@ -1,5 +1,5 @@
 import type { SeatApi } from "./api.ts";
-import type { Seat } from "./checklist.ts";
+import { isExcluded, isPaidApi, type Seat } from "./checklist.ts";
 import type { AgentRow, SeatMoverDeps } from "./pass.ts";
 import { projectedSessionPercent, sessionPercentNow } from "./projection.ts";
 import type { CapRange, SeatMoverSettings } from "./settings.ts";
@@ -76,7 +76,7 @@ function nextCap(
   range: CapRange,
   seat: Seat,
   use: number,
-  raisesLeft: boolean,
+  mayRaise: boolean,
   settings: SeatMoverSettings,
 ): { to: number; reason: CapReason } | undefined {
   if (cap > range.max || cap < range.min) {
@@ -86,7 +86,7 @@ function nextCap(
     return cap > range.min ? { to: range.min, reason: "seat-full" } : undefined;
   }
   const weekRoom = (seat.reading?.weekPercent ?? 100) < settings.weekMovePercent;
-  if (use < settings.runCapRaiseBelowPercent && weekRoom && raisesLeft && cap < range.max) {
+  if (use < settings.runCapRaiseBelowPercent && weekRoom && mayRaise && cap < range.max) {
     return { to: cap + 1, reason: "room" };
   }
   return undefined;
@@ -118,9 +118,12 @@ export function planRunCaps(
     ) {
       continue;
     }
-    const raisesLeft =
+    // A board-excluded or paid-API seat is no seat to grow on: its caps only come down.
+    const mayRaise =
+      !isExcluded(seat, settings) &&
+      !isPaidApi(seat) &&
       raisesInLastHour(memory, agent.id, now).length < settings.runCapRaisesPerHour;
-    const next = nextCap(agent.cap, range, seat, use, raisesLeft, settings);
+    const next = nextCap(agent.cap, range, seat, use, mayRaise, settings);
     if (next !== undefined) {
       changes.push({
         agentId: agent.id,
