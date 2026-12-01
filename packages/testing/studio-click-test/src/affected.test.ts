@@ -84,6 +84,7 @@ verifies("studio-click-test.affected-steps", () => {
         "places-open",
         "wait-card",
         "inbox-list-column",
+        "home-needs-you",
         "notice-bell",
       ]);
       expect(idsRun(["packages/adapters/paperclip-client/src/cards.ts"])).toEqual(
