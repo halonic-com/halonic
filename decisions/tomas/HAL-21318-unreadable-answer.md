@@ -2,7 +2,6 @@
 
 - Approval: /HAL/issues/HAL-21318 (Liam's OK on option 1, the same structured signal as HAL-20267, with his conditions)
 - Kind: user-visible
-- Signature:
 
 `paperclip.set-secret` answered a lookup whose `200` body couldn't be read
 with status 200, nothing kept and its own sentence, "Paperclip's answer
