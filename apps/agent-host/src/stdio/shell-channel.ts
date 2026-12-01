@@ -21,8 +21,9 @@ export interface CloseWorkspaceNotice {
 
 /**
  * The host's answer to an {@link OpenWorkspaceNotice} or a
- * {@link CloseWorkspaceNotice}, sent once it has handled the folder, so the shell can wait for it before its
- * next request. It names the folder as the notice did, and nothing else.
+ * {@link CloseWorkspaceNotice}, sent once it has handled the folder: the
+ * shell waits for it before its next request, or before it takes a closed
+ * folder away. It names the folder as the notice did, and nothing else.
  */
 export interface NoticedAnswer {
   op: "noticed";
@@ -59,7 +60,8 @@ export interface ConfirmerKeyAnswer {
  *   `secrets` unchanged (requirement `agent-host.keychain-secrets`);
  * - the shell's {@link OpenWorkspaceNotice}s and {@link CloseWorkspaceNotice}s,
  *   which go to `openWorkspace` and `closeWorkspace`, each answered with a
- *   {@link NoticedAnswer} once it is handled.
+ *   {@link NoticedAnswer} once it is handled (a close once its connectors
+ *   have closed).
  *
  * A notice has exactly the fields `op` and `folder`, and an answer never
  * has `op`, so the two can't be taken for each other. Anything that isn't a
@@ -72,25 +74,26 @@ export interface ConfirmerKeyAnswer {
 export class ShellChannel implements HostConnection {
   readonly #secrets: HostConnection;
   readonly #openWorkspace: (folder: string) => void;
+  readonly #closeWorkspace: (folder: string) => Promise<void>;
   readonly #registerConfirmerKey: ((publicKey: string) => Promise<ConfirmerKeyResult>) | undefined;
-  readonly #closeWorkspace: (folder: string) => void;
   #sink: FrameSink | undefined;
 
   /**
    * @param openWorkspace - takes each folder the shell names; it reports its own refusals
+   * @param closeWorkspace - stops serving a folder the shell closed and closes its connectors;
+   *   it reports its own failures, so it never rejects
    * @param registerConfirmerKey - keeps the desktop's confirmer key; without it every key is refused
-   * @param closeWorkspace - stops serving a folder the shell closed; without it a close changes nothing
    */
   constructor(
     secrets: HostConnection,
     openWorkspace: (folder: string) => void,
+    closeWorkspace: (folder: string) => Promise<void>,
     registerConfirmerKey?: (publicKey: string) => Promise<ConfirmerKeyResult>,
-    closeWorkspace: (folder: string) => void = () => {},
   ) {
     this.#secrets = secrets;
     this.#openWorkspace = openWorkspace;
-    this.#registerConfirmerKey = registerConfirmerKey;
     this.#closeWorkspace = closeWorkspace;
+    this.#registerConfirmerKey = registerConfirmerKey;
   }
 
   open(sink: FrameSink): void {
@@ -109,15 +112,24 @@ export class ShellChannel implements HostConnection {
       this.#secrets.receive(frame);
       return;
     }
-    if (notice.op === "open_workspace") this.#openWorkspace(notice.folder);
-    else this.#closeWorkspace(notice.folder);
-    // The folder is handled before the shell hears back: its next request finds it, or a
-    // closed folder is no longer served when the shell takes it away.
+    if (notice.op === "close_workspace") {
+      void this.#close(notice.folder);
+      return;
+    }
+    this.#openWorkspace(notice.folder);
+    // The folder is added before the shell hears back, so its next request finds it.
     this.#answer({ op: "noticed", folder: notice.folder });
   }
 
   close(reason: Error): void {
     this.#secrets.close(reason);
+  }
+
+  async #close(folder: string): Promise<void> {
+    // Answered only once the folder's connectors have closed, so none still works in it
+    // when the shell takes it away.
+    await this.#closeWorkspace(folder);
+    this.#answer({ op: "noticed", folder });
   }
 
   async #confirmerKey(publicKey: string): Promise<void> {

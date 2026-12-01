@@ -73,14 +73,18 @@ export function hostHarnesses(version: string): Harness[] {
  * The host's connection id 0 when Studio's shell answers for its secrets
  * (`--keychain-relay`): the secrets channel, and the shell's notices of
  * folders the person opened, which join `workspaceRoots` (requirement
- * `agent-host.opened-workspaces`) until it closes them. A folder the
+ * `agent-host.opened-workspaces`) until it closes them. A closed folder's
+ * connectors are closed too, before the shell hears `noticed`. A folder the
  * launcher named at start is never taken out. `undefined` without the shell.
+ *
+ * @param connectors - closes the connectors of a workspace, named by its real path
  */
 export function shellChannelOf(
   keychain: HostKeychain | undefined,
   workspaceRoots: string[],
   profileFolder: string | undefined,
   log: (text: string) => void,
+  connectors: { closeWorkspace(workspace: string): Promise<void> },
 ): HostConnection | undefined {
   if (keychain === undefined) return undefined;
   // The real paths the shell's notices added, which are the only ones a close may take out.
@@ -92,10 +96,14 @@ export function shellChannelOf(
       const result = openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
       if ("added" in result && !startRoots.has(result.added)) opened.add(result.added);
     },
-    profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
-    (folder) => {
-      closeOpenedWorkspace(workspaceRoots, opened, folder);
+    async (folder) => {
+      const closed = closeOpenedWorkspace(workspaceRoots, opened, folder);
+      if (closed === undefined) return;
+      await connectors.closeWorkspace(closed).catch((error: unknown) => {
+        log(`The connectors of a folder Studio closed couldn't be closed: ${String(error)}\n`);
+      });
     },
+    profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
   );
 }
 

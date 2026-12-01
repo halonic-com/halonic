@@ -10,8 +10,8 @@ export type OpenedWorkspace = { added: string } | { refused: OpenedWorkspaceRefu
  * Adds `folder`, a folder the person opened after the host started, to
  * `workspaceRoots`, the list every workspace route checks with
  * `namedWorkspace` (requirement `agent-host.opened-workspaces`). The routes
- * hold that same list, so they accept the folder from now on, until the host
- * stops: nothing is saved.
+ * hold that same list, so they accept the folder from now on, until the shell
+ * closes it ({@link closeOpenedWorkspace}) or the host stops: nothing is saved.
  *
  * Only Studio's shell can name one, on its own channel (see
  * `ShellChannel`); no route takes a folder to add. It is checked and added
@@ -71,19 +71,19 @@ export function openWorkspaceReporting(
  * start stays. The shell closes a folder before it takes it away, so its
  * real path still resolves; when it doesn't, the path as named is tried.
  *
- * @returns whether the folder was taken out
+ * @returns the real path taken out, whose connectors the caller closes, or `undefined`
  */
 export function closeOpenedWorkspace(
   workspaceRoots: string[],
   opened: Set<string>,
   folder: string,
-): boolean {
+): string | undefined {
   const real = realPathOf(folder) ?? folder;
-  if (!opened.has(real)) return false;
+  if (!opened.has(real)) return undefined;
   opened.delete(real);
   const index = workspaceRoots.indexOf(real);
   if (index !== -1) workspaceRoots.splice(index, 1);
-  return true;
+  return real;
 }
 
 /** The real paths of `roots`, each kept as named when it can't be read. */

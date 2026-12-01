@@ -24,7 +24,11 @@ verifies("agent-host.opened-workspaces", () => {
     it("takes a notice for itself and passes an answer that waits to the secrets channel", () => {
       const secrets = recordingSecrets();
       const opened: string[] = [];
-      const channel = new ShellChannel(secrets, (folder) => opened.push(folder));
+      const channel = new ShellChannel(
+        secrets,
+        (folder) => opened.push(folder),
+        async () => {},
+      );
 
       channel.receive(dataFrame({ op: "open_workspace", folder: "/work/acme" }));
       channel.receive(dataFrame({ ok: true, value: null }));
@@ -36,10 +40,14 @@ verifies("agent-host.opened-workspaces", () => {
     it("answers each notice with noticed, naming the folder, once the folder is handled", () => {
       const sent: Buffer[] = [];
       const opened: string[] = [];
-      const channel = new ShellChannel(recordingSecrets(), (folder) => {
-        opened.push(folder);
-        expect(sent).toHaveLength(0);
-      });
+      const channel = new ShellChannel(
+        recordingSecrets(),
+        (folder) => {
+          opened.push(folder);
+          expect(sent).toHaveLength(0);
+        },
+        async () => {},
+      );
       channel.open({ send: (frame) => sent.push(frame) });
 
       channel.receive(dataFrame({ op: "open_workspace", folder: "/work/acme" }));
@@ -53,21 +61,28 @@ verifies("agent-host.opened-workspaces", () => {
       });
     });
 
-    it("takes a close notice for itself and answers noticed once the folder is closed", () => {
+    it("answers a close notice only once its connectors have closed", async () => {
       const sent: Buffer[] = [];
       const closed: string[] = [];
+      let finishClose = () => {};
       const channel = new ShellChannel(
         recordingSecrets(),
         () => {},
-        undefined,
         (folder) => {
           closed.push(folder);
-          expect(sent).toHaveLength(0);
+          return new Promise((resolve) => {
+            finishClose = resolve;
+          });
         },
       );
       channel.open({ send: (frame) => sent.push(frame) });
 
       channel.receive(dataFrame({ op: "close_workspace", folder: "/work/acme" }));
+      await Promise.resolve();
+      // Its connectors are still closing, so the shell mustn't take the folder away yet.
+      expect(sent).toHaveLength(0);
+      finishClose();
+      await new Promise((resolve) => setImmediate(resolve));
 
       expect(closed).toEqual(["/work/acme"]);
       const answers = new FrameDecoder().push(Buffer.concat(sent));
@@ -83,8 +98,9 @@ verifies("agent-host.opened-workspaces", () => {
       const channel = new ShellChannel(
         secrets,
         (folder) => opened.push(folder),
-        undefined,
-        (folder) => opened.push(folder),
+        async (folder) => {
+          opened.push(folder);
+        },
       );
       const notNotices = [
         { op: "open_workspace", folder: "/work/acme", extra: true },

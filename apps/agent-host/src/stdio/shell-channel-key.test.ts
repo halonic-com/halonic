@@ -55,6 +55,7 @@ async function channelOverProfile(): Promise<{
   const channel = new ShellChannel(
     secrets,
     () => {},
+    async () => {},
     confirmerKeyRegistration(profile, (text) => logged.push(text)),
   );
   channel.open({ send: (frame) => sent.push(frame) });
@@ -101,7 +102,11 @@ verifies("agent-host.approval-desk-gate", () => {
 
     it("refuses every key on a channel without a profile", async () => {
       const sent: Buffer[] = [];
-      const channel = new ShellChannel(recordingSecrets(), () => {});
+      const channel = new ShellChannel(
+        recordingSecrets(),
+        () => {},
+        async () => {},
+      );
       channel.open({ send: (frame) => sent.push(frame) });
 
       channel.receive(dataFrame({ op: "confirmer_key", publicKey: publicKeyOf() }));
