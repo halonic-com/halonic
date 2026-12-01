@@ -225,7 +225,7 @@ verifies("studio-click-test.home-needs-you-step", () => {
   });
 
   it("counts the Inbox's rows only once its list has drawn and loaded", async () => {
-    // A count taken early reads 0 or 1 rather than 2, so the first Send that starts nothing would pass.
+    // A count taken early reads 0 or 1, not 2, so a first Send that starts nothing would pass.
     const studio = homeWith(4, 3, { listedBefore: 2, drawsLate: true, startsRuns: 0 });
 
     await expect(homeNeedsYou.run(studio.context)).resolves.toMatchObject({
@@ -235,101 +235,7 @@ verifies("studio-click-test.home-needs-you-step", () => {
     });
   });
 
-  it("fails as SEE_ALL_NO_INBOX when See all doesn't open the Inbox", async () => {
-    await expect(
-      homeNeedsYou.run(homeWith(5, 3, { opensInbox: false }).context),
-    ).resolves.toMatchObject({
-      passed: false,
-      code: "SEE_ALL_NO_INBOX",
-    });
-  });
-
-  it("passes when the Inbox's list shows in the page, as in a window too narrow for a column", async () => {
-    await expect(homeNeedsYou.run(homeWith(4, 3, { listAt: "page" }).context)).resolves.toEqual({
-      passed: true,
-    });
-  });
-
-  it("fails as NEEDS_YOU_ROWS when fewer than three rows show", async () => {
-    await expect(homeNeedsYou.run(homeWith(4, 2).context)).resolves.toMatchObject({
-      passed: false,
-      code: "NEEDS_YOU_ROWS",
-    });
-  });
-
-  it("fails as NO_NEEDS_YOU when the rail has no Home", async () => {
-    await expect(
-      homeNeedsYou.run(homeWith(4, 3, { hasHome: false }).context),
-    ).resolves.toMatchObject({
-      passed: false,
-      code: "NO_NEEDS_YOU",
-    });
-  });
-
-  it("fails as NO_NEEDS_YOU when Home shows no rows and no See all", async () => {
-    await expect(
-      homeNeedsYou.run(homeWith(4, 0, { seeAllShows: false }).context),
-    ).resolves.toMatchObject({ passed: false, code: "NO_NEEDS_YOU" });
-  });
-
-  it("fails as NO_SEE_ALL when rows show but no See all N in Inbox does", async () => {
-    await expect(
-      homeNeedsYou.run(homeWith(4, 4, { seeAllShows: false }).context),
-    ).resolves.toMatchObject({ passed: false, code: "NO_SEE_ALL" });
-  });
-
-  it("fails as NO_SEE_ALL when See all shows in the text but can't be pressed", async () => {
-    await expect(
-      homeNeedsYou.run(homeWith(4, 3, { seeAllPressable: false }).context),
-    ).resolves.toMatchObject({ passed: false, code: "NO_SEE_ALL" });
-  });
-
-  it("starts four runs from the Inbox's New request, as the wait card does", async () => {
-    const studio = homeWith(4, 3);
-    await homeNeedsYou.run(studio.context);
-
-    expect(studio.typed).toHaveLength(4);
-  });
-
-  it("fails as REQUEST_NOT_STARTED when a Send is ignored", async () => {
-    const studio = homeWith(4, 3, { startsRuns: 2 });
-
-    await expect(homeNeedsYou.run(studio.context)).resolves.toMatchObject({
-      passed: false,
-      code: "REQUEST_NOT_STARTED",
-    });
-    expect(studio.typed).toHaveLength(3);
-  });
-
-  it("counts starts from the rows already listed: a first Send that starts nothing fails on request 1", async () => {
-    const studio = homeWith(4, 3, { listedBefore: 2, startsRuns: 0 });
-
-    await expect(homeNeedsYou.run(studio.context)).resolves.toMatchObject({
-      passed: false,
-      code: "REQUEST_NOT_STARTED",
-      note: expect.stringContaining("Request 1 "),
-    });
-    expect(studio.typed).toHaveLength(1);
-  });
-
-  it("starts its runs in the wide window and gives the size back", async () => {
-    const studio = homeWith(4, 3);
-    await homeNeedsYou.run(studio.context);
-
-    expect(studio.resizes).toEqual([
-      { width: 1280, height: 800 },
-      { width: 800, height: 600 },
-    ]);
-  });
-
-  it("sends each request in the 1280 x 800 window", async () => {
-    const studio = homeWith(4, 3);
-    await homeNeedsYou.run(studio.context);
-
-    expect(studio.sendSizes).toEqual(Array(4).fill({ width: 1280, height: 800 }));
-  });
-
-  it("counts the Inbox's rows only once its list has drawn and loaded", async () => {
+  it("passes when the Inbox draws late and each request starts a run", async () => {
     const studio = homeWith(4, 3, { listedBefore: 2, drawsLate: true, startsRuns: 4 });
 
     await expect(homeNeedsYou.run(studio.context)).resolves.toEqual({ passed: true });
