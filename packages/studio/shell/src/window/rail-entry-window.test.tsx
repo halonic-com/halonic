@@ -208,7 +208,18 @@ verifies("shell.rail-entry-window", () => {
     const home = await mountEntry("home", "Home");
 
     expect(element.querySelector('nav[aria-label="Apps"]')).toBeNull();
+    expect(element.querySelector('[data-rail-entry-window="home"]')).not.toBeNull();
     await home.unmount();
+  });
+
+  // HAL-22697: as Studio's window's list column, 34% of the window, 180 to 380px.
+  it("gives the entry's list the width Studio's window gives its list column", async () => {
+    const runs = await mountRuns();
+
+    const list = element.querySelector<HTMLElement>("[data-rail-entry-list]");
+    // jsdom's window is 1024px wide.
+    expect(list?.style.width).toBe("348px");
+    await runs.unmount();
   });
 
   it("opens an item of its own sub-app in the window, and one of another in Studio's window", async () => {

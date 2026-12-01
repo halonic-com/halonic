@@ -6,12 +6,14 @@ import type { Registered } from "../points/point-store.ts";
 import type { RailEntry } from "../points/rail.ts";
 import { selectedRailEntry } from "../rail/rail-selection.ts";
 import type { Shell } from "../shell.ts";
+import { columnWidthFor } from "../sidebar/sidebar-width.ts";
 import { currentLocation, homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { frameListAt, PlaceListColumn } from "./place-list-column.tsx";
 import { itemLocationOf } from "./show-item.ts";
 import { StudioPage } from "./studio-page.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
+import { useWindowWidth } from "./title-bar-start.tsx";
 
 /** Props for {@link RailEntryWindow}. */
 export interface RailEntryWindowProps {
@@ -60,6 +62,8 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
   );
   const contextFor = useEntryContext(props, openTo);
   const wide = usePresentation() === "desktop" && !useNarrow();
+  // The list is as wide as Studio's window's list column at the same window width, with no edge.
+  const listWidth = columnWidthFor(useWindowWidth());
   const places = useMemo(() => contributions.places.list(), [contributions]);
   const list = wide
     ? frameListAt(places, contributions.itemKinds, contributions.rail.page, location.key)
@@ -77,7 +81,11 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
   return (
     <div data-rail-entry-window={entry.id} className="flex min-h-0 flex-1 gap-2">
       {list === undefined ? null : (
-        <div data-rail-entry-list="" className="flex w-72 shrink-0 flex-col">
+        <div
+          data-rail-entry-list=""
+          className="flex shrink-0 flex-col"
+          style={{ width: `${listWidth}px` }}
+        >
           <PlaceListColumn
             list={list}
             tabs={tabs}

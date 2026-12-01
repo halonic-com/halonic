@@ -177,6 +177,19 @@ verifies("kit.context-menu", () => {
     expect(document.activeElement).toBe(items[2]);
   });
 
+  it("opens below its anchor when it has one, and gives the focus back to the element", async () => {
+    const { tab, menu, openFor } = renderContextMenu();
+    const anchor = tab.parentElement as HTMLElement;
+    vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 32, y: 8, width: 64, height: 60 }),
+    );
+    await openFor({ element: tab, anchor });
+    expect(menu.style.left).toBe("32px");
+    expect(menu.style.top).toBe("72px");
+    await press("Escape");
+    expect(document.activeElement).toBe(tab);
+  });
+
   it("closes with Escape or Tab and gives the focus back to the element", async () => {
     for (const key of ["Escape", "Tab"]) {
       const { tab, menu, onClose, openFor } = renderContextMenu();

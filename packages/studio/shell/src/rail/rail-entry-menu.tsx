@@ -35,35 +35,40 @@ export interface RailEntryMenu {
  * Messenger and Inbox for now (`appWindowIdOf`).
  */
 export function useRailEntryMenu(openAppWindow: OpenAppWindow | undefined): RailEntryMenu {
-  const [target, setTarget] = useState<RailEntryMenuTarget | undefined>(undefined);
+  // The entry the menu was last opened for: the closed menu, which stays drawn so its press tracker
+  // sees the next right-click's press (HAL-22697), keeps that entry's label and item.
+  const [last, setLast] = useState<RailEntryMenuTarget | undefined>(undefined);
+  const [open, setOpen] = useState(false);
+  const openFor = (target: RailEntryMenuTarget) => {
+    setLast(target);
+    setOpen(true);
+  };
   const openersFor = (entry: RailEntry): RailEntryMenuOpeners => {
     if (openAppWindow === undefined || appWindowIdOf(entry.id) === undefined) return {};
     return {
       onContextMenu: (event) => {
         event.preventDefault();
         // The Menu key may send a `contextmenu` of its own after its keydown opened the menu.
-        if (target?.entry.id === entry.id && target.at === undefined) return;
+        if (open && last?.entry.id === entry.id && last.at === undefined) return;
         const element = buttonIn(event.currentTarget);
-        setTarget({ entry, element, at: { x: event.clientX, y: event.clientY } });
+        openFor({ entry, element, at: { x: event.clientX, y: event.clientY } });
       },
       onKeyDown: (event) => {
         if (!opensMenu(event)) return;
         event.preventDefault();
-        setTarget({ entry, element: buttonIn(event.currentTarget) });
+        openFor({ entry, element: buttonIn(event.currentTarget), anchor: event.currentTarget });
       },
     };
   };
-  const id = target === undefined ? undefined : appWindowIdOf(target.entry.id);
-  // Drawn only while open: a closed menu would still put its label among the rail's names.
-  if (target === undefined || id === undefined || openAppWindow === undefined) {
-    return { openersFor, menu: null };
-  }
+  // Drawn wherever an entry can have a menu: a menu drawn only while open would miss the press.
+  if (openAppWindow === undefined) return { openersFor, menu: null };
+  const id = last === undefined ? undefined : appWindowIdOf(last.entry.id);
   const menu = (
     <ContextMenu
-      label={target.entry.label}
-      entries={[openItem(id, openAppWindow)]}
-      target={target}
-      onClose={() => setTarget(undefined)}
+      label={last?.entry.label ?? ""}
+      entries={id === undefined ? [] : [openItem(id, openAppWindow)]}
+      target={open ? last : undefined}
+      onClose={() => setOpen(false)}
     />
   );
   return { openersFor, menu };

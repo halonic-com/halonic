@@ -41,6 +41,7 @@ function subscribeToResize(listener: () => void): () => void {
   return () => window.removeEventListener("resize", listener);
 }
 
-function useWindowWidth(): number {
+/** The window's width in pixels, drawn again as the window resizes. */
+export function useWindowWidth(): number {
   return useSyncExternalStore(subscribeToResize, () => window.innerWidth);
 }
