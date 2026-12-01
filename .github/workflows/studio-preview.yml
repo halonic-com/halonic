@@ -347,14 +347,20 @@ jobs:
         run: |
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Halonic'
           $setup = Resolve-Path "dist/Halonic-$env:PREVIEW_VERSION-windows-x64-setup.exe"
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Halonic\Halonic.exe'
           foreach ($installer in "apps/studio/src-tauri/older/older-setup.exe", $setup) {
+            # A silent update stops with exit code 2 while any process still
+            # uses the Halonic.exe the older install just wrote (HAL-22696).
+            if (Test-Path $exe) {
+              pwsh apps/studio/src-tauri/windows/wait-until-unused.ps1 -Path $exe
+              if ($LASTEXITCODE -ne 0) { throw "Halonic.exe is still in use before the update" }
+            }
             $p = Start-Process $installer -ArgumentList '/S' -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "$(Split-Path -Leaf $installer) exited with $($p.ExitCode)" }
             "$(Split-Path -Leaf $installer): installed $((Get-ItemProperty $key).DisplayVersion)"
           }
           $installed = (Get-ItemProperty $key).DisplayVersion
           if ($installed -ne $env:PREVIEW_VERSION) { throw "Installed apps shows $installed, not $env:PREVIEW_VERSION" }
-          $exe = Join-Path $env:LOCALAPPDATA 'Programs\Halonic\Halonic.exe'
           if (-not (Test-Path $exe)) { throw "Halonic isn't in the default folder" }
           $app = Start-Process $exe -PassThru
           Start-Sleep -Seconds 20
