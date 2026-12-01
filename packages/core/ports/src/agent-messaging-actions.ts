@@ -10,6 +10,7 @@ import {
   actionKeptProblem,
   actionOutcomes,
   actionStepFailures,
+  isActionKeptName,
   maxActionErrorLength,
   maxActionStep,
 } from "@halonicjs/events";
@@ -30,6 +31,9 @@ export interface InboxActionRequest {
   expect?: Readonly<Record<string, ActionParameterValue>>;
   expires: string;
 }
+
+/** The most field names a `state-changed` step lists in `changed`. */
+export const maxActionChangedNames = 20;
 
 /** A service's own error message, cut to `maxActionErrorLength`. The marker travels with the text, so whoever reads it quotes it. */
 export interface UntrustedText {
@@ -53,6 +57,12 @@ export interface ActionResultStep {
   failure?: ActionStepFailure;
   /** For `failed`: what the service said, untrusted. */
   error?: UntrustedText;
+  /**
+   * For a `state-changed` failure: the names of the fields that changed since
+   * the requester looked, in the order the stop gave them, each once. Never
+   * their values: a stopped gate wasn't approved, so nothing it read leaves.
+   */
+  changed?: readonly string[];
   /** For `succeeded`: the user did it by hand ("Done by hand"), so the result says so. */
   byHand?: true;
 }
@@ -103,15 +113,17 @@ export function answerFitsItem(item: InboxItem, answer: InboxAnswer): boolean {
 
 const stepOutcomes: readonly string[] = ["succeeded", "failed", "skipped"];
 const answerFields = ["kind", "outcome", "steps"];
-const stepFields = ["step", "outcome", "status", "kept", "failure", "error", "byHand"];
+const stepFields = ["step", "outcome", "status", "kept", "failure", "error", "changed", "byHand"];
 
 /**
  * Checks a value against the allow-list of an `action-result` answer
  * (requirement `ports.agent-messaging-actions`). Every field must be on the
  * list and hold what it says: kept fields are plain values under the names
  * `isActionKeptName` allows (a plain name, or up to 3 of them joined by `.`),
- * error text is marked untrusted and at most 300 characters, and `kept`,
- * `failure` and `error` appear only on the outcome they belong to. So an
+ * error text is marked untrusted and at most 300 characters, `changed` holds
+ * at most `maxActionChangedNames` distinct field names (the same names) and
+ * only on a `state-changed` failure, and `kept`, `failure` and `error` appear
+ * only on the outcome they belong to. So an
  * account name, a token or a whole answer body can't ride along under any
  * name. The outcome must agree with the steps, and steps come in the order
  * the stepper ran them, each once. A provider checks an answer before it sends it on; the engine checks
@@ -190,9 +202,27 @@ function stepProblems(value: unknown, at: string): string[] {
   );
   only("error", "failed", untrustedTextProblem(value["error"]));
   only("byHand", "succeeded", value["byHand"] === true ? undefined : "not true");
+  if (value["changed"] !== undefined) {
+    const problem =
+      value["failure"] === "state-changed"
+        ? changedNamesProblem(value["changed"])
+        : "only for state-changed";
+    if (problem !== undefined) problems.push(`${at}changed: ${problem}`);
+  }
   if (outcome === "failed" && value["failure"] === undefined)
     problems.push(`${at}failure: missing`);
   return problems;
+}
+
+/** A problem with a step's changed field names; it never repeats a name, since a name can be anything. */
+function changedNamesProblem(value: unknown): string | undefined {
+  if (!Array.isArray(value)) return "not a list";
+  if (value.length === 0) return "no names";
+  if (value.length > maxActionChangedNames) return `more than ${maxActionChangedNames}`;
+  if (!value.every((name) => typeof name === "string" && isActionKeptName(name))) {
+    return "a name not allowed";
+  }
+  return new Set(value).size === value.length ? undefined : "a name repeated";
 }
 
 function untrustedTextProblem(value: unknown): string | undefined {

@@ -67,6 +67,7 @@ export {
   answerFitsItem,
   checkActionResultAnswer,
   type InboxActionRequest,
+  maxActionChangedNames,
   type UntrustedText,
 } from "./agent-messaging-actions.ts";
 export {
