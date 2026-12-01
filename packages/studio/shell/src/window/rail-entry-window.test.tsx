@@ -269,3 +269,29 @@ verifies("shell.rail-entry-window", () => {
     expect(opened).toEqual(["inbox"]);
   });
 });
+
+verifies("shell.phone-shortcut", () => {
+  it("runs Home alone edge to edge on a phone, under its own visible heading", async () => {
+    media.resize(390, 844);
+    const home = await mountEntry("home", "Home");
+
+    const frame = element.querySelector("[data-focused-app]");
+    expect(frame?.className.split(" ")).not.toContain("p-2");
+    expect(frame?.className.split(" ")).toContain("bg-surface");
+    const panel = element.querySelector('[data-rail-entry-window="home"] main');
+    expect(panel?.className.split(" ")).not.toEqual(
+      expect.arrayContaining(["rounded-lg", "border"]),
+    );
+    expect(element.querySelector("main h1")?.className.split(" ")).not.toContain("sr-only");
+    await home.unmount();
+  });
+
+  it("keeps the frame and the framed panel from 600px wide", async () => {
+    const home = await mountEntry("home", "Home");
+
+    expect(element.querySelector("[data-focused-app]")?.className.split(" ")).toContain("p-2");
+    const panel = element.querySelector('[data-rail-entry-window="home"] main');
+    expect(panel?.className.split(" ")).toEqual(expect.arrayContaining(["rounded-lg", "border"]));
+    await home.unmount();
+  });
+});

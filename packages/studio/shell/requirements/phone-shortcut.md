@@ -10,6 +10,8 @@ When the address has no `?app=`, or names Settings or a sub-app the served Studi
 
 When a sub-app shown alone opens a page of another sub-app, the served Studio shall open its normal address in the same tab, with that page open, as Studio's window opens it on the desktop.
 
+While a sub-app is shown alone on a phone (narrower than 600px), the served Studio shall draw it edge to edge on one ground, with no frame round it and no edge or rounded corners on its panels, as today's phone layout does; Home and the Inbox shown alone shall show their own heading there, since no top bar names them.
+
 While a sub-app is shown alone, its pages shall run as the served page does, on a phone or in a computer's browser, as they do in today's layout (`studio.served-inbox-trust`, `shell.page-unreachable`).
 
 ## Examples
@@ -20,6 +22,9 @@ While a sub-app is shown alone, its pages shall run as the served page does, on 
 - Given Halonic served on Acme,
   when the person opens `/?app=home`,
   then the page shows Home alone, with no rail and no bottom bar.
+- Given Halonic served on Acme, with a reply waiting,
+  when the person opens `/?app=inbox` on a phone 390px wide,
+  then the Inbox runs edge to edge on one ground under its heading "Inbox", and the open card's title reads "Approve this reply?" in full.
 - Given Halonic served on Acme (the served Studio has no Messenger),
   when the person opens `/?app=messenger`,
   then the page shows today's layout.

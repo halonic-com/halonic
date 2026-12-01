@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { NarrowProvider } from "@halonicjs/studio-kit";
+import { NarrowProvider, PresentationProvider } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it } from "vitest";
@@ -84,5 +84,42 @@ verifies("inbox.framed-sidebar", () => {
     const { list, item } = panes(root);
     expect(classesOf(list)).toContain("hidden");
     expect(classesOf(item)).toEqual(expect.arrayContaining(["flex", "rounded-lg"]));
+  });
+});
+
+verifies("shell.phone-shortcut", () => {
+  async function openOnPhone() {
+    const root = render(
+      <PresentationProvider presentation="phone">
+        <NarrowProvider narrow>
+          <InboxView inbox={new Inbox(fakeRuns([review]).runs, now)} now={now} framed />
+        </NarrowProvider>
+      </PresentationProvider>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return root;
+  }
+
+  it("runs the Inbox's own window on a phone on one ground, as the phone's Inbox, under its heading", async () => {
+    const root = await openOnPhone();
+
+    const heading = root.querySelector("h1");
+    expect(heading?.textContent).toBe("Inbox");
+    expect(heading?.closest(".sr-only")).toBeNull();
+    // The rows start as far in as the phone's Inbox's, with no frame of their own.
+    expect(
+      classesOf(
+        root.querySelector('[data-pane="list"] [role="grid"]')?.closest(".overflow-y-auto") ?? null,
+      ),
+    ).toContain("px-2");
+
+    await openFirstRow(root);
+    const { item } = panes(root);
+    expect(classesOf(item)).not.toEqual(expect.arrayContaining(["rounded-lg"]));
+    expect(classesOf(item)).not.toContain("bg-app-panel");
+    expect(classesOf(item?.parentElement ?? null)).not.toContain("gap-2");
+    expect(item?.textContent).toContain("Approve this reply?");
   });
 });

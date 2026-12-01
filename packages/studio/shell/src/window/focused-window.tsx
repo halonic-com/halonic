@@ -7,9 +7,11 @@ import {
   type OpenExternal,
   OpenExternalProvider,
   openInNewTab,
+  type Presentation,
   PresentationProvider,
   ToastRegion,
   ToastStoreProvider,
+  usePresentation,
   useWaitedMs,
   WaitingLine,
 } from "@halonicjs/studio-kit";
@@ -151,7 +153,7 @@ function FocusedFrame(props: FocusedWindowProps) {
               <ToastStoreProvider store={toasts}>
                 <div
                   data-focused-app={app.id}
-                  className={`relative flex h-dvh flex-col text-fg ${frameClassOf(app)}`}
+                  className={`relative flex h-dvh flex-col text-fg ${frameClassOf(app, presentation)}`}
                 >
                   <FocusedContent {...props} opening={opening === true} />
                   <ToastRegion store={toasts} />
@@ -166,9 +168,19 @@ function FocusedFrame(props: FocusedWindowProps) {
   );
 }
 
-/** The frame round a focused app's view; a floating app's window is see-through, so it has none. */
-function frameClassOf(app: FocusedAppContribution): string {
-  return app.floating === true ? "" : `p-2 ${focusedFrameClass}`;
+/**
+ * The frame round a focused app's view; a floating app's window is see-through, so it has none. On
+ * a phone the view runs edge to edge on the page's ground, as the phone layout does
+ * (`shell.phone-shortcut`).
+ */
+function frameClassOf(app: FocusedAppContribution, presentation: Presentation): string {
+  if (app.floating === true) return "";
+  return presentation === "phone" ? "bg-surface" : `p-2 ${focusedFrameClass}`;
+}
+
+/** The focused app's panel on the frame, or none on a phone, which draws no frame. */
+function usePanelClass(): string {
+  return usePresentation() === "phone" ? "" : focusedPanelClass;
 }
 
 /** The app's page for the workspace, the wait while it opens, or the way to open Halonic. */
@@ -195,6 +207,7 @@ function OpeningWorkspace({
   readonly app: FocusedAppContribution;
   readonly openStudio: () => void;
 }) {
+  const panelClass = usePanelClass();
   const [since] = useState(() => new Date());
   const waitedMs = useWaitedMs(since);
   const actions =
@@ -202,7 +215,7 @@ function OpeningWorkspace({
       ? []
       : [{ label: focusedWindowWords.openHalonic, onClick: openStudio }];
   return (
-    <main className={`flex flex-1 items-center justify-center ${focusedPanelClass}`}>
+    <main className={`flex flex-1 items-center justify-center ${panelClass}`}>
       <h1 className="sr-only">{`${appName} ${app.title}`}</h1>
       <WaitingLine what={welcomeOpenWords.steps.workspace} waitedMs={waitedMs} actions={actions} />
     </main>
@@ -216,8 +229,9 @@ function NoWorkspace({
   readonly app: FocusedAppContribution;
   readonly openStudio: () => void;
 }) {
+  const panelClass = usePanelClass();
   return (
-    <main className={`flex flex-1 items-center justify-center ${focusedPanelClass}`}>
+    <main className={`flex flex-1 items-center justify-center ${panelClass}`}>
       <h1 className="sr-only">{`${appName} ${app.title}`}</h1>
       <EmptyState
         title={focusedWindowWords.noWorkspace}
@@ -230,6 +244,7 @@ function NoWorkspace({
 function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWorkspace }) {
   const { shell, app, entry, workspace } = props;
   const host = props.host ?? "desktop-app";
+  const panelClass = usePanelClass();
   // No context for the app's own feature up front: a rail entry's own window may be the shell's,
   // as Home's is, and the shell is no feature.
   const contextFor = useCallback(
@@ -269,7 +284,7 @@ function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWor
     <>
       {prompt}
       {app.panel === true ? (
-        <main className={`flex min-h-0 flex-1 flex-col ${focusedPanelClass}`}>{page}</main>
+        <main className={`flex min-h-0 flex-1 flex-col ${panelClass}`}>{page}</main>
       ) : (
         <div className="flex min-h-0 flex-1 flex-col">{page}</div>
       )}
