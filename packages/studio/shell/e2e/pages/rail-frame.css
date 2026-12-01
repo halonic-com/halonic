@@ -1,0 +1,8 @@
+/*
+ * The rail page's CSS: the e2e pages' entry, plus the kit's Inter. The rail's names are measured
+ * against its edges, so they must be drawn in the face the Studio ships, not the runner's
+ * fallback, whose words have other widths (HAL-22678). The other pages keep the fallback.
+ */
+
+@import "./e2e.css";
+@import "@halonicjs/studio-kit/fonts";

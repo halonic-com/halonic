@@ -207,13 +207,14 @@ function RailItem({
 
 /**
  * The button with its name under it, when the rail shows names (`shell.rail-tablet`). There the
- * button's own area reaches over the name's 16px and the rail's width, so a tap on the name opens
- * the entry as a tap on the icon does, a Ctrl-click and a middle click included.
+ * button's own area reaches over the name's 16px and the rail's whole 72px (the 40px button and
+ * 16px on each side), so a tap on the name opens the entry as a tap on the icon does, a Ctrl-click
+ * and a middle click included.
  */
 const nameColumn = [
   "flex w-(--spacing-rail) flex-col items-center",
   "[&:has([data-rail-name])>:is(button,a)]:after:absolute",
-  "[&:has([data-rail-name])>:is(button,a)]:after:-inset-x-3",
+  "[&:has([data-rail-name])>:is(button,a)]:after:-inset-x-4",
   "[&:has([data-rail-name])>:is(button,a)]:after:top-0",
   "[&:has([data-rail-name])>:is(button,a)]:after:-bottom-4",
 ].join(" ");

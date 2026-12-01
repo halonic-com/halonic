@@ -11,6 +11,8 @@ const wide = { width: 1280, height: 800 };
 const narrow = { width: 640, height: 800 };
 /** The rail's axis: the middle of its 64px. */
 const railAxis = 32;
+/** The rail names' face and size, as the kit's caption and theme-font.css name them. */
+const nameFont = '500 12px "Inter Variable"';
 
 interface Box {
   readonly x: number;
@@ -124,14 +126,15 @@ test("at 640px the Places button sits on the rail's axis", async ({ page }) => {
 test("in a short window at 640px the Places button sits on the 64px rail's axis", async ({
   page,
 }) => {
-  await openWindow(page, { width: 640, height: 360 });
+  const rail = await box(await openWindow(page, { width: 640, height: 360 }));
   const places = await box(page.locator("header").getByRole("button", { name: "Places" }));
-  expect(places.x + places.width / 2).toBe(railAxis);
+  expect(rail.width).toBe(64);
+  expect(places.x + places.width / 2).toBe(rail.x + rail.width / 2);
 });
 
 /**
  * `shell.rail-tablet`: at a tablet's width each name sits under its button, inside the rail's
- * 64px with no text cut off, and the next button starts below it. Messenger is the longest name.
+ * 72px with no text cut off, and the next button starts below it. Messenger is the longest name.
  * The jsdom test in `studio-rail-tablet.test.tsx` names the requirement; the capture is attached
  * to the report.
  */
@@ -163,7 +166,9 @@ test("at 768px each entry's name sits under its icon, inside the rail", async ({
 
 /**
  * The name's own text, not its box, which `max-w-full` holds to the rail: "Messenger" was 66px in
- * a 64px rail and crossed into the panel (look check HAL-22653). A `Range` measures the glyphs.
+ * a 64px rail and crossed into the panel (look check HAL-22653). A `Range` measures the glyphs,
+ * and only once the page has Inter: `font-display: swap` draws the fallback first, and the
+ * runner's fallback can be narrower, which let that overflow pass (HAL-22678).
  */
 test("at 768px the text of every name keeps 2px or more from each edge of the rail", async ({
   page,
@@ -171,6 +176,14 @@ test("at 768px the text of every name keeps 2px or more from each edge of the ra
   const rail = await openWindow(page, { width: 768, height: 800 });
   const railBox = await box(rail);
   await expect(rail.locator("[data-rail-name]", { hasText: "Messenger" })).toBeVisible();
+  const drawnInInter = await page.evaluate(async (font) => {
+    // `check` is true when no face matches the family at all; `load` then resolves empty.
+    const faces = await document.fonts.load(font);
+    await document.fonts.ready;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return faces.length > 0 && document.fonts.check(font);
+  }, nameFont);
+  expect(drawnInInter, "the page draws the rail's names in Inter").toBe(true);
   const texts = await rail.locator("[data-rail-name]").evaluateAll((names) =>
     names.map((name) => {
       const range = document.createRange();
@@ -194,6 +207,29 @@ test("at 768px a click on an entry's name opens it, as one on its icon does", as
     "aria-current",
     "page",
   );
+});
+
+/**
+ * The name's tap area spans the whole 72px rail, so a tap near either edge, beside a long name's
+ * outer pixels, opens the entry too (HAL-22678).
+ */
+test("at 768px a click 2px inside either edge of the rail, at a name's height, opens the entry", async ({
+  page,
+}) => {
+  const rail = await openWindow(page, { width: 768, height: 800 });
+  const railBox = await box(rail);
+  const edges = [
+    { entry: "Library", x: railBox.x + 2 },
+    { entry: "Inbox", x: railBox.x + railBox.width - 2 },
+  ];
+  for (const { entry, x } of edges) {
+    const name = await box(rail.locator("[data-rail-name]", { hasText: entry }));
+    await page.mouse.click(x, name.y + name.height / 2);
+    await expect(rail.getByRole("button", { name: entry, exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  }
 });
 
 test("in a short window at 640px the rail shows no names and Settings stays inside", async ({
