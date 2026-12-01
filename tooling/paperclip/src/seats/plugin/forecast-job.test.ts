@@ -7,6 +7,7 @@ import type { ForecastRun } from "../forecast/scenarios.ts";
 import type { WindowKey } from "../forecast/types.ts";
 import type { AgentUsage, SeatReading } from "../records.ts";
 import { type ForecastJobApi, type ForecastJobDeps, runSeatsForecast } from "./forecast-job.ts";
+import type { StoredSeatReadings } from "./stored-readings.ts";
 
 // Made-up company, seat, folder, connection, agent and model only.
 const settings = {
@@ -56,11 +57,18 @@ const goodReading = {
   weekByModel: {},
 };
 
+const stalled: StoredSeatReadings = {
+  seatId: "seat-a",
+  latest: { ...goodReading, at: at(-25 * 60) },
+  lastGood: { ...goodReading, at: at(-25 * 60) },
+};
+
 function setup(
   options: {
     settings?: Record<string, unknown>;
     fits?: Calibration[];
     recent?: SeatReading[];
+    stored?: StoredSeatReadings[];
   } = {},
 ) {
   const logs: string[] = [];
@@ -82,13 +90,7 @@ function setup(
       since: async () => options.recent ?? [goodReading],
     },
     stored: {
-      latest: async () => [
-        {
-          seatId: "seat-a",
-          latest: { ...goodReading, at: at(-25 * 60) },
-          lastGood: { ...goodReading, at: at(-25 * 60) },
-        },
-      ],
+      latest: async () => options.stored ?? [stalled],
     },
     history: {
       placementsSince: async () => [
@@ -184,17 +186,66 @@ verifies("paperclip.seats-forecast-job", () => {
     expect(points).toEqual([]);
     expect(state.size).toBe(0);
   });
+});
 
-  test("logs an error when the forecast is empty although the seats have stored readings", async () => {
-    // HAL-22450: seats.read stopped storing, so the last day held no reading and the forecast went empty.
+verifies("paperclip.seats-forecast-empty-alert", () => {
+  test("logs the newest good reading's age when the forecast is empty although the seats have stored readings", async () => {
+    // HAL-22450: seats.read stopped storing, so the last day held no
+    // reading and the forecast went empty.
     const { ctx, deps, errors, logs } = setup({ recent: [] });
 
     await runSeatsForecast(ctx, deps);
 
     expect(logs[0]).toContain("0 seat windows");
     expect(errors).toEqual([
-      "seats.forecast: no seat window to forecast, but the seats have stored readings; the newest is 25.0 hours old and the forecast reads only the last 24 hours. Check that seats.read still stores readings.",
+      "seats.forecast: no seat window to forecast, but the seats have stored readings; the newest good one is 25.0 hours old and the forecast reads only good readings of the last 24 hours. Check that seats.read still stores readings and that they succeed.",
     ]);
+  });
+
+  test("takes the age from the newest good reading when the newer ones failed", async () => {
+    const failed = { ...goodReading, at: at(-6), error: "signed out" } as SeatReading;
+    const { ctx, deps, errors } = setup({
+      recent: [failed],
+      stored: [{ seatId: "seat-a", latest: failed, lastGood: stalled.lastGood }],
+    });
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("the newest good one is 25.0 hours old");
+  });
+
+  test("says no seat has a good reading when every stored reading failed", async () => {
+    const failed = { ...goodReading, at: at(-6), error: "signed out" } as SeatReading;
+    const { ctx, deps, errors } = setup({
+      recent: [failed],
+      stored: [{ seatId: "seat-a", latest: failed, lastGood: undefined }],
+    });
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(errors).toEqual([
+      "seats.forecast: no seat window to forecast, and no seat has a good stored reading; the forecast reads only good readings of the last 24 hours. Check that the seats are signed in and seats.read succeeds.",
+    ]);
+  });
+
+  test("logs nothing when no seat has a stored reading", async () => {
+    const { ctx, deps, errors } = setup({ recent: [], stored: [] });
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(errors).toEqual([]);
+  });
+
+  test("ignores stored readings of a seat the settings don't list", async () => {
+    const { ctx, deps, errors } = setup({
+      recent: [],
+      stored: [{ ...stalled, seatId: "seat-unlisted" }],
+    });
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(errors).toEqual([]);
   });
 
   test("raises no alert when the forecast has seat windows", async () => {

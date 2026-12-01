@@ -5,6 +5,7 @@ import { poolDays } from "../forecast/pool.ts";
 import { type ForecastRun, forecastRuns } from "../forecast/scenarios.ts";
 import type { SeatForecastInput } from "../forecast/seat-forecast.ts";
 import { dayMs, hourMs, windowReadings } from "../forecast/types.ts";
+import type { SeatReading } from "../records.ts";
 import { counted, forecastSeats } from "./calibrate-job.ts";
 import type { ForecastStore } from "./forecast-store.ts";
 import type { HistoryStore } from "./history-store.ts";
@@ -132,8 +133,10 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
 
 /**
  * Logs an error when the forecast has no seat window although the seats have
- * stored readings: the forecast reads only the last day, so this means
- * `seats.read` stopped storing readings (HAL-22450), not that the seats are empty.
+ * stored readings. The forecast uses only good readings of the last day, so
+ * either `seats.read` stopped storing (HAL-22450) or its reads have failed
+ * since the newest good one; the message gives that reading's age. A seat
+ * with no stored reading at all, such as on a fresh install, raises nothing.
  */
 async function alertEmptyForecast(
   ctx: ForecastJobApi,
@@ -142,16 +145,30 @@ async function alertEmptyForecast(
   now: Date,
 ): Promise<void> {
   const seatIds = new Set(owner.settings.seats.map((seat) => seat.id));
-  const newest = (await deps.stored.latest())
-    .filter((stored) => seatIds.has(stored.seatId))
-    .map((stored) => Date.parse(stored.latest.at))
-    .reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
-  if (newest === Number.NEGATIVE_INFINITY) {
+  const stored = (await deps.stored.latest()).filter((seat) => seatIds.has(seat.seatId));
+  if (stored.length === 0) {
     return;
   }
-  const hours = (now.getTime() - newest) / hourMs;
+  const window = `the forecast reads only good readings of the last ${counted(readingDays * 24, "hour")}`;
+  const newestGood = newestAt(stored.map((seat) => seat.lastGood));
+  if (newestGood === undefined) {
+    ctx.logger.error(
+      `seats.forecast: no seat window to forecast, and no seat has a good stored reading; ${window}. Check that the seats are signed in and seats.read succeeds.`,
+      { companyId: owner.companyId },
+    );
+    return;
+  }
+  const hours = (now.getTime() - newestGood) / hourMs;
   ctx.logger.error(
-    `seats.forecast: no seat window to forecast, but the seats have stored readings; the newest is ${hours.toFixed(1)} hours old and the forecast reads only the last ${counted(readingDays * 24, "hour")}. Check that seats.read still stores readings.`,
+    `seats.forecast: no seat window to forecast, but the seats have stored readings; the newest good one is ${hours.toFixed(1)} hours old and ${window}. Check that seats.read still stores readings and that they succeed.`,
     { companyId: owner.companyId },
   );
+}
+
+/** The newest time among the readings, in epoch milliseconds, or undefined when there is none. */
+function newestAt(readings: readonly (SeatReading | undefined)[]): number | undefined {
+  const times = readings.flatMap((reading) =>
+    reading === undefined ? [] : [Date.parse(reading.at)],
+  );
+  return times.length === 0 ? undefined : Math.max(...times);
 }
