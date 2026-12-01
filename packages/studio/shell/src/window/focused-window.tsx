@@ -26,11 +26,13 @@ import { FrameRegions } from "../frame/frame-regions.tsx";
 import { PageErrorBoundary } from "../page/page-error-boundary.tsx";
 import type { FocusedAppContribution } from "../points/frame.ts";
 import type { Registered } from "../points/point-store.ts";
+import type { RailEntry } from "../points/rail.ts";
 import type { Shell } from "../shell.ts";
 import { SignInPrompt } from "../sign-in-needed/sign-in-prompt.tsx";
 import { LoadedView } from "../view-loading.tsx";
 import { welcomeOpenWords } from "../welcome/welcome-open-words.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
+import type { RailEntryWindowProps } from "./rail-entry-window.tsx";
 import type { PlaceViewProps } from "./studio-page.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
 import { type ChosenFormat, WindowFormatLocale } from "./window-format.tsx";
@@ -69,8 +71,18 @@ export function focusedWindowTitle(title: string, workspace?: string): string {
 export interface FocusedWindowProps {
   /** The registered features and the window's announcer, close stack and toasts. */
   readonly shell: Shell;
-  /** The focused app the window's label names, as its feature added it. */
+  /** The focused app the window's label names, as its feature added it or `appWindowFor` built it. */
   readonly app: Registered<FocusedAppContribution>;
+  /**
+   * The rail entry whose own window this is, when no feature added a view for it
+   * (`appWindowFor`): the window draws the entry's page (`shell.rail-entry-window`).
+   */
+  readonly entry?: Registered<RailEntry> | undefined;
+  /**
+   * Opens another sub-app's page in Studio's window, by its tab key: the desktop app's
+   * `open_in_main_window`. Only a rail entry's own window uses it.
+   */
+  readonly openInMainWindow?: ((key: string) => void) | undefined;
   /** The workspace Studio last had open, or `undefined` when Halonic has none yet. */
   readonly workspace: StudioWorkspace | undefined;
   /**
@@ -102,8 +114,7 @@ export interface FocusedWindowProps {
  * box, draws on the see-through window itself, with no frame.
  */
 export function FocusedWindow(props: FocusedWindowProps) {
-  const { shell, app, workspace, opening, language, regionFormat, chosenFormat, openStudio } =
-    props;
+  const { shell, app, workspace, opening, language, regionFormat, chosenFormat } = props;
   const { announcer, closeStack, toasts } = shell;
   const presentation = usePresentationFromWidth();
   const narrow = useNarrowFromWidth();
@@ -125,13 +136,7 @@ export function FocusedWindow(props: FocusedWindowProps) {
                   data-focused-app={app.id}
                   className={`relative flex h-dvh flex-col text-fg ${frameClassOf(app)}`}
                 >
-                  <FocusedContent
-                    shell={shell}
-                    app={app}
-                    workspace={workspace}
-                    opening={opening === true}
-                    openStudio={openStudio}
-                  />
+                  <FocusedContent {...props} opening={opening === true} />
                   <ToastRegion store={toasts} />
                 </div>
                 <FrameRegions announcer={announcer} />
@@ -150,20 +155,9 @@ function frameClassOf(app: FocusedAppContribution): string {
 }
 
 /** The app's page for the workspace, the wait while it opens, or the way to open Halonic. */
-function FocusedContent({
-  shell,
-  app,
-  workspace,
-  opening,
-  openStudio,
-}: {
-  readonly shell: Shell;
-  readonly app: Registered<FocusedAppContribution>;
-  readonly workspace: StudioWorkspace | undefined;
-  readonly opening: boolean;
-  readonly openStudio: () => void;
-}) {
-  if (workspace !== undefined) return <FocusedPage shell={shell} app={app} workspace={workspace} />;
+function FocusedContent(props: FocusedWindowProps & { readonly opening: boolean }) {
+  const { app, workspace, opening, openStudio } = props;
+  if (workspace !== undefined) return <FocusedPage {...props} workspace={workspace} />;
   if (opening) return <OpeningWorkspace app={app} openStudio={openStudio} />;
   return <NoWorkspace app={app} openStudio={openStudio} />;
 }
@@ -216,15 +210,8 @@ function NoWorkspace({
   );
 }
 
-function FocusedPage({
-  shell,
-  app,
-  workspace,
-}: {
-  readonly shell: Shell;
-  readonly app: Registered<FocusedAppContribution>;
-  readonly workspace: StudioWorkspace;
-}) {
+function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWorkspace }) {
+  const { shell, app, entry, workspace } = props;
   const context = useMemo(
     (): WorkspaceContext => ({
       ...shell.services.contextFor(app.featureId, workspace.services),
@@ -254,7 +241,15 @@ function FocusedPage({
   );
   const page = (
     <PageErrorBoundary pageKey={app.id} pageName={app.title}>
-      <LoadedView<PlaceViewProps> view={app} name={app.title} props={{ context }} />
+      {entry === undefined ? (
+        <LoadedView<PlaceViewProps> view={app} name={app.title} props={{ context }} />
+      ) : (
+        <LoadedView<RailEntryWindowProps>
+          view={app}
+          name={app.title}
+          props={{ shell, entry, workspace, contextFor, openInMainWindow: props.openInMainWindow }}
+        />
+      )}
     </PageErrorBoundary>
   );
   return (

@@ -437,6 +437,12 @@ export {
 export { cantCreateSampleLine, type WelcomeSampleProblem } from "./welcome/welcome-sample.tsx";
 export { WelcomeWindow, type WelcomeWindowProps } from "./welcome/welcome-window.tsx";
 export {
+  type AppWindowContent,
+  type AppWindowId,
+  appWindowFor,
+  type OpenAppWindow,
+} from "./window/app-windows.ts";
+export {
   FocusedWindow,
   type FocusedWindowProps,
   focusedFrameClass,
@@ -456,6 +462,7 @@ export {
   type MountedStudioWindow,
   mountStudioWindow,
 } from "./window/mount-studio-window.tsx";
+export type { SentItems } from "./window/sent-items.ts";
 export { shownPlaces } from "./window/shown-places.ts";
 export {
   type PlaceListPageProps,

@@ -43,6 +43,11 @@ export interface RailContributions {
    */
   shown(facts: FolderFacts, kept?: ShownRailEntryId): readonly Registered<RailEntry>[];
   /**
+   * The entry `id`, whatever the open folder's facts, or `undefined` when no feature added it: an
+   * entry's own window shows it even while its rule doesn't hold (`shell.rail-entry-window`).
+   */
+  entry(id: ShownRailEntryId): Registered<RailEntry> | undefined;
+  /**
    * The page an entry brings for the tab key `key` (`shell.rail-entry-page`), or `undefined`
    * when no entry draws that key: a sidebar place, an item, or a key nobody opens. It is there
    * whether or not the entry shows for the open folder, so an open tab keeps its page.
@@ -110,6 +115,11 @@ export class RailStore {
           .all()
           .filter((entry) => entry.id === kept || entry.shows(facts));
         return [home, ...byOrder(features), settings];
+      },
+      entry: (id) => {
+        if (id === home.id) return home;
+        if (id === settings.id) return settings;
+        return this.entries.get(id);
       },
       page: (key) => pages.get(key),
       pages: () => [...pages.values()],
