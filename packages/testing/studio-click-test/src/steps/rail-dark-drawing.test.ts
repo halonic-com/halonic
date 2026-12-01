@@ -65,9 +65,19 @@ verifies("studio-click-test.rail-dark-drawing-step", () => {
       expect(studio.rootAttributes.has("data-theme")).toBe(false);
     });
 
+    it("passes when the edge is rgb(…) and the text colour is the same colour as rgba(…, 1)", async () => {
+      const studio = studioInDark({
+        edge: "rgb(249, 250, 253)",
+        text: "rgba(249, 250, 253, 1)",
+        marks: "rgb(249, 250, 253)",
+      });
+      await expect(railDarkDrawing.run(studio.context)).resolves.toEqual({ passed: true });
+    });
+
     it.each([
       [{ fill: "rgb(244, 244, 245)" }, "RAIL_NOT_GLASS"],
       [{ edge: "rgb(10, 22, 48)" }, "RAIL_EDGE"],
+      [{ edge: "rgb(249, 250, 253)", text: "rgba(249, 250, 253, 0.5)" }, "RAIL_EDGE"],
       [{ dot: "rgb(13, 28, 62)" }, "RAIL_DOT_UNSEEN"],
       [{ display: "none" }, "RAIL_DOT_UNSEEN"],
       [{ visibility: "hidden" }, "RAIL_DOT_UNSEEN"],
