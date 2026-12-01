@@ -179,8 +179,14 @@ verifies("shell.phone-shortcut", () => {
   it("opens the page the normal address names, in today's layout", async () => {
     started = startAt("/?open=inbox");
 
-    const here = await shown(`${bottomBar} [aria-current="page"]`);
-    expect(here.textContent).toContain("Inbox");
+    // The page opens a moment after the window draws, so wait for it rather than read the first draw.
+    await vi.waitFor(
+      () =>
+        expect(element.querySelector(`${bottomBar} [aria-current="page"]`)?.textContent).toContain(
+          "Inbox",
+        ),
+      { timeout: 4_000 },
+    );
     expect(element.querySelector("[data-focused-app]")).toBeNull();
   });
 });
