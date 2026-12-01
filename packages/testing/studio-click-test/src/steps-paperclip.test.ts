@@ -19,6 +19,7 @@ import {
   agentChatHeader,
   agentComposer,
   agentPictureIn,
+  channelTiles,
   messengerProbe,
   messengerSend,
   openRowFillOf,
@@ -249,6 +250,7 @@ verifies("studio-click-test.paperclip-steps", () => {
         },
       });
       for (const place of where) studio.elements.set(agentPictureIn[place], 1);
+      for (const xpath of Object.values(channelTiles)) studio.elements.set(xpath, 1);
       drawRow(studio, { row: openRowFillOf.row, picture: openRowFillOf.tile });
       drawStyles(studio, agentChatHeader, { height: "64px", "border-bottom-width": "0px" });
       drawComposer(studio, { textarea: agentComposer, box: composerBoxOf(agentComposer) });

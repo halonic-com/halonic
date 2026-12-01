@@ -51,6 +51,8 @@ async function fakeServer(handler: Handler): Promise<{ url: string; requests: Re
   return { url: `http://127.0.0.1:${port}`, requests };
 }
 
+let agentsSeeded = 0;
+
 /** A test Paperclip that answers the seed with ids, and steps 8, 9 and 13's reads. */
 function seededPaperclip(request: IncomingMessage): { status: number; json: unknown } {
   const url = request.url ?? "";
@@ -62,11 +64,13 @@ function seededPaperclip(request: IncomingMessage): { status: number; json: unkn
   }
   const ids: Record<string, string> = {
     "/api/companies": "co1",
-    "/api/companies/co1/agents": "ag1",
     "/api/companies/co1/issues": "t1",
     "/api/companies/co1/approvals": "a1",
+    "/api/companies/co1/labels": "lb1",
     "/api/companies/co1/chats/ag1": "chat1",
   };
+  if (url === "/api/companies/co1/agents")
+    return { status: 200, json: { id: `ag${++agentsSeeded}` } };
   return { status: 200, json: { id: ids[url] ?? "other" } };
 }
 
@@ -249,6 +253,7 @@ verifies("studio-click-test.steps", () => {
 verifies("studio-click-test.paperclip-steps", () => {
   describe("seedPaperclip and testPaperclip", () => {
     it("seeds a company, agents, a task, a card on it and chats, then reads them back", async () => {
+      agentsSeeded = 0;
       const paperclip = await fakeServer(seededPaperclip);
       const file = await cardsFile();
       const seeded = await seedPaperclip(`${paperclip.url}/`, file);
@@ -273,6 +278,7 @@ verifies("studio-click-test.paperclip-steps", () => {
       expect(agents.map((request) => JSON.parse(request.body).name)).toEqual([
         seedNames.agent,
         ...seedNames.otherAgents,
+        ...seedNames.channelMembers,
       ]);
       // They post nothing, so the card agent's file stays its own.
       for (const other of agents.slice(1)) {
@@ -289,6 +295,18 @@ verifies("studio-click-test.paperclip-steps", () => {
       expect(JSON.parse(project?.body ?? "")).toMatchObject({ name: seedNames.project });
       const issue = paperclip.requests.find((request) => request.url.endsWith("/issues"));
       expect(JSON.parse(issue?.body ?? "")).toHaveProperty("projectId");
+      // The channel: a label, and a task whose members line names its lead and the other member.
+      const label = paperclip.requests.find((request) => request.url.endsWith("/labels"));
+      expect(JSON.parse(label?.body ?? "")).toMatchObject({ name: "channel" });
+      const channel = paperclip.requests
+        .filter((request) => request.url.endsWith("/issues"))
+        .map((request) => JSON.parse(request.body))
+        .find((body) => body.title === seedNames.channel);
+      expect(channel).toMatchObject({ labelIds: ["lb1"], status: "backlog" });
+      const [lead, member] = [5, 6].map((number) => `ag${number}`);
+      expect(channel.description).toContain(
+        `<!-- halonic-channel ${JSON.stringify({ lead, members: [lead, member] })} -->`,
+      );
       const approval = paperclip.requests.find((request) => request.url.endsWith("/approvals"));
       expect(JSON.parse(approval?.body ?? "")).toMatchObject({
         payload: { title: seedNames.card },

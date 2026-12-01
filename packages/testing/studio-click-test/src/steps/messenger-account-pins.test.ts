@@ -89,7 +89,7 @@ function studioWithAccounts(faults: Faults = {}) {
   // The list's rows name the shown account's source, as `data-row-id` does.
   const answer = studio.context.driver.runAsync;
   studio.context.driver.runAsync = async (script, args) => {
-    if (!script.includes("new Set(sources)")) return answer(script, args);
+    if (!script.includes("JSON.stringify([...document")) return answer(script, args);
     const failing = faults.readFails === "afterAdd" ? state.secondConnected : faults.readFails;
     if (failing) {
       throw new Error("javascript error");
@@ -99,7 +99,11 @@ function studioWithAccounts(faults: Faults = {}) {
       lag.reads -= 1;
       listed = lag.before;
     }
-    return JSON.stringify([`paperclip:acme-${listed}`]);
+    // A chat's row and the seeded channel's row, whose ids differ after the source.
+    return JSON.stringify([
+      `paperclip:acme-${listed}:chat:agent-1`,
+      `paperclip:acme-${listed}:channel:task-1`,
+    ]);
   };
   // The chat's rows read 2 twice, as a list still holding both accounts' rows; only that chat's,
   // since the wait for the list to open counts the seeded chat's.

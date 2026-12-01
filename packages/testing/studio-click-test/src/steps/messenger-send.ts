@@ -35,6 +35,13 @@ export const openRowFillOf = {
   tile: agentPictureIn["chat row"],
 } as const;
 
+/** The seeded channel's row in the list, and its picture's two members' tiles. */
+export const channelRow = `//li[@data-row-id][contains(normalize-space(), '${seedNames.channel}')]`;
+export const channelTiles = {
+  "front tile": `${channelRow}//*[@data-channel-picture]/*[@data-member='front']${drawnPicture}`,
+  "behind tile": `${channelRow}//*[@data-channel-picture]/*[@data-member='behind']${drawnPicture}`,
+} as const;
+
 /** How long the Messenger gets to read and draw a picture once its place shows. */
 const pictureWaitMs = 10_000;
 
@@ -42,10 +49,11 @@ const pictureWaitMs = 10_000;
  * Step 10: in Halonic Messenger, the seeded chat with Acme Clicky takes a
  * message, and the test Paperclip has it as a comment on that chat. The
  * chat's row and its header show Acme Clicky's picture, which Paperclip gives
- * every agent, not its initials (HAL-19151). On the open chat's filled row,
- * the picture's tile keeps a fill of its own, so its circle shows (HAL-19751). The row is exactly
- * 72px high and its picture 48px (HAL-20558, HAL-20675). The chat's header and message box
- * have the new design's sizes (HAL-20763).
+ * every agent, not its initials (HAL-19151). The seeded channel's row shows its lead's and one
+ * more member's pictures, a front and a behind tile, not one neutral tile (HAL-20212). On the
+ * open chat's filled row, the picture's tile keeps a fill of its own, so its circle shows
+ * (HAL-19751). The row is exactly 72px high and its picture 48px (HAL-20558, HAL-20675). The
+ * chat's header and message box have the new design's sizes (HAL-20763).
  */
 export const messengerSend: Step = {
   id: "messenger-send",
@@ -55,6 +63,7 @@ export const messengerSend: Step = {
     "messenger.chat-rows",
     "messenger.send-text",
     "messenger.agent-pictures",
+    "messenger.channel-picture",
     "kit.avatar-picture",
     "kit.avatar-on-row-fill",
     "kit.plain-row-size",
@@ -76,6 +85,7 @@ export const messengerSend: Step = {
     }
     // The row is read before the click: a narrow window shows only the open chat after it.
     const rowPicture = await pictureShows(context, agentPictureIn["chat row"]);
+    const channel = await channelPictureShows(context);
     const size = await sidebarRowSize(context, "The Messenger's chat row", {
       row: openRowFillOf.row,
       picture: openRowFillOf.tile,
@@ -96,11 +106,40 @@ export const messengerSend: Step = {
         note: `${seedNames.agent}'s ${missing.join(" and ")} showed its initials, not its picture.`,
       };
     }
+    if (!channel.passed) return channel;
     const tile = await tileOnOpenRow(context);
     if (!tile.passed) return tile;
     return size;
   },
 };
+
+/**
+ * Fails when the channel's row shows anything but a lead's and one more member's drawn tile. Read
+ * before the click, with the row: a narrow window shows only the open chat after it.
+ */
+async function channelPictureShows(context: StepContext): Promise<StepOutcome> {
+  const missing: string[] = [];
+  for (const [name, xpath] of Object.entries(channelTiles)) {
+    if (!(await pictureShows(context, xpath))) missing.push(name);
+  }
+  if (missing.length === 0) return { passed: true };
+  // Both tiles missing may mean no list at all: say that, not a wrong picture.
+  if (
+    missing.length === Object.keys(channelTiles).length &&
+    (await context.driver.count(channelRow)) === 0
+  ) {
+    return {
+      passed: false,
+      code: "NO_CHANNEL",
+      note: `${seedNames.channel} is not in the Messenger's list.`,
+    };
+  }
+  return {
+    passed: false,
+    code: "NO_CHANNEL_PICTURE",
+    note: `${seedNames.channel}'s row has no drawn ${missing.join(" and ")}.`,
+  };
+}
 
 /**
  * Compares the backgrounds the app drew for the open chat's row and its picture's tile: the same

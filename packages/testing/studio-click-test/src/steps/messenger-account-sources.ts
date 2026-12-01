@@ -79,12 +79,16 @@ export async function sourcesWithin(
   return listed;
 }
 
-/** Reads the listed rows' sources from their `data-row-id`, `<source>:chat:<id>`. */
+/** The source of a row id, `<source>:chat:<id>` or, for a channel, `<source>:channel:<id>`. */
+function sourceOf(rowId: string): string {
+  return rowId.split(/:(?:chat|channel):/)[0] ?? rowId;
+}
+
+/** Reads the listed rows' sources from their `data-row-id`. */
 async function listedSources(context: StepContext): Promise<Listed> {
   const script = `const done = arguments[arguments.length - 1];
-    const sources = [...document.querySelectorAll("li[data-row-id]")].map(
-      (row) => row.getAttribute("data-row-id").split(":chat:")[0]);
-    done(JSON.stringify([...new Set(sources)]));`;
+    done(JSON.stringify([...document.querySelectorAll("li[data-row-id]")].map(
+      (row) => row.getAttribute("data-row-id"))));`;
   let found: unknown;
   try {
     found = await context.driver.runAsync(script, []);
@@ -94,11 +98,11 @@ async function listedSources(context: StepContext): Promise<Listed> {
   const text = String(found);
   try {
     const parsed: unknown = JSON.parse(text);
-    if (Array.isArray(parsed)) return { sources: parsed.map(String) };
+    if (Array.isArray(parsed)) return { sources: [...new Set(parsed.map(String).map(sourceOf))] };
   } catch {
     // Not JSON: said below, as a read that failed.
   }
-  return { sources: [], unread: `not a list of sources: ${text}` };
+  return { sources: [], unread: `not a list of row ids: ${text}` };
 }
 
 /**
