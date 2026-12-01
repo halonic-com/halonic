@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22568, document `plan`, decisions 2, 5 and 6, approved by Liam (maintainer) on 1 Dec 2026; build task HAL-22571. Liam signs this note in review.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:HfDmh/lW9ba03wF65j5v45TjlsZaBa7UOrpJTrvNEXnkgde4VeyDe5+BjAeht77ppiscd7sFYLc8L65TlexIAA==
 
 ## What changes
 
