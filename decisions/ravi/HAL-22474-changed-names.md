@@ -3,6 +3,7 @@
 - Task: HAL-22474
 - Approval: HAL-22474, Liam's OK on the plan; Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:eX3azqcRiC3505QinPTaBKxt8w9v9hsQ4Kh4n5NMIWhzVuZggzsIe66BQ9UltM7JHEto/oNStT7eZ+p9EMgcAg==
 
 ## What changes
 
