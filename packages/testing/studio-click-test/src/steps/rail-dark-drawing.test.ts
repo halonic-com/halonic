@@ -35,6 +35,7 @@ function studioInDark(values: Readonly<Record<string, string>> = {}): FakeStudio
     button(studio, "main", buttonLabels.settings.text, () => {
       button(studio, "main", settingsText.appearance.text, () => {
         button(studio, "main", settingsText.themeDark.text, () => {
+          if (values["nodark"] !== undefined) return;
           studio.rootAttributes.set("data-theme", "dark");
           drawStyles(studio, glass, { color: drawn.text });
           drawStyles(studio, dot, {
@@ -106,8 +107,18 @@ verifies("studio-click-test.rail-dark-drawing-step", () => {
       await expect(railDarkDrawing.run(studio.context)).resolves.toMatchObject({
         passed: false,
         code: "NO_RAIL_DRAWING",
+        note: expect.stringContaining("no Runs entry"),
       });
       expect(studio.rootAttributes.has("data-theme")).toBe(false);
+    });
+
+    it("fails as THEME_NOT_APPLIED when Dark doesn't apply, and still picks System last", async () => {
+      const studio = studioInDark({ nodark: "1" });
+      await expect(railDarkDrawing.run(studio.context)).resolves.toMatchObject({
+        passed: false,
+        code: "THEME_NOT_APPLIED",
+      });
+      expect(studio.clicks.at(-1)).toBe(settingsText.themeSystem.text);
     });
 
     it("reads white on the glass at 3:1 or more, and a clear colour as none", () => {
