@@ -3,6 +3,7 @@
 - Task: HAL-18589
 - Approval: HAL-18589; Nora reviews this PR, Liam approves this requirement edit by signing this note.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ZO4RNEqd0BF0qw41GcNU4ncAGaWlw9r5Uml2bNV73lAY6QGN2TIvOj2ecHlu97IstL7F/m2Dzq1ghGIS+0DrAg==
 
 ## What changes
 
