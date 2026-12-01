@@ -17,6 +17,19 @@ export interface ListedAgent {
 }
 
 /**
+ * The ranged read an {@link AgentsHost} may offer, so a range doesn't load the whole list. A range's
+ * cursors and the page's `newer` and `older` are list ids, as {@link ListedAgent} gives them.
+ */
+export interface AgentsRangedHost {
+  /**
+   * One range of the workspace's agents, the same page `pageOf` gives for `list()`: same order,
+   * total and edges. Rejects with the reason it couldn't read them, or with `ListCursorError`
+   * when the range's cursor is not in the list.
+   */
+  listRange?(range: ListRange): Promise<ListPage<AgentListing>>;
+}
+
+/**
  * The Agents list read a range at a time, in the host's order, for a renderer that shows "rows
  * 200–260" or "the rows after this one" rather than the whole list, and its changes as ids and
  * changed rows rather than the whole list again.
@@ -35,7 +48,11 @@ export class AgentLists {
 
   /** One range of the workspace's agents. Rejects with the reason the host couldn't list them. */
   async agents(range: ListRange): Promise<ListPage<ListedAgent>> {
-    return pageOf(listed(await this.host.list()), range);
+    if (this.host.listRange === undefined) {
+      return pageOf(listed(await this.host.list()), range);
+    }
+    const page = await this.host.listRange(range);
+    return { ...page, items: listed(page.items) };
   }
 
   /**
@@ -73,4 +90,17 @@ export class AgentLists {
 
 function listed(agents: readonly AgentListing[]): ListedAgent[] {
   return agents.map((agent) => ({ id: JSON.stringify([agent.hubId, agent.id]), agent }));
+}
+
+/**
+ * One range of `agents`, with list ids as its cursors, for a host that keeps its agents in hand.
+ *
+ * @throws ListCursorError when the range's cursor is not in the list
+ */
+export function agentsRangeOf(
+  agents: readonly AgentListing[],
+  range: ListRange,
+): ListPage<AgentListing> {
+  const page = pageOf(listed(agents), range);
+  return { ...page, items: page.items.map((row) => row.agent) };
 }

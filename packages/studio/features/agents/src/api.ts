@@ -14,7 +14,7 @@ import type { ChatComponentName } from "@halonicjs/openui-lang";
 import type { ChatMessage, ChatSessions } from "@halonicjs/ports";
 import type { TryItChanges } from "./chat/try-it-changes.ts";
 import type { AgentHarnessId, HarnessReadiness, HarnessSignIn } from "./harness-api.ts";
-import type { AgentLists } from "./list/agent-lists.ts";
+import type { AgentLists, AgentsRangedHost } from "./list/agent-lists.ts";
 import type { AliasSummary, MissingModelKey } from "./model-api.ts";
 import type { AgentPlacementState, ThisComputerChoice } from "./placement-api.ts";
 import type { AgentTeamMember } from "./team.ts";
@@ -27,7 +27,7 @@ export {
   type HarnessReadiness,
   type HarnessSignIn,
 } from "./harness-api.ts";
-export type { AgentLists, ListedAgent } from "./list/agent-lists.ts";
+export type { AgentLists, AgentsRangedHost, ListedAgent } from "./list/agent-lists.ts";
 export type { AliasCost, AliasSummary, MissingModelKey } from "./model-api.ts";
 export { type AgentTeamMember, alreadyHandsWork, handOffPath, loopRefusal } from "./team.ts";
 
@@ -281,7 +281,7 @@ export interface SavedChatsPlace {
  * The workspace's agents, as the app reads and changes them. The app saves to the workspace's files
  * itself, so listing and creating work while the engine is stopped.
  */
-export interface AgentsHost extends ConnectorKeysHost {
+export interface AgentsHost extends ConnectorKeysHost, AgentsRangedHost {
   /** The hubs an agent can be created in, in the workspace's order. */
   hubs(): readonly AgentHub[];
   /** Every agent in the workspace's hubs. Rejects with the reason it couldn't read them. */

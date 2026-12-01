@@ -27,6 +27,7 @@ import type {
   SavedFilePlacement,
 } from "./api.ts";
 import { loopRefusal } from "./api.ts";
+import { agentsRangeOf } from "./list/agent-lists.ts";
 
 /** What {@link memoryAgentsHost} starts with. */
 export interface MemoryAgentsHostOptions {
@@ -219,6 +220,7 @@ export function memoryAgentsHost(options: MemoryAgentsHostOptions): AgentsHost {
   return {
     hubs: () => options.hubs,
     list: async () => [...agents.values()].map(listingOf),
+    listRange: async (range) => agentsRangeOf([...agents.values()].map(listingOf), range),
     read: async (ref) => listingOf(found(ref)),
     settings: async (ref) => found(ref),
     update: async (ref, change) => {
