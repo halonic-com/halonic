@@ -91,7 +91,8 @@ async function readDrawing(context: StepContext): Promise<StepOutcome> {
     return fail("RAIL_NOT_GLASS", `the drawing is filled ${fill}, not ${darkGlass}`);
   const edge = await driver.cssValue(solid, "stroke");
   const text = await driver.cssValue(glass, "color");
-  if (edge !== text) return fail("RAIL_EDGE", `its edge is ${edge}, not the text colour ${text}`);
+  if (!sameColour(edge, text))
+    return fail("RAIL_EDGE", `its edge is ${edge}, not the text colour ${text}`);
   const shown = await driver.cssValue(dot, "display");
   const visibility = await driver.cssValue(dot, "visibility");
   if (shown === "none" || visibility === "hidden") {
@@ -117,6 +118,18 @@ function alphaOf(colour: string): number | undefined {
   const match = rgbPattern.exec(colour);
   if (match === null) return undefined;
   return match[4] === undefined ? 1 : Number(match[4]);
+}
+
+/**
+ * Whether two computed colours are one colour: WebView2 gives an SVG `stroke` as `rgb(…)` and a
+ * `color` as `rgba(…, 1)`, so they are compared by channels, `rgb` read as alpha 1. Text that isn't
+ * a colour is compared as it is.
+ */
+function sameColour(first: string, second: string): boolean {
+  const one = channels(first);
+  const two = channels(second);
+  if (one === undefined || two === undefined) return first === second;
+  return one.every((level, at) => level === two[at]) && alphaOf(first) === alphaOf(second);
 }
 
 const rgbPattern = /^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/;
