@@ -5,7 +5,7 @@ import type { StoredForecastPoint } from "../forecast/accuracy.ts";
 import type { Calibration } from "../forecast/calibrate.ts";
 import type { ForecastRun } from "../forecast/scenarios.ts";
 import type { WindowKey } from "../forecast/types.ts";
-import type { AgentUsage } from "../records.ts";
+import type { AgentUsage, SeatReading } from "../records.ts";
 import { type ForecastJobApi, type ForecastJobDeps, runSeatsForecast } from "./forecast-job.ts";
 
 // Made-up company, seat, folder, connection, agent and model only.
@@ -47,27 +47,46 @@ function calibration(window: WindowKey, pointsPerMillion: number): Calibration {
   };
 }
 
-function setup(options: { settings?: Record<string, unknown>; fits?: Calibration[] } = {}) {
+const goodReading = {
+  seatId: "seat-a",
+  at: at(-5),
+  error: undefined,
+  session: { usedPercent: 40, resetsAt: at(180) },
+  week: { usedPercent: 50, resetsAt: at(3 * 24 * 60) },
+  weekByModel: {},
+};
+
+function setup(
+  options: {
+    settings?: Record<string, unknown>;
+    fits?: Calibration[];
+    recent?: SeatReading[];
+  } = {},
+) {
   const logs: string[] = [];
+  const errors: string[] = [];
   const points: StoredForecastPoint[] = [];
   const removedBefore: string[] = [];
   const state = new Map<string, unknown>();
   const ctx: ForecastJobApi = {
     companies: { list: async () => [{ id: "acme" } as never] },
     config: { get: async () => options.settings ?? settings },
-    logger: { info: (message) => void logs.push(message), error: () => undefined },
+    logger: {
+      info: (message) => void logs.push(message),
+      error: (message) => void errors.push(message),
+    },
     state: { set: async (key: ScopeKey, value) => void state.set(key.stateKey, value) },
   };
   const deps: ForecastJobDeps = {
     readings: {
-      since: async () => [
+      since: async () => options.recent ?? [goodReading],
+    },
+    stored: {
+      latest: async () => [
         {
           seatId: "seat-a",
-          at: at(-5),
-          error: undefined,
-          session: { usedPercent: 40, resetsAt: at(180) },
-          week: { usedPercent: 50, resetsAt: at(3 * 24 * 60) },
-          weekByModel: {},
+          latest: { ...goodReading, at: at(-25 * 60) },
+          lastGood: { ...goodReading, at: at(-25 * 60) },
         },
       ],
     },
@@ -97,7 +116,7 @@ function setup(options: { settings?: Record<string, unknown>; fits?: Calibration
     store: { manualResets: async () => [] },
     now: () => now,
   };
-  return { ctx, deps, logs, points, removedBefore, state };
+  return { ctx, deps, errors, logs, points, removedBefore, state };
 }
 
 const sessionAtReset = (run: ForecastRun | undefined) =>
@@ -164,5 +183,25 @@ verifies("paperclip.seats-forecast-job", () => {
 
     expect(points).toEqual([]);
     expect(state.size).toBe(0);
+  });
+
+  test("logs an error when the forecast is empty although the seats have stored readings", async () => {
+    // HAL-22450: seats.read stopped storing, so the last day held no reading and the forecast went empty.
+    const { ctx, deps, errors, logs } = setup({ recent: [] });
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(logs[0]).toContain("0 seat windows");
+    expect(errors).toEqual([
+      "seats.forecast: no seat window to forecast, but the seats have stored readings; the newest is 25.0 hours old and the forecast reads only the last 24 hours. Check that seats.read still stores readings.",
+    ]);
+  });
+
+  test("raises no alert when the forecast has seat windows", async () => {
+    const { ctx, deps, errors } = setup();
+
+    await runSeatsForecast(ctx, deps);
+
+    expect(errors).toEqual([]);
   });
 });

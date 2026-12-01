@@ -113,6 +113,7 @@ export const plugin = definePlugin({
 function forecastDeps(ctx: PluginContext, store: SeatsStore, now: () => Date) {
   return {
     readings: databaseRecentReadings(ctx.db),
+    stored: databaseStoredReadings(ctx.db),
     history: databaseHistoryStore(ctx.db),
     forecast: databaseForecastStore(ctx.db),
     store,

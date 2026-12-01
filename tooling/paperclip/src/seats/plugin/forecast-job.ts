@@ -10,7 +10,7 @@ import type { ForecastStore } from "./forecast-store.ts";
 import type { HistoryStore } from "./history-store.ts";
 import { type ReadJobApi, type SeatsOwner, seatsOwner } from "./read-job.ts";
 import type { SeatsStore } from "./store.ts";
-import type { RecentReadings } from "./stored-readings.ts";
+import type { RecentReadings, StoredReadings } from "./stored-readings.ts";
 
 /** The part of the plugin context `seats.forecast` uses, so tests can fake it. */
 export interface ForecastJobApi extends ReadJobApi {
@@ -20,6 +20,8 @@ export interface ForecastJobApi extends ReadJobApi {
 /** What `seats.forecast` reads from and writes to, so tests can fake it. */
 export interface ForecastJobDeps {
   readonly readings: RecentReadings;
+  /** Each seat's newest stored reading, of any age, for the empty-forecast alert. */
+  readonly stored: Pick<StoredReadings, "latest">;
   readonly history: Pick<HistoryStore, "placementsSince">;
   readonly forecast: Pick<
     ForecastStore,
@@ -111,6 +113,9 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
   if (current === undefined) {
     return;
   }
+  if (current.seats.length === 0) {
+    await alertEmptyForecast(ctx, deps, owner, now);
+  }
   const points = pointsOf(current);
   await deps.forecast.saveForecastPoints(points);
   await deps.forecast.removeForecastPointsBefore(before(now, keepForecastPointDays * dayMs));
@@ -121,6 +126,32 @@ export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDep
   const uncalibrated = new Set(current.uncalibrated.map((missing) => missing.agentId)).size;
   ctx.logger.info(
     `seats.forecast: ${counted(current.seats.length, "seat window")}, ${counted(runs.length - 1, "scenario")}, ${counted(points.length, "forecast point")} stored, ${counted(uncalibrated, "agent")} without a fit for a window, ${counted(owner.settings.forecast.ignoredEntries, "settings entry", "settings entries")} left out or corrected; pool run-out (P50) ${runOut}.`,
+    { companyId: owner.companyId },
+  );
+}
+
+/**
+ * Logs an error when the forecast has no seat window although the seats have
+ * stored readings: the forecast reads only the last day, so this means
+ * `seats.read` stopped storing readings (HAL-22450), not that the seats are empty.
+ */
+async function alertEmptyForecast(
+  ctx: ForecastJobApi,
+  deps: ForecastJobDeps,
+  owner: SeatsOwner,
+  now: Date,
+): Promise<void> {
+  const seatIds = new Set(owner.settings.seats.map((seat) => seat.id));
+  const newest = (await deps.stored.latest())
+    .filter((stored) => seatIds.has(stored.seatId))
+    .map((stored) => Date.parse(stored.latest.at))
+    .reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
+  if (newest === Number.NEGATIVE_INFINITY) {
+    return;
+  }
+  const hours = (now.getTime() - newest) / hourMs;
+  ctx.logger.error(
+    `seats.forecast: no seat window to forecast, but the seats have stored readings; the newest is ${hours.toFixed(1)} hours old and the forecast reads only the last ${counted(readingDays * 24, "hour")}. Check that seats.read still stores readings.`,
     { companyId: owner.companyId },
   );
 }
