@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { ConnectorClient } from "@halonicjs/ports";
 import { OpenLimit } from "../server/open-limit.ts";
+import { withoutValues } from "./connector-routes.ts";
 
 /** How many connectors the host keeps open at once. Each may run a sandboxed program. */
 export const defaultMaxConnectors = 64;
@@ -88,10 +89,20 @@ export class ConnectorTable {
    * Closes every connector of `workspace` (a real path), as the program
    * copies' `start` does before it sweeps them. One that fails to close
    * doesn't stop the others; each is forgotten all the same.
+   *
+   * @returns why each one that failed to close failed, without its secret values
    */
-  async closeWorkspace(workspace: string): Promise<void> {
+  async closeWorkspace(workspace: string): Promise<string[]> {
     const ids = [...this.workspaces].filter(([, of]) => of === workspace).map(([id]) => id);
-    await Promise.allSettled(ids.map((id) => this.close(id)));
+    // Read before the closes: a close forgets the connector's values before it can fail.
+    const secretValues = ids.map((id) => this.secretValuesOf(id));
+    const results = await Promise.allSettled(ids.map((id) => this.close(id)));
+    return results.flatMap((result, index) => {
+      if (result.status === "fulfilled") return [];
+      const reason: unknown = result.reason;
+      const message = reason instanceof Error ? reason.message : String(reason);
+      return [withoutValues(message, secretValues[index] ?? [])];
+    });
   }
 
   /** Closes every connector, when the host stops. One that fails to close doesn't stop the others. */

@@ -84,7 +84,7 @@ export function shellChannelOf(
   workspaceRoots: string[],
   profileFolder: string | undefined,
   log: (text: string) => void,
-  connectors: { closeWorkspace(workspace: string): Promise<void> },
+  connectors: { closeWorkspace(workspace: string): Promise<readonly string[]> },
 ): HostConnection | undefined {
   if (keychain === undefined) return undefined;
   // The real paths the shell's notices added, which are the only ones a close may take out.
@@ -99,9 +99,11 @@ export function shellChannelOf(
     async (folder) => {
       const closed = closeOpenedWorkspace(workspaceRoots, opened, folder);
       if (closed === undefined) return;
-      await connectors.closeWorkspace(closed).catch((error: unknown) => {
-        log(`The connectors of a folder Studio closed couldn't be closed: ${String(error)}\n`);
-      });
+      // The table reports each failure without the connector's secret values.
+      const failures = await connectors.closeWorkspace(closed);
+      for (const failure of failures) {
+        log(`A connector of a folder Studio closed couldn't be closed: ${failure}\n`);
+      }
     },
     profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
   );

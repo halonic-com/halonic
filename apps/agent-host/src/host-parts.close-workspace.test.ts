@@ -40,7 +40,7 @@ function idleConnector(): ConnectorClient & { closes: number } {
 /** The shell channel over `connectors`, as `--keychain-relay` makes it, with the folders it answered. */
 function channelOver(
   workspaceRoots: string[],
-  connectors: { closeWorkspace(workspace: string): Promise<void> },
+  connectors: { closeWorkspace(workspace: string): Promise<readonly string[]> },
 ) {
   const secrets: HostConnection = { open: () => {}, receive: () => {}, close: () => {} };
   const keychain = { channel: secrets } as unknown as HostKeychain;
@@ -88,16 +88,24 @@ verifies("agent-host.opened-workspaces", () => {
       expect(roots).toEqual([]);
     });
 
-    it("logs a close that fails, and still answers noticed", async () => {
+    it("logs a connector that fails to close, without its secret values, and still answers noticed", async () => {
       const roots: string[] = [];
-      const shell = channelOver(roots, {
-        closeWorkspace: () => Promise.reject(new Error("stuck")),
-      });
+      const table = new ConnectorTable();
+      const shell = channelOver(roots, table);
       shell.notice("open_workspace", workspace);
+      const stuck: ConnectorClient = {
+        ...idleConnector(),
+        close: () => Promise.reject(new Error("stuck holding acme-token-123")),
+      };
+      const id = table.add(stuck, ["acme-token-123"], await realpath(workspace)) ?? "";
+
       shell.notice("close_workspace", workspace);
       await eventually(() => shell.noticed() === 2);
 
-      expect(shell.logged.join("")).toContain("stuck");
+      const logged = shell.logged.join("");
+      expect(logged).toContain("stuck holding [secret value]");
+      expect(logged).not.toContain("acme-token-123");
+      expect(table.get(id)).toBeUndefined();
       expect(roots).toEqual([]);
     });
   });

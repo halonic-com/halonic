@@ -128,8 +128,11 @@ export class ShellChannel implements HostConnection {
   async #close(folder: string): Promise<void> {
     // Answered only once the folder's connectors have closed, so none still works in it
     // when the shell takes it away.
-    await this.#closeWorkspace(folder);
-    this.#answer({ op: "noticed", folder });
+    try {
+      await this.#closeWorkspace(folder);
+    } finally {
+      this.#answer({ op: "noticed", folder });
+    }
   }
 
   async #confirmerKey(publicKey: string): Promise<void> {

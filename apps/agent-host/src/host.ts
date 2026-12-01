@@ -337,7 +337,13 @@ async function hostServices(
   const programCopies = hostProgramCopies(
     profile,
     connectors.workspaceRoots,
-    (workspace) => connectorTable.closeWorkspace(workspace),
+    async (workspace) => {
+      for (const failure of await connectorTable.closeWorkspace(workspace)) {
+        logToError(
+          `A connector couldn't be closed before its program copy was swept: ${failure}\n`,
+        );
+      }
+    },
     logToError,
   );
   const connectorDeps = {
