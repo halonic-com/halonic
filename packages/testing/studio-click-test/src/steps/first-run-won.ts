@@ -38,6 +38,10 @@ export const firstRunWonText = {
   empty: { text: "Approvals and questions from your runs show up here.", file: firstRunWords },
   runAgain: { text: "Run again", file: firstRunWords },
   runPage: { text: "Run ", file: "packages/studio/features/runs/src/run-words.ts" },
+  reviewInInbox: {
+    text: "Review in Inbox",
+    file: "packages/studio/features/runs/src/run-words.ts",
+  },
 } as const;
 
 /** How long the first run, on Sample answers, may take to reach its wait step. */
@@ -58,7 +62,9 @@ const youDidIt = `//section[${youDidItHeading}]`;
 /**
  * Pick a model's Sample answers radio, found by its title; "You did it", found by its title so its
  * Close is the one in it; the pane's **Run again**, found by the empty line beside it; and the
- * Inbox's request form, which the pane shows while items wait.
+ * Inbox's request form, which the pane shows while items wait; and the run page's button to the
+ * Inbox, which shows once Run again's run waits: **Review in Inbox**, or a guided run's **Open
+ * Inbox**.
  */
 export const firstRunWonParts = {
   sample: sampleRadio,
@@ -66,15 +72,17 @@ export const firstRunWonParts = {
   close: `${youDidIt}${buttonNamed(firstRunWonText.close.text)}`,
   runAgain: `${emptyPane}${buttonNamed(firstRunWonText.runAgain.text)}`,
   requestForm: "//form[@data-request-form]",
+  runWaits: `${buttonNamed(firstRunWonText.reviewInInbox.text)} | ${buttonNamed(firstRunWonText.openInbox.text)}`,
 } as const;
-const { close: closeButton, runAgain: runAgainButton, requestForm } = firstRunWonParts;
+const { close: closeButton, runAgain: runAgainButton, requestForm, runWaits } = firstRunWonParts;
 
 /**
  * The first run won, then closed (HAL-22406, gap G4 of HAL-22363): from Welcome, with the first
  * run's state cleared, Open demo and the guide card start the first run on Sample answers, and its
  * **Open Inbox** opens its card. Approve shows "Your first run is done."; its Close puts focus on
  * the Needs you heading (`inbox.answered-view-close`), and the pane shows the Inbox's empty line
- * with **Run again**, which opens a new run's page (`first-run.you-did-it-run-again`). With
+ * with **Run again**, which opens a new run's page (`first-run.you-did-it-run-again`); the step
+ * passes once that run waits, so the wait card step's count of cards already has its card. With
  * anything waiting the pane shows the usual request form, and the step fails as `OTHERS_WAITING`:
  * so it runs after Disconnect takes the Paperclip cards out of the Inbox, which it needs for the
  * runs that pick the card steps but not Disconnect, and before the wait card step leaves its run
@@ -141,7 +149,9 @@ async function closeAndRunAgain(context: StepContext): Promise<StepOutcome> {
     return failure(context, "NO_CLOSE");
   }
   const focused = await context.driver.focused();
-  if (focused === undefined || !focused.text.startsWith(needsYou.text)) {
+  // The kit draws list headings in capitals, and the focused text is the text as drawn (the click
+  // test's run 46596920714 read "NEEDS YOU"), so case doesn't count.
+  if (focused === undefined || !startsWithAnyCase(focused.text, needsYou.text)) {
     const on = focused === undefined ? "the page body" : `${focused.tag} "${focused.text}"`;
     const note = `Close left focus on ${on}, not the ${needsYou.text} heading.`;
     return { passed: false, code: "FOCUS_LOST", note };
@@ -157,7 +167,15 @@ async function closeAndRunAgain(context: StepContext): Promise<StepOutcome> {
   await context.driver.click(runAgainButton);
   const shown = await waitForTitle(context, runPage.text);
   if (!shown) return failure(context, "NO_RUN_PAGE", "Run again opened no run's page.");
+  if (!(await foundWithin(context, runWaits, runWaitMs))) {
+    return failure(context, "NO_RUN_WAIT", "Run again's run didn't reach its wait step.");
+  }
   return { passed: true };
+}
+
+/** Whether `text` starts with `start`, whatever the case of either. */
+function startsWithAnyCase(text: string, start: string): boolean {
+  return text.toLowerCase().startsWith(start.toLowerCase());
 }
 
 /** Whether the window's title starts with `start` within the wait. */

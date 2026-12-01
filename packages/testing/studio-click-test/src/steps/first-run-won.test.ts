@@ -21,10 +21,11 @@ const runAgainName = empty.text;
 /**
  * Welcome, from which the demo's first run starts on Sample answers and waits, Approve shows "You
  * did it", and its Close puts focus on `focusText`, or leaves it on the page body for `null`, and
- * shows `pane`: Run again, the request form or nothing.
+ * shows `pane`: Run again, the request form or nothing. Run again opens a run's page that waits.
  */
 function welcome(
-  focusText: string | null = needsYou.text,
+  // The kit draws the heading in capitals, as the installed app's focused text reads.
+  focusText: string | null = needsYou.text.toUpperCase(),
   pane: "run-again" | "form" | "none" = "run-again",
 ) {
   const studio = fakeStudio(welcomeText);
@@ -58,6 +59,7 @@ function welcome(
   });
   button(studio, "main", runAgainName, () => {
     studio.title = "Run 01jd8q · Acme demo · Halonic";
+    studio.elements.set(firstRunWonParts.runWaits, 1);
   });
   return studio;
 }
@@ -109,6 +111,15 @@ verifies("studio-click-test.first-run-won-step", () => {
     button(studio, "main", runAgainName);
     const outcome = await firstRunWon.run(studio.context);
     expect(outcome).toMatchObject({ passed: false, code: "NO_RUN_PAGE" });
+  });
+
+  it("fails as NO_RUN_WAIT when Run again's run never waits", async () => {
+    const studio = welcome();
+    button(studio, "main", runAgainName, () => {
+      studio.title = "Run 01jd8q · Acme demo · Halonic";
+    });
+    const outcome = await firstRunWon.run(studio.context);
+    expect(outcome).toMatchObject({ passed: false, code: "NO_RUN_WAIT" });
   });
 
   it("fails as NO_YOU_DID_IT when Approve shows no You did it", async () => {

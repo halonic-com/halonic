@@ -16,7 +16,7 @@ When **Close** on "Your first run is done." (`first-run.you-did-it`) leaves the 
   then Support reply starts with Sam's email and its new run's page opens.
 - Given the engine refuses the run,
   when the person chooses **Run again**,
-  then the pane says "Couldn't start the run" with the reason and **Try again**, and focus is on it.
+  then the pane says "Couldn't start the run" with the reason and **Try again**, and focus is on that message.
 - Given the workspace isn't trusted yet,
   when the person chooses **Run again**,
   then the pane offers **Review**, and once they trust the workspace, focus is on **Run again**.
