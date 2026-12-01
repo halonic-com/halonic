@@ -21,7 +21,7 @@ verifies("paperclip.pr-watcher-plugin", () => {
     // Without a token set, the job skips the company and touches nothing.
     await harness.runJob("pr-watch");
     expect(harness.logs.map((log) => log.message)).toEqual([
-      "PR watcher: no GitHub token set for this company, skipped.",
+      "PR watcher: not configured: githubToken (empty, not bound to the plugin or unreadable); it runs no pass until the setting is fixed.",
     ]);
   });
 

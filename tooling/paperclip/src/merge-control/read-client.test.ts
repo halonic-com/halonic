@@ -71,7 +71,11 @@ verifies("paperclip.merge-control-api-budget", () => {
       `Bearer ${firstToken}`,
       `Bearer ${firstToken}`,
     ]);
-    expect(reader.calls()).toEqual({ calls: 3, remaining: 4900, resetAt: "2026-11-24T12:30:00Z" });
+    expect(reader.calls()).toEqual({
+      calls: 3,
+      rest: { remaining: 14000, resetAt: "2026-11-24T12:41:00.000Z" },
+      graphql: { remaining: 4900, resetAt: "2026-11-24T12:30:00Z" },
+    });
   });
 
   test("a 401 reads the token once more and retries once; a second 401 refuses the pass", async () => {
@@ -99,9 +103,66 @@ verifies("paperclip.merge-control-api-budget", () => {
       { status: 403, body: { message: "API rate limit exceeded" }, headers: rateLimited("0") },
     ]);
     const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
-    await expect(reader.get("/repos/acme/app/pulls")).rejects.toThrow(
-      new ReadRefused("GitHub's limit for the read token is used up until 12:41 UTC."),
+    const refused = await reader.get("/repos/acme/app/pulls").catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ReadRefused);
+    expect((refused as ReadRefused).message).toBe(
+      "GitHub's limit for the read token is used up until 12:41 UTC.",
     );
+    expect((refused as ReadRefused).notBefore).toBe("2026-11-24T12:41:00.000Z");
+  });
+
+  test("a GraphQL limit low doesn't lower the REST pool, by GitHub's resource header", async () => {
+    const github = fakeGitHub([
+      {
+        status: 200,
+        body: [],
+        headers: { ...rateLimited("9000"), "x-ratelimit-resource": "core" },
+      },
+      {
+        status: 200,
+        body: { data: {} },
+        headers: { ...rateLimited("120"), "x-ratelimit-resource": "graphql" },
+      },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    await reader.get("/repos/acme/app/pulls");
+    await reader.query("query Q { viewer { login } }", {});
+    expect(reader.calls().rest.remaining).toBe(9000);
+    expect(reader.calls().graphql.remaining).toBe(120);
+  });
+
+  test("GitHub's secondary limit on a GET refuses the pass until its retry-after", async () => {
+    const github = fakeGitHub([
+      {
+        status: 403,
+        body: { message: "You have exceeded a secondary rate limit." },
+        headers: { ...rateLimited("4000"), "retry-after": "60" },
+      },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    const refused = await reader.get("/repos/acme/app/pulls").catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ReadRefused);
+    expect((refused as ReadRefused).message).toBe(
+      "GitHub's secondary rate limit refused the read token.",
+    );
+    expect((refused as ReadRefused).notBefore).toBeDefined();
+  });
+
+  test("GitHub's secondary limit on a query, named only in its message, refuses the pass", async () => {
+    const github = fakeGitHub([
+      { status: 403, body: { message: "You have exceeded a secondary rate limit. Please wait." } },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    await expect(reader.query("query Q { viewer { login } }", {})).rejects.toThrow(
+      new ReadRefused("GitHub's secondary rate limit refused the read token."),
+    );
+  });
+
+  test("another 403 is still an ordinary failure", async () => {
+    const github = fakeGitHub([{ status: 403, body: { message: "Resource not accessible" } }]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    const error = await reader.get("/repos/acme/app/pulls").catch((thrown: unknown) => thrown);
+    expect(error).not.toBeInstanceOf(ReadRefused);
   });
 
   test("a GET sends the last answer's ETag, and a 304 gives that answer without counting a call", async () => {
@@ -140,8 +201,8 @@ verifies("paperclip.merge-control-api-budget", () => {
     await writes.fetch("https://api.github.com/graphql", { method: "POST", headers: {} });
     expect(writes.calls()).toEqual({
       calls: 1,
-      remaining: 4200,
-      resetAt: "2026-11-24T12:41:00.000Z",
+      rest: { remaining: null, resetAt: null },
+      graphql: { remaining: 4200, resetAt: "2026-11-24T12:41:00.000Z" },
     });
   });
 });

@@ -1,6 +1,6 @@
 import { type Fetch, type GitHubGet, gitHubApi } from "../pr-watcher/github.ts";
 import { type GitHubQuery, gitHubQueryReader } from "../snapshot/graphql.ts";
-import type { PassCalls } from "./budget.ts";
+import { type PassCalls, type Pool, type PoolLimit, unknownLimit } from "./budget.ts";
 import { type BoundedCache, boundedCache } from "./facts-cache.ts";
 
 /**
@@ -10,8 +10,10 @@ import { type BoundedCache, boundedCache } from "./facts-cache.ts";
  * never kept across passes; a 401 reads it once more and retries once.
  * REST GETs send the ETag of the last answer, and GitHub doesn't charge a
  * 304. Every request is counted with the lowest remaining limit GitHub
- * named, in its headers or a query's `rateLimit`. The token is never put in
- * an error, a log line or the cache.
+ * named, in its headers or a query's `rateLimit`, for REST and GraphQL
+ * apart. GitHub's secondary limit (a 403 or 429 with `retry-after` or that
+ * message) refuses the pass, so it degrades instead of failing. The token is
+ * never put in an error, a log line or the cache.
  */
 
 /** A `fetch` whose answers may carry headers, for the rate-limit and ETag ones. */
@@ -34,6 +36,8 @@ export function etagCache(): EtagCache {
 export class ReadRefused extends Error {
   /** What the pass had sent before it, once the reader adds it. */
   calls: PassCalls | undefined;
+  /** When GitHub allows the next read, ISO: its `retry-after`, or the used-up pool's reset. */
+  notBefore: string | undefined;
 }
 
 /** What a pass reads GitHub with, and what it cost. */
@@ -43,7 +47,13 @@ export interface PassReader {
   calls(): PassCalls;
 }
 
-type Outcome = { readonly status: number; readonly value?: unknown; readonly error?: Error };
+type Outcome = {
+  readonly status: number;
+  readonly value?: unknown;
+  readonly error?: Error;
+  /** Seconds from GitHub's `retry-after` header on a refused answer. */
+  readonly retryAfter?: number | null;
+};
 
 const baseHeaders = {
   accept: "application/vnd.github+json",
@@ -112,7 +122,7 @@ async function getOnce(
   if (!response.ok) {
     const reason = await messageOf(response);
     const error = new Error(`GitHub: GET ${url.pathname} answered ${response.status}${reason}.`);
-    return { status: response.status, error };
+    return { status: response.status, error, retryAfter: headerNumber(response, "retry-after") };
   }
   const body: unknown = await response.json();
   const etag = response.headers?.get("etag");
@@ -122,30 +132,74 @@ async function getOnce(
   return { status: response.status, value: body };
 }
 
-/** Counts requests and keeps the lowest remaining limit GitHub named, with its reset. */
+/**
+ * The pool an answer counts against: GitHub names it in
+ * `x-ratelimit-resource`; without that, the address decides.
+ */
+function poolOf(url: string, response: Awaited<ReturnType<ReadFetch>>): Pool {
+  const resource = response.headers?.get("x-ratelimit-resource");
+  if (resource === "graphql") {
+    return "graphql";
+  }
+  if (typeof resource === "string" && resource !== "") {
+    return "rest";
+  }
+  return new URL(url).pathname === "/graphql" ? "graphql" : "rest";
+}
+
+/** Counts requests and keeps the lowest remaining limit GitHub named per pool, with its reset. */
 function limitTracker() {
   let calls = 0;
-  let remaining: number | null = null;
-  let resetAt: string | null = null;
-  const note = (left: number | null, reset: string | null) => {
-    if (left !== null && (remaining === null || left <= remaining)) {
-      remaining = left;
-      resetAt = reset ?? resetAt;
+  const limits: Record<Pool, PoolLimit> = { rest: unknownLimit, graphql: unknownLimit };
+  const note = (pool: Pool, left: number | null, reset: string | null) => {
+    const kept = limits[pool];
+    if (left !== null && (kept.remaining === null || left <= kept.remaining)) {
+      limits[pool] = { remaining: left, resetAt: reset ?? kept.resetAt };
     }
   };
   return {
     note,
     /** Counts an answer GitHub charged for and reads its rate-limit headers. */
-    count(response: Awaited<ReturnType<ReadFetch>>, charged: boolean) {
+    count(url: string, response: Awaited<ReturnType<ReadFetch>>, charged: boolean) {
       calls += charged ? 1 : 0;
       const reset = headerNumber(response, "x-ratelimit-reset");
       note(
+        poolOf(url, response),
         headerNumber(response, "x-ratelimit-remaining"),
         reset === null ? null : new Date(reset * 1000).toISOString(),
       );
     },
-    calls: (): PassCalls => ({ calls, remaining, resetAt }),
+    calls: (): PassCalls => ({ calls, rest: limits.rest, graphql: limits.graphql }),
   };
+}
+
+const secondaryLimit = /secondary rate limit/i;
+
+/**
+ * Why GitHub refused a read for its limits, or undefined for another
+ * failure: a 429, a 403 once the pool is used up, or GitHub's secondary
+ * limit (a 403 with `retry-after` or that message).
+ */
+function limitRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRefused | undefined {
+  const { status, error } = outcome;
+  if (status !== 403 && status !== 429) {
+    return undefined;
+  }
+  const retryAfter = outcome.retryAfter ?? null;
+  let refused: ReadRefused;
+  if (secondaryLimit.test(error?.message ?? "") || retryAfter !== null) {
+    refused = new ReadRefused("GitHub's secondary rate limit refused the read token.");
+  } else if (status === 429 || pool.remaining === 0) {
+    const until = pool.resetAt === null ? "" : ` until ${pool.resetAt.slice(11, 16)} UTC`;
+    refused = new ReadRefused(`GitHub's limit for the read token is used up${until}.`);
+  } else {
+    return undefined;
+  }
+  refused.notBefore =
+    retryAfter === null
+      ? (pool.resetAt ?? undefined)
+      : new Date(now + retryAfter * 1000).toISOString();
+  return refused;
 }
 
 /** Starts a pass: reads the token once, then reads GitHub with it. */
@@ -159,19 +213,18 @@ export async function passReader(options: {
   const limits = limitTracker();
   const metered: ReadFetch = async (url, init) => {
     const response = await options.fetch(url, init);
-    limits.count(response, response.status !== 304);
+    limits.count(url, response, response.status !== 304);
     return response;
   };
 
-  const settle = async (read: () => Promise<Outcome>): Promise<unknown> => {
+  const settle = async (pool: Pool, read: () => Promise<Outcome>): Promise<unknown> => {
     const outcome = await read();
     if (outcome.error === undefined) {
       return outcome.value;
     }
-    const { remaining, resetAt } = limits.calls();
-    if (outcome.status === 429 || (outcome.status === 403 && remaining === 0)) {
-      const until = resetAt === null ? "" : ` until ${resetAt.slice(11, 16)} UTC`;
-      throw new ReadRefused(`GitHub's limit for the read token is used up${until}.`);
+    const refused = limitRefusal(outcome, limits.calls()[pool], Date.now());
+    if (refused !== undefined) {
+      throw refused;
     }
     if (outcome.status !== 401) {
       throw outcome.error;
@@ -181,19 +234,21 @@ export async function passReader(options: {
     }
     reread = true;
     token = await options.token();
-    return await settle(read);
+    return await settle(pool, read);
   };
 
   const get: GitHubGet = (path) =>
-    settle(() => getOnce({ fetch: metered, token, etags: options.etags }, path));
+    settle("rest", () => getOnce({ fetch: metered, token, etags: options.etags }, path));
 
   const query: GitHubQuery = (document, variables) =>
-    settle(async () => {
+    settle("graphql", async () => {
       let status = 0;
+      let retryAfter: number | null = null;
       const reader = gitHubQueryReader({
         fetch: async (url, init) => {
           const response = await metered(url, init);
           status = response.status;
+          retryAfter = headerNumber(response, "retry-after");
           return response;
         },
         token,
@@ -204,25 +259,26 @@ export async function passReader(options: {
           .rateLimit;
         if (typeof rateLimit?.remaining === "number") {
           limits.note(
+            "graphql",
             rateLimit.remaining,
             typeof rateLimit.resetAt === "string" ? rateLimit.resetAt : null,
           );
         }
         return { status, value: data };
       } catch (error) {
-        return { status, error: error as Error };
+        return { status, error: error as Error, retryAfter };
       }
     });
 
   return { get, query, calls: limits.calls };
 }
 
-/** Counts the writes the queue client sends, with the lowest remaining limit GitHub named. */
+/** Counts the writes the queue client sends, with the lowest remaining limit GitHub named per pool. */
 export function meteredWrites<F extends ReadFetch>(fetch: F) {
   const limits = limitTracker();
   const counted = (async (url, init) => {
     const response = await fetch(url, init);
-    limits.count(response, true);
+    limits.count(url, response, true);
     return response;
   }) as F;
   return { fetch: counted, calls: limits.calls };

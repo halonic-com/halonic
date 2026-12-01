@@ -162,8 +162,8 @@ interface CompanyState {
 /** A rate limit's reset time (ms) or null, or undefined for any other error. */
 function rateLimitOf(error: unknown): { readonly until: number | null } | undefined {
   if (error instanceof ReadRefused) {
-    const resetAt = error.calls?.resetAt;
-    return { until: resetAt == null ? null : Date.parse(resetAt) };
+    const until = error.notBefore;
+    return { until: until === undefined ? null : Date.parse(until) };
   }
   // GitHub answers a GraphQL query over the limit with 200 and a RATE_LIMITED error.
   return error instanceof Error && /rate limit/i.test(error.message) ? { until: null } : undefined;

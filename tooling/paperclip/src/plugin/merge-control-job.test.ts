@@ -137,20 +137,18 @@ verifies("paperclip.merge-control-write-scope", () => {
     }));
     const sent = fake.fetch.mock.calls.length;
     expect(sent).toBeGreaterThanOrEqual(3);
-    expect(fake.resolve).toHaveBeenCalledTimes(sent);
+    // Once at the start, to check the setting is readable (HAL-18132), then once per write.
+    expect(fake.resolve).toHaveBeenCalledTimes(sent + 1);
     expect(fake.lines.join("\n")).not.toContain("ghs_queue_token_for_tests");
   });
 
-  test("act mode without a queue token writes nothing and says so", async () => {
+  test("act mode without a queue token runs no pass and names the setting", async () => {
     const fake = fakeContext({ mergeControl: { mode: "act" } });
-    await mergeControlPass(fake.ctx, fake.lock, companyId, now, async () => ({
-      snapshot: busyPass(),
-      observed: [],
-    }));
+    const read = vi.fn(async () => ({ snapshot: busyPass(), observed: [] }));
+    const result = await mergeControlPass(fake.ctx, fake.lock, "company-no-queue-token", now, read);
+    expect(result?.summary).toContain("not configured: mergeQueueToken");
+    expect(read).not.toHaveBeenCalled();
     expect(fake.fetch).not.toHaveBeenCalled();
-    expect(fake.lines).toContain(
-      "Merge control: act mode without a queue token, nothing is written.",
-    );
   });
 });
 
@@ -218,16 +216,24 @@ verifies("paperclip.merge-control-pass-lock", () => {
 verifies("paperclip.merge-control-api-budget", () => {
   const minutesLater = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
 
+  const reads = (calls: number, rest: number | null, graphql: number | null) => ({
+    calls,
+    rest: { remaining: rest, resetAt: rest === null ? null : "2026-11-24T12:41:00Z" },
+    graphql: { remaining: graphql, resetAt: graphql === null ? null : "2026-11-24T12:50:00Z" },
+  });
+
   test("a pass that leaves the read budget low degrades, waits, then reads lean, without throwing", async () => {
     const fake = fakeContext({ mergeControl: { mode: "shadow" } });
     const read = vi.fn(async () => ({
       snapshot: busyPass(),
       observed: [],
-      reads: { calls: 10, remaining: 500, resetAt: "2026-11-24T12:41:00Z" },
+      reads: reads(10, 500, 4_000),
     }));
     const first = await mergeControlPass(fake.ctx, fake.lock, companyId, now, read);
     expect(first?.degraded).toBe(true);
-    expect(first?.summary).toContain("reads 10 this pass, 500 of 12000/h left, resets 12:41 UTC");
+    expect(first?.summary).toContain(
+      "reads 10 this pass, REST 500 of 12000/h left, resets 12:41 UTC, GraphQL 4000 of 12000/h left, resets 12:50 UTC",
+    );
     expect(fake.lines).toContain(`Merge control: ${first?.summary}`);
 
     const waiting = await mergeControlPass(fake.ctx, fake.lock, companyId, minutesLater(1), read);
@@ -241,10 +247,63 @@ verifies("paperclip.merge-control-api-budget", () => {
     expect(read).toHaveBeenLastCalledWith(companyId, minutesLater(6), { lean: true });
   });
 
+  test("REST low with GraphQL high skips only the REST reads; GraphQL low alone keeps them", async () => {
+    const restLow = fakeContext({ mergeControl: { mode: "shadow" } });
+    const restRead = vi.fn(async () => ({
+      snapshot: busyPass(),
+      observed: [],
+      reads: reads(10, 500, 4_800),
+    }));
+    const first = await mergeControlPass(restLow.ctx, restLow.lock, companyId, now, restRead);
+    expect(first?.summary).toContain("REST 500 of 12000/h left");
+    expect(first?.summary).toContain("GraphQL 4800 of 12000/h left");
+    await mergeControlPass(restLow.ctx, restLow.lock, companyId, minutesLater(6), restRead);
+    expect(restRead).toHaveBeenLastCalledWith(companyId, minutesLater(6), { lean: true });
+
+    const graphqlLow = fakeContext({ mergeControl: { mode: "shadow" } });
+    const graphqlRead = vi.fn(async () => ({
+      snapshot: busyPass(),
+      observed: [],
+      reads: reads(10, 11_000, 300),
+    }));
+    const second = await mergeControlPass(
+      graphqlLow.ctx,
+      graphqlLow.lock,
+      companyId,
+      now,
+      graphqlRead,
+    );
+    expect(second?.summary).toContain("degraded (reads GraphQL low)");
+    await mergeControlPass(
+      graphqlLow.ctx,
+      graphqlLow.lock,
+      companyId,
+      minutesLater(6),
+      graphqlRead,
+    );
+    expect(graphqlRead).toHaveBeenLastCalledWith(companyId, minutesLater(6), { lean: false });
+  });
+
+  test("GitHub's secondary limit on a read gives a degraded pass that waits for its retry-after", async () => {
+    const fake = fakeContext({ mergeControl: { mode: "shadow" } });
+    const refused = new ReadRefused("GitHub's secondary rate limit refused the read token.");
+    refused.calls = reads(4, null, null);
+    refused.notBefore = "2026-11-24T12:08:00.000Z";
+    const result = await mergeControlPass(fake.ctx, fake.lock, companyId, now, async () => {
+      throw refused;
+    });
+    expect(result).toEqual({
+      degraded: true,
+      summary: expect.stringContaining(
+        "degraded (GitHub's secondary rate limit refused the read token), next pass after 12:08 UTC",
+      ),
+    });
+  });
+
   test("a read the reader refuses gives a degraded pass, not a thrown one", async () => {
     const fake = fakeContext({ mergeControl: { mode: "shadow" } });
     const refused = new ReadRefused("GitHub refused the read token again after it was read anew.");
-    refused.calls = { calls: 2, remaining: null, resetAt: null };
+    refused.calls = reads(2, null, null);
     const result = await mergeControlPass(fake.ctx, fake.lock, companyId, now, async () => {
       throw refused;
     });
@@ -258,7 +317,7 @@ verifies("paperclip.merge-control-api-budget", () => {
     const result = await mergeControlPass(fake.ctx, fake.lock, companyId, now, async () => ({
       snapshot: busyPass(),
       observed: [],
-      reads: { calls: 7, remaining: null, resetAt: null },
+      reads: reads(7, null, null),
     }));
     const writes = fake.fetch.mock.calls.length;
     expect(writes).toBeGreaterThanOrEqual(3);

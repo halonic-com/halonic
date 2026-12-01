@@ -2,7 +2,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, test } from "vitest";
 import { type Fetch, gitHubReader } from "../pr-watcher/github.ts";
 import { gitHubQueryReader } from "../snapshot/graphql.ts";
-import { defaultBudget, passBudget } from "./budget.ts";
+import { defaultBudget, noCalls, type PassCalls, passBudget } from "./budget.ts";
 import {
   capacityAnswers,
   graphqlAnswer,
@@ -125,40 +125,104 @@ verifies("paperclip.merge-control-api-budget", () => {
 });
 
 verifies("paperclip.merge-control-api-budget", () => {
-  const plenty = { calls: 40, remaining: 14_000, resetAt: "2026-11-24T12:41:00Z" };
+  const limit = (remaining: number, resetAt: string) => ({ remaining, resetAt });
+  const calls = (count: number, rest: number | null, graphql: number | null = null): PassCalls => ({
+    calls: count,
+    rest: rest === null ? noCalls.rest : limit(rest, "2026-11-24T12:41:00Z"),
+    graphql: graphql === null ? noCalls.graphql : limit(graphql, "2026-11-24T12:50:00Z"),
+  });
+  const plenty = calls(40, 14_000, 4_800);
 
-  test("the summary names each token's calls this pass, what is left and when it resets", () => {
+  test("the summary names each token's calls this pass, what is left of each pool and when it resets", () => {
     const result = passBudget(
       undefined,
-      { read: plenty, write: { calls: 3, remaining: null, resetAt: null } },
+      { read: plenty, write: calls(3, null) },
       defaultBudget,
       now,
     );
     expect(result.degraded).toBe(false);
     expect(result.summary).toBe(
-      "GitHub budget: reads 40 this pass, 11960 of 12000/h left, resets 12:41 UTC; writes 3 this pass, 3497 of 3500/h left, resets 13:00 UTC",
+      "GitHub budget: reads 40 this pass, REST 11960 of 12000/h left, resets 12:41 UTC, GraphQL 4800 of 12000/h left, resets 12:50 UTC; writes 3 this pass, REST 3497 of 3500/h left, resets 13:00 UTC, GraphQL 3497 of 3500/h left, resets 13:00 UTC",
     );
     expect(result.stored.skipUntil).toBeNull();
   });
 
   test("with the remaining read budget under its threshold the pass degrades and waits, without throwing", () => {
-    const low = { calls: 10, remaining: 600, resetAt: "2026-11-24T12:41:00Z" };
-    const result = passBudget(undefined, { read: low, write: plenty }, defaultBudget, now);
+    const result = passBudget(
+      undefined,
+      { read: calls(10, 600, 4_800), write: plenty },
+      defaultBudget,
+      now,
+    );
     expect(result.degraded).toBe(true);
-    expect(result.summary).toContain("reads 10 this pass, 600 of 12000/h left");
-    expect(result.summary).toContain("degraded (reads low), next pass after 12:05 UTC");
+    expect(result.summary).toContain("reads 10 this pass, REST 600 of 12000/h left");
+    expect(result.summary).toContain("degraded (reads REST low), next pass after 12:05 UTC");
     expect(result.stored.skipUntil).toBe("2026-11-24T12:05:00.000Z");
   });
 
+  test("REST and GraphQL are separate pools: one low leaves the other's count alone", () => {
+    const restLow = passBudget(
+      undefined,
+      { read: calls(5, 600, 4_800), write: noCalls },
+      defaultBudget,
+      now,
+    );
+    expect(restLow.summary).toContain("REST 600 of 12000/h left");
+    expect(restLow.summary).toContain("GraphQL 4800 of 12000/h left");
+    expect(restLow.summary).toContain("degraded (reads REST low)");
+
+    const graphqlLow = passBudget(
+      undefined,
+      { read: calls(5, 14_000, 300), write: noCalls },
+      defaultBudget,
+      now,
+    );
+    expect(graphqlLow.summary).toContain("REST 11995 of 12000/h left");
+    expect(graphqlLow.summary).toContain("degraded (reads GraphQL low)");
+  });
+
+  test("a pool GitHub named nothing for keeps the safe side: every call this hour counts against it", () => {
+    const later = passBudget(
+      undefined,
+      { read: calls(11_500, 14_000), write: noCalls },
+      defaultBudget,
+      now,
+    );
+    expect(later.summary).toContain("REST 500 of 12000/h left");
+    expect(later.summary).toContain("GraphQL 500 of 12000/h left");
+    expect(later.summary).toContain("degraded (reads REST and GraphQL low)");
+  });
+
+  test("a stored hour from before the split counts both pools as unknown", () => {
+    const old = { hour: "2026-11-24T12", calls: 100, githubRemaining: 50, resetAt: null };
+    const stored = { read: old, write: old, skipUntil: null };
+    const result = passBudget(stored, { read: noCalls, write: noCalls }, defaultBudget, now);
+    expect(result.summary).toContain("reads 0 this pass, REST 11900 of 12000/h left");
+    expect(result.degraded).toBe(false);
+  });
+
+  test("a forced pass waits for GitHub's retry-after when it is later than the degraded interval", () => {
+    const forced = { why: "secondary limit", notBefore: "2026-11-24T12:09:00.000Z" };
+    const result = passBudget(
+      undefined,
+      { read: noCalls, write: noCalls },
+      defaultBudget,
+      now,
+      forced,
+    );
+    expect(result.stored.skipUntil).toBe("2026-11-24T12:09:00.000Z");
+    expect(result.summary).toContain("degraded (secondary limit), next pass after 12:09 UTC");
+  });
+
   test("each token has its own budget, and the hour's count starts again in a new hour", () => {
-    const busy = { calls: 3_200, remaining: null, resetAt: null };
+    const busy = calls(3_200, null);
     const write = passBudget(undefined, { read: plenty, write: busy }, defaultBudget, now);
     expect(write.degraded).toBe(true);
-    expect(write.summary).toContain("writes 3200 this pass, 300 of 3500/h left");
-    expect(write.summary).toContain("degraded (writes low)");
+    expect(write.summary).toContain("writes 3200 this pass, REST 300 of 3500/h left");
+    expect(write.summary).toContain("degraded (writes REST and GraphQL low)");
 
     const nextHour = new Date(now.getTime() + 60 * 60_000);
-    const quiet = { calls: 1, remaining: null, resetAt: null };
+    const quiet = calls(1, null);
     const later = passBudget(write.stored, { read: quiet, write: quiet }, defaultBudget, nextHour);
     expect(later.degraded).toBe(false);
     expect(later.stored.write.calls).toBe(1);
