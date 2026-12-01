@@ -45,6 +45,7 @@ import { noticeBell } from "./steps/notice-bell.ts";
 import { placesOpen } from "./steps/places-open.ts";
 import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
 import { railCurrent } from "./steps/rail-current.ts";
+import { railDarkDrawing } from "./steps/rail-dark-drawing.ts";
 import { railFront } from "./steps/rail-front.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
@@ -170,6 +171,7 @@ export const clickTestSteps: readonly Step[] = [
   tabTooltip,
   railCurrent,
   firstRunNarrow,
+  railDarkDrawing,
   noticeBell,
   changesPlainLists,
   changesPullRequests,
