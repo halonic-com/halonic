@@ -54,7 +54,12 @@ import { type QueueWriteClient, queueWriteClient } from "../merge-control/write-
 import { paperclipCopies } from "../verdicts/approval-copies.ts";
 import { withRecordedVerdicts } from "../verdicts/verdict-gate.ts";
 import { companyConfig, readSettings, requestTimeoutMs } from "./job.ts";
-import { refusedPass, unreadablePass, waiting } from "./merge-control-degraded.ts";
+import {
+  refusedPass,
+  unreadablePass,
+  waiting,
+  writeLimitForced,
+} from "./merge-control-degraded.ts";
 import { type MergeStateClient, type PassLock, passStateKey } from "./merge-control-lock.ts";
 import {
   type ReviewerTaskSettings,
@@ -297,8 +302,9 @@ function writeClient(
   }
   return queueWriteClient({
     fetch,
-    // Resolved at each write, never kept (the SDK's secrets rule).
-    token: () => ctx.secrets.resolve(ref, { companyId }),
+    // Resolved at each write, never kept (the SDK's secrets rule); an
+    // unreadable one fails the write naming the setting, never the host's error.
+    token: () => resolveSecretSetting(ctx.secrets, ref, companyId, "mergeQueueToken"),
     repos: [settings.repo],
   });
 }
@@ -393,7 +399,7 @@ async function lockedPass(
   const client = writeClient(ctx, companyId, settings, writes.fetch);
   const results = await act(decision.actions, { repo: settings.repo, client });
   const calls = { read: facts.reads ?? noCalls, write: writes.calls() };
-  const budget = passBudget(stored.budget, calls, settings.budget, now);
+  const budget = passBudget(stored.budget, calls, settings.budget, now, writeLimitForced(results));
   const refusals = refusedEnqueues(decision.actions, results);
   const summary = `${budget.summary}${refusalSummary(refusals)}`;
   for (const line of [...passLines(decision, results, refusals), summary]) {

@@ -39,10 +39,10 @@ function busyPass(): MergeSnapshot {
   });
 }
 
-function fakeContext(config: Record<string, unknown>, failing: RegExp = /^$/) {
+function fakeContext(config: Record<string, unknown>, failing: RegExp = /^$/, failStatus = 502) {
   const stored = new Map<string, unknown>();
   const fetch = vi.fn(async (url: string) => {
-    const status = failing.test(url) ? 502 : 200;
+    const status = failing.test(url) ? failStatus : 200;
     return { ok: status === 200, status, json: async () => ({ data: {} }) };
   });
   const resolve = vi.fn(async () => "ghs_queue_token_for_tests");
@@ -177,6 +177,18 @@ verifies("paperclip.merge-control-failed-writes", () => {
     const fake = fakeContext({ mergeControl: { mode: "act" }, mergeQueueToken: token });
     await twoPasses(fake);
     expect(reruns(fake)).toBe(1);
+  });
+
+  test("GitHub's limit on a write stops the pass's writes and degrades it, without throwing", async () => {
+    const config = { mergeControl: { mode: "act" }, mergeQueueToken: token };
+    const fake = fakeContext(config, /./, 429);
+    const result = await mergeControlPass(fake.ctx, fake.lock, companyId, now, async () => ({
+      snapshot: busyPass(),
+      observed: [],
+    }));
+    expect(fake.fetch).toHaveBeenCalledTimes(1);
+    expect(result?.degraded).toBe(true);
+    expect(result?.summary).toContain("degraded (GitHub's limit refused a write)");
   });
 });
 

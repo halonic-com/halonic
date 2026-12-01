@@ -73,6 +73,7 @@ verifies("paperclip.merge-control-api-budget", () => {
     ]);
     expect(reader.calls()).toEqual({
       calls: 3,
+      byPool: { rest: 2, graphql: 1 },
       rest: { remaining: 14000, resetAt: "2026-11-24T12:41:00.000Z" },
       graphql: { remaining: 4900, resetAt: "2026-11-24T12:30:00Z" },
     });
@@ -158,6 +159,31 @@ verifies("paperclip.merge-control-api-budget", () => {
     );
   });
 
+  test("a query GitHub answers 200 with RATE_LIMITED refuses the pass until the GraphQL reset", async () => {
+    const github = fakeGitHub([
+      {
+        status: 200,
+        body: { data: { rateLimit: { remaining: 0, resetAt: "2026-11-24T12:50:00Z" } } },
+      },
+      {
+        status: 200,
+        body: {
+          errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded for installation." }],
+        },
+      },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    await reader.query("query Q { rateLimit { remaining resetAt } }", {});
+    const refused = await reader
+      .query("query Q { viewer { login } }", {})
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ReadRefused);
+    expect((refused as ReadRefused).message).toBe(
+      "GitHub's GraphQL limit for the read token is used up.",
+    );
+    expect((refused as ReadRefused).notBefore).toBe("2026-11-24T12:50:00Z");
+  });
+
   test("another 403 is still an ordinary failure", async () => {
     const github = fakeGitHub([{ status: 403, body: { message: "Resource not accessible" } }]);
     const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
@@ -201,6 +227,7 @@ verifies("paperclip.merge-control-api-budget", () => {
     await writes.fetch("https://api.github.com/graphql", { method: "POST", headers: {} });
     expect(writes.calls()).toEqual({
       calls: 1,
+      byPool: { rest: 0, graphql: 1 },
       rest: { remaining: null, resetAt: null },
       graphql: { remaining: 4200, resetAt: "2026-11-24T12:41:00.000Z" },
     });

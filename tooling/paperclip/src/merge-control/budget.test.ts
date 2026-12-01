@@ -214,6 +214,42 @@ verifies("paperclip.merge-control-api-budget", () => {
     expect(result.summary).toContain("degraded (secondary limit), next pass after 12:09 UTC");
   });
 
+  test("a forced pass never waits longer than the cap, whatever GitHub's retry-after says", () => {
+    const forced = { why: "secondary limit", notBefore: "2026-11-25T12:00:00.000Z" };
+    const result = passBudget(
+      undefined,
+      { read: noCalls, write: noCalls },
+      defaultBudget,
+      now,
+      forced,
+    );
+    expect(result.stored.skipUntil).toBe("2026-11-24T13:00:00.000Z");
+  });
+
+  test("the own hourly budget counts each pool's calls apart: many GraphQL calls leave REST alone", () => {
+    const graphqlBusy = { ...calls(11_500, 14_000, 4_800), byPool: { rest: 100, graphql: 11_400 } };
+    const result = passBudget(undefined, { read: graphqlBusy, write: noCalls }, defaultBudget, now);
+    expect(result.summary).toContain("REST 11900 of 12000/h left");
+    expect(result.summary).toContain("GraphQL 600 of 12000/h left");
+    expect(result.summary).toContain("degraded (reads GraphQL low)");
+
+    const next = passBudget(
+      result.stored,
+      { read: { ...calls(10, null), byPool: { rest: 10, graphql: 0 } }, write: noCalls },
+      defaultBudget,
+      now,
+    );
+    expect(next.stored.read.byPool).toEqual({ rest: 110, graphql: 11_400 });
+  });
+
+  test("a stored hour without the split by pool keeps counting every call against each pool", () => {
+    const old = { hour: "2026-11-24T12", calls: 11_500 };
+    const stored = { read: old, write: old, skipUntil: null };
+    const result = passBudget(stored, { read: noCalls, write: noCalls }, defaultBudget, now);
+    expect(result.summary).toContain("REST 500 of 12000/h left, resets 13:00 UTC, GraphQL 500");
+    expect(result.stored.read.byPool).toBeUndefined();
+  });
+
   test("each token has its own budget, and the hour's count starts again in a new hour", () => {
     const busy = calls(3_200, null);
     const write = passBudget(undefined, { read: plenty, write: busy }, defaultBudget, now);

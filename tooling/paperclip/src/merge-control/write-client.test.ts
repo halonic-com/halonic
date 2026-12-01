@@ -3,6 +3,8 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, test, vi } from "vitest";
+import { act } from "./act.ts";
+import type { MergeAction } from "./state.ts";
 import {
   closeDocument,
   dequeueDocument,
@@ -11,6 +13,7 @@ import {
   queueWriteClient,
   refusal,
   reopenDocument,
+  WriteRefused,
 } from "./write-client.ts";
 
 const repo = "halonic-com/halonic";
@@ -191,5 +194,62 @@ verifies("paperclip.merge-control-failed-writes", () => {
     ).rejects.toThrow("the comment write answered 302: Moved.");
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0]?.[1].redirect).toBe("manual");
+  });
+
+  test("GitHub's limit on a write throws WriteRefused with its retry-after, never the token", async () => {
+    const answer = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+      queueWriteClient({
+        fetch: async () => ({
+          ok: status < 300,
+          status,
+          headers: new Headers(headers),
+          json: async () => body,
+        }),
+        token: async () => secret,
+        repos: [repo],
+      });
+    const secondary = answer(
+      403,
+      { message: "You have exceeded a secondary rate limit." },
+      {
+        "retry-after": "120",
+      },
+    );
+    const refused = await secondary
+      .send({ kind: "rerun", repo, runId: 4 })
+      .catch((caught: unknown) => caught);
+    expect(refused).toBeInstanceOf(WriteRefused);
+    expect(Date.parse((refused as WriteRefused).notBefore ?? "")).toBeGreaterThan(Date.now());
+    expect(String(refused)).not.toContain(secret);
+
+    const rateLimited = answer(200, {
+      errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded for user." }],
+    });
+    const graphqlRefused = await rateLimited
+      .send({ kind: "dequeue", pullId: "PR_2" })
+      .catch((caught: unknown) => caught);
+    expect(graphqlRefused).toBeInstanceOf(WriteRefused);
+    expect((graphqlRefused as WriteRefused).notBefore).toBeUndefined();
+  });
+
+  test("after GitHub's limit refuses a write, the pass sends no further writes", async () => {
+    const fetch = vi.fn(async () => ({
+      ok: false,
+      status: 429,
+      headers: new Headers({ "retry-after": "30" }),
+      json: async () => ({ message: "Too many requests" }),
+    }));
+    const queue = queueWriteClient({ fetch, token: async () => secret, repos: [repo] });
+    const actions: MergeAction[] = [
+      { kind: "rerun", runId: 1, why: "flake" },
+      { kind: "rerun", runId: 2, why: "flake" },
+    ];
+    const results = await act(actions, { repo, client: queue });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(results.map((result) => [result.outcome, result.limit !== undefined])).toEqual([
+      ["failed", true],
+      ["failed", true],
+    ]);
+    expect(results[1]?.error).toBe("not sent: GitHub's limit");
   });
 });

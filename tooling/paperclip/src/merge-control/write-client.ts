@@ -223,15 +223,60 @@ async function reasonOf(response: Pick<Response, "json">): Promise<string> {
 }
 
 /**
- * Why a write failed, or empty: a status other than 2xx, or for GraphQL a
- * 200 with `errors`, which is how GitHub answers a refused mutation.
+ * A write GitHub refused for its limits (HAL-18132): a 429, its secondary
+ * limit (a 403 with `retry-after` or that message), or a mutation answered
+ * 200 with a rate-limit error. The pass sends no more writes and degrades.
  */
-async function failureOf(
-  response: Pick<Response, "ok" | "status" | "json">,
-  graphql: boolean,
-): Promise<string> {
+export class WriteRefused extends Error {
+  /** When GitHub allows the next write, ISO, from its `retry-after`; else undefined. */
+  readonly notBefore: string | undefined;
+
+  constructor(message: string, notBefore: string | undefined) {
+    super(message);
+    this.notBefore = notBefore;
+  }
+}
+
+type WriteResponse = Pick<Response, "ok" | "status" | "json"> & {
+  readonly headers?: Pick<Headers, "get">;
+};
+
+/** Seconds from `retry-after`, or null when it is missing or not a number. */
+function retryAfterOf(response: WriteResponse): number | null {
+  const value = response.headers?.get("retry-after");
+  const seconds =
+    value === null || value === undefined || value.trim() === "" ? NaN : Number(value);
+  return Number.isFinite(seconds) ? seconds : null;
+}
+
+/** Whether a failed write is GitHub's limit rather than a refusal of the write itself. */
+function isLimit(response: WriteResponse, reason: string, retryAfter: number | null): boolean {
+  if (response.status === 429) {
+    return true;
+  }
+  if (response.status === 403) {
+    return retryAfter !== null || /secondary rate limit/i.test(reason);
+  }
+  return response.ok && /\brate limit\b/i.test(reason);
+}
+
+/**
+ * Why a write failed, or empty: a status other than 2xx, or for GraphQL a
+ * 200 with `errors`, which is how GitHub answers a refused mutation. GitHub's
+ * limit throws `WriteRefused`.
+ */
+async function failureOf(response: WriteResponse, graphql: boolean, now: number): Promise<string> {
   if (!response.ok || graphql) {
     const reason = await reasonOf(response);
+    const retryAfter = retryAfterOf(response);
+    if (isLimit(response, reason, retryAfter)) {
+      const notBefore =
+        retryAfter === null ? undefined : new Date(now + retryAfter * 1000).toISOString();
+      throw new WriteRefused(
+        `GitHub's limit refused a write (answered ${response.status})`,
+        notBefore,
+      );
+    }
     return response.ok && reason === "" ? "" : `answered ${response.status}${reason}`;
   }
   return "";
@@ -240,7 +285,8 @@ async function failureOf(
 /**
  * The queue client. `token` is called once per send, after the request
  * passed the check; a failed send throws an error with GitHub's status and
- * reason, with the token taken out should GitHub ever echo it.
+ * reason, with the token taken out should GitHub ever echo it, or
+ * `WriteRefused` for GitHub's limit.
  */
 export function queueWriteClient(options: {
   fetch: Fetch;
@@ -268,7 +314,7 @@ export function queueWriteClient(options: {
         redirect: "manual",
         ...(request.body === undefined ? {} : { body: request.body }),
       });
-      const failure = await failureOf(response, request.url === gitHubGraphql);
+      const failure = await failureOf(response, request.url === gitHubGraphql, Date.now());
       if (failure !== "") {
         const safe = token === "" ? failure : failure.replaceAll(token, "[token]");
         throw new Error(`Merge control: the ${write.kind} write ${safe}.`);
