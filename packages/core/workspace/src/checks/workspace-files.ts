@@ -2,12 +2,15 @@ import type { LoadedFile, WorkspaceIssue } from "../load-workspace.ts";
 import { settingsPath } from "../places.ts";
 import type { CheckContext } from "./check-context.ts";
 
+/** The code of the issue for a workspace without a `workspace.yaml`. */
+export const missingWorkspaceFileCode = "missing-workspace-file";
+
 /** A workspace without a `workspace.yaml`. A file there that didn't parse has its own issue instead. */
 export function checkWorkspaceFile(context: CheckContext): WorkspaceIssue[] {
   if (context.hasReadKind("workspace")) {
     return [];
   }
-  return [context.error(settingsPath, [], "missing-workspace-file", `Missing ${settingsPath}`)];
+  return [context.error(settingsPath, [], missingWorkspaceFileCode, `Missing ${settingsPath}`)];
 }
 
 /**

@@ -183,7 +183,7 @@ export {
   parseFile,
 } from "./parse-file.ts";
 export { fileKinds, isKindName, type KindName, type KindValues, kindNames } from "./registry.ts";
-export { isReservedPath, RESERVED_FOLDER } from "./reserved.ts";
+export { isReservedPath, OWN_DATA_FOLDERS, RESERVED_FOLDER } from "./reserved.ts";
 export { SCHEMA_VERSION } from "./shared/fields.ts";
 export { type Guard, isGuard } from "./shared/guard.ts";
 export { type NamedPath, type ProgramStart, pathsNamedBy } from "./shared/program-start.ts";

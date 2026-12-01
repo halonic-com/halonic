@@ -1,6 +1,13 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
-import { fileKinds, isKindName, isReservedPath, kindNames, RESERVED_FOLDER } from "./index.ts";
+import {
+  fileKinds,
+  isKindName,
+  isReservedPath,
+  kindNames,
+  OWN_DATA_FOLDERS,
+  RESERVED_FOLDER,
+} from "./index.ts";
 
 verifies("format.kind-registry", () => {
   it("lists the 14 kinds the old schema and loader read, the workspace tool, template, signal and routing, workspace-level first, then the integration sheet, the plugin manifest and the workspace template", () => {
@@ -78,6 +85,10 @@ verifies("format.kind-registry", () => {
 verifies("format.reserved-folder", () => {
   it("is called .halonic", () => {
     expect(RESERVED_FOLDER).toBe(".halonic");
+  });
+
+  it("lists Halonic's own-data folders, which stay reserved in a code folder's .halonic/", () => {
+    expect(OWN_DATA_FOLDERS).toEqual(["review", "proposals", "briefs", "staging"]);
   });
 
   it.each([
