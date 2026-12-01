@@ -5,6 +5,7 @@ import { agentComment, agents, type FakeTask, task } from "./fakes.test-helper.t
 import { findingBy } from "./github.ts";
 import { mateoBranch, open, repo, setup } from "./handoff.test-helper.ts";
 import type { Reviewer } from "./handoff.ts";
+import type { CommentRow } from "./paperclip.ts";
 
 /** A change request the author answered goes back to the reviewer who asked (HAL-18460). */
 
@@ -25,6 +26,7 @@ function watcher(
     byPaths?: Reviewer;
     authorAt?: string;
     authorBody?: string;
+    before?: readonly CommentRow[];
     extra?: Partial<FakeTask>;
   } = {},
 ) {
@@ -34,6 +36,7 @@ function watcher(
     byPaths: options.byPaths ?? "julian",
     comments: {
       "task-5701": [
+        ...(options.before ?? []),
         agentComment(
           agents.mateo,
           options.authorAt ?? "2026-11-24T15:30:00Z",
@@ -103,12 +106,30 @@ verifies("paperclip.pr-watcher-answered-review", () => {
   });
 });
 
+const runEnds = ["ACP agent reported a terminal limit failure.", "cancelled"];
+
+/** The watcher's hand-back to the author after the finding, as on HAL-19354 at 09:30. */
+const handedBack: CommentRow = {
+  authorAgentId: null,
+  authorUserId: null,
+  createdAt: "2026-11-24T15:10:00Z",
+  body: "PR watcher: back to Mateo after review, head `5701aaa`.\n<!-- pr-watcher: halonic-com/halonic#5701 5701aaa back to author i42 -->",
+};
+
 verifies("paperclip.pr-watcher-run-end-line", () => {
   test("doesn't count the line Paperclip posts for the author's failed or cancelled run as a reply (HAL-22581)", async () => {
-    for (const runEnd of ["ACP agent reported a terminal limit failure.", "cancelled"]) {
-      const failedRun = watcher(asked("Julian"), { authorBody: runEnd });
-      await failedRun.run();
+    for (const runEnd of runEnds) {
+      const failedRun = watcher(asked("Julian"), { authorBody: runEnd, before: [handedBack] });
+      expect(await failedRun.run()).toMatchObject({ handedOff: 0, woken: 0, failed: [] });
       expect(failedRun.handoffs).toEqual([]);
+    }
+  });
+
+  test("wakes the author for a finding followed only by their run-end line (HAL-22581)", async () => {
+    for (const runEnd of runEnds) {
+      const unseen = watcher(asked("Julian"), { authorBody: runEnd });
+      expect(await unseen.run()).toMatchObject({ handedOff: 0, woken: 1, failed: [] });
+      expect(unseen.handoffs).toEqual([]);
     }
   });
 });
