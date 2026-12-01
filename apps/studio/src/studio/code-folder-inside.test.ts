@@ -24,6 +24,9 @@ verifies("studio.folder-facts", () => {
       ["Src/index.ts", true],
       ["hubs/support/hub.yaml", false],
       ["runtimes/node.runtime.yaml", false],
+      // The workspace's Paperclip connections: the format's folder, though no registered kind's.
+      ["connections/paperclip/acme.yaml", false],
+      ["Connections/paperclip/acme.yaml", false],
       ["Node_Modules/left-pad/index.js", false],
       [".github/workflows/ci.yml", false],
       ["workspace.yaml", false],
@@ -43,7 +46,13 @@ verifies("studio.folder-facts", () => {
       await expect(paths?.list()).resolves.toEqual(["workspace.yaml", "src/index.ts"]);
       const leaveOut = calls.find((call) => call.command === "fs_list")?.args?.["leaveOut"];
       expect(leaveOut).toMatchObject({
-        folders: expect.arrayContaining(["hubs", "library", "providers", "workflows"]),
+        folders: expect.arrayContaining([
+          "hubs",
+          "library",
+          "providers",
+          "workflows",
+          "connections",
+        ]),
         names: ["node_modules"],
       });
       expect(leaveOut).not.toMatchObject({ folders: expect.arrayContaining(["integrations"]) });
