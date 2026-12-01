@@ -18,7 +18,7 @@ export const frameXpath = "//*[@data-layout]";
 const tabWaitMs = 10_000;
 
 /**
- * Step 16: the window tabs. They sit on the frame: the active tab has the framed panel's fill, which
+ * The window tabs. They sit on the frame: the active tab has the framed panel's fill, which
  * differs from the frame's under the strip (`shell.frame`). **+** (New tab) adds a tab, Ctrl W
  * closes the active one and Ctrl Shift T brings it back, each counted in the Open tabs strip.
  * **+** also opens Ctrl K over the new tab, a modal dialog that keeps the window keys off, so Esc

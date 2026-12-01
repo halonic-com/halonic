@@ -11,7 +11,7 @@ const switcherMenu = `//*[@role='menu'][.//*[@role='menuitem'][contains(., ${xpa
 
 /** The switcher's rows for the two accounts the account pins step uses. */
 export const accountRows = {
-  /** Step 3's account, the switcher's first row: Connections lists it first. */
+  /** The Connect Paperclip step's account, the switcher's first row: Connections lists it first. */
   first: `(${switcherMenu}//*[@role='menuitemradio'])[1]`,
   /** The account the step adds, the switcher's last row. */
   second: `(${switcherMenu}//*[@role='menuitemradio'])[last()]`,
@@ -24,14 +24,14 @@ export interface Account {
   readonly isShown: (sources: readonly string[]) => boolean;
 }
 
-/** The two accounts, told apart by the source of step 3's account, the only one at the start. */
+/** The two accounts, told apart by the source of the Connect Paperclip step's account, the only one at the start. */
 export interface Accounts {
   readonly first: Account;
   readonly second: Account;
 }
 
 /**
- * The accounts once `first`, step 3's account's source, is known. A read that failed lists no
+ * The accounts once `first`, the Connect Paperclip step's account's source, is known. A read that failed lists no
  * source, so it never reads as either account being shown.
  */
 export function accountsAfter(first: string): Accounts {

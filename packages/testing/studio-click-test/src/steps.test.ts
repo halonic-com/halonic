@@ -34,7 +34,7 @@ function studioWithChat(reply: string): FakeStudio {
 }
 
 /**
- * Runs step 1 on a chat whose reply to the probe shows busy. On the first wait after the step
+ * Runs the engine step on a chat whose reply to the probe shows busy. On the first wait after the step
  * asked whether it's busy, `then` adds its text to the reply and sets whether it's still busy;
  * with no `then` the reply stays busy. With `inBusyCheck`, it ends inside that first check
  * instead, after the step read the page and before the check answers.
@@ -68,7 +68,7 @@ async function replyThatEnds(
 }
 
 verifies("studio-click-test.steps", () => {
-  describe("step 1, the engine answers", () => {
+  describe("the engine step, the engine answers", () => {
     // Run 45675354530: the demo's mock model answers with its own line, not an echo.
     it("sends Writer a message and passes once the chat says Writer replied", async () => {
       const { writer, replied } = screenText;
@@ -171,7 +171,7 @@ verifies("studio-click-test.steps", () => {
     });
   });
 
-  describe("step 2, Messenger's empty state", () => {
+  describe("the Messenger empty state step, Messenger's empty state", () => {
     function studioWithMessenger(text: string, connections: string): FakeStudio {
       const studio = fakeStudio("Acme");
       const openMessenger = studio.context.openShortcut;
@@ -231,7 +231,7 @@ verifies("studio-click-test.steps", () => {
     });
   });
 
-  describe("step 3, Connect Paperclip", () => {
+  describe("the Connect Paperclip step, Connect Paperclip", () => {
     function studioToConnect(): FakeStudio {
       const studio = fakeStudio("Acme");
       button(studio, "main", buttonLabels.settings.text, () => {

@@ -21,7 +21,7 @@ const { configuration, harness, model, halonic, codex, codexRefused, testModel }
 export const panelButton = "//button[contains(@id, '-show-panel')]";
 
 /**
- * Step 23 (HAL-18930): the Model page uses the harness model check. On Writer's page from the Try
+ * HAL-18930: the Model page uses the harness model check. On Writer's page from the Try
  * it steps, Configuration › Harness › Codex (saved at once), then Model › the demo's `default`, the
  * test model, which Codex can't call, shows Codex's sentence. Writer goes back to Halonic
  * afterwards, whether the sentence showed or not, so its Try it chat runs as before. The installed

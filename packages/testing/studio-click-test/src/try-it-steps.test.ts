@@ -39,7 +39,7 @@ function showAgents(studio: FakeStudio, saved: string) {
   button(studio, "main", writer.text, () => showWriter(studio, saved, () => undefined));
 }
 
-/** A workspace on Writer's chat after step 1; Writer opened again shows `saved`. */
+/** A workspace on Writer's chat after the engine step; Writer opened again shows `saved`. */
 function studioOnWriter(saved: string): FakeStudio {
   const studio = fakeStudio("");
   showWriter(studio, probeMessage, () => showAgents(studio, saved));
@@ -98,7 +98,7 @@ verifies("studio-click-test.try-it-steps", () => {
     ]);
   });
 
-  describe("step 20, the chat comes back", () => {
+  describe("the chat-comes-back step, the chat comes back", () => {
     // Run 45712554139: the Settings a step before left open covered the window.
     it("closes a Settings left open first", async () => {
       const studio = studioOnWriter(probeMessage);
@@ -107,7 +107,7 @@ verifies("studio-click-test.try-it-steps", () => {
       expect(studio.clicks[0]).toBe(closeSettingsLabel);
     });
 
-    it("goes back to Agents, opens Writer again and finds step 1's message", async () => {
+    it("goes back to Agents, opens Writer again and finds the engine step's message", async () => {
       const studio = studioOnWriter(probeMessage);
       await expect(chatComesBack.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.clicks).toEqual([agents.text, writer.text, writerBox]);
@@ -166,7 +166,7 @@ verifies("studio-click-test.try-it-steps", () => {
     });
   });
 
-  describe("step 21, a key is held", () => {
+  describe("the key-held step, a key is held", () => {
     it("sees the key line with the key out of the chat, then Send anyway sends it", async () => {
       const studio = studioWithKeyCheck(holdsTheKey);
       await expect(keyHeld.run(studio.context)).resolves.toEqual({ passed: true });
@@ -218,7 +218,7 @@ verifies("studio-click-test.chips-bell-look", () => {
 });
 
 verifies("studio-click-test.conversation-look", () => {
-  it("fails as BUBBLE_LOOK when step 1's message comes back with no bubble fill", async () => {
+  it("fails as BUBBLE_LOOK when the engine step's message comes back with no bubble fill", async () => {
     const studio = studioOnWriter(probeMessage);
     studio.styles.set(`${ownBubbleWith(probeMessage)} background-color`, "rgba(0, 0, 0, 0)");
     await expect(chatComesBack.run(studio.context)).resolves.toEqual({

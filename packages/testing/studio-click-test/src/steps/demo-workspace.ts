@@ -12,7 +12,7 @@ import { inWideWindow } from "./wide-window.ts";
 export const switcherXpath = `//button[starts-with(@aria-label, '${basicsText.switcher.text}')]`;
 
 /**
- * Step 15: the demo Open demo made is the shown workspace. The window title names the page, the
+ * The demo Open demo made is the shown workspace. The window title names the page, the
  * workspace and Halonic; the switcher opens the workspace menu, whose Recent lists the demo's
  * folder with the Demo tag, then Open a folder…. It runs in a wide window, where the sidebar shows
  * the switcher.

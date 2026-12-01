@@ -9,7 +9,7 @@ const modalTitle = screenText.sandboxOnboarding.text;
 
 verifies("studio-click-test.steps", () => {
   // Run 46366895418: the page wrote its mark as it opened the modal, so the step took the mark
-  // for an earlier start's, left the modal up and step 1 couldn't click Places (HAL-21233).
+  // for an earlier start's, left the modal up and the engine step couldn't click Places (HAL-21233).
   it("closes the sandbox modal that is on screen even when the page's mark is already there", async () => {
     const studio = fakeStudio(buttonLabels.openDemo.text);
     button(studio, "main", buttonLabels.openDemo.text, () => {

@@ -9,7 +9,7 @@ const emptyStateWaitMs = 45_000;
 const pageStartingText = "Starting Halonic…";
 
 /**
- * Step 2: Start menu › Halonic Messenger opens the Messenger, which shows its
+ * Start menu › Halonic Messenger opens the Messenger, which shows its
  * empty state, No connections. Anything else fails. Messenger only logs a
  * failed read, so the step then opens Settings › Connections in the main
  * window, where the same failure has a line, and reports that line's code.

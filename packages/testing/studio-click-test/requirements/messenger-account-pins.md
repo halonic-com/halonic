@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-21348, the click step for `messenger.pinned-chats`' hidden pins (#7015, HAL-21052)
 
-When the click test runs the account pins step, it shall first read the source of the chats the Halonic Messenger's window lists, while step 3's account is the only one connected, and fail the step as `NOT_ONE_SOURCE` unless it lists exactly one, or when the read fails. It shall then sign in a second account from Settings › Connections as the add-account step does, failing the step as `NO_SETTINGS` when Settings doesn't open and with the add-account step's codes when the sign-in fails.
+When the click test runs the account pins step, it shall first read the source of the chats the Halonic Messenger's window lists, while the Connect Paperclip step's account is the only one connected, and fail the step as `NOT_ONE_SOURCE` unless it lists exactly one, or when the read fails. It shall then sign in a second account from Settings › Connections as the add-account step does, failing the step as `NO_SETTINGS` when Settings doesn't open and with the add-account step's codes when the sign-in fails.
 
 Each time it picks an account in the account switcher, it shall wait until the list shows only that account's chats, read from each row's source, and fail the step as `NOT_SWITCHED` when it doesn't; a read that fails shows no account. Before each pin but the last, it shall wait until the list shows exactly one row for that chat and fail the step as `NOT_ONE_ACCOUNT` when it doesn't. After each pin it expects to take a place, which is every pin but the last, it shall fail the step as the part's own code when "You can pin up to 3 chats." shows, and as `NOT_PINNED` when the chat's row doesn't show under "Pinned".
 

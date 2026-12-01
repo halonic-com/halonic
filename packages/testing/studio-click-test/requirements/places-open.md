@@ -9,18 +9,18 @@ When the steps of `studio-click-test.try-it-steps` have run, the click test shal
 ## Examples
 
 - Given the demo, where every place shows its page,
-  then step 32 passes.
+  then the places step passes.
 - Given a connected Paperclip account, whose Runs page says "Today: 1 run · 0 failed" and shows "All runs" in a wide window,
-  then step 32 passes.
+  then the places step passes.
 - Given an Inbox that says "Couldn't load the Inbox" and a Changes page that shows only its heading,
-  then step 32 fails as `INBOX_LOAD_FAILED`, and its note names Inbox and Changes.
+  then the places step fails as `INBOX_LOAD_FAILED`, and its note names Inbox and Changes.
 - Given a Runs page that shows "No runs yet today." but no content pane in a 1280 × 800 window,
-  then step 32 fails as `NO_RUNS_WIDE_PAGE`, its note says "Runs, in a wide window:", and the window gets its 800 × 600 size back.
+  then the places step fails as `NO_RUNS_WIDE_PAGE`, its note says "Runs, in a wide window:", and the window gets its 800 × 600 size back.
 - Given a Changes page that shows "Since your last version" but no `h2` "Changes" in a 1280 × 800 window,
-  then step 32 fails as `NO_CHANGES_WIDE_PAGE`, and the window gets its 800 × 600 size back.
+  then the places step fails as `NO_CHANGES_WIDE_PAGE`, and the window gets its 800 × 600 size back.
 - Given a Changes page that shows "Keep a history of your work",
-  then step 32 doesn't widen the window for Changes.
+  then the places step doesn't widen the window for Changes.
 - Given a Places list without Inbox,
-  then step 32 fails as `NO_INBOX_PAGE`, and still tries the others.
+  then the places step fails as `NO_INBOX_PAGE`, and still tries the others.
 - Given a page text copied from a file that no longer holds it,
   then the package's own tests fail.

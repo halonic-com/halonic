@@ -2,7 +2,7 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-18317 (plan approved by Liam, 25 Nov; step 1 asked by Tomas for Chief), HAL-18353
+- Source: HAL-18317 (plan approved by Liam, 25 Nov; the engine step asked by Tomas for Chief), HAL-18353
 
 The click test shall drive the installed Studio only through its windows, with clicks and the text on screen, reading the expected text from the features' words files, and shall check, in order:
 
@@ -13,10 +13,10 @@ The click test shall drive the installed Studio only through its windows, with c
 ## Examples
 
 - Given a chat that shows "The engine isn't answering. Showing what it said last.",
-  then step 1 fails as `ENGINE_NOT_ANSWERING`, with the shell log's engine lines in its note.
+  then the engine step fails as `ENGINE_NOT_ANSWERING`, with the shell log's engine lines in its note.
 - Given a Messenger that stays blank while Settings › Connections shows "Halonic couldn't read the connections. Close Settings and open it again.",
-  then step 2 fails as `LIST_FAILED`.
+  then the Messenger empty state step fails as `LIST_FAILED`.
 - Given a Paperclip that never got a sign-in from Studio,
-  then step 3 fails as `NOT_APPROVED`.
+  then the Connect Paperclip step fails as `NOT_APPROVED`.
 - Given a button label copied from a React file that no longer holds it,
   then the package's own tests fail.

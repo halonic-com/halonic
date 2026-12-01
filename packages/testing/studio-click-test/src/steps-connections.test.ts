@@ -50,7 +50,7 @@ function withConnectDialog(studio: FakeStudio, afterContinue: string) {
 
 verifies("studio-click-test.connections-steps", () => {
   it("come straight after Connect Paperclip, so no restart signs its connection out first", () => {
-    // Run 45721379968: after the basics failed, the restart left step 3's connection signed out.
+    // Run 45721379968: after the basics failed, the restart left the Connect Paperclip step's connection signed out.
     expect(clickTestSteps.slice(2, 8).map((step) => step.id)).toEqual([
       "connect-paperclip",
       "account-switcher",
@@ -95,7 +95,7 @@ verifies("studio-click-test.connections-steps", () => {
       expect(outcome).toEqual({ passed: true, note: userLabel });
     });
 
-    // Run 45705906639: step 4 left the Settings dialog open, where neither Places nor Settings is.
+    // Run 45705906639: the account switcher step left the Settings dialog open, where neither Places nor Settings is.
     it("passes when an earlier step left Settings open on another section", async () => {
       const studio = fakeStudio("Settings\nModels\nConnections");
       button(studio, "main", words.connectionsSection, () => setText(studio, row(userLabel)));

@@ -85,7 +85,7 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * them, then the
  * Studio basics (HAL-18866), with Close workspace last of them because it leaves the window on
  * Welcome, then Settings (HAL-18867), whose steps open the demo again first, then the Try it steps (HAL-18869),
- * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
+ * which read the engine step's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
  * on Writer's page as Try it leaves it, then the rename line on that page (HAL-20298), which
  * puts Writer's name back, then the other places (HAL-18870), then the focus ring
  * after Open demo, which closes and reopens the demo, then the first run's win (HAL-22406),
@@ -116,7 +116,7 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * the rail after it.
  * The Paperclip
  * steps come straight after Connect Paperclip because a restart after a failing step
- * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
+ * signed the Connect Paperclip step's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
  * between would fail them too; the restart step now checks that this no longer happens.
  */
 export const clickTestSteps: readonly Step[] = [

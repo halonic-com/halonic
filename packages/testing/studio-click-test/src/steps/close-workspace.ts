@@ -6,7 +6,7 @@ import { onWorkspaceWithoutSettings } from "./open-demo.ts";
 import { inWideWindow } from "./wide-window.ts";
 
 /**
- * Step 17: the workspace menu's Close workspace closes the demo, the only open workspace, so the
+ * The workspace menu's Close workspace closes the demo, the only open workspace, so the
  * window shows Welcome again, now with the demo's folder under Recent with the Demo tag, and Open
  * demo still offered. A later step that needs a workspace opens the demo again from there. It
  * runs in a wide window, where the sidebar shows the switcher.

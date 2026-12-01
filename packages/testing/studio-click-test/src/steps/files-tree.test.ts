@@ -136,7 +136,7 @@ function studioWithFiles(strays: Strays = {}): { studio: FakeStudio; context: St
 const narrow = { width: 800, height: 600 };
 
 verifies("studio-click-test.files-tree-step", () => {
-  describe("step 35, the file tree's search and rows", () => {
+  describe("the files tree step, the file tree's search and rows", () => {
     it("comes after the places, and names both Files requirements", () => {
       const ids = clickTestSteps.map((step) => step.id);
       // Not "last": a step another task adds after it must not fail this test.
@@ -256,7 +256,7 @@ verifies("studio-click-test.files-tree-step", () => {
     });
   });
 
-  describe("the words and files step 35 relies on", () => {
+  describe("the words and files the files tree step relies on", () => {
     it("looks for every part under the sidebar switch's own panel, not in Code's list column", () => {
       const xpaths = [
         parts.tree,

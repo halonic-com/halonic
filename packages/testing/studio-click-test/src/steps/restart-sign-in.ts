@@ -10,8 +10,8 @@ import { onWorkspace } from "./open-demo.ts";
 const restoreWaitMs = 30_000;
 
 /**
- * Step 6: after Halonic quits fully and starts again through its Start menu shortcut, the demo
- * still holds step 3's sign-in. Settings › Connections reads Connected without Sign in again,
+ * After Halonic quits fully and starts again through its Start menu shortcut, the demo
+ * still holds the Connect Paperclip step's sign-in. Settings › Connections reads Connected without Sign in again,
  * and Halonic Messenger lists the seeded chat instead of No connections (HAL-18910).
  */
 export const restartKeepsSignIn: Step = {
