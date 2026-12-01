@@ -39,12 +39,11 @@ function firstChoice(body: unknown): Record<string, unknown> {
 
 function readToolCalls(value: unknown): ToolCall[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(isPlainObject).map((call, index) => {
+  return value.filter(isPlainObject).map((call) => {
     const fn = isPlainObject(call["function"]) ? call["function"] : {};
     const signature = readThoughtSignature(call);
     return {
-      // Some local servers leave the id out; each call still needs its own.
-      id: textOf(call["id"]) || `call_${index}`,
+      id: textOf(call["id"]) || newCallId(),
       name: textOf(fn["name"]),
       arguments: readArguments(fn["arguments"]),
       ...(signature === "" ? {} : { signature }),
@@ -127,6 +126,15 @@ export function readFinishReason(
     default:
       return "other";
   }
+}
+
+/**
+ * An id for a tool call the server sent without one, as some local servers do.
+ * It is new on every call, not the call's place in the reply: the chat keys
+ * cards and log lines by the id, so a `call_0` in every turn would mix them up.
+ */
+export function newCallId(): string {
+  return `call_${crypto.randomUUID().replaceAll("-", "")}`;
 }
 
 /** `value` when it is a string, otherwise "". */

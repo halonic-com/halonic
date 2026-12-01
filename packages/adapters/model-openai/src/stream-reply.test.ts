@@ -46,14 +46,18 @@ verifies("model-openai.replies", () => {
     ]);
   });
 
-  it("gives streamed calls without an id call_<index>", () => {
-    const answer = answerAfter([
+  it("gives streamed calls without an id ids that don't repeat across turns", () => {
+    const chunks = [
       toolCallChunk([
         { index: 0, function: { name: "search", arguments: "{}" } },
         { index: 1, function: { name: "close", arguments: "{}" } },
       ]),
-    ]);
-    expect(answer.toolCalls.map((call) => call.id)).toEqual(["call_0", "call_1"]);
+    ];
+    const firstTurn = answerAfter(chunks);
+    const secondTurn = answerAfter(chunks);
+    const ids = [...firstTurn.toolCalls, ...secondTurn.toolCalls].map((call) => call.id);
+    for (const id of ids) expect(id).toMatch(/^call_[0-9a-f]{32}$/);
+    expect(new Set(ids).size).toBe(4);
   });
 
   it("numbers streamed calls from 0 when the server's numbering starts later", () => {
