@@ -2,7 +2,7 @@
 
 - Task: HAL-22481
 - Approval: HAL-22481, asked for by the maintainer on HAL-22462, who signs this note
-- Kind: internal
+- Kind: user-visible
 
 ## What changes
 

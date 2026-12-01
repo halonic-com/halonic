@@ -37,8 +37,9 @@ export function checkedValues(
 
 /**
  * Compares the request's `expect` with what its checks kept. `undefined` when the request expects
- * nothing, no check has run yet, or everything still matches; otherwise the stepper stops and sends
- * none of the later steps.
+ * nothing, no check has run yet, or everything still matches; otherwise the difference. While a
+ * step is still to do, the stepper stops on it and sends none of the later steps; once no step is
+ * left, it stops nothing.
  */
 export function expectStop(
   action: InboxActionRequest,
