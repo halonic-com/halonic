@@ -15,7 +15,7 @@ import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import { isPlaceIconName } from "./place-icon-name.ts";
 import type { RailColumn } from "./rail-column.ts";
 import { RailDot } from "./rail-dot.tsx";
-import { useRailEntryAnnouncement } from "./rail-entry-announce.ts";
+import { type RailArrivalOptions, useRailEntryAnnouncement } from "./rail-entry-announce.ts";
 import { type PlaceOfKind, selectedRailEntry } from "./rail-selection.ts";
 
 /** Props for {@link IconRail}. */
@@ -48,6 +48,12 @@ export interface IconRailProps {
    * what they do on an entry with no page.
    */
   readonly announcer?: Announcer | undefined;
+  /**
+   * Which entries the announcer may name when they appear, and from when
+   * (`shell.rail-entry-announce`): the window's facts. Left out, any entry added after the
+   * first draw.
+   */
+  readonly arrivals?: Omit<RailArrivalOptions, "announcer"> | undefined;
   /**
    * Whether each entry shows its name under its icon: at a tablet's width, the window's
    * `useNarrowWindow()` (`shell.rail-tablet`). Left out, the names are tooltips alone.
@@ -97,7 +103,7 @@ export function IconRail(props: IconRailProps) {
   const selected = column === undefined ? tabEntry : column.selected;
   const apps = entries.filter((entry) => entry.id !== "settings");
   const settings = entries.find((entry) => entry.id === "settings");
-  useRailEntryAnnouncement(apps, announcer);
+  useRailEntryAnnouncement(apps, { ...props.arrivals, announcer });
 
   const open = (entry: RailEntry) => {
     column?.pick(entry);
@@ -182,8 +188,18 @@ function RailItem({
   );
 }
 
-/** The button with its name under it, when the rail shows names (`shell.rail-tablet`). */
-const nameColumn = "flex w-(--spacing-rail) flex-col items-center";
+/**
+ * The button with its name under it, when the rail shows names (`shell.rail-tablet`). There the
+ * button's own area reaches over the name's 16px and the rail's width, so a tap on the name opens
+ * the entry as a tap on the icon does, a Ctrl-click and a middle click included.
+ */
+const nameColumn = [
+  "flex w-(--spacing-rail) flex-col items-center",
+  "[&:has([data-rail-name])>:is(button,a)]:after:absolute",
+  "[&:has([data-rail-name])>:is(button,a)]:after:-inset-x-3",
+  "[&:has([data-rail-name])>:is(button,a)]:after:top-0",
+  "[&:has([data-rail-name])>:is(button,a)]:after:-bottom-4",
+].join(" ");
 
 /**
  * An entry's name under its icon at a tablet's width (`shell.rail-tablet`), in the text colour
@@ -195,7 +211,7 @@ function RailName({ label, selected }: { readonly label: string; readonly select
     <span
       aria-hidden="true"
       data-rail-name=""
-      className={`max-w-full px-0.5 text-center text-caption leading-tight ${selected ? "text-fg" : "text-fg-muted"}`}
+      className={`max-w-full text-center text-caption leading-tight ${selected ? "text-fg" : "text-fg-muted"}`}
     >
       {label}
     </span>

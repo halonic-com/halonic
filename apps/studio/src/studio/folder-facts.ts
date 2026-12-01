@@ -53,6 +53,8 @@ export class FolderFactsFromServices implements FolderFactsSource {
   readonly #listeners = new Set<() => void>();
   #git: FolderGitState = "repository";
   #codeFolderInside = false;
+  /** Whether the paths were listed once, or can't be: without `paths` there is nothing to list. */
+  #settled: boolean;
   /** Counts the listings asked for, so only the newest one's answer counts. */
   #listing = 0;
   #facts: FolderFacts;
@@ -60,12 +62,21 @@ export class FolderFactsFromServices implements FolderFactsSource {
 
   constructor(services: FactServices) {
     this.#services = services;
+    this.#settled = services.paths === undefined;
     this.#facts = this.#read();
   }
 
   /** The facts now: the same object until one of them changes. */
   get facts(): FolderFacts {
     return this.#facts;
+  }
+
+  /**
+   * False until the first listing of the folder's paths answers or fails, so the rail doesn't
+   * name a code folder that was there all along (`shell.rail-entry-announce`).
+   */
+  get settled(): boolean {
+    return this.#settled;
   }
 
   subscribe(listener: () => void): () => void {
@@ -121,19 +132,36 @@ export class FolderFactsFromServices implements FolderFactsSource {
       (listed) => {
         if (listing !== this.#listing) return;
         this.#codeFolderInside = listed.some(inCodeFolder);
-        this.#changed();
+        this.#settle();
       },
       (error: unknown) => {
         if (listing !== this.#listing) return;
         console.error("The folder's files could not be listed for the icon rail.", error);
+        this.#settle();
       },
     );
+  }
+
+  /** Reads the facts after a listing; the first one also tells the rail they are settled. */
+  #settle(): void {
+    if (this.#settled) {
+      this.#changed();
+      return;
+    }
+    this.#settled = true;
+    const next = this.#read();
+    if (!sameFacts(next, this.#facts)) this.#facts = next;
+    this.#tell();
   }
 
   #changed(): void {
     const next = this.#read();
     if (sameFacts(next, this.#facts)) return;
     this.#facts = next;
+    this.#tell();
+  }
+
+  #tell(): void {
     for (const listener of [...this.#listeners]) listener();
   }
 

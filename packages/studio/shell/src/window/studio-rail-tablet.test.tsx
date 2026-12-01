@@ -6,22 +6,19 @@ import { afterEach, expect, it } from "vitest";
 import { defineFeature } from "../feature.ts";
 import { FakeMediaQueries } from "../test-support/fake-media-query.ts";
 import { fakeShowModal } from "../test-support/fake-show-modal.ts";
-import {
-  DESKTOP_WIDTH,
-  PHONE_WIDTH,
-  renderPhoneWindow,
-  settle,
-} from "../test-support/phone-window.tsx";
+import { DESKTOP_WIDTH, renderPhoneWindow, settle } from "../test-support/phone-window.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 
 /** A tablet's width: from the phone layout's 600px up to the wide window's 900px. */
 const TABLET_WIDTH = 768;
+/** 200 % zoom on a 1280 × 800 screen: 400px high, under the kit's `short` 36em. */
+const SHORT_HEIGHT = 400;
 
 let media: FakeMediaQueries;
 const restores: (() => void)[] = [];
 
-function install(width: number) {
-  media = new FakeMediaQueries(width);
+function install(width: number, height?: number) {
+  media = new FakeMediaQueries(width, height);
   restores.push(media.install(), fakeShowModal());
 }
 
@@ -89,12 +86,15 @@ verifies("shell.rail-tablet", () => {
     expect(shownNames(container)).toEqual([]);
   });
 
-  it("shows no rail names in the phone layout", async () => {
-    install(PHONE_WIDTH);
+  it("shows no names at a tablet's width when the window is too short for them", async () => {
+    install(TABLET_WIDTH, SHORT_HEIGHT);
     const { container } = renderPhoneWindow([subApps]);
     await settle();
 
-    expect(container.querySelectorAll("[data-rail-name]")).toHaveLength(0);
+    expect(container.querySelector('nav[aria-label="Apps"]')).not.toBeNull();
+    expect(shownNames(container)).toEqual([]);
+    act(() => media.resize(TABLET_WIDTH, 800));
+    expect(shownNames(container)).toEqual(["Home", "Library", "Inbox", "Settings"]);
   });
 
   it("shows the names when a wide window is narrowed to a tablet's width, without a reload", async () => {

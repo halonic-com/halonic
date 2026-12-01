@@ -107,7 +107,9 @@ under the `h1` "Home", each a region named by its heading from `homeSectionTitle
 section no feature added. In the Studio window it also leaves out a section whose rail entry a
 feature added and the open folder doesn't show (HAL-20673 rail flows, line 27): Needs you goes with
 Inbox, Recent runs and Spend with Runs (`StudioPageProps.rail`, a `RailEntriesNow`; left out, every section shows). An entry that comes to the rail after its first draw
-fades in, and not at all with reduced motion (`shell.rail-entry-appears`). A card's view is a named export that gets `HomeCardProps`: the context of
+fades in, and not at all with reduced motion (`shell.rail-entry-appears`), and the announcer names
+it, "Code is now in the sidebar.", once the folder's facts had their first full reading
+(`FolderFactsSource.settled`) and only while its rule holds (`shell.rail-entry-announce`). A card's view is a named export that gets `HomeCardProps`: the context of
 the feature that added it (`shell.home-sections`). Each section loads and fails on its own: a card's
 view suspends while it loads (as with React's `use`) and throws when it fails. The shell shows the
 skeleton (none for Problems or Get set up), says "Loading Home" once for the page, and puts the section's
@@ -259,7 +261,9 @@ inside an open `<dialog>` is left to the dialog, which cancels itself, so one pr
 layers. An Esc that ends an input method's composition is ignored. `phoneQuery` and
 `usePresentationFromWidth` are the width check the frame uses.
 
-In a narrow window (600 to 899px, `useNarrowWindow`) the sidebar folds into a Places button at the
+In a narrow window (600 to 899px, `useNarrowWindow`) the rail shows each entry's name under its
+icon, and a tap on the name opens the entry; not in a window 36em high or less (the kit's `short`),
+where the names would push Settings out (`shell.rail-tablet`). The sidebar folds into a Places button at the
 title bar's far left, before Studio's logo, with `aria-expanded`, `aria-controls` and a tooltip. It opens the same sidebar as a 264px drawer over the scrim, with focus on the
 current place; a pick, Esc, the scrim or the button closes it again (component specs 24.4). The
 drawer is a `drawer` layer in the close stack. The sidebar fills the drawer there, and

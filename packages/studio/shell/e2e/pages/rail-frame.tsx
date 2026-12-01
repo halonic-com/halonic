@@ -64,6 +64,17 @@ const placesFeature = defineFeature({
       opens: "changes",
       shows: () => true,
     });
+    // The longest name, which must fit the rail at a tablet's width (`shell.rail-tablet`). After
+    // Changes, so Home, Library and Inbox stay next to each other.
+    studio.rail.add({
+      id: "messenger",
+      label: "Messenger",
+      icon: "messenger",
+      order: 50,
+      holds: ["messenger"],
+      opens: "messenger",
+      shows: () => true,
+    });
   },
 });
 

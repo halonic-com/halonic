@@ -51,6 +51,7 @@ import { railCurrent } from "./steps/rail-current.ts";
 import { railDarkDrawing } from "./steps/rail-dark-drawing.ts";
 import { railFront } from "./steps/rail-front.ts";
 import { railNewTab } from "./steps/rail-new-tab.ts";
+import { railTablet } from "./steps/rail-tablet.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
@@ -109,7 +110,7 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
- * which each seed a change to review and accept it. Before Code's page come the More page in a
+ * which each seed a change to review and accept it. Before Code's page come the rail's names at a tablet's width (HAL-22564), the More page in a
  * window as narrow as a phone, a Ctrl-click on the rail's Inbox, which opens it in a new tab and
  * closes that tab again (HAL-22416), and the rail after a change made outside Studio
  * (HAL-21422), which removes the demo's one code file and writes it back, so Code's page reads
@@ -194,6 +195,7 @@ export const clickTestSteps: readonly Step[] = [
   librarySections,
   libraryListColumn,
   sandboxWslSetup,
+  railTablet,
   moreFollowsRail,
   railNewTab,
   railFront,

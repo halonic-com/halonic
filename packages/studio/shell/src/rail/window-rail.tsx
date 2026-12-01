@@ -39,6 +39,10 @@ export interface WindowRail {
   readonly column: RailColumn;
   /** How many Inbox items wait, from the folder's facts: the count on Inbox's entry. */
   readonly waitingCount: number;
+  /** The entries whose rule holds for the facts, without the one kept for the active tab. */
+  readonly byRule: ReadonlySet<ShownRailEntryId>;
+  /** Whether the facts had their first full reading (`FolderFactsSource.settled`). */
+  readonly settled: boolean;
 }
 
 /**
@@ -61,12 +65,17 @@ export function useWindowRail(
     [source],
   );
   const facts = useSyncExternalStore(subscribe, () => source?.facts ?? workspaceProjectFacts);
+  const settled = useSyncExternalStore(subscribe, () => source?.settled !== false);
   // Every entry asks the rail once per entry, so it is read again only when the facts change.
   const every = useMemo(() => everyEntry(rail, facts), [rail, facts]);
+  const byRule = useMemo(
+    (): ReadonlySet<ShownRailEntryId> => new Set(rail.shown(facts).map((entry) => entry.id)),
+    [rail, facts],
+  );
   const kept = selectedRailEntry(every, phonePage ?? currentLocation(tabs.active), placeOfKind);
   const entries = rail.shown(facts, kept);
   const column = useRailColumn(entries, tabs, placeOfKind);
-  return { entries, every, column, waitingCount: facts.waitingCount };
+  return { entries, every, column, waitingCount: facts.waitingCount, byRule, settled };
 }
 
 /** What the window needs for its rail. */
@@ -117,7 +126,7 @@ export interface WindowRailParts {
  */
 export function useWindowRailParts(options: WindowRailOptions): WindowRailParts {
   const { tabs, placeOfKind } = options;
-  const { entries, every, column, waitingCount } = useWindowRail(
+  const { entries, every, column, waitingCount, byRule, settled } = useWindowRail(
     options.rail,
     options.source,
     tabs,
@@ -135,6 +144,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
         column={column}
         waitingCount={waitingCount}
         announcer={options.announcer}
+        arrivals={{ byRule, settled }}
         names={options.names}
       />
     ),

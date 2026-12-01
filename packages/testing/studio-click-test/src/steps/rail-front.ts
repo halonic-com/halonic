@@ -21,6 +21,11 @@ const followWaitMs = 20_000;
 const codeOnRail = railEntryNamed(codeWords.railEntry.text);
 export const codeAppeared = `${railNav}//li[@data-rail-appeared]//*[@aria-label='${codeWords.railEntry.text}']`;
 
+/** What the announcer says when Code comes back (`shell.rail-entry-announce`). */
+export const codeArrivalWords = `${codeWords.railEntry.text} is now in the sidebar.`;
+/** The window's polite live region (`frame-regions.tsx`) while it says {@link codeArrivalWords}. */
+export const codeAnnounced = `//div[@aria-live='polite'][normalize-space()='${codeArrivalWords}']`;
+
 // Runs in the page, which holds the shell's IPC, as the review seed does. The demo is the first
 // of `Acme demo`, `Acme demo 2`, … in Documents that is open in this window: the shell refuses a
 // folder that isn't. "hide" reads the file, removes it and answers `{ kept: its text }`; "restore"
@@ -60,13 +65,14 @@ const pageScript = (action: "hide" | "restore"): string => `
  * with the tab on Library, a page script removes the demo's one code file past Studio's own
  * saving and sends the window its focus event, and the rail drops Code; the script writes the file
  * back and sends the event again, and Code is on the rail again, in an entry marked as one that
- * appeared, which is the one that fades in. The file goes back whatever the step finds. It runs
+ * appeared, which is the one that fades in, and the polite live region says "Code is now in the
+ * sidebar." (`shell.rail-entry-announce`). The file goes back whatever the step finds. It runs
  * right before Code's page step, which reads the rail after the file is back.
  */
 export const railFront: Step = {
   id: "rail-front",
   title: "The rail follows a change made outside Studio once the window comes to the front",
-  requirements: ["studio.folder-facts", "shell.rail-entry-appears"],
+  requirements: ["studio.folder-facts", "shell.rail-entry-appears", "shell.rail-entry-announce"],
   run: (context) => inWideWindow(context, () => followsFolder(context)),
 };
 
@@ -105,9 +111,13 @@ async function followsFolder(context: StepContext): Promise<StepOutcome> {
     const note = `With ${demoCodeFile} back and the window in front again, the rail shows no Code.`;
     return { passed: false, code: "CODE_NOT_BACK", note };
   }
-  if ((await context.driver.count(codeAppeared)) > 0) return { passed: true };
-  const note = "Code is back on the rail, in an entry that isn't marked as one that appeared.";
-  return { passed: false, code: "NO_FADE_MARK", note };
+  if ((await context.driver.count(codeAppeared)) === 0) {
+    const note = "Code is back on the rail, in an entry that isn't marked as one that appeared.";
+    return { passed: false, code: "NO_FADE_MARK", note };
+  }
+  if (await foundWithin(context, codeAnnounced, followWaitMs)) return { passed: true };
+  const note = `Code is back on the rail, but the polite live region doesn't say "${codeArrivalWords}".`;
+  return { passed: false, code: "NOT_ANNOUNCED", note };
 }
 
 /** What the hide script answers once the file is removed: its text, to write back. */

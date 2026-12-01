@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { clickTestSteps } from "../steps.ts";
 import { railEntryNamed } from "./more-follows-rail.ts";
-import { codeAppeared, demoCodeFile, railFront } from "./rail-front.ts";
+import { codeAnnounced, codeAppeared, demoCodeFile, railFront } from "./rail-front.ts";
 
 const repo = new URL("../../../../../", import.meta.url);
 const codeOnRail = railEntryNamed("Code");
@@ -17,12 +17,20 @@ interface Follows {
   /** Whether Code is on the rail again once the file is back, and with the mark. */
   readonly back?: boolean;
   readonly marked?: boolean;
+  /** Whether the polite live region says Code is in the sidebar once Code is back. */
+  readonly announced?: boolean;
   /** What the scripts answer, in turn. */
   readonly answers?: readonly unknown[];
 }
 
 function studioThat(follows: Follows = {}): FakeStudio {
-  const { drops = true, back = true, marked = true } = follows;
+  const { drops = true, back = true, marked = true, announced = true } = follows;
+  // What the rail and the live region show once the file is back.
+  const afterRestore: readonly (readonly [string, boolean])[] = [
+    [codeOnRail, back],
+    [codeAppeared, back && marked],
+    [codeAnnounced, back && announced],
+  ];
   const studio = fakeStudio("Acme");
   button(studio, "main", "Library");
   studio.elements.set(codeOnRail, 1);
@@ -31,8 +39,7 @@ function studioThat(follows: Follows = {}): FakeStudio {
   studio.context.driver.runAsync = async (script, args) => {
     const answer = await runAsync(script, args);
     if (answer === "restored") {
-      studio.elements.set(codeOnRail, back ? 1 : 0);
-      studio.elements.set(codeAppeared, back && marked ? 1 : 0);
+      for (const [xpath, shown] of afterRestore) studio.elements.set(xpath, shown ? 1 : 0);
     } else if (typeof answer === "object" && drops) {
       studio.elements.set(codeOnRail, 0);
     }
@@ -97,6 +104,15 @@ verifies("studio-click-test.rail-front-step", () => {
       passed: false,
       code: "NO_FADE_MARK",
     });
+  });
+
+  it("fails as NOT_ANNOUNCED when the live region doesn't say Code is now in the sidebar", async () => {
+    const studio = studioThat({ announced: false });
+    await expect(railFront.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NOT_ANNOUNCED",
+    });
+    expect(codeAnnounced).toContain("'Code is now in the sidebar.'");
   });
 
   it("fails as FILE_NOT_REMOVED when no open demo folder holds the file, and removes nothing", async () => {
