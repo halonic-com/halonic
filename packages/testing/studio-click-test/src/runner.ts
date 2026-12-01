@@ -31,6 +31,11 @@ export interface StepContext {
    * "Halonic Inbox.exe", one per window: the image window managers such as FancyZones key on.
    */
   readonly topLevelWindows: (exe: string) => Promise<string[]>;
+  /**
+   * Closes the window of every process whose image is named `exe`, such as "Halonic Inbox.exe", as
+   * its close button does, and waits for those processes to end.
+   */
+  readonly closeTopLevelWindows: (exe: string) => Promise<void>;
   /** Where typing goes now: the foreground window's process image and whether its page has the focus. */
   readonly keyboardFocus: () => Promise<KeyboardFocus>;
   /** The handle of Studio's main window, which the session started on. */
