@@ -3,6 +3,7 @@
 export { callModelName, modelPrice } from "./call-model.ts";
 export { sameSettings } from "./checks/integration-settings.ts";
 export { providerIsLocal } from "./checks/local-only.ts";
+export { type FolderLayout, folderLayoutOf } from "./code-folder.ts";
 export {
   type CopiedWorkspace,
   type CopyWorkspaceError,
@@ -52,13 +53,11 @@ export {
 } from "./init-workspace.ts";
 export {
   filesOf,
-  isUnreadable,
   type LoadedFile,
   type LoadedFileOf,
   type LoadedWorkspace,
+  type LoadWorkspaceOptions,
   loadWorkspace,
-  unreadableFileError,
-  unreadableFolderError,
   type WorkspaceIssue,
 } from "./load-workspace.ts";
 export {
@@ -162,5 +161,6 @@ export {
 export { secretReference } from "./trust-secret.ts";
 export { reachesOnlyTheTestModel, type TrustSkipInput } from "./trust-skip.ts";
 export { type TrustUrl, trustUrl } from "./trust-url.ts";
+export { isUnreadable, unreadableFileError, unreadableFolderError } from "./unreadable.ts";
 export { VersionFolder } from "./version-folder.ts";
 export { type VersionReader, VersionSource } from "./version-source.ts";
