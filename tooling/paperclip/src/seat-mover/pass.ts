@@ -232,7 +232,12 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
     deps.log(`Seat mover (${settings.mode}): ${moveLine(move, seats)}`);
   }
   const moving = new Set(plan.moves.map((move) => move.agent.id));
-  await runCapStep(deps, capAgents(agentRows, connectionOf), seats, moving);
+  try {
+    await runCapStep(deps, capAgents(agentRows, connectionOf), seats, moving);
+  } catch (error) {
+    // The run caps are extra; a failing step never holds up the seat moves.
+    deps.logError(`Seat mover run caps failed: ${(error as Error).message}`);
+  }
   if (settings.mode === "shadow") {
     await shadowReport(deps, plan, seats);
     return plan;
