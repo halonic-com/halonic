@@ -5,6 +5,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { act, useEffect, useState } from "react";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { defineFeature } from "../feature.ts";
+import type { HomeCardProps } from "../home/home-page.tsx";
 import { homeViewWords } from "../home/home-view.tsx";
 import type { HomeContentPaneProps, HomeListColumnProps } from "../points/home.ts";
 import { createShell, type Shell } from "../shell.ts";
@@ -88,6 +89,20 @@ function ChatsPane({ context, open, sections }: HomeContentPaneProps) {
   );
 }
 
+/** Needs you, with a button that opens a chat in Home's pane where Home gives it the way. */
+function NeedsYouCard({ openChat }: HomeCardProps) {
+  return (
+    <>
+      <p className="needs-you">Nothing waits</p>
+      {openChat === undefined ? null : (
+        <button type="button" className="ask" onClick={() => openChat("asked")}>
+          Ask
+        </button>
+      )}
+    </>
+  );
+}
+
 /**
  * Messenger's rail entry, which has no page yet: a click selects it and the tab stays on Home. It
  * holds the Team place, which the list column then shows.
@@ -126,7 +141,20 @@ const chatsFeature = defineFeature({
     studio.home.addCard({
       id: "needs-you",
       view: "NeedsYouCard",
-      load: async () => ({ NeedsYouCard: () => <p className="needs-you">Nothing waits</p> }),
+      load: async () => ({ NeedsYouCard }),
+    });
+  },
+});
+
+/** Needs you alone, with no Home view set. */
+const needsYouAloneFeature = defineFeature({
+  id: "needs-you",
+  title: "Needs you",
+  register(studio) {
+    studio.home.addCard({
+      id: "needs-you",
+      view: "NeedsYouCard",
+      load: async () => ({ NeedsYouCard }),
     });
   },
 });
@@ -351,5 +379,25 @@ verifies("shell.home-view", () => {
     expect(container.querySelector('nav[aria-label="Chats"]')).toBeNull();
     expect(container.querySelector(".chats-pane")).toBeNull();
     expect(container.querySelector(".needs-you")?.textContent).toBe("Nothing waits");
+  });
+});
+
+verifies("shell.home-open-chat", () => {
+  it("lets a section open a chat in the content pane, as a row of the list does", async () => {
+    const container = await renderHome([chatsFeature]);
+    await act(async () => container.querySelector<HTMLElement>(".ask")?.click());
+    expect(container.querySelector(".chats-pane")?.textContent).toBe("Chat asked");
+  });
+
+  it("gives a section no way to open a chat on a phone, where Home has no content pane", async () => {
+    const container = await renderHome([chatsFeature], 390);
+    expect(container.querySelector(".needs-you")?.textContent).toBe("Nothing waits");
+    expect(container.querySelector(".ask")).toBeNull();
+  });
+
+  it("gives a section no way to open a chat while no feature set Home's view", async () => {
+    const container = await renderHome([needsYouAloneFeature]);
+    expect(container.querySelector(".needs-you")?.textContent).toBe("Nothing waits");
+    expect(container.querySelector(".ask")).toBeNull();
   });
 });

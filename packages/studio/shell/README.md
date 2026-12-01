@@ -82,7 +82,8 @@ shows that instead and Home's page draws the list beside the pane. Under 900px H
 pane at a time: the list, or the open item under "Back to Home". A list in the window's list column
 scrolls in its own area, so the rows below it stay put. Those rows end with Help, and with Settings
 where the column has that row, as the Places list does (`shell.help-menu`), so Help stays one click
-away beside every list.
+away beside every list. A Home card in the content pane gets `openChat`, which opens a chat there as a
+row of the list does (`shell.home-open-chat`); on a phone, or without Home's view, it gets none.
 
 A sub-app that is no sidebar place, such as Messenger, brings its page with its rail entry instead:
 `page` on the entry it adds with `rail.add`, drawn at the entry's `opens` on the desktop and on a

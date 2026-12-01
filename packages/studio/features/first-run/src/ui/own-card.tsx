@@ -1,4 +1,5 @@
 import { AgentsHostService } from "@halonicjs/studio-feature-agents/api";
+import { AiChatsService, ItemChatService } from "@halonicjs/studio-feature-assistant/api";
 import {
   ModelKeysService,
   ModelsFilesService,
@@ -12,23 +13,57 @@ import {
   type WorkspaceContext,
 } from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { FirstRunService, SampleWorkspaceService } from "../api.ts";
+import { FirstRunService, type SampleWorkspace, SampleWorkspaceService } from "../api.ts";
+import { type OwnCardShape, offerChatStarter, ownCardShape } from "../code-folder-offer.ts";
 import { type OwnStepId, ownCardWords, ownStepWords } from "../own-card-words.ts";
 import { DEFAULT_ALIAS } from "../own-progress.ts";
 import { OwnSteps, type OwnStepsState } from "../own-steps.ts";
+import { CodeFolderOffer } from "./code-folder-offer.tsx";
 
 /**
  * Home's Get set up in a workspace that isn't the sample (`first-run.own-card`): the three steps
- * with "N of 3 done" above them. Nothing shows in the sample, while the first run is on here, or
- * where the app gives no agents or files to read.
+ * with "N of 3 done" above them, or in a code folder without items the one row "Add an agent to
+ * this folder" (`first-run.code-folder-offer`). Nothing shows in the sample, while the first run
+ * is on here, or where the app gives no agents or files to read.
  */
-export function OwnCard({ context }: HomeCardProps) {
+export function OwnCard({ context, openChat }: HomeCardProps) {
   const firstRun = context.services.get(FirstRunService);
-  const [steps] = useState(() =>
-    firstRun.isDemo || firstRun.isOnHere ? undefined : ownStepsOf(context),
-  );
+  const [active] = useState(() => !firstRun.isDemo && !firstRun.isOnHere);
+  const [steps] = useState(() => (active ? ownStepsOf(context) : undefined));
+  const { services } = context;
+  const startChat = offerChatStarter({
+    context,
+    chats: services.find(AiChatsService),
+    itemChat: services.find(ItemChatService),
+    openChat,
+  });
+  const shape = useOwnCardShape(services.get(SampleWorkspaceService), active);
+  if (!active || shape === undefined) return <HomeSectionEmpty />;
+  if (shape === "offer" && startChat !== undefined) {
+    return <CodeFolderOffer context={context} startChat={startChat} />;
+  }
   if (steps === undefined) return <HomeSectionEmpty />;
   return <OwnStepsCard steps={steps} context={context} />;
+}
+
+/**
+ * Get set up's shape for this visit to Home, read once, or `undefined` while it is read. A failed
+ * read shows the usual steps and goes to the console, so it isn't lost.
+ */
+function useOwnCardShape(sample: SampleWorkspace, active: boolean): OwnCardShape | undefined {
+  const [shape, setShape] = useState<OwnCardShape | undefined>(() =>
+    active && sample.folderItems !== undefined ? undefined : "steps",
+  );
+  useEffect(() => {
+    if (shape !== undefined) return;
+    let current = true;
+    const report = (error: unknown) => console.error("Get set up couldn't read the folder", error);
+    void ownCardShape(sample, report).then((next) => current && setShape(next));
+    return () => {
+      current = false;
+    };
+  }, [sample, shape]);
+  return shape;
 }
 
 /** The steps of one visit to Home, read from the open workspace's services. */

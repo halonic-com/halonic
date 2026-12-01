@@ -156,3 +156,13 @@ verifies("assistant.home.chats", () => {
     expect(pane.querySelector("textarea")).not.toBeNull();
   });
 });
+
+verifies("assistant.home.chat-text", () => {
+  it("starts a new chat whose box holds the given text, unsent", async () => {
+    const fake = fakeHost();
+    const chatId = await aiChats.newChat(hostContextOf(fake, vi.fn), "Add an agent to this folder");
+    const view = buildChatsOf(fake.host).viewOf(chatId);
+    expect(view?.boxRequest).toEqual({ text: "Add an agent to this folder" });
+    expect(view?.messages).toEqual([]);
+  });
+});

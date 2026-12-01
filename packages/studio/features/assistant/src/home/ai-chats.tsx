@@ -21,8 +21,10 @@ export const aiChats: AiChats = {
       if (change.kind === "chats") listener();
     });
   },
-  async newChat(context) {
-    const chat = await context.services.get(AssistantHostService).newChat("build");
+  async newChat(context, text) {
+    const host = context.services.get(AssistantHostService);
+    const chat = await host.newChat("build");
+    if (text !== undefined) await buildChatsOf(host).readAsking(chat.id, text);
     return chat.id;
   },
   open(chatId, context) {
@@ -50,7 +52,7 @@ export function aiChatsOf(services: ServiceLookup): AiChats {
   return {
     list: (context) => aiChats.list(ours(context)),
     subscribe: (context, listener) => aiChats.subscribe(ours(context), listener),
-    newChat: (context) => aiChats.newChat(ours(context)),
+    newChat: (context, text) => aiChats.newChat(ours(context), text),
     open: (chatId, context) => aiChats.open(chatId, ours(context)),
     openInTab: (chatId, context) => aiChats.openInTab(chatId, ours(context)),
     render: (chatId, context, onLeave, actions) =>

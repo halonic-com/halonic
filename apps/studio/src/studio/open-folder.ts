@@ -67,7 +67,7 @@ import { frontOf } from "./page-window.ts";
 import { provideAgentSandbox } from "./provide-agent-sandbox.ts";
 import { provideFolderServices } from "./provide-folder-services.ts";
 import { restartRunsOfWindow } from "./restart-runs.ts";
-import { sampleWorkspaceOf } from "./sample-workspace.ts";
+import { sampleWorkspaceOf, withFolderItems } from "./sample-workspace.ts";
 import { demoModelWatch } from "./test-model-watch.ts";
 import { desktopTrustedSources } from "./trusted-sources.ts";
 import { hostSettingsOf } from "./window-host-settings.ts";
@@ -110,10 +110,13 @@ export async function openFolder(
   const open = openTrustsOf(shell);
   if (trust !== undefined) open.add(trust);
   const name = trust?.name ?? folderName(location);
+  // Read once, so the review gate, the Build chat's tools and New place items alike
+  // (`studio.new-in-code-folder`).
+  const layout = files === undefined ? "workspace-project" : await folderLayoutAt(files, location);
   const scope =
     files === undefined || trust === undefined
       ? undefined
-      : openFolderScope(files, location, trust);
+      : openFolderScope(files, location, trust, layout);
   const services = scope?.services ?? new ServiceRegistry();
   // The plugins are provided with the folder's services, below.
   const plugins = () =>
@@ -130,7 +133,8 @@ export async function openFolder(
     device.storage,
     device.startOwnWorkspace,
   );
-  services.provide(SampleWorkspaceService, sample);
+  const items = folderItemsOf(files, location);
+  services.provide(SampleWorkspaceService, withFolderItems(sample, items));
   services.provide(FirstRunDeviceService, firstRunDeviceOf(location, device));
   services.provide(SampleHintService, sample);
   services.provide(TrustedSourcesService, desktopTrustedSources(window, open));
@@ -154,8 +158,6 @@ export async function openFolder(
   if (ipc !== undefined && files !== undefined && trust !== undefined && scope !== undefined) {
     // Not waited for: the workspace shows from its files, and only what runs waits for the engine.
     backgroundEngine = openShellEngine(ipc, location);
-    // Where New writes its items: `.halonic/` in a code folder (`studio.new-in-code-folder`).
-    const layout = await folderLayoutAt(files, location);
     provideFolderServices(services, {
       ipc,
       files,
@@ -211,7 +213,7 @@ export async function openFolder(
       services,
       folderPathsOf(files, location, scope?.events),
       (listener) => frontOf(window, listener),
-      folderItemsOf(files, location),
+      items,
     ),
   });
   const outside = showFilesOutside(services, shell.toasts, workspace);

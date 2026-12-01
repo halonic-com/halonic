@@ -46,3 +46,18 @@ export const ownCardWords = {
   checkAgain: "Check again",
   openModels: "Open Models",
 };
+
+/**
+ * Get set up's one row in a code folder without items (`first-run.code-folder-offer`): the board's
+ * wording on HAL-20673, item 7. The hint is step 2's, since the row does what step 2 asks.
+ */
+export const codeFolderOfferWords = {
+  title: "Add an agent to this folder",
+  hint: ownStepWords.agent.hint,
+  /** The row's name for a screen reader, in the shape of the three steps' labels. */
+  label: "Step 1 of 1: Add an agent to this folder, not done",
+  /** The chat's box holds the row's words, unsent, so the person says more before sending. */
+  ask: "Add an agent to this folder",
+  /** A danger toast's title when the chat can't start, as Home's New chat says it. */
+  failed: "Couldn't start a chat.",
+};

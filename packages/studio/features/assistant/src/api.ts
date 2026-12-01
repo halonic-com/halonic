@@ -337,8 +337,11 @@ export interface AiChats {
   list(context: WorkspaceContext): Promise<readonly ChatSummary[]>;
   /** Calls `listener` after each change to the list of chats. Returns the function that stops it. */
   subscribe(context: WorkspaceContext, listener: () => void): () => void;
-  /** Starts a new Build chat, or takes the empty draft there is, and resolves to its id. */
-  newChat(context: WorkspaceContext): Promise<string>;
+  /**
+   * Starts a new Build chat, or takes the empty draft there is, and resolves to its id. With
+   * `text`, the chat's box holds it, unsent, as {@link ItemChat.describe} does in the panel.
+   */
+  newChat(context: WorkspaceContext, text?: string): Promise<string>;
   /**
    * Holds the chat in Home: the side panel and its tab let go of it. Returns the function that
    * gives it back, after which it is an ordinary panel chat again; Home's pane calls it when it

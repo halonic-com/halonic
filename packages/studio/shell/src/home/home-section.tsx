@@ -39,7 +39,15 @@ export interface HomeCardProps {
    * but never a later one, so one section's failed Try again isn't another's (HAL-13446).
    */
   readonly attempt: number;
+  /**
+   * Opens a chat in Home's content pane, as a chat row in Home's list does. Absent where Home has
+   * no content pane, as on a phone, or no feature set Home's view.
+   */
+  readonly openChat?: (chatId: string) => void;
 }
+
+/** What Home's view gives the sections in its content pane as {@link HomeCardProps.openChat}. */
+export const HomeOpenChat = createContext<((chatId: string) => void) | undefined>(undefined);
 
 /** The last attempt handed out by any section's Try again; see {@link HomeCardProps.attempt}. */
 let lastAttempt = 0;
@@ -116,6 +124,7 @@ export function HomeSectionRegion({ card, context }: HomeSectionRegionProps) {
   const signal = useCardSignal(card, context);
   const name = card.title?.(context) ?? homeSectionTitles[card.id];
   const host = useStudioHost();
+  const openChat = useContext(HomeOpenChat);
 
   return (
     <section aria-labelledby={headingId} hidden={empty}>
@@ -142,7 +151,11 @@ export function HomeSectionRegion({ card, context }: HomeSectionRegionProps) {
       >
         <HomeSectionEmptyReport value={setEmpty}>
           <Suspense fallback={skeletonFor(card.id)}>
-            <CardView context={context} attempt={attempt} />
+            <CardView
+              context={context}
+              attempt={attempt}
+              {...(openChat === undefined ? {} : { openChat })}
+            />
             {focusPending ? <FocusOnShow target={headingRef} onFocused={focusMoved} /> : null}
           </Suspense>
         </HomeSectionEmptyReport>

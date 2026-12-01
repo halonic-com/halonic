@@ -121,6 +121,12 @@ export class BuildChats {
     this.changed();
   }
 
+  /** Reads a chat for Home, as {@link read} does, and asks its box to hold `text`, unsent. */
+  async readAsking(chatId: string, text: string): Promise<void> {
+    await this.read(chatId);
+    this.update(chatId, () => ({ boxRequest: { text } }));
+  }
+
   /** Whether the chat is open as a tab, so its tab stays open (`shell.gone-item-tabs`). */
   inTab(chatId: string): boolean {
     return this.tabbed.has(chatId);

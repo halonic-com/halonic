@@ -295,6 +295,7 @@ export function provideFolderServices(
   provideAssistantHost(services, {
     files,
     location,
+    layout,
     trust,
     answerChat: answerChatOn(chatExecutorOf(engine), refusals),
     authoring: {
