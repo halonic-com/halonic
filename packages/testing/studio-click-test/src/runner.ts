@@ -8,7 +8,13 @@ import type { Driver } from "./webdriver.ts";
  * the computer can't do what it checks, such as run WSL 2, is `skipped`, with why in its note.
  */
 export type StepOutcome =
-  | { passed: true; note?: string; skipped?: true }
+  | {
+      passed: true;
+      note?: string;
+      skipped?: true;
+      /** A screenshot the step took itself, kept instead of the runner's, such as a wide window's. */
+      screenshot?: Uint8Array;
+    }
   | { passed: false; code: string; note: string };
 
 /** What a step gets to work with. */
@@ -201,7 +207,7 @@ async function runAndRecord(
 ): Promise<StepResult> {
   const outcome = await runOne(step, context);
   const screenshot = `${String(row.number).padStart(2, "0")}-${step.id}.png`;
-  const saved = await takeScreenshot(context.driver, saveScreenshot, screenshot);
+  const saved = await takeScreenshot(context.driver, saveScreenshot, screenshot, outcome);
   const note = [outcome.note, saved].filter((part) => part !== undefined && part !== "").join(" ");
   const base = { ...row, screenshot, ...(note === "" ? {} : { note }) };
   if (outcome.passed) return { ...base, verdict: outcome.skipped === true ? "skipped" : "passed" };
@@ -222,9 +228,11 @@ async function takeScreenshot(
   driver: Driver,
   save: SaveScreenshot,
   fileName: string,
+  outcome: StepOutcome,
 ): Promise<string | undefined> {
   try {
-    await save(fileName, await driver.screenshot());
+    const kept = outcome.passed ? outcome.screenshot : undefined;
+    await save(fileName, kept ?? (await driver.screenshot()));
     return undefined;
   } catch (error) {
     return `(no screenshot: ${messageOf(error)})`;
