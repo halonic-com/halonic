@@ -7,7 +7,7 @@ import { homeWords } from "../home-words.ts";
 import { useHomePins } from "./use-home-pins.tsx";
 
 /**
- * The open chat's **Pin chat** or **Unpin chat** (`home.pinned-chats`), first in its ··· menu.
+ * The open chat's **Pin chat** or **Unpin chat** (`home.pinned-chats`), first in its ⋮ menu.
  * Each pin or unpin is read out in the page's status region. A pin past the 3 reads out "You can
  * pin up to 3 chats." on every try; the list says it under "New chat", or, while one pane shows
  * the chat and the list isn't on screen, a toast does, closing the last one so two never stack.

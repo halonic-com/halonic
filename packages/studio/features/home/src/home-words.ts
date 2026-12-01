@@ -21,9 +21,9 @@ export const homeWords = {
   /** On Try again while it reads the chats again. The Library's words for its busy retry line. */
   tryingAgain: "Trying again…",
   // The pins' words are the Messenger's (`messenger.pinned-chats`), so both lists say the same.
-  /** In the open chat's ··· menu: puts the chat at the top of the list (`home.pinned-chats`). */
+  /** In the open chat's ⋮ menu: puts the chat at the top of the list (`home.pinned-chats`). */
   pinChat: "Pin chat",
-  /** In a pinned chat's ··· menu. */
+  /** In a pinned chat's ⋮ menu. */
   unpinChat: "Unpin chat",
   /** Over the pinned chats, and their list's name for a screen reader. */
   pinned: "Pinned",
