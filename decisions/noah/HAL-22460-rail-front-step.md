@@ -3,6 +3,7 @@
 - Task: HAL-22460
 - Approval: HAL-22460, the maintainer's call there to fix forward what makes the click test's window-to-front step fail on main; the reviewer of the pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:9UisFspFo+MONp/N7VtAApFyx9y9JiF9XgYgLQpd68EE/xP8819J+pltNehlZPBBWQtEHj9R8U4YiYLcI40cBw==
 
 ## What changes
 
