@@ -46,6 +46,7 @@ import {
 import { endedElsewhere } from "./ended-line.tsx";
 import { OptionButtons } from "./option-buttons.tsx";
 import { ReasonLine } from "./reason-line.tsx";
+import { unconfirmedApprovalLine } from "./unconfirmed-approval.ts";
 
 /** Props for {@link AgentItemCard}. */
 export interface AgentItemCardProps {
@@ -101,7 +102,7 @@ type Sent =
   | { readonly kind: "idle" }
   | { readonly kind: "sending"; readonly answer: InboxAnswer }
   | { readonly kind: "failed"; readonly answer: InboxAnswer; readonly error?: unknown }
-  | { readonly kind: "bad-answer" }
+  | { readonly kind: "refused-again"; readonly line: ManualAnswer }
   | { readonly kind: "answered"; readonly answer: InboxAnswer; readonly answeredAt: string }
   | { readonly kind: "elsewhere"; readonly by: MessagingAuthor; readonly answeredAt: string };
 
@@ -142,8 +143,12 @@ export function AgentItemCard({
       const result = await answer(chosen);
       setSent(sentAfter(result, chosen));
     } catch (error) {
-      // The line below says it failed, with the failure's own reason, and Try again sends the same answer.
-      setSent({ kind: "failed", answer: chosen, error });
+      // The line below says it failed, with the failure's own reason, and Try again sends the same
+      // answer, unless that would be refused the same way.
+      const line = unconfirmedApprovalLine(error);
+      setSent(
+        line === null ? { kind: "failed", answer: chosen, error } : { kind: "refused-again", line },
+      );
     }
   };
 
@@ -341,12 +346,15 @@ function sameChoice(sending: InboxAnswer, chosen: InboxAnswer): boolean {
   return JSON.stringify(sending) === JSON.stringify(chosen);
 }
 
-/** The failure line for where the answer is: **Try again** sends the same answer. */
+/**
+ * The failure line for where the answer is: **Try again** sends the same answer, except for an
+ * answer that would be refused the same way, whose line says what to do instead.
+ */
 function failedLineOf(sent: Sent, send: (chosen: InboxAnswer) => Promise<void>) {
   return {
     onRetry: sent.kind === "failed" ? () => void send(sent.answer) : null,
     detail: sent.kind === "failed" ? failureDetailOf(sent.error) : null,
-    manual: sent.kind === "bad-answer" ? badAnswerLine : null,
+    manual: sent.kind === "refused-again" ? sent.line : null,
   };
 }
 
@@ -366,7 +374,7 @@ function sentAfter(result: AnswerResult, chosen: InboxAnswer): Sent {
       // doesn't fit would be refused again, so it gets no Try again (HAL-19374).
       if (result.reason === "offline" || result.reason === "signed-out") return { kind: "idle" };
       return result.reason === "bad-answer"
-        ? { kind: "bad-answer" }
+        ? { kind: "refused-again", line: badAnswerLine }
         : { kind: "failed", answer: chosen };
   }
 }

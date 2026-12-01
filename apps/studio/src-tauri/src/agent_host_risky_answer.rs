@@ -16,7 +16,7 @@ use std::sync::mpsc::{self, TryRecvError};
 use std::time::Duration;
 
 use halonic_agent_host::{ANSWER_PATH, APPROVALS_ANSWER, APPROVALS_LIST, Handshake, Route};
-use halonic_approval_confirmer::Answer;
+use halonic_approval_confirmer::{Answer, LOST_KEY_FIX};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tauri::{AppHandle, Manager, Runtime};
@@ -30,6 +30,12 @@ const LIST_EVERY: Duration = Duration::from_millis(500);
 
 /// The kind of approval the host opens for a risky inbox answer.
 const RISKY_ANSWER: &str = "risky-answer";
+
+/// Why the shell couldn't confirm the person's yes, as the page's
+/// `unconfirmed` refusal names it: the shell has no key, or the host keeps
+/// another one.
+const NO_KEY: &str = "no-key";
+const OTHER_KEY: &str = "other-key";
 
 /// In tests only, app state that answers the shell's question in place of
 /// the native dialog, so a test goes through `agent_host_request` itself.
@@ -83,7 +89,9 @@ pub(super) async fn send_for_the_page<R: Runtime>(
 /// risky-answer approval its desk opens: `ask` shows the question on a
 /// worker thread, so the page's other calls keep going while the dialog is
 /// open. When the person said no and the host sent nothing, the page gets
-/// the refusal `declined`; otherwise it gets the host's answer as it is.
+/// the refusal `declined`; when they said yes but the shell couldn't confirm
+/// it, the refusal `unconfirmed` with why (HAL-22589), since sending it again
+/// ends the same way; otherwise it gets the host's answer as it is.
 pub(super) async fn send_answer<R: Runtime>(
     app: &AppHandle<R>,
     route: Route,
@@ -111,6 +119,7 @@ pub(super) async fn send_answer<R: Runtime>(
     // the refusal's wording can differ: each answer still goes on the
     // person's own yes.
     let mut said_no = false;
+    let mut unconfirmed = None;
     loop {
         // A first wait, so an answer the host sends at once reads no list.
         tokio::time::sleep(LIST_EVERY).await;
@@ -126,8 +135,13 @@ pub(super) async fn send_answer<R: Runtime>(
                     break;
                 };
                 said_no |= !yes;
-                if answer_approval(app, &handshake, &approval, yes).await {
-                    forget(app, &approval.id);
+                match answer_approval(app, &handshake, &approval, yes).await {
+                    Answered::Taken => forget(app, &approval.id),
+                    Answered::Unconfirmed(reason) => {
+                        unconfirmed = Some(reason);
+                        forget(app, &approval.id);
+                    }
+                    Answered::Lost => {}
                 }
             }
             Ok(None) => {}
@@ -150,6 +164,13 @@ pub(super) async fn send_answer<R: Runtime>(
             "declined",
             "Nothing was sent because the confirmation window was cancelled.",
         ));
+    }
+    if let Some(reason) = unconfirmed.filter(|_| answer.status != 200) {
+        return Err(HostRefusal::new(
+            "unconfirmed",
+            "Nothing was sent because the approval couldn't be confirmed on this computer.",
+        )
+        .with_reason(reason));
     }
     Ok(answer)
 }
@@ -220,21 +241,36 @@ async fn ask_on_a_worker(
     Ok(None)
 }
 
+/// What became of the person's answer to an approval.
+#[derive(Debug, PartialEq, Eq)]
+enum Answered {
+    /// The host took it.
+    Taken,
+    /// The host took it, but as a no where the person said yes, for the
+    /// reason named: [`NO_KEY`] or [`OTHER_KEY`].
+    Unconfirmed(&'static str),
+    /// It didn't reach the host; shell.log says why.
+    Lost,
+}
+
 /// Sends the person's answer to `approval`, signed with the confirmer key,
-/// and says whether the host took it. Without a key it sends an unsigned
+/// and says what the host did with it. Without a key it sends an unsigned
 /// no, which ends the approval at once as declined rather than at its
-/// deadline; shell.log says why.
+/// deadline; shell.log says why. A signed yes the host declines was signed
+/// with a key it doesn't keep, so shell.log names the fix.
 async fn answer_approval<R: Runtime>(
     app: &AppHandle<R>,
     handshake: &Handshake,
     approval: &OpenApproval,
     yes: bool,
-) -> bool {
+) -> Answered {
     let answer = if yes { Answer::Yes } else { Answer::No };
+    let mut no_key = false;
     let signed = match app.state::<ConfirmerState>().confirmer() {
         Ok(confirmer) => confirmer.sign(LOCAL_HOST_ID, &approval.id, &approval.digest, answer),
         Err(error) => {
             halonic_shell_log::record("approvals", format!("An approval was declined: {error}."));
+            no_key = true;
             None
         }
     };
@@ -254,7 +290,7 @@ async fn answer_approval<R: Runtime>(
         Err(refusal) => Err(refusal),
     };
     let failed = match sent {
-        Ok(answer) if answer.status == 200 => return true,
+        Ok(answer) if answer.status == 200 => return taken_as(yes, no_key, &answer.body),
         Ok(answer) => format!("status {}", answer.status),
         Err(refusal) => refusal.kind.to_owned(),
     };
@@ -262,5 +298,26 @@ async fn answer_approval<R: Runtime>(
         "approvals",
         format!("An approval's answer didn't reach the agent host: {failed}"),
     );
-    false
+    Answered::Lost
+}
+
+/// What the host's `{ status }` for an answer it took means for the
+/// person's `yes`.
+fn taken_as(yes: bool, no_key: bool, body: &Value) -> Answered {
+    if !yes {
+        return Answered::Taken;
+    }
+    if no_key {
+        return Answered::Unconfirmed(NO_KEY);
+    }
+    if body["status"] != "declined" {
+        return Answered::Taken;
+    }
+    halonic_shell_log::record(
+        "approvals",
+        format!(
+            "A signed yes was declined: the agent host keeps another confirmer key. {LOST_KEY_FIX}"
+        ),
+    );
+    Answered::Unconfirmed(OTHER_KEY)
 }

@@ -98,4 +98,42 @@ verifies("inbox.answer-refused", () => {
       expect(answer).toHaveBeenLastCalledWith(item.id, { kind: "option", option: "yes" });
     });
   });
+
+  describe("an approve the shell couldn't confirm on this computer (HAL-22589)", () => {
+    /** The shell's `unconfirmed` refusal as the agent host transport throws it. */
+    function unconfirmed(reason: string): Error {
+      return Object.assign(new Error("The shell refused the agent host call."), {
+        kind: "unconfirmed",
+        reason,
+      });
+    }
+
+    it("says why with no key, offers no Try again, and still takes another answer", async () => {
+      const { messaging, item } = acme();
+      const answer = vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("no-key"));
+      const root = await openFirstItem(messaging);
+
+      await click(button(root, "Yes"));
+
+      expect(root.querySelector('[role="alert"]')?.textContent).toBe(
+        "Couldn't record your decision. Studio couldn't confirm your approval on this computer: it can't read its approval key from the system keychain. Unlock the keychain, then close Studio and open it again. You can still choose another answer.",
+      );
+      expect(() => button(root, "Try again")).toThrow();
+      await click(button(root, "No"));
+      expect(answer).toHaveBeenLastCalledWith(item.id, { kind: "option", option: "no" });
+    });
+
+    it("names the lost-key fix when the agent host keeps another key", async () => {
+      const { messaging } = acme();
+      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
+      const root = await openFirstItem(messaging);
+
+      await click(button(root, "Yes"));
+
+      expect(root.querySelector('[role="alert"]')?.textContent).toBe(
+        "Couldn't record your decision. Studio couldn't confirm your approval on this computer: the agent host keeps another computer's approval key. Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again. You can still choose another answer.",
+      );
+      expect(() => button(root, "Try again")).toThrow();
+    });
+  });
 });
