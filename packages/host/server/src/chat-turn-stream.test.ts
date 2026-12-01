@@ -5,6 +5,7 @@ import {
   ModelCallError,
   type RunExecutor,
 } from "@halonicjs/ports";
+import { KindedError } from "@halonicjs/std";
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it, vi } from "vitest";
 import type { Server, TrustDecision } from "./api.ts";
@@ -161,6 +162,29 @@ describe("streamed chat turn route", () => {
       await response.body?.cancel(new Error("Stop"));
       expect(turns[0]?.signal?.aborted).toBe(true);
       await vi.waitFor(() => expect(logged).toEqual([]));
+    });
+  });
+});
+
+describe("streamed chat turn refusal", () => {
+  verifies("server.chat-turn-refusal", () => {
+    it("sends a conflict's own sentence and fix as the error line", async () => {
+      const refusal = new KindedError("conflict", "Local only changed since the engine started.", {
+        fix: "Restart the engine.",
+      });
+      const { server, logged } = setup(async () => {
+        throw refusal;
+      });
+      const response = await post(server, ndjson);
+      expect(response.status).toBe(200);
+      const lines = (await response.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      expect(lines).toEqual([
+        { error: { code: "conflict", message: refusal.message, fix: "Restart the engine." } },
+      ]);
+      expect(logged).toEqual([refusal]);
     });
   });
 });

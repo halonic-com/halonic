@@ -10,6 +10,7 @@ import {
   type ModelCallErrorReason,
   type ToolDefinition,
 } from "@halonicjs/ports";
+import { errorKindOf, KindedError } from "@halonicjs/std";
 import type { ModelSettingsGate, ServerErrorBody, ServerPorts } from "./api.ts";
 import { streamChatTurn, wantsChatTurnStream } from "./chat-turn-stream.ts";
 import { errorResponse, serverErrors } from "./errors.ts";
@@ -186,6 +187,24 @@ function modelCallFailedBody(error: unknown): ModelCallFailedBody {
   return isModelCallError(error) ? { code, message, reason: error.reason } : { code, message };
 }
 
+/**
+ * The answer to a turn the executor refused or that failed. A `conflict`, such
+ * as the engine's refusal once Local only changed since it started
+ * (`server.chat-turn-refusal`), keeps its own sentence and fix, as at the start
+ * routes: it is written to be shown and says what to do. Anything else is
+ * `model_call_failed`.
+ */
+function failedTurn(error: unknown): { readonly status: number; readonly body: ServerErrorBody } {
+  if (error instanceof KindedError && errorKindOf(error) === "conflict") {
+    const body: ServerErrorBody =
+      error.fix === undefined
+        ? { code: "conflict", message: error.message }
+        : { code: "conflict", message: error.message, fix: error.fix };
+    return { status: 409, body };
+  }
+  return { status: serverErrors.modelCallFailed.status, body: modelCallFailedBody(error) };
+}
+
 /** The request the body asks for, built from the listed fields only, or `null` when the body isn't one. */
 function parseChatTurn(body: Uint8Array): ChatTurnRequest | null {
   let parsed: unknown;
@@ -228,12 +247,13 @@ async function answerTurn(
   turn: ChatTurnRequest,
   request: Request,
 ): Promise<Response> {
-  const failed = (error: unknown): ModelCallFailedBody => {
+  const failed = (error: unknown) => {
     errorLog.record(error);
-    return modelCallFailedBody(error);
+    return failedTurn(error);
   };
   if (wantsChatTurnStream(request)) {
-    return streamChatTurn((streamed) => runs.chatTurn(streamed), turn, request, failed);
+    const failure = (error: unknown) => failed(error).body;
+    return streamChatTurn((streamed) => runs.chatTurn(streamed), turn, request, failure);
   }
   try {
     return Response.json(await runs.chatTurn({ ...turn, signal: request.signal }));
@@ -242,7 +262,8 @@ async function answerTurn(
     if (request.signal.aborted) {
       return errorResponse(serverErrors.requestAborted);
     }
-    return Response.json(failed(error), { status: serverErrors.modelCallFailed.status });
+    const { status, body } = failed(error);
+    return Response.json(body, { status });
   }
 }
 
