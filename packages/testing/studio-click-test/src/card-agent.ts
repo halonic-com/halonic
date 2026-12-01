@@ -3,12 +3,13 @@
 // decision, a secret proposal, a tool call Paperclip holds for approval, or a request to connect an
 // app (HAL-21370). Paperclip takes each only from one of the agent's runs, and the Messenger shows only the chat agent's own cards. The
 // seed writes the file before each wake, and the run that reads it empties it. A post
-// Paperclip refuses goes to the run log, and the step that waits for it says it never came; the
-// run still ends well, since an agent whose run failed wakes no more, which would fail every later
-// card step too.
-import { readFile, writeFile } from "node:fs/promises";
+// Paperclip refuses goes to the run log and to REFUSALS_FILE, which the artifact keeps and the
+// step that waits for it quotes when it never came (HAL-22588); the run still ends well, since an
+// agent whose run failed wakes no more, which would fail every later card step too.
+import { appendFile, readFile, writeFile } from "node:fs/promises";
 
 const { CARDS_FILE, PAPERCLIP_API_URL, PAPERCLIP_API_KEY, PAPERCLIP_RUN_ID } = process.env;
+const { REFUSALS_FILE, PAPERCLIP_WAKE_REASON } = process.env;
 // The run's own connection tools: where it asks to connect an app, and the token that lets it.
 const {
   PAPERCLIP_RUNTIME_TOOLS_CONNECTION_REQUEST_URL: connectionRequestUrl,
@@ -32,11 +33,12 @@ const asAgent = {
 
 /**
  * What the seed asked for so far (`AgentPost` in `card-seed.ts`): each a POST of `body` to `path`,
- * a call of `tool` with `parameters`, or a request to `connect` an app, such as `github`.
+ * a call of `tool` with `parameters` on the task `issueId`, or a request to `connect` an app, such
+ * as `github`.
  */
 type Post =
   | { path: string; body: unknown }
-  | { tool: string; parameters: unknown }
+  | { tool: string; parameters: unknown; issueId: string }
   | { connect: string };
 const posts: Post[] = JSON.parse(await readFile(CARDS_FILE, "utf8"));
 // Emptied at once, so one run makes each batch: a run woken by an earlier step's answer (an
@@ -50,12 +52,27 @@ for (const post of posts) {
   const answer = await make(post);
   // A tool call that needs approval is held, as asked: Paperclip answers 409 and posts the card.
   const held = answer.status === 409 && (await answer.clone().text()).includes("approval_required");
-  if (!answer.ok && !held) console.error(`refused: HTTP ${answer.status} ${await answer.text()}`);
+  if (!answer.ok && !held) await logRefusal(post, answer);
+}
+
+/** Writes a refused post and Paperclip's answer, with what woke this run, to the run log and file. */
+async function logRefusal(post: Post, answer: Response): Promise<void> {
+  const run = `run ${PAPERCLIP_RUN_ID}, woken by ${PAPERCLIP_WAKE_REASON ?? "?"}`;
+  const line = `refused ${describe(post)} (${run}): HTTP ${answer.status} ${await answer.text()}`;
+  console.error(line);
+  if (REFUSALS_FILE !== undefined) await appendFile(REFUSALS_FILE, `${line}\n`);
+}
+
+/** A post in a few words, for its refusal line. */
+function describe(post: Post): string {
+  if ("tool" in post) return `tool ${post.tool}`;
+  if ("connect" in post) return `connect ${post.connect}`;
+  return post.path;
 }
 
 /** Makes one post the way its kind is made. */
 function make(post: Post): Promise<Response> {
-  if ("tool" in post) return callTool(post.tool, post.parameters);
+  if ("tool" in post) return callTool(post.tool, post.parameters, post.issueId);
   if ("connect" in post) return requestConnection(post.connect);
   return postAs(post);
 }
@@ -84,10 +101,14 @@ function postAs(post: { path: string; body: unknown }): Promise<Response> {
   });
 }
 
-/** Calls `tool` through the tool gateway, in a session of this run. */
-async function callTool(tool: string, parameters: unknown): Promise<Response> {
+/**
+ * Calls `tool` through the tool gateway, in a session of this run on the task `issueId`. The
+ * session takes its task from the run when it has one; a run with none, such as one an answered
+ * decision woke, would have nowhere to post an ask-first call's card (HAL-22588).
+ */
+async function callTool(tool: string, parameters: unknown, issueId: string): Promise<Response> {
   if (gatewayToken === undefined) {
-    const session = await postAs({ path: "/api/tool-gateway/sessions", body: {} });
+    const session = await postAs({ path: "/api/tool-gateway/sessions", body: { issueId } });
     if (!session.ok) return session;
     const made: unknown = await session.json();
     gatewayToken = String(typeof made === "object" && made !== null && Reflect.get(made, "token"));
