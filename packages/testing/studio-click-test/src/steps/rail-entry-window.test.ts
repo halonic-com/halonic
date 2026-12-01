@@ -86,6 +86,14 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     const outcome = await railEntryWindow.run(studioThat("nothing").context);
     expect(outcome).toMatchObject({ passed: false, code: "NO_WINDOW" });
 
+    // The page only logs a refused open_app_window, so the note passes that on (HAL-22695).
+    const refusing = studioThat("nothing");
+    refusing.scriptAnswers.push("watching", "The runs window didn't open: unknown_app");
+    await expect(railEntryWindow.run(refusing.context)).resolves.toMatchObject({
+      code: "NO_WINDOW",
+      note: "No Runs window opened from the menu. Open windows: main. The page logged: The runs window didn't open: unknown_app.",
+    });
+
     const noMenu = studioThat();
     noMenu.windows.get("main")?.buttons.delete(openItem);
     const refused = await railEntryWindow.run(noMenu.context);
