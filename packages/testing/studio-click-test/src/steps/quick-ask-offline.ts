@@ -37,11 +37,22 @@ const sourceWaitMs = 150_000;
 /** How long the picker may take to show after Tab. */
 const pickerWaitMs = 10_000;
 
+// The box's window was shown once already (step `quick-ask-look`) and Esc hid it, so the box draws
+// again only when its page hears the focus event or the document showing. The click test's
+// `--app ask` can't give that window the focus, and the runner's first run of this step found the
+// page blank. This sends the page the focus event it gets when it comes to the front, as
+// `rail-front.ts` does: WebDriver can't put a window in front.
+export const showBoxScript = `
+  const done = arguments[arguments.length - 1];
+  window.dispatchEvent(new Event("focus"));
+  done("shown");
+`;
+
 /**
  * Quick ask while Paperclip can't be reached (`quick-ask.offline`, HAL-21526). The step starts
- * `Halonic --app ask` again, asks the picked agent a question, which the seeded agent never
- * answers, and waits for "You can close this". Then the suite drops the test Paperclip's calls,
- * and the step waits for the lost-connection line, alone, then reads "{source} is offline" in the
+ * `Halonic --app ask` again, sends its page the focus event so the box draws, asks the picked
+ * agent a question, which the seeded agent never answers, and waits for "You can close this".
+ * Then the suite drops the test Paperclip's calls, and the step waits for the lost-connection line, alone, then reads "{source} is offline" in the
  * hint row and "Offline" on the seeded agent's picker row, each with an amber dot, the word in
  * the muted colour of the picker's group label rather than amber. Paperclip comes back, and the
  * step waits for "You can close this" in place of the lost line, so the steps after it find the
@@ -73,7 +84,12 @@ export const quickAskOffline: Step = {
 
 /** Asks while Paperclip is reachable, reads the offline states without it, then gives it back. */
 async function askThenLoseConnection(context: StepContext): Promise<StepOutcome> {
+  await context.driver.runAsync(showBoxScript, []);
   await waitForChip(context);
+  if ((await context.driver.count(quickAskTextarea)) === 0) {
+    const note = `The ask window shows no box. Last: ${lastWords(await context.driver.pageText())}`;
+    return { passed: false, code: "NO_BOX", note };
+  }
   await context.driver.type(quickAskTextarea, offlineQuestion);
   await context.driver.pressKeys([keys.enter]);
   if (!(await until(context, askedWaitMs, (text) => text.includes(quickAskText.canClose.text)))) {
