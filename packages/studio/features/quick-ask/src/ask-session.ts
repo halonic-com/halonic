@@ -74,6 +74,9 @@ export type AskOutcome =
 export class AskSession {
   readonly #messenger: AskMessenger;
   readonly #memory: AskMemory;
+  /** Who hears each read of the chats, with its number, so the agents follow every read. */
+  readonly #hearing = new Set<(read: number, rows: readonly ConversationRow[]) => void>();
+  #reads = 0;
 
   constructor(messenger: AskMessenger, memory: AskMemory) {
     this.#messenger = messenger;
@@ -164,13 +167,19 @@ export class AskSession {
   }
 
   /**
-   * Tells `listener` the agents to offer each time a source changes, until the returned function
-   * is called, so the hint row and the picker follow a source going offline and coming back. One
-   * read at a time, in order; a failed read is logged and the next change reads again.
+   * Tells `listener` the agents to offer now, and again each time a source changes, until the
+   * returned function is called, so the hint row and the picker follow a source going offline and
+   * coming back. The first read catches a change made since the box opened, which no later change
+   * may report. One read at a time, in order; a failed read is logged and the next change reads
+   * again.
    *
    * `known` are the agents offered so far. A read can list an offline source's chat without its
    * agent; that chat keeps its known agent with the row as read, so the hint row still says the
    * source is offline (HAL-22551), as the answer's lost line does.
+   *
+   * The answer's reads tell `listener` too, so the hint row says what the lost line says. The host
+   * doesn't always report a source going offline as a change, so the only read that sees it may be
+   * the answer's (HAL-22587). A read that lands after a newer one is left out.
    */
   watchAgents(
     listener: (agents: readonly AskAgent[]) => void,
@@ -179,30 +188,47 @@ export class AskSession {
     let stopped = false;
     let reading: Promise<void> = Promise.resolve();
     let offered = known;
-    const readOnce = async (): Promise<void> => {
-      if (stopped) return;
-      const agents = askableAgentsKnowing(await this.#messenger.rows(), offered);
-      if (stopped) return;
+    let newest = 0;
+    const hear = (read: number, rows: readonly ConversationRow[]): void => {
+      if (read < newest) return;
+      newest = read;
+      const agents = askableAgentsKnowing(rows, offered);
       if (agents.length > 0) offered = agents;
       listener(agents);
     };
-    const stopWatching = this.#messenger.watch(() => {
+    this.#hearing.add(hear);
+    const readOnce = async (): Promise<void> => {
+      if (!stopped) await this.#rows();
+    };
+    const read = (): void => {
       reading = reading.then(readOnce).catch((error: unknown) => {
         console.error(
           "Quick ask couldn't read the agents again; it reads on the next change:",
           error,
         );
       });
-    });
+    };
+    const stopWatching = this.#messenger.watch(read);
+    read();
     return () => {
       stopped = true;
+      this.#hearing.delete(hear);
       stopWatching();
     };
   }
 
+  /** Reads the chats and tells every agents' watch, numbered so an older read never wins. */
+  async #rows(): Promise<readonly ConversationRow[]> {
+    this.#reads += 1;
+    const read = this.#reads;
+    const rows = await this.#messenger.rows();
+    for (const hear of this.#hearing) hear(read, rows);
+    return rows;
+  }
+
   async #answerTo(agent: AskAgent, question: Message): Promise<AnswerState> {
     const conversation = agent.row.conversation.id;
-    const rows = await this.#messenger.rows();
+    const rows = await this.#rows();
     const row = rows.find((each) => each.conversation.id === conversation) ?? agent.row;
     const [messages, cards] = await Promise.all([
       this.#messenger.messages(conversation),
