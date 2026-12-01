@@ -10,7 +10,7 @@ import { RemoteGateway } from "../gateway/remote-gateway.ts";
 import type { RunLedger } from "../gateway/run-ledger.ts";
 import type { RunTable } from "../harness/run-table.ts";
 import { sharedHostKey } from "./host-key.ts";
-import { HostRemoteControl } from "./host-remote-control.ts";
+import { type GatewaySwitch, HostRemoteControl } from "./host-remote-control.ts";
 import { PairedPhones } from "./paired-phones.ts";
 import { PairingDesk } from "./pairing-desk.ts";
 import { RemoteNotOffered } from "./remote-not-offered.ts";
@@ -31,6 +31,8 @@ export interface RemoteOffer {
   readonly tunnelHosts?: () => Promise<readonly string[]>;
   /** Headers the tunnel adds only to a request from the public internet; the gateway refuses such a request. */
   readonly publicHeaders?: readonly string[];
+  /** Told the port each time the gateway starts, `undefined` when it couldn't; lets a test use a free port without borrowing its number. */
+  readonly onGatewayStart?: (port: number | undefined) => void;
 }
 
 /** Finds out, once the host serves, whether it may offer remote: `undefined` when it may not. */
@@ -165,9 +167,26 @@ async function offered(parts: HostRemoteParts): Promise<HostRemote> {
     settings,
     hostKey,
     tunnel: offer.tunnel,
-    gateway,
+    gateway: reportingStarts(gateway, offer.onGatewayStart),
     time,
     log,
   });
   return { control, close: () => control.close() };
+}
+
+/** The gateway, telling `onStart` the port each time it starts. */
+function reportingStarts(
+  gateway: GatewaySwitch,
+  onStart: ((port: number | undefined) => void) | undefined,
+): GatewaySwitch {
+  if (onStart === undefined) return gateway;
+  return {
+    start: async () => {
+      const port = await gateway.start();
+      onStart(port);
+      return port;
+    },
+    stop: () => gateway.stop(),
+    listAgain: () => gateway.listAgain(),
+  };
 }

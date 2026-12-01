@@ -44,15 +44,28 @@ async function expectNoGateway(port: number, errors: readonly string[]): Promise
   expect(errors.join("")).not.toContain("The remote gateway didn't start");
 }
 
-/** A port nothing listens on now. */
-function freePort(): Promise<number> {
-  return new Promise((resolve) => {
-    const probe = createServer();
-    probe.listen(0, "127.0.0.1", () => {
-      const { port } = probe.address() as { port: number };
-      probe.close(() => resolve(port));
-    });
+/**
+ * The port the host's gateway reports when it first starts, so the test needs
+ * no borrowed port number. Fails within a few seconds, with the host's errors,
+ * when the gateway doesn't start.
+ */
+function gatewayStart(errors: () => readonly string[]): {
+  onGatewayStart: (port: number | undefined) => void;
+  port: Promise<number>;
+} {
+  let report: (port: number | undefined) => void = () => {};
+  const started = new Promise<number | undefined>((resolve) => {
+    report = resolve;
   });
+  const port = Promise.race([
+    started,
+    new Promise<"late">((resolve) => setTimeout(() => resolve("late"), 5000).unref()),
+  ]).then((result) => {
+    if (typeof result === "number") return result;
+    const why = result === "late" ? "didn't start within 5 s" : "couldn't start";
+    throw new Error(`The gateway ${why}; the host said: ${errors().join("") || "nothing"}`);
+  });
+  return { onGatewayStart: report, port };
 }
 
 function startHost(args: readonly string[], remote?: RemoteOffer) {
@@ -153,14 +166,14 @@ verifies("agent-host.remote-gateway", () => {
     });
 
     it("listens on the gateway's port while remote is on with a provider, and closes it at the end", async () => {
-      const port = await freePort();
       const profile = await profileWithRemote(true);
+      const started = gatewayStart(() => host.errors);
       const host = startHost(["--profile-folder", profile], {
         tunnel: new FakeTunnelProvider(),
-        gatewayPort: port,
+        onGatewayStart: started.onGatewayStart,
       });
       await host.handshake;
-      await eventually(async () => (await requestTo(port)) !== "refused");
+      const port = await started.port;
       expect(await requestTo(port)).toMatch(/^HTTP\/1\.1 /);
       host.input.end();
       expect(await host.running).toBe(0);
