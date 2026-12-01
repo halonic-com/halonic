@@ -1,7 +1,7 @@
 import { ContentHeader, IconTile, SparkIcon } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { AssistantHostService, type ChatKind } from "../api.ts";
+import { AssistantHostService, type ChatKind, type ChatMenuAction } from "../api.ts";
 import { buildChatWords as words } from "../chat/build-chat-words.ts";
 import { type Announce, type BuildChats, buildChatsOf, type Shown } from "../chat/build-chats.ts";
 import { chatTabItem } from "../chat/chat-tab-item.ts";
@@ -16,15 +16,18 @@ export interface HomeChatViewProps {
   readonly context: WorkspaceContext;
   /** Called when the chat leaves Home: deleted, or shown in the panel or a tab. */
   readonly onLeave: () => void;
+  /** Home's own entries, first in ⋮ (`assistant.home.chat-menu`). */
+  readonly actions: readonly ChatMenuAction[];
 }
 
 /**
  * A chat in Home's content pane (`assistant.home.chats`, `assistant.home.chat-look`): the new
- * design's chat header with its title, ⋮ with Rename and Delete chat…, and the chat, without the
+ * design's chat header with its title, ⋮ with Home's actions, Rename and Delete chat…
+ * (`assistant.home.chat-menu`), and the chat, without the
  * tab's Continue in the side panel or its items panel. Home holds the chat; when the chat goes
  * anywhere else, `onLeave` tells Home.
  */
-export function HomeChatView({ chatId, context, onLeave }: HomeChatViewProps) {
+export function HomeChatView({ chatId, context, onLeave, actions }: HomeChatViewProps) {
   const host = context.services.get(AssistantHostService);
   const chats = buildChatsOf(host);
   const [shown, retry] = useHomeChat(chats, chatId);
@@ -74,6 +77,7 @@ export function HomeChatView({ chatId, context, onLeave }: HomeChatViewProps) {
               chats={chats}
               view={view}
               announce={announce}
+              actions={actions}
               onRename={() => setRenaming(true)}
               afterDelete={() => null}
             />
