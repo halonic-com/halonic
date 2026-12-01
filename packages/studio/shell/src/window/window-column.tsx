@@ -72,6 +72,9 @@ export interface WindowColumn {
 export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
   const { contributions, workspace } = options;
   const { tabs } = workspace;
+  // From 900px the column shows a place's own list; the Places drawer under it keeps the places.
+  // Below it, a tablet's width, the rail shows its entries' names (`shell.rail-tablet`).
+  const narrow = useNarrowWindow();
   const rail = useWindowRailParts({
     rail: contributions.rail,
     source: workspace.folderFacts,
@@ -80,9 +83,8 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
     phonePage: options.phonePage,
     onSettings: options.onSettings,
     announcer: options.announcer,
+    names: narrow,
   });
-  // From 900px the column shows a place's own list; the Places drawer under it keeps the places.
-  const narrow = useNarrowWindow();
   const views: readonly Registered<SidebarViewContribution>[] = useMemo(
     () => contributions.sidebarViews.list(),
     [contributions],

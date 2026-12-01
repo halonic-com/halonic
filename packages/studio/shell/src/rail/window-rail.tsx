@@ -85,6 +85,11 @@ export interface WindowRailOptions {
   readonly onSettings: () => void;
   /** The window's announcer, which says an entry opened in a new tab (`shell.rail-new-tab`). */
   readonly announcer: Announcer;
+  /**
+   * Whether the rail shows each entry's name under its icon: the window's `useNarrowWindow()`,
+   * true at a tablet's width (`shell.rail-tablet`). Left out, it shows none.
+   */
+  readonly names?: boolean | undefined;
 }
 
 /** The window's rail, ready to place: the rail and what the sidebar beside it lists. */
@@ -130,6 +135,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
         column={column}
         waitingCount={waitingCount}
         announcer={options.announcer}
+        names={options.names}
       />
     ),
     entries,
