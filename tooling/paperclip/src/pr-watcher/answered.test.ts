@@ -21,7 +21,12 @@ function asked(by: "Liam" | "Julian", extra: Partial<PullFacts> = {}): PullFacts
 /** The author has seen the finding: a comment of theirs after it, so the watcher doesn't wake them for it. */
 function watcher(
   pull: PullFacts,
-  options: { byPaths?: Reviewer; authorAt?: string; extra?: Partial<FakeTask> } = {},
+  options: {
+    byPaths?: Reviewer;
+    authorAt?: string;
+    authorBody?: string;
+    extra?: Partial<FakeTask>;
+  } = {},
 ) {
   return setup({
     tasks: [task(5701, agents.mateo, { branch: mateoBranch, ...options.extra })],
@@ -32,7 +37,7 @@ function watcher(
         agentComment(
           agents.mateo,
           options.authorAt ?? "2026-11-24T15:30:00Z",
-          "Fixing Liam's point.",
+          options.authorBody ?? "Fixing Liam's point.",
         ),
       ],
     },
@@ -94,6 +99,14 @@ verifies("paperclip.pr-watcher-answered-review", () => {
     for (const each of cases) {
       await each.run();
       expect(each.handoffs).toEqual([]);
+    }
+  });
+
+  test("doesn't count the line Paperclip posts for the author's failed or cancelled run as a reply (HAL-22581)", async () => {
+    for (const runEnd of ["ACP agent reported a terminal limit failure.", "cancelled"]) {
+      const failedRun = watcher(asked("Julian"), { authorBody: runEnd });
+      await failedRun.run();
+      expect(failedRun.handoffs).toEqual([]);
     }
   });
 });
