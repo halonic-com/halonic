@@ -13,6 +13,7 @@ describe("the Agents feature's domain stores", () => {
       | "connectorKeys"
       | "hubs"
       | "list"
+      | "listRange"
       | "read"
       | "settings"
       | "update"
