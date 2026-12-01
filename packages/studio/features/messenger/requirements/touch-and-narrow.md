@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: Noah's look check of 0.2.1 on HAL-22563, findings 3 to 6, routed on HAL-22593
 
-The Messenger shall fit a touch screen and a narrow window as well as a wide one. With a coarse pointer, **Search chats** and **Find in this chat** shall take the kit's icon button touch size, as the buttons beside them do, and the chat rows shall show their time and no **Mark as read** or **Mark as unread**, which the chat's ··· menu keeps. While one pane shows at a time, **Back to chats** shall lead with a back chevron whose left edge lines up with the chat header's picture. The line under the chat header's name shall never shorten the agent's state (Idle, Working): the connection's names before it shall take the ellipsis.
+The Messenger shall fit a touch screen and a narrow window as well as a wide one. With a coarse pointer, **Search chats** and **Find in this chat** shall take the kit's icon button touch size, as the buttons beside them do, and the chat rows shall show their time and no **Mark as read** or **Mark as unread**, which the chat's ··· menu keeps. While one pane shows at a time, **Back to chats** shall lead with a back chevron whose left edge lines up with the chat header's picture. The line under the chat header's name shall never shorten the agent's state (Idle, Working): the connection's names before it shall take the ellipsis, and while the line has no room for a letter of them and the ellipsis, the line shall show the state alone.
 
 ## Examples
 

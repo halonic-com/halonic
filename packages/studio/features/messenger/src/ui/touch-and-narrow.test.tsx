@@ -36,7 +36,12 @@ function touchScreen() {
 const classesOf = (element: Element | null | undefined) => element?.className.split(" ") ?? [];
 
 /** The kit's icon button on a touch screen: 40px, a 48px hit area, 48px on a phone. */
-const touchSize = ["touch:size-control-lg", "touch:hit-touch", "phone:size-touch"];
+const touchSize = [
+  "touch:size-control-lg",
+  "touch:hit-touch",
+  "phone:size-touch",
+  "phone:*:size-5",
+];
 
 verifies("messenger.touch-and-narrow", () => {
   describe("on a touch screen", () => {
@@ -81,11 +86,11 @@ verifies("messenger.touch-and-narrow", () => {
 
       expect(chevron).not.toBeNull();
       expect(classesOf(chevron?.closest("[data-back-chevron]"))).toContain("rotate-180");
-      // The button's 1px border, 10px padding and the chevron's 5px inset make the header's 16px;
-      // on touch and a phone its 16px padding is 6px more, which the row takes back.
-      expect(classesOf(back?.parentElement)).toEqual(
-        expect.arrayContaining(["ps-0", "touch:-ms-1.5", "phone:-ms-1.5"]),
-      );
+      // The row's 4px, the button's 1px border, its 6px start padding with every pointer and the
+      // chevron's 5px inset make the header's 16px; the button's box stays inside the panel, so its
+      // focus ring and fill keep their left side (Noah's design check, HAL-22614).
+      expect(classesOf(back?.parentElement)).toEqual(expect.arrayContaining(["ps-1", "*:ps-1.5!"]));
+      expect(classesOf(back?.parentElement).some((name) => name.includes("-ms-"))).toBe(false);
     });
   });
 
@@ -98,8 +103,29 @@ verifies("messenger.touch-and-narrow", () => {
 
       expect(names?.textContent).toBe("Paperclip · Acme");
       expect(classesOf(names)).toEqual(expect.arrayContaining(["min-w-0", "truncate"]));
-      expect(state?.textContent).toBe(" · Idle");
-      expect(classesOf(state)).toEqual(expect.arrayContaining(["shrink-0", "whitespace-pre"]));
+      expect(state?.textContent).toBe("Idle");
+      expect(classesOf(state)).toContain("shrink-0");
+    });
+
+    it("shows only the state while the line has less room than a name and its ellipsis", async () => {
+      const page = await openMessenger(acme());
+      await openChat(page, "Chief");
+      const line = page.querySelector("main header [data-header-names]")?.parentElement;
+      const dot = page.querySelector("main header [data-header-dot]");
+
+      expect(classesOf(line?.parentElement)).toContain("@container");
+      expect(dot?.textContent).toBe(" · ");
+      for (const hidden of [line?.querySelector("[data-header-names]"), dot]) {
+        expect(classesOf(hidden)).toContain("@max-[90px]:hidden");
+      }
+    });
+
+    it("sets the header's actions edge to edge on a phone, so the line keeps its room", async () => {
+      const page = await openMessenger(acme());
+      await openChat(page, "Chief");
+      const actions = page.querySelector("main header [data-find]")?.parentElement;
+
+      expect(classesOf(actions)).toEqual(expect.arrayContaining(["gap-4", "phone:gap-0"]));
     });
   });
 });

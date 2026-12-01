@@ -294,11 +294,12 @@ const contentPaneClass = "flex min-h-0 min-w-0 flex-1 flex-col bg-app-panel";
 
 /**
  * **Back to chats**'s row. The chevron's first painted pixel sits on the chat header's picture,
- * 16px in (Noah's look check of 0.2.1, HAL-22593): the button's 1px border, its 10px padding and
- * the chevron's 5px inset make 16px; on a touch screen and a phone its padding is 16px, so the row
- * steps 6px back.
+ * 16px in (Noah's look check of 0.2.1, HAL-22593): the row's 4px, the button's 1px border, its 6px
+ * start padding and the chevron's 5px inset. The start padding holds with every pointer (the kit
+ * gives a touch screen 16px), so the button's box stays inside the panel and its focus ring and
+ * fill keep their left side (Noah's design check, HAL-22614).
  */
-const backRowClass = "ps-0 pe-2 pt-2 touch:-ms-1.5 phone:-ms-1.5";
+const backRowClass = "ps-1 pe-2 pt-2 *:ps-1.5!";
 
 /** The back chevron: the kit's chevron turned to point back, the way the words read. */
 function BackChevron() {
