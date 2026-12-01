@@ -3,6 +3,7 @@
 - Task: HAL-22639
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22644 (the plan, OK'd by the maintainer), from the post-merge words and accessibility check HAL-22638. A team decision with no board card.
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:PGNbkJ/mMiw96WmMO8yqYtj/AXjamKA28s2in3jXumTBdeUbjVxDF5N84o0qOfRLdnPccP2wD5OC+NfiZwpMDA==
 
 ## What changes
 
