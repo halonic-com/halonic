@@ -53,6 +53,7 @@ import { railDarkDrawing } from "./steps/rail-dark-drawing.ts";
 import { railEntryWindow } from "./steps/rail-entry-window.ts";
 import { railFront } from "./steps/rail-front.ts";
 import { railNewTab } from "./steps/rail-new-tab.ts";
+import { railNewTabKey } from "./steps/rail-new-tab-key.ts";
 import { railTablet } from "./steps/rail-tablet.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
@@ -108,7 +109,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * leaves a notice in the Inbox, before Changes turns history on: with history on and no version,
  * Run now asks to make the routine live (HAL-21233), then Changes' plain rows (HAL-21397), late
  * because it turns on the demo's history,
- * then the Library's list column in a wide window (HAL-21710), then the WSL setup from the
+ * then the Library's list column in a wide window (HAL-21710), then Ctrl Enter on the rail's
+ * Inbox, which opens it in a new tab and closes that tab again (HAL-22641), then the WSL setup from the
  * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
@@ -197,6 +199,7 @@ export const clickTestSteps: readonly Step[] = [
   runCanvasFailed,
   librarySections,
   libraryListColumn,
+  railNewTabKey,
   sandboxWslSetup,
   railEntryWindow,
   railTablet,

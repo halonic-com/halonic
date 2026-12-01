@@ -112,10 +112,12 @@ export function RailButton({
   };
   const newTabKey = (event: KeyboardEvent) => {
     const held = event.ctrlKey || event.metaKey;
-    if (event.key !== "Enter" || !held || event.repeat || isComposing(event)) return;
+    if (event.key !== "Enter" || !held || isComposing(event)) return;
     // Browsers differ in whether Ctrl Enter presses a button at all, so the click isn't left to
-    // them: this is the press, and a plain Enter stays the browser's own click.
+    // them: this is the press, and a plain Enter stays the browser's own click. A repeat while the
+    // keys are held is prevented too, or such a browser would click with Ctrl held at every repeat.
     event.preventDefault();
+    if (event.repeat) return;
     (onOpenInNewTab ?? onSelect)();
   };
   const target = {

@@ -262,7 +262,10 @@ verifies("kit.rail-button-new-tab-key", () => {
     const onOpenInNewTab = vi.fn();
     const { target } = renderButton({ label: "Inbox", onOpenInNewTab });
     key(target, { key: "Enter", ctrlKey: true });
-    key(target, { key: "Enter", ctrlKey: true, repeat: true });
+    // A repeat opens nothing, and is prevented: a browser that presses a button for Ctrl Enter
+    // would otherwise send a click with Ctrl held at every repeat, which opens a tab too.
+    expect(key(target, { key: "Enter", ctrlKey: true, repeat: true }).defaultPrevented).toBe(true);
+    expect(key(target, { key: "Enter", metaKey: true, repeat: true }).defaultPrevented).toBe(true);
     key(target, { key: "Enter", ctrlKey: true, isComposing: true });
     expect(onOpenInNewTab).toHaveBeenCalledOnce();
   });
