@@ -9,6 +9,7 @@ import { inboxFeature } from "./feature.ts";
 import { Inbox } from "./inbox.ts";
 import { isRunItem } from "./inbox-items.ts";
 import type { InboxRuns } from "./inbox-runs.ts";
+import { InboxViewState } from "./inbox-view-state.ts";
 import { pendingApproval, waitingRun } from "./test-runs.test-helper.ts";
 
 /** Runs whose waiting list a test sets, with each load answered when the test says. */
@@ -306,5 +307,27 @@ verifies("inbox.decisions", () => {
 
     // The new step is still there for you to answer.
     expect(inbox.state.items.map((item) => item.key)).toEqual(["r2:publish"]);
+  });
+});
+
+verifies("inbox.secret-hold", () => {
+  it("opens a setup item with what it was asked to reach, once", () => {
+    const view = new InboxViewState(new Inbox(fakeRuns([]).runs));
+    view.openSetup("google", "gaccount_1", "secret");
+    expect(view.takeOpenFocus()).toBe("secret");
+    expect(view.takeOpenFocus()).toBeUndefined();
+    view.openSetup("google", "gaccount_1");
+    expect(view.takeOpenFocus()).toBeUndefined();
+  });
+
+  it("keeps a note aside in memory until it is taken, and drops it when the workspace closes", () => {
+    const view = new InboxViewState(new Inbox(fakeRuns([]).runs));
+    view.setAside("r1:call-1", "a note");
+    expect(view.peekAside("r1:call-1")).toBe("a note");
+    expect(view.takeAside("r1:call-1")).toBe("a note");
+    expect(view.takeAside("r1:call-1")).toBeUndefined();
+    view.setAside("r1:call-1", "another");
+    view.dispose();
+    expect(view.takeAside("r1:call-1")).toBeUndefined();
   });
 });

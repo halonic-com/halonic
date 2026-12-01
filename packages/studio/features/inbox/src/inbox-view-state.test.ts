@@ -1,4 +1,3 @@
-import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeRuns } from "./fake-runs.test-helper.ts";
 import { Inbox } from "./inbox.ts";
@@ -19,28 +18,6 @@ async function loaded() {
 
 afterEach(() => {
   vi.useRealTimers();
-});
-
-verifies("inbox.secret-hold", () => {
-  it("opens a setup item with what it was asked to reach, once", () => {
-    const view = new InboxViewState(new Inbox(fakeRuns([]).runs));
-    view.openSetup("google", "gaccount_1", "secret");
-    expect(view.takeOpenFocus()).toBe("secret");
-    expect(view.takeOpenFocus()).toBeUndefined();
-    view.openSetup("google", "gaccount_1");
-    expect(view.takeOpenFocus()).toBeUndefined();
-  });
-
-  it("keeps a note aside in memory until it is taken, and drops it when the workspace closes", () => {
-    const view = new InboxViewState(new Inbox(fakeRuns([]).runs));
-    view.setAside("r1:call-1", "a note");
-    expect(view.peekAside("r1:call-1")).toBe("a note");
-    expect(view.takeAside("r1:call-1")).toBe("a note");
-    expect(view.takeAside("r1:call-1")).toBeUndefined();
-    view.setAside("r1:call-1", "another");
-    view.dispose();
-    expect(view.takeAside("r1:call-1")).toBeUndefined();
-  });
 });
 
 describe("InboxViewState", () => {
