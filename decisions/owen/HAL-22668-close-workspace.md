@@ -5,6 +5,7 @@
   unmounts it), and his decision on HAL-22668 that a close also closes the folder's connectors;
   Liam signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:MljxmDQAjrdB2ojYh7isAMDrGkGTG05kZHJsXAlVMJcfubOPd+6p7jX6imucmGgOBheqwOhGdJkqtEHva+K3BQ==
 
 ## What changes
 
