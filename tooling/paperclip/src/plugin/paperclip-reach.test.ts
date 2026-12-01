@@ -77,7 +77,7 @@ verifies("paperclip.paperclip-unreachable", () => {
     await pass(companyId, at(8));
     const unreachable = unreachableLines(fake.lines);
     expect(unreachable).toHaveLength(2);
-    expect(unreachable[0]).toContain("timed out after 30000ms");
+    expect(unreachable[0]).toContain("issues.list: TIMEOUT");
     expect(fake.comments).toEqual([]);
     down.value = false;
     await pass(companyId, at(12));
@@ -194,14 +194,49 @@ verifies("paperclip.paperclip-unreachable", () => {
     expect(unreachableCall(error)?.emptyForbidden).toBe(false);
   });
 
-  test("a network failure names Node's cause code", () => {
+  test("an in-process call's reason names the call and the code, never the message", () => {
+    const timedOut = {
+      code: PLUGIN_RPC_ERROR_CODES.TIMEOUT,
+      message: "timed out sending secret-value-1",
+    };
+    const reason = unreachableCall(timedOut, "issues.get")?.reason;
+    expect(reason).toBe("issues.get: TIMEOUT");
+    expect(unreachableCall(new Error("worker RPC host is not running"), "state.get")?.reason).toBe(
+      "state.get: worker RPC host not running",
+    );
+  });
+
+  test("a network failure or a timeout names its code", () => {
     const refused = new TypeError("fetch failed", {
       cause: Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
     });
-    expect(unreachableFetch(refused).reason).toBe("fetch failed: ECONNREFUSED");
-    expect(unreachableFetch(new TypeError("fetch failed")).reason).toBe(
-      "fetch failed: fetch failed",
-    );
+    expect(unreachableFetch(refused)?.reason).toBe("fetch failed: ECONNREFUSED");
+    const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    expect(unreachableFetch(timeout)?.reason).toBe("fetch failed: TimeoutError");
+  });
+
+  test.each([
+    ["a key with a line break", 'Headers.append: "Bearer secret-value-1\nx" is an invalid header'],
+    ["a URL with a password", "URL that includes credentials: user secret-value-1"],
+    ["no cause code", "fetch failed secret-value-1"],
+  ])("a fetch refused before sending (%s) is not unreachable", (_case, message) => {
+    expect(unreachableFetch(new TypeError(message))).toBeUndefined();
+  });
+
+  test("a fetch refused before sending is thrown, and no line or comment quotes the key", async () => {
+    const fake = fakeContext({ value: false });
+    const reach = reachOf(fake.ctx);
+    const fetch = reach.fetch(async () => {
+      throw new TypeError('Headers.append: "Bearer secret-value-1\nx" is an invalid header value.');
+    });
+    const failing = reach.guard("pr-watch", async () => {
+      await fetch("https://paperclip.example/api/runs");
+    });
+    await expect(failing(companyId, at(0))).rejects.toThrow(TypeError);
+    await reach.guard("pr-watch", async () => undefined)(companyId, at(5));
+    expect(unreachableLines(fake.lines)).toHaveLength(0);
+    expect(fake.comments).toHaveLength(0);
+    expect(fake.lines.join("\n")).not.toContain("secret-value-1");
   });
 
   test("a network failure on the API fetch ends the pass", async () => {

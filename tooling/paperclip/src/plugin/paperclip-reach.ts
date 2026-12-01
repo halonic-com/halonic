@@ -120,7 +120,7 @@ function watchedClient<T extends object>(target: T, path: string, watch: Watch):
         return (...args: unknown[]) =>
           watch(
             async () => await value.apply(object, args),
-            unreachableCall,
+            (error) => unreachableCall(error, name),
             alwaysThrough.has(name),
           );
       }

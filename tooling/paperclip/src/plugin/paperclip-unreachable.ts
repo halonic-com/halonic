@@ -37,28 +37,43 @@ const transportCodes: readonly unknown[] = [
   PLUGIN_RPC_ERROR_CODES.WORKER_UNAVAILABLE,
 ];
 
-/** A failed in-process call that never got Paperclip's answer, or undefined for an answer. */
-export function unreachableCall(error: unknown): Unreachable | undefined {
+/**
+ * A failed in-process call that never got Paperclip's answer, or undefined for an answer.
+ * The reason names the call and the code only: an error message may quote what was sent.
+ */
+export function unreachableCall(error: unknown, call = "Paperclip call"): Unreachable | undefined {
   if (error instanceof PaperclipUnreachable) {
     return error.unreachable;
   }
   const { code, message } = error as { code?: unknown; message?: unknown };
-  const text = typeof message === "string" ? message : String(error);
-  if (transportCodes.includes(code) || /worker RPC host is not running/i.test(text)) {
-    return { reason: text, emptyForbidden: false };
+  if (transportCodes.includes(code)) {
+    const codeName = Object.entries(PLUGIN_RPC_ERROR_CODES).find(([, value]) => value === code);
+    return { reason: `${call}: ${codeName?.[0] ?? String(code)}`, emptyForbidden: false };
+  }
+  if (typeof message === "string" && /worker RPC host is not running/i.test(message)) {
+    return { reason: `${call}: worker RPC host not running`, emptyForbidden: false };
   }
   return undefined;
 }
 
-/** A Paperclip API fetch that failed on the network; Node keeps the reason in `cause`. */
-export function unreachableFetch(error: unknown): Unreachable {
+/**
+ * A Paperclip API fetch that failed on the network or timed out, or undefined for any other
+ * failure. Node keeps a network failure's code in `cause`; a fetch it refuses before sending
+ * (a key with a line break, a URL with a password) has none, and its message quotes them.
+ */
+export function unreachableFetch(error: unknown): Unreachable | undefined {
   if (error instanceof PaperclipUnreachable) {
     return error.unreachable;
   }
-  const { cause, message } = error as { cause?: { code?: unknown }; message?: unknown };
+  const { cause, name } = error as { cause?: { code?: unknown }; name?: unknown };
   const code = cause?.code;
-  const detail = typeof code === "string" ? code : String(message ?? error);
-  return { reason: `fetch failed: ${detail}`, emptyForbidden: false };
+  if (error instanceof TypeError && typeof code === "string" && /^[A-Z0-9_]+$/.test(code)) {
+    return { reason: `fetch failed: ${code}`, emptyForbidden: false };
+  }
+  if (name === "TimeoutError") {
+    return { reason: "fetch failed: TimeoutError", emptyForbidden: false };
+  }
+  return undefined;
 }
 
 /** A response that came from the way to Paperclip, not from Paperclip; undefined for Paperclip's own. */
