@@ -84,6 +84,7 @@ function routesOf({
     "inbox-items": list(() => port.listInboxItems()),
     work: list(() => port.listWork()),
     channels: list(() => port.browseChannels()),
+    "open-asks": list(() => port.listOpenAsks()),
     messages: withBody(bodies.messages, false, async ({ conversation }) =>
       Response.json({ items: await port.listMessages(conversation) }),
     ),

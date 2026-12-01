@@ -13,6 +13,7 @@ const notPorts = new Set([
   "agent-messaging-actions.ts",
   "agent-messaging-channels.ts",
   "agent-messaging-kinds.ts",
+  "agent-messaging-open-asks.ts",
   "agent-messaging-questions.ts",
   "agent-messaging-reach.ts",
   "agent-messaging-steppers.ts",

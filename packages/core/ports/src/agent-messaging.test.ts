@@ -43,6 +43,7 @@ verifies("ports.agent-messaging", () => {
       | "browseChannels"
       | "joinChannel"
       | "leaveChannel"
+      | "listOpenAsks"
       | "changes"
     >();
     expectTypeOf<AgentMessaging["answer"]>().parameters.toEqualTypeOf<

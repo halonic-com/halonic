@@ -87,6 +87,11 @@ export {
   inboxItemKindFits,
 } from "./agent-messaging-kinds.ts";
 export {
+  type AgentMessagingOpenAsks,
+  type OpenAsk,
+  openAsksOf,
+} from "./agent-messaging-open-asks.ts";
+export {
   type InboxQuestion,
   type InboxQuestionAnswer,
   type InboxQuestionsAnswer,

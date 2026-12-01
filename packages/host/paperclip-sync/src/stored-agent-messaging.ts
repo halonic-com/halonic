@@ -12,6 +12,7 @@ import type {
   MessagingId,
   MessagingSource,
   MessagingSync,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -150,6 +151,11 @@ export class StoredAgentMessaging implements AgentMessaging {
 
   browseChannels(): Promise<readonly Conversation[]> {
     return this.#live.browseChannels();
+  }
+
+  /** The provider's own, as messages are: the store keeps no work lines. */
+  listOpenAsks(): Promise<readonly OpenAsk[]> {
+    return this.#live.listOpenAsks();
   }
 
   joinChannel(channel: MessagingId): Promise<ChannelResult> {

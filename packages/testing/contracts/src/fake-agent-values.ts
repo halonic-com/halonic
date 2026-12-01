@@ -1,7 +1,9 @@
-import type { ChannelResult, MessagingRefusal } from "@halonicjs/ports";
+import type { MessagingRefusal } from "@halonicjs/ports";
 
-/** A channel call's refusal. */
-export function refused(reason: MessagingRefusal): Promise<ChannelResult> {
+/** A call's refusal, as a channel call, a send or an answer gives it. */
+export function refused(
+  reason: MessagingRefusal,
+): Promise<{ outcome: "refused"; reason: MessagingRefusal }> {
   return Promise.resolve({ outcome: "refused", reason });
 }
 

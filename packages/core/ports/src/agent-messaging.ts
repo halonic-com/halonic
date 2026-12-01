@@ -1,6 +1,7 @@
 import type { ActionResultAnswer, InboxActionRequest } from "./agent-messaging-actions.ts";
 import type { ChannelResult, MessageSendOptions, MessageWork } from "./agent-messaging-channels.ts";
 import type { InboxItemKind } from "./agent-messaging-kinds.ts";
+import type { AgentMessagingOpenAsks } from "./agent-messaging-open-asks.ts";
 import type { InboxQuestion, InboxQuestionsAnswer } from "./agent-messaging-questions.ts";
 import type { InboxReach } from "./agent-messaging-reach.ts";
 import type { InboxStepperRequest } from "./agent-messaging-steppers.ts";
@@ -9,12 +10,11 @@ import type { InboxStepperRequest } from "./agent-messaging-steppers.ts";
  * Version of the {@link AgentMessaging} port. A breaking change bumps it and comes with an ADR.
  * Version 2 adds attachments, `readAttachment` and files sent with a message. Version 3 adds action
  * items and the `action-result` answer (ADR 2026-11-24, AgentMessaging version 3). Version 4 adds
- * channels: conversations with several agents (ADR 2026-11-24, agent messaging, "Version 4").
- * Version 5 adds items that ask several questions and the `answers` answer (same ADR, "Version 5").
- * Version 6 adds items closed unanswered: the `closed` state and answer outcome (same ADR, "Version 6").
- * Version 7 adds `sentBack` on an answered item its answer sent back to its asker (same ADR, "Version 7").
+ * channels (ADR 2026-11-24, agent messaging, "Version 4"); in the same ADR, version 5 adds items
+ * asking several questions and the `answers` answer, 6 items closed unanswered (`closed`), 7
+ * `sentBack` on an item its answer sent back, and 8 `listOpenAsks`, the open asks in one call.
  */
-export const agentMessagingVersion = 7;
+export const agentMessagingVersion = 8;
 
 /**
  * An item's ID, opaque to apps: only the provider that made it reads it. It
@@ -425,7 +425,7 @@ export interface SearchHit {
  * const items = await messaging.listInboxItems();
  * const open = items.filter((item) => item.state.kind === "open");
  */
-export interface AgentMessaging {
+export interface AgentMessaging extends AgentMessagingOpenAsks {
   listSources(): Promise<readonly MessagingSource[]>;
   listAgents(): Promise<readonly MessagingAgent[]>;
   /** Conversations, newest first. */

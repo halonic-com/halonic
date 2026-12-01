@@ -13,6 +13,7 @@ import type {
   MessagingId,
   MessagingSource,
   MessagingSync,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -308,6 +309,11 @@ export class PaperclipMessaging implements AgentMessaging {
 
   async browseChannels(): Promise<readonly Conversation[]> {
     return this.#refreshReads.take("channels") ?? this.#browseFrom(await this.#inbox.openTasks());
+  }
+
+  /** None, and no request: no work line Paperclip gives asks the person (AgentMessaging version 8). */
+  listOpenAsks(): Promise<readonly OpenAsk[]> {
+    return Promise.resolve([]);
   }
 
   joinChannel(channel: MessagingId): Promise<ChannelResult> {

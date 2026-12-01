@@ -183,6 +183,7 @@ verifies("services.active-account", () => {
       listWork: both,
       search: both,
       browseChannels: both,
+      listOpenAsks: both,
       listMessages: passed,
       answer: passed,
       readAttachment: passed,
@@ -207,6 +208,7 @@ verifies("services.active-account", () => {
         scoped.listWork(),
         scoped.search("x"),
         scoped.browseChannels(),
+        scoped.listOpenAsks(),
       ]) {
         expect(await read).toEqual([mine]);
       }

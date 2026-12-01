@@ -436,3 +436,26 @@ It adds an optional field, as versions 2 to 6 added theirs, so the bump follows
 the same practice. An app made with version 6 ignores the field and shows the
 item as answered, as it does today; there is no compatibility layer. A local
 copy made with version 6 reads as missing and is read again.
+
+## Version 8: the open asks in one call (1 Dec 2026)
+
+To show which channels have questions waiting for the person, the Messenger
+read every channel's messages on each list load, only to find the work lines
+that ask the person and match them with open inbox items (Liam's review on
+#6056, HAL-18438). A cache kept by the app can't tell when a work line turns
+`asks-you`, since that doesn't move the conversation's `updatedAt`, so the
+source has to say it (decision on HAL-22476). `agentMessagingVersion` is 8
+(`ports.agent-messaging-open-asks`).
+
+- **`listOpenAsks()`** gives, in one call, every open ask of the sources'
+  conversations: the conversation, the asking agent and the open inbox item,
+  oldest item first. An answered or closed item is no ask, and neither is an
+  item of another source than the conversation's.
+- **A source whose work lines never ask the person**, such as Paperclip
+  today, lists none and makes no request for it.
+- **Previews and unread counts** still read a conversation's messages; only
+  the questions move to the new call.
+
+It adds a call and changes nothing that exists, so an app made with version 7
+still works; only a provider made with version 7 lacks the call, and every
+provider in this repo has it. There is no compatibility layer.
