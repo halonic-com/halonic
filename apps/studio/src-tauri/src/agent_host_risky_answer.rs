@@ -316,7 +316,7 @@ fn taken_as(yes: bool, no_key: bool, body: &Value) -> Answered {
     halonic_shell_log::record(
         "approvals",
         format!(
-            "A signed yes was declined: the agent host keeps another confirmer key. {LOST_KEY_FIX}"
+            "A signed yes was declined: the agent host keeps another approval key. {LOST_KEY_FIX}"
         ),
     );
     Answered::Unconfirmed(OTHER_KEY)

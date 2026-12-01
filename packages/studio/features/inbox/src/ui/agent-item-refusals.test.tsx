@@ -131,7 +131,7 @@ verifies("inbox.answer-refused", () => {
       await click(button(root, "Yes"));
 
       expect(root.querySelector('[role="alert"]')?.textContent).toBe(
-        "Couldn't record your decision. The agent host is set up with another computer's approval key, so Studio can't confirm approvals on this computer. Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again. You can still choose another answer.",
+        "Couldn't record your decision. Halonic is set up with another computer's approval key, so Studio can't confirm approvals on this computer. Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again. You can still choose another answer.",
       );
       expect(() => button(root, "Try again")).toThrow();
     });

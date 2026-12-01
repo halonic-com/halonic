@@ -15,7 +15,7 @@ const wayOut = "You can still choose another answer.";
 
 const unconfirmedText = {
   "no-key": `Studio can't read its approval key from the system keychain, so it can't confirm approvals on this computer. Unlock the keychain, then close Studio and open it again. ${wayOut}`,
-  "other-key": `The agent host is set up with another computer's approval key, so Studio can't confirm approvals on this computer. ${otherKeyFix} ${wayOut}`,
+  "other-key": `Halonic is set up with another computer's approval key, so Studio can't confirm approvals on this computer. ${otherKeyFix} ${wayOut}`,
 } as const;
 
 /**

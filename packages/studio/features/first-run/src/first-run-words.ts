@@ -21,7 +21,8 @@ export const barWords = {
    * Said once, politely, when **Something wrong?** joins the bar 10 seconds into a run: the focus
    * stays put, so a screen reader would otherwise never learn it is there.
    */
-  goingLong: "The run is taking a while. Something wrong? is in the first-run bar.",
+  goingLong:
+    "The run is taking a while. If something seems wrong, use the Something wrong button in the first-run bar.",
   /** The model screen's way out: it pauses the first run as Skip does, at Model. */
   setUpLater: "Set up later",
   /** The way out while the run is going (3.4). */
