@@ -8,10 +8,11 @@
 
 - `studio-click-test.quick-ask-offline`: once the lost-connection line shows, the step waits up to
   30 s for the hint row to say "{source} is offline" with its amber dot, instead of reading it
-  once, and its `NO_OFFLINE_HINT` note ends with the box's last words. An example covers a hint
-  that shows two page reads after the lost line.
-- `quick-ask-offline.test.ts`: the fake box can draw the hint two page reads after the lost line,
-  and a test checks that `NO_OFFLINE_HINT` names the hint and the box's last words.
+  once, and its `NO_OFFLINE_HINT` note ends with the box's last words. Two examples cover a hint
+  that shows 20 s after the lost line (the step passes) and 40 s after it (`NO_OFFLINE_HINT`).
+- `quick-ask-offline.test.ts`: the fake box can draw the hint a set time after the lost line,
+  counted from the step's sleeps, and a test checks that `NO_OFFLINE_HINT` names the hint and
+  carries the box's last words.
 
 ## Why
 

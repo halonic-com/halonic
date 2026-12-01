@@ -59,9 +59,9 @@ export const showBoxScript = `
  * `Halonic --app ask` again, sends its page the focus event so the box draws, asks the picked
  * agent a question, which the seeded agent never answers, and waits for "You can close this".
  * Then the suite drops the test Paperclip's calls, and the step waits for the lost-connection
- * line, alone, then waits for "{source} is offline" in the hint row and reads "Offline" on the seeded
- * agent's picker row, each with an amber dot, the word in the muted colour of the picker's group
- * label rather than amber. Paperclip comes back, and the step waits for "You can close this" in
+ * line, alone, then waits for "{source} is offline" in the hint row and reads "Offline" on the
+ * seeded agent's picker row, each with an amber dot, the word in the muted colour of the picker's
+ * group label rather than amber. Paperclip comes back, and the step waits for "You can close this" in
  * place of the lost line, so the steps after it find the connection online. Esc hides the box.
  */
 export const quickAskOffline: Step = {

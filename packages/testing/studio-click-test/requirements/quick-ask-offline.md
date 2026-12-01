@@ -20,8 +20,10 @@ When quick ask's look step has run, the click test shall start Halonic again wit
   then the step fails as `NO_LOST_LINE`, and Paperclip is reachable again.
 - Given the hint row without "{source} is offline", or without its amber dot,
   then the step fails as `NO_OFFLINE_HINT`, with the box's last words.
-- Given the hint row saying "{source} is offline" two page reads after the lost line shows,
+- Given the hint row saying "{source} is offline" 20 s after the lost line shows,
   then the step waits for it and passes.
+- Given the hint row saying "{source} is offline" only 40 s after the lost line shows,
+  then the step fails as `NO_OFFLINE_HINT`, and Paperclip is reachable again.
 - Given the lost line without its amber dot,
   then the step fails as `NO_LOST_DOT`.
 - Given Tab opening no picker,
