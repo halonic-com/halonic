@@ -47,7 +47,7 @@ function stepLines(header: Header): string[] {
  */
 export function guideLines(header: Header): string[] {
   const inputs = Object.entries(header.inputs).map(([name, field]) =>
-    `- ${name}${"secret" in field && field.secret === true ? ` ${plainText(words.secretInput())}` : ""}: ${field.description ?? ""}`.trimEnd(),
+    `- ${name}${"secret" in field && field.secret === true ? ` ${plainText(words.secretInput().phrase)}` : ""}: ${field.description ?? ""}`.trimEnd(),
   );
   const steps = stepLines(header).map((line, index) => `${index + 1}. ${line}`);
   return [
@@ -56,9 +56,9 @@ export function guideLines(header: Header): string[] {
     readable(header.guide?.intro ?? header.summary),
     "",
     `Risk: ${header.risk}`,
-    ...(inputs.length === 0 ? [] : ["", plainText(words.guideInputsHeading()), ...inputs]),
+    ...(inputs.length === 0 ? [] : ["", plainText(words.guideInputsHeading().phrase), ...inputs]),
     "",
-    plainText(words.guideStepsHeading()),
+    plainText(words.guideStepsHeading().phrase),
     ...steps,
   ];
 }
