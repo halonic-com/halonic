@@ -23,3 +23,4 @@ this pull request is stacked on.
 ## Covers
 
 - messenger.touch-and-narrow
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:B3GLI16NKa/9ujlpqxQmCF7fA5QqVi0xQELj4DKqzmM7iJQvQaxqlFhR+3WjsTz3PII95dX2DJXau5abd9eaAA==
