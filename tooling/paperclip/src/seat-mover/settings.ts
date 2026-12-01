@@ -109,8 +109,14 @@ function positive(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
-/** Reads `key=percent` entries, such as `nora=84`; an entry without a usable percent is skipped. */
-function burnRates(
+/** The highest burn an agent can have: a whole 5-hour window in an hour, so it still fits a fresh seat. */
+export const maxBurnPerHour = 100;
+
+/**
+ * Reads `key=percent` entries, such as `nora=84`; an entry without a usable
+ * percent is skipped, and a rate over `maxBurnPerHour` counts as that cap.
+ */
+export function burnRates(
   value: unknown,
   fallback: Readonly<Record<string, number>>,
 ): Readonly<Record<string, number>> {
@@ -122,7 +128,7 @@ function burnRates(
     const [key, rate] = entry.split("=").map((part) => part.trim());
     const perHour = Number(rate);
     if (key !== undefined && key !== "" && Number.isFinite(perHour) && perHour > 0) {
-      rates[key] = perHour;
+      rates[key] = Math.min(perHour, maxBurnPerHour);
     }
   }
   return rates;

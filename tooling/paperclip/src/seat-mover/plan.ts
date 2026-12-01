@@ -205,8 +205,14 @@ export function planMoves(
   }
   // A reviewer whose company couldn't move off moves itself, if a seat may take it.
   // One joined by a reviewer's fallback move this pass stays: that is the break allowed (HAL-21737).
+  // One already listed as stuck above stays listed once.
   for (const reviewer of reviewers) {
-    if (batch.isCrowded(reviewer) && !batch.hasMoved(reviewer) && !batch.fallbackJoined(reviewer)) {
+    if (
+      batch.isCrowded(reviewer) &&
+      !batch.hasMoved(reviewer) &&
+      !batch.isStuck(reviewer) &&
+      !batch.fallbackJoined(reviewer)
+    ) {
       batch.moveIfNeeded(reviewer, "b-reviewer-not-alone");
     }
   }
@@ -245,6 +251,11 @@ class Batch {
 
   reasonFor(agent: AgentPlace): MoveReason | undefined {
     return moveReason(agent, this.placement, this.seats, this.agents, this.settings, this.now);
+  }
+
+  /** Whether the agent is already listed as stuck this pass. */
+  isStuck(agent: AgentPlace): boolean {
+    return this.stuck.some((stuck) => stuck.agent.id === agent.id);
   }
 
   /** Moves the agent to the best seat the checklist allows, or lists it as stuck. */

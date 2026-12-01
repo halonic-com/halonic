@@ -100,8 +100,13 @@ export const isFastBurner = (agent: AgentPlace, settings: SeatMoverSettings) =>
 export const isPinned = (agent: AgentPlace, settings: SeatMoverSettings) =>
   settings.pinned.includes(agent.key);
 
+/** Whether a seat is board-excluded, by its name in the readings (any case) or its connection id. */
 export const isExcluded = (seat: Seat, settings: SeatMoverSettings) =>
-  settings.excludedSeats.includes(seat.name) || settings.excludedSeats.includes(seat.connectionId);
+  settings.excludedSeats.some(
+    (excluded) =>
+      excluded === seat.connectionId ||
+      excluded.trim().toLowerCase() === seat.name.trim().toLowerCase(),
+  );
 
 export const isPaidApi = (seat: Seat) => seat.method !== "subscription";
 
