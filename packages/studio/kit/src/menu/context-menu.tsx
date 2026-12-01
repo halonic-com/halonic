@@ -14,6 +14,11 @@ export interface ContextMenuTarget {
    * goes to its first item.
    */
   readonly at?: { readonly x: number; readonly y: number } | undefined;
+  /**
+   * What the keyboard-opened menu sits below, when not `element` itself: such as a rail entry's
+   * box, so the menu doesn't cover the name under its button.
+   */
+  readonly anchor?: HTMLElement | undefined;
 }
 
 /** The props of `ContextMenu`. */
@@ -30,15 +35,15 @@ export interface ContextMenuProps {
   readonly onClose: () => void;
 }
 
-/** The menu sits this far below the element it is for when the keyboard opens it. */
+/** How far below its element, or its anchor, the menu sits when the keyboard opens it. */
 const ELEMENT_GAP = 4;
 
 /**
  * The Menu for a right-click, Shift F10 or the Menu key on something that isn't a button, such as
  * a window tab (component specs 14). It has the Menu's look, items and keys; only the opening
  * differs. The owner listens for the right-click and the keys and sets `target`; the menu opens
- * at the pointer, after the button's release, or below the element with the focus on its first
- * item. Escape and Tab give the
+ * at the pointer, after the button's release, or below the element (or the target's `anchor`)
+ * with the focus on its first item. Escape and Tab give the
  * focus back to the element; a pick gives it back before `onSelect` runs, so an item that removes
  * the element can move the focus on. The browser's own context menu never shows over it.
  *
@@ -105,7 +110,7 @@ export function ContextMenu({ label, entries, target, onClose }: ContextMenuProp
     }
     show(menu);
     const place = () =>
-      placePopoverBy(menu, target.element.getBoundingClientRect(), {
+      placePopoverBy(menu, (target.anchor ?? target.element).getBoundingClientRect(), {
         gap: ELEMENT_GAP,
         align: "start",
       });

@@ -1962,15 +1962,16 @@ const [target, setTarget] = useState<ContextMenuTarget>();
 ```
 
 With a point (`at`, a right-click) the menu opens there and the focus goes to the menu itself, as
-when the mouse opens a Menu. Without one (Shift F10, the Menu key) it opens 4px below the element
-and the focus goes to its first usable item. Escape and Tab give the focus back to the element; a
+when the mouse opens a Menu. Without one (Shift F10, the Menu key) it opens 4px below the element,
+or below `anchor` when the target has one, and the focus goes to its first usable item. A rail
+entry uses `anchor` so the menu sits under the entry's name instead of over it. Escape and Tab give the focus back to the element; a
 pick gives it back before `onSelect` runs, so an item that removes the element (Close) can move the
 focus on. A right-click on the open menu doesn't open the browser's own menu over it.
 
 Setting `target` back to `undefined` closes the menu without calling `onClose`, which is for the
 menu's own closing. Placement is the Menu's: the menu stays 8px inside the window's edges and
-opens above when there's no room below. A menu opened from the keyboard follows its element when
-the window resizes or something scrolls; one opened at a point stays where the click was.
+opens above when there's no room below. A menu opened from the keyboard follows its element (or
+anchor) when the window resizes or something scrolls; one opened at a point stays where the click was.
 
 ## HeaderBadge
 
