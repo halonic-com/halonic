@@ -2,6 +2,8 @@
 // speaks plain WebDriver, so a client library (and the browser downloads its
 // install scripts bring) would add nothing but supply chain.
 
+import { type ClickKind, clickActions } from "./pointer-actions.ts";
+
 const elementKey = "element-6066-11e4-a52e-4f735466cecf";
 
 /** The W3C key values for the keys that have no character of their own. */
@@ -51,6 +53,17 @@ export interface Focused {
 export interface Driver {
   /** Clicks the first element the XPath finds; throws when none is shown. */
   click(xpath: string): Promise<void>;
+  /**
+   * Clicks the first element the XPath finds with Ctrl held, as a person does to open a rail
+   * entry in a new tab. The element has to be in view: unlike {@link Driver.click}, this click
+   * doesn't scroll to it.
+   */
+  ctrlClick(xpath: string): Promise<void>;
+  /**
+   * Clicks the first element the XPath finds with the mouse's middle button (button 1), which
+   * the page hears as `auxclick`. The element has to be in view, as for {@link Driver.ctrlClick}.
+   */
+  middleClick(xpath: string): Promise<void>;
   /** Types text into the first element the XPath finds. */
   type(xpath: string, text: string): Promise<void>;
   /** Presses the keys together, as a shortcut, and lets them go in reverse order. */
@@ -147,10 +160,23 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
     const found = await call("POST", "/element", { using: "xpath", value: xpath });
     return readElement(found);
   };
+  const pointerClick = async (xpath: string, click: ClickKind): Promise<void> => {
+    // Found before anything is sent: an XPath that finds nothing sends no actions.
+    const actions = clickActions(await find(xpath), click);
+    try {
+      await call("POST", "/actions", actions);
+    } finally {
+      // WebDriver acts tick by tick, so Ctrl is already down when the move onto the element is
+      // refused: the release also runs then, or later steps' clicks would arrive as Ctrl-clicks.
+      await call("DELETE", "/actions");
+    }
+  };
   return {
     click: async (xpath) => {
       await call("POST", `/element/${await find(xpath)}/click`, {});
     },
+    ctrlClick: (xpath) => pointerClick(xpath, { button: 0, heldKeys: [keys.control] }),
+    middleClick: (xpath) => pointerClick(xpath, { button: 1, heldKeys: [] }),
     type: async (xpath, text) => {
       await call("POST", `/element/${await find(xpath)}/value`, { text });
     },

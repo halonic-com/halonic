@@ -48,6 +48,7 @@ import { quickAskOffline } from "./steps/quick-ask-offline.ts";
 import { railCurrent } from "./steps/rail-current.ts";
 import { railDarkDrawing } from "./steps/rail-dark-drawing.ts";
 import { railFront } from "./steps/rail-front.ts";
+import { railNewTab } from "./steps/rail-new-tab.ts";
 import { railWaitingCount } from "./steps/rail-waiting-count.ts";
 import { renameLine } from "./steps/rename-line.ts";
 import { restartKeepsSignIn } from "./steps/restart-sign-in.ts";
@@ -103,8 +104,10 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
  * which each seed a change to review and accept it. Before Code's page come the More page in a
- * window as narrow as a phone and the rail after a change made outside Studio (HAL-21422), which
- * removes the demo's one code file and writes it back, so Code's page reads the rail after it.
+ * window as narrow as a phone, a Ctrl-click on the rail's Inbox, which opens it in a new tab and
+ * closes that tab again (HAL-22416), and the rail after a change made outside Studio
+ * (HAL-21422), which removes the demo's one code file and writes it back, so Code's page reads
+ * the rail after it.
  * The Paperclip
  * steps come straight after Connect Paperclip because a restart after a failing step
  * signed step 3's connection out (runs 45722257989 to 45733391864, HAL-19027), so a failure in
@@ -184,6 +187,7 @@ export const clickTestSteps: readonly Step[] = [
   libraryListColumn,
   sandboxWslSetup,
   moreFollowsRail,
+  railNewTab,
   railFront,
   codePage,
   codeChangedChip,

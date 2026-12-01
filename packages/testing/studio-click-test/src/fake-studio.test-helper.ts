@@ -153,7 +153,18 @@ export function fakeStudio(text = ""): FakeStudio {
     studio.dragHeld = false;
     studio.onRelease();
   };
+  // A Ctrl-click or a middle click works like a button named after the click and the whole XPath,
+  // such as "Ctrl-click //nav…": `button` gives it what the click does to the page.
+  const pointerClick = (kind: string, xpath: string) => {
+    const name = `${kind} ${xpath}`;
+    const press = window().buttons.get(name);
+    if (press === undefined) throw new Error(`no such element: ${name}`);
+    studio.clicks.push(name);
+    press();
+  };
   const driver: Driver = {
+    ctrlClick: async (xpath) => pointerClick("Ctrl-click", xpath),
+    middleClick: async (xpath) => pointerClick("Middle-click", xpath),
     click: async (xpath) => {
       // A button or an option, named in full or by how it starts, or a row by the text it holds.
       const name = /normalize-space\(\)(?:[=,]|, )'([^']*)'/.exec(xpath)?.[1] ?? xpath;
