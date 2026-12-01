@@ -88,7 +88,7 @@ verifies("model-openai.replies", () => {
     const firstTurn = readReply(replyWith({ content: null, tool_calls: calls }, "tool_calls"));
     const secondTurn = readReply(replyWith({ content: null, tool_calls: calls }, "tool_calls"));
     const ids = [...firstTurn.toolCalls, ...secondTurn.toolCalls].map((call) => call.id);
-    for (const id of ids) expect(id).toMatch(/^call_./);
+    for (const id of ids) expect(id).toMatch(/^call_[0-9a-f]{32}$/);
     expect(new Set(ids).size).toBe(4);
   });
 

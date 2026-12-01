@@ -134,7 +134,7 @@ export function readFinishReason(
  * cards and log lines by the id, so a `call_0` in every turn would mix them up.
  */
 export function newCallId(): string {
-  return `call_${crypto.randomUUID()}`;
+  return `call_${crypto.randomUUID().replaceAll("-", "")}`;
 }
 
 /** `value` when it is a string, otherwise "". */
