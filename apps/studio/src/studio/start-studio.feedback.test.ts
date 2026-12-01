@@ -159,6 +159,13 @@ function focusedAppLabels(): string[] {
 const appLabels = focusedAppLabels();
 
 /**
+ * The rail entries' own windows, labelled by the desktop shell's `FocusedApp`. They may capture
+ * even where the shell builds no custom view for them, so they're named here and not taken from
+ * the shell's focused apps.
+ */
+const railWindowLabels = ["home", "code", "library", "runs", "changes"];
+
+/**
  * The webview of the window labelled `label` on a shell whose agent host lists Acme's one Paperclip
  * connection as online, so the folder services the window opens count it connected. The shell keeps
  * Acme as Studio's window content, so Studio's main window reopens it.
@@ -192,7 +199,8 @@ const acmeConnections = {
 verifies("studio.feedback-window", () => {
   it("names a focused app's window for every window that may capture, and no other", () => {
     expect(appLabels.length).toBeGreaterThan(0);
-    expect([...captureCapability.windows].sort()).toEqual(["main", ...appLabels].sort());
+    const windows = new Set(["main", ...appLabels, ...railWindowLabels]);
+    expect([...captureCapability.windows].sort()).toEqual([...windows].sort());
   });
 
   // Studio's own window first: it starts through `startDesktopApp`, the focused apps through theirs.
