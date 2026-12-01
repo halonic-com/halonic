@@ -2,7 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22600 (the accessibility finding from the post-merge check on HAL-22597 asks for the line and the example)
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:SEdhh7gul37Jt3a2F5EB3bHFEMX7RK3KMNtanQNZpeA68fn472bpHzyRq/NucFV8ZRqD0UxAQQHKcDtuQDMQDA==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:LGGaHgWDnAsTozFzRoFyJxsBJVpNfT8ZDAefw3p+fDzEi0uRJxTTB0iJdIGKC0YbA1ccbFKZdnsnovOmekE8Dg==
 
 10 seconds into the first run, **Something wrong?** joins the first-run bar without moving the focus, so a
 screen reader user waiting on the run page never learned it was there. The requirement gains one sentence:
