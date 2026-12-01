@@ -16,7 +16,7 @@ privacy:
 Set it to `true` to turn Local only back on. In Studio, choosing a cloud model
 when you set up a workspace turns it off for you, and says so before it does.
 
-In a workspace with history, runs start from the live version, but turning Local only on counts as soon as you save it, in Studio and on the command line. While it is on only in your saved `workspace.yaml`, `halonic run` and `halonic routines watch` say it comes from that file and isn't live yet. Turning it off counts only once you make the change live.
+In a workspace with history, runs start from the live version, but turning Local only on counts as soon as you save it, in Studio and on the command line. While it is on only in your saved `workspace.yaml`, `halonic run` and `halonic routines watch` say it comes from that file and isn't live yet. Turning it off counts only once you make the change live. If the background engine or `halonic serve` was already running, it refuses runs and chat turns once Local only changes, until you restart it, so nothing reaches a cloud provider in between. A refused run says why; a refused chat turn shows the general "The model didn't answer" error for now.
 
 ## While a run is going
 

@@ -20,6 +20,9 @@ function recordingExecutor(): { executor: RunExecutor; starts: StartRunRequest[]
 
 const refusals = startRefusals;
 
+/** Local only unchanged since the engine started. */
+const localOnlyKept = async (): Promise<void> => {};
+
 const live: RunVersion = { reads: "live-version", commit: "abc123", versionDate: "2026-11-30" };
 
 const request: StartRunRequest = { hubId: "lab", workflowId: "change", input: {} };
@@ -38,7 +41,7 @@ verifies("agent-host.engine-run-version", () => {
       versionDate: "2026-11-30",
     };
     let current = atOpen;
-    const runs = startsOnRunVersion(executor, async () => current, refusals);
+    const runs = startsOnRunVersion(executor, async () => current, refusals, localOnlyKept);
 
     await runs.start(request);
     current = afterSave;
@@ -60,6 +63,7 @@ verifies("agent-host.engine-run-version", () => {
         throw new Error("The current version must not be read.");
       },
       refusals,
+      localOnlyKept,
     ).start(named);
 
     expect(starts).toEqual([named]);
@@ -69,7 +73,7 @@ verifies("agent-host.engine-run-version", () => {
     const { executor, starts } = recordingExecutor();
 
     await expect(
-      startsOnRunVersion(executor, async () => null, refusals).start(request),
+      startsOnRunVersion(executor, async () => null, refusals, localOnlyKept).start(request),
     ).rejects.toMatchObject({
       kind: "conflict",
       message: "Nothing is live yet, so there is nothing to run.",
@@ -90,7 +94,7 @@ verifies("agent-host.engine-run-version", () => {
       },
     } as unknown as RunExecutor;
 
-    const failure = await startsOnRunVersion(executor, async () => live, refusals)
+    const failure = await startsOnRunVersion(executor, async () => live, refusals, localOnlyKept)
       .start(request)
       .catch((error: unknown) => error);
 

@@ -258,6 +258,7 @@ async function serveVersions(
           engine.executor,
           () => versions.routines.runVersion(),
           startRefusals(),
+          () => versions.keepsLocalOnly(),
         ),
         trust: workspaceTrustGate(dir, setup.trust(), () => versions.liveVersion()),
       });
@@ -369,7 +370,12 @@ async function listenOnComputer(
   }
   const studioFolder = studioFolderOf(setup);
   const ports: ServerPorts = {
-    runs: startsOnRunVersion(parts.executor, () => versions.routines.runVersion(), startRefusals()),
+    runs: startsOnRunVersion(
+      parts.executor,
+      () => versions.routines.runVersion(),
+      startRefusals(),
+      () => versions.keepsLocalOnly(),
+    ),
     runStore: parts.runs,
     secrets: context.secrets,
     providerKeys: providerKeysOf(keys),
