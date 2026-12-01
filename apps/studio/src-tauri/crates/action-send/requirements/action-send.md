@@ -8,6 +8,8 @@ When the shell sends a step of a user-only action stepper, it shall take the met
 
 The route list shall refuse a call whose path placeholder has the same name as a text body field, since the page sends the two values apart; a constant, number or secret body field may share it. A `GET` route may have a `find`: 1 to 4 top-level field names, each with a constant text (1 to 100 characters, no `{`, `}` or hidden character), a whole number or a boolean, and the list shall refuse any other `find`, or one on a route that isn't a `GET`. For such a route the shell shall keep its fields from the first object of the answer's list (an envelope's `result` list) whose top-level fields all equal those values, as `findListItem` in `@halonicjs/action-steppers` does, on the same cases (`packages/core/action-steppers/src/golden/check-find-cases.json`), and keep nothing when the answer isn't a list or no item matches.
 
+When a `GET` step's route keeps fields and its `2xx` answer's body isn't JSON (its content type doesn't say `json`, or the body doesn't parse), the shell shall keep nothing and mark the answer `unusable: "unreadable"` with no error text, while any other step, whose write has already happened, still succeeds.
+
 ## Examples
 
 - Given a body value `beta` followed by U+202E,
@@ -26,6 +28,10 @@ The route list shall refuse a call whose path placeholder has the same name as a
 - Given a Cloudflare list answer with two records,
   when a `PATCH` step is sent,
   then the result keeps nothing and is not marked unusable.
+- Given a service behind a proxy that answers `200` with an HTML page,
+  when a `GET` step that keeps fields is sent,
+  then the result keeps nothing, is marked `unusable: "unreadable"` and has no error text;
+  when a `POST` step that keeps fields is sent, it keeps nothing and is not marked unusable.
 - Given a step the list doesn't have,
   when the page sends it,
   then the shell refuses it as `not-in-catalog` and makes no call.
