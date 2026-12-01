@@ -3,6 +3,7 @@
 - Task: HAL-22481
 - Approval: HAL-22481, asked for by the maintainer on HAL-22462, who signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:tIaUUULEuTMPMBPe6NJ5kHU99QZay1ULAorlJU9PM0JBCxmJe5kSZJDKdG46wN3R5itfschBLVfydS9hnZkDAA==
 
 ## What changes
 
