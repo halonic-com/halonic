@@ -1,0 +1,25 @@
+# Decision: a sub-app shown alone on a phone runs edge to edge and names its place
+
+- Task: HAL-22751
+- Approval: https://paperclip.halonic.com/HAL/issues/HAL-22751 (the look check's direction from HAL-22723 and HAL-22748, which asked for this as a new sentence)
+- Kind: user-visible
+
+## What changes
+
+`shell.phone-shortcut` gains one sentence and one example. Under 600px wide, a sub-app shown
+alone with `?app=` is drawn edge to edge on one ground, with no frame and no panel edge or
+rounded corners, as today's phone layout is; Home and the Inbox shown alone show their own
+heading there. No existing sentence or example changes, and no test is weakened, skipped or
+deleted.
+
+## Why
+
+The look check on merged `main` found the lone view drawing the desktop window's frame on a
+phone, which cut the open card's title, two grounds between the Inbox list and the open card,
+and nothing on screen naming the place. The task asked for the frame rule as a new sentence
+rather than a change to the existing ones. The headings are the views' existing headings, so
+there is no new wording and no top bar.
+
+## Covers
+
+- shell.phone-shortcut
