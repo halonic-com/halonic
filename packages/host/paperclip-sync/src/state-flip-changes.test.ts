@@ -1,5 +1,6 @@
 import type {
   InboxItem,
+  Message,
   MessagingId,
   MessagingSource,
   MessagingSync,
@@ -45,11 +46,20 @@ function empty<Item extends { id: MessagingId }>(name: string): SyncCollection<I
 class FlippingProvider extends FakeAgentMessaging {
   kind: "online" | "offline" = "online";
   listFails = false;
+  /** Set, a message read flips the source to it, as the shared reader does on any request. */
+  messagesFlipTo: "online" | "offline" | undefined;
+  messagesFail = false;
 
   override async listSources(): Promise<readonly MessagingSource[]> {
     if (this.listFails) throw new Error("The source list can't be read");
     const state = { kind: this.kind, asOf };
     return [{ id: source, provider: "paperclip", label: "Paperclip · Acme", state }];
+  }
+
+  override async listMessages(conversation: MessagingId): Promise<readonly Message[]> {
+    if (this.messagesFlipTo !== undefined) this.kind = this.messagesFlipTo;
+    if (this.messagesFail) throw new Error("Paperclip can't be reached");
+    return super.listMessages(conversation);
   }
 }
 
@@ -127,6 +137,51 @@ verifies("agent-host.agent-messaging-offline", () => {
       state.flipTo = "online";
 
       expect(await pushesDuring(stored, () => stored.refreshNow())).toBe(1);
+    });
+
+    // A Studio read that meets the dropped source first must wake the long polls too (HAL-22604).
+    it("names it once when a failed read that isn't the sync takes it offline, and still throws", async () => {
+      const { live, stored } = await readOnce();
+      live.messagesFlipTo = "offline";
+      live.messagesFail = true;
+
+      const pushes = await pushesDuring(stored, () =>
+        expect(stored.listMessages("acme:chat:1")).rejects.toThrow("can't be reached"),
+      );
+
+      expect(live.kind).toBe("offline");
+      expect(pushes).toBe(1);
+    });
+
+    it("names it once when a read that isn't the sync brings it back online", async () => {
+      const { live, stored } = await readOnce();
+      live.messagesFlipTo = "offline";
+      live.messagesFail = true;
+      await pushesDuring(stored, () =>
+        expect(stored.listMessages("acme:chat:1")).rejects.toThrow(),
+      );
+      live.messagesFlipTo = "online";
+      live.messagesFail = false;
+
+      expect(
+        await pushesDuring(stored, () => stored.listMessages("acme:chat:1").then(() => {})),
+      ).toBe(1);
+    });
+
+    it("doesn't name it again when the next sync finds the state a read already reported", async () => {
+      const { live, state, stored } = await readOnce();
+      live.messagesFlipTo = "offline";
+      live.messagesFail = true;
+      await pushesDuring(stored, () =>
+        expect(stored.listMessages("acme:chat:1")).rejects.toThrow(),
+      );
+      state.failing = true;
+
+      const pushes = await pushesDuring(stored, () =>
+        expect(stored.refresh()).rejects.toThrow("503"),
+      );
+
+      expect(pushes).toBe(0);
     });
   });
 });

@@ -106,13 +106,18 @@ function sendingBack(fake: FakeAgentMessaging): AgentMessaging {
   return live;
 }
 
-/** Counts every read the fake answers, so a test can show the store asked it nothing. */
+/**
+ * Counts every read the fake answers, so a test can show the store asked it nothing. The source
+ * list isn't counted: the store checks the source's state after each call to the provider
+ * (HAL-22604), and that state is the provider's own, held in memory, not a read of the source.
+ */
 function counted(fake: FakeAgentMessaging): { live: AgentMessaging; reads: string[] } {
   const reads: string[] = [];
   const live = new Proxy(fake, {
     get(target, property, receiver) {
       const value: unknown = Reflect.get(target, property, receiver);
       if (typeof value !== "function" || typeof property !== "string") return value;
+      if (property === "listSources") return value.bind(target);
       return (...args: unknown[]) => {
         reads.push(property);
         return value.apply(target, args);
