@@ -58,7 +58,7 @@ import {
   type KeyboardPlatform,
   type ShellEngine,
 } from "@halonicjs/studio-shell";
-import { loadWorkspace } from "@halonicjs/workspace";
+import { type FolderLayout, loadWorkspace } from "@halonicjs/workspace";
 import { agentHostHarnessParts } from "../agents/agent-host-harness-parts.ts";
 import { agentHostPlacement } from "../agents/agent-host-placement.ts";
 import { WorkspaceAgentReview } from "../agents/workspace-agent-review.ts";
@@ -136,6 +136,8 @@ export interface FolderServiceParts {
   readonly backgroundEngine?: Promise<RemoteEngine | undefined> | undefined;
   /** The window's engine connection: an Assistant answer ends when the engine stops answering. */
   readonly engineConnection?: Pick<ShellEngine, "on" | "connection"> | undefined;
+  /** How the folder holds its items (`studio.new-in-code-folder`); a workspace project when absent. */
+  readonly layout?: FolderLayout;
 }
 
 /** Gives the folder in `location` the services its features read through the shell. */
@@ -155,6 +157,7 @@ export function provideFolderServices(
     onEngineLockLost,
     backgroundEngine,
     engineConnection,
+    layout = "workspace-project",
   }: FolderServiceParts,
 ): void {
   // Runs, answers and chats wait for the shell's answer. The page's own engine, made below, opens
@@ -248,6 +251,7 @@ export function provideFolderServices(
     AgentsHostService,
     new WorkspaceAgents({
       files: services.get(workspaceFilesKey),
+      layout,
       onChange: onLivenessChange,
       liveness: async (path) => (await liveness.liveState(path)).state,
       answerChat: answerChatOn(chatExecutorOf(engine), refusals),
@@ -328,6 +332,7 @@ export function provideFolderServices(
     });
   const workflows = new WorkspaceWorkflows({
     files: services.get(workspaceFilesKey),
+    layout,
     onChange: (listener) => scope.events.on("files.changed", listener),
     runs: services.get(RunsSourceService),
     folder: location,
@@ -343,6 +348,7 @@ export function provideFolderServices(
     RoutinesHostService,
     new WorkspaceRoutines({
       files: services.get(workspaceFilesKey),
+      layout,
       onChange: onLivenessChange,
       liveness: () => liveness.routineVersionsAt(),
       runs: services.get(RunsSourceService),
@@ -413,6 +419,7 @@ export function provideFolderServices(
       {
         files: services.get(workspaceFilesKey),
         onChange: (listener) => scope.events.on("files.changed", listener),
+        layout,
       },
       (place, name) => libraryItems.remember("collection", place, name),
     ),
@@ -423,6 +430,7 @@ export function provideFolderServices(
       {
         files: services.get(workspaceFilesKey),
         onChange: (listener) => scope.events.on("files.changed", listener),
+        layout,
       },
       (place, name) => libraryItems.remember("connector", place, name),
     ),
@@ -433,6 +441,7 @@ export function provideFolderServices(
       {
         files: services.get(workspaceFilesKey),
         onChange: (listener) => scope.events.on("files.changed", listener),
+        layout,
       },
       (place, name) => libraryItems.remember("skill", place, name),
     ),

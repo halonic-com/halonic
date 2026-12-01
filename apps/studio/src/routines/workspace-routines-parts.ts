@@ -1,4 +1,5 @@
 import type { RunSummary } from "@halonicjs/events";
+import type { FolderLayout } from "@halonicjs/workspace";
 import type { RoutineVersionsAt } from "../changes/workspace-liveness.ts";
 import type { RoutineRunStart } from "../engine/engine-service.ts";
 import type { StoredSkip } from "./routine-reads.ts";
@@ -17,6 +18,11 @@ export interface WorkspaceRoutinesParts {
   };
   /** Calls `listener` after every change of the workspace's files; returns the way to stop. */
   readonly onChange: (listener: () => void) => () => void;
+  /**
+   * How the open folder holds its items (`studio.new-in-code-folder`): a code folder's are under
+   * `.halonic/`. A workspace project when absent.
+   */
+  readonly layout?: FolderLayout;
   /** The workspace's runs, which the rows and the Runs view read, and the way to hear one change. */
   readonly runs: {
     list(): Promise<readonly { readonly summary: RunSummary }[]>;

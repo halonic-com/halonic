@@ -1,4 +1,5 @@
 import {
+  itemPathIn,
   type NewConnectorTransport,
   type NewLibraryItemError,
   newLibraryFile,
@@ -12,7 +13,8 @@ import type {
   NewConnectorHub,
   NewConnectorWay,
 } from "@halonicjs/studio-feature-library/api";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { type FolderLayout, filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
+import { loadFolderItems } from "../studio/folder-items.ts";
 import { unsavedSource } from "./workspace-library-items.ts";
 import type { WorkspaceSkillsParts } from "./workspace-skills.ts";
 
@@ -100,24 +102,32 @@ export class WorkspaceNewConnector implements NewConnectorHost {
     const made =
       this.#snapshot === undefined || name.trim() === ""
         ? undefined
-        : newLibraryFile(this.#snapshot, {
-            kind: "connector",
-            name,
-            hub,
-            transport: { http: { url: "-" } },
-          });
+        : newLibraryFile(
+            this.#snapshot,
+            {
+              kind: "connector",
+              name,
+              hub,
+              transport: { http: { url: "-" } },
+            },
+            this.#layout,
+          );
     if (made?.ok) return made.value.path;
-    return `${hub === null ? "" : `hubs/${hub}/`}library/connectors/`;
+    return itemPathIn(this.#layout, `${hub === null ? "" : `hubs/${hub}/`}library/connectors/`);
   }
 
   async create(draft: NewConnectorDraft): Promise<ConnectorRef> {
-    const made = newLibraryFile(await this.#load(), {
-      kind: "connector",
-      name: draft.name,
-      hub: draft.hub,
-      transport: transportOf(draft),
-      ...(draft.secret === "" || draft.way === "google" ? {} : { secret: draft.secret }),
-    });
+    const made = newLibraryFile(
+      await this.#load(),
+      {
+        kind: "connector",
+        name: draft.name,
+        hub: draft.hub,
+        transport: transportOf(draft),
+        ...(draft.secret === "" || draft.way === "google" ? {} : { secret: draft.secret }),
+      },
+      this.#layout,
+    );
     if (!made.ok) throw new KindedError("invalid_input", refusals[made.error] ?? cantMake);
     const { id, path, text } = made.value;
     this.#parts.files.change(`Added connector ${id}`, { [path]: text });
@@ -125,8 +135,12 @@ export class WorkspaceNewConnector implements NewConnectorHost {
     return { hub: draft.hub, id };
   }
 
+  get #layout(): FolderLayout {
+    return this.#parts.layout ?? "workspace-project";
+  }
+
   async #load(): Promise<LoadedWorkspace> {
-    this.#snapshot = await loadWorkspace(unsavedSource(this.#parts.files));
+    this.#snapshot = await loadFolderItems(this.#parts.files, this.#layout, unsavedSource);
     return this.#snapshot;
   }
 }

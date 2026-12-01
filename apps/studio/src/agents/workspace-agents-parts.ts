@@ -9,6 +9,7 @@ import type {
   HarnessSignIn,
   SavedChatsPlace,
 } from "@halonicjs/studio-feature-agents/api";
+import type { FolderLayout } from "@halonicjs/workspace";
 import type { HasKey } from "../assistant/chat-models.ts";
 import type { WatchItemTryItChanges } from "../changes/try-it-changes.ts";
 import type { AgentPlacementChoices } from "./agent-placement-choices.ts";
@@ -32,6 +33,11 @@ export interface WorkspaceAgentsParts {
     /** The kernel's `WorkspaceFiles.pending`: the unsaved changes by path. */
     readonly pending: Readonly<Record<string, string | null>>;
   };
+  /**
+   * How the open folder holds its items (`studio.new-in-code-folder`): a code folder's are under
+   * `.halonic/`. A workspace project when absent.
+   */
+  readonly layout?: FolderLayout;
   /** Calls `listener` after every change of the workspace's files; returns the way to stop. */
   readonly onChange: (listener: () => void) => () => void;
   /**

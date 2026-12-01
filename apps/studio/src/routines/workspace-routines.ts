@@ -1,5 +1,5 @@
 import type { RoutineVersions } from "@halonicjs/app";
-import { shortRunId } from "@halonicjs/app";
+import { itemPathIn, shortRunId } from "@halonicjs/app";
 import type { DefinitionSource } from "@halonicjs/ports";
 import { describeTrigger, routineKey } from "@halonicjs/routines";
 import { slugify, uniqueName } from "@halonicjs/std";
@@ -24,9 +24,10 @@ import {
   type TriggerRow,
   type WorkflowWithAgent,
 } from "@halonicjs/studio-feature-routines/api";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { type FolderLayout, filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
 import { editYaml } from "@halonicjs/yaml";
 import { deleteWithUndo } from "../files/undoable-delete.ts";
+import { type FolderItemFiles, loadFolderItems } from "../studio/folder-items.ts";
 import {
   editsOf,
   newRoutineText,
@@ -101,7 +102,7 @@ export class WorkspaceRoutines implements RoutinesHost {
       // nothing else the person changed; a first version holds every changed item but private
       // entries. Otherwise Run now's run finds no workflow (HAL-22201, HAL-22233).
       this.makeLive = async (ref, options) => {
-        const path = routinePath(ref);
+        const path = this.#pathOf(ref);
         if (makeLivePaths === undefined) return versionDialog([path], options);
         const workspace = await this.#load();
         const file = findRoutine(workspace, ref);
@@ -223,7 +224,7 @@ export class WorkspaceRoutines implements RoutinesHost {
   async save(ref: RoutineRef, changes: RoutineChanges): Promise<void> {
     const workspace = await this.#load();
     const file = findRoutine(workspace, ref);
-    const path = routinePath(ref);
+    const path = this.#pathOf(ref);
     const text = await this.#parts.files.read(path);
     if (text === null) throw routineGone();
     const edited = editYaml(text, editsOf(changes, file.value, ref.hubId));
@@ -270,7 +271,7 @@ export class WorkspaceRoutines implements RoutinesHost {
     const workspace = await this.#load();
     const { value } = findRoutine(workspace, ref);
     return deleteWithUndo(files, {
-      paths: [routinePath(ref)],
+      paths: [this.#pathOf(ref)],
       what: `routine ${value.name}`,
     });
   }
@@ -339,14 +340,14 @@ export class WorkspaceRoutines implements RoutinesHost {
 
   /** Writes a new manual routine that starts `target`, with an id taken from `name` (`-2` when the hub has it). */
   async #write(name: string, hubId: string, target: RoutineTarget): Promise<RoutineRef> {
-    const folder = routineFolder(hubId);
+    const folder = itemPathIn(this.#layout, routineFolder(hubId));
     const taken = (await this.#parts.files.list(folder)).flatMap(
       (path) => routineIdOf(folder, path) ?? [],
     );
     const id = uniqueName(slugify(name), taken);
     const ref = { hubId, id };
     this.#parts.files.change(`Created routine ${name}`, {
-      [routinePath(ref)]: newRoutineText(name, target),
+      [this.#pathOf(ref)]: newRoutineText(name, target),
     });
     this.#names.set(nameKey(ref), name);
     return ref;
@@ -383,7 +384,7 @@ export class WorkspaceRoutines implements RoutinesHost {
 
   /** Loads the workspace from its files as they are now, and keeps its hubs for {@link WorkspaceRoutines.hubs}. */
   async #load(): Promise<LoadedWorkspace> {
-    const workspace = await loadWorkspace(this.#source());
+    const workspace = await loadFolderItems(this.#parts.files, this.#layout, routinesSource);
     this.#hubs = filesOf(workspace, "hub").map((file) => ({
       id: file.value.id,
       name: file.value.name,
@@ -391,18 +392,26 @@ export class WorkspaceRoutines implements RoutinesHost {
     return workspace;
   }
 
-  /** The workspace's hubs, its root `workflows` folder, where routines live, and its root `library`, where shared connectors are, with unsaved changes applied. */
-  #source(): DefinitionSource {
-    const { files } = this.#parts;
-    return {
-      location: "workspace:unsaved",
-      list: async () => [
-        ...(await files.list("hubs")),
-        ...(await files.list("workflows")),
-        ...(await files.list("library")),
-      ],
-      read: (path) => files.read(path),
-      version: async () => "unsaved",
-    };
+  get #layout(): FolderLayout {
+    return this.#parts.layout ?? "workspace-project";
   }
+
+  /** Where the routine's file is in the open folder. */
+  #pathOf(ref: RoutineRef): string {
+    return itemPathIn(this.#layout, routinePath(ref));
+  }
+}
+
+/** The workspace's hubs, its root `workflows` folder, where routines live, and its root `library`, where shared connectors are, with unsaved changes applied. */
+function routinesSource(files: FolderItemFiles): DefinitionSource {
+  return {
+    location: "workspace:unsaved",
+    list: async () => [
+      ...(await files.list("hubs")),
+      ...(await files.list("workflows")),
+      ...(await files.list("library")),
+    ],
+    read: (path) => files.read(path),
+    version: async () => "unsaved",
+  };
 }

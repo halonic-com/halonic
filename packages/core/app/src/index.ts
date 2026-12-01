@@ -425,6 +425,7 @@ export {
   newAgentsRun,
 } from "./new-agent-placement.ts";
 export {
+  itemPathIn,
   libraryItemPath,
   type NewConnectorTransport,
   type NewLibraryFile,

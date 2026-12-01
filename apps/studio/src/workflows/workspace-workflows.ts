@@ -1,4 +1,5 @@
 import { stateAgentsOf } from "@halonicjs/adapter-workspace-models";
+import { itemPathIn } from "@halonicjs/app";
 import { KindedError, slugify, uniqueName } from "@halonicjs/std";
 import type { TryItChanges } from "@halonicjs/studio-feature-agents/api";
 import {
@@ -19,11 +20,12 @@ import {
   type WorkflowUsers,
   type WorkflowView,
 } from "@halonicjs/studio-feature-workflows/api";
-import { filesOf, loadWorkspace } from "@halonicjs/workspace";
+import { type FolderLayout, filesOf } from "@halonicjs/workspace";
 import { editYaml, readYaml, type YamlEdit } from "@halonicjs/yaml";
 import { workflowRefusalOf } from "../engine/page-refusal.ts";
 import { checkedSource } from "../library/workspace-library-items.ts";
 import { hubFilesFor } from "../studio/first-hub.ts";
+import { loadFolderItems } from "../studio/folder-items.ts";
 import { programOf } from "./step-program.ts";
 import { undoWhileNewest } from "./undo-while-newest.ts";
 import {
@@ -228,7 +230,7 @@ export class WorkspaceWorkflows implements WorkflowsHost {
     }
     const final = endedIn(runId, summary.state);
     const testCase = { name, input: started.input, expect: { final } };
-    const path = testFile(ref);
+    const path = itemPathIn(this.#layout, testFile(ref));
     const text = withTestCase(path, await this.#parts.files.read(path), ref.id, testCase);
     this.#parts.files.change(`Saved a run as the test ${name}`, { [path]: text });
   }
@@ -440,8 +442,8 @@ export class WorkspaceWorkflows implements WorkflowsHost {
    * the hub's first agent by id; throws `not_found` for any other hub, so no stray folder is made. */
   async create({ name, hubId }: NewWorkflow): Promise<WorkflowRef> {
     const workspace = await this.#load();
-    const hubFiles = hubFilesFor(workspace.issues, this.#hubs, hubId);
-    const folder = workflowFolder(hubId);
+    const hubFiles = hubFilesFor(workspace.issues, this.#hubs, hubId, this.#layout);
+    const folder = itemPathIn(this.#layout, workflowFolder(hubId));
     const taken = (await this.#parts.files.list(folder))
       .filter((path) => path.startsWith(`${folder}/`) && path.endsWith(workflowSuffix))
       .map((path) => path.slice(folder.length + 1, -workflowSuffix.length))
@@ -459,10 +461,14 @@ export class WorkspaceWorkflows implements WorkflowsHost {
     return { hubId, id };
   }
 
+  get #layout(): FolderLayout {
+    return this.#parts.layout ?? "workspace-project";
+  }
+
   /** Loads the workspace from its files as they are now, and keeps its hubs for {@link WorkspaceWorkflows.hubs}. */
   async #load() {
     // The checks' files, so an agent's `model:` alias is checked against models.yaml.
-    const workspace = await loadWorkspace(checkedSource(this.#parts.files));
+    const workspace = await loadFolderItems(this.#parts.files, this.#layout, checkedSource);
     this.#hubs = filesOf(workspace, "hub").map((file) => ({
       id: file.value.id,
       name: file.value.name,
