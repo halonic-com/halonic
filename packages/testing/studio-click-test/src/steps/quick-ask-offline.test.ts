@@ -83,7 +83,9 @@ function withAskBox(breaks: Breaks = {}): { studio: FakeStudio; context: StepCon
   const studio = fakeStudio();
   const ask = { text: "", buttons: new Map<string, () => void>() };
   studio.windows.set("ask", ask);
+  // As the box's send() does: Enter sends nothing until the agents are read and the chip shows.
   ask.buttons.set(keys.enter, () => {
+    if (!studio.elements.has(quickAskParts.chip)) return;
     ask.text = `${offlineQuestion} ${canClose}`;
   });
   ask.buttons.set(keys.tab, () => openPicker(studio, breaks));
@@ -105,16 +107,22 @@ function withAskBox(breaks: Breaks = {}): { studio: FakeStudio; context: StepCon
     }
   };
   const { driver } = studio.context;
+  let focused = false;
   const context: StepContext = {
     ...studio.context,
     driver: {
       ...driver,
       runAsync: async (script, args) => {
         if (script === showBoxScript && breaks.neverDraws !== true) {
-          studio.elements.set(quickAskParts.chip, 1);
+          focused = true;
           studio.elements.set(quickAskTextarea, 1);
         }
         return driver.runAsync(script, args);
+      },
+      // The agents come after the box draws: the chip shows on the first read after the focus.
+      count: async (xpath) => {
+        if (xpath === quickAskParts.chip && focused) studio.elements.set(quickAskParts.chip, 1);
+        return driver.count(xpath);
       },
       // As WebDriver does: typing into a text box the page hasn't drawn fails.
       type: async (xpath, text) => {
