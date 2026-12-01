@@ -43,6 +43,7 @@ import { countingFetch, type MetricsApi, writeMetrics } from "./metrics.ts";
 import { monitorChecks } from "./monitor-check.ts";
 import { type ProjectReposApi, takeWatchedSnapshot } from "./project-repos.ts";
 import { type RunsFetch, reviewerLimitsOf } from "./reviewer-runs.ts";
+import { readSecret } from "./secret-setting.ts";
 import { prWatcherSignalPass, watcherRecorder } from "./signal-pass-job.ts";
 import { addReviewers } from "./snapshot-reviewers.ts";
 import {
@@ -295,12 +296,11 @@ async function watchCompany(
     ctx.logger.info("PR watcher: no settings saved for this company, skipped.", { companyId });
     return 0;
   }
-  if (settings.token === undefined) {
-    ctx.logger.info("PR watcher: no GitHub token set for this company, skipped.", { companyId });
+  // Read at run time, never logged or kept; an unbound one skips the pass (HAL-18132).
+  const token = await readSecret(ctx, "PR watcher", settings.token, companyId, "githubToken");
+  if (token === undefined) {
     return 0;
   }
-  // Read at run time and never logged or kept (the SDK's secrets rule).
-  const token = await ctx.secrets.resolve(settings.token, { companyId });
   const tokenKind: GitHubTokenKind = "shared";
   const { fetch, requests } = countingFetch((url, init) =>
     ctx.http.fetch(url, { ...init, signal: AbortSignal.timeout(requestTimeoutMs) }),

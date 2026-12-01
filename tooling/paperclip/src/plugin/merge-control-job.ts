@@ -54,6 +54,7 @@ import { type QueueWriteClient, queueWriteClient } from "../merge-control/write-
 import { paperclipCopies } from "../verdicts/approval-copies.ts";
 import { withRecordedVerdicts } from "../verdicts/verdict-gate.ts";
 import { companyConfig, readSettings, requestTimeoutMs } from "./job.ts";
+import { refusedPass, unreadablePass, waiting } from "./merge-control-degraded.ts";
 import { type MergeStateClient, type PassLock, passStateKey } from "./merge-control-lock.ts";
 import {
   type ReviewerTaskSettings,
@@ -62,6 +63,7 @@ import {
   reviewerTasksPass,
 } from "./merge-control-reviewer-tasks.ts";
 import { verdictGateOn, verdictReviewerIds } from "./review-verdict-declaration.ts";
+import { resolveSecretSetting, SettingUnreadable } from "./secret-setting.ts";
 import { withVerdictChecks } from "./verdict-shadow.ts";
 
 /**
@@ -342,43 +344,6 @@ export async function mergeControlPass(
   );
 }
 
-/**
- * A pass the budget stops before it reads: a degraded pass's wait isn't
- * over. Returns undefined when the pass may read.
- */
-function waiting(stored: StoredMergeControl, now: Date): PassResult | undefined {
-  const until = stored.budget?.skipUntil ?? null;
-  if (until === null || Date.parse(until) <= now.getTime()) {
-    return undefined;
-  }
-  return {
-    degraded: true,
-    summary: `GitHub budget: degraded, this pass waits until ${until.slice(11, 16)} UTC`,
-  };
-}
-
-/** A pass whose read the reader refused: degraded, its budget kept, nothing decided. */
-async function refusedPass(
-  stateClient: MergeStateClient,
-  companyId: string,
-  stored: StoredMergeControl,
-  refused: ReadRefused,
-  settings: MergeControlSettings,
-  now: Date,
-): Promise<PassResult> {
-  const reads = refused.calls ?? noCalls;
-  const why = refused.message.replace(/\.$/, "");
-  const budget = passBudget(
-    stored.budget,
-    { read: reads, write: noCalls },
-    settings.budget,
-    now,
-    why,
-  );
-  await stateClient.set(passStateKey(companyId), { ...stored, budget: budget.stored });
-  return { degraded: true, summary: budget.summary };
-}
-
 async function lockedPass(
   ctx: MergeControlApi,
   stateClient: MergeStateClient,
@@ -394,11 +359,20 @@ async function lockedPass(
     info(wait.summary);
     return wait;
   }
-  const lean = isLow(stored.budget?.read, settings.budget.read, now);
+  // Only REST reads can be skipped, so only a low REST pool makes the pass lean.
+  const lean = isLow(stored.budget?.read, settings.budget.read, now, "rest");
   let facts: MergeFacts;
   try {
+    // The secret settings are checked before any GitHub call (HAL-18132): the
+    // queue credential here in act mode, `githubToken` as the reader reads it.
+    if (settings.mode === "act") {
+      await resolveSecretSetting(ctx.secrets, settings.queueToken, companyId, "mergeQueueToken");
+    }
     facts = await readFacts(companyId, now, { lean });
   } catch (error) {
+    if (error instanceof SettingUnreadable) {
+      return unreadablePass(ctx.logger, companyId, error);
+    }
     if (!(error instanceof ReadRefused)) {
       throw error;
     }

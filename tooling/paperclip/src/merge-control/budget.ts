@@ -3,22 +3,37 @@
  * account hit GitHub's 5,000 calls an hour and its passes stopped for
  * 45 minutes. Reads go out on the read-only App token (`githubToken`) and
  * writes on the queue credential, each with its own GitHub limit, so each
- * is counted against its own hourly budget. When either runs low the pass
- * degrades (it skips reads only shadow mode needs and waits longer before
- * the next pass) instead of stopping.
+ * is counted against its own hourly budget. GitHub keeps REST and GraphQL
+ * as separate limits (HAL-18132), so each identity tracks both pools. When
+ * one runs low the pass degrades instead of stopping: it waits longer before
+ * the next pass, and a low REST pool for reads also skips the REST reads
+ * only shadow mode needs.
  */
 
 /** The two identities a pass calls GitHub as. */
 export type Identity = "read" | "write";
 
-/** What one pass saw for one identity. */
-export interface PassCalls {
-  /** Requests GitHub received; cache hits and 304 answers aren't counted. */
-  readonly calls: number;
+/** GitHub's two separate rate limits. */
+export type Pool = "rest" | "graphql";
+
+export const pools: readonly Pool[] = ["rest", "graphql"];
+
+const poolNames: Record<Pool, string> = { rest: "REST", graphql: "GraphQL" };
+
+/** One pool's limit as GitHub last named it. */
+export interface PoolLimit {
   /** The lowest remaining GitHub named in a header or `rateLimit`, or null. */
   readonly remaining: number | null;
   /** When that limit resets, ISO, or null. */
   readonly resetAt: string | null;
+}
+
+/** What one pass saw for one identity. */
+export interface PassCalls {
+  /** Requests GitHub received; cache hits and 304 answers aren't counted. */
+  readonly calls: number;
+  readonly rest: PoolLimit;
+  readonly graphql: PoolLimit;
 }
 
 /** One identity's use in the current UTC hour, kept between passes. */
@@ -26,8 +41,9 @@ export interface IdentityUsage {
   /** The UTC hour it counts, `2026-11-25T03`. */
   readonly hour: string;
   readonly calls: number;
-  readonly githubRemaining: number | null;
-  readonly resetAt: string | null;
+  /** Absent in state an older version stored: that pool counts as unknown. */
+  readonly rest?: PoolLimit;
+  readonly graphql?: PoolLimit;
 }
 
 /** What the pass keeps of the budget in its stored state. */
@@ -62,8 +78,11 @@ export const defaultBudget: BudgetSettings = {
   degradedIntervalMinutes: 5,
 };
 
+/** A pool GitHub named no limit for. */
+export const unknownLimit: PoolLimit = { remaining: null, resetAt: null };
+
 /** No calls yet. */
-export const noCalls: PassCalls = { calls: 0, remaining: null, resetAt: null };
+export const noCalls: PassCalls = { calls: 0, rest: unknownLimit, graphql: unknownLimit };
 
 function hourOf(now: Date): string {
   return now.toISOString().slice(0, 13);
@@ -77,38 +96,58 @@ export function addCalls(
 ): IdentityUsage {
   const hour = hourOf(now);
   const before = usage?.hour === hour ? usage : undefined;
+  const limit = (pool: Pool): PoolLimit => ({
+    remaining: pass[pool].remaining ?? before?.[pool]?.remaining ?? null,
+    resetAt: pass[pool].resetAt ?? before?.[pool]?.resetAt ?? null,
+  });
   return {
     hour,
     calls: (before?.calls ?? 0) + pass.calls,
-    githubRemaining: pass.remaining ?? before?.githubRemaining ?? null,
-    resetAt: pass.resetAt ?? before?.resetAt ?? null,
+    rest: limit("rest"),
+    graphql: limit("graphql"),
   };
 }
 
-/** What is left: the budget less this hour's calls, or less if GitHub says so. */
-export function remainingOf(usage: IdentityUsage, budget: IdentityBudget): number {
+/**
+ * What is left in one pool: the budget less this hour's calls, or less if
+ * GitHub says so. A pool GitHub named nothing for keeps the safe side: it
+ * counts every call this hour, of both pools, against the budget.
+ */
+export function remainingOf(usage: IdentityUsage, budget: IdentityBudget, pool: Pool): number {
   const own = Math.max(0, budget.perHour - usage.calls);
-  return usage.githubRemaining === null ? own : Math.min(own, usage.githubRemaining);
+  const github = usage[pool]?.remaining ?? null;
+  return github === null ? own : Math.min(own, github);
 }
 
-/** When the budget resets: GitHub's reset when it named one, else the next UTC hour. */
-export function resetOf(usage: IdentityUsage): string {
-  if (usage.resetAt !== null) {
-    return usage.resetAt;
+/** When a pool resets: GitHub's reset when it named one, else the next UTC hour. */
+export function resetOf(usage: IdentityUsage, pool: Pool): string {
+  const resetAt = usage[pool]?.resetAt ?? null;
+  if (resetAt !== null) {
+    return resetAt;
   }
   return new Date(Date.parse(`${usage.hour}:00:00Z`) + 60 * 60_000).toISOString();
 }
 
-/** Whether the identity's remaining budget is under its threshold. */
+/** The identity's pools whose remaining budget is under its threshold. */
+export function lowPools(
+  usage: IdentityUsage | undefined,
+  budget: IdentityBudget,
+  now: Date,
+): Pool[] {
+  if (usage === undefined || usage.hour !== hourOf(now)) {
+    return [];
+  }
+  return pools.filter((pool) => remainingOf(usage, budget, pool) < budget.lowAt);
+}
+
+/** Whether one pool of the identity is under its threshold. */
 export function isLow(
   usage: IdentityUsage | undefined,
   budget: IdentityBudget,
   now: Date,
+  pool: Pool,
 ): boolean {
-  if (usage === undefined || usage.hour !== hourOf(now)) {
-    return false;
-  }
-  return remainingOf(usage, budget) < budget.lowAt;
+  return lowPools(usage, budget, now).includes(pool);
 }
 
 /** The result of a pass's budget: what it keeps, whether it degraded, and its summary. */
@@ -124,33 +163,49 @@ function identityText(
   usage: IdentityUsage,
   budget: IdentityBudget,
 ): string {
-  const reset = resetOf(usage).slice(11, 16);
-  return `${name} ${pass.calls} this pass, ${remainingOf(usage, budget)} of ${budget.perHour}/h left, resets ${reset} UTC`;
+  const left = pools.map((pool) => {
+    const reset = resetOf(usage, pool).slice(11, 16);
+    return `${poolNames[pool]} ${remainingOf(usage, budget, pool)} of ${budget.perHour}/h left, resets ${reset} UTC`;
+  });
+  return `${name} ${pass.calls} this pass, ${left.join(", ")}`;
+}
+
+function lowText(name: string, low: readonly Pool[]): string[] {
+  return low.length === 0 ? [] : [`${name} ${low.map((pool) => poolNames[pool]).join(" and ")}`];
+}
+
+/** Why a pass is forced to degrade, and the earliest time GitHub allows the next one. */
+export interface Forced {
+  readonly why: string;
+  /** From GitHub's `retry-after`, ISO; the next pass waits at least until then. */
+  readonly notBefore?: string;
 }
 
 /**
- * Adds a pass's reads and writes to the stored budget. Either identity
- * under its threshold degrades the pass; a degraded pass, or one that
- * `forced` (a refused token, GitHub's own limit), delays the next pass.
+ * Adds a pass's reads and writes to the stored budget. A pool of either
+ * identity under its threshold degrades the pass; a degraded pass, or one
+ * that was `forced` (a refused token, GitHub's own limit), delays the next
+ * pass.
  */
 export function passBudget(
   before: StoredBudget | undefined,
   calls: { readonly read: PassCalls; readonly write: PassCalls },
   settings: BudgetSettings,
   now: Date,
-  forced?: string,
+  forced?: Forced,
 ): PassBudget {
   const read = addCalls(before?.read, calls.read, now);
   const write = addCalls(before?.write, calls.write, now);
   const low = [
-    ...(isLow(read, settings.read, now) ? ["reads"] : []),
-    ...(isLow(write, settings.write, now) ? ["writes"] : []),
+    ...lowText("reads", lowPools(read, settings.read, now)),
+    ...lowText("writes", lowPools(write, settings.write, now)),
   ];
-  const why = forced ?? (low.length > 0 ? `${low.join(" and ")} low` : undefined);
+  const why = forced?.why ?? (low.length > 0 ? `${low.join(", ")} low` : undefined);
+  const interval = now.getTime() + settings.degradedIntervalMinutes * 60_000;
   const skipUntil =
     why === undefined
       ? null
-      : new Date(now.getTime() + settings.degradedIntervalMinutes * 60_000).toISOString();
+      : new Date(Math.max(interval, Date.parse(forced?.notBefore ?? "") || 0)).toISOString();
   const texts = [
     identityText("reads", calls.read, read, settings.read),
     identityText("writes", calls.write, write, settings.write),

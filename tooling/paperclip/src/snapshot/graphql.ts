@@ -25,6 +25,7 @@ export function isReadOnly(document: string): boolean {
 interface GraphqlBody {
   readonly data?: unknown;
   readonly errors?: readonly { readonly message?: string }[];
+  readonly message?: string;
 }
 
 /** A query-only reader for GitHub's GraphQL API, with the token when there is one. */
@@ -52,7 +53,8 @@ export function gitHubQueryReader(options: {
     });
     const body = (await response.json().catch(() => null)) as GraphqlBody | null;
     // GitHub answers a failed query with 200 and `errors`; a partial `data` isn't trusted.
-    const message = body?.errors?.[0]?.message;
+    // A refused query (a 403 from the secondary limit) has a top-level `message` instead.
+    const message = body?.errors?.[0]?.message ?? (response.ok ? undefined : body?.message);
     if (!response.ok || message !== undefined || body?.data == null) {
       const reason = message === undefined ? "" : `: ${message}`;
       throw new Error(`GitHub: the GraphQL query answered ${response.status}${reason}.`);

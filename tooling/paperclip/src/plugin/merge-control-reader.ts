@@ -22,6 +22,7 @@ import type { PrioTask, TaskPriority } from "../rules/queue-prio.ts";
 import { everyIssue } from "./host.ts";
 import { companyConfig, readSettings, requestTimeoutMs } from "./job.ts";
 import { type MergeFactsReader, queueLoginOf, rulesOf } from "./merge-control-job.ts";
+import { resolveSecretSetting } from "./secret-setting.ts";
 
 /**
  * Builds merge control's facts reader from the plugin context: the
@@ -125,16 +126,14 @@ export function mergeFactsReader(ctx: MergeReaderApi, plainFetch: PlainFetch): M
     const { settings, token } = readFactsSettings(
       (await companyConfig(ctx.config, companyId)) ?? {},
     );
-    if (token === undefined) {
-      throw new Error("no GitHub token set for this company, so no facts to read.");
-    }
     const kept = companies.get(companyId) ?? { caches: factsCaches(), etags: etagCache() };
     companies.set(companyId, kept);
     const reader = await passReader({
       fetch: (url, init) =>
         ctx.http.fetch(url, { ...init, signal: AbortSignal.timeout(requestTimeoutMs) }),
       // Read at run time and never logged or kept past the pass (the SDK's secrets rule).
-      token: () => ctx.secrets.resolve(token, { companyId }),
+      // An empty or unbound one throws before any GitHub call (HAL-18132).
+      token: () => resolveSecretSetting(ctx.secrets, token, companyId, "githubToken"),
       etags: kept.etags,
     });
     const facts = await readMergeFacts(

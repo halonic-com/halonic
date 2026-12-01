@@ -84,7 +84,7 @@ verifies("paperclip.pr-watcher-plugin", () => {
     await runWatcher(ctx, now);
     expect(resolved).toEqual([]);
     expect(sent).toEqual([]);
-    expect(logs[0]?.message).toContain("no GitHub token");
+    expect(logs[0]?.message).toContain("not configured: githubToken");
   });
 
   test("skips a company the host refuses because it has no saved settings", async () => {
@@ -178,16 +178,23 @@ describe("the job", () => {
     await expect(bare("/rate_limit")).rejects.toThrow("GitHub: GET /rate_limit answered 502.");
   });
 
-  test("logs a company that fails, and fails at the end", async () => {
-    const { ctx, logs } = setUp({ githubToken: token }, () =>
-      Promise.reject(new Error("secret not found")),
+  test("a token the host can't resolve runs no pass and names githubToken, never the value", async () => {
+    // "Secret is not bound to plugin", 25 Nov (HAL-18132).
+    const { ctx, sent, logs } = setUp({ githubToken: token }, () =>
+      Promise.reject(new Error("Secret is not bound to plugin: ghs_unbound_token_for_tests")),
     );
-    await expect(runWatcher(ctx, now)).rejects.toThrow("couldn't be checked");
-    expect(logs).toContainEqual({
-      level: "error",
-      message: "PR watcher: couldn't run: secret not found",
-      meta: { companyId: "acme" },
-    });
+    await runWatcher(ctx, now);
+    expect(sent).toEqual([]);
+    const errors = logs.filter((log) => log.level === "error");
+    expect(errors).toEqual([
+      {
+        level: "error",
+        message:
+          "PR watcher: not configured: githubToken (empty, not bound to the plugin or unreadable); it runs no pass until the setting is fixed.",
+        meta: { companyId: "acme" },
+      },
+    ]);
+    expect(JSON.stringify(logs)).not.toContain("ghs_unbound_token_for_tests");
   });
 
   test("reads settings with safe defaults", () => {

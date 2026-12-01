@@ -266,7 +266,7 @@ verifies("paperclip.merger-wake", () => {
     const refused = new ReadRefused(
       "GitHub's limit for the read token is used up until 07:20 UTC.",
     );
-    refused.calls = { calls: 1, remaining: 0, resetAt: "2026-11-26T07:20:00Z" };
+    refused.notBefore = "2026-11-26T07:20:00Z";
     github.error = refused;
     await pass();
     for (let minute = 0; minute < 5; minute += 1) {
