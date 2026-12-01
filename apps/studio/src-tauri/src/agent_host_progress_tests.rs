@@ -19,7 +19,7 @@ use tauri::test::mock_app;
 
 use super::{
     FailureCause, StartFailure, StartPhase, StartProgress, StartReport, StartState, engine_ready,
-    start_status,
+    page_loaded, start_status,
 };
 use crate::agent_host::{AgentHostState, start_host_at_launch};
 
@@ -184,6 +184,32 @@ fn start_status_forgets_the_last_start_when_the_page_loads() {
     assert_eq!(report.state, StartState::Starting);
     assert_eq!(report.phase, StartPhase::PageLoaded);
     assert_eq!(report.seconds, 0);
+}
+
+#[test]
+fn start_status_keeps_the_start_when_another_windows_page_loads() {
+    // HAL-22555: Halonic Inbox's page loaded while the host started in the
+    // distro, and Studio's page, which calls `engine_ready` once, then waited
+    // for a minute and said the engine didn't start.
+    let app = mock_app();
+    app.manage(AgentHostState::with_command(|| stand_in(&StandIn::Serves)));
+    let handle = app.handle().clone();
+    page_loaded(&handle, "main");
+    engine_ready(handle.clone());
+    let deadline = Instant::now() + WAIT;
+    while start_status(handle.clone()).state != StartState::Ready {
+        assert!(Instant::now() < deadline, "the start is ready");
+        std::thread::sleep(Duration::from_millis(25));
+    }
+
+    page_loaded(&handle, "inbox");
+    page_loaded(&handle, "messenger");
+    let report = start_status(handle.clone());
+    assert_eq!(report.state, StartState::Ready);
+    assert_eq!(report.phase, StartPhase::HostStarted);
+
+    page_loaded(&handle, "main");
+    assert_eq!(start_status(handle).phase, StartPhase::PageLoaded);
 }
 
 /// What a stand-in host does.
