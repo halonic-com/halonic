@@ -1,12 +1,13 @@
 import type { MergeAction } from "./state.ts";
-import type { QueueWrite, QueueWriteClient } from "./write-client.ts";
+import { type QueueWrite, type QueueWriteClient, WriteRefused } from "./write-client.ts";
 
 /**
  * Carries a pass's actions out, one at a time, in the order `decide` gave
  * them, and records each result. Only `act` mode writes: in `shadow` the
  * caller passes no client at all, so not even the token is asked for. A
  * failed write is recorded and the next action still runs; a dequeue whose
- * write failed doesn't post its comment.
+ * write failed doesn't post its comment. Once GitHub's limit refuses a write,
+ * the actions after it aren't sent: each is recorded as failed with `limit`.
  */
 
 /** Off: no pass. Shadow: decide, write nothing. Act: decide and write. */
@@ -19,6 +20,8 @@ export interface ActResult {
   readonly outcome: "sent" | "shadow" | "failed" | "not-yet";
   /** The write client's error, for `failed`. */
   readonly error?: string;
+  /** Set when GitHub's limit stopped this action: when GitHub allows the next write, if it said. */
+  readonly limit?: { readonly notBefore: string | undefined };
 }
 
 /** The writes one action needs, in order; none for the kinds no client sends yet. */
@@ -82,7 +85,8 @@ async function sendOf(client: QueueWriteClient, write: QueueWrite): Promise<void
   try {
     await client.send(write);
   } catch (error) {
-    if (write.kind !== "reopen") {
+    // A second try right after GitHub's limit refused the first would only be refused too.
+    if (write.kind !== "reopen" || error instanceof WriteRefused) {
       throw error;
     }
     await client.send(write);
@@ -98,6 +102,7 @@ export async function act(
   options: { readonly repo: string; readonly client: QueueWriteClient | undefined },
 ): Promise<ActResult[]> {
   const results: ActResult[] = [];
+  let limited: WriteRefused | undefined;
   for (const action of actions) {
     const name = actionName(action);
     const writes = writesOf(action, options.repo);
@@ -109,14 +114,35 @@ export async function act(
       results.push({ action: name, outcome: "shadow" });
       continue;
     }
-    try {
-      for (const write of writes) {
-        await sendOf(options.client, write);
-      }
-      results.push({ action: name, outcome: "sent" });
-    } catch (error) {
-      results.push({ action: name, outcome: "failed", error: (error as Error).message });
+    if (limited !== undefined) {
+      const limit = { notBefore: limited.notBefore };
+      results.push({ action: name, outcome: "failed", error: "not sent: GitHub's limit", limit });
+      continue;
     }
+    const result = await sendAll(options.client, name, writes);
+    results.push(result.result);
+    limited = result.limited;
   }
   return results;
+}
+
+/** Sends one action's writes in order; the first failure ends it, and GitHub's limit is passed on. */
+async function sendAll(
+  client: QueueWriteClient,
+  name: string,
+  writes: readonly QueueWrite[],
+): Promise<{ readonly result: ActResult; readonly limited?: WriteRefused }> {
+  try {
+    for (const write of writes) {
+      await sendOf(client, write);
+    }
+    return { result: { action: name, outcome: "sent" } };
+  } catch (error) {
+    const message = (error as Error).message;
+    if (!(error instanceof WriteRefused)) {
+      return { result: { action: name, outcome: "failed", error: message } };
+    }
+    const limit = { notBefore: error.notBefore };
+    return { result: { action: name, outcome: "failed", error: message, limit }, limited: error };
+  }
 }

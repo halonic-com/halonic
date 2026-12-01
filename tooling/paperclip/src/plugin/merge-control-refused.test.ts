@@ -122,7 +122,8 @@ verifies("paperclip.merge-control-reader-rules", () => {
       const result = await github.passAt(0, [pull(3)]);
       expect(result?.summary).not.toContain("enqueues GitHub refused");
       expect(github.errors).toEqual([]);
-      await github.passAt(1, [pull(3)]);
+      // A 429 is GitHub's limit: the pass degrades, so the next one waits out the interval (HAL-18132).
+      await github.passAt(6, [pull(3)]);
       expect(github.enqueues).toHaveLength(2);
     }
   });

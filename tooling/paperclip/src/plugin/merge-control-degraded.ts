@@ -1,5 +1,6 @@
 import type { PluginLogger } from "@paperclipai/plugin-sdk";
-import { noCalls, passBudget } from "../merge-control/budget.ts";
+import type { ActResult } from "../merge-control/act.ts";
+import { type Forced, noCalls, passBudget } from "../merge-control/budget.ts";
 import type { ReadRefused } from "../merge-control/read-client.ts";
 import type { MergeControlSettings, PassResult, StoredMergeControl } from "./merge-control-job.ts";
 import { type MergeStateClient, passStateKey } from "./merge-control-lock.ts";
@@ -46,6 +47,20 @@ export async function refusedPass(
   );
   await stateClient.set(passStateKey(companyId), { ...stored, budget: budget.stored });
   return { degraded: true, summary: budget.summary };
+}
+
+/**
+ * Why a pass whose writes GitHub's limit refused degrades (HAL-18132), or
+ * undefined when none was: the next pass waits until GitHub's `retry-after`,
+ * capped by the budget.
+ */
+export function writeLimitForced(results: readonly ActResult[]): Forced | undefined {
+  const limit = results.find((result) => result.limit !== undefined)?.limit;
+  if (limit === undefined) {
+    return undefined;
+  }
+  const why = "GitHub's limit refused a write";
+  return limit.notBefore === undefined ? { why } : { why, notBefore: limit.notBefore };
 }
 
 /** A pass a secret setting stops: it reads, decides and stores nothing, and is reported once per start. */

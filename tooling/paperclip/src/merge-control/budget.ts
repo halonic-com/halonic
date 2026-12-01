@@ -32,6 +32,8 @@ export interface PoolLimit {
 export interface PassCalls {
   /** Requests GitHub received; cache hits and 304 answers aren't counted. */
   readonly calls: number;
+  /** `calls` by pool; absent when the split isn't known. */
+  readonly byPool?: Readonly<Record<Pool, number>>;
   readonly rest: PoolLimit;
   readonly graphql: PoolLimit;
 }
@@ -41,6 +43,8 @@ export interface IdentityUsage {
   /** The UTC hour it counts, `2026-11-25T03`. */
   readonly hour: string;
   readonly calls: number;
+  /** `calls` by pool; absent in state an older version stored, then each pool counts all of them. */
+  readonly byPool?: Readonly<Record<Pool, number>>;
   /** Absent in state an older version stored: that pool counts as unknown. */
   readonly rest?: PoolLimit;
   readonly graphql?: PoolLimit;
@@ -82,7 +86,18 @@ export const defaultBudget: BudgetSettings = {
 export const unknownLimit: PoolLimit = { remaining: null, resetAt: null };
 
 /** No calls yet. */
-export const noCalls: PassCalls = { calls: 0, rest: unknownLimit, graphql: unknownLimit };
+export const noCalls: PassCalls = {
+  calls: 0,
+  byPool: { rest: 0, graphql: 0 },
+  rest: unknownLimit,
+  graphql: unknownLimit,
+};
+
+/**
+ * The longest a degraded pass waits, whatever GitHub's `retry-after` or reset
+ * says: a wrong or hostile header can't stop merge control for longer.
+ */
+export const maxWaitMinutes = 60;
 
 function hourOf(now: Date): string {
   return now.toISOString().slice(0, 13);
@@ -100,21 +115,31 @@ export function addCalls(
     remaining: pass[pool].remaining ?? before?.[pool]?.remaining ?? null,
     resetAt: pass[pool].resetAt ?? before?.[pool]?.resetAt ?? null,
   });
+  // The split is kept only while every count added to it was split.
+  const beforeByPool = before === undefined ? noCalls.byPool : before.byPool;
+  const byPool =
+    beforeByPool === undefined || pass.byPool === undefined
+      ? undefined
+      : {
+          rest: beforeByPool.rest + pass.byPool.rest,
+          graphql: beforeByPool.graphql + pass.byPool.graphql,
+        };
   return {
     hour,
     calls: (before?.calls ?? 0) + pass.calls,
+    ...(byPool === undefined ? {} : { byPool }),
     rest: limit("rest"),
     graphql: limit("graphql"),
   };
 }
 
 /**
- * What is left in one pool: the budget less this hour's calls, or less if
- * GitHub says so. A pool GitHub named nothing for keeps the safe side: it
- * counts every call this hour, of both pools, against the budget.
+ * What is left in one pool: the budget less this hour's calls to that pool,
+ * or less if GitHub says so. Without the split by pool it keeps the safe
+ * side and counts every call this hour against each pool.
  */
 export function remainingOf(usage: IdentityUsage, budget: IdentityBudget, pool: Pool): number {
-  const own = Math.max(0, budget.perHour - usage.calls);
+  const own = Math.max(0, budget.perHour - (usage.byPool?.[pool] ?? usage.calls));
   const github = usage[pool]?.remaining ?? null;
   return github === null ? own : Math.min(own, github);
 }
@@ -202,10 +227,12 @@ export function passBudget(
   ];
   const why = forced?.why ?? (low.length > 0 ? `${low.join(", ")} low` : undefined);
   const interval = now.getTime() + settings.degradedIntervalMinutes * 60_000;
+  const latest = Math.max(interval, now.getTime() + maxWaitMinutes * 60_000);
+  const notBefore = Date.parse(forced?.notBefore ?? "") || 0;
   const skipUntil =
     why === undefined
       ? null
-      : new Date(Math.max(interval, Date.parse(forced?.notBefore ?? "") || 0)).toISOString();
+      : new Date(Math.min(latest, Math.max(interval, notBefore))).toISOString();
   const texts = [
     identityText("reads", calls.read, read, settings.read),
     identityText("writes", calls.write, write, settings.write),

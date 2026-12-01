@@ -149,7 +149,7 @@ function poolOf(url: string, response: Awaited<ReturnType<ReadFetch>>): Pool {
 
 /** Counts requests and keeps the lowest remaining limit GitHub named per pool, with its reset. */
 function limitTracker() {
-  let calls = 0;
+  const byPool: Record<Pool, number> = { rest: 0, graphql: 0 };
   const limits: Record<Pool, PoolLimit> = { rest: unknownLimit, graphql: unknownLimit };
   const note = (pool: Pool, left: number | null, reset: string | null) => {
     const kept = limits[pool];
@@ -161,27 +161,50 @@ function limitTracker() {
     note,
     /** Counts an answer GitHub charged for and reads its rate-limit headers. */
     count(url: string, response: Awaited<ReturnType<ReadFetch>>, charged: boolean) {
-      calls += charged ? 1 : 0;
+      const pool = poolOf(url, response);
+      byPool[pool] += charged ? 1 : 0;
       const reset = headerNumber(response, "x-ratelimit-reset");
       note(
-        poolOf(url, response),
+        pool,
         headerNumber(response, "x-ratelimit-remaining"),
         reset === null ? null : new Date(reset * 1000).toISOString(),
       );
     },
-    calls: (): PassCalls => ({ calls, rest: limits.rest, graphql: limits.graphql }),
+    calls: (): PassCalls => ({
+      calls: byPool.rest + byPool.graphql,
+      byPool: { ...byPool },
+      rest: limits.rest,
+      graphql: limits.graphql,
+    }),
   };
 }
 
 const secondaryLimit = /secondary rate limit/i;
 
+/** GitHub's GraphQL answer over the limit: 200 with a `RATE_LIMITED` error, "API rate limit exceeded …". */
+const graphqlLimit = /\brate limit\b/i;
+
+/** A GraphQL query answered 200 with a rate-limit error, refused until the pool's reset; else undefined. */
+function graphqlRefusal(outcome: Outcome, pool: PoolLimit): ReadRefused | undefined {
+  if (outcome.status !== 200 || !graphqlLimit.test(outcome.error?.message ?? "")) {
+    return undefined;
+  }
+  const refused = new ReadRefused("GitHub's GraphQL limit for the read token is used up.");
+  refused.notBefore = pool.resetAt ?? undefined;
+  return refused;
+}
+
 /**
  * Why GitHub refused a read for its limits, or undefined for another
- * failure: a 429, a 403 once the pool is used up, or GitHub's secondary
- * limit (a 403 with `retry-after` or that message).
+ * failure: a 429, a 403 once the pool is used up, GitHub's secondary
+ * limit (a 403 with `retry-after` or that message), or a GraphQL query
+ * answered 200 with a rate-limit error.
  */
 function limitRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRefused | undefined {
   const { status, error } = outcome;
+  if (status === 200) {
+    return graphqlRefusal(outcome, pool);
+  }
   if (status !== 403 && status !== 429) {
     return undefined;
   }
