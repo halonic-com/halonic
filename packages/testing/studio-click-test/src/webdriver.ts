@@ -65,6 +65,11 @@ export interface Driver {
    * the page hears as `auxclick`. The element has to be in view, as for {@link Driver.ctrlClick}.
    */
   middleClick(xpath: string): Promise<void>;
+  /**
+   * Clicks the first element the XPath finds with the mouse's right button (button 2), which the
+   * page hears as `contextmenu`. The element has to be in view, as for {@link Driver.ctrlClick}.
+   */
+  rightClick(xpath: string): Promise<void>;
   /** Types text into the first element the XPath finds. */
   type(xpath: string, text: string): Promise<void>;
   /** Presses the keys together, as a shortcut, and lets them go in reverse order. */
@@ -178,6 +183,7 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
     },
     ctrlClick: (xpath) => pointerClick(xpath, { button: 0, heldKeys: [keys.control] }),
     middleClick: (xpath) => pointerClick(xpath, { button: 1, heldKeys: [] }),
+    rightClick: (xpath) => pointerClick(xpath, { button: 2, heldKeys: [] }),
     type: async (xpath, text) => {
       await call("POST", `/element/${await find(xpath)}/value`, { text });
     },

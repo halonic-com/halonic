@@ -30,13 +30,19 @@ function studioThat(rail: { code: boolean; library: boolean }): FakeStudio {
 }
 
 /** A runner that never starts PowerShell and leaves `result`, remembering what it was given. */
-function fakeRunner(result: PowershellResult): { run: RunPowershell; calls: unknown[] } {
+function fakeRunner(result: PowershellResult): {
+  run: RunPowershell;
+  calls: unknown[];
+  scripts: string[];
+} {
   const calls: unknown[] = [];
-  const run: RunPowershell = async (_script, values = {}) => {
+  const scripts: string[] = [];
+  const run: RunPowershell = async (script, values = {}) => {
     calls.push(values);
+    scripts.push(script);
     return result;
   };
-  return { run, calls };
+  return { run, calls, scripts };
 }
 
 verifies("studio-click-test.code-folder-open-step", () => {
@@ -101,6 +107,16 @@ verifies("studio-click-test.code-folder-open-step", () => {
       expect(runner.calls).toEqual([
         { CLICK_TEST_FOLDER: pickedFolder, CLICK_TEST_WAIT_MS: "30000" },
       ]);
+    });
+
+    it("looks for the picker among each window's children too, where its owner's dialog shows", async () => {
+      // UI Automation lists the picker under Studio's window, its owner, not under the desktop:
+      // a search of the desktop's children alone missed it on every run (HAL-22695).
+      const runner = fakeRunner({ code: 0, output: "" });
+      await pickInFolderPicker(pickedFolder, 30_000, runner.run);
+      const [script] = runner.scripts;
+      expect(script).toContain("@($root) + @($root.FindAll($children, $anything))");
+      expect(script).toMatch(/function Find-Picker \{\s+foreach \(\$dialog in Get-Dialogs\)/);
     });
 
     it("says when no picker showed in time, and passes on what the script printed", async () => {
