@@ -18,7 +18,8 @@ export interface AfterWinViewProps extends AfterCloseViewProps {
  * The Inbox's empty pane once "You did it" closes (`first-run.you-did-it-run-again`, first-run-flow
  * 6), or under the Needs you list in a one-pane Inbox, which has no empty pane
  * (`inbox.answered-view-close-one-pane`): the Inbox's empty line with **Run again**, which starts
- * Support reply with Sam's email and opens the new run's page. Where the app can't start a run or open its page, only the line shows.
+ * Support reply with Sam's email and opens the new run's page. Where the app can't start a run or
+ * open its page, only the line shows.
  * A run that doesn't start says why in the run page's Callout (C533-1), which takes focus, so a
  * screen reader reads it: the Inbox gives this view no announcer, unlike the run page. The Callout
  * stays while **Try again** is pending, busy and keeping focus, and a refusal because the workspace

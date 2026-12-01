@@ -69,7 +69,7 @@ function DoneView({ close }: AnsweredViewProps) {
   );
 }
 
-/** The first run's view after Close, in short: its line, and **Run again**, which opens run `r9`. */
+/** The first run's view after Close, in short: its line and **Run again**, which opens run `r9`. */
 function EmptyAfterView({ openItem }: AfterCloseViewProps) {
   return (
     <section>
