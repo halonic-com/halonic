@@ -73,20 +73,31 @@ function failureCases(make: MakeToolScriptIsolate): void {
     }
   });
 
+  // Without host functions too, so an isolate that refuses them still runs every script (HAL-19681).
   it("answers every failure with a listed reason", async () => {
+    for (const code of failingScripts) {
+      const result = await runScript(make, code);
+      expect(result.ok, code).toBe(false);
+      if (!result.ok) expect(toolScriptReasons).toContain(result.reason);
+    }
+  });
+
+  it("answers every failure with a listed reason when given host functions", async () => {
     const acme = recorder();
-    const failures = [
-      script("throw 1;"),
-      script("return undefinedName;"),
-      script("return () => 1;"),
-      "export const notRun = 1;",
-      "this is not JavaScript",
-      script("await new Promise(() => {});"),
-    ];
-    for (const code of failures) {
+    for (const code of failingScripts) {
       const result = await runScript(make, code, { functions: { acme: { ping: acme.fn } } });
       expect(result.ok, code).toBe(false);
       if (!result.ok) expect(toolScriptReasons).toContain(result.reason);
     }
   });
 }
+
+/** Scripts that each fail a different way, none of them calling a host function. */
+const failingScripts = [
+  script("throw 1;"),
+  script("return undefinedName;"),
+  script("return () => 1;"),
+  "export const notRun = 1;",
+  "this is not JavaScript",
+  script("await new Promise(() => {});"),
+];

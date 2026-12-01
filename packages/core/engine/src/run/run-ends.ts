@@ -13,6 +13,7 @@ import type { LocalHarnessCalls } from "./local-harness-calls.ts";
 import type { LocalModelCalls } from "./local-model-calls.ts";
 import type { RunsProposalFolders } from "./proposal-folders.ts";
 import type { RunsConnectors } from "./run-connectors.ts";
+import type { RunRules } from "./run-rules.ts";
 
 /** What {@link RunEnds} ends runs with. */
 export interface RunEndsPorts {
@@ -20,6 +21,7 @@ export interface RunEndsPorts {
   readonly folders: RunsProposalFolders;
   readonly modelCalls: Pick<LocalModelCalls, "stop" | "stopUnder">;
   readonly harnessCalls: Pick<LocalHarnessCalls, "stop" | "stopUnder">;
+  readonly rules: Pick<RunRules, "stop">;
   readonly connectors: Pick<RunsConnectors, "ended"> | undefined;
   readonly meter: Pick<RunsMeter, "ended">;
   /** Tells a run's parent, if it has one, how the run is now. */
@@ -85,13 +87,14 @@ export class RunEnds {
   }
 
   /**
-   * Ends a run as cancelled, as `failure` says, and stops its harness and model calls.
+   * Ends a run as cancelled, as `failure` says, and stops its harness and model calls and its rules.
    *
    * @returns whether this call ended the run
    */
   async #cancelOne(runId: string, failure: Failure): Promise<boolean> {
     const endedNow = await this.fail(runId, failure, "cancelled");
     this.#ports.modelCalls.stop(runId);
+    this.#ports.rules.stop(runId);
     await this.#ports.harnessCalls.stop(runId);
     return endedNow;
   }

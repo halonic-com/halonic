@@ -15,6 +15,7 @@ import { spendOf } from "../budget/spend.ts";
 import type { HarnessRunsOptions } from "../harness/harness-host.ts";
 import type { Effect, RunDefinitions } from "../kernel/decide-types.ts";
 import { noRunMeter, type RunMeter, RunsMeter } from "../meter/run-meter.ts";
+import type { AbortOnStop } from "./abort-on-stop.ts";
 import type { Failure } from "./append-failed.ts";
 import type { RunConnectorCalls } from "./connector-calls.ts";
 import type { RunProposalFolders } from "./proposal-folders.ts";
@@ -106,6 +107,12 @@ export interface LocalRunsOptions {
    * at its first rule step with an error that says so.
    */
   readonly toolScriptIsolate?: ToolScriptIsolate;
+  /**
+   * Gives a rule's stop, on a cancel or the engine's close, to the isolate as
+   * an `AbortSignal`. The executor passes its own `abortOnStop` when this is
+   * left out; with neither, a stopped rule runs to its end.
+   */
+  readonly abortOnStop?: AbortOnStop;
 }
 
 /**

@@ -50,6 +50,8 @@ const leaveOut: Record<string, string> = {
   "takes 8,192 bytes of JSON and refuses 8,193": copiesArgument,
   // All five cases: an id and its handle back, a forged id, another run's id, a handle in the output or the log.
   "toolscript-fence.secret-handles": usesHandle,
+  // Its scripts run without host functions in "answers every failure with a listed reason".
+  "answers every failure with a listed reason when given host functions": callsHost,
   "allows 32 pending host calls and stops at the 33rd": callsHost,
   "allows 50 host calls for an agent and stops at the 51st": callsHost,
   "stops at the wall clock while the script waits": `${callsHost}; worker-isolate.test.ts kills at the wall clock`,
