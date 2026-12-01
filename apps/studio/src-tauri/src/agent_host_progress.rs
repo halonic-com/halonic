@@ -257,8 +257,18 @@ impl StartProgress {
     }
 }
 
-/// Notes that the page has (re)loaded, which starts the start's timer.
-pub fn page_loaded<R: Runtime>(app: &AppHandle<R>) {
+/// The window whose page watches the start (`watchStart`): Studio's own.
+/// Halonic Inbox, Messenger and the other windows load the same page but
+/// never call `engine_ready`, so a load of theirs must not forget the start
+/// Studio's page waits on (HAL-22555).
+const START_WINDOW: &str = "main";
+
+/// Notes that the page of the window `label` has (re)loaded, which starts
+/// the start's timer when it is Studio's own.
+pub fn page_loaded<R: Runtime>(app: &AppHandle<R>, label: &str) {
+    if label != START_WINDOW {
+        return;
+    }
     app.state::<AgentHostState>()
         .progress
         .page_loaded(Instant::now());

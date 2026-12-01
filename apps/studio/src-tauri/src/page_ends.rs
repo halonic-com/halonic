@@ -19,7 +19,7 @@ pub fn page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>
     if payload.event() != PageLoadEvent::Started {
         return;
     }
-    agent_host::page_loaded(webview.app_handle());
+    agent_host::page_loaded(webview.app_handle(), webview.label());
     agent_host::end_page_streams(webview.app_handle(), webview.label());
     engine::end_page(webview.app_handle(), webview.label());
     #[cfg(desktop)]
