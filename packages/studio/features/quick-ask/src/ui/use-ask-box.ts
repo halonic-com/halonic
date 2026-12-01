@@ -70,19 +70,20 @@ export function useAskBox(session: AskSession): AskBoxModel {
   const nextId = useRef(0);
 
   const change = (id: number, changed: (exchange: Exchange) => Exchange) =>
-    setState((now) =>
-      now.kind === "ready"
-        ? {
-            ...now,
-            exchanges: now.exchanges.map((each) => (each.id === id ? changed(each) : each)),
-          }
-        : now,
-    );
+    setState((now) => withExchange(now, id, changed));
   const update = (exchange: Exchange) => change(exchange.id, () => exchange);
+  // One state for both, so the hint row's source is the one the answer's line was read with.
+  const answered = (exchange: Exchange, agents: readonly AskAgent[]) =>
+    setState((now) =>
+      withAgents(
+        withExchange(now, exchange.id, () => exchange),
+        agents,
+      ),
+    );
   // A newer question's watch replaced this one's, so nothing updates its working line any more.
   const unwatched = (exchange: Exchange) => change(exchange.id, stillWorkingToWaiting);
   const deliver = (exchange: Exchange) =>
-    void deliverQuestion(session, exchange, { update, unwatched }, watch);
+    void deliverQuestion(session, exchange, { update, answered, unwatched }, watch);
 
   return {
     state,
@@ -130,6 +131,19 @@ export function useAskBox(session: AskSession): AskBoxModel {
   };
 }
 
+/** The box with exchange `id` changed by `changed`; any other state stays. */
+function withExchange(
+  state: BoxState,
+  id: number,
+  changed: (exchange: Exchange) => Exchange,
+): BoxState {
+  if (state.kind !== "ready") return state;
+  return {
+    ...state,
+    exchanges: state.exchanges.map((each) => (each.id === id ? changed(each) : each)),
+  };
+}
+
 /**
  * An exchange whose answer is no longer watched: a working or lost-connection line would stay on
  * for good, so it goes back to waiting, which says the answer comes to the chat. Any other answer
@@ -145,6 +159,8 @@ function stillWorkingToWaiting(exchange: Exchange): Exchange {
 interface ExchangeChanges {
   /** The exchange as it is now. */
   update(exchange: Exchange): void;
+  /** The exchange with a new state of its answer, and the agents read with it. */
+  answered(exchange: Exchange, agents: readonly AskAgent[]): void;
   /** The exchange's answer is no longer watched: a newer question's watch replaced it, or the box closed. */
   unwatched(exchange: Exchange): void;
 }
@@ -267,8 +283,8 @@ async function deliverQuestion(
     const sent: Exchange = { ...exchange, status: "sent", sentAt: outcome.question.sentAt };
     update(sent);
     watch.replace(() => {
-      const stop = session.watch(exchange.agent, outcome.question, (answer) =>
-        update({ ...sent, answer }),
+      const stop = session.watch(exchange.agent, outcome.question, (answer, agents) =>
+        changes.answered({ ...sent, answer }, agents),
       );
       return () => {
         stop();

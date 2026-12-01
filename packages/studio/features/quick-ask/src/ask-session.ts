@@ -131,17 +131,22 @@ export class AskSession {
    * Tells `listener` where the answer to `question` stands now, and again each time the agent's
    * source changes, until the returned function is called: the box calls it when it closes. It
    * reads on Messenger's changes and never polls. An answer seen here no longer shows as
-   * **Last answer ›**.
+   * **Last answer ›**. With each state come the agents of the same read, so the hint row can't
+   * say a source is online while the answer says its connection was lost (HAL-22552).
    */
-  watch(agent: AskAgent, question: Message, listener: (state: AnswerState) => void): () => void {
+  watch(
+    agent: AskAgent,
+    question: Message,
+    listener: (state: AnswerState, agents: readonly AskAgent[]) => void,
+  ): () => void {
     let stopped = false;
     let reading: Promise<void> = Promise.resolve();
     const readOnce = async (): Promise<void> => {
       if (stopped) return;
-      const state = await this.#answerTo(agent, question);
+      const { state, agents } = await this.#answerTo(agent, question);
       if (stopped) return;
       if (isAnswered(state)) this.#memory.setPending(undefined);
-      listener(state);
+      listener(state, agents);
     };
     const read = (): void => {
       // One read at a time, in order, so an older read never overwrites a newer state. A failed
@@ -164,9 +169,11 @@ export class AskSession {
   }
 
   /**
-   * Tells `listener` the agents to offer each time a source changes, until the returned function
-   * is called, so the hint row and the picker follow a source going offline and coming back. One
-   * read at a time, in order; a failed read is logged and the next change reads again.
+   * Tells `listener` the agents to offer now, and again each time a source changes, until the
+   * returned function is called, so the hint row and the picker follow a source going offline and
+   * coming back. The first read catches a change made since the box opened, which no later change
+   * may report. One read at a time, in order; a failed read is logged and the next change reads
+   * again.
    */
   watchAgents(listener: (agents: readonly AskAgent[]) => void): () => void {
     let stopped = false;
@@ -176,21 +183,27 @@ export class AskSession {
       const agents = askableAgents(await this.#messenger.rows());
       if (!stopped) listener(agents);
     };
-    const stopWatching = this.#messenger.watch(() => {
+    const read = (): void => {
       reading = reading.then(readOnce).catch((error: unknown) => {
         console.error(
           "Quick ask couldn't read the agents again; it reads on the next change:",
           error,
         );
       });
-    });
+    };
+    const stopWatching = this.#messenger.watch(read);
+    read();
     return () => {
       stopped = true;
       stopWatching();
     };
   }
 
-  async #answerTo(agent: AskAgent, question: Message): Promise<AnswerState> {
+  /** Where the answer to `question` stands, and the agents to offer, from one read of the chats. */
+  async #answerTo(
+    agent: AskAgent,
+    question: Message,
+  ): Promise<{ state: AnswerState; agents: readonly AskAgent[] }> {
     const conversation = agent.row.conversation.id;
     const rows = await this.#messenger.rows();
     const row = rows.find((each) => each.conversation.id === conversation) ?? agent.row;
@@ -199,13 +212,14 @@ export class AskSession {
       this.#messenger.quickActions.cards(row),
     ]);
     const now = row.agents[0] ?? agent.agent;
-    return answerState({
+    const state = answerState({
       agent: now,
       messages,
       cards,
       sentAt: question.sentAt,
       source: row.source,
     });
+    return { state, agents: askableAgents(rows) };
   }
 
   /**

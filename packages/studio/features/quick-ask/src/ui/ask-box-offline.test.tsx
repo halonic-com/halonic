@@ -212,6 +212,22 @@ verifies("quick-ask.offline", () => {
       expect(page.querySelector("[data-pending]")?.textContent).toContain("You can close this.");
     });
 
+    it("says the source is offline in the hint row from the lost connection's own read, while a read of the agents hangs", async () => {
+      const messenger = new FakeMessenger([workingChief]);
+      const { page } = await openBox(messenger);
+      await ask(page, "Where are we?");
+      // On a change the agents' watch reads first; its read never returns (HAL-22552).
+      vi.spyOn(messenger, "rows").mockReturnValueOnce(
+        new Promise<readonly ConversationRow[]>(() => undefined),
+      );
+      await sourceNow(messenger, [offline(workingChief)]);
+
+      expect(page.querySelector("[data-lost-connection]")?.textContent).toBe(lost);
+      expect(page.querySelector("footer [data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
+    });
+
     it("clears the first question's lost connection once a second question goes out", async () => {
       const messenger = new FakeMessenger([workingChief, chat(liam)]);
       const { page } = await openBox(messenger);
