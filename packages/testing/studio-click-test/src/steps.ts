@@ -114,8 +114,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * because it turns on the demo's history, then a Ctrl-click and Ctrl Enter on a row of that list,
  * which each open the row's item in a new tab and close that tab again (HAL-22658),
  * then the Library's list column in a wide window (HAL-21710), then Ctrl Enter on the rail's
- * Inbox, which opens it in a new tab and closes that tab again (HAL-22641), then the WSL setup from the
- * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
+ * Inbox, which opens it in a new tab and closes that tab again (HAL-22641), then the WSL setup
+ * from the pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is
+ * ready,
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
  * which each seed a change to review and accept it, and last a code folder opened through the

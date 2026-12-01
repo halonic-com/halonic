@@ -5,6 +5,7 @@ import { clickTestSteps } from "../steps.ts";
 import { keys } from "../webdriver.ts";
 import {
   changesNewTab,
+  tabWithId,
   writerAfterActive,
   writerRow,
   writerRowOpen,
@@ -16,6 +17,8 @@ import { tabXpath } from "./window-tabs.ts";
 const ctrlClick = `Ctrl-click ${writerRow}`;
 const ctrlEnter = `${keys.control}+${keys.enter}`;
 const closeTab = `${keys.control}+w`;
+/** The tab that is active before the presses: the window's one tab, on Changes. */
+const changesTab = tabWithId("tab-1");
 const sizes = [
   { width: 1280, height: 800 },
   { width: 800, height: 600 },
@@ -24,36 +27,41 @@ const sizes = [
 /**
  * What the fake Studio does on a press: a new tab on Writer after the active one, which stays
  * (`beside`), a new tab that becomes the active one (`front`), a new tab that isn't right after the
- * active one (`elsewhere`), a new tab beside and Writer's What changed in the content pane too
- * (`both`), only What changed, as a plain click or Enter (`place`), or nothing at all (`nothing`).
+ * active one (`elsewhere`), a new tab on another item (`other`), a new tab beside and Writer's
+ * What changed in the content pane too (`both`), only What changed, as a plain click or Enter
+ * (`place`), or nothing at all (`nothing`).
  */
-type Opens = "beside" | "front" | "elsewhere" | "both" | "place" | "nothing";
+type Opens = "beside" | "front" | "elsewhere" | "other" | "both" | "place" | "nothing";
 
 /** What each kind of press leaves: the new tab's place, if it opens one, and the pane on Writer. */
 const leaves: Record<Opens, { readonly tab?: Opens; readonly pane?: true }> = {
   beside: { tab: "beside" },
   front: { tab: "front" },
   elsewhere: { tab: "elsewhere" },
+  other: { tab: "other" },
   both: { tab: "beside", pane: true },
   place: { pane: true },
   nothing: {},
 };
 
-/** What the fake Studio does on each press, and what the page script answers about the focus. */
+/** What the fake Studio does on each press, and what the page scripts answer. */
 interface Presses {
   readonly click: Opens;
   readonly key: Opens;
+  /** What the script before the Ctrl-click answers about the row's place. */
+  readonly scroll: string;
+  /** What the script before Ctrl Enter answers about the focus. */
   readonly focus: string;
 }
 
 /** One tab, on Changes once it is opened from Places, whose list has Writer's row. */
 function studioThat(presses: Partial<Presses> = {}): FakeStudio {
-  const { click = "beside", key = "beside", focus = "ON_ROW" } = presses;
+  const { click = "beside", key = "beside", scroll = "IN_VIEW", focus = "ON_ROW" } = presses;
   const studio = fakeStudio("Acme");
   const { elements, rootAttributes } = studio;
   elements.set(tabXpath, 1);
   rootAttributes.set("data-tab-id", "tab-1");
-  studio.scriptAnswers.push(focus);
+  studio.scriptAnswers.push(scroll, focus);
   button(studio, "main", changesWords.place.text, () => {
     const main = studio.windows.get("main");
     if (main !== undefined) main.text = changesWords.since.text;
@@ -65,7 +73,7 @@ function studioThat(presses: Partial<Presses> = {}): FakeStudio {
     if (pane) elements.set(writerRowOpen, 1);
     if (tab === undefined) return;
     elements.set(tabXpath, 2);
-    elements.set(writerTabs, 1);
+    elements.set(writerTabs, tab === "other" ? 0 : 1);
     elements.set(writerAfterActive, tab === "beside" ? 1 : 0);
     if (tab === "front") rootAttributes.set("data-tab-id", "tab-2");
   };
@@ -79,6 +87,18 @@ function studioThat(presses: Partial<Presses> = {}): FakeStudio {
     elements.set(writerAfterActive, 0);
     rootAttributes.set("data-tab-id", "tab-1");
   });
+  return studio;
+}
+
+/** A fake Studio with a tab after Changes, which becomes the active one when Ctrl W closes a tab. */
+function studioWithTabAfter(clickBack?: () => void): FakeStudio {
+  const studio = studioThat();
+  const closes = studio.windows.get("main")?.buttons.get(closeTab);
+  button(studio, "main", closeTab, () => {
+    closes?.();
+    studio.rootAttributes.set("data-tab-id", "tab-3");
+  });
+  if (clickBack !== undefined) button(studio, "main", changesTab, clickBack);
   return studio;
 }
 
@@ -121,12 +141,40 @@ verifies("studio-click-test.changes-new-tab-step", () => {
     );
   });
 
+  it("scrolls Writer's row into view with a page script before the Ctrl-click", async () => {
+    const studio = studioThat();
+    const clicks = studio.windows.get("main")?.buttons.get(ctrlClick);
+    let scriptsBeforeClick: string[] = [];
+    button(studio, "main", ctrlClick, () => {
+      scriptsBeforeClick = [...studio.scriptBodies];
+      clicks?.();
+    });
+    await changesNewTab.run(studio.context);
+    expect(scriptsBeforeClick).toHaveLength(1);
+    expect(scriptsBeforeClick[0]).toContain(
+      'row.scrollIntoView({ block: "nearest", behavior: "instant" });',
+    );
+    expect(studio.scripts[0]).toEqual([writerRow]);
+  });
+
+  it("fails without a click when the row can't be scrolled into view", async () => {
+    const studio = studioThat({ scroll: "NO_ROW" });
+    const outcome = await changesNewTab.run(studio.context);
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "ROW_NOT_IN_VIEW",
+      note: expect.stringContaining("for the Ctrl-click (NO_ROW)"),
+    });
+    expect(pressesOf(studio)).toEqual([]);
+  });
+
   it("moves the focus to Writer's row with a page script before Ctrl Enter", async () => {
     const studio = studioThat();
     await changesNewTab.run(studio.context);
-    expect(studio.scripts).toEqual([[writerRow]]);
-    expect(studio.scriptBodies[0]).toContain("row.focus();");
-    expect(studio.scriptBodies[0]).toContain("document.activeElement");
+    expect(studio.scripts).toEqual([[writerRow], [writerRow]]);
+    expect(studio.scriptBodies[0]).not.toContain("row.focus();");
+    expect(studio.scriptBodies[1]).toContain("row.focus();");
+    expect(studio.scriptBodies[1]).toContain("document.activeElement");
   });
 
   it("fails with the counts when the Ctrl-click adds no tab, and presses no key", async () => {
@@ -138,7 +186,8 @@ verifies("studio-click-test.changes-new-tab-step", () => {
       note: expect.stringContaining("Ctrl-click on Writer's row: 1 tabs before, 1 after."),
     });
     expect(pressesOf(studio)).toEqual([ctrlClick]);
-    expect(studio.scripts).toEqual([]);
+    // Only the scroll before the Ctrl-click: the focus was never moved for Ctrl Enter.
+    expect(studio.scripts).toEqual([[writerRow]]);
     expect(studio.resizes).toEqual(sizes);
   });
 
@@ -198,6 +247,61 @@ verifies("studio-click-test.changes-new-tab-step", () => {
       note: expect.stringContaining("After the Ctrl-click"),
     });
     expect(pressesOf(studio)).toEqual([ctrlClick, writerTabs, closeTab]);
+  });
+
+  it("fails when the new tab is on another item, and clicks no tab to close it", async () => {
+    const studio = studioThat({ click: "other" });
+    const outcome = await changesNewTab.run(studio.context);
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "ITEM_TAB_NOT_NEXT",
+      note: expect.stringContaining("After the Ctrl-click"),
+    });
+    expect(pressesOf(studio)).toEqual([ctrlClick]);
+  });
+
+  it("keeps a failing press's code when Ctrl W closes nothing", async () => {
+    const studio = studioThat({ click: "front" });
+    button(studio, "main", closeTab);
+    const outcome = await changesNewTab.run(studio.context);
+    expect(outcome).toMatchObject({ passed: false, code: "ACTIVE_TAB_CHANGED" });
+    expect(pressesOf(studio)).toEqual([ctrlClick, writerTabs, closeTab]);
+  });
+
+  it("clicks Changes' tab back when the close left another tab active, and passes", async () => {
+    const studio = studioWithTabAfter(() => studio.rootAttributes.set("data-tab-id", "tab-1"));
+    await expect(changesNewTab.run(studio.context)).resolves.toEqual({ passed: true });
+    expect(pressesOf(studio)).toEqual([
+      ctrlClick,
+      writerTabs,
+      closeTab,
+      changesTab,
+      ctrlEnter,
+      writerTabs,
+      closeTab,
+      changesTab,
+    ]);
+    expect(changesTab).toBe(`${tabXpath}[@data-tab-id='tab-1']`);
+  });
+
+  it("fails as ACTIVE_TAB_NOT_BACK when a click leaves another tab active", async () => {
+    const studio = studioWithTabAfter(() => undefined);
+    const outcome = await changesNewTab.run(studio.context);
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "ACTIVE_TAB_NOT_BACK",
+      note: expect.stringContaining("After the Ctrl-click's tab was closed"),
+    });
+    expect(pressesOf(studio)).toEqual([ctrlClick, writerTabs, closeTab, changesTab]);
+  });
+
+  it("fails as ACTIVE_TAB_NOT_BACK with the driver's reason when that tab is gone", async () => {
+    const outcome = await changesNewTab.run(studioWithTabAfter().context);
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "ACTIVE_TAB_NOT_BACK",
+      note: expect.stringContaining(`(no such element: ${changesTab})`),
+    });
   });
 
   it("fails when a press opens the tab and also What changed in the content pane", async () => {
@@ -270,7 +374,11 @@ verifies("studio-click-test.changes-new-tab-step", () => {
       studio.elements.set(writerRow, 0);
     });
     const outcome = await changesNewTab.run(studio.context);
-    expect(outcome).toMatchObject({ passed: false, code: "NO_ITEM_ROW" });
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "NO_ITEM_ROW",
+      note: expect.stringContaining("Before the Ctrl-click, Changes lists no row"),
+    });
     expect(pressesOf(studio)).toEqual([]);
   });
 
@@ -278,7 +386,11 @@ verifies("studio-click-test.changes-new-tab-step", () => {
     const studio = studioThat();
     studio.elements.set(writerTabs, 1);
     const outcome = await changesNewTab.run(studio.context);
-    expect(outcome).toMatchObject({ passed: false, code: "ITEM_TAB_OPEN" });
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "ITEM_TAB_OPEN",
+      note: expect.stringContaining("Before the Ctrl-click, a tab already shows Writer"),
+    });
     expect(pressesOf(studio)).toEqual([]);
   });
 
@@ -286,7 +398,11 @@ verifies("studio-click-test.changes-new-tab-step", () => {
     const studio = studioThat();
     studio.rootAttributes.delete("data-tab-id");
     const outcome = await changesNewTab.run(studio.context);
-    expect(outcome).toMatchObject({ passed: false, code: "NO_TABS" });
+    expect(outcome).toMatchObject({
+      passed: false,
+      code: "NO_TABS",
+      note: expect.stringContaining("Before the Ctrl-click: no Open tabs strip"),
+    });
     expect(pressesOf(studio)).toEqual([]);
   });
 
