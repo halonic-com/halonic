@@ -5,9 +5,10 @@
 // bring one in, and no version, snapshot or Share carries one. The store is
 // a plain `DefinitionStore`, so this works the same in a folder and in memory.
 
-import { isReservedPath } from "@halonicjs/format";
 import type { DefinitionStore, Digest } from "@halonicjs/ports";
+import type { FolderLayout } from "@halonicjs/workspace";
 import {
+  isHalonicData,
   parseReviewRecord,
   type ReviewRecord,
   reviewRecordPath,
@@ -50,23 +51,26 @@ export interface ReviewRecordList {
 export class ReviewRecords {
   private readonly store: DefinitionStore;
   private readonly digest: Digest;
+  private readonly layout: FolderLayout;
 
   /**
    * @param store - the records' own store, holding nothing else; never the workspace's store
    * @param digest - names each record by the SHA-256 of its file's path
+   * @param layout - where the folder keeps its items, so a record of a code folder's item reads back
    */
-  constructor(store: DefinitionStore, digest: Digest) {
+  constructor(store: DefinitionStore, digest: Digest, layout: FolderLayout = "workspace-project") {
     this.store = store;
     this.digest = digest;
+    this.layout = layout;
   }
 
   /** The record of one file. */
   async read(path: string): Promise<ReviewRecordRead> {
-    const text = await this.store.read(await reviewRecordPath(path, this.digest));
+    const text = await this.store.read(await reviewRecordPath(path, this.digest, this.layout));
     if (text === null) {
       return { status: "none" };
     }
-    const parsed = parseReviewRecord(text);
+    const parsed = parseReviewRecord(text, this.layout);
     if (!parsed.ok) {
       return { status: "unreadable", reason: parsed.error };
     }
@@ -79,14 +83,14 @@ export class ReviewRecords {
   /** Creates or replaces the record of `record.path`. */
   async save(record: ReviewRecord): Promise<void> {
     await this.store.write(
-      await reviewRecordPath(record.path, this.digest),
+      await reviewRecordPath(record.path, this.digest, this.layout),
       serializeReviewRecord(record),
     );
   }
 
   /** Removes the record of one file. Removing one that isn't there is not an error. */
   async remove(path: string): Promise<void> {
-    await this.store.remove(await reviewRecordPath(path, this.digest));
+    await this.store.remove(await reviewRecordPath(path, this.digest, this.layout));
   }
 
   /**
@@ -107,11 +111,13 @@ export class ReviewRecords {
         // Removed since it was listed: nothing to read or drop.
         continue;
       }
-      const parsed = parseReviewRecord(text);
+      const parsed = parseReviewRecord(text, this.layout);
       if (!parsed.ok) {
         await this.store.remove(recordPath);
         dropped.push({ path: null, reason: parsed.error });
-      } else if ((await reviewRecordPath(parsed.value.path, this.digest)) !== recordPath) {
+      } else if (
+        (await reviewRecordPath(parsed.value.path, this.digest, this.layout)) !== recordPath
+      ) {
         await this.store.remove(recordPath);
         dropped.push({ path: null, reason: wrongPlace(parsed.value.path) });
       } else {
@@ -129,7 +135,7 @@ export class ReviewRecords {
     const records: ReviewRecord[] = [];
     const dropped: DroppedReviewRecord[] = [];
     for (const path of [...new Set(paths)].sort()) {
-      if (isReservedPath(path)) {
+      if (isHalonicData(path, this.layout)) {
         continue;
       }
       const read = await this.read(path);

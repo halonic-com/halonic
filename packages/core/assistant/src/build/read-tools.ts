@@ -32,7 +32,10 @@ export function listFilesTool(chat: BuildChat): ChatTool {
       const folder = typeof under === "string" && under !== "" ? under : undefined;
       // A folder is never an item, so only the never-read rules apply to
       // it; the untrusted rule filters the paths listed in it.
-      if (folder !== undefined && (isNeverWritten(folder) || isCredentialFile(folder))) {
+      if (
+        folder !== undefined &&
+        (isNeverWritten(folder, chat.options.layout) || isCredentialFile(folder))
+      ) {
         return toolTexts.cantRead(folder);
       }
       const trusted = chat.options.isTrusted();
@@ -40,7 +43,9 @@ export function listFilesTool(chat: BuildChat): ChatTool {
       if (listed === "not-allowed") {
         return toolTexts.cantRead(folder ?? "");
       }
-      const paths = listed.filter((path) => proposalRefusal(path, trusted) === null);
+      const paths = listed.filter(
+        (path) => proposalRefusal(path, trusted, chat.options.layout) === null,
+      );
       return listing(paths);
     },
   };
@@ -61,7 +66,7 @@ export function readFileTool(chat: BuildChat): ChatTool {
     },
     async call(toolCall) {
       const path = textArgument(toolCall.arguments, "path");
-      const refusal = proposalRefusal(path, chat.options.isTrusted());
+      const refusal = proposalRefusal(path, chat.options.isTrusted(), chat.options.layout);
       if (refusal !== null) {
         return refusal === "untrusted" ? toolTexts.untrustedRead : toolTexts.cantRead(path);
       }
@@ -114,10 +119,15 @@ export function validateTool(chat: BuildChat): ChatTool {
     },
     async call() {
       const trusted = chat.options.isTrusted();
-      const { issues } = await loadWorkspace(chat.options.files);
+      const { issues } = await loadWorkspace(
+        chat.options.files,
+        chat.options.layout === "code-folder"
+          ? { layout: "code-folder", digest: chat.options.digest }
+          : {},
+      );
       const integrations = await integrationProblems(chat.options.files);
       const lines = [...issues, ...integrations]
-        .filter((issue) => proposalRefusal(issue.file, trusted) === null)
+        .filter((issue) => proposalRefusal(issue.file, trusted, chat.options.layout) === null)
         .map((issue) => `${issue.severity} ${issue.file}: ${issue.message}`);
       return lines.length === 0 ? toolTexts.noProblems : lines.join("\n");
     },

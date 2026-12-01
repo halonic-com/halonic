@@ -6,7 +6,8 @@
 import { isReservedPath } from "@halonicjs/format";
 import type { Digest, ExpectedContent } from "@halonicjs/ports";
 import { bytesToHex, encodeUtf8, err, isPlainObject, ok, type Result } from "@halonicjs/std";
-import { isNeverWritten } from "./review-gate.ts";
+import type { FolderLayout } from "@halonicjs/workspace";
+import { isNotAllowed } from "./review-gate.ts";
 
 /** The version of the record's JSON. A record of another version counts as unreadable. */
 const reviewRecordFormat = 1;
@@ -52,10 +53,15 @@ export interface ReviewRecord {
  * SHA-256 of the path, so a file `a` and a folder `a.json` can't clash, and
  * a deep path can't make the name too long for the file system.
  *
+ * @param layout - where the folder keeps its items: a code folder's items in `.halonic/` have records
  * @throws RangeError for a path inside a reserved `.halonic/` folder, which has no workspace files to review
  */
-export async function reviewRecordPath(path: string, digest: Digest): Promise<string> {
-  if (isReservedPath(path)) {
+export async function reviewRecordPath(
+  path: string,
+  digest: Digest,
+  layout: FolderLayout = "workspace-project",
+): Promise<string> {
+  if (isHalonicData(path, layout)) {
     throw new RangeError(`No review record for ${JSON.stringify(path)}: it is Halonic's own data.`);
   }
   const hash = bytesToHex(await digest.sha256(encodeUtf8(path)));
@@ -88,9 +94,13 @@ function isSeenDigest(seen: unknown): seen is ExpectedContent {
  * Reads a record that {@link serializeReviewRecord} wrote, checking every
  * field, because a person or a sync tool may have changed the file.
  *
+ * @param layout - where the folder keeps its items; a workspace project by default
  * @returns the record, or what is wrong with it
  */
-export function parseReviewRecord(text: string): Result<ReviewRecord, string> {
+export function parseReviewRecord(
+  text: string,
+  layout: FolderLayout = "workspace-project",
+): Result<ReviewRecord, string> {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -104,7 +114,7 @@ export function parseReviewRecord(text: string): Result<ReviewRecord, string> {
   if (format !== reviewRecordFormat) {
     return err(`its format isn't ${reviewRecordFormat}`);
   }
-  if (!isReviewablePath(path)) {
+  if (!isReviewablePath(path, layout)) {
     return err("its path isn't a workspace file");
   }
   if (typeof baseline !== "string" && baseline !== null) {
@@ -153,9 +163,17 @@ function readOptionalFields(
   return ok({ ...fields, trashed: { trashId } });
 }
 
+/**
+ * Whether a path is in a reserved `.halonic/` folder and not a code folder's
+ * item there, so it has no record.
+ */
+export function isHalonicData(path: string, layout: FolderLayout): boolean {
+  return isReservedPath(path) && (layout === "workspace-project" || isNotAllowed(path, layout));
+}
+
 /** Whether a value from a record is a path the review service could have written a record for. */
-function isReviewablePath(path: unknown): path is string {
-  return typeof path === "string" && !isNeverWritten(path);
+function isReviewablePath(path: unknown, layout: FolderLayout): path is string {
+  return typeof path === "string" && !isNotAllowed(path, layout);
 }
 
 function readCard(value: unknown): ReviewCard | null {

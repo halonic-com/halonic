@@ -4,6 +4,7 @@
 
 import type { DefinitionStore, Digest, ExpectedContent } from "@halonicjs/ports";
 import { contentDigest, KeyedQueue } from "@halonicjs/std";
+import type { FolderLayout } from "@halonicjs/workspace";
 import { EventBus, type ListenerErrorHandler } from "./event-bus.ts";
 import type { ReviewRecord } from "./review-record.ts";
 import { type ReviewRecordList, ReviewRecords } from "./review-records.ts";
@@ -27,6 +28,12 @@ export interface ReviewServiceOptions {
    * files, and what it writes is marked as written untrusted.
    */
   readonly isTrusted: () => boolean;
+  /**
+   * Where the folder keeps its items, as `folderLayoutOf` tells. In a code
+   * folder the assistant may write a kind's place in `.halonic/`
+   * (`app.assistant-no-git-or-halonic`). A workspace project by default.
+   */
+  readonly layout?: FolderLayout;
   /**
    * Receives the error of an `onDidChange` listener that threw, so the
    * change itself still succeeds. Without it, the call that changed the
@@ -55,6 +62,8 @@ interface ReviewEvents {
 export class ReviewFiles {
   readonly store: DefinitionStore;
   readonly isTrusted: () => boolean;
+  /** Where the folder keeps its items, for the gate on every path. */
+  readonly layout: FolderLayout;
   private readonly digest: Digest;
   private readonly records: ReviewRecords;
   private readonly queue = new KeyedQueue();
@@ -75,8 +84,9 @@ export class ReviewFiles {
   constructor(options: ReviewServiceOptions) {
     this.store = options.store;
     this.isTrusted = options.isTrusted;
+    this.layout = options.layout ?? "workspace-project";
     this.digest = options.digest;
-    this.records = new ReviewRecords(options.records, options.digest);
+    this.records = new ReviewRecords(options.records, options.digest, this.layout);
     this.events = new EventBus<ReviewEvents>(options.onListenerError);
     this.trashBin = options.trash;
   }

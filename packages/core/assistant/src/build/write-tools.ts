@@ -116,7 +116,7 @@ async function startOf(chat: BuildChat, path: string): Promise<Start> {
   if (stop !== undefined) {
     return { answer: stop };
   }
-  const refusal = proposalRefusal(path, chat.options.isTrusted());
+  const refusal = proposalRefusal(path, chat.options.isTrusted(), chat.options.layout);
   if (refusal !== null) {
     return { answer: refusalText(path, refusal) };
   }

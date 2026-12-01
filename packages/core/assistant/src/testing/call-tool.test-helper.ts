@@ -1,4 +1,5 @@
 import type { ReviewService } from "@halonicjs/app";
+import type { FolderLayout } from "@halonicjs/workspace";
 import { buildChatTools } from "../build/build-tools.ts";
 import type { DocsOptions } from "../build/docs/docs-sites.ts";
 import type { RequestLogReading } from "../build/request-log-tool.ts";
@@ -9,6 +10,8 @@ export interface ToolWorkspace {
   readonly store: TestStore;
   readonly trust: { trusted: boolean };
   readonly review: ReviewService;
+  /** Where the folder keeps its items; a workspace project when absent. */
+  readonly layout?: FolderLayout;
 }
 
 /**
@@ -30,6 +33,7 @@ export function chatTools(
     files: workspace.store,
     review: workspace.review,
     isTrusted: () => workspace.trust.trusted,
+    layout: workspace.layout,
     digest,
     personMessages: async () => said,
     docs,
