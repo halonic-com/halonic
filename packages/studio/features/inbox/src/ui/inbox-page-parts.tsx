@@ -13,11 +13,12 @@ import type { AgentItems } from "./use-agent-items.tsx";
 
 /**
  * The list's empty state (microcopy 10.1): a phone has no pane beside the list, so it says the
- * title and description in full; elsewhere, and over an `afterClose` view, which says its own
- * line under the list, only the short line.
+ * title and description in full; elsewhere only the short line. None over an `afterClose` view,
+ * which says its own line under the list: two lines saying the same, and both heard (HAL-22732).
  */
-export function listEmptyOf(phone: boolean, afterClose: boolean): ListEmpty {
-  if (phone && !afterClose) {
+export function listEmptyOf(phone: boolean, afterClose: boolean): ListEmpty | undefined {
+  if (afterClose) return undefined;
+  if (phone) {
     return { title: nothingWaiting.title, description: nothingWaiting.description };
   }
   return { title: "Nothing is waiting for you.", plain: true };

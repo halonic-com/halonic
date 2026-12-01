@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const nothing = () => () => {};
-const OFFER = "Step 1 of 1: Add an agent to this folder, not done";
+const OFFER = "Add an agent to this folder, not done";
 const EMPTY_CODE_FOLDER: FolderItemsFacts = { kind: "code-folder", hasItems: false };
 
 /**

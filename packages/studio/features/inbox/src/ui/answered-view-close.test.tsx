@@ -272,7 +272,7 @@ verifies("inbox.answered-view-close-one-pane", () => {
     await approveAndLeave(page, page);
     const list = page.querySelector<HTMLElement>('[data-pane="list"]');
     await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
-    expect(list?.textContent).toContain("Nothing is waiting for you.");
+    expect(list?.textContent).not.toContain("Nothing is waiting for you.");
     expect(focusedText()).toContain("Needs you");
     const buttons = [...page.querySelectorAll("button")].filter(
       (each) => each.textContent === "Run again",
@@ -282,7 +282,7 @@ verifies("inbox.answered-view-close-one-pane", () => {
     expect(openItem).toHaveBeenCalledWith({ kind: "run", hub: "local", id: "r9" });
   });
 
-  it("shows afterClose with Run again under the list on a phone, over the list's short line", async () => {
+  it("shows afterClose with Run again under the list on a phone, without the list's empty line", async () => {
     const openItem = vi.fn();
     const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
     const root = render(
@@ -294,7 +294,7 @@ verifies("inbox.answered-view-close-one-pane", () => {
     await approveAndLeave(root, root);
     const list = root.querySelector<HTMLElement>('[data-pane="list"]');
     await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
-    expect(list?.textContent).toContain("Nothing is waiting for you.");
+    expect(list?.textContent).not.toContain("Nothing is waiting for you.");
     expect(list?.textContent).not.toContain("Approvals and questions from your runs show up here.");
     expect(focusedText()).toContain("Needs you");
     const buttons = [...root.querySelectorAll("button")].filter(
