@@ -375,7 +375,19 @@ fn the_runtime_update_commands_are_granted_to_local_windows_on_windows_only() {
     let text = include_str!("../capabilities/desktop-runtime-update.json");
     let capability: Value = serde_json::from_str(text).expect("the capability is JSON");
     assert_eq!(capability["local"], true);
-    assert_eq!(capability["windows"], json!(["main", "inbox", "messenger"]));
+    assert_eq!(
+        capability["windows"],
+        json!([
+            "main",
+            "inbox",
+            "messenger",
+            "home",
+            "code",
+            "library",
+            "runs",
+            "changes"
+        ])
+    );
     assert!(capability.get("remote").is_none(), "{capability}");
     assert!(capability.get("webviews").is_none(), "{capability}");
     assert_eq!(capability["platforms"], json!(["windows"]));

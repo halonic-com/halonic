@@ -5,7 +5,12 @@
   "windows": [
     "main",
     "inbox",
-    "messenger"
+    "messenger",
+    "home",
+    "code",
+    "library",
+    "runs",
+    "changes"
   ],
   "platforms": [
     "windows"

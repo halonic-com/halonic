@@ -38,8 +38,8 @@ use held::{
 };
 
 /// Whether `label` is one of Studio's own windows (Studio, Halonic Inbox,
-/// Halonic Messenger), the only windows that may start a capture of their
-/// own area and select from it.
+/// Halonic Messenger and each rail entry's own window), the only windows that
+/// may start a capture of their own area and select from it.
 fn studio_window(label: &str) -> bool {
     crate::focused_apps::window_labels().contains(&label)
 }

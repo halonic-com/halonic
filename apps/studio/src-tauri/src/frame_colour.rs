@@ -94,7 +94,16 @@ mod tests {
         assert!(capability.get("remote").is_none());
         assert_eq!(
             capability["windows"],
-            serde_json::json!(["main", "inbox", "messenger"])
+            serde_json::json!([
+                "main",
+                "inbox",
+                "messenger",
+                "home",
+                "code",
+                "library",
+                "runs",
+                "changes"
+            ])
         );
         assert_eq!(
             capability["permissions"],

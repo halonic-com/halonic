@@ -173,3 +173,27 @@ fn only_studios_window_may_open_an_app_window_and_only_app_windows_send_items() 
         assert!(granted.get("remote").is_none());
     }
 }
+
+/// Every capability the Inbox's window has, each rail entry's own window has
+/// too: their pages are Studio's page, so a Runs window that lacked one
+/// couldn't open its workspace (HAL-22569).
+#[test]
+fn every_capability_of_the_inbox_window_also_grants_each_rail_entry_window() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/capabilities");
+    let mut checked = 0;
+    for entry in std::fs::read_dir(folder).expect("the capabilities folder") {
+        let path = entry.expect("a capability file").path();
+        let text = std::fs::read_to_string(&path).expect("a readable capability");
+        let granted = capability(&text);
+        let windows = granted["windows"].as_array().cloned().unwrap_or_default();
+        if !windows.contains(&json!("inbox")) {
+            continue;
+        }
+        for label in APP_WINDOWS {
+            assert!(windows.contains(&json!(label)), "{path:?} lacks {label}");
+        }
+        checked += 1;
+    }
+    // The engine, files, trust, runs and the rest: not only the three above.
+    assert!(checked > 30, "{checked}");
+}
