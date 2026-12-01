@@ -1,5 +1,5 @@
 /*
- * The custom variants (touch, phone, short, on-muted, field-focus) and the kit's utilities, split
+ * The custom variants (touch, phone, short, cramped, on-muted, field-focus) and the kit's utilities, split
  * out of theme.css by concept. theme.css imports this file, so the app still imports one file. It
  * holds no design tokens, only variants and utilities that read them.
  */
@@ -25,6 +25,11 @@
 /* short: a window too short for a dialog's fixed header (specs 8). In a media query em is the
    browser's default text size, so it follows the person's setting, not the root font-size. */
 @custom-variant short (@media (max-height: 36em));
+
+/* cramped: a window too short for the phone's two bars, where the page between them would get
+   less than about 280px (400 % zoom, a phone held sideways). Lower than short: at 568px (an iPhone
+   SE) the bars still leave the page 454px, so they stay on screen (HAL-22592). In em like short. */
+@custom-variant cramped (@media (max-height: 25em));
 
 /*
  * on-muted: a neutral fill placed on a surface-muted fill (an unselected tab, the active menu

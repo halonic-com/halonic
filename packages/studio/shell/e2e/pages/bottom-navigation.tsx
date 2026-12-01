@@ -20,7 +20,8 @@ import type { RailEntry } from "../../src/points/rail.ts";
  * Messenger's tab is there too, from a rail entry that opens its page, so the bar has all five.
  * Inbox carries its count and Runs the running dot, so every item has its widest look. The page has
  * a line far wider than a phone, as a real page's text does, so a frame that takes its width from
- * its content runs off the window (C606).
+ * its content runs off the window (C606). The `long` parameter makes the page long enough to
+ * scroll (HAL-22592).
  */
 const places = [
   showPlace("home", undefined),
@@ -51,6 +52,9 @@ const current: BottomNavigationPlace =
     ? asked
     : "home";
 
+/** With `long`, the page has 40 rows, so it scrolls in any phone window. */
+const long = new URLSearchParams(location.search).has("long");
+
 const announcer = createAnnouncer({ timers: systemTimers });
 
 const root = document.getElementById("root");
@@ -80,6 +84,13 @@ createRoot(root).render(
         Reply to the support question about the workflow that stopped overnight, then run your first
         workflow from the guide card and check that each of its steps finished.
       </p>
+      {long ? (
+        <ul>
+          {Array.from({ length: 40 }, (_, index) => (
+            <li key={index} className="h-12 px-4">{`Run ${index}`}</li>
+          ))}
+        </ul>
+      ) : null}
     </ShellFrame>
   </StrictMode>,
 );

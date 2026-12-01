@@ -14,10 +14,10 @@ verifies("kit.toast", () => {
     expect(phone).toMatch(/\.phone\\:bottom-2\s*\{\s*bottom: calc\(var\(--spacing\) \* 2\)/);
   });
 
-  it("sits 8px above the window's bottom on a short phone window, where the bars scroll away", async () => {
-    const css = await buildCss(["phone:short:fixed"]);
+  it("sits 8px above the window's bottom on a cramped phone window, where the bars scroll away", async () => {
+    const css = await buildCss(["phone:cramped:fixed"]);
     expect(css).toMatch(
-      /@media \(width < 600px\)\s*\{\s*@media \(max-height: 36em\)\s*\{\s*\.phone\\:short\\:fixed\s*\{\s*position: fixed;/,
+      /@media \(width < 600px\)\s*\{\s*@media \(max-height: 25em\)\s*\{\s*\.phone\\:cramped\\:fixed\s*\{\s*position: fixed;/,
     );
   });
 

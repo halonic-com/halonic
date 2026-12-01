@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
  * The phone's bottom navigation (`shell.phone-bars`) in a window 195px wide and 421px high, what
  * 400 % zoom leaves of a 780px one. Its five items get 39px each, less than the 56px halo pill, so
  * the pill takes its item's width and nothing reaches past the window: neither the page nor the
- * phone's column, which scrolls in a short window (`short:`), can be nudged sideways (HAL-13895).
+ * phone's column, which scrolls in a cramped window (`cramped:`), can be nudged sideways (HAL-13895).
  * jsdom has no layout, so the widths are read in a real Chromium and WebKit.
  */
 

@@ -123,9 +123,9 @@ verifies("kit.toast-clear-of-focus", () => {
     expect(region.style.top).toBe("");
   });
 
-  it("on a short window, sits under the window's top and follows the bars as they scroll", () => {
+  it("on a cramped window, sits under the window's top and follows the bars as they scroll", () => {
     const { button, region } = page("phone", underTheToast);
-    // `phone:short:fixed`: jsdom has no Tailwind, so the region is fixed by hand here.
+    // `phone:cramped:fixed`: jsdom has no Tailwind, so the region is fixed by hand here.
     region.style.position = "fixed";
     const wrapper = region.parentElement as HTMLElement;
     boxes.set(wrapper, DOMRect.fromRect({ ...wrapperBox.toJSON(), y: -100 }));
