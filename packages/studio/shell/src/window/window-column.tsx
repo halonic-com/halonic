@@ -12,6 +12,7 @@ import type { Shell } from "../shell.ts";
 import type { WorkspaceSwitcherProps } from "../sidebar/workspace-switcher.tsx";
 import { homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
+import type { OpenAppWindow } from "./app-windows.ts";
 import type { StudioPageProps } from "./studio-page.tsx";
 import { StudioSidebar } from "./studio-sidebar.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
@@ -35,6 +36,8 @@ export interface WindowColumnOptions {
   readonly switcher: WorkspaceSwitcherProps | undefined;
   /** The sidebar switch's picked tab and its setter, which the window keeps. */
   readonly view: { readonly selected: string; readonly select: (id: string) => void };
+  /** Opens a rail entry's own window from its menu; the desktop app's (`shell.rail-entry-window`). */
+  readonly openAppWindow?: OpenAppWindow | undefined;
   /** The column's width, its setter and its reset, from `useSidebarWidth().sidebar`. */
   readonly width: {
     readonly width: number;
@@ -86,6 +89,7 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
     onSettings: options.onSettings,
     announcer: options.announcer,
     names: narrow && !short,
+    openAppWindow: options.openAppWindow,
   });
   const views: readonly Registered<SidebarViewContribution>[] = useMemo(
     () => contributions.sidebarViews.list(),

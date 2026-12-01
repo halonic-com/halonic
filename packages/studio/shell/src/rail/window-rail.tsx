@@ -11,6 +11,7 @@ import {
 } from "../points/rail.ts";
 import type { RailContributions } from "../points/rail-points.ts";
 import { currentLocation, type TabLocation, type TabSet } from "../tabs/tab-set.ts";
+import type { OpenAppWindow } from "../window/app-windows.ts";
 import { IconRail } from "./icon-rail.tsx";
 import { type RailColumn, useRailColumn } from "./rail-column.ts";
 import { type PlaceOfKind, selectedRailEntry } from "./rail-selection.ts";
@@ -99,6 +100,8 @@ export interface WindowRailOptions {
    * true at a tablet's width (`shell.rail-tablet`). Left out, it shows none.
    */
   readonly names?: boolean | undefined;
+  /** Opens an entry's own window from its menu; the desktop app's (`shell.rail-entry-window`). */
+  readonly openAppWindow?: OpenAppWindow | undefined;
 }
 
 /** The window's rail, ready to place: the rail and what the sidebar beside it lists. */
@@ -146,6 +149,7 @@ export function useWindowRailParts(options: WindowRailOptions): WindowRailParts 
         announcer={options.announcer}
         arrivals={{ byRule, settled }}
         names={options.names}
+        openAppWindow={options.openAppWindow}
       />
     ),
     entries,

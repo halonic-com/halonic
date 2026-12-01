@@ -46,6 +46,7 @@ export {
   type WorkspaceSwitcherOptions,
 } from "./switcher/workspace-switcher.ts";
 export {
+  type WorkspaceAppWindows,
   WorkspaceWindow,
   type WorkspaceWindowProps,
   workspaceKeyPosition,

@@ -334,10 +334,19 @@ export function showPlace(id: SidebarPlace, signal: PlaceSignal | undefined): Sh
 
 /**
  * The focused apps Halonic starts in a window of their own (`shell.focused-apps`), as the desktop
- * shell names their windows. The Start menu's Halonic Inbox and Halonic Messenger open them; quick
- * ask's keys open `ask`, its box over other apps.
+ * shell names their windows: every rail entry but Settings (`shell.rail-entry-window`), and `ask`,
+ * quick ask's box over other apps. The Start menu's Halonic Inbox and Halonic Messenger open theirs.
  */
-export const focusedAppIds = ["inbox", "messenger", "ask"] as const;
+export const focusedAppIds = [
+  "home",
+  "code",
+  "library",
+  "messenger",
+  "inbox",
+  "runs",
+  "changes",
+  "ask",
+] as const;
 
 /** One of the {@link focusedAppIds}. */
 export type FocusedAppId = (typeof focusedAppIds)[number];

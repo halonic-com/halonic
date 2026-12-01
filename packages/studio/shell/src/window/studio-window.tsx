@@ -1,7 +1,6 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HeaderBadges } from "../badges/header-badges.tsx";
 import { FeatureDialogs } from "../dialogs/feature-dialogs.tsx";
-import type { StudioHost } from "../engine/engine-words.ts";
 import { StudioHostContext } from "../engine/studio-host-context.ts";
 import { usePresentationFromWidth } from "../frame/frame-effects.ts";
 import { ShellFrame } from "../frame/shell-frame.tsx";
@@ -13,18 +12,14 @@ import { useDesktopOnlyPalette, usePaletteOpening } from "../palette/palette-ope
 import { runWithToast, ShellPalette } from "../palette/shell-palette.tsx";
 import { usePanelWindow } from "../panels/panel-window.ts";
 import { BottomNavigation } from "../phone/bottom-navigation.tsx";
-import type { MorePageSwitcher } from "../phone/more-page.tsx";
 import { usePhoneBackButton } from "../phone/phone-back.ts";
 import { PhoneTopBarSlot } from "../phone/phone-top-bar-actions.tsx";
 import { usePhonePlaces } from "../phone/use-phone-places.ts";
 import type { ItemRef } from "../points/item-kinds.ts";
-import type { KeyboardPlatform } from "../points/keybindings.ts";
-import type { ResourceWatch } from "../resources/resource-watch.ts";
 import { announceSaveNotes } from "../save/save-note-words.ts";
 import { useAvailableSections } from "../settings/available-sections.ts";
 import { SettingsDialog } from "../settings/settings-dialog.tsx";
 import { useSettingsOpening } from "../settings/settings-opening.ts";
-import type { Shell } from "../shell.ts";
 import { useHelpMenu } from "../sidebar/help-menu.ts";
 import { studioTab } from "../sidebar/sidebar-views.tsx";
 import { SignInPrompt } from "../sign-in-needed/sign-in-prompt.tsx";
@@ -36,80 +31,32 @@ import { WindowTabStrip } from "../tabs/window-tab-strip.tsx";
 import { HistoryButtons } from "../title-bar/history-buttons.tsx";
 import { TitleBarBrand } from "../title-bar/title-bar-brand.tsx";
 import { TitleBarItems } from "../title-bar/title-bar-items.tsx";
-import type { WelcomeStart } from "../welcome/start-status.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { shownPageOf } from "./active-item.ts";
+import { appWindowCommands } from "./app-windows.ts";
 import { useClosingGoneItemTabs } from "./gone-item-tabs.ts";
 import { useOpenPageAcrossLayouts } from "./layout-crossing.ts";
 import { placeStackMoves } from "./place-stack-moves.ts";
+import { useSentItems } from "./sent-items.ts";
 import { itemLocationOf, showItemInWindow } from "./show-item.ts";
 import { useShownPlaces } from "./shown-places.ts";
 import { useShownReaders } from "./shown-title.ts";
 import { StudioPage } from "./studio-page.tsx";
 import { StudioPhonePage, StudioPhoneTopBar } from "./studio-phone.tsx";
 import { StudioStatusBar } from "./studio-status-bar.tsx";
-import type { StudioWorkspace } from "./studio-workspace.ts";
+import type { StudioWindowProps } from "./studio-window-props.ts";
 import { TitleBarStart, useSidebarWidth } from "./title-bar-start.tsx";
 import { useWindowColumn } from "./window-column.tsx";
-import { type ChosenFormat, WindowFormatLocale } from "./window-format.tsx";
+import { WindowFormatLocale } from "./window-format.tsx";
 import { useWindowOpeners } from "./window-openers.ts";
 import { windowPanelParts } from "./window-panel.tsx";
 import { useOpenSettings } from "./window-settings.ts";
 import { appName, useActiveTabPage, useActiveTabTitle, useWindowTitle } from "./window-title.ts";
-import { type StudioSwitcher, withActions } from "./with-actions.ts";
+import { withActions } from "./with-actions.ts";
 
+export type { StudioWindowProps } from "./studio-window-props.ts";
 // The switcher's types live with `withActions`, which reads them; the window still offers them.
 export type { StudioSwitcher, WindowActions } from "./with-actions.ts";
-
-/** Props for {@link StudioWindow}. */
-export interface StudioWindowProps {
-  /** The registered features and the window's announcer, close stack, engine and toasts. */
-  readonly shell: Shell;
-  /** The open workspace: its tabs, Recent, save state and services. */
-  readonly workspace: StudioWorkspace;
-  /** Where the Studio runs; only the desktop app binds the window keys (Ctrl T, Ctrl W, …). */
-  readonly host: StudioHost;
-  /** Decides Ctrl or ⌘ in the key hints and the keys. */
-  readonly platform: KeyboardPlatform;
-  /** The language of the Studio's words, such as `en`, set on `<html lang>`. */
-  readonly language: string;
-  /**
-   * The system's region format as a language tag, such as `nl-NL`, read by the desktop app.
-   * Formats' "Follow this computer" uses it; without it Formats follows the browser's language.
-   */
-  readonly regionFormat?: string | undefined;
-  /** The format chosen in Settings → Formats, which the window's times follow over the region's. */
-  readonly chosenFormat?: ChosenFormat | undefined;
-  /**
-   * The sidebar's workspace switcher, once the app has a workspace menu (T3). The menu is a list of
-   * rows, or a function of the window's actions for rows that open a page (**Workspace settings…**).
-   */
-  readonly switcher?: StudioSwitcher | undefined;
-  /** The phone's More page switcher row, once the app has a workspace picker (T3). */
-  readonly phoneSwitcher?: MorePageSwitcher | undefined;
-  /** The workspace's header badges, such as "Not trusted yet · Review", on the desktop. */
-  readonly badges?: ReactNode;
-  /**
-   * What the workspace opens over the window on the desktop and on a phone, such as the trust
-   * check, which a refused start opens where no header badge shows.
-   */
-  readonly dialogs?: ReactNode;
-  /** The header badge on the phone's More page, on its own line under the workspace row. */
-  readonly phoneBadge?: ReactNode;
-  /**
-   * The engine's resource report, for the status bar item with Halonic's memory and free disk
-   * space. The desktop app passes it; a served browser and a phone don't show the item.
-   */
-  readonly resources?: ResourceWatch | undefined;
-  /** Halonic's start, for the status bar's "Getting runs ready…"; only the desktop app passes it. */
-  readonly start?: WelcomeStart | undefined;
-  /**
-   * This place has no host settings yet, so Settings and Ctrl K leave out the `host` sections
-   * (Assistant, Agent sandbox, About Halonic): a served browser until `halonic serve` gives the
-   * page the computer's settings (HAL-6159 design, section 5).
-   */
-  readonly withoutHostSettings?: boolean | undefined;
-}
 
 /**
  * The whole Studio window, put together from the shell's parts. On the desktop
@@ -314,7 +261,11 @@ function StudioWindowBody(props: StudioWindowProps) {
     switcher: sidebarSwitcher,
     view: { selected: sidebarView, select: setSidebarView },
     width: sidebarWidth.sidebar,
+    openAppWindow: props.openAppWindow,
   });
+  useSentItems(props.sentItems, (location) => openHere.current(location), shell, windowItems);
+  const windowCommands =
+    props.openAppWindow === undefined ? [] : appWindowCommands(column.entries, props.openAppWindow);
   const panel = windowPanelParts({
     panels: contributions.panelWindows.list(),
     state: panelWindow,
@@ -446,7 +397,7 @@ function StudioWindowBody(props: StudioWindowProps) {
           tabs={tabs}
           recent={workspace.recent}
           providers={contributions.search.providers()}
-          commands={contributions.commands.list(contextFor)}
+          commands={[...contributions.commands.list(contextFor), ...windowCommands]}
           kinds={contributions.itemKinds}
           contextFor={contextFor}
           announcer={announcer}

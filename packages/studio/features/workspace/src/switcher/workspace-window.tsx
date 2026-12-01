@@ -1,9 +1,11 @@
 import {
+  type AppWindowId,
   type ChosenFormat,
   focusPageHeading,
   isInWorkspaceContent,
   type KeyboardPlatform,
   type ResourceWatch,
+  type SentItems,
   type Shell,
   StudioWindow,
   type WelcomeSampleProblem,
@@ -73,6 +75,19 @@ export interface WorkspaceWindowProps {
   readonly resources?: ResourceWatch | undefined;
   /** How far Halonic's start has got, which Welcome and the status bar show (`shell.welcome-start`). */
   readonly start?: WelcomeStart | undefined;
+  /**
+   * The sub-apps' own windows (`shell.rail-entry-window`): the desktop app's. Without it the rail
+   * entries have no menu and the palette no "Open … in new window".
+   */
+  readonly appWindows?: WorkspaceAppWindows | undefined;
+}
+
+/** The desktop app's sub-app windows, as the workspace window hands them to Studio's window. */
+export interface WorkspaceAppWindows {
+  /** Opens `id`'s own window on the workspace at `workspace`, the one Studio's window shows. */
+  open(id: AppWindowId, workspace: string): void;
+  /** The pages those windows send Studio's window to open. */
+  readonly sentItems: SentItems;
 }
 
 /**
@@ -97,6 +112,7 @@ export function WorkspaceWindow({
   freshCopyAsks,
   resources,
   start,
+  appWindows,
 }: WorkspaceWindowProps) {
   const { open } = switcher;
   const showByPerson = useShowByPerson(switcher, (line) => shell.announcer.announce(line));
@@ -307,6 +323,10 @@ export function WorkspaceWindow({
         chosenFormat={chosenFormat}
         resources={resources}
         start={start}
+        openAppWindow={
+          appWindows === undefined ? undefined : (id) => appWindows.open(id, shown.location)
+        }
+        sentItems={appWindows?.sentItems}
         switcher={{ workspace: { name: shown.value.name, folder: shown.location }, menu, busy }}
         badges={
           freshCopy === undefined || !switcher.recent.isSample(shown.location) ? null : (

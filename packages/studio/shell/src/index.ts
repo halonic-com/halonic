@@ -436,48 +436,8 @@ export {
 } from "./welcome/welcome-recent.tsx";
 export { cantCreateSampleLine, type WelcomeSampleProblem } from "./welcome/welcome-sample.tsx";
 export { WelcomeWindow, type WelcomeWindowProps } from "./welcome/welcome-window.tsx";
-export {
-  FocusedWindow,
-  type FocusedWindowProps,
-  focusedFrameClass,
-  focusedPanelClass,
-  focusedWindowTitle,
-  focusedWindowWords,
-  type MountedFocusedWindow,
-  mountFocusedWindow,
-} from "./window/focused-window.tsx";
-export {
-  type ItemPageSectionViewProps,
-  SECTION_ADD_STEP,
-  type SectionsProps,
-} from "./window/item-page-sections.tsx";
-export type { ItemPageSectionListing, ItemViewProps } from "./window/item-view.tsx";
-export {
-  type MountedStudioWindow,
-  mountStudioWindow,
-} from "./window/mount-studio-window.tsx";
-export { shownPlaces } from "./window/shown-places.ts";
-export {
-  type PlaceListPageProps,
-  type PlaceViewProps,
-  StudioPage,
-  type StudioPageProps,
-} from "./window/studio-page.tsx";
-export {
-  StudioPhonePage,
-  type StudioPhonePageProps,
-  StudioPhoneTopBar,
-  type StudioPhoneTopBarProps,
-} from "./window/studio-phone.tsx";
-export { StudioSidebar, type StudioSidebarProps } from "./window/studio-sidebar.tsx";
-export {
-  type StudioSwitcher,
-  StudioWindow,
-  type StudioWindowProps,
-  type WindowActions,
-} from "./window/studio-window.tsx";
-export { StudioWorkspace, type StudioWorkspaceOptions } from "./window/studio-workspace.ts";
-export type { ChosenFormat } from "./window/window-format.tsx";
+// biome-ignore lint/performance/noReExportAll: keeps the barrel under the file-size limit; the names are listed in that file
+export * from "./window-exports.ts";
 export type {
   PanelWindowControl,
   SettingsSectionName,

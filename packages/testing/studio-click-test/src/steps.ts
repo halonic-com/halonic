@@ -50,6 +50,7 @@ import { quickAskBoxLook } from "./steps/quick-ask-look.ts";
 import { quickAskOffline } from "./steps/quick-ask-offline.ts";
 import { railCurrent } from "./steps/rail-current.ts";
 import { railDarkDrawing } from "./steps/rail-dark-drawing.ts";
+import { railEntryWindow } from "./steps/rail-entry-window.ts";
 import { railFront } from "./steps/rail-front.ts";
 import { railNewTab } from "./steps/rail-new-tab.ts";
 import { railTablet } from "./steps/rail-tablet.ts";
@@ -197,6 +198,7 @@ export const clickTestSteps: readonly Step[] = [
   librarySections,
   libraryListColumn,
   sandboxWslSetup,
+  railEntryWindow,
   railTablet,
   moreFollowsRail,
   railNewTab,

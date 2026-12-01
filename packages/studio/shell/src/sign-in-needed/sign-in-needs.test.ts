@@ -142,8 +142,12 @@ verifies("shell.sign-in-needed", () => {
             }),
           ],
         });
-      const runs = { ...base, id: "a", blockingFor: ["runs"] } as unknown as SignInContribution;
-      expect(shellWith([runs])).toThrow(ShellError);
+      const billing = {
+        ...base,
+        id: "a",
+        blockingFor: ["billing"],
+      } as unknown as SignInContribution;
+      expect(shellWith([billing])).toThrow(ShellError);
       expect(shellWith([{ ...base, id: "a", provider: " ", blockingFor: [] }])).toThrow(ShellError);
       const twice = { ...base, id: "a", blockingFor: [] };
       expect(shellWith([twice, twice])).toThrow(/connections/);

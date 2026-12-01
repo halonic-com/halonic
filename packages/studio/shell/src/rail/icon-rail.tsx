@@ -12,10 +12,12 @@ import type { RailEntry } from "../points/rail.ts";
 import { usePageHeadingFocus } from "../tabs/history-moves.ts";
 import { openLocation } from "../tabs/open-location.ts";
 import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
+import type { OpenAppWindow } from "../window/app-windows.ts";
 import { isPlaceIconName } from "./place-icon-name.ts";
 import type { RailColumn } from "./rail-column.ts";
 import { RailDot } from "./rail-dot.tsx";
 import { type RailArrivalOptions, useRailEntryAnnouncement } from "./rail-entry-announce.ts";
+import { type RailEntryMenuOpeners, useRailEntryMenu } from "./rail-entry-menu.tsx";
 import { type PlaceOfKind, selectedRailEntry } from "./rail-selection.ts";
 
 /** Props for {@link IconRail}. */
@@ -59,6 +61,11 @@ export interface IconRailProps {
    * `useNarrowWindow()` (`shell.rail-tablet`). Left out, the names are tooltips alone.
    */
   readonly names?: boolean | undefined;
+  /**
+   * Opens an entry's sub-app in a window of its own, from the entry's menu
+   * (`shell.rail-entry-window`). Left out, as outside the desktop app, entries have no menu.
+   */
+  readonly openAppWindow?: OpenAppWindow | undefined;
 }
 
 /**
@@ -84,7 +91,8 @@ export interface IconRailProps {
  *
  * A Ctrl-click, a Cmd-click or a middle click opens the entry's page in a new tab next to the
  * active one, which stays active, and the announcer says so, as a sidebar place does
- * (`shell.rail-new-tab`). Links in place of buttons come later.
+ * (`shell.rail-new-tab`). Links in place of buttons come later. With `openAppWindow`, a
+ * right-click, Shift F10 or the Menu key on an entry opens its menu (`shell.rail-entry-window`).
  *
  * @example
  * <IconRail entries={shell.contributions.rail.shown(facts)} tabs={workspace.tabs}
@@ -96,6 +104,7 @@ export function IconRail(props: IconRailProps) {
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
   useSyncExternalStore(subscribe, () => tabs.state);
   const focusNewPage = usePageHeadingFocus();
+  const entryMenu = useRailEntryMenu(props.openAppWindow);
   // True from the rail's first draw on: an entry added after it has appeared, and fades in.
   const [drawn, setDrawn] = useState(false);
   useEffect(() => setDrawn(true), []);
@@ -129,7 +138,7 @@ export function IconRail(props: IconRailProps) {
     >
       <ul className="flex flex-col items-center gap-1">
         {apps.map((entry) => (
-          <RailItem key={entry.id} appears={drawn}>
+          <RailItem key={entry.id} appears={drawn} menu={entryMenu.openersFor(entry)}>
             <RailButton
               label={entry.label}
               icon={(isSelected) => <RailIcon name={entry.icon} selected={isSelected} />}
@@ -159,6 +168,7 @@ export function IconRail(props: IconRailProps) {
         selected={selected}
         layout={`${apps.map((entry) => entry.id).join(" ")}${names ? " named" : ""}`}
       />
+      {entryMenu.menu}
     </nav>
   );
 }
@@ -170,10 +180,13 @@ export function IconRail(props: IconRailProps) {
  */
 function RailItem({
   appears,
+  menu,
   children,
 }: {
   /** Whether the rail was drawn before this entry came. */
   readonly appears: boolean;
+  /** What opens the entry's menu: a right-click and its keys, on the button inside. */
+  readonly menu: RailEntryMenuOpeners;
   readonly children: ReactNode;
 }) {
   // Kept as it was when the entry came: a later draw of the rail must not start the fade again.
@@ -182,6 +195,7 @@ function RailItem({
     <li
       data-rail-appeared={appeared ? "" : undefined}
       className={appeared ? `${nameColumn} ${fadeIn}` : nameColumn}
+      {...menu}
     >
       {children}
     </li>
