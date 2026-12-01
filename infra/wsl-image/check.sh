@@ -463,14 +463,100 @@ done
 [ -f "$imports/import-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/file" ] || fail "a file was deleted"
 code=0; chroot "$root" su halonic -s /bin/sh -c "$updater cleanup-import-mounts" 2>/dev/null || code=$?
 [ "$code" -eq 2 ] || fail "halonic could clean up import mounts (exit $code)"
-# prepare (HAL-21484): the clean-up's line, then the status on the last
-# line, and exit 0 even with a mount left; halonic can't run it.
+# prepare (HAL-21484): the clean-up's lines, then the status on the last
+# line, and exit 0 even with a mount left; halonic can't run it. Its project
+# clean-up (HAL-22662) takes the empty folders with a project's name.
 code=0; out="$(chroot "$root" "$updater" prepare 2>/dev/null)" || code=$?
 [ "$code" -eq 0 ] || fail "prepare with a mount left gave exit $code, not 0"
 [ "$(printf '%s\n' "$out" | head -n 1)" = "cleaned 0 import mounts, 1 left" ] || fail "prepare's clean-up said: $out"
+[ "$(printf '%s\n' "$out" | sed -n 2p)" = "cleaned 2 project mounts, 0 left" ] || fail "prepare's project clean-up said: $out"
+[ ! -e "$imports/acme" ] && [ ! -e "$imports/import-0123" ] || fail "prepare left an empty project mount point"
 [ "$(printf '%s\n' "$out" | tail -n 1)" = "$(chroot "$root" "$updater" status)" ] || fail "prepare's status said: $out"
 code=0; chroot "$root" su halonic -s /bin/sh -c "$updater prepare" 2>/dev/null || code=$?
 [ "$code" -eq 2 ] || fail "halonic could run prepare (exit $code)"
+# Project mounts (HAL-22662), with the stand-in mount again. project-mount
+# takes a name made of lowercase letters, digits and dashes, never an import
+# mount's, and the folder on standard input only; it mounts read-write for
+# halonic alone at /mnt/halonic/<name>, made fresh: a name that exists, or a
+# link there, is refused and nothing is mounted. halonic can't run it.
+cat > "$root/usr/sbin/mount" <<'MOUNT'
+#!/bin/sh
+[ ! -e /tmp/mount-fails ] || exit 32 # leak-guard: allow absolute-path the chroot's own /tmp
+printf '%s\n' "$@" > /tmp/mount-args # leak-guard: allow absolute-path the chroot's own /tmp
+MOUNT
+chmod 0755 "$root/usr/sbin/mount"
+project_mount() { # <name> <stdin text>: runs project-mount as root, prints its output, returns its exit code
+  printf '%s' "$2" | chroot "$root" "$updater" project-mount "$1" 2>/dev/null
+}
+refused() { # <what>: the last step gave exit 2 and mounted nothing
+  [ "$code" -eq 2 ] || fail "$1 gave exit $code, not 2"
+  [ ! -e "$root/tmp/mount-args" ] || fail "$1 was mounted"
+}
+point="$(project_mount acme-demo "$acme
+")" || fail "project-mount failed"
+[ "$point" = /mnt/halonic/acme-demo ] || fail "project-mount printed $point"
+[ "$(stat -c '%U %a' "$root$point")" = "root 700" ] || fail "the project mount point isn't root's with mode 700"
+[ "$(cat "$root/tmp/mount-args")" = "$(printf '%s\n' -t drvfs "$acme" "$point" -o "uid=$uid,gid=$gid,umask=077,nosuid,nodev")" ] ||
+  fail "project-mount ran mount with: $(cat "$root/tmp/mount-args")"
+rm -f "$root/tmp/mount-args"
+code=0; project_mount acme-demo "$acme
+" >/dev/null || code=$?
+refused "a name already mounted"
+ln -s /tmp "$imports/acme-link"
+code=0; project_mount acme-link "$acme
+" >/dev/null || code=$?
+refused "a link at the mount point"
+for name in '' -acme Acme 'acme demo' acme/x ../x acme. "$stale" "$(printf 'a%.0s' {1..101})"; do
+  code=0; project_mount "$name" "$acme
+" >/dev/null || code=$?
+  refused "the name '$name'"
+done
+code=0; project_mount acme-two "$acme
+$drive\\Work\\other
+" >/dev/null || code=$?
+refused "two folders"
+code=0; project_mount acme-two "$drive\\Work\\..\\x
+" >/dev/null || code=$?
+refused "a folder with .."
+code=0; echo "$acme" | chroot "$root" "$updater" project-mount acme-two "$acme" >/dev/null 2>&1 || code=$?
+refused "a folder on the command line"
+code=0; echo "$acme" | chroot "$root" su halonic -s /bin/sh -c "$updater project-mount acme-two" >/dev/null 2>&1 || code=$?
+refused "halonic's project-mount"
+[ ! -e "$imports/acme-two" ] || fail "a refused project-mount left its mount point"
+touch "$root/tmp/mount-fails"
+code=0; project_mount acme-fails "$acme
+" >/dev/null || code=$?
+rm "$root/tmp/mount-fails"
+[ "$code" -eq 1 ] || fail "a failed project mount gave exit $code, not 1"
+[ ! -e "$imports/acme-fails" ] || fail "a failed project mount left its mount point"
+# project-unmount takes a project's name only, never a path or an import's,
+# and halonic can't run it.
+for name in ../x "$point" "$stale" acme-link ''; do
+  code=0; chroot "$root" "$updater" project-unmount "$name" >/dev/null 2>&1 || code=$?
+  [ "$code" -eq 2 ] || fail "project-unmount '$name' gave exit $code, not 2"
+done
+[ -L "$imports/acme-link" ] || fail "project-unmount removed a link"
+code=0; chroot "$root" su halonic -s /bin/sh -c "$updater project-unmount acme-demo" 2>/dev/null || code=$?
+[ "$code" -eq 2 ] || fail "halonic could unmount a project (exit $code)"
+chroot "$root" "$updater" project-unmount acme-demo | grep -q '^unmounted' || fail "project-unmount failed"
+[ ! -e "$root$point" ] || fail "project-unmount left the mount point"
+# Project mounts a crash or a stopped host left: an empty folder with a
+# project's name goes; a folder holding a file, a link, an import mount's and
+# a wrong name stay; a second run changes nothing more; halonic can't run it.
+mkdir "$imports/acme-stale" "$imports/acme-full" "$imports/$stale" "$imports/Acme"
+touch "$imports/acme-full/file"
+code=0; out="$(chroot "$root" "$updater" cleanup-project-mounts 2>/dev/null)" || code=$?
+[ "$code" -eq 7 ] || fail "a project folder with a file gave exit $code, not 7"
+[ "$out" = "cleaned 1 project mounts, 1 left" ] || fail "cleanup-project-mounts said: $out"
+[ ! -e "$imports/acme-stale" ] || fail "the stale project mount point stayed"
+[ -f "$imports/acme-full/file" ] || fail "the project clean-up deleted a file"
+[ -L "$imports/acme-link" ] && [ -d "$imports/$stale" ] && [ -d "$imports/Acme" ] || fail "the project clean-up removed what isn't a project mount"
+code=0; out="$(chroot "$root" "$updater" cleanup-project-mounts 2>/dev/null)" || code=$?
+[ "$code" -eq 7 ] && [ "$out" = "cleaned 0 project mounts, 1 left" ] || fail "a second project clean-up said: $out (exit $code)"
+code=0; chroot "$root" su halonic -s /bin/sh -c "$updater cleanup-project-mounts" 2>/dev/null || code=$?
+[ "$code" -eq 2 ] || fail "halonic could clean up project mounts (exit $code)"
+rm -f "$root/usr/sbin/mount" "$root/tmp/mount-args"
 rm -rf "$imports"
 chroot "$root" "$updater" cleanup-import-mounts | grep -q '^nothing to clean up' || fail "a missing /mnt/halonic wasn't fine"
+chroot "$root" "$updater" cleanup-project-mounts | grep -q '^nothing to clean up' || fail "a missing /mnt/halonic wasn't fine for projects"
 echo "OK: image checks passed"
