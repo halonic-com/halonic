@@ -8,6 +8,7 @@ import {
   targetRefusal,
 } from "./checklist.ts";
 import { fallbackRefusal, stayingUse } from "./fallback.ts";
+import { noteHandMoves } from "./hand-moves.ts";
 import { type Move, planMoves, type SeatPlan } from "./plan.ts";
 import { nextHistory, type SeatHistory, withTrends } from "./projection.ts";
 import { buildSeats, parseConnections, parseSeatReadings } from "./readings.ts";
@@ -49,6 +50,8 @@ export interface SeatMoverMemory {
   readonly sessionHistory?: Readonly<Record<string, SeatHistory>>;
   /** Connection id → the reading an agent left it after for its projected use (HAL-21372). */
   readonly projectionLeft?: Readonly<Record<string, string>>;
+  /** Agent id → the seat it sat on at the last pass, to notice hand moves. */
+  readonly seenOn?: Readonly<Record<string, string>>;
 }
 
 /** Where the mover last moved an agent, and when. */
@@ -210,7 +213,7 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
     waitingOn,
     settings.quotaFullMinutes,
   );
-  const memory = await deps.memory.get();
+  const memory = await rememberHandMoves(deps, agentRows);
   const seatList = await withProjection(deps, memory, builtSeats);
   const seats = new Map(seatList.map((seat) => [seat.connectionId, seat]));
   const recentlyMoved = recentlyMovedIds(memory, settings, now);
@@ -238,6 +241,16 @@ export async function seatMoverPass(deps: SeatMoverDeps): Promise<SeatPlan | und
   }
   await tellStuck(deps, plan, seats);
   return plan;
+}
+
+/** Notes the hand moves since the last pass in the memory, so the cooldown protects them. */
+async function rememberHandMoves(deps: SeatMoverDeps, agentRows: readonly AgentRow[]) {
+  const memory = await deps.memory.get();
+  const noted = noteHandMoves(memory, connectionOf, agentRows, deps.now);
+  if (noted !== memory) {
+    await deps.memory.set(noted);
+  }
+  return noted;
 }
 
 async function shadowReport(deps: SeatMoverDeps, plan: SeatPlan, seats: ReadonlyMap<string, Seat>) {
