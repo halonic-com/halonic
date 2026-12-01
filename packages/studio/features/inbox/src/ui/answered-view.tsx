@@ -5,15 +5,19 @@ import {
   type ViewRef,
 } from "@halonicjs/studio-shell";
 import { type ComponentType, type ReactNode, useEffect, useState } from "react";
-import type { AnsweredViewProps } from "../answered-view.ts";
+import type {
+  AfterCloseViewProps,
+  AnsweredViewProps,
+  InboxAnsweredView,
+} from "../answered-view.ts";
 import type { AfterAnswer } from "../decide.ts";
 import type { Inbox } from "../inbox.ts";
 import type { WaitItem } from "../inbox-items.ts";
 
 /** Props for {@link AnsweredView}. */
-export interface AnsweredViewLoaderProps {
+export interface AnsweredViewLoaderProps<Props extends object = AnsweredViewProps> {
   readonly view: ViewRef;
-  readonly props: AnsweredViewProps;
+  readonly props: Props;
   /** The answered card, shown while the view loads and if it can't load. */
   readonly fallback: ReactNode;
 }
@@ -23,11 +27,15 @@ export interface AnsweredViewLoaderProps {
  * the answered card stays as it is, decided bar and all: the answer is recorded either way, so
  * a view that fails to load costs the extra screen and nothing else.
  */
-export function AnsweredView({ view, props, fallback }: AnsweredViewLoaderProps) {
-  const [View, setView] = useState<ComponentType<AnsweredViewProps> | null>(null);
+export function AnsweredView<Props extends object = AnsweredViewProps>({
+  view,
+  props,
+  fallback,
+}: AnsweredViewLoaderProps<Props>) {
+  const [View, setView] = useState<ComponentType<Props> | null>(null);
   useEffect(() => {
     let current = true;
-    loadView<ComponentType<AnsweredViewProps>>(view).then(
+    loadView<ComponentType<Props>>(view).then(
       (loaded) => current && setView(() => loaded),
       (error: unknown) => console.error("Couldn't load the view after your answer.", error),
     );
@@ -38,26 +46,51 @@ export function AnsweredView({ view, props, fallback }: AnsweredViewLoaderProps)
   return View === null ? fallback : <View {...props} />;
 }
 
+/**
+ * The empty item pane after Close on an answered view (`inbox.answered-view-close`): its source's
+ * `afterClose` view when it has one, else what the pane shows with nothing open (`children`),
+ * which also shows while the view loads and if it can't load.
+ */
+export function AfterClose({
+  view,
+  openItem,
+  root,
+  children,
+}: AfterCloseViewProps & {
+  readonly view: ViewRef | undefined;
+  /** Notes where focus was when the view goes. */
+  readonly root: (node: HTMLElement | null) => (() => void) | undefined;
+  readonly children: ReactNode;
+}) {
+  if (view === undefined) return children;
+  return (
+    <div ref={root} className="contents">
+      <AnsweredView view={view} props={{ openItem }} fallback={children} />
+    </div>
+  );
+}
+
 /** Where a wait card's `answeredViews` comes from, and what a view that claims an answer gets. */
 export interface AnsweredViews {
-  readonly inbox: Pick<Inbox, "answeredView">;
-  readonly close: () => void;
+  readonly inbox: Pick<Inbox, "answeredSource">;
+  /** Closes the claimed view, with its source's `afterClose` for the pane to show. */
+  readonly close: (afterClose: ViewRef | undefined) => void;
   readonly openItem?: ((item: ItemRef, options?: OpenItemOptions) => void) | undefined;
 }
 
 /**
- * The view that claims a recorded answer, if any. A `claims` that throws is logged and claims
- * nothing, so the card keeps its decided bar.
+ * The source whose view claims a recorded answer, if any. A `claims` that throws is logged and
+ * claims nothing, so the card keeps its decided bar.
  */
 export function claimedView(
   views: AnsweredViews | undefined,
   item: WaitItem,
   event: string,
   after: AfterAnswer,
-): ViewRef | undefined {
+): InboxAnsweredView | undefined {
   if (views === undefined) return undefined;
   try {
-    return views.inbox.answeredView(item, event, after);
+    return views.inbox.answeredSource(item, event, after);
   } catch (error) {
     console.error("Couldn't find the view after your answer.", error);
     return undefined;

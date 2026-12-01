@@ -126,7 +126,7 @@ export function useRequestPane(options: {
   readonly runs?: RunsList | undefined;
   /**
    * Whether this view shows the form. The list in the window's list column doesn't: its **New
-   * request** puts focus on the form in the page beside it, which takes what other pages ask for.
+   * request** asks the page beside it for the form (`Inbox.requestNewRequest`), as other pages do.
    */
   readonly hasForm?: boolean | undefined;
 }): RequestPane {
@@ -202,6 +202,10 @@ export function useRequestPane(options: {
   }, [sheetOpen, cardOpen, focusCard]);
   const closeLatest = useRef(closeItem);
   closeLatest.current = closeItem;
+  // Read when an ask comes: a pane's form takes it without the sheet, which a narrower window
+  // would otherwise open later.
+  const sheetForm = useRef(phone);
+  sheetForm.current = phone;
   useEffect(() => {
     if (!hasForm) return;
     const take = () => {
@@ -211,7 +215,7 @@ export function useRequestPane(options: {
         setDraft((d) => (d.message.trim() === "" ? { ...d, message: text } : d));
       formAsked.current = true;
       closeLatest.current();
-      setSheetOpen(true);
+      if (sheetForm.current) setSheetOpen(true);
       setAsks((count) => count + 1);
     };
     take();
@@ -254,8 +258,16 @@ export function useRequestPane(options: {
     }
   };
   const showForm = () => {
+    // The page beside the window's list column holds the form and what took its place, such as
+    // an answered view's `afterClose`, so it's the page that has to show it.
+    if (!hasForm) {
+      inbox.requestNewRequest();
+      return;
+    }
     if (phone) {
       formAsked.current = true;
+      // Nothing is open here, but what took the form's place goes, for a window that widens.
+      closeItem();
       setSheetOpen(true);
       return;
     }

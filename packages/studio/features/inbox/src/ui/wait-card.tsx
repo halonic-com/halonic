@@ -9,7 +9,7 @@ import {
   usePresentation,
   waitingSince,
 } from "@halonicjs/studio-kit";
-import { engineWords, type ViewRef } from "@halonicjs/studio-shell";
+import { engineWords } from "@halonicjs/studio-shell";
 import {
   type ReactNode,
   type RefCallback,
@@ -19,6 +19,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { InboxAnsweredView } from "../answered-view.ts";
 import { type AfterAnswer, afterAnswer, type InboxDecisions } from "../decide.ts";
 import type { WaitItem } from "../inbox-items.ts";
 import { answeredText, answerLabel, busyLabel, ownLabel } from "../plain/answer-text.ts";
@@ -119,8 +120,8 @@ type CardState =
       readonly event: string;
       readonly at: Date;
       readonly after: AfterAnswer;
-      /** The view that claimed the answer, in the card's place; none keeps the decided bar. */
-      readonly view: ViewRef | undefined;
+      /** The source whose view claimed the answer, in the card's place; none keeps the decided bar. */
+      readonly claimed: InboxAnsweredView | undefined;
     };
 
 /**
@@ -191,8 +192,8 @@ export function WaitCard(props: WaitCardProps) {
     }
     // Outside the `try`: the answer is recorded by now, so a view that fails to claim it must not
     // reopen the card for a second answer.
-    const view = claimedView(props.answeredViews, item, event, after);
-    setState({ kind: "answered", event, at: now(), after, view });
+    const claimed = claimedView(props.answeredViews, item, event, after);
+    setState({ kind: "answered", event, at: now(), after, claimed });
   }
 
   const card = (
@@ -261,11 +262,12 @@ function withClaimedView(
   item: WaitItem,
   views: AnsweredViews | undefined,
 ): ReactNode {
-  if (state.kind !== "answered" || state.view === undefined || views === undefined) return card;
+  if (state.kind !== "answered" || state.claimed === undefined || views === undefined) return card;
+  const { view, afterClose } = state.claimed;
   return (
     <AnsweredView
-      view={state.view}
-      props={{ item, close: views.close, openItem: views.openItem }}
+      view={view}
+      props={{ item, close: () => views.close(afterClose), openItem: views.openItem }}
       fallback={card}
     />
   );

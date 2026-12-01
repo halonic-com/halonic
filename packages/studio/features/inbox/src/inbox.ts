@@ -196,10 +196,12 @@ export class Inbox {
 
   /** The view of the first added source that claims this answer, or `undefined` when none does. */
   answeredView(item: WaitItem, event: string, after: AfterAnswer): ViewRef | undefined {
-    for (const source of this.#answeredViews) {
-      if (source.claims(item, event, after)) return source.view;
-    }
-    return undefined;
+    return this.answeredSource(item, event, after)?.view;
+  }
+
+  /** The first added source that claims this answer, `afterClose` and all, or `undefined`. */
+  answeredSource(item: WaitItem, event: string, after: AfterAnswer): InboxAnsweredView | undefined {
+    return [...this.#answeredViews].find((source) => source.claims(item, event, after));
   }
 
   /**

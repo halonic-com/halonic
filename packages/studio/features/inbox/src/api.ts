@@ -5,7 +5,11 @@
  */
 export { clockTime } from "@halonicjs/studio-kit";
 export { AnswerElsewhere } from "./answer-elsewhere.ts";
-export type { AnsweredViewProps, InboxAnsweredView } from "./answered-view.ts";
+export type {
+  AfterCloseViewProps,
+  AnsweredViewProps,
+  InboxAnsweredView,
+} from "./answered-view.ts";
 export { type AfterAnswer, type InboxDecisions, inboxDecisions } from "./decide.ts";
 export type { Inbox, InboxState } from "./inbox.ts";
 export { inboxSignal, waitingCount } from "./inbox-count.ts";
