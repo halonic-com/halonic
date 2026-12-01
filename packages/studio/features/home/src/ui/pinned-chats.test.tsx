@@ -18,8 +18,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { homePinsIn } from "../chat-pins.ts";
+import { HomeContentPane } from "./home-content-pane.tsx";
 import { HomeListColumn } from "./home-list-column.tsx";
-import { usePinEntry } from "./use-pin-entry.tsx";
 
 let root: Root | undefined;
 let element: HTMLElement | undefined;
@@ -44,7 +44,13 @@ function chatsOf(listed: readonly ChatSummary[]): AiChats {
     newChat: async () => "new-chat",
     open: () => () => {},
     openInTab: () => {},
-    render: () => null,
+    // The ⋮ as the Assistant draws it: the caller's entries first.
+    render: (_chatId, _context, _onLeave, actions = []) =>
+      actions.map((action) => (
+        <button key={action.id} type="button" data-pin={action.id} onClick={action.onSelect}>
+          {action.label}
+        </button>
+      )),
   };
 }
 
@@ -66,29 +72,8 @@ function contextWith(chats: AiChats): WorkspaceContext {
   } as unknown as WorkspaceContext;
 }
 
-/** The open chat's ··· entry, as the Assistant draws it first in the menu. */
-function PinButton({
-  chats,
-  context,
-}: {
-  readonly chats: AiChats;
-  readonly context: WorkspaceContext;
-}) {
-  const entry = usePinEntry(chats, "triage", context);
-  return (
-    <button type="button" data-pin="" onClick={entry.onSelect}>
-      {entry.label}
-    </button>
-  );
-}
-
-/** Home's list and the open chat's pin entry, one pane at a time when `onePane`. */
-async function show(
-  context: WorkspaceContext,
-  chats: AiChats,
-  onePane = false,
-  toasts?: ToastStore,
-) {
+/** Home's list and Triage open in the content pane, one pane at a time when `onePane`. */
+async function show(context: WorkspaceContext, onePane = false, toasts?: ToastStore) {
   element = document.createElement("div");
   document.body.append(element);
   const shown = element;
@@ -99,7 +84,7 @@ async function show(
       <NarrowProvider narrow={onePane}>
         <ToastStoreProvider store={store}>
           <HomeListColumn context={context} open={undefined} setOpen={() => {}} />
-          <PinButton chats={chats} context={context} />
+          <HomeContentPane context={context} open="triage" setOpen={() => {}} sections={null} />
           <ToastRegion store={store} />
         </ToastStoreProvider>
       </NarrowProvider>,
@@ -137,8 +122,9 @@ verifies("home.pinned-chats", () => {
   it('lists the pinned chat first under "Pinned", and reads out each pin and unpin', async () => {
     const chats = chatsOf(fourChats.slice(0, 2));
     const context = contextWith(chats);
-    const page = await show(context, chats);
+    const page = await show(context);
     expect(page.querySelector("[data-pin]")?.textContent).toBe("Pin chat");
+    expect(page.querySelector("[data-pin]")?.getAttribute("data-pin")).toBe("home.pin");
     await pickPin(page, chats, context, "triage");
     expect(page.querySelector("[data-pinned-chats] h3")?.textContent).toBe("Pinned");
     expect(rows(page)).toEqual(["Triage", "Digest"]);
@@ -153,7 +139,7 @@ verifies("home.pinned-chats", () => {
   it('keeps three pins and says "You can pin up to 3 chats." under New chat', async () => {
     const chats = chatsOf(fourChats);
     const context = contextWith(chats);
-    const page = await show(context, chats);
+    const page = await show(context);
     for (const chat of ["digest", "billing", "onboarding"])
       await pickPin(page, chats, context, chat);
     await pickPin(page, chats, context, "triage");
@@ -170,7 +156,7 @@ verifies("home.pinned-chats", () => {
     const context = contextWith(chats);
     const toasts = createToastStore();
     const toastShown = vi.spyOn(toasts, "show");
-    const page = await show(context, chats, true, toasts);
+    const page = await show(context, true, toasts);
     for (const chat of ["digest", "billing", "onboarding"])
       await pickPin(page, chats, context, chat);
     await pickPin(page, chats, context, "triage");
