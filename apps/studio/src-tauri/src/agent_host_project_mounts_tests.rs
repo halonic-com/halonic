@@ -260,6 +260,65 @@ fn project_mounts_give_two_folders_with_one_name_two_mounts() {
     );
 }
 
+/// Requirement `project-mounts`: a name whose close the host didn't answer
+/// stays held, so another folder gets `acme-demo-2`.
+#[test]
+fn project_mounts_hold_a_name_whose_close_the_host_didnt_answer() {
+    let seen = Seen::default();
+    let mounts = WorkspaceMounts::default();
+    let distro = Distro {
+        seen: &seen,
+        refuse_mount: false,
+    };
+    let answering = Host {
+        seen: &seen,
+        mounts: &mounts,
+        answers: true,
+    };
+    sync_mounts(&mounts, &open(&[FOLDER]), &distro, &answering).expect("synced");
+    let silent = Host {
+        answers: false,
+        ..answering
+    };
+    sync_mounts(&mounts, &[], &distro, &silent).expect("closed");
+
+    sync_mounts(&mounts, &open(&[SAME_NAME]), &distro, &answering).expect("synced");
+
+    assert_eq!(
+        mounts.location(SAME_NAME).expect("not poisoned").as_deref(),
+        Some("/mnt/halonic/acme-demo-2")
+    );
+}
+
+/// Requirement `project-mounts`: a name whose open the host didn't answer
+/// stays held, so another folder gets `acme-demo-2`.
+#[test]
+fn project_mounts_hold_a_name_whose_open_the_host_didnt_answer() {
+    let seen = Seen::default();
+    let mounts = WorkspaceMounts::default();
+    let distro = Distro {
+        seen: &seen,
+        refuse_mount: false,
+    };
+    let silent = Host {
+        seen: &seen,
+        mounts: &mounts,
+        answers: false,
+    };
+    sync_mounts(&mounts, &open(&[FOLDER]), &distro, &silent).expect("synced");
+    let answering = Host {
+        answers: true,
+        ..silent
+    };
+
+    sync_mounts(&mounts, &open(&[SAME_NAME]), &distro, &answering).expect("synced");
+
+    assert_eq!(
+        mounts.location(SAME_NAME).expect("not poisoned").as_deref(),
+        Some("/mnt/halonic/acme-demo-2")
+    );
+}
+
 /// Requirement `project-mounts`: a stopped host's mounts are all forgotten,
 /// with the folders given up on, so the next host gets every folder again.
 #[test]
@@ -280,11 +339,13 @@ fn project_mounts_forget_everything_when_the_host_stops() {
         .expect("noted");
     sync_mounts(&mounts, &open(&[FOLDER]), &distro, &host).expect("synced");
     mounts.give_up(SAME_NAME).expect("noted");
+    mounts.hold("acme-other").expect("noted");
 
     let (distro_left, names) = mounts.forget_all().expect("forgotten");
 
     assert_eq!(distro_left, Some(PathBuf::from("wsl.exe")));
     assert_eq!(names, ["acme-demo"]);
+    assert!(mounts.taken_names().expect("not poisoned").is_empty());
     assert_eq!(mounts.location(FOLDER).expect("not poisoned"), None);
     assert!(!mounts.given_up(SAME_NAME).expect("not poisoned"));
     assert_eq!(mounts.distro().expect("not poisoned"), None);

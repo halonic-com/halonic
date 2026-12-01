@@ -32,6 +32,10 @@ pub struct WorkspaceMounts {
     /// The folders the running host didn't answer for in time: not mounted
     /// again for it, so a hung host never holds every call.
     given_up: Mutex<HashSet<String>>,
+    /// The names whose open or close the running host didn't answer in
+    /// time: it may still serve an old workspace there, so no other folder
+    /// gets them until the host stops.
+    held: Mutex<HashSet<String>>,
 }
 
 impl WorkspaceMounts {
@@ -60,12 +64,32 @@ impl WorkspaceMounts {
             .collect())
     }
 
-    /// Forgets every folder, the distro and the folders given up on, as the
-    /// host stopped, and answers the distro and the names it had mounted.
+    /// The names no new mount may take: those mounted, and those held.
+    pub(super) fn taken_names(&self) -> Result<HashSet<String>, HostRefusal> {
+        let mut taken = self.held.lock().map_err(|_| poisoned())?.clone();
+        let names = self.names.lock().map_err(|_| poisoned())?;
+        taken.extend(names.values().cloned());
+        Ok(taken)
+    }
+
+    /// Keeps `name` from every other folder until the host stops, since the
+    /// host didn't answer for it in time.
+    pub(super) fn hold(&self, name: &str) -> Result<(), HostRefusal> {
+        self.held
+            .lock()
+            .map_err(|_| poisoned())?
+            .insert(name.to_owned());
+        Ok(())
+    }
+
+    /// Forgets every folder, the distro, the folders given up on and the
+    /// names held, as the host stopped, and answers the distro and the names
+    /// it had mounted.
     pub(super) fn forget_all(&self) -> Result<(Option<PathBuf>, Vec<String>), HostRefusal> {
         let mut names = self.names.lock().map_err(|_| poisoned())?;
         let distro = self.distro.lock().map_err(|_| poisoned())?.take();
         self.given_up.lock().map_err(|_| poisoned())?.clear();
+        self.held.lock().map_err(|_| poisoned())?.clear();
         Ok((distro, names.drain().map(|(_, name)| name).collect()))
     }
 

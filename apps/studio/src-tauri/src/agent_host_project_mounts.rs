@@ -137,7 +137,7 @@ pub(super) fn sync_mounts(
 /// The page gets no path for `folder` from here on; then the host is told
 /// and the folder unmounted. A host that doesn't answer in time has stopped
 /// or hangs: the folder is unmounted all the same, since the person closed
-/// it.
+/// it, but its name stays held, as the host may still serve it.
 fn close_mount(
     mounts: &WorkspaceMounts,
     folder: &str,
@@ -151,6 +151,7 @@ fn close_mount(
             "wsl",
             format!("project mount {name}: the host didn't answer the close in time"),
         );
+        mounts.hold(name)?;
     }
     log_step("unmount", name, steps.unmount(name));
     Ok(())
@@ -159,19 +160,16 @@ fn close_mount(
 /// Mounts `folder` under a name no other mount has, names it to the host,
 /// and gives the page its path once the host answered. A folder the distro
 /// can't mount, or the host doesn't answer for, isn't tried again for this
-/// host; a mount the host didn't answer for is unmounted again.
+/// host; a mount the host didn't answer for is unmounted again, and its
+/// name held until the host stops.
 fn open_mount(
     mounts: &WorkspaceMounts,
     folder: &str,
     steps: &impl MountSteps,
     host: &impl MountNotices,
 ) -> Result<(), HostRefusal> {
-    let taken: Vec<String> = mounts
-        .entries()?
-        .into_iter()
-        .map(|(_, name)| name)
-        .collect();
-    let name = project_mount_name(folder, |name| taken.iter().any(|other| other == name));
+    let taken = mounts.taken_names()?;
+    let name = project_mount_name(folder, |name| taken.contains(name));
     let mounted = steps.mount(folder, &name);
     let failed = mounted.is_err();
     log_step("mount", &name, mounted);
@@ -186,6 +184,7 @@ fn open_mount(
         format!("project mount {name}: the host didn't answer in time"),
     );
     mounts.give_up(folder)?;
+    mounts.hold(&name)?;
     log_step("unmount", &name, steps.unmount(&name));
     Ok(())
 }
