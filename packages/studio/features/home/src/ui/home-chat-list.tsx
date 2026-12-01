@@ -48,12 +48,13 @@ export function ChatList({ chats, pins, open, onOpen, onOpenInNewTab }: ChatList
 
 /**
  * "You can pin up to 3 chats." under "New chat", while the last pin found them all taken. The
- * page's status region reads it out, so this line isn't read again.
+ * page's status region reads it out once; this line is no live region, so it isn't read out
+ * again, but a screen reader still finds it when it reads the list (WCAG 2.2 SC 1.3.1).
  */
 export function PinsFullNote({ full }: { readonly full: boolean }) {
   if (!full) return null;
   return (
-    <p aria-hidden="true" className="px-3 text-small text-fg-muted">
+    <p data-pins-full="" className="px-3 text-small text-fg-muted">
       {homeWords.pinsFull}
     </p>
   );
