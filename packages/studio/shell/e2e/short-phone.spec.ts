@@ -36,12 +36,23 @@ test("at 320 × 380 the column scrolls as one, bars included", async ({ page }) 
   await page.setViewportSize({ width: 320, height: 380 });
   await page.goto("/bottom-navigation.html?long");
   await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-  const column = page.locator("main").locator("../..");
   expect(await bars(page).then((at) => at.bottom)).toBeGreaterThan(380);
 
-  await column.evaluate((element) => {
-    element.scrollTop = element.scrollHeight;
+  // The column that scrolls is the nearest of main's ancestors with room to scroll, so the test
+  // doesn't depend on how many wrappers the frame puts around main.
+  const scrolledColumn = await page.locator("main").evaluate((main) => {
+    for (let element = main.parentElement; element !== null; element = element.parentElement) {
+      if (
+        getComputedStyle(element).overflowY === "auto" &&
+        element.scrollHeight > element.clientHeight
+      ) {
+        element.scrollTop = element.scrollHeight;
+        return true;
+      }
+    }
+    return false;
   });
+  expect(scrolledColumn).toBe(true);
   const scrolled = await bars(page);
   expect(scrolled.top).toBeLessThan(0);
   expect(scrolled.bottom).toBeCloseTo(380, 0);
