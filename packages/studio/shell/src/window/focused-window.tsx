@@ -212,22 +212,17 @@ function NoWorkspace({
 
 function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWorkspace }) {
   const { shell, app, entry, workspace } = props;
-  const context = useMemo(
-    (): WorkspaceContext => ({
-      ...shell.services.contextFor(app.featureId, workspace.services),
+  // No context for the app's own feature up front: a rail entry's own window may be the shell's,
+  // as Home's is, and the shell is no feature.
+  const contextFor = useCallback(
+    (featureId: string): WorkspaceContext => ({
+      ...shell.services.contextFor(featureId, workspace.services),
       host: "desktop-app",
       badges: shell.badges,
       saving: workspace.saving,
       closeStack: shell.closeStack,
     }),
-    [shell, app.featureId, workspace],
-  );
-  const contextFor = useCallback(
-    (featureId: string): WorkspaceContext => ({
-      ...context,
-      ...shell.services.contextFor(featureId, workspace.services),
-    }),
-    [context, shell, workspace],
+    [shell, workspace],
   );
   const signIns = useMemo(() => shell.contributions.signIns.list(), [shell]);
   const prompt = (
@@ -242,7 +237,7 @@ function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWor
   const page = (
     <PageErrorBoundary pageKey={app.id} pageName={app.title}>
       {entry === undefined ? (
-        <LoadedView<PlaceViewProps> view={app} name={app.title} props={{ context }} />
+        <OwnAppView app={app} contextFor={contextFor} />
       ) : (
         <LoadedView<RailEntryWindowProps>
           view={app}
@@ -262,6 +257,18 @@ function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWor
       )}
     </>
   );
+}
+
+/** The view a feature added for its focused app, such as the Inbox's, in its feature's context. */
+function OwnAppView({
+  app,
+  contextFor,
+}: {
+  readonly app: Registered<FocusedAppContribution>;
+  readonly contextFor: (featureId: string) => WorkspaceContext;
+}) {
+  const context = useMemo(() => contextFor(app.featureId), [contextFor, app.featureId]);
+  return <LoadedView<PlaceViewProps> view={app} name={app.title} props={{ context }} />;
 }
 
 /** A {@link FocusedWindow} drawn into a page by {@link mountFocusedWindow}. */
