@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-18132 item 6; Chief on HAL-17912 (25 Nov 08:11 and 08:13 UTC), after HAL-17916: board sessions and watchers lost Paperclip's API from 08:04 to 08:12 UTC without any alert
 
-A Paperclip call is unreachable when it never got Paperclip's answer: an in-process call that timed out or found the host not running, or a Paperclip API request that failed on the network, got a 502, 503 or 504, or got a 403 with an empty body. An answer from Paperclip, such as a refused scope or a task that can't be woken, is not unreachable.
+The plugin shall count a Paperclip call as unreachable only when it never got Paperclip's answer (an in-process call that timed out or found the host not running, or a Paperclip API request that failed on the network, got a 502, 503 or 504, or got a 403 with an empty body), and never when Paperclip answered, such as a refused scope or a task that can't be woken.
 
 If a Paperclip call in a merge control or PR watcher pass is unreachable, then the pass shall fail every later Paperclip call at once, decide and write nothing more on Paperclip, and end with `paperclip-unreachable` and the reason in its log line instead of an error.
 
