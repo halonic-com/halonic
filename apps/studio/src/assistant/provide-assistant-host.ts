@@ -14,6 +14,7 @@ import { AssistantHostService } from "@halonicjs/studio-feature-assistant/api";
 import { ModelKeysService } from "@halonicjs/studio-feature-models/api";
 import { HostSettingsService } from "@halonicjs/studio-feature-settings/api";
 import type { ShellEngine } from "@halonicjs/studio-shell";
+import type { FolderLayout } from "@halonicjs/workspace";
 import { answerChatOn } from "../engine/answer-chat-on.ts";
 import { type AuthoringTurnParts, authoringChatExecutor } from "../engine/authoring-chat-turn.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
@@ -50,6 +51,8 @@ export interface AssistantHostParts {
    * with `read_request_log` (`assistant.build.read-request-log`). Absent: no chat has the tool.
    */
   readonly requestLogs?: RequestLogs | undefined;
+  /** Where the folder keeps its items, the same value its review gate got (`openFolderScope`). */
+  readonly layout?: FolderLayout | undefined;
 }
 
 /**
@@ -65,6 +68,7 @@ export function provideAssistantHost(services: ServiceRegistry, parts: Assistant
       review: services.get(reviewServiceKey),
       digest: webCryptoDigest,
       isTrusted: () => parts.trust.isTrusted(),
+      layout: parts.layout,
       answerChat: parts.answerChat,
       answerAuthoring: (request, localOnly) =>
         answerChatOn(async () => authoringChatExecutor({ ...parts.authoring, localOnly }))(request),

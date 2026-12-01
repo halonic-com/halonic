@@ -1,5 +1,6 @@
 import type { ChatAnswer, ChatAnswerRequest, HostSettings, ReviewService } from "@halonicjs/app";
 import type { DefinitionStore, Digest } from "@halonicjs/ports";
+import type { FolderLayout } from "@halonicjs/workspace";
 import type { DocsReading } from "./chat-docs.ts";
 import type { HasKey } from "./chat-models.ts";
 import type { RequestLogs } from "./chat-request-log.ts";
@@ -17,6 +18,11 @@ export interface WorkspaceAssistantParts {
   readonly digest: Digest;
   /** Whether the workspace is trusted, read on every write. */
   readonly isTrusted: () => boolean;
+  /**
+   * Where the folder keeps its items, the same value the review gate got: in a code folder the
+   * tools may write a kind's place in `.halonic/`. A workspace project by default.
+   */
+  readonly layout?: FolderLayout | undefined;
   /** Answers on the engine's chat service, as the Try it chat does (`answerChatOn`). */
   readonly answerChat: (request: ChatAnswerRequest) => Promise<ChatAnswer>;
   /**

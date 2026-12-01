@@ -84,7 +84,7 @@ export class ChatToolSets {
 
   #made(chatId: string): readonly ChatTool[] {
     const { parts, chats, changed, personMessages } = this.#parts;
-    const { files, review, isTrusted, digest, requestLogs } = parts;
+    const { files, review, isTrusted, digest, requestLogs, layout } = parts;
     const show = async (item: ItemRef): Promise<ShowOutcome> =>
       this.#shows.get(chatId)?.(item) ?? "nowhere";
     const sites = new KeptDocsSites(chats, chatId, () => changed(chatId));
@@ -100,6 +100,7 @@ export class ChatToolSets {
         review,
         isTrusted,
         digest,
+        layout,
         show,
         personMessages: () => personMessages(chatId),
         docs,

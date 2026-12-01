@@ -110,10 +110,13 @@ export async function openFolder(
   const open = openTrustsOf(shell);
   if (trust !== undefined) open.add(trust);
   const name = trust?.name ?? folderName(location);
+  // Read once, so the review gate, the Build chat's tools and New place items alike
+  // (`studio.new-in-code-folder`).
+  const layout = files === undefined ? "workspace-project" : await folderLayoutAt(files, location);
   const scope =
     files === undefined || trust === undefined
       ? undefined
-      : openFolderScope(files, location, trust);
+      : openFolderScope(files, location, trust, layout);
   const services = scope?.services ?? new ServiceRegistry();
   // The plugins are provided with the folder's services, below.
   const plugins = () =>
@@ -154,8 +157,6 @@ export async function openFolder(
   if (ipc !== undefined && files !== undefined && trust !== undefined && scope !== undefined) {
     // Not waited for: the workspace shows from its files, and only what runs waits for the engine.
     backgroundEngine = openShellEngine(ipc, location);
-    // Where New writes its items: `.halonic/` in a code folder (`studio.new-in-code-folder`).
-    const layout = await folderLayoutAt(files, location);
     provideFolderServices(services, {
       ipc,
       files,
