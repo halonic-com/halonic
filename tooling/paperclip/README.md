@@ -1358,6 +1358,18 @@ nobody to such a seat (`paperclip.seat-mover-projection`).
   hold as restored, wake the task once). Each batch is one comment on the log
   task. Needs `paperclipApiUrl` and a **board** key in `paperclipApiKey`.
 
+**Run caps** (`seatMover.runCapMode`, off by default; the board's scope of
+30 Nov, `paperclip.seat-mover-run-caps`). For each agent with a range in
+`seatMover.runCaps` (entries like `tomas=4-8`), the pass sets
+`heartbeat.maxConcurrentRuns` inside that range: up by one while its seat's
+5-hour use, projected to the next reading, is below 50%
+(`runCapRaiseBelowPercent`) and its week below the weekly stop, at most twice
+an hour (`runCapRaisesPerHour`); down to the bottom of the range at once when
+the seat is full or filling. Agents without a range are never touched, nor an
+agent the mover moves in the same pass. `shadow` comments the planned caps on
+the log task when they change; `act` sends the whole `runtimeConfig` with only
+that number changed and comments what it set.
+
 ## Merge control
 
 The `merge-control` job (ADR `docs/adr/2026-11-24-merge-controller-is-tested-code.md`)

@@ -7,6 +7,12 @@
 /** `off`: reads nothing. `shadow`: plans and logs, moves nobody. `act`: moves agents. */
 export type SeatMoverMode = "off" | "shadow" | "act";
 
+/** The lowest and highest `heartbeat.maxConcurrentRuns` the board allows an agent. */
+export interface CapRange {
+  readonly min: number;
+  readonly max: number;
+}
+
 export interface SeatMoverSettings {
   readonly mode: SeatMoverMode;
   /**
@@ -66,6 +72,14 @@ export interface SeatMoverSettings {
   readonly logTask: string | undefined;
   /** The task told once when an agent must move and no seat may take it. */
   readonly boardTask: string | undefined;
+  /** The run-cap step's own mode; `off` until the board says go, whatever `mode` is. */
+  readonly runCapMode: SeatMoverMode;
+  /** Url key → the range of `heartbeat.maxConcurrentRuns` the board allows; agents without one are never touched. */
+  readonly runCaps: Readonly<Record<string, CapRange>>;
+  /** A cap goes up only while its seat's projected 5-hour use stays below this. */
+  readonly runCapRaiseBelowPercent: number;
+  /** At most this many raises of one agent's cap an hour. */
+  readonly runCapRaisesPerHour: number;
 }
 
 export const defaultSeatMoverSettings: SeatMoverSettings = {
@@ -90,6 +104,10 @@ export const defaultSeatMoverSettings: SeatMoverSettings = {
   readingMaxAgeMinutes: 45,
   logTask: undefined,
   boardTask: undefined,
+  runCapMode: "off",
+  runCaps: {},
+  runCapRaiseBelowPercent: 50,
+  runCapRaisesPerHour: 2,
 };
 
 const modes: readonly SeatMoverMode[] = ["off", "shadow", "act"];
@@ -134,6 +152,27 @@ export function burnRates(
   return rates;
 }
 
+/** The highest run cap a range may name. */
+export const maxRunCap = 20;
+
+/**
+ * Reads `key=min-max` entries, such as `tomas=4-8`; an entry without two whole
+ * numbers from 1 to `maxRunCap`, lowest first, is skipped.
+ */
+export function capRanges(value: unknown): Readonly<Record<string, CapRange>> {
+  const ranges: Record<string, CapRange> = {};
+  for (const entry of words(value, [])) {
+    const [key, range] = entry.split("=").map((part) => part.trim());
+    const [min, max] = (range ?? "").split("-").map((part) => Number(part.trim()));
+    const whole = (cap: number | undefined): cap is number =>
+      cap !== undefined && Number.isInteger(cap) && cap >= 1 && cap <= maxRunCap;
+    if (key !== undefined && key !== "" && whole(min) && whole(max) && min <= max) {
+      ranges[key.toLowerCase()] = { min, max };
+    }
+  }
+  return ranges;
+}
+
 function text(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 }
@@ -170,5 +209,9 @@ export function readSeatMoverSettings(
     readingMaxAgeMinutes: positive(section["readingMaxAgeMinutes"], d.readingMaxAgeMinutes),
     logTask: text(section["logTask"]),
     boardTask: text(section["boardTask"]),
+    runCapMode: modes.find((candidate) => candidate === section["runCapMode"]) ?? d.runCapMode,
+    runCaps: capRanges(section["runCaps"]),
+    runCapRaiseBelowPercent: percent(section["runCapRaiseBelowPercent"], d.runCapRaiseBelowPercent),
+    runCapRaisesPerHour: positive(section["runCapRaisesPerHour"], d.runCapRaisesPerHour),
   };
 }
