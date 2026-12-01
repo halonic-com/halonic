@@ -91,7 +91,8 @@ async function readDrawing(context: StepContext): Promise<StepOutcome> {
     return fail("RAIL_NOT_GLASS", `the drawing is filled ${fill}, not ${darkGlass}`);
   const edge = await driver.cssValue(solid, "stroke");
   const text = await driver.cssValue(glass, "color");
-  if (!sameColour(edge, text)) return fail("RAIL_EDGE", `its edge is ${edge}, not the text colour ${text}`);
+  if (!sameColour(edge, text))
+    return fail("RAIL_EDGE", `its edge is ${edge}, not the text colour ${text}`);
   const shown = await driver.cssValue(dot, "display");
   const visibility = await driver.cssValue(dot, "visibility");
   if (shown === "none" || visibility === "hidden") {
