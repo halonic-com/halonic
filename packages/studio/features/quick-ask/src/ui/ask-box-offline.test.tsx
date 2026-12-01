@@ -109,6 +109,24 @@ verifies("quick-ask.offline", () => {
       expect(textBox(page).placeholder).toBe("Ask Chief anything");
     });
 
+    it("says the source is offline with the lost line when the agents' watch no longer hears changes", async () => {
+      // A broken change feed ends the watch the box started when it opened, while the answer's
+      // watch, started later, still hears; the click test's step 19 found the lost line but no
+      // hint and no Offline in the picker that way (HAL-22587).
+      const messenger = new FakeMessenger([workingChief, chat(liam)]);
+      const { page } = await openBox(messenger);
+      const [agentsWatch] = messenger.listeners;
+      if (agentsWatch !== undefined) messenger.listeners.delete(agentsWatch);
+      await ask(page, "Where are we?");
+
+      await sourceNow(messenger, [offline(workingChief), chat(liam)]);
+      expect(page.querySelector("[data-lost-connection]")?.textContent).toBe(lost);
+      expect(page.querySelector("footer [data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
+      expect((await pickerRow(page, "Chief"))?.textContent).toContain("Offline");
+    });
+
     it("keeps the agents shown when a read again finds none", async () => {
       const messenger = new FakeMessenger([chat(chief), chat(liam)]);
       const { page } = await openBox(messenger);
