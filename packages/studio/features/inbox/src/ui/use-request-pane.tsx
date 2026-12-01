@@ -126,7 +126,7 @@ export function useRequestPane(options: {
   readonly runs?: RunsList | undefined;
   /**
    * Whether this view shows the form. The list in the window's list column doesn't: its **New
-   * request** asks the page beside it for the form (`Inbox.requestNewRequest`), as other pages do.
+   * request** asks the page beside it for the form (`InboxViewState.requestNewRequest`), as other pages do.
    */
   readonly hasForm?: boolean | undefined;
 }): RequestPane {
@@ -261,7 +261,7 @@ export function useRequestPane(options: {
     // The page beside the window's list column holds the form and what took its place, such as
     // an answered view's `afterClose`, so it's the page that has to show it.
     if (!hasForm) {
-      inbox.requestNewRequest();
+      view.requestNewRequest();
       return;
     }
     if (phone) {

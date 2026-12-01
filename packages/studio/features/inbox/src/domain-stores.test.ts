@@ -18,6 +18,7 @@ describe("the Inbox's domain stores", () => {
       | "addSetupSource"
       | "addAnsweredView"
       | "answeredView"
+      | "answeredSource"
       | "refresh"
       | "answerOf"
       | "proposalsElsewhere"
