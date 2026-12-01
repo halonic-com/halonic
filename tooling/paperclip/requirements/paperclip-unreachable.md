@@ -1,0 +1,30 @@
+# paperclip.paperclip-unreachable
+
+- Status: active
+- Since: unreleased
+- Source: HAL-18132 item 6; Chief on HAL-17912 (25 Nov 08:11 and 08:13 UTC), after HAL-17916: board sessions and watchers lost Paperclip's API from 08:04 to 08:12 UTC without any alert
+
+A Paperclip call is unreachable when it never got Paperclip's answer: an in-process call that timed out or found the host not running, or a Paperclip API request that failed on the network, got a 502, 503 or 504, or got a 403 with an empty body. An answer from Paperclip, such as a refused scope or a task that can't be woken, is not unreachable.
+
+If a Paperclip call in a merge control or PR watcher pass is unreachable, then the pass shall fail every later Paperclip call at once, decide and write nothing more on Paperclip, and end with `paperclip-unreachable` and the reason in its log line instead of an error.
+
+If the unreachable call got an empty 403, then the pass's log line and the recovery comment shall give the reason as "empty 403: likely a Cloudflare Access audience mismatch (path under the wrong Access app)".
+
+When a merge control or PR watcher pass for a company reaches Paperclip after one or more unreachable passes, the plugin shall post one comment on the reader alert task (HAL-16007) naming the start and the end of the gap in Amsterdam time and the number of skipped passes per job.
+
+The plugin shall add no Cloudflare Access header and no service token to any Paperclip client.
+
+## Examples
+
+- Given Paperclip is unreachable for two merge control passes,
+  when the third pass reaches it,
+  then the first two log `paperclip-unreachable` and decide nothing, and exactly one comment names 2 skipped passes.
+- Given a Paperclip API read gets a 403 with an empty body,
+  when the pass ends,
+  then its log line says "empty 403: likely a Cloudflare Access audience mismatch".
+- Given a pass's call is refused because the task can't be woken,
+  when the pass ends,
+  then it is not counted as unreachable.
+- Given the recovery comment fails to post,
+  when the next pass reaches Paperclip,
+  then that pass posts it.
