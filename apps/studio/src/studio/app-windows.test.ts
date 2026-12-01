@@ -13,7 +13,11 @@ class FakeShell implements TauriIpc, TauriCallbacks {
   private readonly callbacks = new Map<number, (message: unknown) => void>();
   private nextId = 1;
 
-  constructor(private readonly kept: unknown = null) {}
+  private readonly kept: unknown;
+
+  constructor(kept: unknown = null) {
+    this.kept = kept;
+  }
 
   async invoke(command: string, args?: Record<string, unknown>): Promise<unknown> {
     this.calls.push({ command, args });
