@@ -1,6 +1,6 @@
 import { shippedCatalog as catalog, shippedDefinitions } from "@halonicjs/action-catalog";
 import { routesOf } from "@halonicjs/action-steppers";
-import type { AnswerResult, InboxActionRequest } from "@halonicjs/ports";
+import type { AnswerResult, InboxActionRequest, InboxAnswer } from "@halonicjs/ports";
 import { createActionSteps } from "@halonicjs/studio-services";
 import {
   FakeActionRecords,
@@ -72,8 +72,11 @@ async function runOf(request: InboxActionRequest, paperclips: () => ConnectionsR
     now: () => at,
   });
   const serviceSignIn = { signIn, openPage: () => Promise.resolve() };
-  const answer = (): Promise<AnswerResult> =>
-    Promise.resolve({ outcome: "answered", answeredAt: at.toISOString() });
+  const answers: InboxAnswer[] = [];
+  const answer = (sent: InboxAnswer): Promise<AnswerResult> => {
+    answers.push(sent);
+    return Promise.resolve({ outcome: "answered", answeredAt: at.toISOString() });
+  };
   const item = actionItem(request);
   const context = { catalog, policy: allowsAcme, now: at, paperclips: paperclips() };
   const review = reviewActionItem(item, acmeSource, context);
@@ -89,7 +92,7 @@ async function runOf(request: InboxActionRequest, paperclips: () => ConnectionsR
     await run.open();
     return run;
   };
-  return { review, records, open };
+  return { review, records, steps, answers, open };
 }
 
 /** Every page address and manual guide address anywhere in `value`. */
@@ -178,6 +181,27 @@ verifies("action-steppers.paperclip-host", () => {
       run.recheck();
       await run.idle();
       expect(run.current().stage).toEqual({ kind: "ready" });
+    });
+
+    it("answers a request whose steps are all done once the connections are read", async () => {
+      let paperclips: ConnectionsRead = { kind: "loading" };
+      const request = setSecretRequest("paperclip.acme.example");
+      const { steps, answers, open } = await runOf(request, () => paperclips);
+      // The user said the step was done, and the window closed before the answer went out.
+      await steps.confirmStep("paperclip:acme/item-1", 1);
+      const run = await open();
+      expect(answers).toEqual([]);
+      paperclips = acmeIn("online");
+      run.recheck();
+      await run.idle();
+      expect(answers).toEqual([
+        {
+          kind: "action-result",
+          outcome: "succeeded",
+          steps: [{ step: 1, outcome: "succeeded", byHand: true }],
+        },
+      ]);
+      expect(run.current().stage).toEqual({ kind: "finished" });
     });
 
     it("runs no step while the connections are still being read", async () => {

@@ -102,16 +102,14 @@ export class StepperRun {
   };
 
   /**
-   * Reads the request's record and the user's sign-in, so a request opened again resumes. A stop
-   * the last run found but didn't answer, say because the window closed in between, ends it now.
+   * Reads the request's record and the user's sign-in, so a request opened again resumes. An end
+   * the last run reached but didn't answer, say because the window closed in between or the source
+   * refused the answer, is answered now: a stop as failed, every step done as succeeded.
    */
-  open = async (): Promise<void> => {
-    await this.refresh();
-    if (this.view.stage.kind === "changed") await this.end("failed");
-  };
+  open = (): Promise<void> => this.resume();
 
   /** Checks the request again, such as once the connections have been read. */
-  recheck = (): void => void this.guard(() => this.refresh());
+  recheck = (): void => void this.guard(() => this.resume());
 
   /** Stops a sign-in this run started, when the screen closes. */
   async close(): Promise<void> {
@@ -133,7 +131,7 @@ export class StepperRun {
   /** Keeps a failure from outside the callbacks, such as reading the record when the card opens. */
   fail(error: unknown): void {
     this.failure = error;
-    this.failed = () => this.refresh();
+    this.failed = () => this.resume();
     this.emit();
   }
 
@@ -169,6 +167,12 @@ export class StepperRun {
   private emit(): void {
     this.changeCount += 1;
     for (const listener of this.listeners) listener();
+  }
+
+  /** Reads the request again and sends the answer it still owes, if its steps have ended. */
+  private async resume(): Promise<void> {
+    await this.refresh();
+    await this.endIfDone();
   }
 
   /** Checks the item again and rebuilds the view from the record and the sign-in. */
@@ -391,10 +395,11 @@ export class StepperRun {
 
   /** Ends the request once every step is done, or as failed once a check found the state changed. */
   private async endIfDone(): Promise<void> {
-    if (this.view.stage.kind === "changed") await this.end("failed");
-    else if (this.view.stage.kind === "ready" && this.view.steps.every(isDone)) {
-      await this.end("succeeded");
-    }
+    const { stage, steps } = this.view;
+    if (stage.kind === "changed") return this.end("failed");
+    // The answer needs no sign-in, so a request the user signed out of since is answered too.
+    const mayAnswer = stage.kind === "ready" || stage.kind === "sign-in";
+    if (mayAnswer && steps.length > 0 && steps.every(isDone)) await this.end("succeeded");
   }
 
   /**
