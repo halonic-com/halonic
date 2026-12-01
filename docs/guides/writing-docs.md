@@ -97,6 +97,7 @@ the same pull request.
 | **Studio** | the Halonic app, on desktop, Android or in the browser | the UI, the client |
 | **`halonic`** | the command-line tool | the `studio` command |
 | **workspace** | a folder, usually a git repository, that holds a `workspace.yaml` and everything Halonic works with | project, repo (for the folder) |
+| **code folder** | a folder you open in Studio that has no `workspace.yaml`, such as a code repository. Halonic keeps the agents, workflows and other items you make there in its `.halonic/` folder, so your code stays as it was; until it holds an item, the rail shows only Home, Code, Changes and Settings | project, repo (for the folder), workspace (until it has a `workspace.yaml`) |
 | **hub** | one area of a workspace, in the `hubs/` folder, with its own agents, workflows, skills, knowledge, connectors and routines | team, space |
 | **team** | a Paperclip company connected to Studio, whose agents you chat with in the Messenger and ask from quick ask, next to a workspace's agents. "Your team" also means the people you share a workspace with | company (for a connected team), hub |
 | **agent** | an AI model with instructions and tools, defined in a file | bot, assistant (except the built-in assistant) |

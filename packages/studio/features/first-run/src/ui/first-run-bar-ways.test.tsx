@@ -155,7 +155,7 @@ verifies("first-run.bar", () => {
       expect(announce).not.toHaveBeenCalled();
       act(() => vi.advanceTimersByTime(1));
       expect(announce).toHaveBeenCalledExactlyOnceWith(
-        "The run is taking a while. Something wrong? is in the first-run bar.",
+        "The run is taking a while. If something seems wrong, use the Something wrong button in the first-run bar.",
         "polite",
       );
       expect(document.activeElement).toBe(heading);
