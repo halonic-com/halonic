@@ -3,6 +3,7 @@
 - Task: HAL-22593
 - Approval: Noah's look check of 0.2.1 on HAL-22563, finding 2, routed by Liam on HAL-22593
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:1lDHL9ZPF3hELLoIyvvQsIMNxfJG0VoQcfaEgEwE7EhSu51jhva/hMtay/XkpdUPDt3T0357EOUSpGO2+sTcCQ==
 
 ## What changes
 
