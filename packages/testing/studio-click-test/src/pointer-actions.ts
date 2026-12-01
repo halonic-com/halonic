@@ -6,8 +6,11 @@ const elementKey = "element-6066-11e4-a52e-4f735466cecf";
 
 /** Which click {@link clickActions} makes. */
 export interface ClickKind {
-  /** The mouse button: 0 is the main one, 1 the middle one, which a page hears as `auxclick`. */
-  readonly button: 0 | 1;
+  /**
+   * The mouse button: 0 is the main one, 1 the middle one, which a page hears as `auxclick`, and
+   * 2 the right one, which a page hears as `contextmenu`.
+   */
+  readonly button: 0 | 1 | 2;
   /** The W3C values of the keys held down around the click, such as Ctrl's. */
   readonly heldKeys: readonly string[];
 }
