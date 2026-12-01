@@ -356,7 +356,19 @@ fn open_windows_content_commands_are_granted_to_the_app_windows_only_and_never_s
         serde_json::from_str(include_str!("../capabilities/desktop-window-content.json"))
             .expect("the capability");
     assert_eq!(capability["local"], true);
-    assert_eq!(capability["windows"], json!(["main", "inbox", "messenger"]));
+    assert_eq!(
+        capability["windows"],
+        json!([
+            "main",
+            "inbox",
+            "messenger",
+            "home",
+            "code",
+            "library",
+            "runs",
+            "changes"
+        ])
+    );
     assert!(capability.get("remote").is_none());
     assert_eq!(
         capability["permissions"],

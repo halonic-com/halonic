@@ -23,6 +23,8 @@ use crate::shell;
 #[cfg(desktop)]
 mod actions;
 mod app_shortcuts;
+#[cfg(desktop)]
+mod app_windows;
 mod capabilities;
 mod device_keys;
 mod engine;

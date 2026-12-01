@@ -361,7 +361,19 @@ fn each_feedback_window_is_granted_only_its_own_commands_and_never_served() {
     let capture = capability(include_str!(
         "../capabilities/desktop-feedback-capture.json"
     ));
-    assert_eq!(capture["windows"], json!(["main", "inbox", "messenger"]));
+    assert_eq!(
+        capture["windows"],
+        json!([
+            "main",
+            "inbox",
+            "messenger",
+            "home",
+            "code",
+            "library",
+            "runs",
+            "changes"
+        ])
+    );
     assert_eq!(
         capture["permissions"],
         json!([
