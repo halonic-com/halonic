@@ -15,7 +15,11 @@ import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
 import { type HostMessaging, hostMessaging } from "./messaging/host-messaging.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
 import type { HostKeychain } from "./secrets/host-keychain.ts";
-import { openWorkspaceReporting } from "./server/opened-workspaces.ts";
+import {
+  closeOpenedWorkspace,
+  openWorkspaceReporting,
+  realRootsOf,
+} from "./server/opened-workspaces.ts";
 import type { HostConnection } from "./stdio/frame-stream.ts";
 import { ShellChannel } from "./stdio/shell-channel.ts";
 import { hostToolApprovalRoutes } from "./tool-approval/tool-approval-routes.ts";
@@ -69,7 +73,8 @@ export function hostHarnesses(version: string): Harness[] {
  * The host's connection id 0 when Studio's shell answers for its secrets
  * (`--keychain-relay`): the secrets channel, and the shell's notices of
  * folders the person opened, which join `workspaceRoots` (requirement
- * `agent-host.opened-workspaces`). `undefined` without the shell.
+ * `agent-host.opened-workspaces`) until it closes them. A folder the
+ * launcher named at start is never taken out. `undefined` without the shell.
  */
 export function shellChannelOf(
   keychain: HostKeychain | undefined,
@@ -78,12 +83,19 @@ export function shellChannelOf(
   log: (text: string) => void,
 ): HostConnection | undefined {
   if (keychain === undefined) return undefined;
+  // The real paths the shell's notices added, which are the only ones a close may take out.
+  const opened = new Set<string>();
+  const startRoots = realRootsOf(workspaceRoots);
   return new ShellChannel(
     keychain.channel,
     (folder) => {
-      openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
+      const result = openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
+      if ("added" in result && !startRoots.has(result.added)) opened.add(result.added);
     },
     profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
+    (folder) => {
+      closeOpenedWorkspace(workspaceRoots, opened, folder);
+    },
   );
 }
 

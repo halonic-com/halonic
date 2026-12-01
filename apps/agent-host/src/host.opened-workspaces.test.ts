@@ -63,22 +63,20 @@ async function relayedHost(extra: readonly string[]) {
   const headers = { host: `127.0.0.1:${relayPort}`, authorization: `Bearer ${token}` };
   const post = (path: string, body: unknown) =>
     relay.request(path, { method: "POST", headers, body: JSON.stringify(body) });
-  /** Names `folder` and resolves once the host answered that it handled it, as the shell waits. */
-  const name = async (folder: string) => {
+  /** Sends notice `op` for `folder` and resolves once the host answered it, as the shell waits. */
+  const notice = async (op: "open_workspace" | "close_workspace", folder: string) => {
     const answered = shell.noticed.length;
-    relay.sendFrame(
-      0,
-      FrameKind.data,
-      Buffer.from(JSON.stringify({ op: "open_workspace", folder })),
-    );
+    relay.sendFrame(0, FrameKind.data, Buffer.from(JSON.stringify({ op, folder })));
     await eventually(() => shell.noticed.length > answered);
     expect(shell.noticed.at(-1)).toBe(folder);
   };
+  const name = (folder: string) => notice("open_workspace", folder);
+  const close = (folder: string) => notice("close_workspace", folder);
   const stop = async () => {
     relay.streams.input.end();
     return await running;
   };
-  return { relay, errors, headers, post, name, stop };
+  return { relay, errors, headers, post, name, close, stop };
 }
 
 /** Resolves once `check` holds, looking again after each turn of the event loop. */
@@ -125,6 +123,29 @@ verifies("agent-host.opened-workspaces", () => {
       expect(host.errors.join("")).toContain("profile folder");
       const answer = await host.post("/v1/paperclip/connections", { workspace: profileFolder });
       expect(answer.status).toBe(404);
+      expect(await host.stop()).toBe(0);
+    });
+  });
+
+  describe("the shell closes a folder it named", () => {
+    it("stops serving the folder once the host answers the close", async () => {
+      const host = await relayedHost([]);
+      const connections = () => host.post("/v1/paperclip/connections", { workspace });
+      await host.name(workspace);
+      expect((await connections()).status).toBe(200);
+
+      await host.close(workspace);
+      const after = await connections();
+      expect(after.status).toBe(404);
+      expect(JSON.parse(after.body)).toMatchObject({ error: { kind: "unknown_workspace" } });
+      expect(await host.stop()).toBe(0);
+    });
+
+    it("never takes out a folder the launcher named at start", async () => {
+      const host = await relayedHost(["--sweep-root", workspace]);
+      await host.name(workspace);
+      await host.close(workspace);
+      expect((await host.post("/v1/paperclip/connections", { workspace })).status).toBe(200);
       expect(await host.stop()).toBe(0);
     });
   });

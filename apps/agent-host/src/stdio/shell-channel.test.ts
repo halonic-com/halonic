@@ -53,15 +53,46 @@ verifies("agent-host.opened-workspaces", () => {
       });
     });
 
+    it("takes a close notice for itself and answers noticed once the folder is closed", () => {
+      const sent: Buffer[] = [];
+      const closed: string[] = [];
+      const channel = new ShellChannel(
+        recordingSecrets(),
+        () => {},
+        undefined,
+        (folder) => {
+          closed.push(folder);
+          expect(sent).toHaveLength(0);
+        },
+      );
+      channel.open({ send: (frame) => sent.push(frame) });
+
+      channel.receive(dataFrame({ op: "close_workspace", folder: "/work/acme" }));
+
+      expect(closed).toEqual(["/work/acme"]);
+      const answers = new FrameDecoder().push(Buffer.concat(sent));
+      expect(JSON.parse(answers[0]?.bytes.toString("utf8") ?? "")).toEqual({
+        op: "noticed",
+        folder: "/work/acme",
+      });
+    });
+
     it("passes anything that isn't exactly a notice to the secrets channel, which judges it", () => {
       const secrets = recordingSecrets();
       const opened: string[] = [];
-      const channel = new ShellChannel(secrets, (folder) => opened.push(folder));
+      const channel = new ShellChannel(
+        secrets,
+        (folder) => opened.push(folder),
+        undefined,
+        (folder) => opened.push(folder),
+      );
       const notNotices = [
         { op: "open_workspace", folder: "/work/acme", extra: true },
         { op: "open_workspace", folder: "" },
         { op: "open_workspace", folder: 7 },
-        { op: "close_workspace", folder: "/work/acme" },
+        { op: "close_workspace", folder: "/work/acme", extra: true },
+        { op: "close_workspace", folder: "" },
+        { op: "remove_workspace", folder: "/work/acme" },
         { op: "open_workspace" },
       ];
       for (const value of notNotices) channel.receive(dataFrame(value));

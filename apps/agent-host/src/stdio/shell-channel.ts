@@ -9,8 +9,19 @@ export interface OpenWorkspaceNotice {
 }
 
 /**
- * The host's answer to an {@link OpenWorkspaceNotice}, sent once it has
- * added the folder or refused it, so the shell can wait for it before its
+ * The shell's notice that the person closed a folder it named with an
+ * {@link OpenWorkspaceNotice}. The shell waits for `noticed` before it takes
+ * the folder away (for the WSL host, unmounts it), so the host stops serving
+ * it first.
+ */
+export interface CloseWorkspaceNotice {
+  op: "close_workspace";
+  folder: string;
+}
+
+/**
+ * The host's answer to an {@link OpenWorkspaceNotice} or a
+ * {@link CloseWorkspaceNotice}, sent once it has handled the folder, so the shell can wait for it before its
  * next request. It names the folder as the notice did, and nothing else.
  */
 export interface NoticedAnswer {
@@ -46,8 +57,9 @@ export interface ConfirmerKeyAnswer {
  *
  * - the host's secret requests and the shell's answers, which go to
  *   `secrets` unchanged (requirement `agent-host.keychain-secrets`);
- * - the shell's {@link OpenWorkspaceNotice}s, which go to `openWorkspace`,
- *   each answered with a {@link NoticedAnswer} once it is handled.
+ * - the shell's {@link OpenWorkspaceNotice}s and {@link CloseWorkspaceNotice}s,
+ *   which go to `openWorkspace` and `closeWorkspace`, each answered with a
+ *   {@link NoticedAnswer} once it is handled.
  *
  * A notice has exactly the fields `op` and `folder`, and an answer never
  * has `op`, so the two can't be taken for each other. Anything that isn't a
@@ -61,20 +73,24 @@ export class ShellChannel implements HostConnection {
   readonly #secrets: HostConnection;
   readonly #openWorkspace: (folder: string) => void;
   readonly #registerConfirmerKey: ((publicKey: string) => Promise<ConfirmerKeyResult>) | undefined;
+  readonly #closeWorkspace: (folder: string) => void;
   #sink: FrameSink | undefined;
 
   /**
    * @param openWorkspace - takes each folder the shell names; it reports its own refusals
    * @param registerConfirmerKey - keeps the desktop's confirmer key; without it every key is refused
+   * @param closeWorkspace - stops serving a folder the shell closed; without it a close changes nothing
    */
   constructor(
     secrets: HostConnection,
     openWorkspace: (folder: string) => void,
     registerConfirmerKey?: (publicKey: string) => Promise<ConfirmerKeyResult>,
+    closeWorkspace: (folder: string) => void = () => {},
   ) {
     this.#secrets = secrets;
     this.#openWorkspace = openWorkspace;
     this.#registerConfirmerKey = registerConfirmerKey;
+    this.#closeWorkspace = closeWorkspace;
   }
 
   open(sink: FrameSink): void {
@@ -88,13 +104,15 @@ export class ShellChannel implements HostConnection {
       void this.#confirmerKey(keyNotice.publicKey);
       return;
     }
-    const notice = openWorkspaceNoticeOf(frame);
+    const notice = workspaceNoticeOf(frame);
     if (notice === undefined) {
       this.#secrets.receive(frame);
       return;
     }
-    this.#openWorkspace(notice.folder);
-    // The folder is added (or refused) before the shell hears back, so its next request finds it.
+    if (notice.op === "open_workspace") this.#openWorkspace(notice.folder);
+    else this.#closeWorkspace(notice.folder);
+    // The folder is handled before the shell hears back: its next request finds it, or a
+    // closed folder is no longer served when the shell takes it away.
     this.#answer({ op: "noticed", folder: notice.folder });
   }
 
@@ -128,14 +146,17 @@ export function confirmerKeyNoticeOf(frame: Frame): ConfirmerKeyNotice | undefin
   return { op, publicKey };
 }
 
-/** The notice `frame` holds, or `undefined` when it holds anything else. */
-export function openWorkspaceNoticeOf(frame: Frame): OpenWorkspaceNotice | undefined {
+/** The open or close notice `frame` holds, or `undefined` when it holds anything else. */
+export function workspaceNoticeOf(
+  frame: Frame,
+): OpenWorkspaceNotice | CloseWorkspaceNotice | undefined {
   const value = jsonObjectOf(frame);
   if (value === undefined) return undefined;
   const fields = Object.keys(value).sort();
   if (fields.length !== 2 || fields[0] !== "folder" || fields[1] !== "op") return undefined;
   const { op, folder } = value;
-  if (op !== "open_workspace" || typeof folder !== "string" || folder === "") return undefined;
+  if (op !== "open_workspace" && op !== "close_workspace") return undefined;
+  if (typeof folder !== "string" || folder === "") return undefined;
   return { op, folder };
 }
 
