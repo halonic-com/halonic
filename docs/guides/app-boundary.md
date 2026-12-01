@@ -6,16 +6,16 @@ boundary, `@halonicjs/app`, and nothing else from the engine. The desktop
 screens aren't there yet (see below). This page is for anyone who writes a
 renderer or moves feature logic out of React.
 
-
 ## What a renderer imports
 
 A second renderer imports `@halonicjs/app` only. It never imports an adapter,
 the engine, `node:*` or a provider SDK.
 
 The desktop screens are not that strict today. The layer rule lets them import
-any core package (`@halonicjs/ports`, `std`, `events`, `format`) and the Studio
-shell, and they read some services' state directly. The `renderer-free` check
-below shrinks that gap. What a renderer needs from the app comes in three
+any core package (`@halonicjs/ports`, `@halonicjs/std`, `@halonicjs/events`,
+`@halonicjs/format`) and the Studio shell, and they read some services' state
+directly. That gap is what a move to the boundary closes; the `renderer-free`
+check below only keeps React, Tauri and `localStorage` out of feature logic. What a renderer needs from the app comes in three
 forms:
 
 - **Services**, by key.
@@ -54,11 +54,12 @@ const reply = await scope.commands.call({ id: "1", command: "workspace.save" });
 The `nav.*` commands are the exception: they are not on the workspace scope.
 The Studio registers them per open workspace on the shell's `TabNavigation`,
 which has its own buses, and the active tab holds the history. A client that
-sends `nav.go` through `scope.commands.call` or `serveApp(scope)` gets "No
+sends `nav.go` through `scope.commands.call` or over the transport gets "No
 handler". Their envelope ids (`navigation:N`) repeat across workspaces.
 
-A renderer never reaches into a service's state. It sends a command and
-listens for the events that follow.
+A second renderer never reaches into a service's state. It sends a command and
+listens for the events that follow. Over `serveApp` it gets only commands and
+events, no services by key.
 
 ## Plain data
 
@@ -66,9 +67,10 @@ Everything that crosses the boundary is plain data: a value that survives
 `structuredClone` and JSON unchanged. That means no class instances, `Date`,
 `Map`, functions or React state, and no `NaN` or `Infinity`. A command result
 or event payload that isn't plain data fails the kernel's tests, and the
-command bus answers it with `ok: false`. To check a value yourself, use
+command bus answers it with `ok: false`. A feature's own tests catch the same
+problem when they run it with `HeadlessApp`. To check a value yourself, use
 `plainDataProblem(value)`: it names the path of the first problem, such as
-`$.at is a Date, not a plain object.` (the whole message).
+`$.at is a Date, not a plain object.`.
 
 Send an error as `{ name, message }`, not as an `Error`.
 
@@ -116,13 +118,13 @@ Where a window is, is plain data: `{ view, params }`. A view is a name
 such as `inbox`, with optional `/` parts (`runs/step`). A route without
 parameters is its view alone. Parameter values are
 strings only. The Studio's views are the places, item kinds and rail pages
-that features add in their `feature.ts`; a route to any other view is refused
+that features add in their `feature.ts`, plus the view of a freely named place
+(`place`, with `key`, `step` and `asked`); a route to any other view is refused
 by `nav.go`.
 
 Going somewhere is a command on the workspace's `TabNavigation`: `nav.go`
-(`{ route, replace? }`), `nav.back`, `nav.forward` and `nav.current`. Each
-answers a `Result` holding the current route and whether back and forward go
-anywhere, and `nav.changed` is the event when the route changes. The shell
+(`{ route, replace? }`, answers a `Result`), `nav.back`, `nav.forward` and
+`nav.current` (these answer `{ route, canGoBack, canGoForward }` itself), and `nav.changed` is the event when the route changes. The shell
 draws from the current route.
 
 **The deep-link form.** A route also has a stable text form: the view, then
