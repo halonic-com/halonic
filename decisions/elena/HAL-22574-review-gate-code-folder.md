@@ -2,6 +2,7 @@
 
 - Approval: HAL-22568, plan approved by Liam (decision 7); Liam signs this note in review, with the security reviewer
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:3Q3I3CRL/oUJk9rGRpEYcw7t1TxRC76GeAOFaiyHsTMTFmJoVTzy6v8ZB1XQG7kDeG6INDrThZ+u55HdGcLCBQ==
 
 ## What changes
 
