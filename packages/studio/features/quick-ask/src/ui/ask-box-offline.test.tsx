@@ -14,7 +14,14 @@ import {
   textBox,
   typeIn,
 } from "../test-support/box-page.tsx";
-import { agent, chat, FakeMessenger, message, offline } from "../test-support/fake-messenger.ts";
+import {
+  agent,
+  chat,
+  FakeMessenger,
+  Held,
+  message,
+  offline,
+} from "../test-support/fake-messenger.ts";
 import { unmountAll } from "../test-support/render.tsx";
 
 const chief = agent("Chief");
@@ -110,11 +117,13 @@ verifies("quick-ask.offline", () => {
     });
 
     it("says the source is offline with the lost line when the agents' watch no longer hears changes", async () => {
-      // A broken change feed ends the watch the box started when it opened, while the answer's
-      // watch, started later, still hears; the click test's step 19 found the lost line but no
-      // hint and no Offline in the picker that way (HAL-22587).
+      // The host doesn't report a source going offline as a change when another request found it
+      // first, so only a read that happens to start later sees it. The click test's step 19 found
+      // the lost line but no hint and no Offline in the picker when that was the answer's read
+      // alone (HAL-22587); here the agents' watch misses the change for good.
       const messenger = new FakeMessenger([workingChief, chat(liam)]);
       const { page } = await openBox(messenger);
+      expect(messenger.listeners.size).toBe(1);
       const [agentsWatch] = messenger.listeners;
       if (agentsWatch !== undefined) messenger.listeners.delete(agentsWatch);
       await ask(page, "Where are we?");
@@ -125,6 +134,29 @@ verifies("quick-ask.offline", () => {
         "Paperclip · Acme is offline",
       );
       expect((await pickerRow(page, "Chief"))?.textContent).toContain("Offline");
+    });
+
+    it("keeps the hint offline when an older read of the agents lands after the answer's newer one", async () => {
+      const messenger = new FakeMessenger([workingChief, chat(liam)]);
+      const { page } = await openBox(messenger);
+      await ask(page, "Where are we?");
+      const held = new Held();
+      const online = messenger.chats;
+      vi.spyOn(messenger, "rows").mockImplementationOnce(async () => {
+        await held.promise;
+        return online;
+      });
+      // The agents' watch hears first and reads online rows, held; the answer's read lands offline.
+      await sourceNow(messenger, [offline(workingChief), chat(liam)]);
+      expect(messenger.rows).toHaveBeenCalledTimes(2);
+      expect(page.querySelector("footer [data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
+
+      await act(async () => held.release());
+      expect(page.querySelector("footer [data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
     });
 
     it("keeps the agents shown when a read again finds none", async () => {

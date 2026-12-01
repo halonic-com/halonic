@@ -167,17 +167,19 @@ export class AskSession {
   }
 
   /**
-   * Tells `listener` the agents to offer each time a source changes, until the returned function
-   * is called, so the hint row and the picker follow a source going offline and coming back. One
-   * read at a time, in order; a failed read is logged and the next change reads again.
+   * Tells `listener` the agents to offer now, and again each time a source changes, until the
+   * returned function is called, so the hint row and the picker follow a source going offline and
+   * coming back. The first read catches a change made since the box opened, which no later change
+   * may report. One read at a time, in order; a failed read is logged and the next change reads
+   * again.
    *
    * `known` are the agents offered so far. A read can list an offline source's chat without its
    * agent; that chat keeps its known agent with the row as read, so the hint row still says the
    * source is offline (HAL-22551), as the answer's lost line does.
    *
-   * The answer's reads tell `listener` too, so the hint row says what the lost line says even when
-   * this watch no longer hears changes, as after a broken change feed (HAL-22587). A read that
-   * lands after a newer one is left out.
+   * The answer's reads tell `listener` too, so the hint row says what the lost line says. The host
+   * doesn't always report a source going offline as a change, so the only read that sees it may be
+   * the answer's (HAL-22587). A read that lands after a newer one is left out.
    */
   watchAgents(
     listener: (agents: readonly AskAgent[]) => void,
@@ -198,14 +200,16 @@ export class AskSession {
     const readOnce = async (): Promise<void> => {
       if (!stopped) await this.#rows();
     };
-    const stopWatching = this.#messenger.watch(() => {
+    const read = (): void => {
       reading = reading.then(readOnce).catch((error: unknown) => {
         console.error(
           "Quick ask couldn't read the agents again; it reads on the next change:",
           error,
         );
       });
-    });
+    };
+    const stopWatching = this.#messenger.watch(read);
+    read();
     return () => {
       stopped = true;
       this.#hearing.delete(hear);

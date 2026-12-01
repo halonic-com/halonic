@@ -2,7 +2,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, expect, it, vi } from "vitest";
 import { AskMemory, type AskStorage, memoryStorage } from "./ask-memory.ts";
 import { type AskAgent, AskSession } from "./ask-session.ts";
-import { agent, chat, FakeMessenger } from "./test-support/fake-messenger.ts";
+import { agent, chat, FakeMessenger, offline } from "./test-support/fake-messenger.ts";
 
 const chief = agent("Chief");
 const liam = agent("Liam");
@@ -124,5 +124,22 @@ verifies("quick-ask.session", () => {
 
     expect(await session.ask(opening.agent, "  ")).toEqual({ kind: "not-sent", reason: "blank" });
     expect(sendText).not.toHaveBeenCalled();
+  });
+});
+
+verifies("quick-ask.offline", () => {
+  it("reads the agents as soon as it watches them, without waiting for a change", async () => {
+    const messenger = new FakeMessenger([chat(chief)]);
+    const { session } = sessionWith(messenger);
+    await ready(session);
+    // The source went offline between the opening read and the watch, and no change comes after.
+    messenger.chats = [offline(chat(chief))];
+    const reads: (readonly AskAgent[])[] = [];
+
+    const stop = session.watchAgents((agents) => reads.push(agents));
+    await vi.waitFor(() => expect(reads).toHaveLength(1));
+    stop();
+
+    expect(reads[0]?.[0]?.row.source?.state.kind).toBe("offline");
   });
 });
