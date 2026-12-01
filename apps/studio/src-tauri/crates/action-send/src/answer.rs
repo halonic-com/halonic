@@ -23,10 +23,16 @@ const REMOVED: &str = "[removed]";
 /// prefix.
 const LONG_KEY_CHARS: usize = 32;
 
-/// A list answer held more than one item: a step reads or changes exactly
-/// one thing, so the shell keeps nothing from it.
+/// Why the shell kept nothing from a `2xx` answer.
 #[derive(Debug, PartialEq, Eq)]
-pub struct MoreThanOne;
+pub enum NotKept {
+    /// A list answer held more than one item: a step reads or changes exactly
+    /// one thing.
+    MoreThanOne,
+    /// The body isn't JSON (its content type doesn't say `json`, or it
+    /// doesn't parse), such as a proxy's HTML page (HAL-22484).
+    Unreadable,
+}
 
 /// The answer's body as JSON, or `None` when it isn't JSON.
 fn json_body(answer: &Answer) -> Option<Value> {
@@ -43,7 +49,7 @@ fn json_body(answer: &Answer) -> Option<Value> {
 /// itself. An envelope's are its `result` object's; when `result` is a list,
 /// they are its one item's, if any, plus `total_count` from `result_info`,
 /// and a list of more than one is refused (Liam's conditions on HAL-20239).
-fn answer_fields(body: Value, shape: AnswerShape) -> Result<Map<String, Value>, MoreThanOne> {
+fn answer_fields(body: Value, shape: AnswerShape) -> Result<Map<String, Value>, NotKept> {
     let Value::Object(mut fields) = body else {
         return Ok(Map::new());
     };
@@ -59,7 +65,7 @@ fn answer_fields(body: Value, shape: AnswerShape) -> Result<Map<String, Value>, 
                 .and_then(Value::as_u64)
                 .unwrap_or_else(|| u64::try_from(items.len()).unwrap_or(u64::MAX));
             if items.len() > 1 || total_count > 1 {
-                return Err(MoreThanOne);
+                return Err(NotKept::MoreThanOne);
             }
             let mut one = match items.into_iter().next() {
                 Some(Value::Object(item)) => item,
@@ -85,9 +91,10 @@ fn found_fields(body: &Value, shape: AnswerShape, find: &[(String, Value)]) -> M
         .unwrap_or_default()
 }
 
-/// The route's kept fields that the answer has as plain values. Nothing
-/// when the answer isn't a JSON object, or, for a route with a `find`, when
-/// no item of its list matches. A dotted name such as
+/// The route's kept fields that the answer has as plain values.
+/// [`NotKept::Unreadable`] when the route keeps fields and the body isn't
+/// JSON. Nothing when the answer isn't a JSON object, or, for a route with a
+/// `find`, when no item of its list matches. A dotted name such as
 /// `triggering_actor.login` walks into objects, one key per segment, and the
 /// value comes back under the dotted name; a path that is missing or passes
 /// through a non-object is left out. A text or number value that holds a
@@ -99,9 +106,13 @@ pub fn kept_fields(
     keep: &[String],
     find: Option<&[(String, Value)]>,
     hidden: &[&str],
-) -> Result<Map<String, Value>, MoreThanOne> {
+) -> Result<Map<String, Value>, NotKept> {
     let Some(body) = json_body(answer) else {
-        return Ok(Map::new());
+        return if keep.is_empty() {
+            Ok(Map::new())
+        } else {
+            Err(NotKept::Unreadable)
+        };
     };
     let fields = match find {
         Some(find) => found_fields(&body, shape, find),

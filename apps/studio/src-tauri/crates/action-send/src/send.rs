@@ -16,7 +16,7 @@ use serde_json::{Map, Value};
 use url::Url;
 
 use crate::account::Account;
-use crate::answer::{MoreThanOne, cleaned_text, kept_fields, redirect_text};
+use crate::answer::{NotKept, cleaned_text, kept_fields, redirect_text};
 use crate::ask::{AskSheet, Mismatch, Typed, TypedText, body_bytes, checked, secret_fields};
 use crate::call::{PreparedCall, Refusal, SendRequest, prepare};
 use crate::routes::{BodyKind, Method, Risk, RouteList};
@@ -233,15 +233,20 @@ impl<T: Transport, K: Tokens, D: Dialogs> Sender<'_, T, K, D> {
                 Ok(kept) => (kept, None),
                 // A write has already happened, so it keeps nothing but never
                 // reads as failed, which would invite a second run.
-                Err(MoreThanOne) if call.route.method != Method::Get => {
+                Err(not_kept) if call.route.method != Method::Get => {
                     (self.log)(format!(
-                        "action_send {step}: more than one match, kept nothing"
+                        "action_send {step}: {}, kept nothing",
+                        not_kept_name(&not_kept)
                     ));
                     (Map::new(), None)
                 }
-                Err(MoreThanOne) => {
-                    (self.log)(format!("action_send {step}: more than one match"));
-                    (Map::new(), Some(Unusable::MoreThanOne))
+                Err(not_kept) => {
+                    (self.log)(format!("action_send {step}: {}", not_kept_name(&not_kept)));
+                    let unusable = match not_kept {
+                        NotKept::MoreThanOne => Unusable::MoreThanOne,
+                        NotKept::Unreadable => Unusable::Unreadable,
+                    };
+                    (Map::new(), Some(unusable))
                 }
             };
             return SendResult::Answered {
@@ -340,6 +345,13 @@ fn target_values(call: &PreparedCall<'_>, request: &SendRequest) -> BTreeMap<Str
         values.entry(name).or_insert(text);
     }
     values
+}
+
+fn not_kept_name(not_kept: &NotKept) -> &'static str {
+    match not_kept {
+        NotKept::MoreThanOne => "more than one match",
+        NotKept::Unreadable => "the answer couldn't be read",
+    }
 }
 
 fn refusal_name(reason: Refusal) -> &'static str {
