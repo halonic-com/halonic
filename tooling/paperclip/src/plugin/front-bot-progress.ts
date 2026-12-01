@@ -70,6 +70,7 @@ interface Watch {
   readonly settings: ActiveNotesSettings;
   readonly runId: string;
   readonly agentName: string;
+  /** When the board user sent the message: the 30 s wait counts from there, as the person sees it. */
   readonly startedAt: number;
   cursor: LogCursor;
   steps: StepLog;
@@ -92,7 +93,7 @@ async function runOf(
   return readableRunId(runId) ? runId : undefined;
 }
 
-/** Whether a note is due now: enough time since the run's start and the last note, new steps, room left. */
+/** Whether a note is due: enough time since the message and the last note, new steps, room left. */
 function noteDue(watch: Watch, now: number): boolean {
   const { firstNoteAfterMs, noteGapMs, maxNotesPerRun } = progressTiming;
   if (watch.notes.length >= maxNotesPerRun || watch.steps.changed.length === 0) return false;
@@ -219,10 +220,18 @@ async function watchFor(
   const scene = await sceneOf(ctx, event.companyId, taskId, commentId);
   if (scene === undefined || inputBlock(scene) !== undefined) return undefined;
   const runId = await runOf(ctx, deps, scene);
-  if (runId === undefined) return undefined;
+  if (runId === undefined) {
+    // Logged, so a trial with no notes tells "no run" apart from "nothing due" (HAL-19704).
+    ctx.logger.info("Front bot: progress notes not started (no_run).", {
+      companyId: event.companyId,
+    });
+    return undefined;
+  }
   const agents = await ctx.agents.list({ companyId: event.companyId, limit: 500 });
   const agentName = agents.find((agent) => agent.id === scene.agentId)?.name ?? "the agent";
-  const startedAt = deps.now().getTime();
+  // From the message, not from when the run showed: a run found 30 s late would otherwise
+  // get its first note a minute in, after most chat answers (trial 1 on HAL-19704).
+  const startedAt = new Date(scene.message.createdAt).getTime();
   return {
     scene,
     settings,
