@@ -177,10 +177,11 @@ test("at 768px the text of every name keeps 2px or more from each edge of the ra
   const railBox = await box(rail);
   await expect(rail.locator("[data-rail-name]", { hasText: "Messenger" })).toBeVisible();
   const drawnInInter = await page.evaluate(async (font) => {
-    await document.fonts.load(font);
+    // `check` is true when no face matches the family at all; `load` then resolves empty.
+    const faces = await document.fonts.load(font);
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    return document.fonts.check(font);
+    return faces.length > 0 && document.fonts.check(font);
   }, nameFont);
   expect(drawnInInter, "the page draws the rail's names in Inter").toBe(true);
   const texts = await rail.locator("[data-rail-name]").evaluateAll((names) =>

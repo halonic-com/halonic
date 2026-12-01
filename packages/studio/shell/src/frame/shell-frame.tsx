@@ -197,8 +197,8 @@ function desktopColumnClass(desktop: boolean, besideSidebar: boolean): string {
 /**
  * The desktop's frame: 8px on the right and at the bottom. The rail is the window's first 64px
  * (the approved mockup, v26 on HAL-20617), so the frame's 8px on the left is there only without it.
- * In a narrow window the title bar starts 20px in (16px in a short one), so its Places button sits
- * on the rail's axis (`narrowTitleBarStart`); in a wide one the mark places itself (`TitleBarBrand`).
+ * A narrow window's title bar starts 20px in (16px in a short one): its Places button sits on
+ * the rail's axis (`narrowTitleBarStart`). In a wide one the mark places itself (`TitleBarBrand`).
  */
 function desktopFrameClass(desktop: boolean, hasRail: boolean): string {
   if (!desktop) return "bg-surface";
