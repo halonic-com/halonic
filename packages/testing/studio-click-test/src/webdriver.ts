@@ -345,15 +345,38 @@ const focusedScript = `
   };
 `;
 
-async function command(
+/**
+ * How long one WebDriver command may take before the click test gives up on it. Scripts time out
+ * after 30 s in the driver itself; without a limit here a call the driver never answers waits for
+ * Node's own 5 minutes and fails as a bare "fetch failed", with no word of the call (HAL-22695).
+ */
+export const commandTimeoutMs = 120_000;
+
+/**
+ * Sends one WebDriver command and returns its `value`. A command that gets no answer, or none
+ * within {@link commandTimeoutMs}, fails naming the method and path, so a step's note says which
+ * call it was. `send` is `fetch`; tests give a fake.
+ */
+export async function command(
   base: string,
   method: string,
   path: string,
   body?: unknown,
+  send: typeof fetch = fetch,
 ): Promise<unknown> {
-  const init: RequestInit = { method, headers: { "content-type": "application/json" } };
+  const init: RequestInit = {
+    method,
+    headers: { "content-type": "application/json" },
+    signal: AbortSignal.timeout(commandTimeoutMs),
+  };
   if (body !== undefined) init.body = JSON.stringify(body);
-  const response = await fetch(`${base}${path}`, init);
+  let response: Response;
+  try {
+    response = await send(`${base}${path}`, init);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new WebDriverError("no answer", `${method} ${path || "/"}: ${reason}`);
+  }
   const parsed: unknown = await response.json();
   const value = isRecord(parsed) ? parsed["value"] : undefined;
   if (!response.ok) {

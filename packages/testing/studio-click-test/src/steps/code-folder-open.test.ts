@@ -131,6 +131,18 @@ verifies("studio-click-test.code-folder-open-step", () => {
       );
     });
 
+    it("takes the dialog's Win32 folder box when UI Automation shows only the search box", async () => {
+      // On the runner UI Automation listed only 'Search Box' in the Select Folder dialog (HAL-22695).
+      const runner = fakeRunner({ code: 0, output: "" });
+      await pickInFolderPicker(pickedFolder, 30_000, runner.run);
+      const [script] = runner.scripts;
+      expect(script).toContain(
+        "[ClickTest.Picker]::FolderBox([System.IntPtr]$dialog.Current.NativeWindowHandle)",
+      );
+      expect(script).toContain("if (id == 1148 || id == 1152) return true;");
+      expect(script).toContain("[void][ClickTest.Picker]::SetText($box, $env:CLICK_TEST_FOLDER)");
+    });
+
     it("says when no picker showed in time, and passes on what the script printed", async () => {
       const notShown = fakeRunner({ code: 3, output: "" });
       await expect(pickInFolderPicker(pickedFolder, 30_000, notShown.run)).resolves.toBe(
