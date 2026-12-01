@@ -400,8 +400,17 @@ verifies("action-steppers.shell-check-gate", () => {
       expect(run.current().stage).toEqual({ kind: "changed", message: stillOnline, changes: [] });
       // The requester's view didn't change: the line says what the rule says, not "state-changed".
       expect(run.current().steps[1]?.outcome).toEqual({ kind: "failed", message: stillOnline });
-      expect(answers.map((answer) => answer.kind === "action-result" && answer.outcome)).toEqual([
-        "failed",
+      // The whole answer, so a `requires` stop can't let what the check read out unnoticed: the
+      // check kept `status` and `name`, and neither leaves (`action-steppers.expect-stop`).
+      expect(answers).toEqual([
+        {
+          kind: "action-result",
+          outcome: "failed",
+          steps: [
+            { step: 1, outcome: "succeeded", status: 200 },
+            { step: 2, outcome: "failed", failure: "state-changed" },
+          ],
+        },
       ]);
     });
 
