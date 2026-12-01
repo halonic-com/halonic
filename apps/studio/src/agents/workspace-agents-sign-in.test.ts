@@ -5,6 +5,7 @@ import type { WorkspaceAgentsParts } from "./workspace-agents-parts.ts";
 
 /** A workspace with the one agent `writer` in the hub `acme`; it is only read here. */
 const store: Record<string, string> = {
+  "workspace.yaml": "id: acme\nname: Acme\n",
   "models.yaml": "aliases:\n  fast:\n    provider: anthropic\n    model: claude-haiku\n",
   "hubs/acme/hub.yaml": "id: acme\nname: Acme\n",
   "hubs/acme/agents/writer.agent.yaml":

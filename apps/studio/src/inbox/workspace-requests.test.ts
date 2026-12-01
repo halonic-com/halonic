@@ -22,6 +22,7 @@ function setup(
   options: { engine?: boolean; monthBudget?: WorkspaceRequestsParts["monthBudget"] } = {},
 ) {
   const store: Record<string, string> = {
+    "workspace.yaml": "id: acme\nname: Acme\n",
     "hubs/support/hub.yaml": "id: support\nname: Support\n",
     "hubs/support/workflows/support-reply.workflow.yaml": supportReply,
     "hubs/support/workflows/triage.workflow.yaml": triage,
@@ -62,7 +63,9 @@ verifies("studio.inbox-requests", () => {
   it("reads each file once for one offer, however many workflows there are", async () => {
     const { requests, read } = setup();
     await requests.offered();
-    expect(read).toHaveBeenCalledTimes(3);
+    // `workspace.yaml`, the hub and its two workflows: the layout's look at the settings is the
+    // load's read of them (HAL-22571).
+    expect(read).toHaveBeenCalledTimes(4);
   });
 
   it("starts the workflow with the message as the start field's input", async () => {

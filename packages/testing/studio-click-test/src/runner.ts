@@ -60,6 +60,16 @@ export interface StepContext {
   readonly demoFiles: DemoFiles;
   /** The sandbox parts as the WSL setup would find them: their pins, beside the app or kept. */
   readonly sandboxParts: () => Promise<SandboxPart[]>;
+  /**
+   * Makes the folder `name` in Documents afresh with `files`, by their paths in it, and picks it
+   * in the shell's folder picker once that shows, waiting at most `waitMs`. Resolves to why it
+   * couldn't, or undefined once picked.
+   */
+  readonly pickNewFolder: (
+    name: string,
+    files: Readonly<Record<string, string>>,
+    waitMs: number,
+  ) => Promise<string | undefined>;
 }
 
 /** Reads and writes a file of the demo's folder, by its path in the demo, such as `providers/mock.yaml`. */

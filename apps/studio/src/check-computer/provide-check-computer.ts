@@ -8,8 +8,8 @@ import { GoogleSetupAccountsService } from "@halonicjs/studio-feature-google-set
 import { ModelKeysService } from "@halonicjs/studio-feature-models/api";
 import { RunsSourceService } from "@halonicjs/studio-feature-runs/api";
 import type { KeyboardPlatform } from "@halonicjs/studio-shell";
-import { loadWorkspace } from "@halonicjs/workspace";
 import type { LateEngine } from "../engine/late-engine.ts";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { halonicVersion } from "../studio/open-trusts.ts";
 import { aboutHalonic } from "../studio/start-watch.ts";
 import { googleSetupFacts } from "./google-setups.ts";
@@ -37,7 +37,7 @@ export interface CheckComputerParts {
  */
 export function provideCheckComputer(services: ServiceRegistry, parts: CheckComputerParts): void {
   const { files, location, name, transport, engine } = parts;
-  const workspace = () => loadWorkspace(new TauriDefinitionStore(files, location));
+  const workspace = () => loadOpenFolder(new TauriDefinitionStore(files, location));
   const sample = services.get(SampleWorkspaceService);
   const keys = services.get(ModelKeysService);
   const runs = services.get(RunsSourceService);

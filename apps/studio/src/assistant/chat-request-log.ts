@@ -1,3 +1,4 @@
+import { loadOpenFolder } from "../studio/folder-items.ts";
 // The local request log a Build chat about a local integration reads
 // (`assistant.build.read-request-log`). The chat is about a connector; a
 // connector of the `integration` transport names the integration's folder,
@@ -10,7 +11,7 @@ import {
 import { integrationsFolder, type RequestLogLine, readIntegrationSheets } from "@halonicjs/app";
 import type { LocalIntegration, RequestLogReading } from "@halonicjs/assistant";
 import { type DefinitionSource, type SavedChatAbout, segmentAsOpened } from "@halonicjs/ports";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
 
 /** Reads one local integration's request log, by the id its sheet names, oldest first. */
 export type RequestLogs = (integration: string) => Promise<readonly RequestLogLine[]>;
@@ -38,7 +39,7 @@ export function requestLogReading(
   logs: RequestLogs,
 ): RequestLogReading {
   return {
-    integration: async () => localIntegrationOf(await loadWorkspace(files), files, await about()),
+    integration: async () => localIntegrationOf(await loadOpenFolder(files), files, await about()),
     lines: logs,
   };
 }

@@ -8,13 +8,8 @@ import type {
   SummarizeOutcome,
 } from "@halonicjs/studio-feature-library/api";
 import { EngineNotAnswering } from "@halonicjs/studio-shell";
-import {
-  filesOf,
-  isOnThisMachine,
-  type LoadedWorkspace,
-  loadWorkspace,
-  resolveModel,
-} from "@halonicjs/workspace";
+import { filesOf, isOnThisMachine, type LoadedWorkspace, resolveModel } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { checkedSource, unsavedSource } from "./workspace-library-items.ts";
 import type { WorkspaceSkillsParts } from "./workspace-skills.ts";
 
@@ -124,7 +119,7 @@ export class WorkspaceKnowledge implements KnowledgeHost {
   }
 
   async summarize(source: KnowledgeRef): Promise<SummarizeOutcome> {
-    const workspace = await loadWorkspace(checkedSource(this.#parts.files));
+    const workspace = await loadOpenFolder(checkedSource(this.#parts.files));
     const found = await this.#find(source, workspace);
     const folder = found === undefined ? undefined : folderOf(found.config);
     if (found === undefined || found.provider !== "files" || folder === undefined) {
@@ -172,7 +167,7 @@ export class WorkspaceKnowledge implements KnowledgeHost {
   }
 
   async usage(source: KnowledgeRef) {
-    const workspace = await loadWorkspace(unsavedSource(this.#parts.files));
+    const workspace = await loadOpenFolder(unsavedSource(this.#parts.files));
     return whoUses(workspace, { kind: "knowledge", id: source.id, hub: source.hub });
   }
 
@@ -182,7 +177,7 @@ export class WorkspaceKnowledge implements KnowledgeHost {
 
   /** The source's file as the workspace loaded it; `undefined` when it didn't parse. */
   async #find(source: KnowledgeRef, loaded?: LoadedWorkspace) {
-    const workspace = loaded ?? (await loadWorkspace(unsavedSource(this.#parts.files)));
+    const workspace = loaded ?? (await loadOpenFolder(unsavedSource(this.#parts.files)));
     return filesOf(workspace, "knowledge").find(
       (file) => file.hub === source.hub && file.value.id === source.id,
     )?.value;

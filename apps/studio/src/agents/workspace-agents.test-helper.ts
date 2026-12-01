@@ -22,6 +22,7 @@ export function setup(
   > = {},
 ) {
   const store: Record<string, string> = {
+    "workspace.yaml": "id: acme\nname: Acme\n",
     "models.yaml":
       "aliases:\n  fast:\n    provider: anthropic\n    model: claude-haiku\n  smart:\n    provider: anthropic\n    model: claude-sonnet\n",
     "hubs/acme/hub.yaml": "id: acme\nname: Acme\n",

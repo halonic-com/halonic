@@ -16,6 +16,7 @@ import { changesPlainLists } from "./steps/changes-plain-lists.ts";
 import { changesPullRequests } from "./steps/changes-pull-requests.ts";
 import { closeWorkspace } from "./steps/close-workspace.ts";
 import { codeChangedChip } from "./steps/code-changed-chip.ts";
+import { codeFolderOpen } from "./steps/code-folder-open.ts";
 import { codePage } from "./steps/code-page.ts";
 import { connectPaperclip } from "./steps/connect-paperclip.ts";
 import { cardConnection } from "./steps/connection-card.ts";
@@ -110,7 +111,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
- * which each seed a change to review and accept it. Before Code's page come the rail's names at a tablet's width (HAL-22564), the More page in a
+ * which each seed a change to review and accept it, and last a code folder opened through the
+ * folder picker (HAL-22571), which leaves the window on that folder. Before Code's page come the rail's names at a tablet's width (HAL-22564), the More page in a
  * window as narrow as a phone, a Ctrl-click on the rail's Inbox, which opens it in a new tab and
  * closes that tab again (HAL-22416), and the rail after a change made outside Studio
  * (HAL-21422), which removes the demo's one code file and writes it back, so Code's page reads
@@ -202,4 +204,5 @@ export const clickTestSteps: readonly Step[] = [
   codePage,
   codeChangedChip,
   fileReviewBar,
+  codeFolderOpen,
 ];

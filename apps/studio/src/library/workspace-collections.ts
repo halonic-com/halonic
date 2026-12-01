@@ -13,7 +13,8 @@ import type {
   CollectionRef,
   CollectionSource,
 } from "@halonicjs/studio-feature-library/api";
-import { filesOf, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { unsavedSource } from "./workspace-library-items.ts";
 import type { WorkspaceSkillsParts } from "./workspace-skills.ts";
 
@@ -99,7 +100,7 @@ export class WorkspaceCollections implements CollectionHost {
   }
 
   async rename(ref: CollectionRef, name: string): Promise<void> {
-    const workspace = await loadWorkspace(unsavedSource(this.#parts.files));
+    const workspace = await loadOpenFolder(unsavedSource(this.#parts.files));
     const found = filesOf(workspace, "collection").find(
       (item) => item.hub === ref.hub && item.value.id === ref.id,
     );
@@ -114,7 +115,7 @@ export class WorkspaceCollections implements CollectionHost {
   }
 
   async usage(ref: CollectionRef) {
-    const workspace = await loadWorkspace(unsavedSource(this.#parts.files));
+    const workspace = await loadOpenFolder(unsavedSource(this.#parts.files));
     return whoUses(workspace, { kind: "collection", id: ref.id, hub: ref.hub });
   }
 
@@ -144,7 +145,7 @@ export class WorkspaceCollections implements CollectionHost {
   }
 
   async #find({ hub, id }: CollectionRef): Promise<Collection | undefined> {
-    const workspace = await loadWorkspace(unsavedSource(this.#parts.files));
+    const workspace = await loadOpenFolder(unsavedSource(this.#parts.files));
     return filesOf(workspace, "collection").find((item) => item.hub === hub && item.value.id === id)
       ?.value;
   }

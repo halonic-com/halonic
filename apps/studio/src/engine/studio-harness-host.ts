@@ -1,3 +1,4 @@
+import { loadOpenFolder } from "../studio/folder-items.ts";
 // What the Studio's engine runs agents in harnesses with (HAL-10849): the
 // agent host's parts, reached over its loopback routes. The page has no Node,
 // so the sandbox, the harness programs, the bridges, the profile builder, the
@@ -41,7 +42,7 @@ import {
   refusingApprovals,
 } from "@halonicjs/host-harness-host";
 import type { BridgeApprovals, Clock, DefinitionSource, Digest } from "@halonicjs/ports";
-import { filesOf, type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf, type LoadedWorkspace } from "@halonicjs/workspace";
 import type { RunVersionLoads } from "./page-run-versions.ts";
 import { type StudioKeyParts, studioProviderKeys } from "./studio-provider-keys.ts";
 
@@ -236,7 +237,7 @@ export async function savedAgentFile(
   hubId: string,
   agentId: string,
 ): Promise<{ readonly path: string; readonly text: string }> {
-  const workspace = await loadWorkspace(definitions);
+  const workspace = await loadOpenFolder(definitions);
   const file = filesOf(workspace, "agent").find(
     (each) => each.hub === hubId && each.value.id === agentId,
   );
@@ -263,7 +264,7 @@ async function skillTextOf(
 ): Promise<string> {
   let text: string | null | undefined;
   if (runVersions === undefined) {
-    const file = skillFileOf(await loadWorkspace(definitions), agent.hubId, skillId);
+    const file = skillFileOf(await loadOpenFolder(definitions), agent.hubId, skillId);
     text = file === undefined ? null : await definitions.read(file.path);
   } else {
     const { workspace, fileTexts } = await runVersions.loadedOf(agent);

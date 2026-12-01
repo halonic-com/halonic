@@ -58,7 +58,7 @@ import {
   type KeyboardPlatform,
   type ShellEngine,
 } from "@halonicjs/studio-shell";
-import { type FolderLayout, loadWorkspace } from "@halonicjs/workspace";
+import type { FolderLayout } from "@halonicjs/workspace";
 import { agentHostHarnessParts } from "../agents/agent-host-harness-parts.ts";
 import { agentHostPlacement } from "../agents/agent-host-placement.ts";
 import { WorkspaceAgentReview } from "../agents/workspace-agent-review.ts";
@@ -98,6 +98,7 @@ import { provideAllRuns } from "../runs/all-runs-sources.ts";
 import { provideWorkflowItemServices } from "../workflows/provide-workflow-item-services.ts";
 import { WorkspaceWorkflows } from "../workflows/workspace-workflows.ts";
 import { folderEngine } from "./folder-engine.ts";
+import { loadOpenFolder } from "./folder-items.ts";
 import { focusOf, storageOf } from "./page-window.ts";
 import { provideEngineAutoOpen } from "./provide-engine-auto-open.ts";
 import { provideRunStart } from "./provide-run-start.ts";
@@ -410,7 +411,7 @@ export function provideFolderServices(
           : (provider, request) => new AgentHostChat(transport, location).chat(provider, request),
       // The agent host reads the saved provider files, so their trust is what counts.
       mayCallModel: async () =>
-        trust.mayStart(await loadWorkspace(new TauriDefinitionStore(files, location))),
+        trust.mayStart(await loadOpenFolder(new TauriDefinitionStore(files, location))),
     }),
   );
   services.provide(

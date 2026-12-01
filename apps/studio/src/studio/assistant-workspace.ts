@@ -7,7 +7,8 @@ import type {
 } from "@halonicjs/studio-feature-settings";
 import { AssistantWorkspaceService } from "@halonicjs/studio-feature-settings/api";
 import { secretsKey } from "@halonicjs/studio-services";
-import { filesOf, loadWorkspace } from "@halonicjs/workspace";
+import { filesOf } from "@halonicjs/workspace";
+import { loadOpenFolder } from "./folder-items.ts";
 
 /** What {@link OpenFolderAssistant} reads and listens to. */
 export interface OpenFolderAssistantOptions {
@@ -85,7 +86,7 @@ export class OpenFolderAssistant implements AssistantWorkspace {
   }
 
   async #read(): Promise<Facts> {
-    const loaded = await loadWorkspace(this.#options.definitions);
+    const loaded = await loadOpenFolder(this.#options.definitions);
     const workspace = filesOf(loaded, "workspace")[0]?.value;
     const secrets = filesOf(loaded, "provider").flatMap((file) =>
       file.value.secret === undefined || !isSecretName(file.value.secret)

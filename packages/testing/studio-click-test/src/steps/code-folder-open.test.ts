@@ -1,0 +1,116 @@
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { verifies } from "@halonicjs/testing-spec";
+import { afterEach, describe, expect, it } from "vitest";
+import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
+import { makeFolder, pickInFolderPicker } from "../folder-picker.ts";
+import type { PowershellResult, RunPowershell } from "../powershell.ts";
+import { clickTestSteps } from "../steps.ts";
+import { acmeCodeFiles, acmeCodeFolder, codeFolderOpen } from "./code-folder-open.ts";
+import { switcherXpath } from "./demo-workspace.ts";
+import { railEntryNamed } from "./more-follows-rail.ts";
+
+/** The folder a person would pick; the fake runner never looks at it. */
+const pickedFolder = "Acme billing code";
+const codeOnRail = railEntryNamed("Code");
+const libraryOnRail = railEntryNamed("Library");
+
+/** A Studio on the demo whose Open a folder… opens the picked folder with the rail it is given. */
+function studioThat(rail: { code: boolean; library: boolean }): FakeStudio {
+  const studio = fakeStudio("Acme");
+  button(studio, "main", switcherXpath);
+  button(studio, "main", "Open a folder…");
+  studio.onPickFolder = () => {
+    studio.elements.set(codeOnRail, rail.code ? 1 : 0);
+    studio.elements.set(libraryOnRail, rail.library ? 1 : 0);
+    return undefined;
+  };
+  return studio;
+}
+
+/** A runner that never starts PowerShell and leaves `result`, remembering what it was given. */
+function fakeRunner(result: PowershellResult): { run: RunPowershell; calls: unknown[] } {
+  const calls: unknown[] = [];
+  const run: RunPowershell = async (_script, values = {}) => {
+    calls.push(values);
+    return result;
+  };
+  return { run, calls };
+}
+
+verifies("studio-click-test.code-folder-open-step", () => {
+  it("is the last step, as it leaves the window on the code folder", () => {
+    expect(clickTestSteps.at(-1)?.id).toBe("code-folder-open");
+  });
+
+  it("picks Acme's code folder, without workspace.yaml, and passes on Code without Library", async () => {
+    const studio = studioThat({ code: true, library: false });
+    await expect(codeFolderOpen.run(studio.context)).resolves.toEqual({ passed: true });
+    expect(studio.clicks).toEqual([switcherXpath, "Open a folder…"]);
+    expect(studio.pickedFolders).toEqual([{ name: acmeCodeFolder, files: acmeCodeFiles }]);
+    expect(Object.keys(acmeCodeFiles).some((path) => path.includes("workspace.yaml"))).toBe(false);
+    expect(Object.keys(acmeCodeFiles).some((path) => path.startsWith(".halonic/"))).toBe(false);
+  });
+
+  it("fails as LIBRARY_IN_RAIL when the folder opens as a workspace project", async () => {
+    const studio = studioThat({ code: true, library: true });
+    await expect(codeFolderOpen.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "LIBRARY_IN_RAIL",
+    });
+  });
+
+  it("fails as NO_CODE_IN_RAIL when the rail shows no Code", async () => {
+    const studio = studioThat({ code: false, library: false });
+    await expect(codeFolderOpen.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_CODE_IN_RAIL",
+    });
+  });
+
+  it("fails as FOLDER_NOT_PICKED with the reason when no picker showed", async () => {
+    const studio = studioThat({ code: true, library: false });
+    studio.onPickFolder = () => "No folder picker showed within 30 s.";
+    const outcome = await codeFolderOpen.run(studio.context);
+    expect(outcome).toMatchObject({ passed: false, code: "FOLDER_NOT_PICKED" });
+    expect(outcome.note).toContain("No folder picker showed within 30 s.");
+  });
+
+  describe("the folder picker", () => {
+    let folder: string | undefined;
+    afterEach(async () => {
+      if (folder !== undefined) await rm(folder, { recursive: true, force: true });
+      folder = undefined;
+    });
+
+    it("makes the folder afresh, leaving out what an earlier run left there", async () => {
+      folder = await mkdtemp(join(tmpdir(), "acme-code-"));
+      await makeFolder(folder, { "old.txt": "left over\n" });
+      await makeFolder(folder, acmeCodeFiles);
+      expect((await readdir(folder)).sort()).toEqual(["README.md", "src"]);
+      expect(await readFile(join(folder, "src", "main.ts"), "utf8")).toBe(
+        acmeCodeFiles["src/main.ts"],
+      );
+    });
+
+    it("gives the script the folder and the wait, and resolves to undefined once picked", async () => {
+      const runner = fakeRunner({ code: 0, output: "" });
+      await expect(pickInFolderPicker(pickedFolder, 30_000, runner.run)).resolves.toBeUndefined();
+      expect(runner.calls).toEqual([
+        { CLICK_TEST_FOLDER: pickedFolder, CLICK_TEST_WAIT_MS: "30000" },
+      ]);
+    });
+
+    it("says when no picker showed in time, and passes on what the script printed", async () => {
+      const notShown = fakeRunner({ code: 3, output: "" });
+      await expect(pickInFolderPicker(pickedFolder, 30_000, notShown.run)).resolves.toBe(
+        "No folder picker showed within 30 s.",
+      );
+      const stayed = fakeRunner({ code: 4, output: "The folder picker stayed open.\n" });
+      await expect(pickInFolderPicker(pickedFolder, 30_000, stayed.run)).resolves.toBe(
+        `Picking ${pickedFolder} in the folder picker exited 4. The folder picker stayed open.`,
+      );
+    });
+  });
+});

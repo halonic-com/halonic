@@ -14,8 +14,9 @@ import type {
   RefusalsFeed,
 } from "@halonicjs/studio-feature-library/api";
 import { type ConnectionState, connectionStateOf } from "@halonicjs/studio-feature-library/api";
-import { filesOf, loadWorkspace, placeOf } from "@halonicjs/workspace";
+import { filesOf, placeOf } from "@halonicjs/workspace";
 import type { RequestLogs } from "../assistant/chat-request-log.ts";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { connectorTroubles } from "./connector-troubles.ts";
 import { googleAskFirst } from "./workspace-new-connector.ts";
 
@@ -151,7 +152,7 @@ export class WorkspaceConnectorStatus implements ConnectorStatusHost {
   }
 
   async list(): Promise<readonly ConnectorStatus[]> {
-    const workspace = await loadWorkspace(this.#options.definitions);
+    const workspace = await loadOpenFolder(this.#options.definitions);
     const files = filesOf(workspace, "connector");
     const connectors = files.map(({ value }) => value);
     const accounts = connectors.some(({ transport }) => "google" in transport)

@@ -8,6 +8,7 @@ const reply = { hubId: "acme", id: "reply" };
 /** Acme's `reply`, `start → done`, in files in memory; `more` is added to its text. */
 function setup(more = "") {
   const store: Record<string, string> = {
+    "workspace.yaml": "id: acme\nname: Acme\n",
     "hubs/acme/hub.yaml": "id: acme\nname: Acme\n",
     [path]: `id: reply\nname: Reply\ninitial: start\nstates:\n  # The first step.\n  start:\n    on:\n      - to: done\n  done:\n    type: final\n${more}`,
   };

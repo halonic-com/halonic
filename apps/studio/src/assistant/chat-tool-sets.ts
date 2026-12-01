@@ -1,3 +1,4 @@
+import { loadOpenFolder } from "../studio/folder-items.ts";
 // The tools of each chat in the folder's Assistant, made once per chat so they remember what the
 // model read, and each chat's fix attempts on the local integration it is about
 // (`assistant.build.fix-attempts`), kept with the chat in the profile, never in the workspace.
@@ -6,7 +7,6 @@ import type { ChatTool, RequestLogLine, ReviewStep } from "@halonicjs/app";
 import { buildChatTools, FixAttempts, type ShowOutcome } from "@halonicjs/assistant";
 import type { AssistantAnswerRequest } from "@halonicjs/studio-feature-assistant/api";
 import type { ItemRef } from "@halonicjs/studio-shell";
-import { loadWorkspace } from "@halonicjs/workspace";
 import { docsOptionsOf, KeptDocsSites, withCallIds } from "./chat-docs.ts";
 import { localIntegrationIn, type RequestLogs, requestLogReading } from "./chat-request-log.ts";
 import type { KeptChats } from "./kept-chats.ts";
@@ -132,7 +132,7 @@ export class ChatToolSets {
           },
         },
         integration: async () =>
-          localIntegrationIn(await loadWorkspace(files), files, (await chats.get(chatId)).about),
+          localIntegrationIn(await loadOpenFolder(files), files, (await chats.get(chatId)).about),
         lines: linesOrNone(requestLogs),
         now: parts.now ?? (() => new Date()),
       });

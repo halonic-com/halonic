@@ -30,7 +30,8 @@ import type {
   RunWorkflow,
   SourcedRun,
 } from "@halonicjs/studio-feature-runs/api";
-import { type LoadedWorkspace, loadWorkspace } from "@halonicjs/workspace";
+import type { LoadedWorkspace } from "@halonicjs/workspace";
+import { loadOpenFolder } from "../studio/folder-items.ts";
 import { ProposalEntries } from "./proposal-entries.ts";
 import { providerHost } from "./provider-host.ts";
 import { type WorkspaceFacts, workspaceFactsOf } from "./workspace-facts.ts";
@@ -311,7 +312,7 @@ export class WorkspaceRuns implements RunsSource, InboxRuns {
     this.#factsStale = false;
     // On opening, the trust check has just loaded the files: read them once (HAL-19964).
     const opened = this.#facts === undefined ? this.#options.loaded?.() : undefined;
-    this.#facts = workspaceFactsOf(opened ?? (await loadWorkspace(this.#options.definitions)));
+    this.#facts = workspaceFactsOf(opened ?? (await loadOpenFolder(this.#options.definitions)));
   }
 
   #startWatching(): void {

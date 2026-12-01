@@ -35,6 +35,7 @@ export function setup(
   hub: Record<string, string> = {},
 ) {
   const store: Record<string, string> = {
+    "workspace.yaml": "id: acme\nname: Acme\n",
     "hubs/acme/hub.yaml": "id: acme\nname: Acme\n",
     "hubs/beta/hub.yaml": "id: beta\nname: Beta\n",
     "hubs/acme/agents/analyst.agent.yaml": analystFile,

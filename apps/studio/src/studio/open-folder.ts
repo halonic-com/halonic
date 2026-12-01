@@ -58,6 +58,7 @@ import { folderPathsOf } from "./code-folder-inside.ts";
 import type { DeviceMemory } from "./device-memory.ts";
 import { firstRunDeviceOf } from "./first-run-device.ts";
 import { folderFactsOf } from "./folder-facts.ts";
+import { folderItemsOf, folderLayoutAt } from "./folder-items.ts";
 import { unfencedRunsOf } from "./integration-runs-status.ts";
 import { provideLoginItem } from "./login-item.ts";
 import { openFolderScope, savingOf } from "./open-folder-scope.ts";
@@ -153,6 +154,8 @@ export async function openFolder(
   if (ipc !== undefined && files !== undefined && trust !== undefined && scope !== undefined) {
     // Not waited for: the workspace shows from its files, and only what runs waits for the engine.
     backgroundEngine = openShellEngine(ipc, location);
+    // Where New writes its items: `.halonic/` in a code folder (`studio.new-in-code-folder`).
+    const layout = await folderLayoutAt(files, location);
     provideFolderServices(services, {
       ipc,
       files,
@@ -165,6 +168,7 @@ export async function openFolder(
       scope,
       backgroundEngine,
       engineConnection: shell.engine,
+      layout,
       // Run waits through the workspace's own save, which is made below, once the workspace is.
       settle: async () => {
         if (!((await saving?.saveNow()) ?? true))
@@ -207,6 +211,7 @@ export async function openFolder(
       services,
       folderPathsOf(files, location, scope?.events),
       (listener) => frontOf(window, listener),
+      folderItemsOf(files, location),
     ),
   });
   const outside = showFilesOutside(services, shell.toasts, workspace);

@@ -50,10 +50,11 @@ function expectSeededThenRemoved(studio: FakeStudio): void {
 
 verifies("studio-click-test.file-review-steps", () => {
   // The notice bell's step, which closes the demo, now runs before Changes turns history on
-  // (HAL-21233), so this step is last.
-  it("comes last, after Code's Changed chip step", () => {
+  // (HAL-21233), so this step is last on the demo; only the code folder step, which leaves the
+  // window on another folder, comes after it (HAL-22571).
+  it("comes last on the demo, after Code's Changed chip step", () => {
     const ids = clickTestSteps.map((step) => step.id);
-    expect(ids.indexOf("file-review-bar")).toBe(ids.length - 1);
+    expect(ids.indexOf("file-review-bar")).toBe(ids.indexOf("code-folder-open") - 1);
   });
 
   describe("the file tab's review bar", () => {
