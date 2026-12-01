@@ -1,0 +1,116 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "body": {
+          "kind": "empty"
+        },
+        "headers": {
+          "accept": "application/json",
+          "authorization": "Bearer <scrubbed:secret>"
+        },
+        "method": "GET",
+        "url": "https://api.cloudflare.com/client/v4/zones/1111222233334444aaaabbbbccccdddd/dns_records?type=A&name.exact=www.acme.example"
+      },
+      "response": {
+        "body": {
+          "kind": "json",
+          "value": {
+            "errors": [],
+            "messages": [],
+            "result": [
+              {
+                "comment": null,
+                "content": "192.0.2.10",
+                "created_on": "2026-10-01T09:00:00Z",
+                "id": "5555666677778888eeeeffff00001111",
+                "modified_on": "2026-10-01T09:00:00Z",
+                "name": "www.acme.example",
+                "proxiable": true,
+                "proxied": false,
+                "settings": {},
+                "tags": [],
+                "ttl": 1,
+                "type": "A"
+              }
+            ],
+            "result_info": {
+              "count": 1,
+              "page": 1,
+              "per_page": 100,
+              "total_count": 1,
+              "total_pages": 1
+            },
+            "success": true
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "status": 200
+      },
+      "transport": "http"
+    },
+    {
+      "request": {
+        "body": {
+          "kind": "json",
+          "value": {
+            "content": "192.0.2.20"
+          }
+        },
+        "headers": {
+          "accept": "application/json",
+          "authorization": "Bearer <scrubbed:secret>",
+          "content-type": "application/json"
+        },
+        "method": "PATCH",
+        "url": "https://api.cloudflare.com/client/v4/zones/1111222233334444aaaabbbbccccdddd/dns_records/5555666677778888eeeeffff00001111"
+      },
+      "response": {
+        "body": {
+          "kind": "json",
+          "value": {
+            "errors": [],
+            "messages": [],
+            "result": {
+              "comment": null,
+              "content": "192.0.2.20",
+              "created_on": "2026-10-01T09:00:00Z",
+              "id": "5555666677778888eeeeffff00001111",
+              "modified_on": "2026-11-30T21:00:00Z",
+              "name": "www.acme.example",
+              "proxiable": true,
+              "proxied": false,
+              "settings": {},
+              "tags": [],
+              "ttl": 1,
+              "type": "A"
+            },
+            "success": true
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "status": 200
+      },
+      "transport": "http"
+    }
+  ],
+  "format": "halonic.recording/1",
+  "integration": "cloudflare-set-dns-record",
+  "scenario": "read-and-change",
+  "scrubReport": [
+    {
+      "count": 1,
+      "path": "exchanges[0].request.headers.authorization",
+      "rule": "secret-header"
+    },
+    {
+      "count": 1,
+      "path": "exchanges[1].request.headers.authorization",
+      "rule": "secret-header"
+    }
+  ]
+}

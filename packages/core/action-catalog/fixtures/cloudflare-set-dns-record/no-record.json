@@ -1,0 +1,50 @@
+{
+  "exchanges": [
+    {
+      "request": {
+        "body": {
+          "kind": "empty"
+        },
+        "headers": {
+          "accept": "application/json",
+          "authorization": "Bearer <scrubbed:secret>"
+        },
+        "method": "GET",
+        "url": "https://api.cloudflare.com/client/v4/zones/1111222233334444aaaabbbbccccdddd/dns_records?type=A&name.exact=www.acme.example"
+      },
+      "response": {
+        "body": {
+          "kind": "json",
+          "value": {
+            "errors": [],
+            "messages": [],
+            "result": [],
+            "result_info": {
+              "count": 0,
+              "page": 1,
+              "per_page": 100,
+              "total_count": 0,
+              "total_pages": 0
+            },
+            "success": true
+          }
+        },
+        "headers": {
+          "content-type": "application/json"
+        },
+        "status": 200
+      },
+      "transport": "http"
+    }
+  ],
+  "format": "halonic.recording/1",
+  "integration": "cloudflare-set-dns-record",
+  "scenario": "no-record",
+  "scrubReport": [
+    {
+      "count": 1,
+      "path": "exchanges[0].request.headers.authorization",
+      "rule": "secret-header"
+    }
+  ]
+}
