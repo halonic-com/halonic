@@ -175,7 +175,7 @@ export class Messenger {
     });
   }
 
-  /** The open asks of every channel in one call; a failed read costs the channels their questions. */
+  /** The open asks of every channel in one call; a failed read costs them their questions. */
   private async openAsks(): Promise<readonly OpenAsk[]> {
     try {
       return await this.messaging.listOpenAsks();
@@ -186,8 +186,7 @@ export class Messenger {
   }
 
   /**
-   * A row's messages, for its preview. One whose read fails costs only that row its preview (and
-   * a channel its questions); the rest of the list still shows.
+   * A row's messages, for its preview. One whose read fails costs only that row its preview; the rest of the list still shows.
    */
   private async newestOf(row: ConversationRow): Promise<readonly Message[]> {
     try {

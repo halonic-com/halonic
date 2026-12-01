@@ -15,7 +15,7 @@ export interface ChannelQuestion {
  * The questions still waiting for the person in a channel, oldest first (flow K): the open asks
  * the source lists for the channel (`listOpenAsks`), each with its open inbox item as the Inbox
  * read it. An ask whose item the Inbox no longer holds open, or whose agent the source no longer
- * lists, shows no line, so it counts no question.
+ * lists, counts no question (the channel's work line still shows).
  */
 export function channelQuestions(
   row: ConversationRow,
