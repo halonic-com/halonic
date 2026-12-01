@@ -12,9 +12,15 @@ import {
   NewWorkspaceAsks,
   type RecentStorage,
   RecentWorkspaces,
+  type WorkspaceAppWindows,
   WorkspaceSwitcher,
 } from "@halonicjs/studio-feature-workspace";
-import { onWindowCloseRequested, type TauriIpc, tauriIpc } from "@halonicjs/studio-services";
+import {
+  onWindowCloseRequested,
+  type TauriIpc,
+  tauriChannelIpc,
+  tauriIpc,
+} from "@halonicjs/studio-services";
 import {
   createShell,
   type KeyboardPlatform,
@@ -22,6 +28,7 @@ import {
   type StudioHost,
 } from "@halonicjs/studio-shell";
 import { mainWindowFeedbackOf, startWindowFeedback } from "../feedback/start-window-feedback.ts";
+import { openAppWindow, shellSentItems } from "./app-windows.ts";
 import { desktopFeatures } from "./desktop-features.ts";
 import { newWorkspaceOf } from "./desktop-new-workspace.ts";
 import { desktopOpenExternal } from "./desktop-open-external.ts";
@@ -124,14 +131,14 @@ export function startStudio(page: StudioPage, desktop = desktopFeatures): Starte
       });
     }
     const shell = createShell({ ...desktop, host, platform });
-    // Halonic Inbox and Halonic Messenger load this page too, in a window of their own.
-    const app = focusedAppOf(page.window, shell);
-    if (app === undefined) return startDesktopApp(page, { shell, ipc, platform });
+    // Halonic Inbox, Halonic Messenger and every sub-app's own window load this page too.
+    const content = focusedAppOf(page.window, shell);
+    if (content === undefined) return startDesktopApp(page, { shell, ipc, platform });
     return startFocusedApp(page, {
       shell,
       ipc,
       platform,
-      app,
+      ...content,
       language: studioLanguage,
       display: displaySettingsOf(page),
     });
@@ -203,6 +210,7 @@ function startDesktopApp(page: StudioPage, { shell, ipc, platform }: DesktopPart
     chosenFormat: chosenFormatOf(display),
     resources,
     start,
+    appWindows: appWindowsOf(page.window, ipc),
     ...newWorkspace,
     newWorkspaceAsks,
     freshCopyAsks,
@@ -239,6 +247,19 @@ function startDesktopApp(page: StudioPage, { shell, ipc, platform }: DesktopPart
     await switcher.dispose();
   });
   return { host: "desktop-app", stop: stopped };
+}
+
+/**
+ * The sub-apps' own windows Studio's window opens and hears pages from (`shell.rail-entry-window`),
+ * or `undefined` where the page can't hear the shell's events.
+ */
+function appWindowsOf(window: object, ipc: TauriIpc): WorkspaceAppWindows | undefined {
+  const channelIpc = tauriChannelIpc(window);
+  if (channelIpc === undefined) return undefined;
+  return {
+    open: (id, workspace) => openAppWindow(ipc, id, workspace),
+    sentItems: shellSentItems(channelIpc),
+  };
 }
 
 /** Runs `task` on the first call and gives every later call the same run. */

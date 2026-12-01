@@ -7,6 +7,8 @@ import {
 import { type OpenedWorkspace, RecentWorkspaces } from "@halonicjs/studio-feature-workspace";
 import type { TauriIpc } from "@halonicjs/studio-services";
 import {
+  type AppWindowContent,
+  appWindowFor,
   type FocusedAppContribution,
   type FocusedWindowProps,
   type KeyboardPlatform,
@@ -15,6 +17,7 @@ import {
   type Shell,
 } from "@halonicjs/studio-shell";
 import { startFocusedWindowFeedback } from "../feedback/start-window-feedback.ts";
+import { openInMainWindow } from "./app-windows.ts";
 import { desktopOpenExternal } from "./desktop-open-external.ts";
 import type { DeviceMemory } from "./device-memory.ts";
 import { keepFocusedContent, shownInApp } from "./focused-window-content.ts";
@@ -33,6 +36,8 @@ export interface FocusedAppParts {
   readonly ipc: TauriIpc;
   readonly platform: KeyboardPlatform;
   readonly app: Registered<FocusedAppContribution>;
+  /** The rail entry whose own window this is, when the window draws the entry's page. */
+  readonly entry?: AppWindowContent["entry"];
   readonly language: string;
   /** The window's display settings, as Studio's window keeps them. */
   readonly display: DisplaySettings;
@@ -42,16 +47,14 @@ export interface FocusedAppParts {
 
 /**
  * The focused app a page's window is (`studio.focused-app-window`): the one a feature added under
- * the window's label, such as `inbox`, or `undefined` for Studio's own window. The desktop shell
+ * the window's label, such as `inbox`, else the rail entry's own window the shell builds, such as
+ * `runs` (`shell.rail-entry-window`), or `undefined` for Studio's own window. The desktop shell
  * gives the page no query, so the label comes from Tauri's metadata about the window.
  */
-export function focusedAppOf(
-  window: object,
-  shell: Shell,
-): Registered<FocusedAppContribution> | undefined {
+export function focusedAppOf(window: object, shell: Shell): AppWindowContent | undefined {
   const label = windowLabelOf(window);
   if (label === undefined) return undefined;
-  return shell.contributions.focusedApps.list().find((app) => app.id === label);
+  return appWindowFor(shell, label);
 }
 
 /**
@@ -96,18 +99,20 @@ interface FoundWorkspace {
  * engine at all.
  */
 export function startFocusedApp(page: StudioPage, parts: FocusedAppParts): StartedStudio {
-  const { shell, ipc, app, language, display } = parts;
+  const { shell, ipc, app, entry, language, display } = parts;
   const stopAppearance = watchAppearance(display, page.element.ownerDocument.documentElement);
   const document = page.element.ownerDocument;
   const stopFrameColour = followFrameColour(ipc, document, () => appFrameColour(document));
   let windowProps: FocusedWindowProps = {
     shell,
     app,
+    entry,
     workspace: undefined,
     opening: true,
     language,
     chosenFormat: chosenFormatOf(display),
     openStudio: () => showStudio(ipc),
+    openInMainWindow: (key) => openInMainWindow(ipc, key),
   };
   // The app's approval pages and outside links open in the system browser, as in Studio's window.
   const mounted = mountFocusedWindow(page.element, windowProps, desktopOpenExternal(page.window));

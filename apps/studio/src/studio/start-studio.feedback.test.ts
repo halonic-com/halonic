@@ -233,9 +233,9 @@ verifies("studio.feedback-window", () => {
       const page = pageWindowLabelled(label, called);
       try {
         const shell = createShell({ ...desktopFeatures, host: "desktop-app", platform: "windows" });
-        const app = focusedAppOf(page, shell);
+        const content = focusedAppOf(page, shell);
         const ipc = tauriIpc(page);
-        if (app === undefined || ipc === undefined) throw new Error(`No ${label} window here.`);
+        if (content === undefined || ipc === undefined) throw new Error(`No ${label} window here.`);
         const storage = recentWithAcme();
         started = startFocusedApp(
           {
@@ -248,7 +248,7 @@ verifies("studio.feedback-window", () => {
             shell,
             ipc,
             platform: "windows",
-            app,
+            ...content,
             language: "en",
             display: displaySettingsOf({ window: page, storage }),
             openWorkspace: () => openedAcme(shell),

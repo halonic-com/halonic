@@ -1,0 +1,19 @@
+# studio-click-test.rail-entry-window-step
+
+- Status: active
+- Since: unreleased
+- Source: HAL-22569, the click step for a rail entry's own window (`shell.rail-entry-window`, `studio.src-tauri.focused-apps`; HAL-20673 rail flows, lines 37 and 39)
+
+When the rail entry window step runs, the click test shall put Studio's window on the workspace with no Settings over it and count the open windows. It shall then click Runs on the icon rail, press Shift F10 and click the menu's "Open in new window", each waiting up to 30 seconds to show, and wait up to 30 seconds for a window the shell labels `runs`. The step shall pass when that window's title is "Runs · <workspace> · Halonic Runs", it shows no icon rail, and, after the same menu item is picked again on Studio's window, there is one window more than at the start and not two. Whatever it found, it shall close every window labelled `runs` and go back to Studio's window, so the desktop app doesn't reopen it at its next start. It shall read the name "Runs" from `screenText`, and shall run right after the agent sandbox step and right before the More page step. It shall fail as `NO_RUNS_IN_RAIL` when the rail lacks Runs, as `NO_MENU` when Shift F10 shows no "Open in new window", as `NO_WINDOW` when no `runs` window opens, as `WRONG_TITLE` with the title it read, as `RAIL_SHOWN` when the window shows the icon rail, and as `SECOND_WINDOW` with the counts when picking the item again opened another window.
+
+## Examples
+
+- Given the desktop app on Acme,
+  when the step opens Runs from the rail's menu twice,
+  then one Runs window titled "Runs · Acme · Halonic Runs" opens, the step passes, and the window is closed again.
+- Given a Studio whose second pick opens another window,
+  then the step fails as `SECOND_WINDOW` and closes the Runs window.
+- Given a Studio whose Runs window shows the rail,
+  then the step fails as `RAIL_SHOWN`.
+- Given a Studio with no menu on Runs,
+  then the step fails as `NO_MENU` and opens no window.

@@ -15,6 +15,7 @@ export const keys = {
   shift: "\uE008",
   control: "\uE009",
   arrowLeft: "\uE012",
+  f10: "\uE03A",
 } as const;
 
 /** A window's outer size, in CSS pixels. */

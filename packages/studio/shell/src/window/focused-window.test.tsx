@@ -160,10 +160,20 @@ verifies("shell.focused-apps", () => {
   });
 
   it("refuses a focused app Halonic doesn't start, naming the feature", () => {
-    const runs = { ...inboxApp, id: "runs" } as unknown as FocusedAppContribution;
+    const settings = { ...inboxApp, id: "settings" } as unknown as FocusedAppContribution;
 
-    expect(() => shellWith(runs)).toThrow(ShellError);
-    expect(() => shellWith(runs)).toThrow(/"acme-inbox" adds the focused app "runs"/);
+    expect(() => shellWith(settings)).toThrow(ShellError);
+    expect(() => shellWith(settings)).toThrow(/"acme-inbox" adds the focused app "settings"/);
+  });
+
+  it("takes a focused app for every rail entry, such as Runs", () => {
+    const runs: FocusedAppContribution = { ...inboxApp, id: "runs", title: "Runs" };
+
+    expect(
+      shellWith(runs)
+        .contributions.focusedApps.list()
+        .map((app) => app.id),
+    ).toEqual(["runs"]);
   });
 
   it("refuses the same focused app from two features", () => {
