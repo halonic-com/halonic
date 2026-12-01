@@ -19,9 +19,9 @@ const passwordStores: Record<KeyboardPlatform | "unknown", { store: string; step
   macos: { store: "the Keychain", step: "Unlock your login keychain in Keychain Access" },
   windows: {
     store: "Windows Credential Manager",
-    step: "Sign in to Windows with your own account",
+    step: "Check that you're signed in to Windows with your own account, not someone else's",
   },
-  linux: { store: "your keyring", step: "Unlock your keyring, or start one such as GNOME Keyring" },
+  linux: { store: "your keyring", step: "Unlock your keyring, such as GNOME Keyring or KWallet" },
   unknown: { store: "your computer's password store", step: "Unlock the password store" },
 };
 

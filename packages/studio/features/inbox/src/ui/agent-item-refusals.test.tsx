@@ -142,11 +142,11 @@ verifies("inbox.answer-refused", () => {
       ],
       [
         "windows",
-        "Studio can't read its approval key from Windows Credential Manager, so it can't confirm approvals on this computer. Sign in to Windows with your own account, then close Studio and open it again.",
+        "Studio can't read its approval key from Windows Credential Manager, so it can't confirm approvals on this computer. Check that you're signed in to Windows with your own account, not someone else's, then close Studio and open it again.",
       ],
       [
         "linux",
-        "Studio can't read its approval key from your keyring, so it can't confirm approvals on this computer. Unlock your keyring, or start one such as GNOME Keyring, then close Studio and open it again.",
+        "Studio can't read its approval key from your keyring, so it can't confirm approvals on this computer. Unlock your keyring, such as GNOME Keyring or KWallet, then close Studio and open it again.",
       ],
     ] as const)(
       "names the password store and its step on %s with no key",
