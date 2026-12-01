@@ -241,6 +241,28 @@ verifies("paperclip.front-bot-progress-notes", () => {
     });
   });
 
+  describe("timing", () => {
+    test("the first note counts from the message, so a run that shows late still gets one before a 52 s answer", async () => {
+      const harness = progressHarness({
+        log: busyRun,
+        answers: [{ reply: goodNotes[0] ?? "" }],
+        runStartsAfterMs: 20_000,
+        agentAnswersAfterMs: 52_000,
+      });
+      await harness.notes.onCommentCreated(commentCreated("comment-1"));
+      expect(records(harness.logs)).toMatchObject([{ outcome: "posted" }]);
+    });
+
+    test("no run within the wait logs one line with its code and reads no log", async () => {
+      const harness = progressHarness({ log: busyRun, runStartsAfterMs: 10 * 60_000 });
+      await harness.notes.onCommentCreated(commentCreated("comment-1"));
+      expect(harness.logs.map((entry) => entry.line)).toEqual([
+        "Front bot: progress notes not started (no_run).",
+      ]);
+      expect(harness.paperclipReads).toEqual([]);
+    });
+  });
+
   describe("who starts a watcher", () => {
     test("one watcher per chat: a second message during the run starts none", async () => {
       const harness = progressHarness({
