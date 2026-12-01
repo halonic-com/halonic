@@ -1,6 +1,5 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
-import { clickXPathWhenShown, pollEveryMs } from "../screen.ts";
-import { keys } from "../webdriver.ts";
+import { clickXPathWhenShown, foundWithin, pollEveryMs } from "../screen.ts";
 import { screenText } from "../words.ts";
 import { railEntryNamed } from "./more-follows-rail.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
@@ -22,8 +21,31 @@ const windowWaitMs = 30_000;
 const inboxTitle = /^Inbox · .+ · Halonic Inbox$/;
 
 /**
+ * Keeps what the page logs with `console.error` in the page, once per page: a refused
+ * `open_app_window` goes only to the console (`app-windows.ts`), so a step with no window says why.
+ */
+const watchErrorsScript = `
+const [done] = arguments;
+if (window.__clickTestErrors === undefined) {
+  window.__clickTestErrors = [];
+  const original = console.error;
+  console.error = (...parts) => {
+    window.__clickTestErrors.push(parts.map(String).join(" "));
+    original(...parts);
+  };
+}
+done("watching");
+`;
+
+/** What the page logged since {@link watchErrorsScript}, one entry after another. */
+const loggedErrorsScript = `
+const [done] = arguments;
+done((window.__clickTestErrors ?? []).join(" | "));
+`;
+
+/**
  * The step for a rail entry's own window (HAL-22569, on Inbox since HAL-22694; HAL-20673 rail
- * flows, lines 37 and 39): on the workspace, Shift F10 on Inbox in the rail opens its menu, and
+ * flows, lines 37 and 39): on the workspace, a right-click on Inbox in the rail opens its menu, and
  * "Open in new window" opens Inbox's own window, titled "Inbox · <workspace> · Halonic Inbox",
  * with no rail. The same again brings that window forward and opens no second one. The step closes
  * the window after, so the desktop app doesn't reopen it at its next start.
@@ -50,7 +72,7 @@ async function opensOneWindow(context: StepContext, windowsBefore: number): Prom
   if (first !== undefined) return first;
   const opened = await inboxWindow(context);
   if (opened === undefined) {
-    return { passed: false, code: "NO_WINDOW", note: "No Inbox window opened from the menu." };
+    return { passed: false, code: "NO_WINDOW", note: await whyNoWindow(context) };
   }
   await driver.switchToWindow(opened);
   const title = await driver.title();
@@ -72,19 +94,43 @@ async function opensOneWindow(context: StepContext, windowsBefore: number): Prom
   return { passed: false, code: "SECOND_WINDOW", note };
 }
 
-/** Shift F10 on Inbox in the rail, then "Open in new window"; an outcome only when it can't. */
+/**
+ * A right-click on Inbox in the rail, then "Open in new window"; an outcome only when it can't. Not
+ * a click and then Shift F10: the click opens the entry's page, which takes the focus for its
+ * heading, so Shift F10 never reached the entry (HAL-22695). The menu's keys have the shell's unit
+ * tests.
+ */
 async function openFromMenu(context: StepContext): Promise<StepOutcome | undefined> {
   const { driver } = context;
   await driver.switchToWindow(context.mainWindow);
-  if (!(await clickXPathWhenShown(context, inboxOnRail, windowWaitMs))) {
+  if (!(await foundWithin(context, inboxOnRail, windowWaitMs))) {
     return { passed: false, code: "NO_INBOX_IN_RAIL", note: "The rail shows no Inbox." };
   }
-  await driver.pressKeys([keys.shift, keys.f10]);
+  await driver.runAsync(watchErrorsScript, []);
+  await driver.rightClick(inboxOnRail);
   if (!(await clickXPathWhenShown(context, openInNewWindowItem, windowWaitMs))) {
-    const note = "Shift F10 on Inbox showed no menu with Open in new window.";
+    const note = "A right-click on Inbox showed no menu with Open in new window.";
     return { passed: false, code: "NO_MENU", note };
   }
   return undefined;
+}
+
+/**
+ * The note for a menu pick that opened no Inbox window: the labels of the windows that are open,
+ * and what Studio's page logged, such as the shell's refusal of `open_app_window`. Ends on
+ * Studio's window.
+ */
+async function whyNoWindow(context: StepContext): Promise<string> {
+  const { driver } = context;
+  const labels: string[] = [];
+  for (const handle of await driver.windowHandles()) {
+    await driver.switchToWindow(handle);
+    labels.push((await driver.windowLabel().catch(() => "")) || "?");
+  }
+  await driver.switchToWindow(context.mainWindow);
+  const logged = await driver.runAsync(loggedErrorsScript, []).catch(String);
+  const errors = typeof logged === "string" && logged !== "" ? logged : "nothing";
+  return `No Inbox window opened from the menu. Open windows: ${labels.join(", ")}. The page logged: ${errors}.`;
 }
 
 /** The handle of the window labelled `inbox`, once it shows; `undefined` when none does in time. */

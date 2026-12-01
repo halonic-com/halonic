@@ -2,11 +2,10 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { clickTestSteps } from "../steps.ts";
-import { keys } from "../webdriver.ts";
 import { railNav } from "./rail-current.ts";
 import { inboxOnRail, openInNewWindowItem, railEntryWindow } from "./rail-entry-window.ts";
 
-const shiftF10 = `${keys.shift}+${keys.f10}`;
+const rightClick = `Right-click ${inboxOnRail}`;
 const openItem = "Open in new window";
 
 /**
@@ -19,8 +18,9 @@ type OnPick = "once" | "twice" | "nothing";
 function studioThat(opens: OnPick = "once", title = "Inbox · Acme · Halonic Inbox"): FakeStudio {
   const studio = fakeStudio("Acme");
   studio.elements.set(inboxOnRail, 1);
-  button(studio, "main", inboxOnRail);
-  button(studio, "main", shiftF10, () => studio.elements.set(openInNewWindowItem, 1));
+  // As in the app, the rail entry's menu opens on a right-click only: a click opens the entry's
+  // page, which takes the focus, so a Shift F10 after it reaches no rail entry (HAL-22695).
+  button(studio, "main", rightClick, () => studio.elements.set(openInNewWindowItem, 1));
   let picks = 0;
   button(studio, "main", openItem, () => {
     picks += 1;
@@ -47,14 +47,7 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     const studio = studioThat();
 
     await expect(railEntryWindow.run(studio.context)).resolves.toEqual({ passed: true });
-    expect(studio.clicks).toEqual([
-      inboxOnRail,
-      shiftF10,
-      openItem,
-      inboxOnRail,
-      shiftF10,
-      openItem,
-    ]);
+    expect(studio.clicks).toEqual([rightClick, openItem, rightClick, openItem]);
     expect([...studio.windows.keys()]).toEqual(["main"]);
     expect(studio.current).toBe("main");
   });
@@ -88,10 +81,10 @@ verifies("studio-click-test.rail-entry-window-step", () => {
 
     // The page only logs a refused open_app_window, so the note passes that on (HAL-22695).
     const refusing = studioThat("nothing");
-    refusing.scriptAnswers.push("watching", "The runs window didn't open: unknown_app");
+    refusing.scriptAnswers.push("watching", "The inbox window didn't open: failed");
     await expect(railEntryWindow.run(refusing.context)).resolves.toMatchObject({
       code: "NO_WINDOW",
-      note: "No Runs window opened from the menu. Open windows: main. The page logged: The runs window didn't open: unknown_app.",
+      note: "No Inbox window opened from the menu. Open windows: main. The page logged: The inbox window didn't open: failed.",
     });
 
     const noMenu = studioThat();
