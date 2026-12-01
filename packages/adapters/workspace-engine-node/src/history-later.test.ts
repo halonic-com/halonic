@@ -6,8 +6,10 @@ import { FolderDefinitionStore } from "@halonicjs/adapter-fs-node";
 import { GitRunner, GitVcs } from "@halonicjs/adapter-git";
 import { testGit } from "@halonicjs/adapter-git/testing";
 import { workspaceModelSettings } from "@halonicjs/adapter-workspace-models";
+import type { RunExecutor } from "@halonicjs/ports";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { startsOnRunVersion } from "./run-version-starts.ts";
 import { removeTestFolder } from "./test/remove-folder.ts";
 import {
   type OpenWorkspaceHistory,
@@ -148,5 +150,42 @@ verifies("app.runs-read-latest-version", () => {
 
     expect(await versions.trustedLive()).toBeNull();
     expect(await gate.allows("support", openai)).toBe(false);
+  });
+
+  it("refuses a chat turn once Local only is saved on after the engine started, before any provider (HAL-22558)", async () => {
+    await saveLocalOnly(false);
+    versions = await WatchedVersions.open(dir, async () => null);
+    const watched = versions;
+    let turns = 0;
+    const executor = {
+      id: "acme",
+      chatTurn: async () => {
+        turns += 1;
+        return {};
+      },
+    } as unknown as RunExecutor;
+    const refusals = {
+      nothingLive: { message: "Nothing is live." },
+      localOnlyChanged: { message: "Local only changed; restart to use it." },
+    };
+    const runs = startsOnRunVersion(
+      executor,
+      () => watched.routines.runVersion(),
+      refusals,
+      () => watched.keepsLocalOnly(),
+    );
+    const turn = { hubId: "lab", agentId: "support", messages: [] } as unknown as Parameters<
+      RunExecutor["chatTurn"]
+    >[0];
+    await runs.chatTurn(turn);
+    expect(turns).toBe(1);
+
+    await saveLocalOnly(true);
+
+    await expect(runs.chatTurn(turn)).rejects.toMatchObject({
+      kind: "conflict",
+      message: refusals.localOnlyChanged.message,
+    });
+    expect(turns).toBe(1);
   });
 });

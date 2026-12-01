@@ -205,6 +205,7 @@ async function openEngine(
         opened.executor,
         () => versions.routines.runVersion(),
         startRefusals,
+        () => versions.keepsLocalOnly(),
       ),
       runStore: opened.runs,
       trust: workspaceTrustGate(dir, machine, () => versions.liveVersion(), engineTrustSentences),

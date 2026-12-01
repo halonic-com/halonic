@@ -33,14 +33,19 @@ export interface StartRefusals {
  *
  * @param runVersion the version a run started now reads; `null` while nothing is live
  * @param refusals the words of a start refused while nothing is live or because local only changed
+ * @param localOnlyKept throws a `local-only-changed` refusal once local only changed since the
+ * engine started; a chat turn checks it first, as its model and executor still follow the old
+ * setting (HAL-22558)
  * @throws from `start` a `conflict` in `refusals`' words when nothing is live, as after Turn on
  * history before a first version, or the version changes local only, so no run is recorded and
- * the server answers 409
+ * the server answers 409; from `chatTurn` the same `conflict` once local only changed, so no
+ * provider is called
  */
 export function startsOnRunVersion(
   executor: RunExecutor,
   runVersion: () => Promise<RunVersion | null>,
   refusals: StartRefusals,
+  localOnlyKept: () => Promise<void>,
 ): RunExecutor {
   const cancel = executor.cancel?.bind(executor);
   return {
@@ -58,7 +63,14 @@ export function startsOnRunVersion(
     send: (runId, event, payload, options) => executor.send(runId, event, payload, options),
     subscribe: (runId, afterSeq, listener) => executor.subscribe(runId, afterSeq, listener),
     ...(cancel === undefined ? {} : { cancel }),
-    chatTurn: (request) => executor.chatTurn(request),
+    chatTurn: async (request) => {
+      try {
+        await localOnlyKept();
+      } catch (error) {
+        throw inCallerWords(error, refusals);
+      }
+      return await executor.chatTurn(request);
+    },
   };
 }
 

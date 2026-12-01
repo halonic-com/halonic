@@ -87,6 +87,15 @@ export class WatchedVersions implements WorkspaceVersions {
     return await worded(this.#name, () => this.#versions.trustedLive());
   }
 
+  /**
+   * Refuses once local only changed since the watch started, as the engine's
+   * {@link EngineWatchedVersions.keepsLocalOnly}. Not reworded: the server's
+   * `startsOnRunVersion` words it as a conflict for a chat turn (HAL-22558).
+   */
+  async keepsLocalOnly(): Promise<void> {
+    await this.#versions.keepsLocalOnly();
+  }
+
   /** The routine files of `saved` whose changes aren't live yet. */
   async routinesNotLive(saved: LoadedWorkspace): Promise<LoadedFileOf<"routine">[]> {
     return await worded(this.#name, () => this.#versions.routinesNotLive(saved));

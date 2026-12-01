@@ -269,6 +269,18 @@ export class WatchedVersions {
   }
 
   /**
+   * Refuses once {@link latest}, with Local only saved now counted, no
+   * longer keeps the local only this watch started with. A chat turn's model
+   * resolves on {@link latest} and its executor read local only once, at
+   * open, so a turn checks this first, as a run's version is checked (HAL-22558).
+   *
+   * @throws {VersionRefusedError} `local-only-changed` once local only changed
+   */
+  async keepsLocalOnly(): Promise<void> {
+    await this.#versionAllowedAt(undefined);
+  }
+
+  /**
    * The routine files of `saved` whose changes aren't live yet: the live
    * version has the routine, but not as saved, so the watch runs it as last
    * committed (C715 #8). None with history off, where the saved files run.

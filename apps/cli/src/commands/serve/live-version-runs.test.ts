@@ -22,13 +22,16 @@ function recordingExecutor(): { executor: RunExecutor; starts: StartRunRequest[]
 
 const refusals = startRefusals();
 
+/** Local only unchanged since the engine started. */
+const localOnlyKept = async (): Promise<void> => {};
+
 const request: StartRunRequest = { hubId: "lab", workflowId: "change", input: {} };
 
 verifies("cli.commands.serve.harness", () => {
   it("gives a start that names no version the live one", async () => {
     const { executor, starts } = recordingExecutor();
 
-    await startsOnRunVersion(executor, async () => live, refusals).start(request);
+    await startsOnRunVersion(executor, async () => live, refusals, localOnlyKept).start(request);
 
     expect(starts).toEqual([{ ...request, version: live }]);
   });
@@ -43,6 +46,7 @@ verifies("cli.commands.serve.harness", () => {
         throw new Error("The live version must not be read.");
       },
       refusals,
+      localOnlyKept,
     ).start(named);
 
     expect(starts).toEqual([named]);
@@ -52,7 +56,7 @@ verifies("cli.commands.serve.harness", () => {
     const { executor, starts } = recordingExecutor();
 
     await expect(
-      startsOnRunVersion(executor, async () => null, refusals).start(request),
+      startsOnRunVersion(executor, async () => null, refusals, localOnlyKept).start(request),
     ).rejects.toMatchObject({
       kind: "conflict",
     });
@@ -72,7 +76,7 @@ verifies("cli.commands.serve.harness", () => {
       },
     } as unknown as RunExecutor;
 
-    const failure = await startsOnRunVersion(executor, async () => live, refusals)
+    const failure = await startsOnRunVersion(executor, async () => live, refusals, localOnlyKept)
       .start(request)
       .catch((error: unknown) => error);
 
