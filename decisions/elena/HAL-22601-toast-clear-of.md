@@ -3,6 +3,7 @@
 - Task: HAL-22601
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22601 (plan option B approved by the CTO on the task)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:B3GLI16NKa/9ujlpqxQmCF7fA5QqVi0xQELj4DKqzmM7iJQvQaxqlFhR+3WjsTz3PII95dX2DJXau5abd9eaAA==
 
 ## What changes
 
@@ -23,4 +24,3 @@ this pull request is stacked on.
 ## Covers
 
 - messenger.touch-and-narrow
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:B3GLI16NKa/9ujlpqxQmCF7fA5QqVi0xQELj4DKqzmM7iJQvQaxqlFhR+3WjsTz3PII95dX2DJXau5abd9eaAA==
