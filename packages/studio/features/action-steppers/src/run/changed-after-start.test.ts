@@ -355,3 +355,34 @@ verifies("action-steppers.changed-after-start-run", () => {
     });
   });
 });
+
+verifies("action-steppers.expect-stop", () => {
+  describe("a secret's check, the last step, that reads another state than the request's expect", () => {
+    it("ends succeeded with what the check kept, since no step is left to stop", async () => {
+      const { answers, records, run, later } = await runOf(() => "2026-11-27T09:03:41Z", {
+        name: "OTHER_TOKEN",
+      });
+      await saveAndCheck(run, later);
+      expect(run.current().stage).toEqual({ kind: "finished" });
+      expect(answers).toEqual([
+        {
+          kind: "action-result",
+          outcome: "succeeded",
+          steps: [
+            { step: 1, outcome: "succeeded", byHand: true },
+            {
+              step: 2,
+              outcome: "succeeded",
+              status: 200,
+              kept: { name: "DEPLOY_TOKEN", updated_at: "2026-11-27T09:03:41Z" },
+            },
+          ],
+        },
+      ]);
+      expect((await records.read("paperclip:acme/item-1")).at(-1)).toMatchObject({
+        type: "action.finished",
+        outcome: "succeeded",
+      });
+    });
+  });
+});

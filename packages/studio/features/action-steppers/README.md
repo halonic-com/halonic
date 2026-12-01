@@ -33,7 +33,9 @@ step's line shows the definition's preview with today's values next to the chang
 request's `expect` is compared with what the check kept (`checkExpect`, requirement
 `action-steppers.expect-stop`): a difference sends none of the later steps, ends the request as
 failed with the next step `state-changed`, and shows "This changed since the request: …" with the
-values apart from it. A check's `requires` rule stops the request the same way, with the
+values apart from it. Once no step is left to do, a difference stops nothing: a check after the
+last change reads what the user just changed, so the request ends as succeeded with what each
+step kept. A check's `requires` rule stops the request the way a difference does, with the
 definition's own reason (`action-steppers.shell-check-gate`), and so does a rule comparing what
 the check kept with one of the request's parameters, or a request whose `expect` lacks a name the
 check lists in `requiredExpect` ("This request leaves out what the agent saw before asking, so

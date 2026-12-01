@@ -81,16 +81,21 @@ export interface CheckStopInput {
  * `expect` first (`action-steppers.expect-stop`), then a missing `requiredExpect` name or a broken
  * `requires` rule, with a parameter or a fixed value. Those show their own sentence on the next
  * step, since what the requester saw may not have changed at all.
+ *
+ * A stop keeps the next step from being sent, so once no step is left nothing stops the request:
+ * a check after the last change reads what the user just changed, which by then differs from what
+ * the requester saw because the request asked for it (HAL-22481).
  */
 export function stoppedByChecks(
   shown: StepperView,
   input: CheckStopInput,
 ): StepperView | undefined {
   const { catalog, action, current, record } = input;
+  const next = nextStep(shown)?.number;
+  if (next === undefined) return undefined;
   const changed = expectStop(action, current);
   if (changed !== undefined) return stoppedView(shown, changed);
-  const next = nextStep(shown)?.number;
-  const stop = next === undefined ? undefined : requiresStop(catalog, action, next, record);
+  const stop = requiresStop(catalog, action, next, record);
   if (stop === undefined) return undefined;
   return stoppedView(shown, stop, { kind: "failed", message: stop.message });
 }
