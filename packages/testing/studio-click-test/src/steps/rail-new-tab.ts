@@ -26,6 +26,36 @@ export const activeOnInbox = `${activeTabXpath}${onInbox}`;
 export const inboxAfterActive = `${activeTabXpath}/following-sibling::*[@role='tab'][1]${onInbox}`;
 
 /**
+ * One way to ask the rail's Inbox for a new tab: this step's Ctrl-click, or the key step's Ctrl
+ * Enter (`rail-new-tab-key.ts`).
+ */
+export interface NewTabPress {
+  /** What a failing step's note calls the press, such as "Ctrl-click". */
+  readonly name: string;
+  /** The same press with no key held, which opens in the active tab: "click" or "Enter". */
+  readonly plain: string;
+  /** Makes the press on the rail's Inbox; a failing outcome when it couldn't be made. */
+  readonly make: (context: StepContext) => Promise<StepOutcome | undefined>;
+  /** A check of its own once the new tab is where it belongs, before that tab is closed. */
+  readonly afterwards?: (context: StepContext) => Promise<StepOutcome>;
+}
+
+/** This step's press: a Ctrl-click on the rail's Inbox. */
+const ctrlClick: NewTabPress = {
+  name: "Ctrl-click",
+  plain: "click",
+  make: async ({ driver }) => {
+    const refused = await driver.ctrlClick(inboxOnRail).then(
+      () => undefined,
+      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+    );
+    if (refused === undefined) return undefined;
+    const note = `The rail's Inbox couldn't be Ctrl-clicked (${refused}).`;
+    return { passed: false, code: "CTRL_CLICK_REFUSED", note };
+  },
+};
+
+/**
  * The step for the rail's new-tab click (HAL-22416, for HAL-21419): with the active tab on Runs
  * and no tab on the Inbox, a Ctrl-click on the rail's Inbox adds one tab, on the Inbox, right
  * after the active tab, and the active tab stays the one it was. The step then closes the new tab,
@@ -35,10 +65,18 @@ export const railNewTab: Step = {
   id: "rail-new-tab",
   title: "A Ctrl-click on the rail's Inbox opens it in a new tab next to the active one",
   requirements: ["shell.rail-new-tab", "kit.rail-button-new-tab"],
-  run: (context) => inWideWindow(context, () => opensInNewTab(context)),
+  run: (context) => inWideWindow(context, () => opensInNewTab(context, ctrlClick)),
 };
 
-async function opensInNewTab(context: StepContext): Promise<StepOutcome> {
+/**
+ * Leaves the Inbox for Runs, makes `press` on the rail's Inbox and reads the strip: one more tab,
+ * on the Inbox, right after the active tab, which stays the active one. It closes the new tab
+ * again whatever it found.
+ */
+export async function opensInNewTab(
+  context: StepContext,
+  press: NewTabPress,
+): Promise<StepOutcome> {
   const { driver } = context;
   const workspace = await onWorkspaceWithoutSettings(context);
   if (!workspace.passed) return workspace;
@@ -48,8 +86,7 @@ async function opensInNewTab(context: StepContext): Promise<StepOutcome> {
     return { passed: false, code: "NO_RUNS_IN_RAIL", note: "The rail shows no Runs." };
   }
   if (!(await waitForCount(context, inboxTabs, (count) => count === 0))) {
-    const note =
-      "A tab still shows the Inbox after a click on Runs, so a new-tab click would open no second one.";
+    const note = `A tab still shows the Inbox after a click on Runs, so a ${press.name} would open no second one.`;
     return { passed: false, code: "INBOX_TAB_OPEN", note };
   }
   const before = await driver.count(tabXpath);
@@ -57,7 +94,7 @@ async function opensInNewTab(context: StepContext): Promise<StepOutcome> {
   if (before === 0 || active === undefined) {
     return { passed: false, code: "NO_TABS", note: "No Open tabs strip with an active tab." };
   }
-  const outcome = await ctrlClicksInbox(context, before, active);
+  const outcome = await pressesInbox(context, press, { before, active });
   // Leaves the window with the tabs it had, for the steps after this one.
   if ((await driver.count(tabXpath)) > before && (await driver.count(inboxTabs)) > 0) {
     await driver.click(inboxTabs);
@@ -66,43 +103,39 @@ async function opensInNewTab(context: StepContext): Promise<StepOutcome> {
   return outcome;
 }
 
-/** Ctrl-clicks the rail's Inbox and reads the strip: one more Inbox tab, after the active one. */
-async function ctrlClicksInbox(
+/** Makes the press on the rail's Inbox and reads the strip: one more Inbox tab, after the active one. */
+async function pressesInbox(
   context: StepContext,
-  before: number,
-  active: string,
+  press: NewTabPress,
+  { before, active }: { readonly before: number; readonly active: string },
 ): Promise<StepOutcome> {
   const { driver } = context;
   if (!(await foundWithin(context, inboxOnRail, tabWaitMs))) {
     return { passed: false, code: "NO_INBOX_IN_RAIL", note: "The rail shows no Inbox." };
   }
-  const refused = await driver.ctrlClick(inboxOnRail).then(
-    () => undefined,
-    (error: unknown) => (error instanceof Error ? error.message : String(error)),
-  );
-  if (refused !== undefined) {
-    const note = `The rail's Inbox couldn't be Ctrl-clicked (${refused}).`;
-    return { passed: false, code: "CTRL_CLICK_REFUSED", note };
-  }
+  const notMade = await press.make(context);
+  if (notMade !== undefined) return notMade;
   if (!(await waitForCount(context, tabXpath, (count) => count === before + 1))) {
     if ((await driver.count(activeOnInbox)) > 0) {
-      const note = "The Ctrl-click opened the Inbox in the active tab, as a plain click does.";
+      const note = `The ${press.name} opened the Inbox in the active tab, as a plain ${press.plain} does.`;
       return { passed: false, code: "OPENED_IN_ACTIVE_TAB", note };
     }
-    const note = `Ctrl-click on Inbox: ${before} tabs before, ${await driver.count(tabXpath)} after.`;
+    const note = `${press.name} on Inbox: ${before} tabs before, ${await driver.count(tabXpath)} after.`;
     return { passed: false, code: "TAB_NOT_OPENED", note };
   }
   if ((await activeTabId(context)) !== active) {
-    const note = "The Ctrl-click made another tab the active one; the active tab should stay.";
+    const note = `The ${press.name} made another tab the active one; the active tab should stay.`;
     return { passed: false, code: "ACTIVE_TAB_CHANGED", note };
   }
   // The window has one tab when this runs, so "right after the active one" is also the strip's
   // end: this catches a tab opened before the active one or on another page. That the tab opens
   // beside the active one and not at the end of a longer strip is the shell's own test
   // (`tab-set.test.ts`, three tabs).
-  if ((await driver.count(inboxAfterActive)) === 1) return { passed: true };
-  const note = "The tab right after the active one isn't on the Inbox.";
-  return { passed: false, code: "INBOX_TAB_NOT_NEXT", note };
+  if ((await driver.count(inboxAfterActive)) !== 1) {
+    const note = "The tab right after the active one isn't on the Inbox.";
+    return { passed: false, code: "INBOX_TAB_NOT_NEXT", note };
+  }
+  return press.afterwards === undefined ? { passed: true } : press.afterwards(context);
 }
 
 /** The active tab's id in the strip (`data-tab-id`), or undefined when no tab is active. */

@@ -33,7 +33,8 @@ export interface ChangeListProps {
   readonly openItem?: ((item: ItemRef) => void) | undefined;
   /**
    * Opens the item itself in a new tab, on a row's Ctrl-click, Cmd-click or middle click
-   * (`source-control.change-list-new-tab`); without it those clicks do nothing.
+   * (`source-control.change-list-new-tab`) and on Ctrl Enter or ⌘ Enter on the focused row
+   * (`source-control.change-list-new-tab-key`); without it those do nothing.
    */
   readonly openItemInNewTab?: ((item: ItemRef) => void) | undefined;
   /** The item open in the content pane beside the list, marked as the current row. */

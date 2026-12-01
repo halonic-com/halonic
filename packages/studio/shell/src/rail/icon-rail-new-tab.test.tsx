@@ -151,3 +151,75 @@ verifies("shell.rail-new-tab", () => {
     });
   });
 });
+
+/**
+ * A key on the focused entry, as the browser sends it: the keydown, then the click a browser makes
+ * of an Enter nothing prevented.
+ */
+function pressKey(target: HTMLElement, init: KeyboardEventInit) {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  act(() => {
+    target.focus();
+    target.dispatchEvent(event);
+  });
+  if (!event.defaultPrevented && init.key === "Enter") press(target, "click");
+}
+
+const newTabKeys: readonly (readonly [string, KeyboardEventInit])[] = [
+  ["Ctrl Enter", { key: "Enter", ctrlKey: true }],
+  ["Cmd Enter", { key: "Enter", metaKey: true }],
+];
+
+verifies("shell.rail-new-tab-key", () => {
+  describe("an entry with a page", () => {
+    it.each(newTabKeys)(
+      "opens in a new tab next to the active one on %s, which stays active",
+      (_name, init) => {
+        const rail = renderRail();
+        pressKey(rail.button("Inbox"), init);
+        expect(rail.shown()).toEqual(["home", "inbox"]);
+        expect(rail.here()).toBe("home");
+        expect(rail.selected()).toEqual(["Home"]);
+        expect(rail.announced()).toEqual(["Opened Inbox in a new tab."]);
+        // The focus stays on the entry, so the next key goes on from there.
+        expect(document.activeElement).toBe(rail.button("Inbox"));
+      },
+    );
+
+    it("opens no second tab for a page a tab already shows, and says so", () => {
+      const rail = renderRail();
+      pressKey(rail.button("Inbox"), { key: "Enter", ctrlKey: true });
+      pressKey(rail.button("Inbox"), { key: "Enter", ctrlKey: true });
+      expect(rail.shown()).toEqual(["home", "inbox"]);
+      expect(rail.announced()).toEqual([
+        "Opened Inbox in a new tab.",
+        "Inbox is already open in a tab.",
+      ]);
+    });
+
+    it("still opens in the active tab on a plain Enter", () => {
+      const rail = renderRail();
+      pressKey(rail.button("Runs"), { key: "Enter" });
+      expect(rail.shown()).toEqual(["runs"]);
+      expect(rail.selected()).toEqual(["Runs"]);
+      expect(document.activeElement?.tagName).toBe("H1");
+      expect(rail.announced()).toEqual([]);
+    });
+  });
+
+  describe("nothing to open in a tab", () => {
+    it("opens no tab for an entry with no page yet", () => {
+      const rail = renderRail();
+      for (const [, init] of newTabKeys) pressKey(rail.button("Messenger"), init);
+      expect(rail.shown()).toEqual(["home"]);
+      expect(rail.announced()).toEqual([]);
+    });
+
+    it("opens Settings' dialog on Ctrl Enter, and no tab", () => {
+      const rail = renderRail();
+      pressKey(rail.button("Settings"), { key: "Enter", ctrlKey: true });
+      expect(rail.settingsOpened()).toBe(1);
+      expect(rail.shown()).toEqual(["home"]);
+    });
+  });
+});

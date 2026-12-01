@@ -1,5 +1,6 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { shownCount } from "../count-cap/count-cap.ts";
+import { isComposing } from "../keyboard/is-composing.ts";
 import { useTooltip } from "../tooltip/tooltip.tsx";
 
 /** The counter at a rail button: how many things wait in its app. */
@@ -35,8 +36,9 @@ export interface RailButtonProps {
   readonly href?: string;
   /**
    * Called in place of `onSelect` for a Ctrl-click, a Cmd-click or a middle click, as a link opens
-   * in a new tab (`kit.rail-button-new-tab`). Without it, a Ctrl-click or a Cmd-click selects as a
-   * plain click does and a middle click does nothing.
+   * in a new tab (`kit.rail-button-new-tab`), and for Ctrl Enter (⌘ Enter on a Mac), so the
+   * keyboard reaches it too (`kit.rail-button-new-tab-key`). Without it, a Ctrl-click, a Cmd-click
+   * or Ctrl Enter selects as a plain click does and a middle click does nothing.
    */
   readonly onOpenInNewTab?: (() => void) | undefined;
 }
@@ -108,6 +110,16 @@ export function RailButton({
     event.preventDefault();
     onOpenInNewTab?.();
   };
+  const newTabKey = (event: KeyboardEvent) => {
+    const held = event.ctrlKey || event.metaKey;
+    if (event.key !== "Enter" || !held || isComposing(event)) return;
+    // Browsers differ in whether Ctrl Enter presses a button at all, so the click isn't left to
+    // them: this is the press, and a plain Enter stays the browser's own click. A repeat while the
+    // keys are held is prevented too, or such a browser would click with Ctrl held at every repeat.
+    event.preventDefault();
+    if (event.repeat) return;
+    (onOpenInNewTab ?? onSelect)();
+  };
   const target = {
     ...anchor,
     ...trigger,
@@ -117,6 +129,11 @@ export function RailButton({
     className: circle,
     onClick: select,
     onAuxClick: middleClick,
+    onKeyDown: (event: KeyboardEvent) => {
+      // The tooltip's own key first: Escape still closes it.
+      anchor.onKeyDown(event);
+      newTabKey(event);
+    },
   };
   const content = (
     <>
