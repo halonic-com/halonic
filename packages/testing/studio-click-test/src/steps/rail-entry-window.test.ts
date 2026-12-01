@@ -4,29 +4,29 @@ import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.
 import { clickTestSteps } from "../steps.ts";
 import { keys } from "../webdriver.ts";
 import { railNav } from "./rail-current.ts";
-import { openInNewWindowItem, railEntryWindow, runsOnRail } from "./rail-entry-window.ts";
+import { inboxOnRail, openInNewWindowItem, railEntryWindow } from "./rail-entry-window.ts";
 
 const shiftF10 = `${keys.shift}+${keys.f10}`;
 const openItem = "Open in new window";
 
 /**
- * What the fake Studio does when "Open in new window" is picked: open Runs' window once, then
+ * What the fake Studio does when "Open in new window" is picked: open Inbox's window once, then
  * bring it forward (`once`), open a second window each time (`twice`), or nothing (`nothing`).
  */
 type OnPick = "once" | "twice" | "nothing";
 
-/** A Studio on Acme whose rail shows Runs, with a menu on it, and Runs' window as `opens` says. */
-function studioThat(opens: OnPick = "once", title = "Runs · Acme · Halonic Runs"): FakeStudio {
+/** A Studio on Acme whose rail shows Inbox, with a menu on it, and Inbox's window as `opens` says. */
+function studioThat(opens: OnPick = "once", title = "Inbox · Acme · Halonic Inbox"): FakeStudio {
   const studio = fakeStudio("Acme");
-  studio.elements.set(runsOnRail, 1);
-  button(studio, "main", runsOnRail);
+  studio.elements.set(inboxOnRail, 1);
+  button(studio, "main", inboxOnRail);
   button(studio, "main", shiftF10, () => studio.elements.set(openInNewWindowItem, 1));
   let picks = 0;
   button(studio, "main", openItem, () => {
     picks += 1;
     if (opens === "nothing") return;
-    const name = opens === "twice" && picks > 1 ? "runs-2" : "runs";
-    studio.windows.set(name, { text: "Runs", buttons: new Map() });
+    const name = opens === "twice" && picks > 1 ? "inbox-2" : "inbox";
+    studio.windows.set(name, { text: "Inbox", buttons: new Map() });
     studio.title = title;
   });
   return studio;
@@ -43,11 +43,18 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     ]);
   });
 
-  it("passes when the menu opens one Runs window, twice picked, and closes it again", async () => {
+  it("passes when the menu opens one Inbox window, twice picked, and closes it again", async () => {
     const studio = studioThat();
 
     await expect(railEntryWindow.run(studio.context)).resolves.toEqual({ passed: true });
-    expect(studio.clicks).toEqual([runsOnRail, shiftF10, openItem, runsOnRail, shiftF10, openItem]);
+    expect(studio.clicks).toEqual([
+      inboxOnRail,
+      shiftF10,
+      openItem,
+      inboxOnRail,
+      shiftF10,
+      openItem,
+    ]);
     expect([...studio.windows.keys()]).toEqual(["main"]);
     expect(studio.current).toBe("main");
   });
@@ -60,9 +67,9 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     expect(outcome).toMatchObject({
       passed: false,
       code: "SECOND_WINDOW",
-      note: "1 windows before, 3 after opening Runs twice.",
+      note: "1 windows before, 3 after opening Inbox twice.",
     });
-    expect(studio.windows.has("runs")).toBe(false);
+    expect(studio.windows.has("inbox")).toBe(false);
   });
 
   it("fails when the window has another title, or shows the rail", async () => {
@@ -75,7 +82,7 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     expect(outcome).toMatchObject({ passed: false, code: "RAIL_SHOWN" });
   });
 
-  it("fails when no window opens, or Runs has no menu", async () => {
+  it("fails when no window opens, or Inbox has no menu", async () => {
     const outcome = await railEntryWindow.run(studioThat("nothing").context);
     expect(outcome).toMatchObject({ passed: false, code: "NO_WINDOW" });
 

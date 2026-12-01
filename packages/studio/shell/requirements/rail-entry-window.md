@@ -2,9 +2,9 @@
 
 - Status: active
 - Since: unreleased
-- Source: HAL-22569, plan approved on HAL-22566; HAL-20673 rail flows, lines 37 to 42; the windows in `studio.src-tauri.focused-apps`
+- Source: HAL-22569, plan approved on HAL-22566; offered for Messenger and Inbox only since HAL-22694, until HAL-22634; HAL-20673 rail flows, lines 37 to 42; the windows in `studio.src-tauri.focused-apps`
 
-Where the host can open windows (the desktop app), when the person right-clicks a rail entry other than Settings, or presses Shift F10 or the Menu key on it, the shell shall open the entry's menu with one item, "Open in new window". The palette shall offer "Open <sub-app> in new window" for each entry the rail shows, Settings left out. Where the host can't open windows, as in a browser or on a phone, neither shall show.
+Where the host can open windows (the desktop app), when the person right-clicks the Messenger or Inbox entry, or presses Shift F10 or the Menu key on it, the shell shall open the entry's menu with one item, "Open in new window". The palette shall offer "Open <sub-app> in new window" for each of the two the rail shows. The other entries shall have no menu and no palette command until their own windows are granted the commands that open a workspace (HAL-22634). Where the host can't open windows, as in a browser or on a phone, neither shall show.
 
 When the person picks either, the shell shall ask the host to open the sub-app's own window on the workspace Studio's window has open; the host keeps one window per sub-app and brings it forward when it is open already.
 
@@ -15,14 +15,17 @@ When a page in a sub-app's own window opens a page the sub-app holds, such as a 
 ## Examples
 
 - Given the desktop app on Acme,
-  when the person right-clicks Runs in the rail and picks "Open in new window",
-  then Halonic opens the Runs window, titled "Runs · Acme · Halonic Runs", with Runs' page and list and no rail.
-- Given the Runs window open,
-  when the person picks "Open in new window" on Runs again,
+  when the person right-clicks Inbox in the rail and picks "Open in new window",
+  then Halonic opens the Inbox window, titled "Inbox · Acme · Halonic Inbox", with no rail.
+- Given the Inbox window open,
+  when the person picks "Open in new window" on Inbox again,
   then the same window comes forward and no second one opens.
-- Given Halonic served in a browser,
-  when the person right-clicks Runs in the rail,
+- Given the desktop app on Acme,
+  when the person right-clicks Runs or Home in the rail,
   then no menu opens, and the palette has no "Open Runs in new window".
+- Given Halonic served in a browser,
+  when the person right-clicks Inbox in the rail,
+  then no menu opens, and the palette has no "Open Inbox in new window".
 - Given a folder whose Runs rule doesn't hold,
   when the Runs window draws,
   then it still shows Runs' page.
