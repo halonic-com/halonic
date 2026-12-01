@@ -54,8 +54,8 @@ export const ownCardWords = {
 export const codeFolderOfferWords = {
   title: "Add an agent to this folder",
   hint: ownStepWords.agent.hint,
-  /** The row's name for a screen reader, in the shape of the three steps' labels. */
-  label: "Step 1 of 1: Add an agent to this folder, not done",
+  /** The row's name for a screen reader: the steps' labels without "Step 1 of 1", a lone row. */
+  label: "Add an agent to this folder, not done",
   /** The chat's box holds the row's words, unsent, so the person says more before sending. */
   ask: "Add an agent to this folder",
   /** A danger toast's title when the chat can't start, as Home's New chat says it. */

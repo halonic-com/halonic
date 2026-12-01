@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 const nothing = () => () => {};
-const OFFER = "Step 1 of 1: Add an agent to this folder, not done";
+const OFFER = "Add an agent to this folder, not done";
 const EMPTY_CODE_FOLDER: FolderItemsFacts = { kind: "code-folder", hasItems: false };
 
 /**
@@ -82,10 +82,10 @@ async function renderCard(
   return container;
 }
 
+/** The setup rows' names: the three steps' start with "Step", the offer's lone row doesn't. */
 function rowLabels(card: HTMLElement): (string | null)[] {
-  return [...card.querySelectorAll("[aria-label^='Step']")].map((row) =>
-    row.getAttribute("aria-label"),
-  );
+  const rows = card.querySelectorAll(`[aria-label^='Step'], [aria-label="${OFFER}"]`);
+  return [...rows].map((row) => row.getAttribute("aria-label"));
 }
 
 async function openOffer(card: HTMLElement): Promise<void> {
