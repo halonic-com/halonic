@@ -1365,10 +1365,12 @@ nobody to such a seat (`paperclip.seat-mover-projection`).
 5-hour use, projected to the next reading, is below 50%
 (`runCapRaiseBelowPercent`) and its week below the weekly stop, at most twice
 an hour (`runCapRaisesPerHour`); down to the bottom of the range at once when
-the seat is full or filling. Agents without a range are never touched, nor an
-agent the mover moves in the same pass. `shadow` comments the planned caps on
-the log task when they change; `act` sends the whole `runtimeConfig` with only
-that number changed and comments what it set.
+the seat is full or filling. On an excluded seat or the paid API a cap never
+goes up, not even into the range; one above the range still comes down to its
+top. Agents without a range are never touched, nor an agent the mover moves in
+the same pass. `shadow` comments the planned caps on the log task when they
+change; `act` sends the whole `runtimeConfig` with only that number changed and
+comments what it set.
 
 ## Merge control
 

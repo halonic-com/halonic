@@ -76,11 +76,15 @@ function nextCap(
   range: CapRange,
   seat: Seat,
   use: number,
+  seatMayGrow: boolean,
   mayRaise: boolean,
   settings: SeatMoverSettings,
 ): { to: number; reason: CapReason } | undefined {
-  if (cap > range.max || cap < range.min) {
-    return { to: Math.min(Math.max(cap, range.min), range.max), reason: "out-of-range" };
+  if (cap > range.max) {
+    return { to: range.max, reason: "out-of-range" };
+  }
+  if (cap < range.min) {
+    return seatMayGrow ? { to: range.min, reason: "out-of-range" } : undefined;
   }
   if (isFull(seat, use, settings)) {
     return cap > range.min ? { to: range.min, reason: "seat-full" } : undefined;
@@ -118,12 +122,12 @@ export function planRunCaps(
     ) {
       continue;
     }
-    // A board-excluded or paid-API seat is no seat to grow on: its caps only come down.
+    // A board-excluded or paid-API seat is no seat to grow on: its caps only come
+    // down, even a cap below the board's range.
+    const seatMayGrow = !isExcluded(seat, settings) && !isPaidApi(seat);
     const mayRaise =
-      !isExcluded(seat, settings) &&
-      !isPaidApi(seat) &&
-      raisesInLastHour(memory, agent.id, now).length < settings.runCapRaisesPerHour;
-    const next = nextCap(agent.cap, range, seat, use, mayRaise, settings);
+      seatMayGrow && raisesInLastHour(memory, agent.id, now).length < settings.runCapRaisesPerHour;
+    const next = nextCap(agent.cap, range, seat, use, seatMayGrow, mayRaise, settings);
     if (next !== undefined) {
       changes.push({
         agentId: agent.id,
