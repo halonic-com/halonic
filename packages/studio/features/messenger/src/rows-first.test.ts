@@ -8,10 +8,10 @@ import { Messenger } from "./messenger.ts";
 const agentCount = 15;
 
 /**
- * What one list read may ask the port, with 15 chats: the sources, the agents, the conversations
- * and the Inbox once each, and each chat's messages once.
+ * What one list read may ask the port, with 15 chats: the sources, the agents, the conversations,
+ * the Inbox and the open asks once each, and each chat's messages once.
  */
-const callsPerList = 4 + agentCount;
+const callsPerList = 5 + agentCount;
 
 /** A clock that moves a minute on each read, so every item has its own time. */
 function ticking(): () => Date {
@@ -59,6 +59,7 @@ function countCalls(messaging: FakeAgentMessaging) {
     "listAgents",
     "listConversations",
     "listInboxItems",
+    "listOpenAsks",
     "listMessages",
   ] as const;
   return new Map(names.map((name) => [name, vi.spyOn(messaging, name)]));
@@ -100,6 +101,7 @@ verifies("messenger.rows-first", () => {
         ["listAgents", 1],
         ["listConversations", 1],
         ["listInboxItems", 1],
+        ["listOpenAsks", 1],
         ["listMessages", agentCount],
       ]);
     });
@@ -150,6 +152,65 @@ verifies("messenger.rows-first", () => {
       const waiting = await Promise.all([messenger.needsYou(rows), messenger.questions()]);
       expect(waiting[0]).toHaveLength(1);
       expect(listInbox).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks the port for the open asks once per list, not once per channel", async () => {
+      const { messaging } = acmeOfFifteen();
+      const openAsks = vi.spyOn(messaging, "listOpenAsks");
+      await new Messenger(messaging).rows();
+      expect(openAsks).toHaveBeenCalledOnce();
+    });
+
+    it("takes three channels' questions from one listOpenAsks call, whatever their messages say", async () => {
+      const messaging = new FakeAgentMessaging({ now: ticking() });
+      const acme = messaging.addSource({ label: "Paperclip · Acme" });
+      const chief = messaging.addAgent(acme.id, { name: "Chief" });
+      const elena = messaging.addAgent(acme.id, { name: "Elena" });
+      const titles = ["Engineering", "Design", "Support"];
+      for (const title of titles) {
+        const channel = messaging.addConversation(chief.id, {
+          title,
+          members: [chief.id, elena.id],
+        });
+        const work = `w-${title}`;
+        messaging.addMessage(channel.id, {
+          author: { kind: "me" },
+          body: "Can you set it up?",
+          to: [elena.id],
+          work: [{ agent: elena.id, state: "asks-you", work, since: "2026-11-24T10:00:00.000Z" }],
+        });
+        messaging.addInboxItem(acme.id, {
+          question: `Which ${title} host?`,
+          work,
+          from: { kind: "agent", agent: elena.id, name: "Elena" },
+        });
+      }
+      vi.spyOn(messaging, "listMessages").mockResolvedValue([]);
+      const openAsks = vi.spyOn(messaging, "listOpenAsks");
+
+      const rows = await new Messenger(messaging).rows();
+
+      expect(openAsks).toHaveBeenCalledOnce();
+      for (const title of titles) {
+        const row = rows.find((each) => each.conversation.title === title);
+        expect(row?.questions?.map((each) => each.item.question)).toEqual([`Which ${title} host?`]);
+      }
+    });
+
+    it("still lists the channels, with no questions, when the open asks can't be read", async () => {
+      const { messaging } = acmeOfFifteen();
+      const chief = (await messaging.listAgents())[0];
+      if (chief === undefined) throw new Error("no agent");
+      messaging.addConversation(chief.id, { title: "Engineering", members: [chief.id] });
+      vi.spyOn(messaging, "listOpenAsks").mockRejectedValue(new Error("offline"));
+      const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+      const rows = await new Messenger(messaging).rows();
+
+      expect(rows).toHaveLength(agentCount + 1);
+      expect(rows.find((row) => row.conversation.title === "Engineering")?.questions).toEqual([]);
+      expect(logged).toHaveBeenCalledOnce();
+      logged.mockRestore();
     });
 
     it("still lists the chats, with no dots, when the Inbox can't be read", async () => {
