@@ -28,6 +28,7 @@ import { fileReviewBar } from "./steps/file-review.ts";
 import { fileMenuToast, newFileDialog } from "./steps/files-kit.ts";
 import { filesTreeSearch } from "./steps/files-tree.ts";
 import { firstRunNarrow } from "./steps/first-run-narrow.ts";
+import { firstRunWon } from "./steps/first-run-won.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { homeNeedsYou } from "./steps/home-needs-you.ts";
@@ -87,11 +88,14 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * which read step 1's chat in the reopened demo, then Writer's Model page in Codex (HAL-18930),
  * on Writer's page as Try it leaves it, then the rename line on that page (HAL-20298), which
  * puts Writer's name back, then the other places (HAL-18870), then the focus ring
- * after Open demo, which closes and reopens the demo, and the wait card's answers, which
- * leave their run waiting in the Inbox (HAL-20621), then the Inbox's list column in a wide
- * window (HAL-20772) and the rail's waiting count (HAL-21413), then the Runs list's filters,
- * which filter the wait card's run (HAL-21418), then Home's Needs you (HAL-22439), which starts
- * four runs of its own, after the Runs filters that read the wait card's run,
+ * after Open demo, which closes and reopens the demo, then the first run's win (HAL-22406),
+ * after Disconnect and before the wait card: its Close shows Run again only while nothing waits
+ * in Needs you, and Run again leaves a run waiting, so the wait card counts the cards before its
+ * Send, then the wait card's answers, which leave their run waiting in the Inbox (HAL-20621),
+ * then the Inbox's list column in a wide window (HAL-20772) and the rail's waiting count
+ * (HAL-21413), then the Runs list's filters, which filter the wait card's run (HAL-21418),
+ * then Home's Needs you (HAL-22439), which starts four runs of its own, after the Runs filters
+ * that read the wait card's run,
  * then the file tree (HAL-20764), which
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
@@ -167,6 +171,7 @@ export const clickTestSteps: readonly Step[] = [
   renameLine,
   placesOpen,
   focusRingAfterPointer,
+  firstRunWon,
   waitCardAnswers,
   inboxListColumn,
   runsListColumn,

@@ -117,6 +117,24 @@ export class FirstRunStart {
   }
 
   /**
+   * **Run again** in the Inbox's empty pane after "You did it" closes
+   * (`first-run.you-did-it-run-again`): starts Support reply with Sam's email once more, with no
+   * change line or caption, since the first run is won by then.
+   *
+   * @returns the new run's id, for its page
+   * @throws the reason the run didn't start
+   */
+  async runAgain(): Promise<string> {
+    const runStart = this.#runStart;
+    if (runStart === undefined) throw new Error("This page can't start a run.");
+    const { runId } = await runStart.startRun(
+      { hubId: SUPPORT_HUB, workflowId: SUPPORT_WORKFLOW },
+      { ...refundQuestion },
+    );
+    return runId;
+  }
+
+  /**
    * **Cancel run**: ends the run the first run is at as cancelled, and takes it off the page, so
    * the guide card shows **Run again**. The run's record stays.
    *

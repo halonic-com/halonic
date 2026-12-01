@@ -45,13 +45,18 @@ export const firstRunNarrow: Step = {
   run: async (context) => {
     const welcome = await inWideWindow(context, () => onWelcome(context));
     if (!welcome.passed) return welcome;
-    const reset = await context.driver.runAsync(resetFirstRunScript, []).catch(String);
-    if (reset !== "reset") {
-      return { passed: false, code: "FIRST_RUN_NOT_RESET", note: `The page said: ${reset}.` };
-    }
+    const reset = await resetFirstRun(context);
+    if (!reset.passed) return reset;
     return inSizedWindow(context, phoneSizing, () => checkFirstRun(context));
   },
 };
+
+/** Clears the first run's state on this device, so the demo starts the first run again. */
+export async function resetFirstRun(context: StepContext): Promise<StepOutcome> {
+  const reset = await context.driver.runAsync(resetFirstRunScript, []).catch(String);
+  if (reset === "reset") return { passed: true };
+  return { passed: false, code: "FIRST_RUN_NOT_RESET", note: `The page said: ${reset}.` };
+}
 
 async function checkFirstRun(context: StepContext): Promise<StepOutcome> {
   const opened = await openDemo(context);
@@ -103,7 +108,7 @@ async function setUpLaterTakesBarAway(context: StepContext): Promise<StepOutcome
 }
 
 /** Whether the window's title names Support reply's page, read until it does or the wait ends. */
-async function supportReplyShown(context: StepContext): Promise<StepOutcome> {
+export async function supportReplyShown(context: StepContext): Promise<StepOutcome> {
   const wanted = `${screenText.supportReply.text}${basicsText.titleSeparator.text}`;
   let title = "";
   for (let waited = 0; waited <= showWaitMs; waited += 2_000) {

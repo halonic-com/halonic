@@ -1,6 +1,10 @@
 import type { RunSummary } from "@halonicjs/events";
 import type { AskKeysText } from "@halonicjs/studio-feature-feedback/api";
-import type { AnsweredViewProps, InboxAnsweredView } from "@halonicjs/studio-feature-inbox/api";
+import type {
+  AfterCloseViewProps,
+  AnsweredViewProps,
+  InboxAnsweredView,
+} from "@halonicjs/studio-feature-inbox/api";
 import {
   costParts,
   type RunModelPath,
@@ -11,23 +15,44 @@ import type { ViewRef } from "@halonicjs/studio-shell";
 import { createElement } from "react";
 import type { FirstRun } from "./first-run.ts";
 import { youDidItWords } from "./first-run-words.ts";
+import type { AfterWinViewProps } from "./ui/after-win-view.tsx";
 
 /**
  * "You did it" in the Inbox (`first-run.you-did-it`, first-run-flow 3.5): it takes the wait
  * card's place once the first run's Approve finished the run. Any other answer, or an answer on
- * another run, keeps the card's decided bar.
+ * another run, keeps the card's decided bar. Once it closes, the empty pane shows `afterClose`, the
+ * Inbox's empty line with **Run again** (`first-run.you-did-it-run-again`).
  *
  * @example
- * inbox.addAnsweredView(youDidItSource(firstRun, view));
+ * inbox.addAnsweredView(youDidItSource(firstRun, view, afterWinView(() => start)));
  */
 export function youDidItSource(
   firstRun: Pick<FirstRun, "isFirstRun">,
   view: ViewRef,
+  afterClose?: ViewRef,
 ): InboxAnsweredView {
   return {
     claims: (item, event, after) =>
       event === "approve" && after === "finished" && firstRun.isFirstRun(item.runId),
     view,
+    afterClose,
+  };
+}
+
+/**
+ * The Inbox's empty pane after "You did it" closes, with **Run again**. `start` is read only as the
+ * view loads, since the first run's start is made after the first run that adds this view.
+ */
+export function afterWinView(start: () => AfterWinViewProps["start"]): ViewRef {
+  return {
+    view: "AfterWinView",
+    load: async () => {
+      const { AfterWinView } = await import("./ui/after-win-view.tsx");
+      return {
+        AfterWinView: (props: AfterCloseViewProps) =>
+          createElement(AfterWinView, { ...props, start: start() }),
+      };
+    },
   };
 }
 

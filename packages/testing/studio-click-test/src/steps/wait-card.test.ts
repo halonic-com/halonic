@@ -4,7 +4,13 @@ import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.
 import { newRequestText } from "../place-words.ts";
 import type { Rect } from "../webdriver.ts";
 import { screenText } from "../words.ts";
-import { answerParts, answerRowFault, requestParts, waitCardAnswers } from "./wait-card.ts";
+import {
+  answerParts,
+  answerRowFault,
+  requestParts,
+  reviewRows,
+  waitCardAnswers,
+} from "./wait-card.ts";
 
 /** A 600px row, and its answers on one line at their natural width, Approve at the right end. */
 const row = { x: 0, y: 100, width: 600, height: 40 };
@@ -12,8 +18,9 @@ const reject = { x: 400, y: 104, width: 80, height: 32 };
 const approve = { x: 488, y: 104, width: 112, height: 32 };
 
 /**
- * The demo open on Support reply, whose Inbox has New request; Send lists the run's wait card,
- * which opens by itself with its answers drawn where `first` says, unless `drawn` is false.
+ * The demo open on Support reply, whose Inbox has New request; Send lists the run's wait card as
+ * the Inbox's first row with its title, which opens by itself with its answers drawn where
+ * `first` says, unless `drawn` is false.
  */
 function demoWithRequest(first: Rect = approve, drawn = true): FakeStudio {
   const studio = fakeStudio("Support reply");
@@ -26,6 +33,8 @@ function demoWithRequest(first: Rect = approve, drawn = true): FakeStudio {
   button(studio, "main", requestParts.messageBox);
   button(studio, "main", requestParts.send, () => {
     setText(`Inbox ${screenText.waitTitle.text}`);
+    studio.elements.set(reviewRows, 1);
+    studio.elements.set(`(${reviewRows})[1]`, 1);
     if (!drawn) return;
     studio.elements.set(answerParts.first, 1);
     studio.rects.set(answerParts.row, row);
@@ -67,6 +76,23 @@ verifies("studio-click-test.wait-card-row", () => {
 
   it("fails as NO_WAIT_CARD when the run never reaches its wait step", async () => {
     const studio = demoWithRequest();
+    button(studio, "main", requestParts.send);
+    await expect(waitCardAnswers.run(studio.context)).resolves.toMatchObject({
+      passed: false,
+      code: "NO_WAIT_CARD",
+    });
+  });
+
+  it("fails as NO_WAIT_CARD when only a card an earlier run left waits, and Send starts nothing", async () => {
+    const studio = demoWithRequest();
+    // The first run's Run again (`first-run-won`) leaves a card with the same title waiting.
+    studio.windows.get("main")?.buttons.set(screenText.inbox.text, () => {
+      const main = studio.windows.get("main");
+      if (main !== undefined) main.text = `Inbox ${screenText.waitTitle.text}`;
+      studio.elements.set(reviewRows, 1);
+      studio.elements.set(`(${reviewRows})[1]`, 1);
+      studio.elements.set(answerParts.first, 1);
+    });
     button(studio, "main", requestParts.send);
     await expect(waitCardAnswers.run(studio.context)).resolves.toMatchObject({
       passed: false,
