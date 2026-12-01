@@ -15,6 +15,7 @@ import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import { isPlaceIconName } from "./place-icon-name.ts";
 import type { RailColumn } from "./rail-column.ts";
 import { RailDot } from "./rail-dot.tsx";
+import { type RailArrivalOptions, useRailEntryAnnouncement } from "./rail-entry-announce.ts";
 import { type PlaceOfKind, selectedRailEntry } from "./rail-selection.ts";
 
 /** Props for {@link IconRail}. */
@@ -47,6 +48,17 @@ export interface IconRailProps {
    * what they do on an entry with no page.
    */
   readonly announcer?: Announcer | undefined;
+  /**
+   * Which entries the announcer may name when they appear, and from when
+   * (`shell.rail-entry-announce`): the window's facts. Left out, any entry added after the
+   * first draw.
+   */
+  readonly arrivals?: Omit<RailArrivalOptions, "announcer"> | undefined;
+  /**
+   * Whether each entry shows its name under its icon: at a tablet's width, the window's
+   * `useNarrowWindow()` (`shell.rail-tablet`). Left out, the names are tooltips alone.
+   */
+  readonly names?: boolean | undefined;
 }
 
 /**
@@ -65,7 +77,10 @@ export interface IconRailProps {
  *
  * An entry that appears after the rail's first draw, as Code does once the folder has a code
  * folder inside, fades in; the dot stays on the selected entry and the focus where it was
- * (`shell.rail-entry-appears`).
+ * (`shell.rail-entry-appears`), and the announcer names the entries that came
+ * (`shell.rail-entry-announce`).
+ *
+ * At a tablet's width each entry shows its name under its icon (`shell.rail-tablet`).
  *
  * A Ctrl-click, a Cmd-click or a middle click opens the entry's page in a new tab next to the
  * active one, which stays active, and the announcer says so, as a sidebar place does
@@ -77,6 +92,7 @@ export interface IconRailProps {
  */
 export function IconRail(props: IconRailProps) {
   const { entries, tabs, placeOfKind, onSettings, column, waitingCount, announcer } = props;
+  const names = props.names === true;
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
   useSyncExternalStore(subscribe, () => tabs.state);
   const focusNewPage = usePageHeadingFocus();
@@ -87,6 +103,7 @@ export function IconRail(props: IconRailProps) {
   const selected = column === undefined ? tabEntry : column.selected;
   const apps = entries.filter((entry) => entry.id !== "settings");
   const settings = entries.find((entry) => entry.id === "settings");
+  useRailEntryAnnouncement(apps, { ...props.arrivals, announcer });
 
   const open = (entry: RailEntry) => {
     column?.pick(entry);
@@ -122,20 +139,26 @@ export function IconRail(props: IconRailProps) {
               {...newTabOpener(entry)}
               {...countOf(entry, waitingCount)}
             />
+            {names ? <RailName label={entry.label} selected={entry.id === selected} /> : null}
           </RailItem>
         ))}
       </ul>
       {settings === undefined || onSettings === undefined ? null : (
-        <div className="mt-auto">
+        <div className={`mt-auto ${nameColumn}`}>
           <RailButton
             label={settings.label}
             icon={() => <SettingsIcon />}
             selected={false}
             onSelect={onSettings}
           />
+          {names ? <RailName label={settings.label} selected={false} /> : null}
         </div>
       )}
-      <RailDot selected={selected} layout={apps.map((entry) => entry.id).join(" ")} />
+      {/* The names move the buttons down, so the dot measures its place again. */}
+      <RailDot
+        selected={selected}
+        layout={`${apps.map((entry) => entry.id).join(" ")}${names ? " named" : ""}`}
+      />
     </nav>
   );
 }
@@ -156,9 +179,44 @@ function RailItem({
   // Kept as it was when the entry came: a later draw of the rail must not start the fade again.
   const [appeared] = useState(appears);
   return (
-    <li data-rail-appeared={appeared ? "" : undefined} className={appeared ? fadeIn : undefined}>
+    <li
+      data-rail-appeared={appeared ? "" : undefined}
+      className={appeared ? `${nameColumn} ${fadeIn}` : nameColumn}
+    >
       {children}
     </li>
+  );
+}
+
+/**
+ * The button with its name under it, when the rail shows names (`shell.rail-tablet`). There the
+ * button's own area reaches over the name's 16px and the rail's width, so a tap on the name opens
+ * the entry as a tap on the icon does, a Ctrl-click and a middle click included.
+ */
+const nameColumn = [
+  "flex w-(--spacing-rail) flex-col items-center",
+  "[&:has([data-rail-name])>:is(button,a)]:after:absolute",
+  "[&:has([data-rail-name])>:is(button,a)]:after:-inset-x-3",
+  "[&:has([data-rail-name])>:is(button,a)]:after:top-0",
+  "[&:has([data-rail-name])>:is(button,a)]:after:-bottom-4",
+].join(" ");
+
+/**
+ * An entry's name under its icon at a tablet's width (`shell.rail-tablet`), in the text colour
+ * while selected and muted otherwise. The button already has the name, so a screen reader doesn't
+ * hear it twice. Caption is already the smallest size, and "Messenger" at its normal spacing is
+ * about 65px, a pixel wider than the rail, so the names are set a little tighter. The kit's theme
+ * drops Tailwind's tracking scale, so the spacing is written out.
+ */
+function RailName({ label, selected }: { readonly label: string; readonly selected: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      data-rail-name=""
+      className={`max-w-full text-center text-caption leading-tight [letter-spacing:-0.025em] ${selected ? "text-fg" : "text-fg-muted"}`}
+    >
+      {label}
+    </span>
   );
 }
 

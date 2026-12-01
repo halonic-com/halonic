@@ -1,7 +1,7 @@
 import type { MenuEntry } from "@halonicjs/studio-kit";
 import { type ReactNode, useMemo } from "react";
 import type { Announcer } from "../announcer/announcer.ts";
-import { useNarrowWindow } from "../frame/frame-effects.ts";
+import { useNarrowWindow, useShortWindow } from "../frame/frame-effects.ts";
 import type { PlaceContribution, SidebarViewContribution } from "../points/frame.ts";
 import type { KeyboardPlatform } from "../points/keybindings.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -72,6 +72,11 @@ export interface WindowColumn {
 export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
   const { contributions, workspace } = options;
   const { tabs } = workspace;
+  // From 900px the column shows a place's own list; the Places drawer under it keeps the places.
+  // Below it, a tablet's width, the rail shows its entries' names (`shell.rail-tablet`), unless
+  // the window is too short for them: then its last entries and Settings would leave the window.
+  const narrow = useNarrowWindow();
+  const short = useShortWindow();
   const rail = useWindowRailParts({
     rail: contributions.rail,
     source: workspace.folderFacts,
@@ -80,9 +85,8 @@ export function useWindowColumn(options: WindowColumnOptions): WindowColumn {
     phonePage: options.phonePage,
     onSettings: options.onSettings,
     announcer: options.announcer,
+    names: narrow && !short,
   });
-  // From 900px the column shows a place's own list; the Places drawer under it keeps the places.
-  const narrow = useNarrowWindow();
   const views: readonly Registered<SidebarViewContribution>[] = useMemo(
     () => contributions.sidebarViews.list(),
     [contributions],

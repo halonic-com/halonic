@@ -181,6 +181,25 @@ verifies("studio.folder-facts", () => {
       expect(folder.told()).toBe(1);
     });
 
+    // `shell.rail-entry-announce`: the rail names no entry the first listing brings.
+    it("is not settled until the first listing answers, then tells the rail once though nothing changed", async () => {
+      const folder = setUp();
+      folder.listen();
+      expect(folder.facts.settled).toBe(false);
+      await folder.paths.answer(["workspace.yaml"]);
+      expect(folder.facts.settled).toBe(true);
+      expect(folder.told()).toBe(1);
+    });
+
+    it("settles with the code folder of the first listing in one telling", async () => {
+      const folder = setUp();
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml", "src/index.ts"]);
+      expect(folder.facts.settled).toBe(true);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+      expect(folder.told()).toBe(1);
+    });
+
     it("leaves out the kinds' folders, hidden folders, node_modules and root files", async () => {
       const folder = setUp();
       folder.listen();
@@ -219,7 +238,8 @@ verifies("studio.folder-facts", () => {
       expect(folder.paths.listings).toHaveLength(2);
       await folder.paths.answer(["workspace.yaml", "src/index.ts"]);
       expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
-      expect(folder.told()).toBe(1);
+      // Once when the first listing settled the facts, once for the code folder.
+      expect(folder.told()).toBe(2);
     });
 
     it("lists once when the focus and the page showing again come for one move to the front", async () => {
@@ -275,6 +295,31 @@ verifies("studio.folder-facts", () => {
       } finally {
         report.mockRestore();
       }
+    });
+
+    it("settles the facts when the first listing fails, so the rail isn't kept quiet", async () => {
+      const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const folder = setUp();
+        folder.listen();
+        const failed = folder.paths.listings[0];
+        failed?.fail(new Error("The folder can't be read."));
+        await failed?.answered;
+        expect(folder.facts.settled).toBe(true);
+        expect(folder.told()).toBe(1);
+      } finally {
+        report.mockRestore();
+      }
+    });
+
+    it("is settled from the start without a way to list the paths", () => {
+      const facts = new FolderFactsFromServices({
+        changes: undefined,
+        runs: undefined,
+        inbox: undefined,
+        paths: undefined,
+      });
+      expect(facts.settled).toBe(true);
     });
 
     it("starts no listing that waits out the gap once the rail stopped listening", () => {

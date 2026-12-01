@@ -54,7 +54,16 @@ export function renderPhoneWindow(
     act(() => row?.querySelector<HTMLElement>("[role=gridcell]")?.click());
     await settle();
   };
-  return { container, workspace, title, heading, button, tapPlace, openUnderMore };
+  return {
+    container,
+    workspace,
+    announcer: shell.announcer,
+    title,
+    heading,
+    button,
+    tapPlace,
+    openUnderMore,
+  };
 }
 
 /** Lets the lazily imported views resolve and React draw them. */

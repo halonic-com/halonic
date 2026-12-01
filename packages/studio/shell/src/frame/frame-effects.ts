@@ -33,6 +33,17 @@ export function useNarrowWindow(): boolean {
   return narrow && presentation === "desktop";
 }
 
+/** The media query for a short window, the kit's `short` variant: 36em high or less. */
+export const shortQuery = "(height <= 36em)";
+
+/**
+ * Whether the window is 36em high or less, the kit's `short` height, following every change. There
+ * the rail has no room for its entries' names (`shell.rail-tablet`).
+ */
+export function useShortWindow(): boolean {
+  return useMediaQuery(shortQuery);
+}
+
 /**
  * Whether the window is narrower than `WIDE_MIN_WIDTH`, a phone included, following every change:
  * the kit's `NarrowProvider` value, for pages that show one pane at a time there.

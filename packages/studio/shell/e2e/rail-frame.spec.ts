@@ -119,6 +119,59 @@ test("at 640px the Places button sits on the rail's axis", async ({ page }) => {
   expect(places.x + places.width / 2).toBe(railAxis);
 });
 
+/**
+ * `shell.rail-tablet`: at a tablet's width each name sits under its button, inside the rail's
+ * 64px with no text cut off, and the next button starts below it. Messenger is the longest name.
+ * The jsdom test in `studio-rail-tablet.test.tsx` names the requirement; the capture is attached
+ * to the report.
+ */
+test("at 768px each entry's name sits under its icon, inside the rail", async ({
+  page,
+}, testInfo) => {
+  const rail = await openWindow(page, { width: 768, height: 800 });
+  const names = ["Home", "Library", "Inbox", "Runs", "Changes", "Messenger", "Settings"];
+  let below = 0;
+  for (const name of names) {
+    const button = await box(rail.getByRole("button", { name, exact: true }));
+    const label = rail.locator("[data-rail-name]", { hasText: name });
+    const shown = await box(label);
+    expect(button.y).toBeGreaterThanOrEqual(below);
+    expect(shown.y).toBeGreaterThanOrEqual(button.y + button.height);
+    expect(shown.x).toBeGreaterThanOrEqual(0);
+    expect(shown.x + shown.width).toBeLessThanOrEqual(64);
+    // The box stays inside the rail even when its text overflows it, so the text is measured too.
+    const overflow = await label.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    below = shown.y + shown.height;
+  }
+  await testInfo.attach("rail at 768px", {
+    body: await rail.screenshot(),
+    contentType: "image/png",
+  });
+});
+
+test("at 768px a click on an entry's name opens it, as one on its icon does", async ({ page }) => {
+  const rail = await openWindow(page, { width: 768, height: 800 });
+  const name = await box(rail.locator("[data-rail-name]", { hasText: "Library" }));
+
+  await page.mouse.click(name.x + name.width / 2, name.y + name.height / 2);
+  await expect(rail.getByRole("button", { name: "Library", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});
+
+test("in a short window at 640px the rail shows no names and Settings stays inside", async ({
+  page,
+}) => {
+  const short = { width: 640, height: 360 };
+  const rail = await openWindow(page, short);
+
+  await expect(rail.locator("[data-rail-name]")).toHaveCount(0);
+  const settings = await box(rail.getByRole("button", { name: "Settings" }));
+  expect(settings.y + settings.height).toBeLessThanOrEqual(short.height);
+});
+
 /** The WCAG relative luminance of a computed `rgb(r, g, b)` colour. */
 function luminance(colour: string): number {
   const channels =

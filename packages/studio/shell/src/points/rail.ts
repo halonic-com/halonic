@@ -41,6 +41,13 @@ export interface FolderFacts {
 export interface FolderFactsSource {
   /** The facts as they are now. */
   readonly facts: FolderFacts;
+  /**
+   * False while the facts' first full reading is still coming, as when the folder's paths are
+   * listed only once the rail listens; `subscribe`'s listener is called when it turns true. Until
+   * then the rail names no entry that appears (`shell.rail-entry-announce`), since those entries
+   * were the folder's from the start. Left out, the facts are complete from the first read.
+   */
+  readonly settled?: boolean | undefined;
   /** Calls `listener` whenever the facts may have changed; returns a function that stops it. */
   subscribe(listener: () => void): () => void;
 }
