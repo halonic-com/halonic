@@ -52,6 +52,15 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     expect(studio.current).toBe("main");
   });
 
+  it("closes an Inbox window an earlier step left open before it counts the windows", async () => {
+    // The Start menu shortcut steps leave Inbox's window open (studio-preview run 46752383805).
+    const studio = studioThat();
+    studio.windows.set("inbox", { text: "Inbox", buttons: new Map() });
+
+    await expect(railEntryWindow.run(studio.context)).resolves.toEqual({ passed: true });
+    expect([...studio.windows.keys()]).toEqual(["main"]);
+  });
+
   it("fails when picking the item again opens a second window", async () => {
     const studio = studioThat("twice");
 

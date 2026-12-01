@@ -57,6 +57,9 @@ export const railEntryWindow: Step = {
   run: async (context) => {
     const workspace = await onWorkspaceWithoutSettings(context);
     if (!workspace.passed) return workspace;
+    // The Start menu shortcut steps leave Inbox's window open, and with it open the menu only
+    // brings it forward, so the step would never see the window open (run 46752383805).
+    await closeInboxWindow(context);
     const before = await context.driver.windowHandles();
     try {
       return await opensOneWindow(context, before.length);
