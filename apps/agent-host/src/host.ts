@@ -37,6 +37,7 @@ import { RunTable } from "./harness/run-table.ts";
 import { signInRoute } from "./harness/sign-in-route.ts";
 import {
   argumentAfter,
+  connectorStopperOf,
   hostHarnesses,
   hostSecretsOf,
   logToError,
@@ -337,13 +338,7 @@ async function hostServices(
   const programCopies = hostProgramCopies(
     profile,
     connectors.workspaceRoots,
-    async (workspace) => {
-      for (const failure of await connectorTable.closeWorkspace(workspace)) {
-        logToError(
-          `A connector couldn't be closed before its program copy was swept: ${failure}\n`,
-        );
-      }
-    },
+    connectorStopperOf(connectorTable, logToError),
     logToError,
   );
   const connectorDeps = {

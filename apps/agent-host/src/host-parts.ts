@@ -11,6 +11,7 @@ import {
   type HostApprovalRoutes,
   hostApprovalRoutes,
 } from "./approvals/host-approvals.ts";
+import type { ConnectorTable } from "./connector/connector-table.ts";
 import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
 import { type HostMessaging, hostMessaging } from "./messaging/host-messaging.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
@@ -25,6 +26,18 @@ import { ShellChannel } from "./stdio/shell-channel.ts";
 import { hostToolApprovalRoutes } from "./tool-approval/tool-approval-routes.ts";
 
 // The small parts `host.ts` puts together, kept here so that file stays short.
+
+/** Closes a workspace's connectors before its program copies are swept, logging each that failed. */
+export function connectorStopperOf(
+  table: ConnectorTable,
+  log: (text: string) => void,
+): (workspace: string) => Promise<void> {
+  return async (workspace) => {
+    for (const failure of await table.closeWorkspace(workspace)) {
+      log(`A connector couldn't be closed before its program copy was swept: ${failure}\n`);
+    }
+  };
+}
 
 /** Removes the WSL setup; not served without a profile, nor inside the distro, which has no `wsl.exe`. */
 export function wslRemoverOf(

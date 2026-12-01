@@ -45,7 +45,9 @@ beforeEach(async () => {
         workspaceRoots: [folders.workspace],
         digest: webCryptoDigest,
         git: { git },
-        stopConnectors: (workspace) => table.closeWorkspace(workspace),
+        stopConnectors: async (workspace) => {
+          await table.closeWorkspace(workspace);
+        },
         reportError: () => {},
       });
       return copies;
