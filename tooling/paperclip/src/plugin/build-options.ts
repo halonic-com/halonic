@@ -1,8 +1,33 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { BuildOptions } from "esbuild";
 import { rulesHashPlaceholder } from "../merge-control/rules-hash.ts";
+import type { ScopeBlobs } from "./merge-control-scope.ts";
 import { pluginVersion } from "./version.ts";
+
+/** Git's blob sha of a file's bytes, as `git hash-object` prints it. */
+export function gitBlobSha(bytes: Uint8Array): string {
+  return createHash("sha1").update(`blob ${bytes.byteLength}\0`).update(bytes).digest("hex");
+}
+
+/**
+ * The reviewer scope: `reviewer-paths.ts` and its relative-import closure,
+ * by path under `tooling/paperclip/src/`. `merge-control-scope.test.ts` keeps
+ * this list equal to the closure as esbuild bundles it.
+ */
+export const reviewerScopeFiles: readonly string[] = [
+  "reviewer-paths.ts",
+  "reviewer-paths-manifest.ts",
+  "reviewer-paths-routine.ts",
+  "routing.ts",
+];
+
+/** The blob shas of the reviewer scope this build compiles in (HAL-18132 item 5). */
+export function reviewerScopeBlobs(): ScopeBlobs {
+  const blob = (file: string) => gitBlobSha(readFileSync(new URL(`../${file}`, import.meta.url)));
+  return Object.fromEntries(reviewerScopeFiles.map((file) => [file, blob(file)]));
+}
 
 /**
  * How `build:plugin` bundles the worker, shared with `bundle.test.ts` so the
@@ -20,6 +45,9 @@ export const workerBuildOptions = {
   format: "esm",
   target: "node24",
   loader: { ".yaml": "text" },
+  // The reviewer scope's blobs, so merge control can tell when `main` has moved on.
+  // A string, not an object: esbuild bundles an object define as a module of its own.
+  define: { HALONIC_BUILT_REVIEWER_SCOPE: JSON.stringify(JSON.stringify(reviewerScopeBlobs())) },
   banner: {
     js: 'import { createRequire as __pluginCreateRequire } from "node:module"; const require = __pluginCreateRequire(import.meta.url);',
   },
