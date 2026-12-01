@@ -1,7 +1,7 @@
 import type { Artifact } from "@halonicjs/toolscript";
 import type { CommandResult } from "../../command.ts";
 import { exitCode } from "../../exit-code.ts";
-import { phrase, type Phrase } from "../../messages/phrase.ts";
+import { type Phrase, phrase } from "../../messages/phrase.ts";
 import { toolscriptMessages as words } from "../../messages/toolscript.ts";
 import { dryRun, type RecordedCall } from "./dry-run.ts";
 import type { RiskTable } from "./registry.ts";

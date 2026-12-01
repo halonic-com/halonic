@@ -55,6 +55,10 @@ stdout:
       "providers/mock.yaml",
       "template.yaml",
       "tokens.yaml",
+      "tools/bad-eval.tool.ts",
+      "tools/comment-on-task.tool.ts",
+      "tools/registry.json",
+      "tools/sync-release-variables.tool.ts",
       "workspace.yaml"
     ],
     "counts": {

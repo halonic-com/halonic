@@ -34,8 +34,7 @@ export const toolscriptMessages = defineMessages("toolscript", {
   checked: (file: string) => phrase`${markPart("done")} ${file} follows the ToolScript profile`,
   problemsIn: (file: string, count: number) =>
     phrase`${markPart("failed")} ${file}: ${count} ${count === 1 ? "problem" : "problems"}`,
-  problemLine: (line: number, column: number, text: string) =>
-    phrase`  ${line}:${column}  ${text}`,
+  problemLine: (line: number, column: number, text: string) => phrase`  ${line}:${column}  ${text}`,
   built: (file: string, out: string) => phrase`${markPart("done")} Built ${file} into ${out}`,
   hashesLabel: () => phrase`Code hash`,
 

@@ -28,8 +28,14 @@ export const header = {
       name: "two repositories",
       input: { repos: ["acme/web", "acme/api"], name: "RELEASE_CHANNEL" },
       calls: [
-        { capability: "acme.set-variable@1", arguments: { repo: "acme/web", name: "RELEASE_CHANNEL" } },
-        { capability: "acme.set-variable@1", arguments: { repo: "acme/api", name: "RELEASE_CHANNEL" } },
+        {
+          capability: "acme.set-variable@1",
+          arguments: { repo: "acme/web", name: "RELEASE_CHANNEL" },
+        },
+        {
+          capability: "acme.set-variable@1",
+          arguments: { repo: "acme/api", name: "RELEASE_CHANNEL" },
+        },
       ],
     },
   ],
