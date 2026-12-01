@@ -2,6 +2,7 @@
 
 - Approval: Liam's review of halonic#7510 (HAL-22697, finding 4 of the 1 Dec look check HAL-22692)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:ncq3rdnlh1OI5lAmqo/oW5vkSDhDy8mGUBWnJLIhmNIJ/SEOQneam2/d1y9x4P7utSULdEmRIcXQDYV42QNrDw==
 - Task: HAL-22697
 
 ## What changes
