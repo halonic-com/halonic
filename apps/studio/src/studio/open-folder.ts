@@ -50,6 +50,7 @@ import { showEngineLockLost } from "../engine/engine-lock-lost-toast.ts";
 import { openShellEngine } from "../engine/remote-engine.ts";
 import { provideFeedbackSettings } from "../feedback/provide-feedback-settings.ts";
 import { provideAgentNotifier } from "../inbox/provide-agent-notifier.ts";
+import { provideApprovalKey } from "../inbox/provide-approval-key.ts";
 import { provideAskKeysSettings } from "../quick-ask/provide-ask-keys-settings.ts";
 import { provideKeepAwake, provideRemoteControl } from "../remote/provide-remote.ts";
 import { provideRunNotifications } from "../runs/run-notifications-watch.ts";
@@ -200,6 +201,8 @@ export async function openFolder(
       services,
       new ShellNotifier(ipc, (error) => console.error("An agent notification", error)),
     );
+    // The Inbox names the OS's password store and offers Show folder for the approval key (HAL-22639).
+    provideApprovalKey(services, ipc, platform);
   }
   shell.services.instantiate(services);
   const testModel = demoModelWatch(services, () => device.recent.isSample(location));

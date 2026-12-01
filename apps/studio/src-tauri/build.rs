@@ -57,6 +57,7 @@ fn main() {
         "agent_host_workspace_location",
         "agent_host_paperclip_restore",
         "agent_host_paperclip_key_kept",
+        "approval_key_reveal",
         "engine_ready",
         "start_status",
         "engine_request",

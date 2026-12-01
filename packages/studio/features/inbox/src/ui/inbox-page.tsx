@@ -21,15 +21,14 @@ import {
   InboxService,
   InboxViewStateService,
   ProposalDecisionsService,
-  ServedHomeHintService,
 } from "../api.ts";
 import { waits } from "../inbox-count.ts";
 import { mergeNotices } from "../notices/merge-notices.ts";
 import { agentServicesOf } from "./agent-services.ts";
 import { AfterClose } from "./answered-view.tsx";
+import { ApprovalKeyProvider } from "./approval-key-context.tsx";
 import { DoneSection } from "./done-proposals.tsx";
 import {
-  commandButtons,
   currentRow,
   InboxPanes,
   itemPaneClass,
@@ -67,6 +66,7 @@ import { useRunFacts } from "./use-run-facts.ts";
 import { useRunReview } from "./use-run-review.ts";
 import { useSentRequestCard } from "./use-sent-request-card.ts";
 import { useSettleLeftOver } from "./use-settle-left-over.ts";
+import { windowOpeners } from "./window-openers.ts";
 import { useTrustReview } from "./workspace-trust.ts";
 
 /** Props for {@link InboxOf}. */
@@ -95,45 +95,27 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
   // list in the window's list column leaves a run's request to the page beside it.
   useRunReview(inbox, view, inPane(part, runs));
   return (
-    <InboxView
-      inbox={inbox}
-      view={view}
-      framed={framed}
-      slot={slot}
-      part={part}
-      runs={runs}
-      runFacts={runFacts}
-      words={engineWordsOf(context)}
-      announce={(line) => context.announcer.announce(line)}
-      requests={context.services.find(InboxRequestsService)}
-      proposals={context.services.find(ProposalDecisionsService)}
-      {...agentServicesOf(context)}
-      notices={notices}
-      trust={trust}
-      planAccount={planAccount}
-      {...windowOpeners(context)}
-    />
+    <ApprovalKeyProvider services={context.services}>
+      <InboxView
+        inbox={inbox}
+        view={view}
+        framed={framed}
+        slot={slot}
+        part={part}
+        runs={runs}
+        runFacts={runFacts}
+        words={engineWordsOf(context)}
+        announce={(line) => context.announcer.announce(line)}
+        requests={context.services.find(InboxRequestsService)}
+        proposals={context.services.find(ProposalDecisionsService)}
+        {...agentServicesOf(context)}
+        notices={notices}
+        trust={trust}
+        planAccount={planAccount}
+        {...windowOpeners(context)}
+      />
+    </ApprovalKeyProvider>
   );
-}
-
-/**
- * What the Inbox's rows open in this window: pages, run pages and the budget. The served Studio
- * has no run pages and no workspace settings, so its Inbox offers neither **Open run** nor
- * **Change budget** (HAL-17819): either would open nothing.
- */
-function windowOpeners(context: PlaceViewProps["context"]) {
-  const { openItem, runCommand } = context;
-  const commands = commandButtons(runCommand);
-  if (context.services.find(ServedHomeHintService) !== undefined) {
-    return { ...commands, openBudget: undefined, ...(openItem && { openPage: openItem }) };
-  }
-  return {
-    ...commands,
-    ...(openItem && {
-      openPage: openItem,
-      openRun: (hubId: string, runId: string) => openItem({ kind: "run", hub: hubId, id: runId }),
-    }),
-  };
 }
 
 /**

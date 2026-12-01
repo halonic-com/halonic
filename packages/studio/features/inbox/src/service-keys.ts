@@ -2,6 +2,7 @@
 // `api.ts` also exports: the feature boots with no React loaded (HAL-21562).
 import { type ServiceKey, serviceKey } from "@halonicjs/app";
 import type { Notifier } from "@halonicjs/studio-services";
+import type { ApprovalKey } from "./approval-key.ts";
 import type { Inbox } from "./inbox.ts";
 import type { InboxReader } from "./inbox-reader.ts";
 import type { InboxRuns } from "./inbox-runs.ts";
@@ -100,3 +101,12 @@ export const ServedHomeHintService: ServiceKey<ServedHomeHint> =
  */
 export const AgentNotifierService: ServiceKey<Notifier> =
   serviceKey<Notifier>("inbox.agent-notifier");
+
+/**
+ * This computer's approval key, for the line on an approve the shell couldn't confirm
+ * (`inbox.answer-refused`). Only the desktop app provides it: with it the line names the OS's
+ * password store and offers **Show folder** for another computer's key; without it, as in the
+ * served and phone Studios, the line names neither.
+ */
+export const ApprovalKeyService: ServiceKey<ApprovalKey> =
+  serviceKey<ApprovalKey>("inbox.approval-key");

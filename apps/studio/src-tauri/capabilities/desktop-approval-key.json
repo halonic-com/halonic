@@ -1,0 +1,23 @@
+{
+  "identifier": "desktop-approval-key",
+  "description": "On desktop, the Inbox may show the agent host's approval key file in the file manager (approval_key_reveal), through src/agent_host_confirmer.rs, for Show folder on an approve the host refused for another computer's key. The shell works the path out from the profile itself, never from a path the page names. It is local only, so the Studio the computer serves gets none of it.",
+  "local": true,
+  "windows": [
+    "main",
+    "inbox",
+    "messenger",
+    "home",
+    "code",
+    "library",
+    "runs",
+    "changes"
+  ],
+  "platforms": [
+    "linux",
+    "macOS",
+    "windows"
+  ],
+  "permissions": [
+    "allow-approval-key-reveal"
+  ]
+}

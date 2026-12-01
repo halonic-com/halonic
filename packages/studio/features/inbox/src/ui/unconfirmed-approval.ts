@@ -1,3 +1,5 @@
+import type { KeyboardPlatform } from "@halonicjs/studio-shell";
+import type { ApprovalKey } from "../approval-key.ts";
 import { failedText, type ManualAnswer } from "./card-parts.tsx";
 
 /**
@@ -6,27 +8,63 @@ import { failedText, type ManualAnswer } from "./card-parts.tsx";
  */
 const unconfirmedKind = "unconfirmed";
 
-/** What the person does when the agent host is set up with another computer's key: the shell's `LOST_KEY_FIX`. */
-const otherKeyFix =
-  "Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again.";
-
 /** Says the other answers still go, since only a yes needs the key. */
 const wayOut = "You can still choose another answer.";
 
-const unconfirmedText = {
-  "no-key": `Studio can't read its approval key from the system keychain, so it can't confirm approvals on this computer. Unlock the keychain, then close Studio and open it again. ${wayOut}`,
-  "other-key": `Halonic is set up with another computer's approval key, so Studio can't confirm approvals on this computer. ${otherKeyFix} ${wayOut}`,
-} as const;
+/**
+ * Where each OS keeps the approval key (`halonic-keychain`), and what lets Studio read it there.
+ * Without the app's {@link ApprovalKey} the OS isn't known, so the line names neither.
+ */
+const passwordStores: Record<KeyboardPlatform | "unknown", { store: string; step: string }> = {
+  macos: { store: "the Keychain", step: "Unlock your login keychain in Keychain Access" },
+  windows: {
+    store: "Windows Credential Manager",
+    step: "Check that you're signed in to Windows with your own account, not someone else's",
+  },
+  linux: { store: "your keyring", step: "Unlock your keyring, such as GNOME Keyring or KWallet" },
+  unknown: { store: "your computer's password store", step: "Unlock the password store" },
+};
+
+/** What happened when the agent host keeps another computer's key, before the one step. */
+const otherKeyHappened = "Halonic is set up with another computer's approval key.";
+
+/** What the person does without **Show folder**: the shell's `LOST_KEY_FIX`. */
+const otherKeyFix =
+  "Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again.";
+
+/** The same step, with **Show folder** right after it. */
+const otherKeyFixWithFolder =
+  "Show the folder, close Studio, delete confirmer-key.json, and open Studio again.";
+
+/** The no-key line: the password store by name where the OS is known, and its step. */
+function noKeyText(approvalKey: ApprovalKey | undefined): string {
+  const { store, step } = passwordStores[approvalKey?.platform ?? "unknown"];
+  return `Studio can't read its approval key from ${store}, so it can't confirm approvals on this computer. ${step}, then close Studio and open it again. ${wayOut}`;
+}
 
 /**
  * The failure line for an approve the shell couldn't confirm on this computer, or `null` for any
  * other failure. The same yes is refused the same way every time, so the line says why and what to
- * do instead of offering **Try again**.
+ * do instead of offering **Try again**. For another computer's key it offers **Show folder** where
+ * the app can show the key file.
  */
-export function unconfirmedApprovalLine(error: unknown): ManualAnswer | null {
+export function unconfirmedApprovalLine(
+  error: unknown,
+  approvalKey: ApprovalKey | undefined,
+): ManualAnswer | null {
   if (typeof error !== "object" || error === null) return null;
   const { kind, reason } = error as { readonly kind?: unknown; readonly reason?: unknown };
   if (kind !== unconfirmedKind) return null;
-  const text = reason === "other-key" ? unconfirmedText["other-key"] : unconfirmedText["no-key"];
-  return { message: `${failedText} ${text}`, command: undefined };
+  if (reason !== "other-key") {
+    return { message: `${failedText} ${noKeyText(approvalKey)}`, command: undefined };
+  }
+  const showFolder = approvalKey?.showKeyFolder;
+  if (showFolder === undefined) {
+    return { message: `${failedText} ${otherKeyHappened} ${otherKeyFix}`, command: undefined };
+  }
+  return {
+    message: `${failedText} ${otherKeyHappened} ${otherKeyFixWithFolder}`,
+    command: undefined,
+    showFolder,
+  };
 }
