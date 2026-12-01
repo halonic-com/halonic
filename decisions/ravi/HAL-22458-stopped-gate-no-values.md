@@ -3,6 +3,7 @@
 - Task: HAL-22458
 - Approval: HAL-22456, Liam chose option 2 on the task and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:0P7rhae26C+PlzkIGvOy3mdPFb9bRt59FJwSyUutD5yVP0yHKNk5G0kDVi7oVYMGBGbfvqNvYgD0AE89DvtxBg==
 
 ## What changes
 
