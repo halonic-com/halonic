@@ -6,6 +6,7 @@
 import type { ProposedWrite, ProposeOutcome, ReviewService } from "@halonicjs/app";
 import type { DefinitionSource, Digest, ExpectedContent } from "@halonicjs/ports";
 import { contentDigest } from "@halonicjs/std";
+import type { FolderLayout } from "@halonicjs/workspace";
 import type { DocsOptions } from "./docs/docs-sites.ts";
 import type { FixAttempts } from "./fix-attempts.ts";
 import { isGatedPath, namedOnlyRefusal } from "./named-only.ts";
@@ -21,6 +22,11 @@ export interface BuildToolsOptions {
   readonly review: Pick<ReviewService, "propose" | "proposeDelete">;
   /** Whether the workspace is trusted, read on every call. */
   readonly isTrusted: () => boolean;
+  /**
+   * Where the folder keeps its items, as `folderLayoutOf` tells: in a code folder the tools
+   * may read and write a kind's place in `.halonic/`. A workspace project when absent.
+   */
+  readonly layout?: FolderLayout | undefined;
   /** Hashes what the model read, for the check before a write. */
   readonly digest: Digest;
   /**

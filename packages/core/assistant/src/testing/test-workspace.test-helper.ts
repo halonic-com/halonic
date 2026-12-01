@@ -13,6 +13,7 @@ import {
   type WriteOptions,
 } from "@halonicjs/ports";
 import { contentDigest, matchesExpected } from "@halonicjs/std";
+import type { FolderLayout } from "@halonicjs/workspace";
 
 /** SHA-256 from Web Crypto, as the platform's `Digest` adapter gives it. */
 export const digest: Digest = {
@@ -124,8 +125,16 @@ class TestTrash implements Trash {
   }
 }
 
-/** A workspace "acme" with its review service, trusted or not as `trust.trusted` says at each call. */
-export function testWorkspace(files: Record<string, string>, trusted = true) {
+/**
+ * A workspace "acme" with its review service, trusted or not as `trust.trusted` says at each call.
+ *
+ * @param layout - where the folder keeps its items; a workspace project by default
+ */
+export function testWorkspace(
+  files: Record<string, string>,
+  trusted = true,
+  layout: FolderLayout = "workspace-project",
+) {
   const store = new TestStore(files);
   const trust = { trusted };
   const review = new ReviewService({
@@ -134,6 +143,7 @@ export function testWorkspace(files: Record<string, string>, trusted = true) {
     digest,
     trash: new TestTrash(store),
     isTrusted: () => trust.trusted,
+    layout,
   });
-  return { store, trust, review };
+  return { store, trust, review, layout };
 }

@@ -202,7 +202,7 @@ export class ReviewService {
     const done: ReviewedFile[] = [];
     const held: string[] = [];
     for (const entry of files) {
-      const restored = isNeverWritten(entry.path)
+      const restored = isNeverWritten(entry.path, this.files.layout)
         ? null
         : await this.files.turn(entry.path, async () => {
             let record = entry.record[to];

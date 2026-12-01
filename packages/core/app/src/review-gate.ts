@@ -1,15 +1,19 @@
 // Which files the assistant may write (HAL-65 section F, rules A and B,
 // HAL-3947). The review service asks before it touches the store, so a path
-// it refuses is never read or written, whatever store sits behind it.
+// it refuses is never read or written, whatever store sits behind it. A code
+// folder's `.halonic/` holds its items (HAL-22568, decision 7), so there the
+// gate opens for a kind's place in it and for nothing else in it.
 
+import { OWN_DATA_FOLDERS, RESERVED_FOLDER } from "@halonicjs/format";
 import { checkWorkspacePath, isPrivateWorkspacePath, segmentAsOpened } from "@halonicjs/ports";
-import { placeOf } from "@halonicjs/workspace";
+import { type FolderLayout, placeOf } from "@halonicjs/workspace";
 
 /**
  * Why the assistant may not write a file:
  * - `not-allowed`: never, in any mode: an unsafe path, a private one, one
  *   inside `.git/` or Halonic's own `.halonic/` (rule A), or a common
- *   credential file;
+ *   credential file; in a code folder, also a file in its `.halonic/` that
+ *   no kind places there;
  * - `untrusted`: not while the workspace is untrusted, because it isn't a
  *   Halonic item file (rule B).
  *
@@ -19,7 +23,10 @@ import { placeOf } from "@halonicjs/workspace";
 export type ProposalRefusal = "not-allowed" | "untrusted";
 
 /** Folder names the assistant never writes into, as the port's private rule compares names. */
-const forbiddenFolders: ReadonlySet<string> = new Set([".git", ".halonic"]);
+const forbiddenFolders: ReadonlySet<string> = new Set([".git", RESERVED_FOLDER]);
+
+/** Halonic's own data in a code folder's `.halonic/`, as {@link segmentAsOpened} gives the names. */
+const ownDataFolders: ReadonlySet<string> = new Set(OWN_DATA_FOLDERS.map(segmentAsOpened));
 
 /**
  * Whether a path is one the assistant may never write (rule A): unsafe
@@ -28,20 +35,51 @@ const forbiddenFolders: ReadonlySet<string> = new Set([".git", ".halonic"]);
  * 8.3 short names such as `GIT~1`), or with any segment that opens as
  * `.git` or `.halonic` on Windows or macOS (`.Halonic./x`, `hubs/h/.HALONIC/x`).
  *
+ * In a code folder the root `.halonic/` holds the items, so a path in it,
+ * spelled exactly `.halonic/`, is judged by what follows: never Halonic's
+ * own data ({@link OWN_DATA_FOLDERS}, such as `.halonic/review/`), and never
+ * a `.git` or `.halonic` folder further in, such as a hub's own `.halonic/`.
+ * Any other spelling that opens as `.halonic` is still refused there, so the
+ * gate and the loader always mean the same folder. Run proposals don't pass
+ * a layout: they still never write in `.halonic/`.
+ *
+ * @param layout - where the folder keeps its items; a workspace project by default
+ *
  * @example
  * isNeverWritten(".Halonic./review/x.json"); // true
  * isNeverWritten("agents/clerk.agent.yaml"); // false
+ * isNeverWritten(".halonic/agents/clerk.agent.yaml", "code-folder"); // false
+ * isNeverWritten(".halonic/review/x.json", "code-folder"); // true
  */
-export function isNeverWritten(path: string): boolean {
+export function isNeverWritten(path: string, layout: FolderLayout = "workspace-project"): boolean {
   try {
     checkWorkspacePath(path);
   } catch {
     return true;
   }
-  return (
-    isPrivateWorkspacePath(path) ||
-    path.split("/").some((segment) => forbiddenFolders.has(segmentAsOpened(segment)))
-  );
+  if (isPrivateWorkspacePath(path)) {
+    return true;
+  }
+  const inItems = layout === "code-folder" ? pathInItemsFolder(path) : undefined;
+  if (inItems === undefined) {
+    return hasForbiddenFolder(path.split("/"));
+  }
+  const [first = ""] = inItems;
+  return ownDataFolders.has(segmentAsOpened(first)) || hasForbiddenFolder(inItems);
+}
+
+function hasForbiddenFolder(segments: readonly string[]): boolean {
+  return segments.some((segment) => forbiddenFolders.has(segmentAsOpened(segment)));
+}
+
+/**
+ * The segments after a code folder's `.halonic/`, or `undefined` when the
+ * path doesn't start with `.halonic` spelled exactly so. `.halonic` alone,
+ * the folder itself, gives no segments.
+ */
+function pathInItemsFolder(path: string): string[] | undefined {
+  const [first, ...rest] = path.split("/");
+  return first === RESERVED_FOLDER ? rest : undefined;
 }
 
 /** File names that commonly hold a credential, as {@link segmentAsOpened} gives them. */
@@ -110,13 +148,30 @@ export function isCredentialFile(path: string): boolean {
  * `hubs/GIT~1/agents/a.agent.yaml`, in every mode, and so does the
  * credential rule ({@link isCredentialFile}).
  *
+ * In a code folder the items are in `.halonic/`: there only a file that
+ * `placeOf` gives a kind for, read from inside `.halonic/`, may be written,
+ * such as `.halonic/agents/clerk.agent.yaml`, trusted or not; any other file
+ * in it is not allowed. While untrusted, a file outside `.halonic/` is code,
+ * not an item, so it is `untrusted` even where a project would hold an item.
+ *
  * @param trusted - whether the workspace is trusted, read for this call
+ * @param layout - where the folder keeps its items; a workspace project by default
  */
-export function proposalRefusal(path: string, trusted: boolean): ProposalRefusal | null {
-  if (!trusted && placeOf(path) === undefined) {
+export function proposalRefusal(
+  path: string,
+  trusted: boolean,
+  layout: FolderLayout = "workspace-project",
+): ProposalRefusal | null {
+  const inItems = layout === "code-folder" ? pathInItemsFolder(path) : undefined;
+  const itemPath = layout === "code-folder" ? inItems?.join("/") : path;
+  const isItem = itemPath !== undefined && placeOf(itemPath) !== undefined;
+  if (!trusted && !isItem) {
     return "untrusted";
   }
-  if (isNeverWritten(path) || isCredentialFile(path)) {
+  if (isNeverWritten(path, layout) || isCredentialFile(path)) {
+    return "not-allowed";
+  }
+  if (inItems !== undefined && !isItem) {
     return "not-allowed";
   }
   return null;

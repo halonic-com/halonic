@@ -109,7 +109,7 @@ function inAllowedTurn(
 ): Promise<ProposeOutcome> {
   return files.turn(path, () => {
     const trusted = files.isTrusted();
-    const refusal = proposalRefusal(path, trusted);
+    const refusal = proposalRefusal(path, trusted, files.layout);
     if (refusal !== null) {
       return Promise.resolve({ status: "refused", reason: refusal });
     }

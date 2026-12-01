@@ -1,4 +1,5 @@
 import type { DefinitionStore, Digest } from "@halonicjs/ports";
+import type { FolderLayout } from "@halonicjs/workspace";
 import type { ListenerErrorHandler } from "./event-bus.ts";
 import { ReviewService } from "./review-service.ts";
 import type { Trash } from "./review-types.ts";
@@ -30,6 +31,12 @@ export interface OpenWorkspaceOptions {
    * asks for: while it isn't, the assistant may write only Halonic items.
    */
   isTrusted: () => boolean;
+  /**
+   * Where the folder keeps its items, as `folderLayoutOf` tells: in a code
+   * folder the assistant may write a kind's place in `.halonic/`. A
+   * workspace project by default.
+   */
+  layout?: FolderLayout;
   /**
    * Where a saved delete goes, so its text is kept (save model 4.2). It must
    * work over the same store as `store`. Without it a delete removes the file.
@@ -72,6 +79,7 @@ export function openWorkspace(options: OpenWorkspaceOptions): WorkspaceScope {
       records: options.reviewRecords,
       digest: options.digest,
       isTrusted: options.isTrusted,
+      ...(options.layout === undefined ? {} : { layout: options.layout }),
       ...(options.trash === undefined ? {} : { trash: options.trash }),
       onListenerError: options.onListenerError,
     }),
