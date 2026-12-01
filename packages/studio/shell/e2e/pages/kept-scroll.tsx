@@ -6,7 +6,7 @@ import { emptyPageMemory, KeptScroll, type PhonePageMemory } from "../../src/pho
  * A phone page and a page pushed above it, each in `KeptScroll` with its own memory, as the phone
  * window draws them: "Open" pushes the page with a fresh memory, "Back" draws the list again. The
  * pushed page is as long as the list, so the browser clamping the scroll can't hide a page that
- * opens part way down. In a short window (`short:`) the whole column scrolls instead of `main`,
+ * opens part way down. In a cramped window (`cramped:`) the whole column scrolls instead of `main`,
  * bars included, as the window's phone column does (HAL-12665).
  */
 function Rows({ name }: { readonly name: string }) {
@@ -23,7 +23,7 @@ function Page() {
   const list = useRef(emptyPageMemory());
   const [pushed, setPushed] = useState<PhonePageMemory | undefined>(undefined);
   return (
-    <div className="flex h-dvh flex-col short:overflow-y-auto">
+    <div className="flex h-dvh flex-col cramped:overflow-y-auto">
       <header className="flex gap-2">
         <button type="button" onClick={() => setPushed(emptyPageMemory())}>
           Open
@@ -32,7 +32,7 @@ function Page() {
           Back
         </button>
       </header>
-      <main className="min-h-0 flex-1 overflow-y-auto short:flex-[1_0_auto] short:overflow-visible">
+      <main className="min-h-0 flex-1 overflow-y-auto cramped:flex-[1_0_auto] cramped:overflow-visible">
         {pushed === undefined ? (
           <KeptScroll key="list" memory={list.current}>
             <h1>Changes</h1>

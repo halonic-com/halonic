@@ -34,7 +34,7 @@ function scrolls(element: Element): boolean {
 
 /**
  * The element that scrolls a phone page: its nearest ancestor that scrolls, or `null` when none
- * does. On a phone that is the window's `main`; in a short window (`short:`) it is the whole phone
+ * does. On a phone that is the window's `main`; in a cramped window (`cramped:`) it is the whole phone
  * column, as `main` no longer scrolls there.
  */
 export function scrollerOf(page: HTMLElement): HTMLElement | null {

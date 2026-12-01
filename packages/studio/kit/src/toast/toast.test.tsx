@@ -79,7 +79,7 @@ verifies("kit.toast", () => {
     expect(region?.getAttribute("aria-label")).toBe("Notifications");
     expect(region?.className).toContain("absolute right-4 bottom-4 z-(--layer-toast)");
     expect(region?.className).toContain("w-toast");
-    expect(region?.className).toContain("phone:short:fixed");
+    expect(region?.className).toContain("phone:cramped:fixed");
     const [card] = cards(container);
     expect(card?.getAttribute("role")).toBe("status");
     expect(card?.className).toContain("rounded-lg py-3 pr-3 pl-4");

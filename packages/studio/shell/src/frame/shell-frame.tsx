@@ -206,14 +206,15 @@ function desktopFrameClass(desktop: boolean, hasRail: boolean): string {
 }
 
 /**
- * On a short phone window (400 % zoom, a phone held sideways) the bars would leave the page no room,
- * so the column scrolls as one, bars included, as a kit Dialog does (component specs 8, "Short of
- * room"). The content still fills the room left, so the bottom navigation stays at the bottom of a
- * page that doesn't fill the window.
+ * On a cramped phone window (400 % zoom, a phone held sideways) the bars would leave the page no
+ * room, so the column scrolls as one, bars included, as a kit Dialog does (component specs 8, "Short
+ * of room"). The content still fills the room left, so the bottom navigation stays at the bottom of
+ * a page that doesn't fill the window. `cramped`, not the dialog's `short`: a 568px phone still has
+ * room for the page between its bars, so they stay on screen there (HAL-22592).
  */
-const phoneColumn = "short:overflow-y-auto";
-const phoneContent = "short:flex-[1_0_auto]";
-const phonePage = "short:overflow-visible";
+const phoneColumn = "cramped:overflow-y-auto";
+const phoneContent = "cramped:flex-[1_0_auto]";
+const phonePage = "cramped:overflow-visible";
 
 /**
  * Both layouts are one tree: the phone puts its own bars where the desktop's panel top and status

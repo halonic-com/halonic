@@ -70,6 +70,32 @@ function renderNavigation(
 }
 
 verifies("shell.phone-bars", () => {
+  it("keeps the bars on screen in a 568px window, scrolling the column as one only at 25em", () => {
+    const timers = new FakeTimers();
+    const announcer = createAnnouncer({ timers });
+    const container = render(
+      <ShellFrame
+        announcer={announcer}
+        closeStack={createCloseStack()}
+        engine={createShellEngine(announcer, timers)}
+        toasts={createToastStore()}
+        language="en"
+        phoneTopBar={<PhoneTopBar title="Inbox" />}
+        phoneNavigation={<BottomNavigation places={places} current="inbox" onSelect={() => {}} />}
+      >
+        <h1>Needs you</h1>
+      </ShellFrame>,
+    );
+    // `short` is a dialog's 36em (576px): an iPhone SE's 568px window lost both bars under it, with
+    // 454px still free between them (HAL-22592). The real layout is checked in e2e/short-phone.
+    const column = container.querySelector('[data-layout="phone"] > div') as HTMLElement;
+    const main = column.querySelector("main");
+    for (const element of [column, main?.parentElement, main]) {
+      expect(element?.className).not.toContain("short:");
+    }
+    expect(column.className).toContain("cramped:overflow-y-auto");
+  });
+
   it("shows the top bar, the page and the bottom navigation in that order on a phone", () => {
     const timers = new FakeTimers();
     const announcer = createAnnouncer({ timers });
@@ -95,16 +121,16 @@ verifies("shell.phone-bars", () => {
     expect(column.querySelector("main")?.textContent).toBe("Needs you");
     expect(container.textContent).not.toContain("Forward");
 
-    // In a short window the column scrolls as one, so the bars scroll away with the page, and
+    // In a cramped window the column scrolls as one, so the bars scroll away with the page, and
     // the content still fills the room between them (HAL-12665). The desktop keeps its scroller.
-    expect(column.className).toContain("short:overflow-y-auto");
+    expect(column.className).toContain("cramped:overflow-y-auto");
     expect(column.querySelector("main")?.parentElement?.className).toContain(
-      "short:flex-[1_0_auto]",
+      "cramped:flex-[1_0_auto]",
     );
-    expect(column.querySelector("main")?.className).toContain("short:overflow-visible");
+    expect(column.querySelector("main")?.className).toContain("cramped:overflow-visible");
 
     act(() => media.resize(1440));
-    expect(container.querySelector("main")?.className).not.toContain("short:");
+    expect(container.querySelector("main")?.className).not.toContain("cramped:");
     expect(container.querySelector("nav")).toBeNull();
     expect(container.textContent).not.toContain("Inbox");
     expect(container.textContent).toContain("Forward");
