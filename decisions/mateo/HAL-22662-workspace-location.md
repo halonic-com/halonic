@@ -2,7 +2,6 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22662 (Liam's plan approval: PR A, the `agent_host_workspace_location` interface, lands first)
 - Kind: internal
-- Signature:
 - Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:rBsAi6dggpdYwHOf1nWSzk96IG/dVinTkXBVuStqF0fYPWo1zWPDAq6wXhJ7YUCu55Se2CZbGpwhQBuDb9SZCg==
 
 ## What changes
