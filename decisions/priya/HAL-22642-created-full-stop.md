@@ -2,6 +2,7 @@
 
 - Approval: post-merge words check HAL-22638 (finding on #7388), a team wording fix on an approved screen; Liam signs this note with the pull request
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:VqtQPHtfgvtQ/CMldI/Msuct5uomZSyruQVzd5fz4rcMTIJMmtI7/A0CNzWEndb5BgnbSeF9M3sKsz1893Q+AA==
 - Task: HAL-22642
 
 ## What changes
