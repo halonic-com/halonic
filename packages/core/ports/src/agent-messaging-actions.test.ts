@@ -6,6 +6,7 @@ import {
   type ActionResultAnswer,
   answerFitsItem,
   checkActionResultAnswer,
+  maxActionChangedNames,
 } from "./agent-messaging-actions.ts";
 
 /** A request that approved a run in two steps, with invented `acme` data. */
@@ -163,6 +164,48 @@ verifies("ports.agent-messaging-actions", () => {
         "steps.0.status: not an HTTP status",
       ]);
       expect(problemsOf({ ...succeeded, steps: "all" })).toEqual(["steps: not a list"]);
+    });
+  });
+
+  describe("takes changed field names only on a state-changed step", () => {
+    const stopped = (changed: unknown, failure = "state-changed") => ({
+      kind: "action-result",
+      outcome: "failed",
+      steps: [{ step: 1, outcome: "failed", failure, changed }],
+    });
+
+    it("takes the names of the fields that changed, never a value", () => {
+      const answer = stopped(["status", "head.sha"]);
+      expect(checkActionResultAnswer(answer)).toEqual({ ok: true, answer });
+    });
+
+    it("refuses them on another failure or another outcome", () => {
+      const onSuccess = { ...succeeded.steps[1], changed: ["status"] };
+
+      expect(problemsOf(stopped(["status"], "service-error"))).toEqual([
+        "steps.0.changed: only for state-changed",
+      ]);
+      expect(problemsOf({ ...succeeded, steps: [onSuccess] })).toEqual([
+        "steps.0.changed: only for state-changed",
+      ]);
+    });
+
+    it("refuses a value, a name that isn't plain, a repeat, none or too many, naming no name", () => {
+      const tooMany = Array.from({ length: maxActionChangedNames + 1 }, (_, index) => `f${index}`);
+      const cases: [unknown, string][] = [
+        [{ status: "merged" }, "not a list"],
+        [[], "no names"],
+        [["x-acme-token"], "a name not allowed"],
+        [[42], "a name not allowed"],
+        [["status", "status"], "a name repeated"],
+        [tooMany, `more than ${maxActionChangedNames}`],
+      ];
+      for (const [changed, problem] of cases) {
+        const problems = problemsOf(stopped(changed));
+        expect(problems).toEqual([`steps.0.changed: ${problem}`]);
+        expect(problems.join(" ")).not.toContain("acme");
+      }
+      expect(problemsOf(stopped(tooMany.slice(1)))).toEqual([]);
     });
   });
 

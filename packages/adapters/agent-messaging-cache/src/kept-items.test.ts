@@ -98,6 +98,7 @@ const step = {
   kept: { id: 7 },
   failure: "service-error",
   error: stepError,
+  changed: ["status"],
   byHand: true,
 } satisfies Required<ActionResultStep>;
 

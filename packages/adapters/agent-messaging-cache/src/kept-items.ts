@@ -258,6 +258,7 @@ function keptStep(step: ActionResultStep): ActionResultStep {
   if (step.kept !== undefined) kept.kept = { ...step.kept };
   if (step.failure !== undefined) kept.failure = step.failure;
   if (step.error !== undefined) kept.error = { untrusted: true, text: step.error.text };
+  if (step.changed !== undefined) kept.changed = [...step.changed];
   if (step.byHand === true) kept.byHand = true;
   return kept;
 }
