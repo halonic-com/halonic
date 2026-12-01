@@ -10,6 +10,7 @@ import { type EngineWords, engineWords, isUntrustedRefusal } from "@halonicjs/st
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { AnswerElsewhere } from "../answer-elsewhere.ts";
 import { wasDecidedElsewhere } from "../decide.ts";
+import { ShowKeyFolderButton } from "./approval-key-context.tsx";
 import { ReviewTrustButton } from "./review-trust-button.tsx";
 
 export { wasDecidedElsewhere };
@@ -121,6 +122,8 @@ export function CardHeader({
 export interface ManualAnswer {
   readonly message: string;
   readonly command: string | undefined;
+  /** Shows a file to change in the file manager, as **Show folder** after the message, when set. */
+  readonly showFolder?: (() => Promise<boolean>) | undefined;
 }
 
 /**
@@ -256,6 +259,11 @@ function ShownLine({ shown }: { readonly shown: Shown }) {
           {shown.manual.message}
           {shown.manual.command === undefined ? null : (
             <CommandBox command={shown.manual.command} />
+          )}
+          {shown.manual.showFolder === undefined ? null : (
+            <span className="flex flex-wrap items-center gap-2">
+              <ShowKeyFolderButton show={shown.manual.showFolder} />
+            </span>
           )}
         </span>
       );

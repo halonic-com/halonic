@@ -49,12 +49,21 @@ nothing. An **Approve** chosen after those 90 seconds sends nothing either:
 approve again from the inbox.
 
 If every such approve ends without sending, even after you choose **Approve**,
-Studio's key for approving may have been lost, for example after the keychain
-was reset or the profile folder was copied from another computer. The log
-(`shell.log`) says "that key isn't this computer's". To fix it:
+Studio's key for approving may have been lost, for example after your
+computer's password store was reset or the profile folder was copied from
+another computer. Studio keeps the key in the Keychain on macOS, in Windows
+Credential Manager on Windows and in your keyring on Linux. When it can't read
+the key there, the card says so: unlock the password store, then close Studio
+and open it again.
 
-1. Close Studio.
-2. In the Halonic profile folder, delete `approvals/confirmer-key.json`.
-3. Open Studio again. It gives the agent host its key again.
+When Halonic is set up with another computer's key, the card says so and offers
+**Show folder**. The log (`shell.log`) says "that key isn't this computer's".
+To fix it:
+
+1. Choose **Show folder** on the card. The file manager shows
+   `confirmer-key.json` in the `approvals` folder of the Halonic profile folder.
+2. Close Studio.
+3. Delete `confirmer-key.json`.
+4. Open Studio again. It gives the agent host its key again.
 
 See also [accept or reject what a run proposes](accept-or-reject-what-a-run-proposes.md).

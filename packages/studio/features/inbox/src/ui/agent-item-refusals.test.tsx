@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
 
+import type { ServiceKey } from "@halonicjs/app";
 import type { AgentMessaging } from "@halonicjs/ports";
 import { OpenExternalProvider } from "@halonicjs/studio-kit";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ApprovalKey } from "../approval-key.ts";
 import { fakeRuns } from "../fake-runs.test-helper.ts";
 import { Inbox } from "../inbox.ts";
+import { ApprovalKeyService } from "../service-keys.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
+import { ApprovalKeyProvider } from "./approval-key-context.tsx";
 import { InboxView } from "./inbox-page.tsx";
 
 afterEach(() => {
@@ -36,11 +40,30 @@ function acme() {
   return { messaging, item };
 }
 
-async function openFirstItem(messaging: AgentMessaging): Promise<HTMLElement> {
+/** The window's services with `approvalKey` as its only one, as the desktop app provides it. */
+function servicesWith(approvalKey: ApprovalKey | undefined) {
+  return {
+    get<Service>(key: ServiceKey<Service>): Service {
+      throw new Error(`no ${key.name}`);
+    },
+    find<Service>(key: ServiceKey<Service>): Service | undefined {
+      return key.name === ApprovalKeyService.name
+        ? (approvalKey as Service | undefined)
+        : undefined;
+    },
+  };
+}
+
+async function openFirstItem(
+  messaging: AgentMessaging,
+  approvalKey?: ApprovalKey,
+): Promise<HTMLElement> {
   const inbox = new Inbox(fakeRuns([]).runs);
   const root = render(
     <OpenExternalProvider openExternal={vi.fn(async () => {})}>
-      <InboxView inbox={inbox} now={() => asked} agentMessaging={messaging} />
+      <ApprovalKeyProvider services={servicesWith(approvalKey)}>
+        <InboxView inbox={inbox} now={() => asked} agentMessaging={messaging} />
+      </ApprovalKeyProvider>
     </OpenExternalProvider>,
   );
   await settled();
@@ -108,32 +131,115 @@ verifies("inbox.answer-refused", () => {
       });
     }
 
-    it("says why with no key, offers no Try again, and still takes another answer", async () => {
-      const { messaging, item } = acme();
-      const answer = vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("no-key"));
+    function alertText(root: HTMLElement): string | null | undefined {
+      return root.querySelector('[role="alert"]')?.textContent;
+    }
+
+    it.each([
+      [
+        "macos",
+        "Studio can't read its approval key from the Keychain, so it can't confirm approvals on this computer. Unlock your login keychain in Keychain Access, then close Studio and open it again.",
+      ],
+      [
+        "windows",
+        "Studio can't read its approval key from Windows Credential Manager, so it can't confirm approvals on this computer. Sign in to Windows with your own account, then close Studio and open it again.",
+      ],
+      [
+        "linux",
+        "Studio can't read its approval key from your keyring, so it can't confirm approvals on this computer. Unlock your keyring, or start one such as GNOME Keyring, then close Studio and open it again.",
+      ],
+    ] as const)(
+      "names the password store and its step on %s with no key",
+      async (platform, line) => {
+        const { messaging, item } = acme();
+        const answer = vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("no-key"));
+        const root = await openFirstItem(messaging, { platform });
+
+        await click(button(root, "Yes"));
+
+        expect(alertText(root)).toBe(
+          `Couldn't record your decision. ${line} You can still choose another answer.`,
+        );
+        expect(() => button(root, "Try again")).toThrow();
+        await click(button(root, "No"));
+        expect(answer).toHaveBeenLastCalledWith(item.id, { kind: "option", option: "no" });
+      },
+    );
+
+    it("says your computer's password store with no key where the OS isn't known", async () => {
+      // The served and phone Studios provide no ApprovalKeyService.
+      const { messaging } = acme();
+      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("no-key"));
       const root = await openFirstItem(messaging);
 
       await click(button(root, "Yes"));
 
-      expect(root.querySelector('[role="alert"]')?.textContent).toBe(
-        "Couldn't record your decision. Studio can't read its approval key from the system keychain, so it can't confirm approvals on this computer. Unlock the keychain, then close Studio and open it again. You can still choose another answer.",
+      expect(alertText(root)).toBe(
+        "Couldn't record your decision. Studio can't read its approval key from your computer's password store, so it can't confirm approvals on this computer. Unlock the password store, then close Studio and open it again. You can still choose another answer.",
       );
       expect(() => button(root, "Try again")).toThrow();
-      await click(button(root, "No"));
-      expect(answer).toHaveBeenLastCalledWith(item.id, { kind: "option", option: "no" });
     });
 
-    it("names the lost-key fix when the agent host is set up with another key", async () => {
+    it("names the lost-key fix, with no Show folder, where the app can't show the file", async () => {
       const { messaging } = acme();
       vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
-      const root = await openFirstItem(messaging);
+      const root = await openFirstItem(messaging, { platform: "windows" });
 
       await click(button(root, "Yes"));
 
-      expect(root.querySelector('[role="alert"]')?.textContent).toBe(
-        "Couldn't record your decision. Halonic is set up with another computer's approval key, so Studio can't confirm approvals on this computer. Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again. You can still choose another answer.",
+      expect(alertText(root)).toBe(
+        "Couldn't record your decision. Halonic is set up with another computer's approval key. Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again.",
       );
+      expect(() => button(root, "Show folder")).toThrow();
       expect(() => button(root, "Try again")).toThrow();
+    });
+
+    it("offers Show folder for another computer's key, which shows the key file", async () => {
+      const { messaging } = acme();
+      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
+      const showKeyFolder = vi.fn(async () => true);
+      const root = await openFirstItem(messaging, { platform: "macos", showKeyFolder });
+
+      await click(button(root, "Yes"));
+      await click(button(root, "Show folder"));
+
+      expect(alertText(root)).toBe(
+        "Couldn't record your decision. Halonic is set up with another computer's approval key. Show the folder, close Studio, delete confirmer-key.json, and open Studio again.Show folder",
+      );
+      expect(showKeyFolder).toHaveBeenCalledTimes(1);
+      expect(() => button(root, "Try again")).toThrow();
+    });
+
+    it("says the key file is gone when Show folder finds nothing to show", async () => {
+      const { messaging } = acme();
+      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
+      const root = await openFirstItem(messaging, {
+        platform: "linux",
+        showKeyFolder: async () => false,
+      });
+
+      await click(button(root, "Yes"));
+      await click(button(root, "Show folder"));
+
+      expect(alertText(root)).toContain(
+        "The key file is already gone, so close Studio and open it again.",
+      );
+    });
+
+    it("says why when the file manager can't show the folder", async () => {
+      const { messaging } = acme();
+      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
+      const root = await openFirstItem(messaging, {
+        platform: "windows",
+        showKeyFolder: () => Promise.reject("the file manager couldn't show the folder: denied"),
+      });
+
+      await click(button(root, "Yes"));
+      await click(button(root, "Show folder"));
+
+      expect(alertText(root)).toContain(
+        "Couldn't show the folder: the file manager couldn't show the folder: denied.",
+      );
     });
   });
 });

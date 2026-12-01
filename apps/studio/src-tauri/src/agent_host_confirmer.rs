@@ -10,12 +10,15 @@
 //! would have asked.
 
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use halonic_agent_host::{AgentHost, ConfirmerKeyResult};
 use halonic_approval_confirmer::{Confirmer, ConfirmerError, KeyStore, LOST_KEY_FIX};
 use halonic_keychain::DesktopKeychain;
 use tauri::{AppHandle, Manager, Runtime};
+
+use crate::profile::cli_profile;
 
 /// The host id a signed answer names, as the host's `localApprovalHostId`
 /// (`apps/agent-host/src/approvals/host-approvals.ts`): one host serves one
@@ -118,6 +121,46 @@ fn registration_line(result: Option<ConfirmerKeyResult>) -> Option<String> {
             "The agent host didn't answer the confirmer key, so approvals that need a yes may be declined.".to_owned(),
         ),
     }
+}
+
+/// The host's approvals folder in its profile, as `approvalsFolderName` in
+/// `apps/agent-host/src/approvals/host-approval-desk.ts` names it.
+const APPROVALS_FOLDER: &str = "approvals";
+
+/// The key the host keeps in that folder, as `keyFileName` in
+/// `packages/adapters/fs-node/src/confirmer-keys-store.ts` names it.
+const KEY_FILE: &str = "confirmer-key.json";
+
+/// What **Show folder** shows for the profile at `root`: the host's key
+/// file, or its approvals folder when the file is gone; `None` when there
+/// is neither.
+fn key_item_to_reveal(root: &Path) -> Option<PathBuf> {
+    let folder = root.join(APPROVALS_FOLDER);
+    let file = folder.join(KEY_FILE);
+    if file.is_file() {
+        return Some(file);
+    }
+    folder.is_dir().then_some(folder)
+}
+
+/// Shows the host's approval key file in the file manager, for the Inbox's
+/// **Show folder** on an approve the host refused for another computer's
+/// key (HAL-22639). The path comes from the CLI's profile, as the host
+/// beside the shell gets it, never from the page. Answers whether there was
+/// a file or folder to show.
+#[tauri::command]
+pub async fn approval_key_reveal<R: Runtime>(app: AppHandle<R>) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let profile = cli_profile(&app).map_err(|problem| problem.to_string())?;
+        let Some(item) = key_item_to_reveal(Path::new(&profile.root)) else {
+            return Ok(false);
+        };
+        tauri_plugin_opener::reveal_item_in_dir(&item)
+            .map(|()| true)
+            .map_err(|error| format!("the file manager couldn't show the folder: {error}"))
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[cfg(test)]

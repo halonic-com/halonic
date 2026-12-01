@@ -27,6 +27,7 @@ import { waits } from "../inbox-count.ts";
 import { mergeNotices } from "../notices/merge-notices.ts";
 import { agentServicesOf } from "./agent-services.ts";
 import { AfterClose } from "./answered-view.tsx";
+import { ApprovalKeyProvider } from "./approval-key-context.tsx";
 import { DoneSection } from "./done-proposals.tsx";
 import {
   commandButtons,
@@ -95,24 +96,26 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
   // list in the window's list column leaves a run's request to the page beside it.
   useRunReview(inbox, view, inPane(part, runs));
   return (
-    <InboxView
-      inbox={inbox}
-      view={view}
-      framed={framed}
-      slot={slot}
-      part={part}
-      runs={runs}
-      runFacts={runFacts}
-      words={engineWordsOf(context)}
-      announce={(line) => context.announcer.announce(line)}
-      requests={context.services.find(InboxRequestsService)}
-      proposals={context.services.find(ProposalDecisionsService)}
-      {...agentServicesOf(context)}
-      notices={notices}
-      trust={trust}
-      planAccount={planAccount}
-      {...windowOpeners(context)}
-    />
+    <ApprovalKeyProvider services={context.services}>
+      <InboxView
+        inbox={inbox}
+        view={view}
+        framed={framed}
+        slot={slot}
+        part={part}
+        runs={runs}
+        runFacts={runFacts}
+        words={engineWordsOf(context)}
+        announce={(line) => context.announcer.announce(line)}
+        requests={context.services.find(InboxRequestsService)}
+        proposals={context.services.find(ProposalDecisionsService)}
+        {...agentServicesOf(context)}
+        notices={notices}
+        trust={trust}
+        planAccount={planAccount}
+        {...windowOpeners(context)}
+      />
+    </ApprovalKeyProvider>
   );
 }
 

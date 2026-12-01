@@ -27,6 +27,7 @@ import { onHoldSetup } from "./sandbox/on-hold-setup-source.ts";
 import { sandboxSetup } from "./sandbox/sandbox-setup-source.ts";
 import {
   AgentNotifierService,
+  ApprovalKeyService,
   HeldAgentsService,
   InboxNoticesService,
   InboxReaderService,
@@ -86,6 +87,8 @@ export const inboxFeature = defineFeature({
     ServedHomeHintService,
     // The folder's desktop notifications, for the agents' items (inbox.agent-notifications-start).
     AgentNotifierService,
+    // The OS and Show folder for an approve the shell couldn't confirm, in the desktop app (inbox.answer-refused).
+    ApprovalKeyService,
   ],
   provides: [InboxService, InboxViewStateService, InboxReaderService],
   register(studio) {

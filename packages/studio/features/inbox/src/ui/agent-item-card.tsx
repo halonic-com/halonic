@@ -31,6 +31,7 @@ import {
 } from "../agent/agent-item-text.ts";
 import { AgentAttachments } from "./agent-attachments.tsx";
 import { AgentMarkdown } from "./agent-markdown.tsx";
+import { useApprovalKey } from "./approval-key-context.tsx";
 import { CannotRunReasons, DeclineButton } from "./cannot-run.tsx";
 import {
   agentCardFootClasses,
@@ -137,6 +138,7 @@ export function AgentItemCard({
     if (focusOnOpen) heading.current?.focus({ preventScroll: true });
   }, [focusOnOpen]);
   const [sent, setSent] = useState<Sent>({ kind: "idle" });
+  const approvalKey = useApprovalKey();
   const send = async (chosen: InboxAnswer) => {
     setSent({ kind: "sending", answer: chosen });
     try {
@@ -145,7 +147,7 @@ export function AgentItemCard({
     } catch (error) {
       // The line below says it failed, with the failure's own reason, and Try again sends the same
       // answer, unless that would be refused the same way.
-      const line = unconfirmedApprovalLine(error);
+      const line = unconfirmedApprovalLine(error, approvalKey);
       setSent(
         line === null ? { kind: "failed", answer: chosen, error } : { kind: "refused-again", line },
       );
