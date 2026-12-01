@@ -13,7 +13,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use crate::wsl::run::{Input, run_within_bytes};
+use crate::wsl::run::{Input, Stderr, run_within_bytes_to};
 use crate::wsl::{RUNTIME_UPDATER, WslError, distro_command};
 
 /// Where the distro mounts the open Windows-drive workspaces.
@@ -158,9 +158,16 @@ pub fn mount_project(wsl: &Path, folder: &str, name: &str) -> Result<String, Wsl
         ));
     }
     let command = project_mount_command(wsl, name)?;
-    let input = Input::Bytes(format!("{folder}\n").into_bytes());
-    run_within_bytes(command, input, STEP_LIMIT)?;
+    run_mount_step(command, folder)?;
     Ok(project_mount_path(name))
+}
+
+/// Runs `command`, a `project-mount` step, with `folder` on its input. Its
+/// stderr never reaches the shell's log: `mount`'s error can name the
+/// folder, and the shell logs the mount name of each step instead.
+fn run_mount_step(command: Command, folder: &str) -> Result<(), WslError> {
+    let input = Input::Bytes(format!("{folder}\n").into_bytes());
+    run_within_bytes_to(command, input, STEP_LIMIT, Stderr::Dropped).map(drop)
 }
 
 /// Unmounts `/mnt/halonic/<name>`. A mount `umount` can't remove stays, with
@@ -171,10 +178,12 @@ pub fn mount_project(wsl: &Path, folder: &str, name: &str) -> Result<String, Wsl
 /// As [`project_unmount_command`], and as the step.
 pub fn unmount_project(wsl: &Path, name: &str) -> Result<(), WslError> {
     let command = project_unmount_command(wsl, name)?;
-    run_within_bytes(
+    // As the mount, `umount`'s error can name the folder behind the mount.
+    run_within_bytes_to(
         command,
         Input::Given(std::process::Stdio::null()),
         STEP_LIMIT,
+        Stderr::Dropped,
     )
     .map(drop)
 }

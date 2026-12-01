@@ -30,7 +30,7 @@ use crate::console_window::new_command;
 pub(crate) mod run;
 
 pub(crate) use run::{Input, run_within_bytes};
-use run::{run, run_within, wait_within};
+use run::{Stderr, run, run_within, wait_within};
 
 /// The name Halonic's distro is imported under.
 pub const DISTRO: &str = "halonic";
@@ -242,7 +242,7 @@ pub fn distro_installed_within(wsl: &Path, limit: Duration) -> Result<bool, WslE
 /// what it printed. The bytes are read as they are, because the listing is
 /// UTF-16.
 fn distro_listed_within(command: Command, limit: Duration) -> Result<bool, WslError> {
-    let ended = wait_within(command, Input::Given(Stdio::null()), limit)?;
+    let ended = wait_within(command, Input::Given(Stdio::null()), limit, Stderr::Logged)?;
     match ended.status.code() {
         Some(0) => Ok(lists_distro(&ended.printed)),
         code => Err(WslError::Failed(code)),
