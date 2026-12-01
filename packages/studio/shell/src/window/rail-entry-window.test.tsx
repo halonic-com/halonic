@@ -144,13 +144,18 @@ async function untilShown(heading: string) {
 }
 
 /** Draws Runs' own window on Acme; `sent` gets each key it sends Studio's window. */
-async function mountRuns() {
+function mountRuns() {
+  return mountEntry("runs", "Runs");
+}
+
+/** Draws the own window labelled `label` on Acme, once it shows `heading`. */
+async function mountEntry(label: string, heading: string) {
   const shell = acmeShell();
   const services = new MapTarget();
   shell.services.instantiate(services);
   const workspace = new StudioWorkspace({ toasts: shell.toasts, services, name: "Acme" });
-  const content = appWindowFor(shell, "runs");
-  if (content === undefined) throw new Error("Runs has no window of its own.");
+  const content = appWindowFor(shell, label);
+  if (content === undefined) throw new Error(`${label} has no window of its own.`);
   const sent: string[] = [];
   let mounted: ReturnType<typeof mountFocusedWindow> | undefined;
   await act(async () => {
@@ -163,7 +168,7 @@ async function mountRuns() {
       openInMainWindow: (key) => sent.push(key),
     });
   });
-  await untilShown("Runs");
+  await untilShown(heading);
   return { sent, workspace, unmount: () => act(() => mounted?.unmount()) };
 }
 
@@ -197,6 +202,13 @@ verifies("shell.rail-entry-window", () => {
     expect(element.querySelector('[role="tablist"]')).toBeNull();
     expect(document.title).toBe("Runs · Acme · Halonic Runs");
     await runs.unmount();
+  });
+
+  it("draws Home's own window, whose entry the shell adds and no feature", async () => {
+    const home = await mountEntry("home", "Home");
+
+    expect(element.querySelector('nav[aria-label="Apps"]')).toBeNull();
+    await home.unmount();
   });
 
   it("opens an item of its own sub-app in the window, and one of another in Studio's window", async () => {
