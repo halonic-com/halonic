@@ -10,6 +10,7 @@ import type {
   MessagingId,
   MessagingRefusal,
   MessagingSource,
+  OpenAsk,
   SendResult,
   TeamStatus,
   WorkItem,
@@ -154,9 +155,10 @@ export class Messenger {
     rows: readonly ConversationRow[],
     cards: CardsRead,
   ): Promise<readonly ConversationRow[]> {
-    const read = await Promise.all(
-      rows.map(async (row) => ({ row, messages: await this.newestOf(row) })),
-    );
+    const [asks, read] = await Promise.all([
+      this.openAsks(),
+      Promise.all(rows.map(async (row) => ({ row, messages: await this.newestOf(row) }))),
+    ]);
     const items = cards.now();
     return read.map(({ row, messages }) => {
       // An automatic note isn't the agent's answer: the row's preview and unread dot skip it.
@@ -166,11 +168,21 @@ export class Messenger {
         incoming: incoming(messages),
       };
       if (row.conversation.members !== undefined) {
-        return { ...facts, questions: channelQuestions(row, messages, items) };
+        return { ...facts, questions: channelQuestions(row, asks, items) };
       }
       const open = items.filter((item) => item.state.kind === "open" && isFromAgentOf(item, row));
       return { ...facts, openCards: open.length };
     });
+  }
+
+  /** The open asks of every channel in one call; a failed read costs the channels their questions. */
+  private async openAsks(): Promise<readonly OpenAsk[]> {
+    try {
+      return await this.messaging.listOpenAsks();
+    } catch (error: unknown) {
+      console.error("The Messenger couldn't read the open asks:", error);
+      return [];
+    }
   }
 
   /**

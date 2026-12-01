@@ -152,6 +152,13 @@ verifies("messenger.rows-first", () => {
       expect(listInbox).toHaveBeenCalledTimes(2);
     });
 
+    it("asks the port for the open asks once per list, not once per channel", async () => {
+      const { messaging } = acmeOfFifteen();
+      const openAsks = vi.spyOn(messaging, "listOpenAsks");
+      await new Messenger(messaging).rows();
+      expect(openAsks).toHaveBeenCalledOnce();
+    });
+
     it("still lists the chats, with no dots, when the Inbox can't be read", async () => {
       const { messaging } = acmeOfFifteen();
       vi.spyOn(messaging, "listInboxItems").mockRejectedValue(new Error("offline"));

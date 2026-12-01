@@ -109,10 +109,7 @@ export class FakeAgentMessaging implements AgentMessaging {
   }
 
   listConversations(): Promise<readonly Conversation[]> {
-    const conversations = this.read((held) => held.conversations, bySource).filter(
-      (each) => !this.notIn.has(each.id),
-    );
-    return Promise.resolve(conversations.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+    return Promise.resolve(this.readConversations());
   }
 
   listMessages(conversation: MessagingId): Promise<readonly Message[]> {
@@ -141,9 +138,10 @@ export class FakeAgentMessaging implements AgentMessaging {
     return Promise.resolve(hits);
   }
 
-  async listOpenAsks(): ReturnType<AgentMessaging["listOpenAsks"]> {
-    const items = await this.listInboxItems();
-    return openAsksOf(await this.listConversations(), this.readMessages(), items);
+  listOpenAsks(): ReturnType<AgentMessaging["listOpenAsks"]> {
+    // Reads its own state, not the public lists: a spy on those counts only what an app asked.
+    const items = this.read((held) => held.inbox, bySource).reverse();
+    return Promise.resolve(openAsksOf(this.readConversations(), this.readMessages(), items));
   }
 
   answer(item: MessagingId, answer: InboxAnswer): Promise<AnswerResult> {
@@ -392,6 +390,13 @@ export class FakeAgentMessaging implements AgentMessaging {
     const live = pick(this.live).filter((item) => !this.frozen.has(sourceOf(item)));
     const frozen = [...this.frozen.values()].flatMap(pick);
     return copy([...live, ...frozen]);
+  }
+
+  private readConversations(): Conversation[] {
+    const conversations = this.read((held) => held.conversations, bySource).filter(
+      (each) => !this.notIn.has(each.id),
+    );
+    return conversations.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   private readMessages(): Message[] {

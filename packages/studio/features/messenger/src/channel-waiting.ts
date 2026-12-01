@@ -1,4 +1,4 @@
-import type { InboxItem, Message, MessagingId } from "@halonicjs/ports";
+import type { InboxItem, MessagingId, OpenAsk } from "@halonicjs/ports";
 import { agentName } from "./channel.ts";
 import type { ConversationRow } from "./messenger.ts";
 
@@ -12,27 +12,24 @@ export interface ChannelQuestion {
 }
 
 /**
- * The questions still waiting for the person in a channel, oldest first (flow K): the open inbox
- * items of the channel's source whose work is a work line that asks the person, under one of the
- * channel's messages. An agent the source no longer lists shows no line, so it counts no question.
+ * The questions still waiting for the person in a channel, oldest first (flow K): the open asks
+ * the source lists for the channel (`listOpenAsks`), each with its open inbox item as the Inbox
+ * read it. An ask whose item the Inbox no longer holds open, or whose agent the source no longer
+ * lists, shows no line, so it counts no question.
  */
 export function channelQuestions(
   row: ConversationRow,
-  messages: readonly Message[],
+  asks: readonly OpenAsk[],
   items: readonly InboxItem[],
 ): readonly ChannelQuestion[] {
-  const asking = new Map<MessagingId, MessagingId>();
-  for (const share of messages.flatMap((message) => message.work ?? [])) {
-    if (share.state === "asks-you" && share.work !== undefined) asking.set(share.work, share.agent);
-  }
-  return items
-    .filter((item) => item.state.kind === "open" && item.source === row.conversation.source)
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-    .flatMap((item) => {
-      const agent = item.work === undefined ? undefined : asking.get(item.work);
-      const name = agent === undefined ? undefined : agentName(row, agent);
-      return name === undefined || agent === undefined
+  return asks
+    .filter((ask) => ask.conversation === row.conversation.id)
+    .flatMap((ask) => {
+      const item = items.find((each) => each.id === ask.item && each.state.kind === "open");
+      const name = agentName(row, ask.agent);
+      return item === undefined || name === undefined
         ? []
-        : [{ item, agent: name, agentId: agent }];
-    });
+        : [{ item, agent: name, agentId: ask.agent }];
+    })
+    .sort((a, b) => a.item.createdAt.localeCompare(b.item.createdAt));
 }
