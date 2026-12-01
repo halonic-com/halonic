@@ -1,5 +1,11 @@
 import type { MessagingRefusal } from "@halonicjs/ports";
-import { Button, ChatBoxLine, type ChatBoxLineTone, ChatComposer } from "@halonicjs/studio-kit";
+import {
+  Button,
+  ChatBoxLine,
+  type ChatBoxLineTone,
+  ChatComposer,
+  useToastClearOf,
+} from "@halonicjs/studio-kit";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { isChannel } from "../channel.ts";
@@ -64,6 +70,8 @@ export function ChatBox({ messenger, row, onSending, onSent, onChanged }: ChatBo
   const waits = channel && address.line.waits !== undefined;
   const report = (what: string) => (error: unknown) => console.error(what, error);
   const container = useRef<HTMLDivElement>(null);
+  // Toasts sit above the box, never over Send (`kit.toast-clear-of-box`).
+  useToastClearOf(container);
   // The picker's **Add Writer** goes once Writer is a member, so focus goes back to the text.
   const members = useMembers(messenger, row, onChanged, box.say, container, "textarea");
   const attach = useRef<HTMLButtonElement>(null);
@@ -80,6 +88,7 @@ export function ChatBox({ messenger, row, onSending, onSent, onChanged }: ChatBo
   return (
     <div
       ref={container}
+      data-chat-box
       className="mx-auto flex w-full max-w-[800px] flex-col gap-2 px-4 pb-4"
       onPaste={(event) => {
         const pasted = pastedFiles(event.clipboardData);

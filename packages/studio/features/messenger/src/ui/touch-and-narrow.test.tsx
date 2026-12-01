@@ -3,13 +3,15 @@ import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { button, polyfillModals } from "../test-support/modal.ts";
-import { byText, openChat, openMessenger, press } from "../test-support/page.tsx";
+import { byText, chatMenu, openChat, openMessenger, press } from "../test-support/page.tsx";
 import { unmountAll } from "../test-support/render.tsx";
 
 beforeEach(polyfillModals);
 afterEach(() => {
   unmountAll();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 /** Acme's Chief, Idle, who wrote last, and Mail triage. */
@@ -92,6 +94,44 @@ verifies("messenger.touch-and-narrow", () => {
       // focus ring and fill keep their left side (Noah's design check, HAL-22614).
       expect(classesOf(back?.parentElement)).toEqual(expect.arrayContaining(["ps-1", "*:ps-1.5!"]));
       expect(classesOf(back?.parentElement).some((name) => name.includes("-ms-"))).toBe(false);
+    });
+  });
+
+  describe("a toast in a narrow window", () => {
+    /** The 820 × 700 window of finding 6: the message box takes its bottom 112px, Send its right. */
+    const windowBox = DOMRect.fromRect({ x: 0, y: 0, width: 820, height: 700 });
+    const messageBox = DOMRect.fromRect({ x: 10, y: 588, width: 800, height: 112 });
+    const sendBox = DOMRect.fromRect({ x: 744, y: 640, width: 52, height: 36 });
+
+    it("shows 'You can pin up to 3 chats.' above the message box, clear of Send", async () => {
+      const messaging = acme();
+      const source = messaging.addSource({ label: "Paperclip · Acme" });
+      for (const name of ["Kim", "Leo"]) {
+        const agent = messaging.addAgent(source.id, { name });
+        messaging.addMessage(messaging.addConversation(agent.id).id, { body: `${name} here.` });
+      }
+      const page = await openMessenger(messaging, [], true);
+      for (const name of ["Chief", "Mail triage", "Kim"]) {
+        await openChat(page, name);
+        await chatMenu(page, name, "Pin chat");
+        await press(byText(page, "main button", "Back to chats"));
+      }
+      await openChat(page, "Leo");
+      const chatBox = page.querySelector("[data-chat-box]");
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        if (this === page) return windowBox;
+        return this === chatBox ? messageBox : new DOMRect();
+      });
+      await chatMenu(page, "Leo", "Pin chat");
+
+      const region = page.querySelector<HTMLElement>('section[aria-label="Notifications"]');
+      expect(region?.textContent).toContain("You can pin up to 3 chats.");
+      const bottom = Number.parseFloat(region?.style.bottom ?? "");
+      expect(bottom).toBe(windowBox.bottom - messageBox.top + 8);
+      // The toast's lowest edge is 8px above the box, so it can't reach Send inside it.
+      expect(windowBox.bottom - bottom).toBeLessThanOrEqual(sendBox.top);
     });
   });
 

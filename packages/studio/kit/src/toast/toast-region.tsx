@@ -1,7 +1,15 @@
-import { type FocusEvent, useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  type CSSProperties,
+  type FocusEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { useModalOpen } from "../dialog/open-modals.ts";
 import { usePresentation } from "../presentation/presentation.tsx";
 import { ToastCard } from "./toast-card.tsx";
+import { useToastLift } from "./toast-clear-of.ts";
 import { useToastClearOfFocus } from "./toast-clear-of-focus.ts";
 import type { Toast, ToastStore } from "./toast-store.ts";
 
@@ -13,7 +21,8 @@ export const TOASTS_SHOWN = 3;
  * each side and 8px above whatever bar sits under the scroll area's wrapper. On a cramped phone
  * window the bars scroll with the page, so the toast sits 8px above the window's bottom instead.
  * On a phone, a toast that would cover the focused element sits at the top instead
- * (`useToastClearOfFocus`). Pointer events pass through the gaps to the page below.
+ * (`useToastClearOfFocus`). On desktop, it sits 8px above a part that `useToastClearOf` keeps
+ * clear, such as a message box. Pointer events pass through the gaps to the page below.
  */
 const region = [
   "pointer-events-none absolute right-4 bottom-4 z-(--layer-toast) flex w-toast flex-col gap-2",
@@ -93,13 +102,14 @@ export function ToastRegion({ store }: ToastRegionProps) {
 
   const shown = shownToasts(toasts, phone, dialogOpen);
   const top = useToastClearOfFocus(box, phone ? [...shown].at(-1) : undefined);
+  const bottom = useToastLift(box, store, !phone && shown.size > 0);
   // Always mounted and named, so the live cards inside it are known before they arrive.
   return (
     <section
       ref={box}
       aria-label="Notifications"
       className={region}
-      style={top === null ? undefined : { top, bottom: "auto" }}
+      style={placed(top, bottom)}
       onFocus={entered}
     >
       {toasts.map((toast) => (
@@ -107,6 +117,14 @@ export function ToastRegion({ store }: ToastRegionProps) {
       ))}
     </section>
   );
+}
+
+/** At the top clear of focus on a phone, lifted above a kept-clear element, or where CSS puts it. */
+function placed(top: number | null, bottom: number | null): CSSProperties | undefined {
+  if (top !== null) {
+    return { top, bottom: "auto" };
+  }
+  return bottom === null ? undefined : { bottom };
 }
 
 function shownToasts(toasts: readonly Toast[], phone: boolean, dialogOpen: boolean): Set<string> {
