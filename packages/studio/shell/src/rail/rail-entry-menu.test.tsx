@@ -126,7 +126,7 @@ verifies("shell.rail-entry-window", () => {
   it("has no menu for Settings, nor anywhere the host opens no windows", () => {
     const desktop = renderRail();
     expect(rightClick(button(desktop.container, "Settings")).defaultPrevented).toBe(false);
-    expect(isPopoverOpen(menuOf(desktop.container))).toBe(false);
+    expect(desktop.container.querySelector("[role=menu]")).toBeNull();
     unmountAll();
 
     const browser = renderRail(false);

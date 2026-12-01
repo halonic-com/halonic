@@ -54,10 +54,14 @@ export function useRailEntryMenu(openAppWindow: OpenAppWindow | undefined): Rail
     };
   };
   const id = target === undefined ? undefined : appWindowIdOf(target.entry.id);
+  // Drawn only while open: a closed menu would still put its label among the rail's names.
+  if (target === undefined || id === undefined || openAppWindow === undefined) {
+    return { openersFor, menu: null };
+  }
   const menu = (
     <ContextMenu
-      label={target?.entry.label ?? "App"}
-      entries={id === undefined || openAppWindow === undefined ? [] : [openItem(id, openAppWindow)]}
+      label={target.entry.label}
+      entries={[openItem(id, openAppWindow)]}
       target={target}
       onClose={() => setTarget(undefined)}
     />
