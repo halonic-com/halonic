@@ -9,7 +9,7 @@ import type { AgentPictures } from "./agent-pictures.ts";
 import { ChatAvatar } from "./chat-avatar.tsx";
 import { Highlighted } from "./chat-search.tsx";
 import { ChatsSkeleton, useFadeIn } from "./load-states.tsx";
-import { useCoarsePointer } from "./use-coarse-pointer.ts";
+import { useCoarsePointer } from "./use-coarse-pointer.tsx";
 
 /** The props of {@link ConversationList}. */
 export interface ConversationListProps {
