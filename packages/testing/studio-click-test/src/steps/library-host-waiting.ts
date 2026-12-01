@@ -85,6 +85,9 @@ export const libraryWaitingRun: Step = {
   requirements: ["studio.library-host-waiting"],
   // The agent host, which starts the connector and keeps its waiting tools, runs in WSL.
   needs: ["engine-answers", "sandbox-wsl-setup"],
+  // The agent host the setup started in the open app timed out every Library request until the
+  // app restarted (run 46597118190): start on the host a fresh app starts, as after a reboot.
+  restartsFirst: true,
   run: async (context) => {
     const workspace = await onWorkspaceWithoutSettings(context);
     if (!workspace.passed) return workspace;

@@ -92,6 +92,8 @@ verifies("studio-click-test.library-host-waiting-steps", () => {
       expect(clickTestSteps[run + 1]).toBe(libraryWaitingAfterRestart);
       expect(clickTestSteps[run + 2]).toBe(noticeBell);
       expect(libraryWaitingRun.needs).toEqual(["engine-answers", sandboxWslSetup.id]);
+      // The agent host the setup started didn't answer the Library until a restart (run 46597118190).
+      expect(libraryWaitingRun.restartsFirst).toBe(true);
       expect(libraryWaitingAfterRestart.restartsFirst).toBe(true);
       expect(libraryWaitingAfterRestart.needs).toEqual([libraryWaitingRun.id]);
       for (const step of [libraryWaitingRun, libraryWaitingAfterRestart]) {
