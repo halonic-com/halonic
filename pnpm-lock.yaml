@@ -4521,6 +4521,9 @@ importers:
 
   packages/studio/features/home:
     dependencies:
+      '@halonicjs/app':
+        specifier: workspace:*
+        version: link:../../../core/app
       '@halonicjs/studio-feature-assistant':
         specifier: workspace:*
         version: link:../assistant

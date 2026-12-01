@@ -20,4 +20,17 @@ export const homeWords = {
   tryAgain: "Try again",
   /** On Try again while it reads the chats again. The Library's words for its busy retry line. */
   tryingAgain: "Trying again…",
+  // The pins' words are the Messenger's (`messenger.pinned-chats`), so both lists say the same.
+  /** In the open chat's ··· menu: puts the chat at the top of the list (`home.pinned-chats`). */
+  pinChat: "Pin chat",
+  /** In a pinned chat's ··· menu. */
+  unpinChat: "Unpin chat",
+  /** Over the pinned chats, and their list's name for a screen reader. */
+  pinned: "Pinned",
+  /** Under "New chat" when a fourth chat is pinned (HAL-20673 rail flows, line 23). */
+  pinsFull: "You can pin up to 3 chats.",
+  /** Read out by the page's status after Pin chat; not shown. */
+  chatPinned: "Chat pinned.",
+  /** Read out by the page's status after Unpin chat; not shown. */
+  chatUnpinned: "Chat unpinned.",
 } as const;

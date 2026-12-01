@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { AiChats } from "@halonicjs/studio-feature-assistant/api";
+import { type AiChats, AiChatsService } from "@halonicjs/studio-feature-assistant/api";
 import { EngineNotAnswering, type WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -32,7 +32,8 @@ async function showFailure(): Promise<HTMLElement> {
     openInTab: vi.fn(),
     render: () => null,
   };
-  const services = { get: () => service, find: () => service };
+  const find = (key: unknown) => (key === AiChatsService ? service : undefined);
+  const services = { get: () => service, find };
   const context = { services, announcer: { announce: vi.fn() } } as unknown as WorkspaceContext;
   element = document.createElement("div");
   document.body.append(element);
