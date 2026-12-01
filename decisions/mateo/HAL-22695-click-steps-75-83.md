@@ -8,7 +8,8 @@
 `studio-click-test.rail-entry-window-step` right-clicks Inbox on the icon rail to open its menu,
 instead of clicking Inbox and then pressing Shift F10. `NO_MENU` now says the right-click showed no
 "Open in new window", and `NO_WINDOW` names the open windows' labels and the errors Studio's page
-logged, where the page puts a refused `open_app_window`. Nothing else in the step changes.
+logged, where the page puts a refused `open_app_window`. Before it counts the windows, the step
+closes an Inbox window an earlier step left open. Nothing else in the step changes.
 
 ## Why
 
@@ -21,10 +22,14 @@ opens the menu, and the click test still checks that the menu opens one Inbox wi
 With the right-click, the run on Runs reached the menu but no window followed, and the note said
 nothing more; the step now runs on Inbox (HAL-22694), and a `NO_WINDOW` says why.
 
+On Inbox, the Start menu shortcut steps before it leave Inbox's own window open (studio-preview
+run 46752383805). The menu then only brings that window forward, and the count of one window more
+can't hold, so the step starts from no Inbox window, as its requirement's example assumes.
+
 ## What does not change
 
 `shell.rail-entry-window` and the app. The step's place, waits and other failure codes. Its tests
-keep their `expect` calls and add one for the `NO_WINDOW` note.
+keep their `expect` calls and add one for the `NO_WINDOW` note and one for an Inbox window left open.
 
 ## Covers
 
