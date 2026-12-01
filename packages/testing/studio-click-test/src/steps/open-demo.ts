@@ -4,6 +4,8 @@ import {
   clickPlaceWhenShown,
   clickWhenShown,
   lastWords,
+  placesList,
+  pollEveryMs,
   waitForText,
 } from "../screen.ts";
 import { keys } from "../webdriver.ts";
@@ -17,20 +19,37 @@ export const startWaitMs = 5 * 60_000;
  * runs, so a click that lands is itself the first sign the engine started.
  */
 export async function openDemo(context: StepContext): Promise<StepOutcome> {
+  return openDemoUnless(context, async () => false);
+}
+
+/**
+ * Clicks Open demo once it turns on, as {@link openDemo} does, but stops waiting as soon as
+ * `onWorkspaceAlready` answers true, which it is asked after each click that didn't land.
+ */
+async function openDemoUnless(
+  context: StepContext,
+  onWorkspaceAlready: () => Promise<boolean>,
+): Promise<StepOutcome> {
   const { openDemo, trust } = buttonLabels;
-  const whyNot = await clickOrWhyNot(context, openDemo.text, startWaitMs);
-  if (whyNot !== undefined) {
-    const { text } = await waitForText(context, 0, () => undefined);
-    const seen = text === "" ? "" : ` Screen: ${lastWords(text)}`;
-    return {
-      passed: false,
-      code: errorCodeIn(text) ?? "ENGINE_NOT_STARTED",
-      note: `${openDemo.text} never turned on (last click: ${whyNot}).${seen}`,
-    };
+  let whyNot = "never tried";
+  for (let waited = 0; waited < startWaitMs; waited += pollEveryMs) {
+    // One try per read: a click that doesn't land waits one poll before the next.
+    const failed = await clickOrWhyNot(context, openDemo.text, 0);
+    if (failed === undefined) {
+      // The trust check shows only for a workspace with runnable files; no dialog is fine.
+      await clickWhenShown(context, trust.text, 20_000);
+      return closeSandboxOnboarding(context);
+    }
+    whyNot = failed;
+    if (await onWorkspaceAlready()) return { passed: true };
   }
-  // The trust check shows only for a workspace with runnable files; no dialog is fine.
-  await clickWhenShown(context, trust.text, 20_000);
-  return closeSandboxOnboarding(context);
+  const { text } = await waitForText(context, 0, () => undefined);
+  const seen = text === "" ? "" : ` Screen: ${lastWords(text)}`;
+  return {
+    passed: false,
+    code: errorCodeIn(text) ?? "ENGINE_NOT_STARTED",
+    note: `${openDemo.text} never turned on (last click: ${whyNot}).${seen}`,
+  };
 }
 
 /** How long the first-start sandbox modal may take: it waits for the host's trust check. */
@@ -82,7 +101,10 @@ export async function onWorkspace(context: StepContext): Promise<StepOutcome> {
     read.trim() === "" ? undefined : read,
   );
   if (!text.includes(buttonLabels.openDemo.text)) return { passed: true };
-  return openDemo(context);
+  // Welcome shows while the start reopens the workspace the window showed
+  // (`workspace.reopen-gives-way`), and that reopen can take Welcome away before Open demo turns
+  // on (run 46601514353), so the window's Places rail showing ends the wait too (HAL-21233).
+  return openDemoUnless(context, async () => (await context.driver.count(placesList)) > 0);
 }
 
 /**

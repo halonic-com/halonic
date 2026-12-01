@@ -1,9 +1,10 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it, vi } from "vitest";
 import { button, fakeStudio } from "../fake-studio.test-helper.ts";
+import { placesList } from "../screen.ts";
 import { keys } from "../webdriver.ts";
 import { buttonLabels, screenText } from "../words.ts";
-import { openDemo } from "./open-demo.ts";
+import { onWorkspace, openDemo } from "./open-demo.ts";
 
 const modalTitle = screenText.sandboxOnboarding.text;
 
@@ -56,5 +57,26 @@ verifies("studio-click-test.steps", () => {
     expect(outcome).toEqual({ passed: true });
     expect(studio.clicks).not.toContain(keys.escape);
     expect(reads).toBe(1);
+  });
+
+  // Run 46601514353: the restarted app showed Welcome while it reopened the demo, the reopen took
+  // Welcome away before Open demo turned on, and the step waited for it until it gave up.
+  it("is on the workspace when the start's reopen takes Welcome away before Open demo turns on", async () => {
+    const studio = fakeStudio(`Welcome ${buttonLabels.openDemo.text} Starting the engine…`);
+    let waits = 0;
+
+    const outcome = await onWorkspace({
+      ...studio.context,
+      sleep: async () => {
+        waits += 1;
+        if (waits !== 2) return;
+        studio.windows.set("main", { text: "Acme demo Home", buttons: new Map() });
+        studio.elements.set(placesList, 1);
+      },
+    });
+
+    expect(outcome).toEqual({ passed: true });
+    expect(studio.clicks).not.toContain(buttonLabels.openDemo.text);
+    expect(waits).toBeLessThan(5);
   });
 });
