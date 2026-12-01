@@ -167,14 +167,24 @@ export class AskSession {
    * Tells `listener` the agents to offer each time a source changes, until the returned function
    * is called, so the hint row and the picker follow a source going offline and coming back. One
    * read at a time, in order; a failed read is logged and the next change reads again.
+   *
+   * `known` are the agents offered so far. A read can list an offline source's chat without its
+   * agent; that chat keeps its known agent with the row as read, so the hint row still says the
+   * source is offline (HAL-22551), as the answer's lost line does.
    */
-  watchAgents(listener: (agents: readonly AskAgent[]) => void): () => void {
+  watchAgents(
+    listener: (agents: readonly AskAgent[]) => void,
+    known: readonly AskAgent[] = [],
+  ): () => void {
     let stopped = false;
     let reading: Promise<void> = Promise.resolve();
+    let offered = known;
     const readOnce = async (): Promise<void> => {
       if (stopped) return;
-      const agents = askableAgents(await this.#messenger.rows());
-      if (!stopped) listener(agents);
+      const agents = askableAgentsKnowing(await this.#messenger.rows(), offered);
+      if (stopped) return;
+      if (agents.length > 0) offered = agents;
+      listener(agents);
     };
     const stopWatching = this.#messenger.watch(() => {
       reading = reading.then(readOnce).catch((error: unknown) => {
@@ -238,9 +248,22 @@ export class AskSession {
 
 /** The 1:1 chats with a known agent, in Messenger's order (newest first): channels aren't offered. */
 export function askableAgents(rows: readonly ConversationRow[]): readonly AskAgent[] {
+  return askableAgentsKnowing(rows, []);
+}
+
+/**
+ * {@link askableAgents}, but a 1:1 chat listed without its agent keeps the agent `known` for it,
+ * with the row as read now: an offline source's chats can come back without their agents.
+ */
+function askableAgentsKnowing(
+  rows: readonly ConversationRow[],
+  known: readonly AskAgent[],
+): readonly AskAgent[] {
   return rows.flatMap((row) => {
-    const agent = row.agents[0];
-    if (row.conversation.members !== undefined || agent === undefined) return [];
-    return [{ agent, row }];
+    if (row.conversation.members !== undefined) return [];
+    const agent =
+      row.agents[0] ??
+      known.find((each) => each.row.conversation.id === row.conversation.id)?.agent;
+    return agent === undefined ? [] : [{ agent, row }];
   });
 }

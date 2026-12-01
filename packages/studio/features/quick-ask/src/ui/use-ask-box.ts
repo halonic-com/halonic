@@ -208,8 +208,9 @@ function useOpening(session: AskSession, setState: Dispatch<SetStateAction<BoxSt
         }
         setState((now) => ({ ...opening, kind: "ready", text: textOf(now), exchanges: [] }));
         stopAgents.current?.();
-        stopAgents.current = session.watchAgents((agents) =>
-          setState((now) => withAgents(now, agents)),
+        stopAgents.current = session.watchAgents(
+          (agents) => setState((now) => withAgents(now, agents)),
+          opening.agents,
         );
       },
       (error: unknown) => {

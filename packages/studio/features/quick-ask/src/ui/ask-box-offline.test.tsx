@@ -96,6 +96,19 @@ verifies("quick-ask.offline", () => {
       expect(described(textBox(page))).toBe("Enter ask Tab another agent Esc close");
     });
 
+    it("says the source is offline when the read lists the chat but not its agent", async () => {
+      // An offline source's agents can be missing from a read that still lists its chats; the
+      // click test's step 19 found the lost line but no hint that way (HAL-22551).
+      const messenger = new FakeMessenger([chat(chief)]);
+      const { page } = await openBox(messenger);
+      await sourceNow(messenger, [{ ...offline(chat(chief)), agents: [] }]);
+
+      expect(page.querySelector("[data-source-offline]")?.textContent).toBe(
+        "Paperclip · Acme is offline",
+      );
+      expect(textBox(page).placeholder).toBe("Ask Chief anything");
+    });
+
     it("keeps the agents shown when a read again finds none", async () => {
       const messenger = new FakeMessenger([chat(chief), chat(liam)]);
       const { page } = await openBox(messenger);
