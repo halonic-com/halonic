@@ -335,6 +335,14 @@ verifies("paperclip.seat-mover-job", () => {
       await seatMoverPass(deps(unseen, after, { settings }).deps);
       expect(unseen.writes).not.toEqual([]);
 
+      // Seats seen hours ago show no hand move: after a long gap Kim leaves Liam's seat.
+      const hoursAgo = new Date(now.getTime() - 3 * 60 * 60_000).toISOString();
+      const staleMemory = { value: { seenOn: { "a-kim": "c-B" }, seenAt: hoursAgo } };
+      const stale = world(usage, after);
+      await seatMoverPass(deps(stale, after, { settings, memory: staleMemory }).deps);
+      expect(stale.writes).not.toEqual([]);
+      expect(staleMemory.value).not.toHaveProperty("movedTo.a-kim", "c-A");
+
       // A full seat still moves the hand-moved agent.
       const full = world({ ...usage, A: [85, 10] }, after);
       await seatMoverPass(deps(full, after, { settings, memory }).deps);
