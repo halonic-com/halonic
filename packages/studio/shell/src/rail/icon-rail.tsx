@@ -6,9 +6,11 @@ import {
   SettingsIcon,
 } from "@halonicjs/studio-kit";
 import { type ReactNode, useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import type { Announcer } from "../announcer/announcer.ts";
 import type { Registered } from "../points/point-store.ts";
 import type { RailEntry } from "../points/rail.ts";
 import { usePageHeadingFocus } from "../tabs/history-moves.ts";
+import { openLocation } from "../tabs/open-location.ts";
 import { currentLocation, type TabSet } from "../tabs/tab-set.ts";
 import { isPlaceIconName } from "./place-icon-name.ts";
 import type { RailColumn } from "./rail-column.ts";
@@ -39,6 +41,12 @@ export interface IconRailProps {
    * count. Left out, no entry shows one.
    */
   readonly waitingCount?: number | undefined;
+  /**
+   * The window's announcer, for "Opened … in a new tab." after a Ctrl-click, a Cmd-click or a
+   * middle click (`shell.rail-new-tab`). Left out, an entry opens in no new tab: those clicks do
+   * what they do on an entry with no page.
+   */
+  readonly announcer?: Announcer | undefined;
 }
 
 /**
@@ -59,15 +67,16 @@ export interface IconRailProps {
  * folder inside, fades in; the dot stays on the selected entry and the focus where it was
  * (`shell.rail-entry-appears`).
  *
- * Ctrl-click, Cmd-click and middle-click into a new tab, and links in place of buttons, come with
- * the frame (P3 PR 2b), once the kit's `RailButton` reports how it was clicked.
+ * A Ctrl-click, a Cmd-click or a middle click opens the entry's page in a new tab next to the
+ * active one, which stays active, and the announcer says so, as a sidebar place does
+ * (`shell.rail-new-tab`). Links in place of buttons come later.
  *
  * @example
  * <IconRail entries={shell.contributions.rail.shown(facts)} tabs={workspace.tabs}
  *   placeOfKind={(kind) => contributions.itemKinds.get(kind)?.place} onSettings={openSettings} />
  */
 export function IconRail(props: IconRailProps) {
-  const { entries, tabs, placeOfKind, onSettings, column, waitingCount } = props;
+  const { entries, tabs, placeOfKind, onSettings, column, waitingCount, announcer } = props;
   const subscribe = useCallback((listener: () => void) => tabs.subscribe(listener), [tabs]);
   useSyncExternalStore(subscribe, () => tabs.state);
   const focusNewPage = usePageHeadingFocus();
@@ -86,6 +95,14 @@ export function IconRail(props: IconRailProps) {
     tabs.openHere({ key: entry.opens, title: entry.label });
     focusNewPage();
   };
+  // Only an entry with a page has something to open in a tab; the selection stays with the
+  // active tab.
+  const newTabOpener = (entry: RailEntry): Pick<RailButtonProps, "onOpenInNewTab"> => {
+    const { opens } = entry;
+    if (opens === undefined || announcer === undefined) return {};
+    const location = { key: opens, title: entry.label };
+    return { onOpenInNewTab: () => openLocation(tabs, announcer, location, true) };
+  };
 
   return (
     <nav
@@ -102,6 +119,7 @@ export function IconRail(props: IconRailProps) {
               selected={entry.id === selected}
               current={entry.id === tabEntry ? "page" : "true"}
               onSelect={() => open(entry)}
+              {...newTabOpener(entry)}
               {...countOf(entry, waitingCount)}
             />
           </RailItem>

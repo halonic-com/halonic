@@ -69,6 +69,7 @@ export function ChangesPage(props: PlaceListPageProps) {
       shareChoice={context.services.find(ShareChoiceService)}
       versionTests={context.services.find(VersionTestsService)}
       openItem={context.openItem}
+      openItemInNewTab={context.openItemInNewTab}
       phonePages={phonePages}
       slot={props}
       part={props.listInFrame ? "pane" : undefined}
@@ -89,6 +90,7 @@ export function ChangesListColumn(props: PlaceSlotProps) {
       shareChoice={context.services.find(ShareChoiceService)}
       versionTests={context.services.find(VersionTestsService)}
       openItem={context.openItem}
+      openItemInNewTab={context.openItemInNewTab}
       slot={props}
       part="list"
     />
@@ -102,6 +104,11 @@ export interface ChangesViewProps {
   readonly developerView?: DeveloperView | undefined;
   /** Opens an item in this tab, for the What changed page's Open button; without it there is none. */
   readonly openItem?: ((item: ItemRef) => void) | undefined;
+  /**
+   * Opens an item in a new tab, for a row's Ctrl-click, Cmd-click or middle click; without it
+   * they do nothing.
+   */
+  readonly openItemInNewTab?: ((item: ItemRef) => void) | undefined;
   /**
    * On a phone, the window's page stack, where an item's What changed and a version open as pages
    * of their own. Without it, as for a view drawn without a window, What changed opens in place of
@@ -140,6 +147,7 @@ export function ChangesView({
   list,
   developerView,
   openItem,
+  openItemInNewTab,
   phonePages,
   shareChoice,
   versionTests,
@@ -222,6 +230,7 @@ export function ChangesView({
         nav={nav}
         opening={opening}
         openItem={openItem}
+        openItemInNewTab={openItemInNewTab}
         phone={phone}
         selection={phone ? undefined : selection}
         focusHeading={() => heading.current?.focus()}
@@ -336,6 +345,7 @@ function PageBody({
   nav,
   opening,
   openItem,
+  openItemInNewTab,
   phone,
   selection,
   focusHeading,
@@ -347,6 +357,7 @@ function PageBody({
   readonly nav: OpenItem;
   readonly opening: PhoneOpening | undefined;
   readonly openItem: ((item: ItemRef) => void) | undefined;
+  readonly openItemInNewTab: ((item: ItemRef) => void) | undefined;
   readonly phone: boolean;
   /** On the desktop, what the content pane shows; rows and versions open there. */
   readonly selection: PaneSelection | undefined;
@@ -372,6 +383,7 @@ function PageBody({
         nav={nav}
         opening={opening}
         openItem={openItem}
+        openItemInNewTab={openItemInNewTab}
         phone={phone}
         selection={selection}
         focusHeading={focusHeading}
@@ -390,6 +402,7 @@ function ReadBody({
   nav,
   opening,
   openItem,
+  openItemInNewTab,
   phone,
   selection,
   focusHeading,
@@ -402,6 +415,7 @@ function ReadBody({
   readonly nav: OpenItem;
   readonly opening: PhoneOpening | undefined;
   readonly openItem: ((item: ItemRef) => void) | undefined;
+  readonly openItemInNewTab: ((item: ItemRef) => void) | undefined;
   readonly phone: boolean;
   readonly selection: PaneSelection | undefined;
   readonly focusHeading: () => void;
@@ -424,6 +438,7 @@ function ReadBody({
           items={items}
           onOpen={opening?.openItem ?? selection?.openRow ?? nav.show}
           openItem={openItem}
+          openItemInNewTab={openItemInNewTab}
           current={nav.open?.id}
           besidePane={selection !== undefined}
           returnFocus={opening === undefined ? nav.returnFocus : opening.itemFocus}
