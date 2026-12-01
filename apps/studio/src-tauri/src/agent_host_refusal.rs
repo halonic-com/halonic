@@ -10,7 +10,9 @@ use crate::profile::ProfileProblem;
 /// message for the log. A `host_unavailable` for the WSL distro may carry a
 /// `reason`, one of the sandbox reasons (`wsl-missing`, `distro-missing`,
 /// `runtime-missing`),
-/// so Studio can show the setup state without a running host to ask. The
+/// so Studio can show the setup state without a running host to ask. An
+/// inbox answer may also be `declined` or `unconfirmed`, the latter with a
+/// `reason` (`agent_host_risky_answer.rs`). The
 /// host's own refusals are answers. No message contains the launch token.
 #[derive(Debug, Serialize)]
 pub struct HostRefusal {

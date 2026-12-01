@@ -34,11 +34,13 @@ const APPROVAL: &str = r#"{"id":"approval-1","kind":"risky-answer","question":"A
 /// The stand-in host's approval desk: an answer for the item `risky` waits
 /// on one approval until the shell answers it, and goes only on a yes. The
 /// item `late`'s approval ends as soon as the shell has read it, as at the
-/// desk's deadline.
+/// desk's deadline. The item `other-key`'s approval takes only a no, as a
+/// desk that keeps another computer's key does.
 #[derive(Default)]
 pub(super) struct FakeDesk {
     waiting: Mutex<Option<Sender<String>>>,
     ends_once_read: AtomicBool,
+    keeps_another_key: AtomicBool,
 }
 
 impl FakeDesk {
@@ -47,10 +49,12 @@ impl FakeDesk {
     pub(super) fn serve(&self, path: &str, body: &[u8], connection: &mut TcpStream) -> bool {
         let text = String::from_utf8_lossy(body);
         let late = text.contains(r#""item":"late""#);
+        let other_key = text.contains(r#""item":"other-key""#);
         match path {
-            "/v1/messaging/answer" if late || text.contains(r#""item":"risky""#) => {
+            "/v1/messaging/answer" if late || other_key || text.contains(r#""item":"risky""#) => {
                 let (answered, said) = channel();
                 self.ends_once_read.store(late, Ordering::SeqCst);
+                self.keeps_another_key.store(other_key, Ordering::SeqCst);
                 *self.waiting.lock().expect("the desk") = Some(answered);
                 match said.recv_timeout(WAIT).as_deref() {
                     Ok("yes") => respond(connection, 200, ANSWERED),
@@ -78,7 +82,10 @@ impl FakeDesk {
             }
             "/v1/approvals/answer" => {
                 let command: Value = serde_json::from_slice(body).unwrap_or_default();
-                let answer = command["answer"].as_str().unwrap_or_default().to_owned();
+                let mut answer = command["answer"].as_str().unwrap_or_default().to_owned();
+                if self.keeps_another_key.load(Ordering::SeqCst) {
+                    answer = "no".to_owned();
+                }
                 let status = if answer == "yes" {
                     "approved"
                 } else {
@@ -296,14 +303,30 @@ fn without_a_key_even_a_yes_is_sent_as_an_unsigned_no() {
 
     let (answer, _) = answer_with(&shell, approve("risky"), true);
 
-    let answer = answer.expect("the host's answer");
-    assert_eq!(answer.status, 409);
-    assert_eq!(answer.body["error"]["kind"], "not_approved");
+    // Sending the same yes again ends the same way, so the page is told why.
+    let refusal = serde_json::to_value(answer.expect_err("unconfirmed")).expect("JSON");
+    assert_eq!(refusal["kind"], "unconfirmed");
+    assert_eq!(refusal["reason"], "no-key");
     let _ = next_request(&fake);
     let (route, sent) = next_request(&fake);
     assert_eq!(route, "POST /v1/approvals/answer");
     assert_eq!(sent["answer"], "no");
     assert_eq!(sent["signature"], "");
+}
+
+#[test]
+fn a_signed_yes_the_host_declines_is_refused_as_another_key() {
+    let fake = FakeHost::serve();
+    let shell = shell_with(&fake, MemoryKeys::default());
+
+    let (answer, _) = answer_with(&shell, approve("other-key"), true);
+
+    let refusal = serde_json::to_value(answer.expect_err("unconfirmed")).expect("JSON");
+    assert_eq!(refusal["kind"], "unconfirmed");
+    assert_eq!(refusal["reason"], "other-key");
+    let _ = next_request(&fake);
+    let (_, sent) = next_request(&fake);
+    assert_eq!(sent, signed(&shell, Said::Yes));
 }
 
 #[test]
