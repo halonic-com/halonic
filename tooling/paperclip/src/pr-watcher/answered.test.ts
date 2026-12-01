@@ -101,7 +101,9 @@ verifies("paperclip.pr-watcher-answered-review", () => {
       expect(each.handoffs).toEqual([]);
     }
   });
+});
 
+verifies("paperclip.pr-watcher-run-end-line", () => {
   test("doesn't count the line Paperclip posts for the author's failed or cancelled run as a reply (HAL-22581)", async () => {
     for (const runEnd of ["ACP agent reported a terminal limit failure.", "cancelled"]) {
       const failedRun = watcher(asked("Julian"), { authorBody: runEnd });
