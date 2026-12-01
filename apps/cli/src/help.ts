@@ -31,6 +31,7 @@ export const commandOrder: readonly string[] = [
   "models",
   "google",
   "tools",
+  "toolscript",
   "extract",
   "doctor",
   "sandbox",
