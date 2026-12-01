@@ -3,6 +3,7 @@
 - Task: HAL-22589
 - Approval: found in the words and a11y check of #7400 and #7396 (HAL-22586); Liam signs this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:vRfDskymcxxIhZHY+Bq4hb6j2oT4NQ85xi8SYEPnhjmZkxIsmgQlB+nD6R2KG+sEFO7Na4ItXKN+Zz32hEAVCw==
 
 ## What changes
 
