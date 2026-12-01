@@ -116,7 +116,7 @@ function openDemo(): HTMLButtonElement | undefined {
 }
 
 verifies("workspace.try-sample", () => {
-  it("opens the sample with the toast Created Acme sample", async () => {
+  it("opens the sample with the toast Created Acme sample.", async () => {
     const { shell } = start({
       kind: "created",
       folder: "/docs/Acme sample",
@@ -129,7 +129,7 @@ verifies("workspace.try-sample", () => {
     expect(
       element.querySelector('button[aria-label^="Workspace: "]')?.getAttribute("aria-label"),
     ).toBe("Workspace: Acme sample");
-    expect(shell.toasts.list().map((toast) => toast.title)).toEqual(["Created Acme sample"]);
+    expect(shell.toasts.list().map((toast) => toast.title)).toEqual(["Created Acme sample."]);
   });
 
   it("opens the demo on Support reply, with the Workflows list one step back", async () => {
