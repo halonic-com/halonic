@@ -4,6 +4,7 @@ The Studio's feature registry and the contribution points features plug into, wi
 frame and the parts inside it. The registry, the points and the window's state (announcer, close
 stack, engine, save state, tabs) have no React; `ShellFrame`, `WindowTabStrip`, `TitleBarBrand`,
 `HistoryButtons`, `StatusBarSaveNote`, `StatusBarItems`, `EngineLine` and `SidebarResizeEdge` are React components.
+What a second renderer (web, phone) may use from the app: [The app boundary](../../../docs/guides/app-boundary.md).
 
 - **Layer:** studio
 - **Owner:** elena
@@ -1271,9 +1272,6 @@ only it has the browsers: don't run them on the shared runner (HAL-2418). Read t
 `gh pr checks`; a failed run uploads its report and traces as the `e2e-report` artifact.
 [Screenshots of Studio from CI](../../../docs/guides/e2e-screenshots.md) says how to get a screen's
 light and dark pictures from a pull request.
-
-What a second renderer (web, phone) may use from the app, and how the `renderer-free` check keeps
-feature logic ready for it: [The app boundary](../../../docs/guides/app-boundary.md).
 
 ## Example
 

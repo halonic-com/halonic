@@ -1,14 +1,21 @@
 # The app boundary
 
 How a renderer talks to Halonic. The Studio's desktop screens are one renderer.
-A web or phone renderer, or a test, is another. All of them use the same
-boundary, `@halonicjs/app`, and nothing else from the engine. This page is for
-anyone who writes a renderer or moves feature logic out of React.
+A web or phone renderer, or a test, is another. A second renderer uses the
+boundary, `@halonicjs/app`, and nothing else from the engine. The desktop
+screens aren't there yet (see below). This page is for anyone who writes a
+renderer or moves feature logic out of React.
+
 
 ## What a renderer imports
 
-A renderer imports `@halonicjs/app` only. It never imports an adapter, the
-engine, `node:*` or a provider SDK. What it needs from the app comes in three
+A second renderer imports `@halonicjs/app` only. It never imports an adapter,
+the engine, `node:*` or a provider SDK.
+
+The desktop screens are not that strict today. The layer rule lets them import
+any core package (`@halonicjs/ports`, `std`, `events`, `format`) and the Studio
+shell, and they read some services' state directly. The `renderer-free` check
+below shrinks that gap. What a renderer needs from the app comes in three
 forms:
 
 - **Services**, by key.
@@ -22,12 +29,17 @@ A service is looked up by a typed key, never by importing its implementation:
 ```ts
 const key = serviceKey<RoutineScheduler>("routines.scheduler");
 const scheduler = services.get(key); // throws if nobody provides it
-const maybe = services.find(key); // undefined if nobody provides it
 ```
 
+`services.find` (undefined if nobody provides the key) is the shell's lookup
+only. Both throw for a key the feature doesn't list in `needs`, `wants` or
+`provides`.
+
 A feature lists the keys it `needs`, `wants` and `provides` in its
-`feature.ts`. A feature's `src/service-keys.ts` holds its keys in plain
-TypeScript, so another feature can use them without loading React.
+`feature.ts`. A feature may keep its keys in `src/service-keys.ts`, in plain
+TypeScript, so another feature can use them without loading React. Only a few
+features have that file so far. To check that a feature works on plain data
+without React, test it with `HeadlessApp` (`@halonicjs/testing-headless-app`).
 
 ## Commands and events
 
@@ -38,6 +50,12 @@ is a plain object sent to every subscriber of a stream:
 const unsubscribe = scope.events.subscribe((envelope) => show(envelope));
 const reply = await scope.commands.call({ id: "1", command: "workspace.save" });
 ```
+
+The `nav.*` commands are the exception: they are not on the workspace scope.
+The Studio registers them per open workspace on the shell's `TabNavigation`,
+which has its own buses, and the active tab holds the history. A client that
+sends `nav.go` through `scope.commands.call` or `serveApp(scope)` gets "No
+handler". Their envelope ids (`navigation:N`) repeat across workspaces.
 
 A renderer never reaches into a service's state. It sends a command and
 listens for the events that follow.
@@ -50,7 +68,7 @@ Everything that crosses the boundary is plain data: a value that survives
 or event payload that isn't plain data fails the kernel's tests, and the
 command bus answers it with `ok: false`. To check a value yourself, use
 `plainDataProblem(value)`: it names the path of the first problem, such as
-`$.at is a Date`.
+`$.at is a Date, not a plain object.` (the whole message).
 
 Send an error as `{ name, message }`, not as an `Error`.
 
@@ -67,7 +85,7 @@ that isn't plain data all give `ok: false`.
 
 An event arrives in an envelope, `{ id, seq, event, payload }`. `seq` counts
 the stream's events from 1 with no gaps, so a client that sees a jump knows it
-missed events. `id` is unique across open workspaces.
+missed events. `id` is unique across open workspaces, except for `nav.*` events (see above).
 
 ## The reference transport
 
@@ -89,18 +107,21 @@ A long list, such as the Inbox, is never sent whole. A client asks for a range:
 where `older` and `newer` are the cursors for the next read. A cursor whose
 item is gone (deleted meanwhile) is an error, not a guess. To keep a list
 current, the app sends a change by id: items added at a position, items
-updated, ids removed and the new total.
+updated, ids removed and the new total. A client applies `removed`, then
+`added` in order, then `updated`, and checks the new total.
 
 ## Routes as data
 
 Where a window is, is plain data: `{ view, params }`. A view is a name
-such as `inbox`, with optional `/` parts (`runs/step`). Parameter values are
+such as `inbox`, with optional `/` parts (`runs/step`). A route without
+parameters is its view alone. Parameter values are
 strings only. The Studio's views are the places, item kinds and rail pages
 that features add in their `feature.ts`; a route to any other view is refused
 by `nav.go`.
 
-Going somewhere is a command: `nav.go`, `nav.back`, `nav.forward` and
-`nav.current`. Each answers the current route and whether back and forward go
+Going somewhere is a command on the workspace's `TabNavigation`: `nav.go`
+(`{ route, replace? }`), `nav.back`, `nav.forward` and `nav.current`. Each
+answers a `Result` holding the current route and whether back and forward go
 anywhere, and `nav.changed` is the event when the route changes. The shell
 draws from the current route.
 
@@ -113,7 +134,7 @@ formatRoute({ view: "inbox", params: { item: "run 7" } }); // "inbox?item=run%20
 parseRoute("inbox?item=run%207"); // { ok: true, value: { view: "inbox", params: { item: "run 7" } } }
 ```
 
-`nav.go` takes the text form. A text that doesn't parse (an empty view, a
+`nav.go`'s `route` is the text form. A text that doesn't parse (an empty view, a
 repeated parameter, bad encoding) is refused and the route stays as it was.
 
 ## The boundary version
@@ -123,7 +144,8 @@ The messages are versioned. `appBoundaryVersion` is the number, and the spec's
 in `packages/core/app/spec/released/`. `pnpm check api-specs` fails a change
 that breaks the released spec unless the version goes up (`v2`). If the
 committed spec differs from the one generated from the schemas, the package's
-tests fail. Change the schemas, regenerate, and bump the version only when
+tests fail. Change the schemas, regenerate with `SPEC_WRITE=1` (run the package's tests
+with it set), and bump the version only when
 the change breaks a client.
 
 ## The `renderer-free` check
