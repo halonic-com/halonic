@@ -69,6 +69,7 @@ const messaging: AgentMessaging = {
   listMessages: notOnThisPage,
   listInboxItems: notOnThisPage,
   listWork: notOnThisPage,
+  listOpenAsks: notOnThisPage,
   search: notOnThisPage,
   answer: notOnThisPage,
   readAttachment: notOnThisPage,

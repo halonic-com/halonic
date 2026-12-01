@@ -13,6 +13,7 @@ import type {
   MessagingRefusal,
   MessagingSource,
   MessagingSourceState,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -115,6 +116,7 @@ export class ServerAgentMessaging implements AgentMessaging {
   listInboxItems = () => this.#list<InboxItem>("GET", "inbox-items");
   listWork = () => this.#list<WorkItem>("GET", "work");
   browseChannels = () => this.#list<Conversation>("GET", "channels");
+  listOpenAsks = () => this.#list<OpenAsk>("GET", "open-asks");
   listMessages = (conversation: MessagingId) =>
     this.#list<Message>("POST", "messages", { conversation });
   search = (text: string) => this.#list<SearchHit>("POST", "search", { text });

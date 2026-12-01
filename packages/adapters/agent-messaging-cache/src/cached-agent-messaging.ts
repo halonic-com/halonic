@@ -11,6 +11,7 @@ import type {
   MessagingAgent,
   MessagingId,
   MessagingSource,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -161,6 +162,11 @@ export class CachedAgentMessaging implements AgentMessaging {
 
   browseChannels(): Promise<readonly Conversation[]> {
     return this.#live.browseChannels();
+  }
+
+  /** Goes straight to the source, as channel calls do: the cache keeps no open asks. */
+  listOpenAsks(): Promise<readonly OpenAsk[]> {
+    return this.#live.listOpenAsks();
   }
 
   joinChannel(channel: MessagingId): Promise<ChannelResult> {

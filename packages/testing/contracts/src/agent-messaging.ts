@@ -47,8 +47,8 @@ async function firstChange(
 /**
  * The contract every `AgentMessaging` passes, whatever carries it
  * (requirements `contracts.agent-messaging`, `contracts.agent-messaging-questions`,
- * `contracts.agent-messaging-closed`, `contracts.agent-messaging-ids` and
- * `contracts.agent-messaging-sent-back`): each call of the port gives what the fake behind it holds, refusals keep their reason, files keep their
+ * `contracts.agent-messaging-closed`, `contracts.agent-messaging-ids`,
+ * `contracts.agent-messaging-sent-back` and `contracts.agent-messaging-open-asks`): each call of the port gives what the fake behind it holds, refusals keep their reason, files keep their
  * bytes, and `changes` names the source that changed.
  */
 export function agentMessagingContract(name: string, make: MakeAgentMessaging): void {
@@ -70,6 +70,7 @@ export function agentMessagingContract(name: string, make: MakeAgentMessaging): 
         expect(await port.listInboxItems()).toEqual(await fake.listInboxItems());
         expect(await port.listWork()).toEqual(await fake.listWork());
         expect(await port.search("Ship")).toEqual(await fake.search("Ship"));
+        expect(await port.listOpenAsks()).toEqual(await fake.listOpenAsks());
       });
 
       it("answers an item once, and keeps a refusal's reason", async () => {
@@ -307,6 +308,27 @@ export function agentMessagingContract(name: string, make: MakeAgentMessaging): 
           answer: approve,
           answeredAt,
         });
+      });
+    });
+  });
+
+  verifies("contracts.agent-messaging-open-asks", () => {
+    describe(`AgentMessaging contract, open asks: ${name}`, () => {
+      it("lists a channel's open ask, and none once its item is answered", async () => {
+        const { fake, port, source, chief, coder } = await setUp();
+        const channel = fake.addConversation(chief.id, { members: [chief.id, coder.id] });
+        const since = "2026-11-24T10:00:00.000Z";
+        const work = fake.addWork(source.id, { label: "ACME-2", title: "Pick a hostname" });
+        const asking = { agent: chief.id, state: "asks-you", work: work.id, since } as const;
+        fake.addMessage(channel.id, { author: { kind: "me" }, body: "Deploy?", work: [asking] });
+        const item = fake.addInboxItem(source.id, { question: "Which hostname?", work: work.id });
+
+        const asks = await port.listOpenAsks();
+        await port.answer(item.id, { kind: "option", option: "yes" });
+
+        const ask = { conversation: channel.id, source: source.id, agent: chief.id, item: item.id };
+        expect(asks).toEqual([{ ...ask, askedAt: item.createdAt }]);
+        expect(await port.listOpenAsks()).toEqual([]);
       });
     });
   });

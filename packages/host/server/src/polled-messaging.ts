@@ -46,6 +46,10 @@ export class PolledMessaging implements AgentMessaging {
     return this.#loop.list("channels");
   }
 
+  listOpenAsks() {
+    return this.#loop.source.listOpenAsks();
+  }
+
   listMessages(conversation: MessagingId) {
     return this.#loop.source.listMessages(conversation);
   }

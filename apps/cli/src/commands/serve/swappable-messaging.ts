@@ -59,6 +59,10 @@ export class SwappableMessaging implements AgentMessaging {
     return this.#current.listWork();
   }
 
+  listOpenAsks() {
+    return this.#current.listOpenAsks();
+  }
+
   search(text: string) {
     return this.#current.search(text);
   }

@@ -11,6 +11,7 @@ import type {
   MessagingAgent,
   MessagingId,
   MessagingSource,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -196,6 +197,12 @@ export class MessagingHub implements AgentMessaging {
 
   browseChannels(): Promise<readonly Conversation[]> {
     return Promise.resolve([]);
+  }
+
+  /** Every provider's open asks, oldest first; one whose read fails is left out, as in a list. */
+  async listOpenAsks(): Promise<readonly OpenAsk[]> {
+    const lists = await this.#readAll("listOpenAsks", (each) => each.listOpenAsks());
+    return joined(lists).sort((a, b) => Date.parse(a.askedAt) - Date.parse(b.askedAt));
   }
 
   joinChannel(_channel: MessagingId): Promise<ChannelResult> {

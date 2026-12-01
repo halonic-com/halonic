@@ -5,6 +5,7 @@ import type {
   MessagingAgent,
   MessagingId,
   MessagingSource,
+  OpenAsk,
   SearchHit,
   WorkItem,
 } from "@halonicjs/ports";
@@ -12,7 +13,7 @@ import { type ActiveAccount, chooseSource } from "./active-account.ts";
 
 /**
  * Shows one linked account at a time: reads give only the active account's sources, agents,
- * conversations, inbox items, work, channels and search hits, and `changes` leaves out the other
+ * conversations, inbox items, work, channels, open asks and search hits, and `changes` leaves out the other
  * accounts' events but adds one when the pick changes, so Inbox and Messenger read again. Writes,
  * message and attachment reads pass through, because their IDs already belong to one source.
  * A thread two accounts both see appears once, under the active one.
@@ -45,6 +46,7 @@ export function scopeToAccount(
     listWork: (): Promise<readonly WorkItem[]> => only(() => inner.listWork()),
     search: (text): Promise<readonly SearchHit[]> => only(() => inner.search(text)),
     browseChannels: (): Promise<readonly Conversation[]> => only(() => inner.browseChannels()),
+    listOpenAsks: (): Promise<readonly OpenAsk[]> => only(() => inner.listOpenAsks()),
     listMessages: (conversation) => inner.listMessages(conversation),
     answer: (item, answer) => inner.answer(item, answer),
     readAttachment: (attachment) => inner.readAttachment(attachment),

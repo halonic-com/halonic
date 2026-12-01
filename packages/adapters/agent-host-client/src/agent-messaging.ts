@@ -12,6 +12,7 @@ import type {
   MessagingId,
   MessagingRefusal,
   MessagingSource,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -155,6 +156,14 @@ export class AgentHostMessaging implements AgentMessaging {
 
   leaveChannel(_channel: MessagingId): Promise<ChannelResult> {
     return noChannels();
+  }
+
+  /**
+   * None, without asking the host: it has no route for them yet, as it has no channels, whose
+   * work lines are what asks the person (AgentMessaging version 8).
+   */
+  listOpenAsks(): Promise<readonly OpenAsk[]> {
+    return Promise.resolve([]);
   }
 
   /** An attachment's bytes, which the host reads from the source or its cache and sends as base64url. */

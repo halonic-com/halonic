@@ -19,6 +19,7 @@ import {
   type MessagingRefusal,
   type MessagingSource,
   type OutgoingAttachment,
+  openAsksOf,
   type SearchHit,
   type SendResult,
   type WorkItem,
@@ -140,6 +141,11 @@ export class FakeAgentMessaging implements AgentMessaging {
     return Promise.resolve(hits);
   }
 
+  async listOpenAsks(): ReturnType<AgentMessaging["listOpenAsks"]> {
+    const items = await this.listInboxItems();
+    return openAsksOf(await this.listConversations(), this.readMessages(), items);
+  }
+
   answer(item: MessagingId, answer: InboxAnswer): Promise<AnswerResult> {
     const found = this.live.inbox.find((each) => each.id === item);
     if (found === undefined) return Promise.resolve({ outcome: "refused", reason: "not-found" });
@@ -147,9 +153,7 @@ export class FakeAgentMessaging implements AgentMessaging {
     if (refusal !== undefined) return Promise.resolve({ outcome: "refused", reason: refusal });
     const settled = settledAnswer(found.state);
     if (settled !== undefined) return Promise.resolve(settled);
-    if (!answerFitsItem(found, answer)) {
-      return Promise.resolve({ outcome: "refused", reason: "bad-answer" });
-    }
+    if (!answerFitsItem(found, answer)) return refused("bad-answer");
     const answeredAt = this.stamp();
     found.state = { kind: "answered", by: me, answer, answeredAt };
     this.changed(found.source);
@@ -177,8 +181,7 @@ export class FakeAgentMessaging implements AgentMessaging {
     if (refusal !== undefined) return Promise.resolve({ outcome: "refused", reason: refusal });
     // Only `to` is read from the options, so nothing an app passes can change the author.
     const to = [...(options.to ?? [])];
-    if (!addresseesFit(found, to))
-      return Promise.resolve({ outcome: "refused", reason: "not-found" });
+    if (!addresseesFit(found, to)) return refused("not-found");
     const message = this.addMessage(found.id, {
       author: me,
       body,

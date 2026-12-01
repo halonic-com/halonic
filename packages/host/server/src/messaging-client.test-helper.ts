@@ -13,6 +13,7 @@ import type {
   MessagingId,
   MessagingRefusal,
   MessagingSource,
+  OpenAsk,
   OutgoingAttachment,
   SearchHit,
   SendResult,
@@ -45,6 +46,7 @@ export class RouteAgentMessaging implements AgentMessaging {
   listInboxItems = () => this.#list<InboxItem>("inbox-items");
   listWork = () => this.#list<WorkItem>("work");
   browseChannels = () => this.#list<Conversation>("channels");
+  listOpenAsks = () => this.#list<OpenAsk>("open-asks");
 
   listMessages = (conversation: MessagingId) =>
     this.#list<Message>("messages", "POST", { conversation });

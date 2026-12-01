@@ -46,6 +46,7 @@ function keyedProvider(fake: FakeAgentMessaging, now: () => Date): AgentMessagin
     startChannel: (title, members, lead) => fake.startChannel(title, members, lead),
     setMembers: (channel, members, lead) => fake.setMembers(channel, members, lead),
     browseChannels: () => fake.browseChannels(),
+    listOpenAsks: () => fake.listOpenAsks(),
     joinChannel: (channel) => fake.joinChannel(channel),
     leaveChannel: (channel) => fake.leaveChannel(channel),
     changes: () => fake.changes(),
