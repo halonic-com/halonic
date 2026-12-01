@@ -2,6 +2,7 @@
 
 - Approval: Sofia's words and accessibility check of the Studio PRs merged on 1 Dec (HAL-22674) asked for this wording on HAL-22677, a team decision with no board card; the package owner's lead (Liam) approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:TECQzNMOjcuGyyjtUQJtaV33dGr5+9zuePnyPcWu1piwoZnFP/wPG+2OzCw/3Q1HWr2wAppRX9SWbqNNxLS3Bw==
 - Task: HAL-22677
 
 ## What changes
