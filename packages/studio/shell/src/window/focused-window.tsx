@@ -15,6 +15,8 @@ import {
 } from "@halonicjs/studio-kit";
 import { StrictMode, useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
+import type { StudioHost } from "../engine/engine-words.ts";
+import { StudioHostContext } from "../engine/studio-host-context.ts";
 import {
   useDocumentLanguage,
   useEscapeClosesTopLayer,
@@ -101,6 +103,11 @@ export interface FocusedWindowProps {
   readonly chosenFormat?: ChosenFormat | undefined;
   /** Brings Studio's window forward, for the "Open Halonic" button while there is no workspace. */
   readonly openStudio: () => void;
+  /**
+   * Where the window runs: the desktop app by default, or the served page when a browser's address
+   * opens one sub-app alone (`shell.phone-shortcut`), so its pages say what a browser or a phone can do.
+   */
+  readonly host?: StudioHost | undefined;
 }
 
 /**
@@ -114,6 +121,16 @@ export interface FocusedWindowProps {
  * box, draws on the see-through window itself, with no frame.
  */
 export function FocusedWindow(props: FocusedWindowProps) {
+  // What the window draws deep down, such as a page that can't load its code, reads the host here.
+  return (
+    <StudioHostContext value={props.host ?? "desktop-app"}>
+      <FocusedFrame {...props} />
+    </StudioHostContext>
+  );
+}
+
+/** The focused app's frame, with the window's providers round its content. */
+function FocusedFrame(props: FocusedWindowProps) {
   const { shell, app, workspace, opening, language, regionFormat, chosenFormat } = props;
   const { announcer, closeStack, toasts } = shell;
   const presentation = usePresentationFromWidth();
@@ -212,17 +229,18 @@ function NoWorkspace({
 
 function FocusedPage(props: FocusedWindowProps & { readonly workspace: StudioWorkspace }) {
   const { shell, app, entry, workspace } = props;
+  const host = props.host ?? "desktop-app";
   // No context for the app's own feature up front: a rail entry's own window may be the shell's,
   // as Home's is, and the shell is no feature.
   const contextFor = useCallback(
     (featureId: string): WorkspaceContext => ({
       ...shell.services.contextFor(featureId, workspace.services),
-      host: "desktop-app",
+      host,
       badges: shell.badges,
       saving: workspace.saving,
       closeStack: shell.closeStack,
     }),
-    [shell, workspace],
+    [shell, workspace, host],
   );
   const signIns = useMemo(() => shell.contributions.signIns.list(), [shell]);
   const prompt = (

@@ -4,6 +4,7 @@ import { ExternalLink, TimeStamp, useNarrow } from "@halonicjs/studio-kit";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { StudioHost } from "../engine/engine-words.ts";
 import { defineFeature } from "../feature.ts";
 import type { FocusedAppContribution } from "../points/frame.ts";
 import { createShell } from "../shell.ts";
@@ -65,6 +66,7 @@ async function mount(
   shown: FocusedAppContribution = inboxApp,
   regionFormat?: string,
   chosenFormat?: FakeChosenFormat,
+  host?: StudioHost,
 ) {
   const shell = shellWith(shown);
   const services = new MapTarget();
@@ -85,6 +87,7 @@ async function mount(
       regionFormat,
       chosenFormat,
       openStudio,
+      host,
     });
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
@@ -181,6 +184,30 @@ verifies("shell.focused-apps", () => {
       defineFeature({ id, title: id, register: (studio) => studio.focusedApps.add(inboxApp) });
 
     expect(() => createShell({ features: [twice("one"), twice("two")] })).toThrow(ShellError);
+  });
+});
+
+verifies("shell.phone-shortcut", () => {
+  it("gives the app's view the host it runs on, such as a phone that opened it alone", async () => {
+    await mount("Acme", inboxApp, undefined, undefined, "phone");
+
+    expect(element.querySelector("main h1")?.textContent).toBe("Inbox for phone");
+  });
+
+  it("says it couldn't load the page on a phone whose computer can't be reached", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const unreachable: FocusedAppContribution = {
+      ...inboxApp,
+      load: () =>
+        Promise.reject(
+          new TypeError("Failed to fetch dynamically imported module: /assets/inbox-page.js"),
+        ),
+    };
+    await mount("Acme", unreachable, undefined, undefined, "phone");
+
+    expect(element.textContent).toContain("Couldn't load this page");
+    expect(element.textContent).not.toContain("This page stopped working");
+    expect(element.textContent).not.toContain("Copy details");
   });
 });
 
