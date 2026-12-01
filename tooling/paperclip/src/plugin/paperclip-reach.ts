@@ -1,12 +1,15 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import {
-  PLUGIN_RPC_ERROR_CODES,
-  type PluginConfigClient,
-  type PluginIssuesClient,
-  type PluginLogger,
-} from "@paperclipai/plugin-sdk";
+import type { PluginConfigClient, PluginIssuesClient, PluginLogger } from "@paperclipai/plugin-sdk";
 import { amsterdamTime } from "../amsterdam-time.ts";
 import { readSettings } from "./job.ts";
+import {
+  PaperclipUnreachable,
+  reasonText,
+  type Unreachable,
+  unreachableCall,
+  unreachableFetch,
+  unreachableResponse,
+} from "./paperclip-unreachable.ts";
 
 /**
  * Passes that can't reach Paperclip (HAL-18132 item 6, after the 25 Nov
@@ -17,56 +20,33 @@ import { readSettings } from "./job.ts";
  * call fails on the way there (the host timed out or isn't running, the
  * network failed, a 5xx, or an empty 403 from Cloudflare Access) ends as
  * `paperclip-unreachable`: from that call on, every Paperclip call in the
- * pass fails at once, so it decides and writes nothing on old data. An
- * answer from Paperclip, such as a refused scope or a task that can't be
- * woken, is not an outage and is left to the pass.
+ * pass fails at once, so it decides nothing more on old data. Its state
+ * save still goes out, since it only records what the pass already did; if
+ * Paperclip is still down, it fails by itself. An answer from Paperclip,
+ * such as a refused scope or a task that can't be woken, is not an outage
+ * and is left to the pass.
  *
- * The gap is counted per company across the guarded jobs; the first pass
- * that works again posts one comment on the reader alert task (HAL-16007).
+ * The gap is counted per company; it ends once every job that skipped a
+ * pass in it has had a good pass, which posts one comment on the reader
+ * alert task (HAL-16007). The gap lives in the worker's memory: a restart
+ * drops it, and the restart-safe start-up (item 7) reports the restart.
  * No Cloudflare Access header or service token goes into any client.
  */
 
-/** Why a Paperclip call didn't reach Paperclip. */
-export interface Unreachable {
-  readonly reason: string;
-  /** An empty 403: Cloudflare Access refused the request before Paperclip saw it. */
-  readonly emptyForbidden: boolean;
-}
-
-/** The empty 403's wording, in the pass summary and the recovery comment. */
-export const emptyForbiddenText =
-  "empty 403: likely a Cloudflare Access audience mismatch (path under the wrong Access app)";
-
-/** Thrown for every Paperclip call after the first failure in a pass. */
-export class PaperclipUnreachable extends Error {
-  readonly unreachable: Unreachable;
-
-  constructor(unreachable: Unreachable) {
-    super(`Paperclip unreachable: ${reasonText(unreachable)}`);
-    this.unreachable = unreachable;
-  }
-}
-
-const reasonText = (unreachable: Unreachable) =>
-  unreachable.emptyForbidden ? emptyForbiddenText : unreachable.reason;
-
-const transportCodes: readonly unknown[] = [
-  PLUGIN_RPC_ERROR_CODES.TIMEOUT,
-  PLUGIN_RPC_ERROR_CODES.WORKER_UNAVAILABLE,
+/** The Paperclip clients in the plugin context whose calls are watched. */
+const paperclipClients = [
+  "agents",
+  "companies",
+  "config",
+  "entities",
+  "issues",
+  "projects",
+  "secrets",
+  "state",
 ];
 
-/** A failed in-process call that never got Paperclip's answer, or undefined for an answer. */
-export function unreachableCall(error: unknown): Unreachable | undefined {
-  const { code, message } = error as { code?: unknown; message?: unknown };
-  const text = typeof message === "string" ? message : String(error);
-  if (transportCodes.includes(code) || /worker RPC host is not running/.test(text)) {
-    return { reason: text, emptyForbidden: false };
-  }
-  return undefined;
-}
-
-/** The Paperclip clients in the plugin context whose calls are watched. */
-const paperclipClients = ["agents", "companies", "config", "entities", "issues", "state"];
+/** Calls that go out even after a failure: the state save records what the pass already did. */
+const alwaysThrough = new Set(["state.set"]);
 
 /** One pass's record: the first failure, once there is one. */
 interface PassRecord {
@@ -76,10 +56,12 @@ interface PassRecord {
 /** A Paperclip API fetch, as the PR watcher's reviewer run reads use it. */
 export type PaperclipFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** What a gap keeps until Paperclip answers again. */
+/** What a gap keeps until every job in it reaches Paperclip again. */
 export interface Gap {
   readonly start: Date;
   readonly skipped: Map<string, number>;
+  /** The jobs whose last pass in the gap was unreachable. */
+  readonly down: Set<string>;
   last: Unreachable;
 }
 
@@ -107,19 +89,20 @@ export function recoveryText(gap: Gap, end: Date): string {
 type Watch = <T>(
   call: () => Promise<T>,
   classify: (error: unknown) => Unreachable | undefined,
+  through?: boolean,
 ) => Promise<T>;
 
 function watchOf(passes: AsyncLocalStorage<PassRecord>): Watch {
-  return async (call, classify) => {
+  return async (call, classify, through = false) => {
     const record = passes.getStore();
-    if (record?.failure !== undefined) {
+    if (record?.failure !== undefined && !through) {
       throw new PaperclipUnreachable(record.failure);
     }
     try {
       return await call();
     } catch (error) {
       const failure = classify(error);
-      if (record !== undefined && failure !== undefined) {
+      if (record !== undefined && record.failure === undefined && failure !== undefined) {
         record.failure = failure;
       }
       throw error;
@@ -128,15 +111,22 @@ function watchOf(passes: AsyncLocalStorage<PassRecord>): Watch {
 }
 
 /** A client whose methods, nested clients' too (`issues.relations`), go through `watch`. */
-function watchedClient<T extends object>(target: T, watch: Watch): T {
+function watchedClient<T extends object>(target: T, path: string, watch: Watch): T {
   return new Proxy(target, {
     get(object, key, receiver) {
       const value = Reflect.get(object, key, receiver);
+      const name = `${path}.${String(key)}`;
       if (typeof value === "function") {
         return (...args: unknown[]) =>
-          watch(async () => await value.apply(object, args), unreachableCall);
+          watch(
+            async () => await value.apply(object, args),
+            unreachableCall,
+            alwaysThrough.has(name),
+          );
       }
-      return value !== null && typeof value === "object" ? watchedClient(value, watch) : value;
+      return value !== null && typeof value === "object"
+        ? watchedClient(value, name, watch)
+        : value;
     },
   });
 }
@@ -148,7 +138,7 @@ function watchedContext<Context extends object>(ctx: Context, watch: Watch): Con
       const value = Reflect.get(object, key, receiver);
       const isPaperclip = typeof key === "string" && paperclipClients.includes(key);
       return isPaperclip && value !== null && typeof value === "object"
-        ? watchedClient(value, watch)
+        ? watchedClient(value, key, watch)
         : value;
     },
   });
@@ -157,20 +147,26 @@ function watchedContext<Context extends object>(ctx: Context, watch: Watch): Con
 /** A Paperclip API fetch whose failures to get there end the pass. */
 function watchedFetch(fetch: PaperclipFetch, watch: Watch): PaperclipFetch {
   return (url, init) =>
-    watch(
-      async () => {
-        const response = await fetch(url, init);
-        const unreachable = await unreachableResponse(response);
-        if (unreachable !== undefined) {
-          throw new PaperclipUnreachable(unreachable);
-        }
-        return response;
-      },
-      (error) =>
-        error instanceof PaperclipUnreachable
-          ? error.unreachable
-          : { reason: `fetch failed: ${(error as Error).message}`, emptyForbidden: false },
-    );
+    watch(async () => {
+      const response = await fetch(url, init);
+      const unreachable = await unreachableResponse(response);
+      if (unreachable !== undefined) {
+        throw new PaperclipUnreachable(unreachable);
+      }
+      return response;
+    }, unreachableFetch);
+}
+
+/** A gap whose recovery failed to post, folded into any gap opened since. */
+function keptGap(failed: Gap, newer: Gap | undefined): Gap {
+  if (newer === undefined) {
+    return failed;
+  }
+  const skipped = new Map(failed.skipped);
+  for (const [job, count] of newer.skipped) {
+    skipped.set(job, (skipped.get(job) ?? 0) + count);
+  }
+  return { start: failed.start, skipped, down: newer.down, last: newer.last };
 }
 
 /** The gaps per company: counts skipped passes, and posts the recovery once one ends. */
@@ -178,19 +174,31 @@ function gapLog(ctx: ReachApi) {
   const gaps = new Map<string, Gap>();
   return {
     skipped(job: string, companyId: string, failure: Unreachable, now: Date): void {
-      const gap = gaps.get(companyId) ?? { start: now, skipped: new Map(), last: failure };
+      const gap = gaps.get(companyId) ?? {
+        start: now,
+        skipped: new Map(),
+        down: new Set(),
+        last: failure,
+      };
       gap.skipped.set(job, (gap.skipped.get(job) ?? 0) + 1);
+      gap.down.add(job);
       gap.last = failure;
       gaps.set(companyId, gap);
-      const line = `${job}: paperclip-unreachable (${reasonText(failure)}), nothing decided on this pass.`;
+      const line = `${job}: paperclip-unreachable (${reasonText(failure)}); its later Paperclip calls failed at once, apart from its state save.`;
       ctx.logger.error(line, { companyId });
     },
-    /** A failed post keeps the gap, so the next pass that works posts it. */
+    /** A gap ends when its last down job works again; a failed post keeps it for the next good pass. */
     async reached(job: string, companyId: string, now: Date): Promise<void> {
       const gap = gaps.get(companyId);
       if (gap === undefined) {
         return;
       }
+      gap.down.delete(job);
+      if (gap.down.size > 0) {
+        return;
+      }
+      // Out of the map before the first await, so two passes ending together post it once.
+      gaps.delete(companyId);
       try {
         const config = await ctx.config.get(companyId);
         const alertTask = readSettings(config ?? {}).watchers.tasks.readerAlertTask;
@@ -200,8 +208,8 @@ function gapLog(ctx: ReachApi) {
         } else {
           await ctx.issues.createComment(alertTask, text, companyId);
         }
-        gaps.delete(companyId);
       } catch (error) {
+        gaps.set(companyId, keptGap(gap, gaps.get(companyId)));
         const line = `${job}: couldn't post the Paperclip recovery: ${(error as Error).message}`;
         ctx.logger.error(line, { companyId });
       }
@@ -242,15 +250,4 @@ export function paperclipReach<Context extends object>(ctx: Context & ReachApi) 
     fetch: (fetch: PaperclipFetch) => watchedFetch(fetch, watch),
     guard,
   };
-}
-
-/** A response that came from the way to Paperclip, not from Paperclip; undefined for Paperclip's own. */
-export async function unreachableResponse(response: Response): Promise<Unreachable | undefined> {
-  if (response.status === 403 && (await response.clone().text()).trim() === "") {
-    return { reason: "empty 403", emptyForbidden: true };
-  }
-  if (response.status >= 502 && response.status <= 504) {
-    return { reason: `HTTP ${response.status}`, emptyForbidden: false };
-  }
-  return undefined;
 }

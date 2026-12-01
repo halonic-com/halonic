@@ -1,4 +1,5 @@
 import type { PluginLogger, PluginSecretsClient } from "@paperclipai/plugin-sdk";
+import { unreachableCall } from "./paperclip-unreachable.ts";
 
 /**
  * A secret setting a job needs and can't read (HAL-18132): empty, or not
@@ -28,7 +29,11 @@ export async function resolveSecretSetting(
   let value: string;
   try {
     value = await secrets.resolve(ref, { companyId });
-  } catch {
+  } catch (error) {
+    // An outage isn't a missing setting: the pass ends as paperclip-unreachable (HAL-18132).
+    if (unreachableCall(error) !== undefined) {
+      throw error;
+    }
     throw new SettingUnreadable(setting);
   }
   if (value === "") {

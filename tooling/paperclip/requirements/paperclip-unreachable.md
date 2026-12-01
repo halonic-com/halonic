@@ -6,11 +6,13 @@
 
 The plugin shall count a Paperclip call as unreachable only when it never got Paperclip's answer (an in-process call that timed out or found the host not running, or a Paperclip API request that failed on the network, got a 502, 503 or 504, or got a 403 with an empty body), and never when Paperclip answered, such as a refused scope or a task that can't be woken.
 
-If a Paperclip call in a merge control or PR watcher pass is unreachable, then the pass shall fail every later Paperclip call at once, decide and write nothing more on Paperclip, and end with `paperclip-unreachable` and the reason in its log line instead of an error.
+If a Paperclip call in a merge control or PR watcher pass is unreachable, then the pass shall fail every later Paperclip call at once except the save of its own state, which records only what the pass already did, decide nothing more, and end with `paperclip-unreachable` and the reason in its log line instead of an error.
 
 If the unreachable call got an empty 403, then the pass's log line and the recovery comment shall give the reason as "empty 403: likely a Cloudflare Access audience mismatch (path under the wrong Access app)".
 
-When a merge control or PR watcher pass for a company reaches Paperclip after one or more unreachable passes, the plugin shall post one comment on the reader alert task (HAL-16007) naming the start and the end of the gap in Amsterdam time and the number of skipped passes per job.
+When every job that had an unreachable pass for a company in a gap has since had a pass that reaches Paperclip, the plugin shall post one comment on the reader alert task (HAL-16007) naming the start and the end of the gap in Amsterdam time and the number of skipped passes per job.
+
+If the plugin's worker restarts before a gap has ended, then the plugin shall post no recovery comment for that gap, and the restart-safe start-up (HAL-18132 item 7) shall report the restart instead.
 
 The plugin shall add no Cloudflare Access header and no service token to any Paperclip client.
 
@@ -25,6 +27,12 @@ The plugin shall add no Cloudflare Access header and no service token to any Pap
 - Given a pass's call is refused because the task can't be woken,
   when the pass ends,
   then it is not counted as unreachable.
+- Given the PR watcher is unreachable on one pass and merge control reaches Paperclip after it,
+  when the PR watcher reaches Paperclip again,
+  then only that pass posts the comment, naming the PR watcher's skipped passes.
+- Given a pass's state save comes after an unreachable call that a step caught,
+  when the pass ends,
+  then the state save still goes out.
 - Given the recovery comment fails to post,
   when the next pass reaches Paperclip,
   then that pass posts it.
