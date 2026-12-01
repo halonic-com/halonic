@@ -253,3 +253,49 @@ verifies("paperclip.merge-control-failed-writes", () => {
     expect(results[1]?.error).toBe("not sent: GitHub's limit");
   });
 });
+
+verifies("paperclip.merge-control-github-limits", () => {
+  test("the primary limit used up on a write is GitHub's limit, by its header or its message", async () => {
+    const answer = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+      queueWriteClient({
+        fetch: async () => ({
+          ok: status < 300,
+          status,
+          headers: new Headers(headers),
+          json: async () => body,
+        }),
+        token: async () => secret,
+        repos: [repo],
+      });
+    for (const primary of [
+      answer(403, { message: "Forbidden" }, { "x-ratelimit-remaining": "0" }),
+      answer(403, { message: "API rate limit exceeded for installation ID 1." }),
+    ]) {
+      const caught = await primary
+        .send({ kind: "rerun", repo, runId: 5 })
+        .catch((error: unknown) => error);
+      expect(caught).toBeInstanceOf(WriteRefused);
+    }
+  });
+
+  test("an absurd retry-after on a write waits at most 60 minutes and never throws a RangeError", async () => {
+    const queue = queueWriteClient({
+      fetch: async () => ({
+        ok: false,
+        status: 429,
+        headers: new Headers({ "retry-after": "1e300" }),
+        json: async () => ({ message: "Too many requests" }),
+      }),
+      token: async () => secret,
+      repos: [repo],
+    });
+    const before = Date.now();
+    const caught = await queue
+      .send({ kind: "rerun", repo, runId: 6 })
+      .catch((error: unknown) => error);
+    expect(caught).toBeInstanceOf(WriteRefused);
+    const notBefore = Date.parse((caught as WriteRefused).notBefore ?? "");
+    expect(notBefore).toBeGreaterThanOrEqual(before);
+    expect(notBefore).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
+  });
+});

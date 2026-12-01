@@ -233,3 +233,44 @@ verifies("paperclip.merge-control-api-budget", () => {
     });
   });
 });
+
+verifies("paperclip.merge-control-github-limits", () => {
+  test("a query answered 200 with a rate-limit error waits for its retry-after, not the reset", async () => {
+    const github = fakeGitHub([
+      {
+        status: 200,
+        body: { data: { rateLimit: { remaining: 4000, resetAt: "2099-11-24T12:50:00Z" } } },
+      },
+      {
+        status: 200,
+        body: { errors: [{ message: "You have exceeded a secondary rate limit." }] },
+        headers: { "retry-after": "30" },
+      },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    await reader.query("query Q { rateLimit { remaining resetAt } }", {});
+    const before = Date.now();
+    const refused = await reader
+      .query("query Q { viewer { login } }", {})
+      .catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ReadRefused);
+    const notBefore = Date.parse((refused as ReadRefused).notBefore ?? "");
+    expect(notBefore).toBeGreaterThanOrEqual(before + 30_000);
+    expect(notBefore).toBeLessThanOrEqual(Date.now() + 30_000);
+  });
+
+  test("an absurd retry-after on a read waits at most 60 minutes and never escapes as a RangeError", async () => {
+    const github = fakeGitHub([
+      {
+        status: 403,
+        body: { message: "You have exceeded a secondary rate limit." },
+        headers: { "retry-after": "1e300" },
+      },
+    ]);
+    const reader = await passReader({ fetch: github.fetch, token: tokens(), etags: etagCache() });
+    const refused = await reader.get("/repos/acme/app/pulls").catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(ReadRefused);
+    const notBefore = Date.parse((refused as ReadRefused).notBefore ?? "");
+    expect(notBefore).toBeLessThanOrEqual(Date.now() + 60 * 60_000);
+  });
+});

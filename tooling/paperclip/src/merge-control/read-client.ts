@@ -1,6 +1,6 @@
 import { type Fetch, type GitHubGet, gitHubApi } from "../pr-watcher/github.ts";
 import { type GitHubQuery, gitHubQueryReader } from "../snapshot/graphql.ts";
-import { type PassCalls, type Pool, type PoolLimit, unknownLimit } from "./budget.ts";
+import { type PassCalls, type Pool, type PoolLimit, retryAt, unknownLimit } from "./budget.ts";
 import { type BoundedCache, boundedCache } from "./facts-cache.ts";
 
 /**
@@ -184,13 +184,17 @@ const secondaryLimit = /secondary rate limit/i;
 /** GitHub's GraphQL answer over the limit: 200 with a `RATE_LIMITED` error, "API rate limit exceeded …". */
 const graphqlLimit = /\brate limit\b/i;
 
-/** A GraphQL query answered 200 with a rate-limit error, refused until the pool's reset; else undefined. */
-function graphqlRefusal(outcome: Outcome, pool: PoolLimit): ReadRefused | undefined {
+/**
+ * A GraphQL query answered 200 with a rate-limit error, refused until its
+ * `retry-after` (a secondary limit) or else the pool's reset; else undefined.
+ */
+function graphqlRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRefused | undefined {
   if (outcome.status !== 200 || !graphqlLimit.test(outcome.error?.message ?? "")) {
     return undefined;
   }
   const refused = new ReadRefused("GitHub's GraphQL limit for the read token is used up.");
-  refused.notBefore = pool.resetAt ?? undefined;
+  const retryAfter = outcome.retryAfter ?? null;
+  refused.notBefore = retryAfter === null ? (pool.resetAt ?? undefined) : retryAt(now, retryAfter);
   return refused;
 }
 
@@ -203,7 +207,7 @@ function graphqlRefusal(outcome: Outcome, pool: PoolLimit): ReadRefused | undefi
 function limitRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRefused | undefined {
   const { status, error } = outcome;
   if (status === 200) {
-    return graphqlRefusal(outcome, pool);
+    return graphqlRefusal(outcome, pool, now);
   }
   if (status !== 403 && status !== 429) {
     return undefined;
@@ -218,10 +222,7 @@ function limitRefusal(outcome: Outcome, pool: PoolLimit, now: number): ReadRefus
   } else {
     return undefined;
   }
-  refused.notBefore =
-    retryAfter === null
-      ? (pool.resetAt ?? undefined)
-      : new Date(now + retryAfter * 1000).toISOString();
+  refused.notBefore = retryAfter === null ? (pool.resetAt ?? undefined) : retryAt(now, retryAfter);
   return refused;
 }
 

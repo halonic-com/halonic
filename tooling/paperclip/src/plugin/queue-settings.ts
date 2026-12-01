@@ -19,7 +19,7 @@ const budgetNumber = (title: string, description: string, fallback: number) => (
 const budgetConfigProperties = {
   readBudgetPerHour: budgetNumber(
     "Read budget per hour",
-    "GitHub calls an hour merge control may make on the read token (githubToken, the read-only GitHub App's, limit 15,000).",
+    "GitHub calls an hour merge control may make on the read token (githubToken, the read-only GitHub App's, limit 15,000), for REST and for GraphQL each: up to twice this in an hour.",
     defaultBudget.read.perHour,
   ),
   readLowAt: budgetNumber(
@@ -29,7 +29,7 @@ const budgetConfigProperties = {
   ),
   writeBudgetPerHour: budgetNumber(
     "Write budget per hour",
-    "GitHub calls an hour merge control may make on the merge queue token (limit 5,000).",
+    "GitHub calls an hour merge control may make on the merge queue token (limit 5,000), for REST and for GraphQL each: up to twice this in an hour.",
     defaultBudget.write.perHour,
   ),
   writeLowAt: budgetNumber(

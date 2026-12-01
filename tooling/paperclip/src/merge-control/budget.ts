@@ -99,6 +99,16 @@ export const noCalls: PassCalls = {
  */
 export const maxWaitMinutes = 60;
 
+/**
+ * When GitHub allows the next call, ISO, from its `retry-after` seconds,
+ * kept between now and `maxWaitMinutes` ahead: an absurd header would
+ * otherwise make an invalid date that throws.
+ */
+export function retryAt(now: number, retryAfterSeconds: number): string {
+  const seconds = Math.min(Math.max(retryAfterSeconds, 0), maxWaitMinutes * 60);
+  return new Date(now + seconds * 1000).toISOString();
+}
+
 function hourOf(now: Date): string {
   return now.toISOString().slice(0, 13);
 }

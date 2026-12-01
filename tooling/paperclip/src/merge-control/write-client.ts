@@ -1,5 +1,6 @@
 import { type Fetch, gitHubApi } from "../pr-watcher/github.ts";
 import { gitHubGraphql } from "../snapshot/graphql.ts";
+import { retryAt } from "./budget.ts";
 import { autoLabel } from "./state.ts";
 
 /**
@@ -249,13 +250,21 @@ function retryAfterOf(response: WriteResponse): number | null {
   return Number.isFinite(seconds) ? seconds : null;
 }
 
-/** Whether a failed write is GitHub's limit rather than a refusal of the write itself. */
+/**
+ * Whether a failed write is GitHub's limit rather than a refusal of the write
+ * itself: a 429; a 403 for the secondary limit (`retry-after` or that message)
+ * or the primary one (`x-ratelimit-remaining: 0` or "rate limit exceeded");
+ * a mutation answered 200 with a rate-limit error.
+ */
 function isLimit(response: WriteResponse, reason: string, retryAfter: number | null): boolean {
   if (response.status === 429) {
     return true;
   }
   if (response.status === 403) {
-    return retryAfter !== null || /secondary rate limit/i.test(reason);
+    const usedUp = response.headers?.get("x-ratelimit-remaining")?.trim() === "0";
+    return (
+      retryAfter !== null || usedUp || /secondary rate limit|rate limit exceeded/i.test(reason)
+    );
   }
   return response.ok && /\brate limit\b/i.test(reason);
 }
@@ -270,8 +279,7 @@ async function failureOf(response: WriteResponse, graphql: boolean, now: number)
     const reason = await reasonOf(response);
     const retryAfter = retryAfterOf(response);
     if (isLimit(response, reason, retryAfter)) {
-      const notBefore =
-        retryAfter === null ? undefined : new Date(now + retryAfter * 1000).toISOString();
+      const notBefore = retryAfter === null ? undefined : retryAt(now, retryAfter);
       throw new WriteRefused(
         `GitHub's limit refused a write (answered ${response.status})`,
         notBefore,
