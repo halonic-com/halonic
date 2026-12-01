@@ -37,6 +37,8 @@ interface Breaks {
   readonly noHintText?: boolean;
   /** The hint row has no amber dot. */
   readonly noHintDot?: boolean;
+  /** The hint row says the source is offline only two page reads after the lost line shows. */
+  readonly hintLate?: boolean;
   /** The lost line stays once Paperclip is back. */
   readonly lostStays?: boolean;
   /** Tab opens no picker. */
@@ -94,10 +96,19 @@ function withAskBox(breaks: Breaks = {}): { studio: FakeStudio; context: StepCon
   studio.styles.set(`${offlineParts.offlineWord} color`, wordColour);
   studio.styles.set(`${offlineParts.offlineDot} background-color`, amberFill);
   studio.styles.set(`${offlineParts.groupLabel} color`, muted);
+  // As the box does: it reads the agents for the hint apart from the answer's read.
+  let readsBeforeHint = 0;
   const offline = () => {
     if (breaks.neverLost === true) return;
+    const late = breaks.hintLate === true;
+    const now = late ? { ...breaks, noHintText: true, noHintDot: true } : breaks;
+    ask.text = offlineText(now);
+    for (const part of offlineElements(now)) studio.elements.set(part, 1);
+    if (late) readsBeforeHint = 2;
+  };
+  const hintLands = () => {
     ask.text = offlineText(breaks);
-    for (const part of offlineElements(breaks)) studio.elements.set(part, 1);
+    studio.elements.set(offlineParts.hintDot, 1);
   };
   const online = () => {
     if (breaks.lostStays === true) return;
@@ -123,6 +134,14 @@ function withAskBox(breaks: Breaks = {}): { studio: FakeStudio; context: StepCon
       count: async (xpath) => {
         if (xpath === quickAskParts.chip && focused) studio.elements.set(quickAskParts.chip, 1);
         return driver.count(xpath);
+      },
+      pageText: async () => {
+        const text = await driver.pageText();
+        if (readsBeforeHint > 0) {
+          readsBeforeHint -= 1;
+          if (readsBeforeHint === 0) hintLands();
+        }
+        return text;
       },
       // As WebDriver does: typing into a text box the page hasn't drawn fails.
       type: async (xpath, text) => {
@@ -155,6 +174,20 @@ verifies("studio-click-test.quick-ask-offline", () => {
       expect(studio.clicks).toEqual([keys.enter, keys.tab, keys.escape, keys.escape]);
       expect(studio.reachability).toEqual([false, true]);
       expect(studio.current).toBe("main");
+    });
+
+    it("waits for the hint row when it says the source is offline after the lost line shows", async () => {
+      const { context } = withAskBox({ hintLate: true });
+      await expect(quickAskOffline.run(context)).resolves.toEqual({ passed: true });
+    });
+
+    it("fails as NO_OFFLINE_HINT, saying what the box shows, when the hint never comes", async () => {
+      const { studio, context } = withAskBox({ noHintText: true });
+      const outcome = await quickAskOffline.run(context);
+      expect(outcome).toMatchObject({ passed: false, code: "NO_OFFLINE_HINT" });
+      expect(outcome.note).toContain(`"${source} is offline"`);
+      expect(outcome.note).toContain("Last: ");
+      expect(studio.reachability).toEqual([false, true]);
     });
 
     it("fails as LOST_LINE_NOT_ALONE when You can close this stays under the lost line", async () => {

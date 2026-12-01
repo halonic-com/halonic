@@ -34,6 +34,12 @@ const askedWaitMs = 30_000;
 /** How long the box may take to see the source go or come back: the host reads it every minute. */
 const sourceWaitMs = 150_000;
 
+/**
+ * How long the hint row may take to say the source is offline once the lost line shows: the box
+ * reads the agents for it apart from the answer's read, so it can land a read or two later.
+ */
+const hintWaitMs = 30_000;
+
 /** How long the picker may take to show after Tab. */
 const pickerWaitMs = 10_000;
 
@@ -53,7 +59,7 @@ export const showBoxScript = `
  * `Halonic --app ask` again, sends its page the focus event so the box draws, asks the picked
  * agent a question, which the seeded agent never answers, and waits for "You can close this".
  * Then the suite drops the test Paperclip's calls, and the step waits for the lost-connection
- * line, alone, then reads "{source} is offline" in the hint row and "Offline" on the seeded
+ * line, alone, then waits for "{source} is offline" in the hint row and reads "Offline" on the seeded
  * agent's picker row, each with an amber dot, the word in the muted colour of the picker's group
  * label rather than amber. Paperclip comes back, and the step waits for "You can close this" in
  * place of the lost line, so the steps after it find the connection online. Esc hides the box.
@@ -126,12 +132,15 @@ async function whileOffline(context: StepContext): Promise<StepOutcome> {
     return { passed: false, code: "LOST_LINE_NOT_ALONE", note };
   }
   const hint = `${source}${quickAskText.sourceOffline.text}`;
-  if (!text.includes(hint) || (await driver.count(offlineParts.hintDot)) === 0) {
-    return {
-      passed: false,
-      code: "NO_OFFLINE_HINT",
-      note: `The hint row has no "${hint}" with an amber dot.`,
-    };
+  const hintShows = await until(
+    context,
+    hintWaitMs,
+    async (now) => now.includes(hint) && (await driver.count(offlineParts.hintDot)) > 0,
+  );
+  if (!hintShows) {
+    const last = lastWords(await driver.pageText());
+    const note = `The hint row has no "${hint}" with an amber dot. Last: ${last}`;
+    return { passed: false, code: "NO_OFFLINE_HINT", note };
   }
   if ((await driver.count(offlineParts.lostDot)) === 0) {
     return {
