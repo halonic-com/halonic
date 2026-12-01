@@ -3,6 +3,7 @@ import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { clickTestSteps } from "../steps.ts";
+import { keys } from "../webdriver.ts";
 import { basicsText, buttonLabels, screenText } from "../words.ts";
 import { acmeNotesFile, acmeNotesName, reporterFile } from "./acme-notes-seed.ts";
 import { switcherXpath } from "./demo-workspace.ts";
@@ -176,6 +177,28 @@ verifies("studio-click-test.library-host-waiting-steps", () => {
       expect(outcome.note).toContain(
         "Run 7addda: Run 7addda Failed Weekly report failed in the step",
       );
+    });
+
+    it("adds what Copy details copied, pasted in Runs' text filter, to a TOOL_NOT_WAITING note", async () => {
+      const studio = studioOnDemo({ lists: false, approves: "approved" });
+      const { toolsNotListed, copyDetails } = hostWaitingText;
+      let clipboard = "";
+      button(studio, "main", acmeNotesName, () =>
+        setText(studio, `${acmeNotesName} ${toolsNotListed.text}a problem. ${copyDetails.text}`),
+      );
+      button(studio, "main", copyDetails.text, () => {
+        clipboard = "spawn perl ENOENT\n  at start";
+      });
+      button(studio, "main", screenText.runs.text, () => setText(studio, "Runs"));
+      studio.elements.set(runsFilterParts.textFilter, 1);
+      button(studio, "main", runsFilterParts.textFilter, () => undefined);
+      button(studio, "main", `${keys.control}+a`, () => undefined);
+      button(studio, "main", `${keys.control}+v`, () => {
+        studio.rootAttributes.set("value", clipboard);
+      });
+      const outcome = await libraryWaitingRun.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "TOOL_NOT_WAITING" });
+      expect(outcome.note).toContain(`${copyDetails.text}: spawn perl ENOENT at start`);
     });
 
     it("passes without Trust when the demo is already trusted and the toast closes after one read", async () => {

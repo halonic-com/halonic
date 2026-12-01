@@ -11,6 +11,7 @@ import {
   waitForText,
   xpathString,
 } from "../screen.ts";
+import { keys } from "../webdriver.ts";
 import { buttonLabels, screenText } from "../words.ts";
 import { acmeNotesName, removeAcmeNotes, seedAcmeNotes } from "./acme-notes-seed.ts";
 import { closesToWelcome } from "./close-workspace.ts";
@@ -24,6 +25,7 @@ import { inWideWindow } from "./wide-window.ts";
 const libraryWords = "packages/studio/features/library/src/library-words.ts";
 const statusWords = "packages/studio/features/library/src/status-words.ts";
 const reviewWords = "packages/studio/features/library/src/listed-tools-words.ts";
+const copyDetailsWords = "packages/studio/shell/src/errors/copy-details-words.ts";
 
 /**
  * The Library's words the steps read. `library-host-waiting.test.ts` checks each is still in its
@@ -43,6 +45,7 @@ export const hostWaitingText = {
   // The start of "Couldn't list the tools: the engine isn't answering. …", which Try again follows.
   toolsNotListed: { text: "Couldn't list the tools: ", file: reviewWords },
   tryAgain: { text: "Try again", file: reviewWords },
+  copyDetails: { text: "Copy details", file: copyDetailsWords },
 } as const satisfies Record<string, TextInFile>;
 
 const connectorsTab = `${hostWaitingText.connectors.text.charAt(0).toUpperCase()}${hostWaitingText.connectors.text.slice(1)}`;
@@ -152,9 +155,33 @@ async function runLeavesToolWaiting(context: StepContext): Promise<StepOutcome> 
   if (!page.passed) return page;
   const listed = await listsWaitingTool(context, runWaitMs, "TOOL_NOT_WAITING");
   if (listed.passed) return listed;
+  // "Halonic ran into a problem it can't explain yet." keeps its cause in Copy details (run
+  // 46649165157): copy it while the connector's page shows it, and paste it in Runs below.
+  const copied = await clickWhenShown(context, hostWaitingText.copyDetails.text, pollEveryMs);
   // The connector's page can't say what became of the run (run 46534687541): add its own page.
   const run = await weeklyReportRunWords(context);
-  return { ...listed, note: `${listed.note} ${runRef(started.text)}: ${run}` };
+  const details = copied
+    ? ` ${hostWaitingText.copyDetails.text}: ${await pastedDetails(context)}`
+    : "";
+  return { ...listed, note: `${listed.note} ${runRef(started.text)}: ${run}${details}` };
+}
+
+/**
+ * What Copy details put on the clipboard: the driver can't read the clipboard, so it is pasted
+ * over the words in Runs' text filter and read back from there.
+ */
+async function pastedDetails(context: StepContext): Promise<string> {
+  const filter = runsFilterParts.textFilter;
+  try {
+    await context.driver.click(filter);
+    await context.driver.pressKeys([keys.control, "a"]);
+    await context.driver.pressKeys([keys.control, "v"]);
+    const pasted = (await context.driver.attribute(filter, "value")) ?? "";
+    const words = pasted.replaceAll(/\s+/g, " ").trim().slice(0, noteWordsMax);
+    return words === "" ? "nothing was pasted." : words;
+  } catch (error) {
+    return `they couldn't be pasted in Runs (${error instanceof Error ? error.message : String(error)}).`;
+  }
 }
 
 /** The run's id in Run now's toast, "Run started · Weekly report · Run 7addda", as "Run 7addda". */
