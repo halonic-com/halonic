@@ -14,6 +14,9 @@ export const openInNewWindowItem = "//*[@role='menuitem'][normalize-space()='Ope
 /** Inbox's own window, as the desktop shell labels it. */
 export const inboxWindowLabel = "inbox";
 
+/** The frame Inbox's window sits in on Windows (`app_frames.rs`). */
+const inboxFrameExe = "Halonic Inbox.exe";
+
 /** How long the menu, and the window it opens, may take to show. */
 const windowWaitMs = 30_000;
 
@@ -151,14 +154,12 @@ async function inboxWindow(context: StepContext): Promise<string | undefined> {
   return undefined;
 }
 
-/** Closes Inbox's window when it is open, and goes back to Studio's window. */
+/**
+ * Closes Inbox's window when it is open, through its frame as its close button does, and goes back
+ * to Studio's window. Not WebDriver's close: that ends only the page, the shell keeps the window,
+ * and the menu then brings it forward instead of opening one (studio-preview run 46762899275).
+ */
 async function closeInboxWindow(context: StepContext): Promise<void> {
-  const { driver } = context;
-  for (const handle of await driver.windowHandles()) {
-    if (handle === context.mainWindow) continue;
-    await driver.switchToWindow(handle);
-    if ((await driver.windowLabel().catch(() => "")) === inboxWindowLabel)
-      await driver.closeWindow();
-  }
-  await driver.switchToWindow(context.mainWindow);
+  await context.closeTopLevelWindows(inboxFrameExe);
+  await context.driver.switchToWindow(context.mainWindow);
 }

@@ -9,7 +9,9 @@
 instead of clicking Inbox and then pressing Shift F10. `NO_MENU` now says the right-click showed no
 "Open in new window", and `NO_WINDOW` names the open windows' labels and the errors Studio's page
 logged, where the page puts a refused `open_app_window`. Before it counts the windows, the step
-closes an Inbox window an earlier step left open. Nothing else in the step changes.
+closes an Inbox window an earlier step left open, and it closes Inbox's window through its frame,
+`Halonic Inbox.exe`, as its close button does, not with WebDriver's close. Nothing else in the step
+changes.
 
 ## Why
 
@@ -25,6 +27,12 @@ nothing more; the step now runs on Inbox (HAL-22694), and a `NO_WINDOW` says why
 On Inbox, the Start menu shortcut steps before it leave Inbox's own window open (studio-preview
 run 46752383805). The menu then only brings that window forward, and the count of one window more
 can't hold, so the step starts from no Inbox window, as its requirement's example assumes.
+
+WebDriver's close ended only Inbox's page: the shell kept the window in its frame, so the menu
+brought forward a window WebDriver no longer listed, and the step failed as `NO_WINDOW` with the
+shell's log still showing Inbox's window at work (studio-preview run 46762899275). Closing the
+frame passes the close on to the window inside it, so the shell forgets it, as when a person
+closes it.
 
 ## What does not change
 

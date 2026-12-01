@@ -21,6 +21,8 @@ export interface FakeStudio {
   readonly shortcuts: string[];
   /** How many visible top-level windows each exe has; one it doesn't name has one. */
   readonly topLevel: Map<string, number>;
+  /** What closing each exe's top-level windows does, besides leaving it none. */
+  readonly onCloseTopLevel: Map<string, () => void>;
   /** Where typing goes; by default the page in the frame of the shortcut opened last. */
   focus?: KeyboardFocus;
   /** The page root's attributes, such as `data-theme`. */
@@ -111,6 +113,7 @@ export function fakeStudio(text = ""): FakeStudio {
     onType: new Map(),
     shortcuts: [],
     topLevel: new Map(),
+    onCloseTopLevel: new Map(),
     rootAttributes: new Map(),
     current: "main",
     title: "",
@@ -294,6 +297,10 @@ export function fakeStudio(text = ""): FakeStudio {
       },
       topLevelWindows: async (exe: string) =>
         Array.from({ length: studio.topLevel.get(exe) ?? 1 }, () => exe),
+      closeTopLevelWindows: async (exe: string) => {
+        studio.topLevel.set(exe, 0);
+        studio.onCloseTopLevel.get(exe)?.();
+      },
       keyboardFocus: async () =>
         studio.focus ?? { image: `${studio.shortcuts.at(-1) ?? "Halonic"}.exe`, focus: "page" },
       mainWindow: "main",

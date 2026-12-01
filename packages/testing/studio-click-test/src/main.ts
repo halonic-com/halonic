@@ -29,6 +29,7 @@ import { pressShellDialog } from "./shell-dialog.ts";
 import { clickTestSteps } from "./steps.ts";
 import { seedPaperclip, testPaperclip } from "./test-paperclip.ts";
 import {
+  closeTopLevelWindowsScript,
   type KeyboardFocus,
   keyboardFocusScript,
   parseKeyboardFocus,
@@ -124,6 +125,7 @@ async function contextFor(current: Driver): Promise<StepContext> {
     shellLog,
     openShortcut,
     topLevelWindows,
+    closeTopLevelWindows: (exe) => powershell(closeTopLevelWindowsScript, { CLICK_TEST_EXE: exe }),
     keyboardFocus,
     mainWindow,
     approveSignIn: () => board.approveSignIn(30_000, sleep),
