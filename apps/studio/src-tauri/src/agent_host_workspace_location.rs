@@ -6,11 +6,11 @@
 //! that path to call the host's workspace routes.
 //!
 //! The shell keeps which folder it mounted under which name
-//! ([`WorkspaceMounts`]). Mounting and naming come with the distro's
-//! `project-mount` step; until then no folder is mounted, and the command
-//! answers `null` for every folder.
+//! ([`WorkspaceMounts`]); `agent_host_project_mounts.rs` mounts and names
+//! them.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager, Runtime};
@@ -26,14 +26,18 @@ const MOUNT_ROOT: &str = "/mnt/halonic";
 #[derive(Default)]
 pub struct WorkspaceMounts {
     names: Mutex<HashMap<String, String>>,
+    /// `wsl.exe` of the distro the running host started in; `None` while no
+    /// host runs there.
+    distro: Mutex<Option<PathBuf>>,
+    /// The folders the running host didn't answer for in time: not mounted
+    /// again for it, so a hung host never holds every call.
+    given_up: Mutex<HashSet<String>>,
 }
 
 impl WorkspaceMounts {
     /// Records `folder` as mounted at `/mnt/halonic/<name>` and named to the
     /// host. Only after both: the page must never get a path the host
     /// doesn't serve.
-    // The distro's mount step (HAL-22662) is its first caller outside tests.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn mounted(&self, folder: &str, name: &str) -> Result<(), HostRefusal> {
         let mut names = self.names.lock().map_err(|_| poisoned())?;
         names.insert(folder.to_owned(), name.to_owned());
@@ -41,15 +45,61 @@ impl WorkspaceMounts {
     }
 
     /// Forgets `folder`, before the shell closes it in the host and unmounts it.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn unmounting(&self, folder: &str) -> Result<(), HostRefusal> {
         let mut names = self.names.lock().map_err(|_| poisoned())?;
         names.remove(folder);
         Ok(())
     }
 
+    /// Each mounted folder with its mount name.
+    pub(super) fn entries(&self) -> Result<Vec<(String, String)>, HostRefusal> {
+        let names = self.names.lock().map_err(|_| poisoned())?;
+        Ok(names
+            .iter()
+            .map(|(folder, name)| (folder.clone(), name.clone()))
+            .collect())
+    }
+
+    /// Forgets every folder, the distro and the folders given up on, as the
+    /// host stopped, and answers the distro and the names it had mounted.
+    pub(super) fn forget_all(&self) -> Result<(Option<PathBuf>, Vec<String>), HostRefusal> {
+        let mut names = self.names.lock().map_err(|_| poisoned())?;
+        let distro = self.distro.lock().map_err(|_| poisoned())?.take();
+        self.given_up.lock().map_err(|_| poisoned())?.clear();
+        Ok((distro, names.drain().map(|(_, name)| name).collect()))
+    }
+
+    /// Notes the distro a new host started in, `None` for one beside the shell.
+    pub(super) fn host_started(&self, distro: Option<PathBuf>) -> Result<(), HostRefusal> {
+        *self.distro.lock().map_err(|_| poisoned())? = distro;
+        Ok(())
+    }
+
+    /// `wsl.exe` of the distro the running host started in.
+    pub(super) fn distro(&self) -> Result<Option<PathBuf>, HostRefusal> {
+        Ok(self.distro.lock().map_err(|_| poisoned())?.clone())
+    }
+
+    /// Notes that the running host didn't answer for `folder` in time.
+    pub(super) fn give_up(&self, folder: &str) -> Result<(), HostRefusal> {
+        self.given_up
+            .lock()
+            .map_err(|_| poisoned())?
+            .insert(folder.to_owned());
+        Ok(())
+    }
+
+    /// Whether the running host didn't answer for `folder` in time.
+    pub(super) fn given_up(&self, folder: &str) -> Result<bool, HostRefusal> {
+        Ok(self
+            .given_up
+            .lock()
+            .map_err(|_| poisoned())?
+            .contains(folder))
+    }
+
     /// The host's path of `folder`, or `None` when it isn't mounted.
-    fn location(&self, folder: &str) -> Result<Option<String>, HostRefusal> {
+    pub(super) fn location(&self, folder: &str) -> Result<Option<String>, HostRefusal> {
         let names = self.names.lock().map_err(|_| poisoned())?;
         Ok(names.get(folder).map(|name| format!("{MOUNT_ROOT}/{name}")))
     }

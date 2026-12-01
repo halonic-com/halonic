@@ -51,6 +51,10 @@ pub fn stop_host<R: Runtime>(app: &AppHandle<R>) {
     };
     let host = state.host.lock().ok().and_then(|mut host| host.take());
     drop(host);
+    // Stopped, the host serves nothing: its mounts go now.
+    if let Err(refusal) = super::project_mounts::unmount_stopped_host(&state) {
+        halonic_shell_log::record("wsl", format!("project mounts: {}", refusal.message));
+    }
     let messaging = state
         .messaging_host
         .lock()

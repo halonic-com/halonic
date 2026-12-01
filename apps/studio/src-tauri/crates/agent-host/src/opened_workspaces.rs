@@ -19,9 +19,18 @@
 //! call finds the folder. Only the shell writes on id 0, so a page can't
 //! name a folder of its choosing.
 //!
-//! Only a host beside the shell is told, and only when the shell answers
-//! for its secrets, which gives it the channel. A host in Halonic's WSL
-//! distro sees other paths than the shell's, so it isn't told.
+//! A host beside the shell is told of the folders themselves, when the shell
+//! answers for its secrets, which gives it the channel. A host in Halonic's
+//! WSL distro sees other paths than the shell's: it is told only of the
+//! paths where the shell mounted a Windows-drive folder (`project_mounts.rs`),
+//! on the relay's id 0, and of each such path again when the shell is about
+//! to unmount it:
+//!
+//! ```text
+//! {"op":"close_workspace","folder":"…"}
+//! ```
+//!
+//! which the host answers with `noticed` too, once it stopped serving it.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -73,12 +82,45 @@ impl AgentHost {
     }
 }
 
+impl AgentHost {
+    /// Names `path`, where the shell mounted a Windows-drive folder in the
+    /// distro, to a host there, and waits up to [`NOTICED_WAIT`] for its
+    /// `noticed` answer. False when the host has no relay with the channel,
+    /// the relay stopped, or no answer came in time.
+    pub fn name_mounted_workspace(&self, path: &str) -> bool {
+        self.relayed_notice("open_workspace", path)
+    }
+
+    /// Tells a host in the distro to stop serving `path`, before the shell
+    /// unmounts it, and waits as [`AgentHost::name_mounted_workspace`] does.
+    pub fn close_mounted_workspace(&self, path: &str) -> bool {
+        self.relayed_notice("close_workspace", path)
+    }
+
+    fn relayed_notice(&self, op: &str, path: &str) -> bool {
+        let Some(relay) = self.relay.as_ref() else {
+            return false;
+        };
+        let Some(notice) = workspace_notice(op, path) else {
+            return false;
+        };
+        relay.notify(&notice) && relay.wait_noticed(path, Instant::now() + NOTICED_WAIT)
+    }
+}
+
 /// The notice that names `folder`, as sent, and the folder as the host's
 /// answer names it; `None` when it can't be sent.
 pub(crate) fn open_workspace_notice(folder: &Path) -> Option<(Vec<u8>, String)> {
     let folder = folder.to_str()?;
-    let notice = json!({ "op": "open_workspace", "folder": folder }).to_string();
-    (notice.len() <= FRAME_LIMIT).then(|| (notice.into_bytes(), folder.to_owned()))
+    let notice = workspace_notice("open_workspace", folder)?;
+    Some((notice, folder.to_owned()))
+}
+
+/// The notice `{"op":op,"folder":folder}`; `None` when it wouldn't fit in
+/// one frame.
+pub(crate) fn workspace_notice(op: &str, folder: &str) -> Option<Vec<u8>> {
+    let notice = json!({ "op": op, "folder": folder }).to_string();
+    (notice.len() <= FRAME_LIMIT).then(|| notice.into_bytes())
 }
 
 #[derive(Deserialize)]
