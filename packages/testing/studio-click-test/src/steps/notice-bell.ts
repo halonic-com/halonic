@@ -77,7 +77,7 @@ export const startedTitle = `${noticeText.runStarted.text}${noticeText.weeklyRep
  * entry holds it, and Places leaves out the places another entry holds (`shell.rail-frame`), so
  * Library opens first, as for Agents (run 46192747538).
  */
-async function openRoutines(context: StepContext): Promise<boolean> {
+export async function openRoutines(context: StepContext): Promise<boolean> {
   await openLibrary(context);
   return openPlace(context, noticeText.routines.text);
 }

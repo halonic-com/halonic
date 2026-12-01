@@ -12,8 +12,8 @@
 // CLICK_TEST_CHANGED a file listing, one per line, the paths the build changed
 //                    since CLICK_TEST_SINCE; then only the short check and the
 //                    steps those touched run (HAL-18863). Unset: every step.
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rm, rmdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { chooseSteps } from "./affected.ts";
@@ -65,7 +65,21 @@ const sleep = (milliseconds: number) => delay(milliseconds);
 const demoFolder = join(required("USERPROFILE"), "Documents", "Acme demo");
 const demoFiles: DemoFiles = {
   read: (path) => readFile(join(demoFolder, path), "utf8"),
-  write: (path, text) => writeFile(join(demoFolder, path), text),
+  write: async (path, text) => {
+    const file = join(demoFolder, path);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, text);
+  },
+  remove: (path) => rm(join(demoFolder, path), { force: true }),
+  removeEmptyFolder: async (path) => {
+    try {
+      await rmdir(join(demoFolder, path));
+    } catch (error) {
+      // A folder that is gone, or that still holds files, is left as it is; anything else fails.
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code !== "ENOENT" && code !== "ENOTEMPTY") throw error;
+    }
+  },
 };
 const devTools = required("HALONIC_DEVTOOLS");
 let driver = await startApp();

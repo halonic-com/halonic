@@ -14,7 +14,7 @@ const restartReason =
  * Settings › Agent sandbox's Set up the sandbox on a runner with WSL turned on and no part beside
  * the app, so the setup downloads its parts from the pre-release the pins name (HAL-20595) and ends
  * Ready. Its note names the bytes downloaded. Agents may run in the sandbox once it's ready, so it
- * comes late, before Code's page (HAL-22125).
+ * comes late, before the Library's waiting connector, whose agent host runs in WSL (HAL-22236).
  */
 export const sandboxWslSetup: Step = {
   id: "sandbox-wsl-setup",

@@ -34,6 +34,7 @@ import { harnessModel } from "./steps/harness-model.ts";
 import { homeNeedsYou } from "./steps/home-needs-you.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
+import { libraryWaitingAfterRestart, libraryWaitingRun } from "./steps/library-host-waiting.ts";
 import { libraryListColumn } from "./steps/library-list-column.ts";
 import { librarySections } from "./steps/library-sections.ts";
 import { messengerAccountPins } from "./steps/messenger-account-pins.ts";
@@ -100,13 +101,16 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
  * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
  * (HAL-20944), then the first run in a phone-wide window (HAL-22374), which closes the demo to
- * start the first run over, then a routine's failed run in Notices (HAL-20794), which closes the
- * demo and
+ * start the first run over, then the WSL setup from the pre-release's parts (HAL-22125), late
+ * because agents may run in the sandbox once it is ready, then a connector's tool a run left
+ * waiting, which the Library still lists after a restart (HAL-22236): on Windows only the agent
+ * host starts a connector, and it runs in WSL, so it comes after the setup (run 46557466573), and
+ * its Run now before the notice bell's, so the failed run stays the newest, then
+ * a routine's failed run in Notices (HAL-20794), which closes the demo and
  * leaves a notice in the Inbox, before Changes turns history on: with history on and no version,
  * Run now asks to make the routine live (HAL-21233), then Changes' plain rows (HAL-21397), late
  * because it turns on the demo's history,
- * then the Library's list column in a wide window (HAL-21710), then the WSL setup from the
- * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
+ * then the Library's list column in a wide window (HAL-21710),
  * then Code's page from the rail
  * (HAL-21076), then Code's Changed chip (HAL-21371) and the file tab's review bar (HAL-21350),
  * which each seed a change to review and accept it. Before Code's page come the More page in a
@@ -186,6 +190,9 @@ export const clickTestSteps: readonly Step[] = [
   railCurrent,
   firstRunNarrow,
   railDarkDrawing,
+  sandboxWslSetup,
+  libraryWaitingRun,
+  libraryWaitingAfterRestart,
   noticeBell,
   changesPlainLists,
   changesPullRequests,
@@ -193,7 +200,6 @@ export const clickTestSteps: readonly Step[] = [
   runCanvasFailed,
   librarySections,
   libraryListColumn,
-  sandboxWslSetup,
   moreFollowsRail,
   railNewTab,
   railFront,
