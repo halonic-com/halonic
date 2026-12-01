@@ -29,6 +29,18 @@ const ownReviewPattern = /^[ \t]*PR watcher: own review task[ \t.]*$/im;
 const movedPattern = /^[ \t]*PR watcher: moved to (HAL-\d+)[ \t.]*$/im;
 
 /**
+ * The whole body of the comment Paperclip posts as an agent when its run
+ * ends on a provider limit or is cancelled (HAL-22581). The agent wrote
+ * nothing: it is no reply, no hold line and no comment after a merge.
+ */
+const runEndPattern = /^\s*(?:ACP agent reported a terminal limit failure\.|cancelled)\s*$/i;
+
+/** Paperclip's note that an agent's run ended, posted as that agent. */
+function isRunEnd(comment: CommentRow): boolean {
+  return comment.authorAgentId !== null && runEndPattern.test(comment.body);
+}
+
+/**
  * A comment the watcher wrote. The host stores no plugin id on a plugin's
  * comment, so it is one with neither an agent nor a user as author that
  * starts with the watcher's name.
@@ -51,7 +63,8 @@ function newestAt(comments: readonly CommentRow[]): string | undefined {
 }
 
 /** What the watcher reported before, from its own comments and the author's. */
-export function readMemory(comments: readonly CommentRow[], ownerId: string): Memory {
+export function readMemory(allComments: readonly CommentRow[], ownerId: string): Memory {
+  const comments = allComments.filter((comment) => !isRunEnd(comment));
   const reported = new Set<string>();
   let seenUntil: string | undefined;
   for (const comment of comments) {
@@ -66,20 +79,19 @@ export function readMemory(comments: readonly CommentRow[], ownerId: string): Me
       seenUntil = comment.createdAt;
     }
   }
-  const authorLast = comments
-    .filter((comment) => comment.authorAgentId === ownerId)
-    .reduce<CommentRow | undefined>(
-      (newest, comment) =>
-        newest === undefined || comment.createdAt > newest.createdAt ? comment : newest,
-      undefined,
-    );
+  const authors = comments.filter((comment) => comment.authorAgentId === ownerId);
+  const authorLast = authors.reduce<CommentRow | undefined>(
+    (newest, comment) =>
+      newest === undefined || comment.createdAt > newest.createdAt ? comment : newest,
+    undefined,
+  );
   const others = comments.filter((comment) => !isSelf(comment));
   return {
     reported,
     seenUntil,
     heldAt: holdPattern.test(authorLast?.body ?? "") ? authorLast?.createdAt : undefined,
     ownReview: ownReviewPattern.test(authorLast?.body ?? ""),
-    authorLastAt: newestAt(comments.filter((comment) => comment.authorAgentId === ownerId)),
+    authorLastAt: newestAt(authors),
     lastCommentAt: newestAt(others),
     queueRequests: queueRequestsOf(others.map(({ body }) => body)),
     ...textGuards(others, authorLast),

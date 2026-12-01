@@ -109,7 +109,11 @@ export interface Reason {
   readonly base?: { readonly number: number; readonly head: string };
 }
 
-/** What the watcher reported on the task before, read back from its own comments. */
+/**
+ * What the watcher reported on the task before, read back from its own comments.
+ * Every field skips the line Paperclip posts as an agent when its run ends on a
+ * limit or is cancelled: nobody wrote it (HAL-22581).
+ */
 export interface Memory {
   readonly reported: ReadonlySet<string>;
   /** The newest of the watcher's last comment and the author's last comment. */
