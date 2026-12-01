@@ -271,4 +271,20 @@ verifies("quick-ask.box", () => {
       "Where are we?",
     ]);
   });
+
+  it("sends with Try again to the agent it was asked, after another agent was picked", async () => {
+    const messenger = new FakeMessenger([offline(chat(chief)), chat(liam)]);
+    const { page } = await openBox(messenger);
+    await ask(page, "Where are we?");
+    expect(page.textContent).toContain("Not sent · Try again");
+
+    await press(await pickerRow(page, "Liam"));
+    await sourceNow(messenger, [chat(chief), chat(liam)]);
+    await press(byText(page, "button", "Try again"));
+
+    expect(messenger.messagesOf.get("chat-Chief")?.map((each) => each.body)).toEqual([
+      "Where are we?",
+    ]);
+    expect(messenger.messagesOf.get("chat-Liam") ?? []).toEqual([]);
+  });
 });

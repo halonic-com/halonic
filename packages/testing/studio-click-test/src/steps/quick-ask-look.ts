@@ -6,8 +6,9 @@ import { composerBoxOf, type Expected } from "./conversation-look.ts";
 
 /** The box: the box window's dialog holding the question's text box. */
 const box = "//section[@role='dialog'][.//textarea]";
-const textarea = `${box}//textarea`;
-const messageBox = composerBoxOf(textarea);
+/** The box's text box, where the question is typed. */
+export const quickAskTextarea = `${box}//textarea`;
+const messageBox = composerBoxOf(quickAskTextarea);
 
 /** Quick ask's parts as the step finds them, by role and keys rather than words. */
 export const quickAskParts = {
@@ -95,7 +96,7 @@ export async function readBox(context: StepContext): Promise<StepOutcome> {
 }
 
 /** Waits until the agent chip shows, up to 30s; reading the box then names a chip still missing. */
-async function waitForChip(context: StepContext): Promise<void> {
+export async function waitForChip(context: StepContext): Promise<void> {
   for (let read = 0; read < chipWaitMs / pollEveryMs; read += 1) {
     if ((await context.driver.count(quickAskParts.chip)) > 0) return;
     await context.sleep(pollEveryMs);

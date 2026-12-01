@@ -9,6 +9,7 @@ import {
   errorCodeIn,
   feedbackText,
   kitText,
+  quickAskText,
   renameLineText,
   screenText,
   words,
@@ -54,6 +55,13 @@ verifies("studio-click-test.steps", () => {
 
   describe("feedbackText", () => {
     it.each(Object.values(feedbackText))("$text is still in $file", async ({ text, file }) => {
+      const source = await readFile(new URL(file, repo), "utf8");
+      expect(source).toContain(text);
+    });
+  });
+
+  describe("quickAskText", () => {
+    it.each(Object.values(quickAskText))("$text is still in $file", async ({ text, file }) => {
       const source = await readFile(new URL(file, repo), "utf8");
       expect(source).toContain(text);
     });
