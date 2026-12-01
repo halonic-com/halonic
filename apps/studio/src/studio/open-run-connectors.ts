@@ -17,6 +17,7 @@ import type { ChatTurnWaiting, TokenStore } from "@halonicjs/ports";
 import { systemClock } from "@halonicjs/std";
 import { shellKeychain, type TauriIpc } from "@halonicjs/studio-services";
 import { noHttpInStudio } from "../connect/agent-host-tool-lister.ts";
+import { shellHostLocation } from "../connect/host-workspace.ts";
 import {
   libraryWaitingReporter,
   startProgramCopies,
@@ -58,13 +59,15 @@ export async function openStudioRunConnectors({
 }: RunConnectorParts): Promise<StudioRunConnectors> {
   const folder = new TauriFolderReader(ipc, location);
   const reportError = (error: unknown) => console.error("A run's connector", error);
-  await startProgramCopies({ transport, folder, reportError });
+  const hostLocationOf = shellHostLocation(ipc);
+  await startProgramCopies({ transport, folder, hostLocationOf, reportError });
   return {
     connectors: studioRunConnectors({
       transport,
       versions,
       definitions: new TauriDefinitionStore(files, location),
       folder,
+      hostLocationOf,
       trust,
       secrets: shellKeychain(ipc),
       tokens,

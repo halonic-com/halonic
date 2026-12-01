@@ -96,6 +96,7 @@ function lateWindow(transport: AgentHostTransport, refusals = new RefusalsFeed()
   const listedTools = new WorkspaceListedTools({
     definitions,
     folder: new MemoryFolderReader(location),
+    hostLocationOf: async () => null,
     trust,
     approvals,
     digest: webCryptoDigest,

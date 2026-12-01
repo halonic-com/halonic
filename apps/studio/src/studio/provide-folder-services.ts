@@ -1,4 +1,3 @@
-import { AgentHostChat } from "@halonicjs/adapter-agent-host-client";
 import {
   type EngineLockLostKind,
   TauriChatSessions,
@@ -68,6 +67,7 @@ import { provideAssistantHost } from "../assistant/provide-assistant-host.ts";
 import { provideChangesServices } from "../changes/provide-changes-services.ts";
 import { type WatchItemTryItChanges, watchTryItChanges } from "../changes/try-it-changes.ts";
 import { provideCheckComputer } from "../check-computer/provide-check-computer.ts";
+import { hostWorkspaceChat, shellHostLocation } from "../connect/host-workspace.ts";
 import { answerChatOn, chatExecutorOf } from "../engine/answer-chat-on.ts";
 import { type EngineService, engineServiceKey } from "../engine/engine-service.ts";
 import { LateEngine } from "../engine/late-engine.ts";
@@ -409,7 +409,7 @@ export function provideFolderServices(
       chat:
         transport === undefined
           ? () => Promise.reject(new EngineNotAnswering())
-          : (provider, request) => new AgentHostChat(transport, location).chat(provider, request),
+          : hostWorkspaceChat(transport, shellHostLocation(ipc), location),
       // The agent host reads the saved provider files, so their trust is what counts.
       mayCallModel: async () =>
         trust.mayStart(await loadOpenFolder(new TauriDefinitionStore(files, location))),

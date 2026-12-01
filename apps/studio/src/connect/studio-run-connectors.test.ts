@@ -67,6 +67,7 @@ function fixture(
   trusted: boolean,
   versions?: RunVersionLoads,
   more: Record<string, AgentHostAnswer> = {},
+  where: { folder?: MemoryFolderReader; hostLocation?: string } = {},
 ) {
   const sent: { route: string; body: unknown }[] = [];
   const answers: Record<string, AgentHostAnswer> = {
@@ -90,7 +91,8 @@ function fixture(
     transport,
     definitions: acmeWithNotes("acme-notes-server"),
     ...(versions === undefined ? {} : { versions }),
-    folder: new MemoryFolderReader(),
+    folder: where.folder ?? new MemoryFolderReader(),
+    hostLocationOf: async () => where.hostLocation ?? null,
     trust: trustedAs(trusted),
     secrets: new MemorySecrets(),
     tokens: new MemoryTokenStore(),
@@ -204,6 +206,7 @@ verifies("studio.engine-service", () => {
     await startProgramCopies({
       transport,
       folder: new MemoryFolderReader(),
+      hostLocationOf: async () => null,
       reportError: (error) => reported.push(error),
     });
 
@@ -225,10 +228,82 @@ verifies("studio.engine-service", () => {
     await startProgramCopies({
       transport,
       folder: new MemoryFolderReader(),
+      hostLocationOf: async () => null,
       reportError: (error) => reported.push(error),
     });
 
     expect(reported).toEqual([expect.objectContaining({ kind: "program_copy_refused" })]);
+  });
+});
+
+verifies("studio.host-workspace-location", () => {
+  /** A workspace on a Windows drive, apart from the path, so no line reads as a path on one machine. */
+  const windowsLocation = `${"D:"}\\Work\\Acme demo`;
+  const hostLocation = "/mnt/halonic/acme-demo";
+
+  function windowsFolder(): MemoryFolderReader {
+    const folder = new MemoryFolderReader(windowsLocation);
+    folder.putFile("files/agents/coder/notes.md", "");
+    return folder;
+  }
+
+  it("starts a saved-files run's connector under the host's path of a Windows workspace", async () => {
+    const where = { folder: windowsFolder(), hostLocation };
+    const { connectors, sent } = fixture(true, undefined, {}, where);
+
+    const [notes] = await connectors.open(run);
+    await notes?.callTool("read_note", {});
+    await connectors.end(run.runId);
+
+    expect(sent[0]?.body).toMatchObject({
+      trust: { ...grant, location: hostLocation },
+      workspaceRoot: hostLocation,
+      workingFolders: [`${hostLocation}/files/agents/coder`],
+    });
+  });
+
+  it("opens and releases a live run's copy under the host's path of a Windows workspace", async () => {
+    const where = { folder: windowsFolder(), hostLocation };
+    const { connectors, sent } = fixture(true, liveVersion(), {}, where);
+
+    const [notes] = await connectors.open(liveRun);
+    await notes?.callTool("read_note", {});
+    await connectors.end(liveRun.runId);
+
+    expect(sent[0]?.body).toEqual({ workspace: hostLocation, commit });
+    expect(sent[1]?.body).toMatchObject({ trust: { ...grant, location: hostLocation } });
+    expect(sent[4]?.body).toEqual({ workspace: hostLocation, path: copy });
+  });
+
+  it("sweeps the copies under the host's path of a Windows workspace", async () => {
+    const sent: { route: string; body: unknown }[] = [];
+    const reported: unknown[] = [];
+
+    await startProgramCopies({
+      transport: recordingTransport(sent, { status: 200, body: {} }),
+      folder: windowsFolder(),
+      hostLocationOf: async (location) => (location === windowsLocation ? hostLocation : null),
+      reportError: (error) => reported.push(error),
+    });
+
+    expect(sent).toEqual([
+      { route: "POST /v1/program-copies/start", body: { workspace: hostLocation } },
+    ]);
+    expect(reported).toEqual([]);
+  });
+
+  it("starts a run's connector at the workspace's own location when the host is beside the shell", async () => {
+    const { connectors, sent } = fixture(true, undefined, {}, { folder: windowsFolder() });
+
+    const [notes] = await connectors.open(run);
+    await notes?.callTool("read_note", {});
+    await connectors.end(run.runId);
+
+    expect(sent[0]?.body).toMatchObject({
+      trust: grant,
+      workspaceRoot: windowsLocation,
+      workingFolders: [`${windowsLocation}/files/agents/coder`],
+    });
   });
 });
 

@@ -34,7 +34,7 @@ import {
 } from "@halonicjs/studio-feature-library/api";
 import { filesOf, harnessWorkingFolders, type LoadedWorkspace } from "@halonicjs/workspace";
 import type { ToolLister } from "../connect/agent-host-tool-lister.ts";
-import { resolveWorkingFolders } from "../connect/studio-run-connectors.ts";
+import { type HostLocationOf, hostWorkspace } from "../connect/host-workspace.ts";
 import { loadOpenFolder } from "../studio/folder-items.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
 import { connectorProgramCommand } from "./connector-program-command.ts";
@@ -48,6 +48,8 @@ export interface WorkspaceListedToolsOptions {
   readonly definitions: DefinitionSource;
   /** The whole folder, for its real location and its agents' real working folders. */
   readonly folder: FolderReader;
+  /** Where the agent host sees the folder, which the listing names to it (HAL-22663). */
+  readonly hostLocationOf: HostLocationOf;
   /** The folder's trust, checked on the files a start reads, before every start. */
   readonly trust: Pick<WorkspaceTrust, "checkLoaded">;
   /** Where approvals are kept: the profile's `tool-approvals`, which the CLI reads too. */
@@ -215,18 +217,17 @@ export class WorkspaceListedTools implements ListedToolsHost {
     }
     const grant = trusted.grant;
     const config = connectorConfigOf(connector);
+    // The host gets its own path of the folder; the approvals stay keyed by the real location,
+    // which the Library's waiting list and the CLI read.
+    const host = await hostWorkspace(this.#options.folder, this.#options.hostLocationOf);
     const listed = await this.#options
       .listTools(config, {
         secrets: this.#options.secrets,
         tokens: this.#options.tokens,
         http: this.#options.http,
-        workspaceRoot: location,
-        workingFolders: await resolveWorkingFolders(
-          this.#options.folder,
-          location,
-          harnessWorkingFolders(workspace),
-        ),
-        trust: grant,
+        workspaceRoot: host.root,
+        workingFolders: await host.workingFolders(harnessWorkingFolders(workspace)),
+        trust: host.grantOf(grant),
       })
       .catch((error: unknown) => {
         if (!(error instanceof ConnectorFailedError)) throw error;
