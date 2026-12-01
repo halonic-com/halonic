@@ -1,10 +1,10 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, describe, expect, it } from "vitest";
 import { planCard, suggestedTasksCard, yesNoCard } from "./card-fixtures.ts";
-import { readCard, seedCard } from "./card-seed.ts";
+import { cardAgentConfig, readCard, refusalsFileOf, seedCard } from "./card-seed.ts";
 import type { Call } from "./paperclip-api.ts";
 
 const folders: string[] = [];
@@ -96,11 +96,56 @@ verifies("studio-click-test.card-steps", () => {
         chatId: "chat-1",
         cardsFile: await emptyCardsFile(),
       };
+      // Nothing refused: the message ends there, with no empty quote.
       await expect(seedCard(call, setup, yesNoCard, async () => undefined)).rejects.toThrow(
-        "the agent never posted the yes-no card on its chat",
+        /the agent never posted the yes-no card on its chat$/,
       );
       const messages = calls.filter((each) => each.path === "/api/issues/chat-1/comments");
       expect(messages).toHaveLength(3);
+    });
+
+    it("quotes what Paperclip answered the posts the agent made for this ask alone", async () => {
+      const { call } = fakeCall(undefined);
+      const cardsFile = await emptyCardsFile();
+      const setup = { companyId: "co1", agentId: "agent-1", chatId: "chat-1", cardsFile };
+      const refusals = refusalsFileOf(cardsFile);
+      expect(refusals).toBe(cardsFile.replace(/cards\.json$/, "cards-refused.log"));
+      expect(cardAgentConfig(cardsFile)).toMatchObject({
+        env: { CARDS_FILE: cardsFile, REFUSALS_FILE: refusals },
+      });
+      // An earlier step's refusal stays in the file for the artifact but isn't this step's.
+      await writeFile(refusals, "refused /api/earlier: HTTP 400 old\n");
+      let refused = false;
+      const agentRefuses = async () => {
+        if (refused) return;
+        refused = true;
+        await appendFile(
+          refusals,
+          'refused tool echo: HTTP 409 {"code":"approval_path_missing"}\n',
+        );
+      };
+      const failure = seedCard(call, setup, yesNoCard, agentRefuses);
+      await expect(failure).rejects.toThrow(
+        'the agent never posted the yes-no card on its chat; Paperclip refused: refused tool echo: HTTP 409 {"code":"approval_path_missing"}',
+      );
+      await expect(failure).rejects.not.toThrow("old");
+    });
+
+    it("quotes only the newest 1,200 characters of the refusals", async () => {
+      const { call } = fakeCall(undefined);
+      const cardsFile = await emptyCardsFile();
+      const setup = { companyId: "co1", agentId: "agent-1", chatId: "chat-1", cardsFile };
+      const agentRefuses = async () => {
+        await appendFile(
+          refusalsFileOf(cardsFile),
+          `refused tool echo: HTTP 409 ${"x".repeat(500)}\n`,
+        );
+      };
+      const failure = seedCard(call, setup, yesNoCard, agentRefuses);
+      const quoted = await failure.catch(
+        (error: Error) => error.message.split("Paperclip refused: ")[1],
+      );
+      expect(quoted).toHaveLength(1_200);
     });
   });
 

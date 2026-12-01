@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { type CardFixture, promptOn, type SeedFixture, type Surface } from "./card-fixtures.ts";
 import { type Call, fieldOf, idOf, stringField } from "./paperclip-api.ts";
@@ -33,12 +33,17 @@ export interface CardSetup {
 
 /**
  * One write the agent makes in its run (`card-agent.ts`): a POST of `body` to `path`, a call of
- * `tool` with `parameters` through Paperclip's tool gateway, or a request to `connect` an app, by
- * Paperclip's id for it, such as `github`.
+ * `tool` with `parameters` through Paperclip's tool gateway in a session on the task `issueId`,
+ * where an ask-first call posts its card, or a request to `connect` an app, by Paperclip's id for
+ * it, such as `github`.
  */
 export type AgentPost =
   | { readonly path: string; readonly body: unknown }
-  | { readonly tool: string; readonly parameters: Readonly<Record<string, unknown>> }
+  | {
+      readonly tool: string;
+      readonly parameters: Readonly<Record<string, unknown>>;
+      readonly issueId: string;
+    }
   | { readonly connect: string };
 
 /** How long the agent gets to post a Messenger copy, and when it is woken a second time. */
@@ -46,16 +51,35 @@ const agentPolls = 45;
 const wakeAgainAt = 20;
 const pollMs = 2_000;
 
+/** How much of the agent's refusals a failed step quotes: the newest, enough for two answers. */
+const quotedRefusals = 1_200;
+
 /**
  * The seeded agent's adapter config: Node runs `card-agent.ts`, which posts the cards in
- * `cardsFile` on its chat in the run a message starts (HAL-19002).
+ * `cardsFile` on its chat in the run a message starts (HAL-19002), and writes each post Paperclip
+ * refuses to the file `refusalsFileOf(cardsFile)` beside it, which the artifact keeps (HAL-22588).
  */
 export function cardAgentConfig(cardsFile: string): Readonly<Record<string, unknown>> {
   return {
     command: process.execPath,
     args: [fileURLToPath(new URL("./card-agent.ts", import.meta.url))],
-    env: { CARDS_FILE: cardsFile },
+    env: { CARDS_FILE: cardsFile, REFUSALS_FILE: refusalsFileOf(cardsFile) },
   };
+}
+
+/** Where the agent writes the posts Paperclip refused, one line each, beside its cards file. */
+export function refusalsFileOf(cardsFile: string): string {
+  return `${cardsFile.replace(/\.json$/, "")}-refused.log`;
+}
+
+/** Everything the agent wrote to its refusals file so far; nothing when it refused nothing yet. */
+async function readRefusals(cardsFile: string): Promise<string> {
+  try {
+    return await readFile(refusalsFileOf(cardsFile), "utf8");
+  } catch (error) {
+    if (error instanceof Error && Reflect.get(error, "code") === "ENOENT") return "";
+    throw error;
+  }
 }
 
 /**
@@ -100,7 +124,7 @@ export async function seedCard(
  * it with a message on its chat, and waits until `found` gives what they made, which it returns.
  * The run that reads the file empties it (`card-agent.ts`), so one run makes each batch, and it is
  * emptied after too: a later wake, such as step 10's message or one an answer brings, posts
- * nothing. Throws when it never came.
+ * nothing. Throws when it never came, with what Paperclip answered the posts it refused.
  */
 export async function askAgent<T>(
   call: Call,
@@ -109,6 +133,8 @@ export async function askAgent<T>(
   found: () => Promise<T | undefined>,
   wait: (milliseconds: number) => Promise<void>,
 ): Promise<T> {
+  // The file keeps every step's refusals for the artifact; a failure quotes only this ask's.
+  const refusedBefore = (await readRefusals(setup.cardsFile)).length;
   try {
     for (let poll = 0; poll < agentPolls; poll += 1) {
       if (poll % wakeAgainAt === 0) {
@@ -125,7 +151,9 @@ export async function askAgent<T>(
   } finally {
     await writeFile(setup.cardsFile, "[]");
   }
-  throw new Error(`the agent never posted the ${ask.label}`);
+  const refused = (await readRefusals(setup.cardsFile)).slice(refusedBefore).trim();
+  const answers = refused === "" ? "" : `; Paperclip refused: ${refused.slice(-quotedRefusals)}`;
+  throw new Error(`the agent never posted the ${ask.label}${answers}`);
 }
 
 /** A copy's `interactions` body, with its document written and bound first when it has one. */

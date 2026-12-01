@@ -65,9 +65,18 @@ verifies("studio-click-test.run-card-steps", () => {
           selectors: { toolName: toolCard.tool },
         }),
       ]);
+      // Each call names the chat, so a run woken without a task still posts its card there.
       expect(asked).toEqual([
-        { tool: toolCard.tool, parameters: { message: `${toolCard.prompt} (Inbox)` } },
-        { tool: toolCard.tool, parameters: { message: `${toolCard.prompt} (Messenger)` } },
+        {
+          tool: toolCard.tool,
+          parameters: { message: `${toolCard.prompt} (Inbox)` },
+          issueId: "chat-1",
+        },
+        {
+          tool: toolCard.tool,
+          parameters: { message: `${toolCard.prompt} (Messenger)` },
+          issueId: "chat-1",
+        },
       ]);
     });
   });
