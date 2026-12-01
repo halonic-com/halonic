@@ -5,6 +5,12 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ChangesList, ChangesListService } from "../changes-list.ts";
 import { fakeSource, settle } from "../source.test-helper.ts";
+import {
+  historyRow,
+  openColumnsPage,
+  pane,
+  sorterVersion,
+} from "../test-support/changes-columns-page.tsx";
 import { installFakePopover } from "../test-support/popover.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
 import { ChangesListColumn, ChangesPage, ChangesView } from "./changes-page.tsx";
@@ -122,6 +128,20 @@ verifies("source-control.change-list-new-tab", () => {
       for (const [, type, init] of newTabClicks) press(page.row("README.md"), type, init);
       expect(page.inNewTab).toEqual([]);
       expect(page.whatChanged()).toBeUndefined();
+    });
+  });
+
+  describe("a version's row in History", () => {
+    it("opens nothing on a Ctrl-click, a Cmd-click or a middle click", async () => {
+      const { root } = await openColumnsPage({ history: [sorterVersion] });
+      const row = historyRow(root, sorterVersion.name);
+      if (row === undefined) throw new Error("no row for the version");
+      for (const [, type, init] of newTabClicks) press(row, type, init);
+      expect(pane(root)?.textContent ?? "").not.toContain(sorterVersion.name);
+      // A plain click still opens it, so the row and the pane above are the right ones.
+      press(row, "click");
+      await act(settle);
+      expect(pane(root)?.textContent).toContain(sorterVersion.name);
     });
   });
 });
