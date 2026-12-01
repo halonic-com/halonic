@@ -17,17 +17,29 @@ export type AppWindowId = Exclude<ShownRailEntryId, "settings">;
  */
 export type OpenAppWindow = (id: AppWindowId) => void;
 
-/** The sub-app a rail entry opens in its own window, or `undefined` for Settings. */
+/**
+ * The sub-apps whose own window the desktop shell grants what its page needs to open a workspace
+ * (HAL-22694). The others' windows are refused `reopen_folder` until HAL-22634 grants them, so
+ * neither the rail entry menu nor the palette offers them yet.
+ */
+const offeredAppWindows: ReadonlySet<AppWindowId> = new Set<AppWindowId>(["messenger", "inbox"]);
+
+/**
+ * The sub-app a rail entry opens in its own window, or `undefined` for Settings and for an entry
+ * whose window can't open a workspace yet (`offeredAppWindows`).
+ */
 export function appWindowIdOf(id: ShownRailEntryId): AppWindowId | undefined {
-  return id === "settings" ? undefined : id;
+  if (id === "settings" || !offeredAppWindows.has(id)) return undefined;
+  return id;
 }
 
 /**
- * The palette's "Open <sub-app> in new window", one for each entry the rail shows but Settings
- * (`shell.rail-entry-window`, rail flows line 37). The desktop's only: a phone has no windows.
+ * The palette's "Open <sub-app> in new window", one for each entry the rail shows that has a
+ * window it can offer (`shell.rail-entry-window`, rail flows line 37). The desktop's only: a phone
+ * has no windows.
  *
  * @example
- * appWindowCommands(column.entries, openAppWindow); // [{ title: "Open Runs in new window", … }, …]
+ * appWindowCommands(column.entries, openAppWindow); // [{ title: "Open Inbox in new window", … }, …]
  */
 export function appWindowCommands(
   entries: readonly RailEntry[],

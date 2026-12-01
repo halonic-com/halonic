@@ -31,8 +31,8 @@ export interface RailEntryMenu {
  * The rail entry menu (`shell.rail-entry-window`, rail flows line 37): a right-click on an entry
  * opens it at the pointer, Shift F10 or the Menu key below the entry, with one item, **Open in new
  * window**, which opens the entry's sub-app in a window of its own. Only where the host can open
- * one (`openAppWindow`, the desktop app) and only for an entry that has one: every entry but
- * Settings, which is no sub-app.
+ * one (`openAppWindow`, the desktop app) and only for an entry whose window it can offer:
+ * Messenger and Inbox for now (`appWindowIdOf`).
  */
 export function useRailEntryMenu(openAppWindow: OpenAppWindow | undefined): RailEntryMenu {
   const [target, setTarget] = useState<RailEntryMenuTarget | undefined>(undefined);

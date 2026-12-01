@@ -212,7 +212,7 @@ verifies("shell.rail-entry-window", () => {
     await runs.unmount();
   });
 
-  it("offers the palette an Open … in new window for each entry shown but Settings", () => {
+  it("offers the palette an Open … in new window only for Messenger and Inbox (HAL-22694)", () => {
     const shell = acmeShell();
     const opened: string[] = [];
     const entries = shell.contributions.rail.shown({
@@ -227,10 +227,7 @@ verifies("shell.rail-entry-window", () => {
     const commands = appWindowCommands(entries, (id) => opened.push(id));
     for (const command of commands) void command.run({} as never);
 
-    expect(commands.map((command) => command.title)).toEqual([
-      "Open Home in new window",
-      "Open Inbox in new window",
-    ]);
-    expect(opened).toEqual(["home", "inbox"]);
+    expect(commands.map((command) => command.title)).toEqual(["Open Inbox in new window"]);
+    expect(opened).toEqual(["inbox"]);
   });
 });

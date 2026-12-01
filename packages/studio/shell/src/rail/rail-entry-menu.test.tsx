@@ -37,13 +37,25 @@ const runsEntry: Registered<RailEntry> = {
   featureId: "runs",
 };
 
+const inboxEntry: Registered<RailEntry> = {
+  id: "inbox",
+  label: "Inbox",
+  icon: "inbox",
+  order: 40,
+  holds: ["inbox"],
+  opens: "inbox",
+  shows: () => true,
+  featureId: "inbox",
+};
+
 const entries: readonly Registered<RailEntry>[] = [
   { ...homeRailEntry, featureId: "shell" },
+  inboxEntry,
   runsEntry,
   { ...settingsRailEntry, featureId: "shell" },
 ];
 
-/** The rail with Home, Runs and Settings; `opened` gets each window the menu opens. */
+/** The rail with Home, Inbox, Runs and Settings; `opened` gets each window the menu opens. */
 function renderRail(withWindows = true) {
   const opened: AppWindowId[] = [];
   const container = render(
@@ -97,15 +109,15 @@ verifies("shell.rail-entry-window", () => {
   it("opens an entry's menu on a right-click, with Open in new window, which opens its window", () => {
     const { container, opened } = renderRail();
 
-    expect(rightClick(button(container, "Runs")).defaultPrevented).toBe(true);
+    expect(rightClick(button(container, "Inbox")).defaultPrevented).toBe(true);
     const menu = menuOf(container);
     expect(isPopoverOpen(menu)).toBe(true);
-    expect(menu.getAttribute("aria-label")).toBe("Runs");
+    expect(menu.getAttribute("aria-label")).toBe("Inbox");
     const items = [...menu.querySelectorAll<HTMLElement>("[role=menuitem]")];
     expect(items.map((each) => each.textContent)).toEqual(["Open in new window"]);
 
     act(() => items[0]?.click());
-    expect(opened).toEqual(["runs"]);
+    expect(opened).toEqual(["inbox"]);
   });
 
   it("opens the menu below the entry with Shift F10 or the Menu key", () => {
@@ -114,11 +126,11 @@ verifies("shell.rail-entry-window", () => {
       ["ContextMenu", {}],
     ] as const) {
       const { container } = renderRail();
-      const home = button(container, "Home");
-      home.focus();
-      expect(press(home, key, modifiers).defaultPrevented).toBe(true);
+      const inbox = button(container, "Inbox");
+      inbox.focus();
+      expect(press(inbox, key, modifiers).defaultPrevented).toBe(true);
       expect(isPopoverOpen(menuOf(container))).toBe(true);
-      expect(menuOf(container).getAttribute("aria-label")).toBe("Home");
+      expect(menuOf(container).getAttribute("aria-label")).toBe("Inbox");
       unmountAll();
     }
   });
@@ -130,9 +142,21 @@ verifies("shell.rail-entry-window", () => {
     unmountAll();
 
     const browser = renderRail(false);
-    expect(rightClick(button(browser.container, "Runs")).defaultPrevented).toBe(false);
+    expect(rightClick(button(browser.container, "Inbox")).defaultPrevented).toBe(false);
     expect(
-      press(button(browser.container, "Runs"), "F10", { shiftKey: true }).defaultPrevented,
+      press(button(browser.container, "Inbox"), "F10", { shiftKey: true }).defaultPrevented,
     ).toBe(false);
+  });
+
+  // HAL-22694: their windows can't open a workspace until the desktop shell grants them (HAL-22634).
+  it("has no menu for an entry whose window can't open a workspace yet, such as Home or Runs", () => {
+    const { container } = renderRail();
+    for (const label of ["Home", "Runs"]) {
+      expect(rightClick(button(container, label)).defaultPrevented).toBe(false);
+      expect(press(button(container, label), "F10", { shiftKey: true }).defaultPrevented).toBe(
+        false,
+      );
+      expect(container.querySelector("[role=menu]")).toBeNull();
+    }
   });
 });
