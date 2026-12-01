@@ -8,7 +8,9 @@
 screen reader user waiting on the run page never learned it was there. The requirement gains one sentence:
 the bar says once, politely through the window's announcer, "The run is taking a while. Something wrong?
 is in the first-run bar.", leaves the focus where it is, and says nothing where the button is there from
-the start (after a failed run, at Approve). One example is added. Nothing else in the requirement changes,
+the start (after a failed run, at Approve). A later draw doesn't repeat it; when the count starts over (the
+run goes on after Approve, or a window is drawn again mid-run), it is said again once the new count reaches
+10 seconds. One example is added. Nothing else in the requirement changes,
 and no test was weakened.
 
 ## Covers

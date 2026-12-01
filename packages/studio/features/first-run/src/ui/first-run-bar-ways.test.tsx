@@ -147,6 +147,10 @@ verifies("first-run.bar", () => {
     try {
       const firstRun = firstRunOf(on("run"));
       const { bar, announce, root, context } = renderBar(firstRun);
+      const heading = bar.querySelector("h1");
+      if (!heading) throw new Error("the stand-in page has no heading");
+      heading.tabIndex = -1;
+      heading.focus();
       act(() => vi.advanceTimersByTime(9_999));
       expect(announce).not.toHaveBeenCalled();
       act(() => vi.advanceTimersByTime(1));
@@ -154,6 +158,7 @@ verifies("first-run.bar", () => {
         "The run is taking a while. Something wrong? is in the first-run bar.",
         "polite",
       );
+      expect(document.activeElement).toBe(heading);
       act(() =>
         root.render(
           <PresentationProvider presentation="desktop">
@@ -165,6 +170,26 @@ verifies("first-run.bar", () => {
       act(() => vi.advanceTimersByTime(10_000));
       expect(buttonsOf(bar)).toEqual(["Something wrong?"]);
       expect(announce).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("says it again when the run goes on after Approve and passes 10 seconds once more", () => {
+    vi.useFakeTimers();
+    try {
+      const firstRun = firstRunOf(on("run"));
+      const { announce } = renderBar(firstRun);
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(announce).toHaveBeenCalledOnce();
+      act(() => firstRun.send({ kind: "run-waiting" }));
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(announce).toHaveBeenCalledOnce();
+      act(() => firstRun.send({ kind: "run-started" }));
+      act(() => vi.advanceTimersByTime(9_999));
+      expect(announce).toHaveBeenCalledOnce();
+      act(() => vi.advanceTimersByTime(1));
+      expect(announce).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
     }

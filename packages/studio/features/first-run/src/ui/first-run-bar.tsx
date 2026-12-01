@@ -9,6 +9,7 @@ import {
 import {
   type ReactNode,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -241,15 +242,14 @@ export function useFirstRunState(firstRun: FirstRun) {
  */
 function useGoingLong(going: boolean, onGoingLong: () => void): boolean {
   const [goingLong, setGoingLong] = useState(false);
-  // The latest callback, so a new one each draw doesn't restart the count.
-  const onGoingLongNow = useRef(onGoingLong);
-  onGoingLongNow.current = onGoingLong;
+  // An effect event, so a new callback each draw doesn't restart the count.
+  const sayGoingLong = useEffectEvent(onGoingLong);
   useEffect(() => {
     setGoingLong(false);
     if (!going) return;
     const timer = setTimeout(() => {
       setGoingLong(true);
-      onGoingLongNow.current();
+      sayGoingLong();
     }, SOMETHING_WRONG_AFTER_MS);
     return () => clearTimeout(timer);
   }, [going]);
