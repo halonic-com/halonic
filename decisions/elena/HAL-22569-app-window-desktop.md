@@ -3,6 +3,7 @@
 - Task: HAL-22569
 - Approval: the plan on HAL-22566 (approved by Liam, 1 Dec 2026), from rail flows lines 37–42 (HAL-20673, document `rail-flows`); Liam signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:dSzH33x605HTkvJeft5rpnEVojlmg4rZrGJP12hOicfXh7JUJm+TL8zIC3zIYIKutZddPP3RBqwFB4RtluULBg==
 
 ## What changes
 
