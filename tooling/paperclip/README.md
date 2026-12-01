@@ -1334,6 +1334,10 @@ may take stays, and the board task hears of it once. A paused agent is never
 moved, and an agent the mover moved less than two hours ago
 (`seatMover.moveCooldownMinutes`) moves again only when it is parked or its
 seat is full, not for who it sits with (the board's audit rules of 26 Nov).
+A hand move counts the same: an agent on another seat than at the last pass,
+that the mover didn't send there, and the agents already on the seat it landed
+on get the same two hours, so the mover doesn't undo the board's own seating
+(the board's rule of 30 Nov).
 
 A reviewer that must leave a full seat (a `provider_quota` failure, parked
 runs, its week, the general 5-hour stop of 80%, its projection, or a seat

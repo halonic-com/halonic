@@ -317,6 +317,30 @@ verifies("paperclip.seat-mover-job", () => {
       expect(oldMemory.value.movedAt).toEqual({ "a-priya": now.toISOString() });
     });
 
+    test("a hand move isn't reversed for two hours unless the seat is full", async () => {
+      // The board moves Kim, a heavy agent, from B onto Liam's seat A between two passes.
+      const settings = { mode: "act" as const, heavy: ["kim"] };
+      const usage: Usage = { A: [10, 10], B: [10, 10], C: [10, 10] };
+      const before = [row("liam", "A"), row("kim", "B")];
+      const after = [row("liam", "A"), row("kim", "A")];
+      const memory: { value: SeatMoverMemory } = { value: {} };
+      await seatMoverPass(deps(world(usage, before), before, { settings, memory }).deps);
+      const handMoved = world(usage, after);
+      await seatMoverPass(deps(handMoved, after, { settings, memory }).deps);
+      expect(handMoved.writes).toEqual([]);
+      expect(memory.value.movedTo).toEqual({ "a-kim": "c-A" });
+
+      // Without the earlier pass the mover can't tell it was a hand move, and Kim leaves Liam's seat.
+      const unseen = world(usage, after);
+      await seatMoverPass(deps(unseen, after, { settings }).deps);
+      expect(unseen.writes).not.toEqual([]);
+
+      // A full seat still moves the hand-moved agent.
+      const full = world({ ...usage, A: [85, 10] }, after);
+      await seatMoverPass(deps(full, after, { settings, memory }).deps);
+      expect(full.writes.some((write) => write.startsWith("move a-kim"))).toBe(true);
+    });
+
     test("the 5-hour reading of a seat a run failed on in the last 30 minutes doesn't count: its agents leave", async () => {
       // The Leo seat's 09:47 reading lags at 76%; a run had failed on its quota at 09:40.
       const agents = [row("elena", "Leo"), row("tomas", "Leo"), row("kim", "B")];
