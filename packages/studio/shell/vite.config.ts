@@ -34,6 +34,7 @@ export default defineConfig({
         "inline-link": `${import.meta.dirname}/e2e/pages/inline-link.html`,
         "rail-frame": `${import.meta.dirname}/e2e/pages/rail-frame.html`,
         "sign-in-band": `${import.meta.dirname}/e2e/pages/sign-in-band.html`,
+        "home-window": `${import.meta.dirname}/e2e/pages/home-window.html`,
       },
     },
   },

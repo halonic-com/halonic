@@ -15,7 +15,8 @@ import { StudioWorkspace } from "../../src/window/studio-workspace.ts";
  * HAL-20617, HAL-20946). jsdom draws nothing, so a real browser measures the boxes.
  * `?place=changes` opens on a place with its own list column (HAL-21050); `?home=chats` gives Home
  * a feature's view, whose list the window draws in that column too (HAL-21059); `&chats=many` gives
- * it more chats than the column is tall.
+ * it more chats than the column is tall; `?windows` lets Messenger and Inbox open a window of their
+ * own, so their rail entries have a menu (HAL-22735).
  */
 const placesFeature = defineFeature({
   id: "acme-places",
@@ -162,6 +163,7 @@ createRoot(root).render(
       host="desktop-app"
       platform="windows"
       language="en"
+      openAppWindow={asked.has("windows") ? () => undefined : undefined}
     />
   </StrictMode>,
 );

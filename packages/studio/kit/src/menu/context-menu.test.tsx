@@ -202,6 +202,25 @@ verifies("kit.context-menu", () => {
     }
   });
 
+  // A browser gives the focus back while `hidePopover` still runs when the focus is in the menu,
+  // and a tooltip that shows on that focus throws (HAL-22735). The real browser's error is checked
+  // in the shell's `e2e/rail-entry-menu.spec.ts`.
+  it("takes the focus out of the menu before hiding it, and only then gives it back", async () => {
+    const { tab, menu, items, openFor } = renderContextMenu();
+    await openFor({ element: tab });
+    expect(document.activeElement).toBe(items[0]);
+    const focusedOnHide: (Element | null)[] = [];
+    const hidePopover = menu.hidePopover.bind(menu);
+    vi.spyOn(menu, "hidePopover").mockImplementation(() => {
+      focusedOnHide.push(document.activeElement);
+      hidePopover();
+    });
+    await press("Escape");
+    expect(focusedOnHide).toHaveLength(1);
+    expect(menu.contains(focusedOnHide[0] ?? null)).toBe(false);
+    expect(document.activeElement).toBe(tab);
+  });
+
   it("picks an item: closes, gives the focus back, then runs it", async () => {
     closeTab.mockClear();
     closeTab.mockImplementation(() => {

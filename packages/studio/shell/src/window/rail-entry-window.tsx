@@ -94,7 +94,13 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
           />
         </div>
       )}
-      <main className={`flex min-h-0 flex-1 flex-col ${framedPanelClass("app")}`}>{page}</main>
+      <main className={`flex min-h-0 flex-1 flex-col ${framedPanelClass("app")}`}>
+        {/* The page scrolls in the panel, as in a tab of Studio's window, so a Home longer than
+            the window never makes the window scroll with its frame (HAL-22735). */}
+        <div data-rail-entry-page="" className="min-h-0 flex-1 overflow-y-auto">
+          {page}
+        </div>
+      </main>
     </div>
   );
 }

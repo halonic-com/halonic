@@ -1,0 +1,56 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+
+/**
+ * A Needs you or Done list longer than its column scrolls inside the list, and the window itself
+ * never scrolls: the rows' absolute parts (the `sr-only` "new", **Mark as read**, the avatar's dot)
+ * are held by the list's scroller, so they are clipped with it (HAL-22735, look check HAL-22730).
+ * jsdom has no layout, so a real Chromium and WebKit check it. Playwright has no `verifies()`;
+ * `inbox-page-parts.test.ts` names the requirement.
+ */
+
+/** The document's height and how far the window scrolled after being asked to scroll 500px. */
+async function windowScroll(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, 500));
+  return page.evaluate(() => ({
+    scrollHeight: document.documentElement.scrollHeight,
+    scrollY: window.scrollY,
+  }));
+}
+
+/** The last row is reachable by scrolling the list, with the window left where it was. */
+async function expectLastRowReachable(page: Page, rows: Locator): Promise<void> {
+  const last = rows.last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+}
+
+const windows = [
+  { name: "Studio's window at 1280 × 800", size: { width: 1280, height: 800 }, query: "" },
+  { name: "Studio's window at 900 × 500", size: { width: 900, height: 500 }, query: "" },
+  { name: "the Inbox's own window", size: { width: 1280, height: 800 }, query: "?framed" },
+  { name: "one pane at a time", size: { width: 640, height: 800 }, query: "?onePane" },
+];
+
+for (const shown of windows) {
+  test(`in ${shown.name} 12 waiting items scroll in the list, not the window`, async ({ page }) => {
+    await page.setViewportSize(shown.size);
+    await page.goto(`/inbox-window.html${shown.query}`);
+    const rows = page.locator('[data-inbox-rows] [role="gridcell"]');
+    await expect(rows.nth(11)).toBeAttached();
+
+    expect(await windowScroll(page)).toEqual({ scrollHeight: shown.size.height, scrollY: 0 });
+    await expectLastRowReachable(page, rows);
+  });
+}
+
+test("12 done proposals, opened, scroll in the list, not the window", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/inbox-window.html?done");
+  await page.locator("[data-inbox-rows] summary", { hasText: /^Done$/ }).click();
+  const rows = page.locator('[data-inbox-rows] details [role="gridcell"]');
+  await expect(rows.nth(11)).toBeAttached();
+
+  expect(await windowScroll(page)).toEqual({ scrollHeight: 800, scrollY: 0 });
+  await expectLastRowReachable(page, rows);
+});
