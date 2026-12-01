@@ -259,7 +259,9 @@ verifies("source-control.private-entries", () => {
       });
       await expect(
         changes.createVersion({ message: "m", paths: [".envrc", "sub/.env"] }),
-      ).rejects.toThrow("There is nothing to record");
+      ).rejects.toThrow(
+        "There is nothing to record: these files are private and never go in a version.",
+      );
       expect(calls).toEqual([]);
     });
 

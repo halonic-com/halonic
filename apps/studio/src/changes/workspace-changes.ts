@@ -214,7 +214,7 @@ export class WorkspaceChanges implements ChangesSource {
     if (paths.length === 0) {
       throw new KindedError(
         "unavailable",
-        "There is nothing to record: these changes are already in a version.",
+        "There is nothing to record: these files are private and never go in a version.",
       );
     }
     // `commit -- <paths>` takes tracked, renamed and deleted files by itself; only the new files
