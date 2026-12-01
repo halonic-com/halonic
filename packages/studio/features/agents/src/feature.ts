@@ -3,8 +3,9 @@ import { ShowInChatService } from "@halonicjs/studio-feature-assistant/api";
 import { FilesHostService } from "@halonicjs/studio-feature-files/api";
 import { ModelsService } from "@halonicjs/studio-feature-models/api";
 import { RoutineRunAgentsService } from "@halonicjs/studio-feature-routines/api";
-import { defineFeature, FilesWithErrorsService } from "@halonicjs/studio-shell";
-import { AgentReviewService, AgentsHostService } from "./api.ts";
+import { defineFeature, FilesWithErrorsService } from "@halonicjs/studio-shell/feature";
+import { AgentListsService, AgentReviewService, AgentsHostService } from "./api.ts";
+import { AgentLists } from "./list/agent-lists.ts";
 import { searchWords } from "./list/list-words.ts";
 import { requestNewAgent } from "./list/new-request.ts";
 
@@ -31,8 +32,12 @@ export const agentsFeature = defineFeature({
     ModelsService,
   ],
   // The confirm-again Callout of an agent on hold, on the page of a routine that runs it.
-  provides: [RoutineRunAgentsService],
+  provides: [RoutineRunAgentsService, AgentListsService],
   register(studio) {
+    // The list a range at a time, for a renderer that never holds all of it.
+    studio.services.provide(AgentListsService, (services) => {
+      return new AgentLists(services.get(AgentsHostService));
+    });
     studio.services.provide(RoutineRunAgentsService, (services) => {
       const host = services.get(AgentsHostService);
       return {
