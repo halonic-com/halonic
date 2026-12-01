@@ -46,8 +46,8 @@ export interface IconRailProps {
   readonly waitingCount?: number | undefined;
   /**
    * The window's announcer, for "Opened … in a new tab." after a Ctrl-click, a Cmd-click or a
-   * middle click (`shell.rail-new-tab`). Left out, an entry opens in no new tab: those clicks do
-   * what they do on an entry with no page.
+   * middle click (`shell.rail-new-tab`), or Ctrl Enter (`shell.rail-new-tab-key`). Left out, an
+   * entry opens in no new tab: those clicks and keys do what they do on an entry with no page.
    */
   readonly announcer?: Announcer | undefined;
   /**
@@ -91,8 +91,10 @@ export interface IconRailProps {
  *
  * A Ctrl-click, a Cmd-click or a middle click opens the entry's page in a new tab next to the
  * active one, which stays active, and the announcer says so, as a sidebar place does
- * (`shell.rail-new-tab`). Links in place of buttons come later. With `openAppWindow`, a
- * right-click, Shift F10 or the Menu key on an entry opens its menu (`shell.rail-entry-window`).
+ * (`shell.rail-new-tab`); Ctrl Enter (⌘ Enter on a Mac) on the focused entry does the same from
+ * the keyboard (`shell.rail-new-tab-key`). Links in place of buttons come later. With
+ * `openAppWindow`, a right-click, Shift F10 or the Menu key on an entry opens its menu
+ * (`shell.rail-entry-window`).
  *
  * @example
  * <IconRail entries={shell.contributions.rail.shown(facts)} tabs={workspace.tabs}

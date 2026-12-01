@@ -2767,9 +2767,10 @@ draws the travelling point of light; this is one button.
 
 With `href` it's a link that never follows its address: a click still calls `onSelect`. With
 `onOpenInNewTab`, a Ctrl-click (⌘-click) or a middle click calls it in place of `onSelect`
-(`kit.rail-button-new-tab`); without it a Ctrl-click selects and a middle click does nothing. The
-address is never followed, a middle click included. Under reduced motion the circle still fills,
-and nothing scales.
+(`kit.rail-button-new-tab`), and so does Ctrl Enter (⌘ Enter) on the focused button
+(`kit.rail-button-new-tab-key`); without it a Ctrl-click or Ctrl Enter selects and a middle click
+does nothing. A plain Enter selects. The address is never followed, a middle click included. Under
+reduced motion the circle still fills, and nothing scales.
 
 A count above 99 shows as "99+"; screen readers still hear the whole count.
 

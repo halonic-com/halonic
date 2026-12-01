@@ -105,8 +105,8 @@ export interface ChangesViewProps {
   /** Opens an item in this tab, for the What changed page's Open button; without it there is none. */
   readonly openItem?: ((item: ItemRef) => void) | undefined;
   /**
-   * Opens an item in a new tab, for a row's Ctrl-click, Cmd-click or middle click; without it
-   * they do nothing.
+   * Opens an item in a new tab, for a row's Ctrl-click, Cmd-click or middle click and for Ctrl
+   * Enter or ⌘ Enter on the focused row; without it they do nothing.
    */
   readonly openItemInNewTab?: ((item: ItemRef) => void) | undefined;
   /**

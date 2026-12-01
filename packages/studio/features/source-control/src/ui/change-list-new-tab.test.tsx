@@ -145,3 +145,60 @@ verifies("source-control.change-list-new-tab", () => {
     });
   });
 });
+
+/** A key on the focused row, as the browser sends it. */
+function pressKey(target: HTMLElement, init: KeyboardEventInit) {
+  act(() => {
+    target.focus();
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init }),
+    );
+  });
+}
+
+const newTabKeys: readonly (readonly [string, KeyboardEventInit])[] = [
+  ["Ctrl Enter", { key: "Enter", ctrlKey: true }],
+  ["Cmd Enter", { key: "Enter", metaKey: true }],
+];
+
+verifies("source-control.change-list-new-tab-key", () => {
+  describe("a Changes row", () => {
+    it.each(newTabKeys)(
+      "opens the item in a new tab on %s and leaves What changed closed",
+      async (_name, init) => {
+        const page = await openPage();
+        pressKey(page.row("Triage"), init);
+        expect(page.inNewTab).toEqual([triage]);
+        expect(page.whatChanged()).toBeUndefined();
+      },
+    );
+
+    it("still opens What changed on a plain Enter, and no tab", async () => {
+      const page = await openPage();
+      pressKey(page.row("Triage"), { key: "Enter" });
+      expect(page.whatChanged()).toBe("Triage");
+      expect(page.inNewTab).toEqual([]);
+    });
+
+    it("opens nothing for a file no kind places", async () => {
+      const page = await openPage();
+      for (const [, init] of newTabKeys) pressKey(page.row("README.md"), init);
+      expect(page.inNewTab).toEqual([]);
+      expect(page.whatChanged()).toBeUndefined();
+    });
+  });
+
+  describe("a version's row in History", () => {
+    it("opens nothing on Ctrl Enter or Cmd Enter", async () => {
+      const { root } = await openColumnsPage({ history: [sorterVersion] });
+      const row = historyRow(root, sorterVersion.name);
+      if (row === undefined) throw new Error("no row for the version");
+      for (const [, init] of newTabKeys) pressKey(row, init);
+      expect(pane(root)?.textContent ?? "").not.toContain(sorterVersion.name);
+      // A plain Enter still opens it, so the row and the pane above are the right ones.
+      pressKey(row, { key: "Enter" });
+      await act(settle);
+      expect(pane(root)?.textContent).toContain(sorterVersion.name);
+    });
+  });
+});

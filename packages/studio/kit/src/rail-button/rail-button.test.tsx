@@ -218,3 +218,65 @@ verifies("kit.rail-button-new-tab", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 });
+
+/** A key as the browser sends it to the focused button. */
+function key(target: HTMLElement, init: KeyboardEventInit) {
+  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+  return event;
+}
+
+verifies("kit.rail-button-new-tab-key", () => {
+  it("calls onOpenInNewTab for Ctrl Enter and Cmd Enter, not onSelect, and is the whole press", () => {
+    const onOpenInNewTab = vi.fn();
+    const { target, onSelect } = renderButton({ label: "Inbox", onOpenInNewTab });
+    // Prevented, so the browser sends no click of its own after it and the page opens once.
+    expect(key(target, { key: "Enter", ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(onOpenInNewTab).toHaveBeenCalledTimes(1);
+    expect(key(target, { key: "Enter", metaKey: true }).defaultPrevented).toBe(true);
+    expect(onOpenInNewTab).toHaveBeenCalledTimes(2);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("leaves a plain Enter to the browser, whose click still calls onSelect", () => {
+    const onOpenInNewTab = vi.fn();
+    const { target, onSelect } = renderButton({ label: "Inbox", onOpenInNewTab });
+    expect(key(target, { key: "Enter" }).defaultPrevented).toBe(false);
+    expect(onSelect).not.toHaveBeenCalled();
+    // The click the browser sends for an Enter it was left with.
+    press(target, "click");
+    expect(onSelect).toHaveBeenCalledOnce();
+    expect(onOpenInNewTab).not.toHaveBeenCalled();
+  });
+
+  it("selects on Ctrl Enter or Cmd Enter without onOpenInNewTab, as a Ctrl-click does", () => {
+    const { target, onSelect } = renderButton({ label: "Settings" });
+    key(target, { key: "Enter", ctrlKey: true });
+    key(target, { key: "Enter", metaKey: true });
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it("opens one tab while the keys are held, and none while an input method composes", () => {
+    const onOpenInNewTab = vi.fn();
+    const { target } = renderButton({ label: "Inbox", onOpenInNewTab });
+    key(target, { key: "Enter", ctrlKey: true });
+    key(target, { key: "Enter", ctrlKey: true, repeat: true });
+    key(target, { key: "Enter", ctrlKey: true, isComposing: true });
+    expect(onOpenInNewTab).toHaveBeenCalledOnce();
+  });
+
+  it("leaves other keys with Ctrl held alone, and Escape still closes the tooltip", () => {
+    const onOpenInNewTab = vi.fn();
+    const { target, tooltip, onSelect } = renderButton({ label: "Inbox", onOpenInNewTab });
+    expect(key(target, { key: "k", ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(onOpenInNewTab).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+    vi.spyOn(target, "matches").mockImplementation((selector) => selector === ":focus-visible");
+    act(() => target.focus());
+    expect(isOpen(tooltip)).toBe(true);
+    key(target, { key: "Escape" });
+    expect(isOpen(tooltip)).toBe(false);
+  });
+});
