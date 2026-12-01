@@ -426,6 +426,7 @@ export {
   TOAST_CLOSES_AFTER_MS,
   TOAST_WITH_ACTION_CLOSES_AFTER_MS,
 } from "./toast/toast-card.tsx";
+export { useToastClearOf } from "./toast/toast-clear-of.ts";
 export {
   ToastStoreProvider,
   type ToastStoreProviderProps,

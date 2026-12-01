@@ -23,3 +23,6 @@ The Messenger shall fit a touch screen and a narrow window as well as a wide one
 - Given the same chat in a window 320 px wide,
   when the header shows,
   then the line reads "Idle", with no names and no dot.
+- Given a window 820 × 700 with Leo's chat open and three chats pinned,
+  when Leo's chat is pinned and "You can pin up to 3 chats." shows as a toast,
+  then the toast sits 8px above the message box and covers no part of Send (`kit.toast-clear-of-box`).

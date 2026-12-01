@@ -2601,6 +2601,10 @@ plain http. Without a `ToastStoreProvider`, a part has no toasts and says what h
 A part outside the kit that copies or toasts the same way reads them with `useWriteClipboard()`
 and `useToastStore()` (which is `null` without a provider), such as the shell's Copy details.
 
+A part at the bottom of a page that toasts must never cover, such as the Messenger's message
+box, calls `useToastClearOf(ref)`: on desktop, while it's mounted, shown toasts sit 8px above it
+(`kit.toast-clear-of-box`). On a phone the region keeps its own place.
+
 A Dialog also gives the parts inside it its own polite region, because toasts wait while a
 dialog is open: a part says "Copied" there instead.
 

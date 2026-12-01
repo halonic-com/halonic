@@ -115,7 +115,7 @@ function topPlace(region: HTMLElement): TopPlace {
  * The region's nearest parent with a box of its own. A `contents` parent draws none and measures
  * as 0, as the shell's framed panel does on a phone (HAL-19924), so it's skipped.
  */
-function drawnParent(region: HTMLElement): HTMLElement | null {
+export function drawnParent(region: HTMLElement): HTMLElement | null {
   let parent = region.parentElement;
   while (parent !== null && getComputedStyle(parent).display === "contents") {
     parent = parent.parentElement;

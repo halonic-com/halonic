@@ -45,6 +45,13 @@ export interface ToastStore {
   subscribe(listener: () => void): () => void;
   /** For the ToastRegion: what `focus()` calls. Returns the function that unbinds it. */
   bindFocus(focus: () => void): () => void;
+  /**
+   * For `useToastClearOf`: an element shown toasts stay above, such as a message box. Returns the
+   * function that lets it go.
+   */
+  keepClearOf(element: HTMLElement): () => void;
+  /** For the ToastRegion: the elements `keepClearOf` holds, the same array until one comes or goes. */
+  clearOf(): readonly HTMLElement[];
 }
 
 /**
@@ -59,13 +66,18 @@ export function createToastStore(): ToastStore {
   let toasts: readonly Toast[] = [];
   let next = 0;
   let focusRegion: (() => void) | null = null;
+  let clear: readonly HTMLElement[] = [];
   const listeners = new Set<() => void>();
 
-  function set(value: readonly Toast[]) {
-    toasts = value;
+  function changed() {
     for (const listener of listeners) {
       listener();
     }
+  }
+
+  function set(value: readonly Toast[]) {
+    toasts = value;
+    changed();
   }
 
   return {
@@ -94,5 +106,14 @@ export function createToastStore(): ToastStore {
         }
       };
     },
+    keepClearOf(element) {
+      clear = [...clear, element];
+      changed();
+      return () => {
+        clear = clear.filter((held) => held !== element);
+        changed();
+      };
+    },
+    clearOf: () => clear,
   };
 }
