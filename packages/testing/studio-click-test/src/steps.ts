@@ -36,6 +36,7 @@ import { firstRunWonNarrow } from "./steps/first-run-won-narrow.ts";
 import { focusRingAfterPointer } from "./steps/focus-ring.ts";
 import { harnessModel } from "./steps/harness-model.ts";
 import { homeNeedsYou } from "./steps/home-needs-you.ts";
+import { homePinnedChats } from "./steps/home-pinned-chats.ts";
 import { inboxAnswer } from "./steps/inbox-answer.ts";
 import { inboxListColumn } from "./steps/inbox-list-column.ts";
 import { libraryListColumn } from "./steps/library-list-column.ts";
@@ -113,8 +114,9 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * Run now asks to make the routine live (HAL-21233), then Changes' plain rows (HAL-21397), late
  * because it turns on the demo's history, then a Ctrl-click and Ctrl Enter on a row of that list,
  * which each open the row's item in a new tab and close that tab again (HAL-22658),
- * then the Library's list column in a wide window (HAL-21710), then Ctrl Enter on the rail's
- * Inbox, which opens it in a new tab and closes that tab again (HAL-22641), then the WSL setup
+ * then the Library's list column in a wide window (HAL-21710), then Home's pinned chats
+ * (HAL-22607), which start four AI chats and leave three of them pinned, then Ctrl Enter on the
+ * rail's Inbox, which opens it in a new tab and closes that tab again (HAL-22641), then the WSL setup
  * from the pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is
  * ready,
  * then Code's page from the rail
@@ -206,6 +208,7 @@ export const clickTestSteps: readonly Step[] = [
   runCanvasFailed,
   librarySections,
   libraryListColumn,
+  homePinnedChats,
   railNewTabKey,
   sandboxWslSetup,
   railEntryWindow,
