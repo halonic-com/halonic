@@ -8,7 +8,7 @@ When the app gives the workspace window a sample host, the Welcome screen shall 
 
 ## Examples
 
-- Given the host creates `Acme sample`, then the window shows that workspace and the toast "Created Acme sample".
+- Given the host creates `Acme sample`, then the window shows that workspace and the toast "Created Acme sample.".
 - Given the host creates `Acme sample`, then its tab shows Support reply, and Back goes to the Workflows list.
 - Given a workspace opened from Recent that is not a sample, then it opens on Home.
 - Given the host says it can't write to Documents, then Welcome shows the reason and no workspace opens.
