@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22662 (Liam's plan approval: PR C, with the open and close order, the id-0 rule and the forged-frame test)
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:rxx9NX3V2+obMKaQXrVmI0jIVa5A3wU0I/gQqK3l8t6I5xoHz0s5/F3okSVbWaaepQmQodnQSa58ur2GiW+RBg==
 
 ## What changes
 
