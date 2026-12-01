@@ -3,6 +3,7 @@
 - Task: HAL-22462
 - Approval: HAL-22456, the maintainer chose option 2 on the task and signs this note
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:x8TXXwIc8Nfb4kZpDW5U4sr1l2KWQszUjWCV6855qkqSRysU4ot42++R+nt9Gy4+DrhOFlzDbr2BN1E2BZcaDA==
 
 ## What changes
 
