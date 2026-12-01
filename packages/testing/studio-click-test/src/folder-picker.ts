@@ -5,14 +5,16 @@ import { type RunPowershell, runPowershell } from "./powershell.ts";
 /**
  * Picks a folder in the shell's folder picker, as a person would (HAL-22571). The picker is the
  * Windows folder dialog, which WebDriver can't reach, so the click test finds it with Windows UI
- * Automation, as `shell-dialog.ts` finds the shell's task dialogs: a dialog window (`#32770`) that
- * holds the edit box named `Folder:`. The shell gives the picker Studio's window as its owner, and
- * UI Automation lists an owned dialog under its owner, not under the desktop, so the script looks
- * among the desktop's windows and among each one's children (HAL-22695: step 83 looked only at
- * the desktop's, and missed the picker while the shell waited on `pick_folder`). The script types the folder's path there and presses
- * Select Folder, by its Invoke pattern or else with BM_CLICK to the button's window. If the dialog
- * is still open after that, it prints what the dialog holds for the job log; if none showed, the
- * names of the dialogs that did.
+ * Automation, as `shell-dialog.ts` finds the shell's task dialogs: a dialog window (`#32770`) with
+ * a Select Folder button and the folder's edit box. The shell gives the picker Studio's window as
+ * its owner, and UI Automation lists an owned dialog under its owner, not under the desktop, so the
+ * script looks among the desktop's windows and among each one's children (HAL-22695: step 83
+ * looked only at the desktop's, and missed the picker while the shell waited on `pick_folder`).
+ * The box is the edit named `Folder:`, or else the one with the common dialog's id for it, `edt1`
+ * (1152) or `cmb13`'s (1148): on the runner the picker showed with no edit by that name. The
+ * script types the folder's path there and presses Select Folder, by its Invoke pattern or else
+ * with BM_CLICK to the button's window. If the dialog is still open after that, it prints what the
+ * dialog holds for the job log; if none showed, each open dialog's name and edit and combo boxes.
  */
 const pickScript = `
 Add-Type -AssemblyName UIAutomationClient
@@ -24,19 +26,28 @@ $descendants = [System.Windows.Automation.TreeScope]::Descendants
 $invokable = [System.Windows.Automation.InvokePattern]::Pattern
 $valued = [System.Windows.Automation.ValuePattern]::Pattern
 $dialogIs = New-Object System.Windows.Automation.PropertyCondition($automation::ClassNameProperty, '#32770')
-$folderBoxIs = New-Object System.Windows.Automation.AndCondition(
-  (New-Object System.Windows.Automation.PropertyCondition($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)),
-  (New-Object System.Windows.Automation.PropertyCondition($automation::NameProperty, 'Folder:')))
+$editIs = New-Object System.Windows.Automation.PropertyCondition($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::Edit)
+$boxLike = New-Object System.Windows.Automation.OrCondition($editIs,
+  (New-Object System.Windows.Automation.PropertyCondition($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
 $selectIs = New-Object System.Windows.Automation.PropertyCondition($automation::NameProperty, 'Select Folder')
+$folderBoxIds = @('1152', '1148')
 function Get-Dialogs {
   $root = $automation::RootElement
   foreach ($window in @($root) + @($root.FindAll($children, $anything))) {
     $window.FindAll($children, $dialogIs)
   }
 }
+function Find-FolderBox($dialog) {
+  foreach ($edit in $dialog.FindAll($descendants, $editIs)) {
+    $current = $edit.Current
+    if ($current.Name -eq 'Folder:' -or $current.AutomationId -in $folderBoxIds) { return $edit }
+  }
+  return $null
+}
 function Find-Picker {
   foreach ($dialog in Get-Dialogs) {
-    $box = $dialog.FindFirst($descendants, $folderBoxIs)
+    if ($null -eq $dialog.FindFirst($descendants, $selectIs)) { continue }
+    $box = Find-FolderBox $dialog
     if ($null -ne $box) { return @($dialog, $box) }
   }
   return $null
@@ -68,8 +79,11 @@ do {
   }
   Start-Sleep -Milliseconds 500
 } while ((Get-Date) -lt $deadline)
-$open = Get-Dialogs | ForEach-Object { "'$($_.Current.Name)'" }
-if ($null -ne $open) { [Console]::Out.WriteLine("Dialogs open without a Folder: box: " + ($open -join '; ')) }
+$open = Get-Dialogs | ForEach-Object {
+  $boxes = $_.FindAll($descendants, $boxLike) | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)' #$($_.Current.AutomationId)" }
+  "'$($_.Current.Name)' [" + ($boxes -join ', ') + "]"
+}
+if ($null -ne $open) { [Console]::Out.WriteLine("Dialogs open without a folder box: " + ($open -join '; ')) }
 exit 3
 `;
 

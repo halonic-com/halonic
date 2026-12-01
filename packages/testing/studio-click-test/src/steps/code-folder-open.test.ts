@@ -119,6 +119,18 @@ verifies("studio-click-test.code-folder-open-step", () => {
       expect(script).toMatch(/function Find-Picker \{\s+foreach \(\$dialog in Get-Dialogs\)/);
     });
 
+    it("finds the picker's box by the common dialog's id too, not only by its name", async () => {
+      // On the runner the Select Folder dialog showed with no edit named "Folder:" (HAL-22695).
+      const runner = fakeRunner({ code: 0, output: "" });
+      await pickInFolderPicker(pickedFolder, 30_000, runner.run);
+      const [script] = runner.scripts;
+      expect(script).toContain("$folderBoxIds = @('1152', '1148')");
+      expect(script).toContain("$current.AutomationId -in $folderBoxIds");
+      expect(script).toContain(
+        "if ($null -eq $dialog.FindFirst($descendants, $selectIs)) { continue }",
+      );
+    });
+
     it("says when no picker showed in time, and passes on what the script printed", async () => {
       const notShown = fakeRunner({ code: 3, output: "" });
       await expect(pickInFolderPicker(pickedFolder, 30_000, notShown.run)).resolves.toBe(
