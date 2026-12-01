@@ -325,6 +325,7 @@ fn shell<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             agent_host::agent_host_stream_end,
             agent_host::choice_save::agent_host_sandbox_choice_save,
             agent_host::choice_native::agent_host_sandbox_choice_native,
+            agent_host::workspace_location::agent_host_workspace_location,
             agent_host::paperclip_key::agent_host_paperclip_restore,
             agent_host::paperclip_key::agent_host_paperclip_key_kept,
             agent_host::updates::agent_host_security_updates,

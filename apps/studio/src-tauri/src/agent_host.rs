@@ -57,6 +57,10 @@ pub mod choice_save;
 #[path = "agent_host_choice_native.rs"]
 pub mod choice_native;
 
+#[path = "agent_host_workspace_location.rs"]
+pub mod workspace_location;
+use workspace_location::WorkspaceMounts;
+
 #[path = "agent_host_unfenced_allow.rs"]
 mod unfenced_allow;
 
@@ -161,6 +165,9 @@ pub struct AgentHostState {
     runtime_update: RuntimeUpdateKept,
     /// How far Studio's start has got, for `start_status`.
     progress: StartProgress,
+    /// The Windows folders mounted in the distro and named to the host
+    /// (`agent_host_workspace_location.rs`).
+    workspace_mounts: WorkspaceMounts,
     launch: Launch,
 }
 
