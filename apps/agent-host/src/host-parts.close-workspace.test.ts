@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, realpath, rm, symlink } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConnectorClient } from "@halonicjs/ports";
@@ -78,7 +79,7 @@ verifies("agent-host.opened-workspaces", () => {
       const shell = channelOver(roots, table);
       shell.notice("open_workspace", workspace);
       const connector = idleConnector();
-      const id = table.add(connector, [], await realpath(workspace)) ?? "";
+      const id = table.add(connector, [], realpathSync(workspace)) ?? "";
 
       shell.notice("close_workspace", workspace);
       await eventually(() => shell.noticed() === 2);
@@ -97,7 +98,7 @@ verifies("agent-host.opened-workspaces", () => {
         ...idleConnector(),
         close: () => Promise.reject(new Error("stuck holding acme-token-123")),
       };
-      const id = table.add(stuck, ["acme-token-123"], await realpath(workspace)) ?? "";
+      const id = table.add(stuck, ["acme-token-123"], realpathSync(workspace)) ?? "";
 
       shell.notice("close_workspace", workspace);
       await eventually(() => shell.noticed() === 2);
@@ -112,9 +113,10 @@ verifies("agent-host.opened-workspaces", () => {
 
   describe("closeOpenedWorkspace", () => {
     it("takes out the folder a link names, by its real path", async () => {
-      const real = await realpath(workspace);
+      const real = realpathSync(workspace);
       const link = join(scratch, "acme-link");
-      await symlink(workspace, link);
+      // A junction, so Windows makes it without the right to make links.
+      await symlink(workspace, link, "junction");
       const roots = [real];
 
       expect(closeOpenedWorkspace(roots, new Set([real]), link)).toBe(real);
@@ -122,7 +124,7 @@ verifies("agent-host.opened-workspaces", () => {
     });
 
     it("takes out a folder already removed, by the path as named", async () => {
-      const real = await realpath(workspace);
+      const real = realpathSync(workspace);
       await rm(workspace, { recursive: true });
       const roots = [real];
 
@@ -131,7 +133,7 @@ verifies("agent-host.opened-workspaces", () => {
     });
 
     it("leaves a folder the shell's notices didn't add", async () => {
-      const real = await realpath(workspace);
+      const real = realpathSync(workspace);
       const roots = [real];
 
       expect(closeOpenedWorkspace(roots, new Set(), workspace)).toBeUndefined();
