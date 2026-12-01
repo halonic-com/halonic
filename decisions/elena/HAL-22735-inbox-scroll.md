@@ -2,6 +2,7 @@
 
 - Approval: Liam (workflow) on PR 7517, for HAL-22735
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:PPcxcyw+Spjp2HOfnM35JWGxwl0v1yX+9MZyQ4aH8bVk4APuM9quYTHdfklGiOi9Wlpm0UN4tO+7pRmWWSHKCQ==
 
 ## What changes
 
