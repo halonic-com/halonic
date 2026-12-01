@@ -322,7 +322,7 @@ function ConversationHeader({
     <ContentHeader
       picture={<ChatAvatar row={row} pictures={pictures} size="header" />}
       title={chatName(row)}
-      line={[row.source?.label ?? "", activity].filter((part) => part !== "").join(" · ")}
+      line={<HeaderLine names={row.source?.label ?? ""} state={activity} />}
       actions={
         <>
           {children}
@@ -332,5 +332,25 @@ function ConversationHeader({
         </>
       }
     />
+  );
+}
+
+/**
+ * The line under the chat's name: the connection's names, then the agent's state. The state is
+ * the part that changes, so it never shrinks; the names take the ellipsis instead: "Paperclip ·
+ * Ac… · Idle" (Noah's look check of 0.2.1, HAL-22593).
+ */
+function HeaderLine({ names, state }: { readonly names: string; readonly state: string }) {
+  if (names === "") return state;
+  if (state === "") return names;
+  return (
+    <span className="flex min-w-0">
+      <span data-header-names className="min-w-0 truncate">
+        {names}
+      </span>
+      <span data-header-state className="shrink-0 whitespace-pre">
+        {` · ${state}`}
+      </span>
+    </span>
   );
 }

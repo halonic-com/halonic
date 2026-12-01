@@ -8,6 +8,13 @@ import { messengerWords } from "../messenger-words.ts";
 const words = listWords.search;
 
 /**
+ * The kit's icon button size on a touch screen and a phone, as the buttons beside the icon have:
+ * 40px with a 48px hit area, 48px on a phone (Noah's look check of 0.2.1, HAL-22593).
+ */
+export const iconTouchSize =
+  "inline-grid place-items-center touch:size-control-lg touch:hit-touch phone:size-touch";
+
+/**
  * The chat search (`messenger.chat-search`): `search` is undefined while it is closed. Ctrl+K (Cmd+K
  * on macOS) opens it and puts focus in its field while the Messenger shows; the Studio's command
  * palette leaves a Ctrl+K handled here alone, so everywhere else it stays the palette. `found` is
@@ -85,7 +92,7 @@ export function ListHeader({
           title={words.button}
           aria-label={words.button}
           onClick={() => onSearch("")}
-          className="rounded-sm p-1 text-fg-muted hover:text-fg focus-ring *:size-4"
+          className={`rounded-sm p-1 text-fg-muted hover:text-fg focus-ring *:size-4 ${iconTouchSize}`}
         >
           <SearchIcon />
         </button>

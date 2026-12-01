@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
+import { verifies } from "@halonicjs/testing-spec";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { button, polyfillModals } from "../test-support/modal.ts";
+import { byText, openChat, openMessenger, press } from "../test-support/page.tsx";
+import { unmountAll } from "../test-support/render.tsx";
+
+beforeEach(polyfillModals);
+afterEach(() => {
+  unmountAll();
+  vi.unstubAllGlobals();
+});
+
+/** Acme's Chief, Idle, who wrote last, and Mail triage. */
+function acme() {
+  const messaging = new FakeAgentMessaging();
+  const source = messaging.addSource({ label: "Paperclip · Acme" });
+  const chief = messaging.addConversation(messaging.addAgent(source.id, { name: "Chief" }).id);
+  messaging.addMessage(chief.id, { body: "Shall I merge #12?" });
+  const triage = messaging.addAgent(source.id, { name: "Mail triage" });
+  messaging.addMessage(messaging.addConversation(triage.id).id, { body: "Sorted 14 messages." });
+  return messaging;
+}
+
+/** A touch screen: `(pointer: coarse)` matches, every other query doesn't. */
+function touchScreen() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("pointer: coarse"),
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+}
+
+const classesOf = (element: Element | null | undefined) => element?.className.split(" ") ?? [];
+
+/** The kit's icon button on a touch screen: 40px, a 48px hit area, 48px on a phone. */
+const touchSize = ["touch:size-control-lg", "touch:hit-touch", "phone:size-touch"];
+
+verifies("messenger.touch-and-narrow", () => {
+  describe("on a touch screen", () => {
+    it("gives Search chats and Find in this chat the kit's icon button touch size", async () => {
+      const page = await openMessenger(acme());
+      expect(classesOf(page.querySelector("nav [data-chat-search]"))).toEqual(
+        expect.arrayContaining(touchSize),
+      );
+      await openChat(page, "Chief");
+      expect(classesOf(page.querySelector("main header [data-find]"))).toEqual(
+        expect.arrayContaining(touchSize),
+      );
+    });
+
+    it("keeps each row's time and shows no Mark as read or unread, which ··· still has", async () => {
+      touchScreen();
+      const page = await openMessenger(acme());
+      const rows = [...page.querySelectorAll("nav li[data-row-id]")];
+      expect(rows.length).toBeGreaterThan(1);
+      for (const row of rows) {
+        expect(row.querySelectorAll("button")).toHaveLength(1);
+      }
+
+      await openChat(page, "Chief");
+      await press(button("More actions for Chief", page.querySelector("main header") ?? page));
+      expect(byText(page, "[role=menuitem]", "Mark as unread")).toBeDefined();
+    });
+
+    it("still shows the row's action with a fine pointer", async () => {
+      const page = await openMessenger(acme());
+      const chief = byText(page, "nav li", "Chief");
+      expect(chief?.querySelector('button[aria-label="Mark as read: Chief"]')).not.toBeNull();
+    });
+  });
+
+  describe("in a narrow window", () => {
+    it("leads Back to chats with a back chevron on the header picture's left edge", async () => {
+      const page = await openMessenger(acme(), [], true);
+      await openChat(page, "Chief");
+      const back = byText(page, "main button", "Back to chats");
+      const chevron = back?.querySelector("svg");
+
+      expect(chevron).not.toBeNull();
+      expect(classesOf(chevron?.closest("[data-back-chevron]"))).toContain("rotate-180");
+      // The button's 1px border, 10px padding and the chevron's 5px inset make the header's 16px;
+      // on touch and a phone its 16px padding is 6px more, which the row takes back.
+      expect(classesOf(back?.parentElement)).toEqual(
+        expect.arrayContaining(["ps-0", "touch:-ms-1.5", "phone:-ms-1.5"]),
+      );
+    });
+  });
+
+  describe("the chat header's line", () => {
+    it("never cuts the agent's state; the connection's names take the ellipsis", async () => {
+      const page = await openMessenger(acme());
+      await openChat(page, "Chief");
+      const names = page.querySelector("main header [data-header-names]");
+      const state = page.querySelector("main header [data-header-state]");
+
+      expect(names?.textContent).toBe("Paperclip · Acme");
+      expect(classesOf(names)).toEqual(expect.arrayContaining(["min-w-0", "truncate"]));
+      expect(state?.textContent).toBe(" · Idle");
+      expect(classesOf(state)).toEqual(expect.arrayContaining(["shrink-0", "whitespace-pre"]));
+    });
+  });
+});

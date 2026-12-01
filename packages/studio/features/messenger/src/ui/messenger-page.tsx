@@ -1,6 +1,6 @@
 import { type PreferenceStore, preferenceStoreKey } from "@halonicjs/app";
 import type { MessagingId } from "@halonicjs/ports";
-import { Button, useNarrow, useToastStore } from "@halonicjs/studio-kit";
+import { Button, ChevronRightIcon, useNarrow, useToastStore } from "@halonicjs/studio-kit";
 import type { ChatOpens } from "@halonicjs/studio-services";
 import {
   connectFrom,
@@ -293,6 +293,23 @@ const studioPageClass = "flex h-full min-h-0 min-w-0 flex-1";
 const contentPaneClass = "flex min-h-0 min-w-0 flex-1 flex-col bg-app-panel";
 
 /**
+ * **Back to chats**'s row. The chevron's first painted pixel sits on the chat header's picture,
+ * 16px in (Noah's look check of 0.2.1, HAL-22593): the button's 1px border, its 10px padding and
+ * the chevron's 5px inset make 16px; on a touch screen and a phone its padding is 16px, so the row
+ * steps 6px back.
+ */
+const backRowClass = "ps-0 pe-2 pt-2 touch:-ms-1.5 phone:-ms-1.5";
+
+/** The back chevron: the kit's chevron turned to point back, the way the words read. */
+function BackChevron() {
+  return (
+    <span data-back-chevron className="inline-grid size-full rotate-180 rtl:rotate-0 *:size-full">
+      <ChevronRightIcon />
+    </span>
+  );
+}
+
+/**
  * The content pane: the open chat, "Needs you" or the panel's one message, under **Back to chats**
  * while one pane shows at a time. It is the window's `main` landmark in the Messenger's own window;
  * the Studio window's page is that landmark already, so there it is a plain `div`.
@@ -319,8 +336,8 @@ function ContentPane({
       className={contentPaneClass}
     >
       {onBack === undefined ? null : (
-        <div className="px-2 pt-2">
-          <Button variant="ghost" size="sm" onClick={onBack}>
+        <div className={backRowClass}>
+          <Button variant="ghost" size="sm" icon={<BackChevron />} onClick={onBack}>
             {messengerWords.backToChats}
           </Button>
         </div>
