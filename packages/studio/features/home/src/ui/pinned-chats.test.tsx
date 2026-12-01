@@ -151,6 +151,26 @@ verifies("home.pinned-chats", () => {
     );
   });
 
+  it("leaves the full line readable, reads it out once and shows no toast beside the list", async () => {
+    const chats = chatsOf(fourChats);
+    const context = contextWith(chats);
+    const toasts = createToastStore();
+    const toastShown = vi.spyOn(toasts, "show");
+    const page = await show(context, false, toasts);
+    for (const chat of ["digest", "billing", "onboarding"])
+      await pickPin(page, chats, context, chat);
+    await pickPin(page, chats, context, "triage");
+    const line = page.querySelector("[data-pins-full]");
+    expect(line?.textContent).toBe("You can pin up to 3 chats.");
+    expect(line?.closest("[aria-hidden]")).toBeNull();
+    expect(line?.closest("[aria-live], [role=status], [role=alert]")).toBeNull();
+    const fullReadOuts = vi
+      .mocked(context.announcer.announce)
+      .mock.calls.filter(([words]) => words === "You can pin up to 3 chats.");
+    expect(fullReadOuts).toHaveLength(1);
+    expect(toastShown).not.toHaveBeenCalled();
+  });
+
   it("says a fourth pin in a toast while one pane shows the chat", async () => {
     const chats = chatsOf(fourChats);
     const context = contextWith(chats);
