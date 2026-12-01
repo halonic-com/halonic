@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+
+import { verifies } from "@halonicjs/testing-spec";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { normalAddressOf } from "./served-shortcut.ts";
+import { type StartedStudio, startStudio } from "./start-studio.ts";
+
+/** A phone's window, 390px wide with a touchscreen. Each `(width < Npx)` query matches below N. */
+function phoneMediaQueries(query: string): MediaQueryList {
+  const below = Number(/\(width < (\d+)px\)/.exec(query)?.[1] ?? Number.NaN);
+  return {
+    matches: query === "(pointer: coarse)" || 390 < below,
+    media: query,
+    onchange: null,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    dispatchEvent: () => false,
+  };
+}
+
+/** The phone's bottom bar. */
+const bottomBar = 'nav[aria-label="Places"]';
+
+let element: HTMLElement;
+let started: StartedStudio | undefined;
+
+beforeEach(() => {
+  window.matchMedia = phoneMediaQueries;
+  element = document.createElement("div");
+  document.body.append(element);
+});
+
+afterEach(async () => {
+  await started?.stop();
+  started = undefined;
+  element.remove();
+  window.history.replaceState(null, "", "/");
+});
+
+/** Starts the served Studio on Acme at `address`, on a phone. */
+function startAt(address: string): StartedStudio {
+  window.history.replaceState(null, "", address);
+  return startStudio({
+    element,
+    window,
+    userAgent: "Mozilla/5.0 (Linux; Android 15)",
+    fetch: async (path) =>
+      path === "/api/workspace"
+        ? Response.json({ name: "Acme", sample: false, folder: "~/Projects/acme" })
+        : Response.json({ runs: [] }),
+  });
+}
+
+/** The element `selector` finds, once the page draws it. */
+function shown(selector: string): Promise<Element> {
+  return vi.waitFor(
+    () => {
+      const found = element.querySelector(selector);
+      expect(found).not.toBeNull();
+      return found as Element;
+    },
+    { timeout: 4_000 },
+  );
+}
+
+verifies("shell.phone-shortcut", () => {
+  it("shows the Inbox alone, without the bottom bar, at /?app=inbox", async () => {
+    started = startAt("/?app=inbox");
+
+    await shown('[data-focused-app="inbox"]');
+    await vi.waitFor(() => expect(document.title).toBe("Inbox · Acme · Halonic Inbox"), {
+      timeout: 4_000,
+    });
+    expect(element.querySelector(bottomBar)).toBeNull();
+  });
+
+  it("shows Home's page alone at /?app=home", async () => {
+    started = startAt("/?app=home");
+
+    await shown('[data-rail-entry-window="home"]');
+    expect(element.querySelector(bottomBar)).toBeNull();
+  });
+
+  it("keeps today's layout at the normal address", async () => {
+    started = startAt("/");
+
+    await shown(bottomBar);
+    expect(element.querySelector("[data-focused-app]")).toBeNull();
+  });
+
+  it("keeps today's layout for Settings and for a sub-app the served Studio doesn't have", async () => {
+    for (const address of ["/?app=settings", "/?app=messenger", "/?app=nothing"]) {
+      started = startAt(address);
+      await shown(bottomBar);
+      expect(element.querySelector("[data-focused-app]")).toBeNull();
+      await started.stop();
+      started = undefined;
+    }
+  });
+
+  it("opens Studio at the page's own address, without the shortcut's query", () => {
+    const page = { location: { pathname: "/studio/", search: "?app=inbox" } };
+
+    expect(normalAddressOf(page)).toBe("/studio/");
+    expect(normalAddressOf({})).toBe("/");
+  });
+});
