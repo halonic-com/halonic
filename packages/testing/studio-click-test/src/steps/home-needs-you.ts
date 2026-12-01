@@ -66,10 +66,30 @@ function startRuns(context: StepContext): Promise<StepOutcome> {
   });
 }
 
-/** Opens the Inbox and reads how many rows its list column holds before the first Send. */
+/** The Inbox list column step allows this long for its list; so does the count. */
+const listWaitMs = 30_000;
+
+/** The list column's loading skeleton: the kit List draws it, with no rows, while loading. */
+export const inboxBusy = `${listColumnParts.list}//div[@aria-busy='true']`;
+
+/** Whether the list column holds no loading skeleton, waiting at most `waitMs` for it to go. */
+async function loaded(context: StepContext, waitMs: number): Promise<boolean> {
+  const pollEveryMs = 1000;
+  for (let waited = 0; waited <= waitMs; waited += pollEveryMs) {
+    if ((await context.driver.count(inboxBusy)) === 0) return true;
+    await context.sleep(pollEveryMs);
+  }
+  return false;
+}
+
+/**
+ * Opens the Inbox and reads how many rows its list column holds before the first Send, once the
+ * list has drawn and loaded: a skeleton shows no rows, so an early count reads 0 (HAL-22533).
+ */
 async function rowsBefore(context: StepContext): Promise<number> {
   await openPlace(context, screenText.inbox.text);
-  await foundWithin(context, listColumnParts.list, 10_000);
+  await foundWithin(context, listColumnParts.list, listWaitMs);
+  await loaded(context, listWaitMs);
   return context.driver.count(inboxRows);
 }
 
