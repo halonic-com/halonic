@@ -5,6 +5,7 @@
   range's bottom on an excluded or paid-API seat). Nora reviews the change on HAL-19354; Liam
   signs this note.
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:s2Y2MqONdgrMGdTA3oKFNf1xtRqVpNPUQLPVyguSPc0CA2NqEtGwFcB4ueC1pvhR+d2RvSGZ8m8viJNFJwvTBA==
 
 ## What changes
 
