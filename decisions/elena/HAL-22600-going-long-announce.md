@@ -1,0 +1,15 @@
+# Decision: the first-run bar says when Something wrong? appears during a long run
+
+- Approval: https://paperclip.halonic.com/HAL/issues/HAL-22600 (the accessibility finding from the post-merge check on HAL-22597 asks for the line and the example)
+- Kind: user-visible
+
+10 seconds into the first run, **Something wrong?** joins the first-run bar without moving the focus, so a
+screen reader user waiting on the run page never learned it was there. The requirement gains one sentence:
+the bar says once, politely through the window's announcer, "The run is taking a while. Something wrong?
+is in the first-run bar.", leaves the focus where it is, and says nothing where the button is there from
+the start (after a failed run, at Approve). One example is added. Nothing else in the requirement changes,
+and no test was weakened.
+
+## Covers
+
+- first-run.bar

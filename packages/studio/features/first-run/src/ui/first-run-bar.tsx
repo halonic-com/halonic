@@ -49,7 +49,10 @@ export function FirstRunBar({ context }: StripProps) {
   // On a phone the strip can wrap, and a rail would start a line, so it has none there.
   const rails = usePresentation() !== "phone";
   const focusPageStartAfterDraw = usePageStartFocusAfterDraw();
-  const goingLong = useGoingLong(state.kind === "on" && firstRun.isOnHere && isRunGoing(state));
+  const goingLong = useGoingLong(
+    state.kind === "on" && firstRun.isOnHere && isRunGoing(state),
+    () => context.announcer.announce(barWords.goingLong, "polite"),
+  );
   if (showsWin) {
     return (
       <section aria-label={barWords.label} className={barClasses}>
@@ -232,14 +235,22 @@ export function useFirstRunState(firstRun: FirstRun) {
 
 /**
  * Whether the run has been going {@link SOMETHING_WRONG_AFTER_MS} since the bar saw it start. A new
- * run, after a failed, cancelled or rejected one, counts from its own start.
+ * run, after a failed, cancelled or rejected one, counts from its own start. `onGoingLong` is
+ * called once when that time is up, from the timer rather than a draw, so a later draw never
+ * repeats it.
  */
-function useGoingLong(going: boolean): boolean {
+function useGoingLong(going: boolean, onGoingLong: () => void): boolean {
   const [goingLong, setGoingLong] = useState(false);
+  // The latest callback, so a new one each draw doesn't restart the count.
+  const onGoingLongNow = useRef(onGoingLong);
+  onGoingLongNow.current = onGoingLong;
   useEffect(() => {
     setGoingLong(false);
     if (!going) return;
-    const timer = setTimeout(() => setGoingLong(true), SOMETHING_WRONG_AFTER_MS);
+    const timer = setTimeout(() => {
+      setGoingLong(true);
+      onGoingLongNow.current();
+    }, SOMETHING_WRONG_AFTER_MS);
     return () => clearTimeout(timer);
   }, [going]);
   return goingLong;
