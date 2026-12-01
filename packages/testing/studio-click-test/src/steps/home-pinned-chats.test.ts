@@ -11,25 +11,33 @@ import {
   pinnedAt,
   pinnedChatTitles,
   pinnedRowOf,
+  pinOrder,
 } from "./home-pinned-chats.ts";
+
+/** What a fourth pin does: the app's answer, or one of the ways it can go wrong. */
+type FourthPin = "keeps three" | "adds it" | "replaces the oldest" | "unpins one";
 
 /** What differs from a healthy Home: the tests below each break one part. */
 interface HomeOptions {
   /** Pin chat puts the chat last under "Pinned" rather than first. */
   readonly pinsLast?: boolean;
+  /** Under the newest pin, Home sorts the others newest chat first, not last pinned first. */
+  readonly restNewestFirst?: boolean;
   /** Chats pinned before the step, such as a run before it left. */
   readonly pinnedBefore?: readonly string[];
-  /** Home keeps no more than 3 pins; false pins a fourth too. */
-  readonly keepsThree?: boolean;
+  /** What a fourth pin does. */
+  readonly fourthPin?: FourthPin;
   /** A fourth pin shows "You can pin up to 3 chats.". */
   readonly saysFull?: boolean;
   /** A sent chat joins the list. */
   readonly listsSent?: boolean;
+  /** The buttons and parts Home doesn't draw. */
+  readonly missing?: readonly ("Home" | "New chat" | "draft box" | "Send" | "Pin chat")[];
 }
 
 /** Home's list column and its open chat, answering the step's clicks as the app does. */
 function homeWith(options: HomeOptions = {}): FakeStudio {
-  const { pinsLast = false, keepsThree = true, saysFull = true, listsSent = true } = options;
+  const { fourthPin = "keeps three", saysFull = true, listsSent = true, missing = [] } = options;
   const studio = fakeStudio("Acme Home");
   const pins = [...(options.pinnedBefore ?? [])];
   let typed = "";
@@ -48,12 +56,34 @@ function homeWith(options: HomeOptions = {}): FakeStudio {
       drawn.add(xpath);
     }
   };
-  button(studio, "main", "Home");
-  button(studio, "main", "New chat", () => studio.elements.set(homePinnedParts.box, 1));
-  studio.onType.set(homePinnedParts.box, () => {
+  const pin = (title: string) => {
+    if (options.pinsLast) pins.push(title);
+    else pins.unshift(title);
+    if (!options.restNewestFirst) return;
+    const startOrder: readonly string[] = pinnedChatTitles;
+    const rest = pins
+      .splice(1)
+      .sort((left, right) => startOrder.indexOf(right) - startOrder.indexOf(left));
+    pins.push(...rest);
+  };
+  const pinFourth = (title: string) => {
+    if (saysFull) studio.elements.set(homePinnedParts.pinsFull, 1);
+    if (fourthPin === "adds it") pins.unshift(title);
+    if (fourthPin === "replaces the oldest") pins.splice(-1, 1, title);
+    if (fourthPin === "unpins one") pins.pop();
+  };
+  const isMissing = (part: string) => (missing as readonly string[]).includes(part);
+  const drawButton = (name: string, press?: () => void) => {
+    if (!isMissing(name)) button(studio, "main", name, press);
+  };
+  drawButton("Home");
+  drawButton("New chat", () => {
+    if (!isMissing("draft box")) studio.elements.set(homePinnedParts.draftBox, 1);
+  });
+  studio.onType.set(homePinnedParts.draftBox, () => {
     typed = studio.typed.at(-1) ?? "";
   });
-  button(studio, "main", "Send", () => {
+  drawButton("Send", () => {
     if (!listsSent) return;
     const title = typed;
     studio.elements.set(homeChatRow(title), 1);
@@ -62,16 +92,19 @@ function homeWith(options: HomeOptions = {}): FakeStudio {
     });
   });
   for (const title of pinnedChatTitles) button(studio, "main", homeChatMenu(title));
-  button(studio, "main", "Pin chat", () => {
+  drawButton("Pin chat", () => {
     if (open === undefined) return;
-    if (pins.length >= 3 && keepsThree) {
-      if (saysFull) studio.elements.set(homePinnedParts.pinsFull, 1);
-    } else if (pinsLast) pins.push(open);
-    else pins.unshift(open);
+    if (pins.length >= 3) pinFourth(open);
+    else pin(open);
     draw();
   });
   draw();
   return studio;
+}
+
+/** The step's outcome on a Home with `options`. */
+function runOn(options: HomeOptions) {
+  return homePinnedChats.run(homeWith(options).context);
 }
 
 verifies("studio-click-test.home-pinned-chats-step", () => {
@@ -86,40 +119,77 @@ verifies("studio-click-test.home-pinned-chats-step", () => {
       expect(studio.resizes[0]).toEqual({ width: 1280, height: 800 });
     });
 
+    it("pins in an order that differs from the order it starts the chats", () => {
+      expect(pinOrder).not.toEqual(pinnedChatTitles.slice(0, 3));
+      expect(pinOrder).not.toEqual(pinnedChatTitles.slice(0, 3).reverse());
+    });
+
     it("fails as NOT_PINNED_FIRST when Pin chat puts the chat last", async () => {
-      await expect(
-        homePinnedChats.run(homeWith({ pinsLast: true }).context),
-      ).resolves.toMatchObject({ passed: false, code: "NOT_PINNED_FIRST" });
+      await expect(runOn({ pinsLast: true })).resolves.toMatchObject({
+        passed: false,
+        code: "NOT_PINNED_FIRST",
+      });
+    });
+
+    it("fails as PINS_OUT_OF_ORDER when the earlier pins sort newest chat first", async () => {
+      await expect(runOn({ restNewestFirst: true })).resolves.toMatchObject({
+        passed: false,
+        code: "PINS_OUT_OF_ORDER",
+      });
     });
 
     it("fails as PINS_OUT_OF_ORDER when Pinned holds more than the three", async () => {
       await expect(
-        homePinnedChats.run(
-          homeWith({ pinnedBefore: ["Acme old pin"], keepsThree: false }).context,
-        ),
-      ).resolves.toMatchObject({ passed: false, code: "PINS_OUT_OF_ORDER" });
+        runOn({ pinnedBefore: ["Acme old pin"], fourthPin: "adds it" }),
+      ).resolves.toMatchObject({
+        passed: false,
+        code: "PINS_OUT_OF_ORDER",
+      });
     });
 
     it("fails as NO_PINS_FULL when a fourth pin shows no message", async () => {
-      await expect(
-        homePinnedChats.run(homeWith({ saysFull: false }).context),
-      ).resolves.toMatchObject({ passed: false, code: "NO_PINS_FULL" });
+      await expect(runOn({ saysFull: false })).resolves.toMatchObject({
+        passed: false,
+        code: "NO_PINS_FULL",
+      });
     });
 
-    it("fails as FOURTH_PINNED when a fourth pin is kept", async () => {
-      const studio = homeWith({ keepsThree: false });
-      // The message shows, but the fourth is pinned anyway.
-      studio.elements.set(homePinnedParts.pinsFull, 1);
-      await expect(homePinnedChats.run(studio.context)).resolves.toMatchObject({
+    it("fails as FOURTH_PINNED when a fourth pin replaces one of the three", async () => {
+      await expect(runOn({ fourthPin: "replaces the oldest" })).resolves.toMatchObject({
+        passed: false,
+        code: "FOURTH_PINNED",
+      });
+    });
+
+    it("fails as FOURTH_PINNED when a fourth pin unpins one of the three", async () => {
+      await expect(runOn({ fourthPin: "unpins one" })).resolves.toMatchObject({
+        passed: false,
+        code: "FOURTH_PINNED",
+      });
+    });
+
+    it("fails as FOURTH_PINNED when a fourth pin is kept with the three", async () => {
+      await expect(runOn({ fourthPin: "adds it" })).resolves.toMatchObject({
         passed: false,
         code: "FOURTH_PINNED",
       });
     });
 
     it("fails as CHAT_NOT_LISTED when a sent chat isn't listed", async () => {
-      await expect(
-        homePinnedChats.run(homeWith({ listsSent: false }).context),
-      ).resolves.toMatchObject({ passed: false, code: "CHAT_NOT_LISTED" });
+      await expect(runOn({ listsSent: false })).resolves.toMatchObject({
+        passed: false,
+        code: "CHAT_NOT_LISTED",
+      });
+    });
+
+    it.each([
+      ["Home", "NO_HOME"],
+      ["New chat", "NO_NEW_CHAT"],
+      ["draft box", "NO_CHAT_BOX"],
+      ["Send", "NO_SEND"],
+      ["Pin chat", "NO_PIN_CHAT"],
+    ] as const)("fails when Home draws no %s, as %s", async (part, code) => {
+      await expect(runOn({ missing: [part] })).resolves.toMatchObject({ passed: false, code });
     });
 
     it("is in the click test's steps", () => {
