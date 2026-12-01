@@ -32,6 +32,25 @@ test("at 320 × 568 the bars stay on screen while the page scrolls", async ({ pa
   expect(await bars(page)).toEqual({ top: 0, bottom: 568 });
 });
 
+// The page's `sr-only` line below the fold is absolutely placed: held by `main`, it leaves the
+// document the window's height, so the window itself never scrolls the bars away (HAL-22659).
+test("at 320 × 568 an sr-only line below the fold doesn't make the window scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/bottom-navigation.html?long");
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+
+  const document = await page.evaluate(() => ({
+    scrollHeight: window.document.documentElement.scrollHeight,
+    innerHeight: window.innerHeight,
+  }));
+  expect(document.scrollHeight).toBe(document.innerHeight);
+  await page.evaluate(() => window.scrollTo(0, 300));
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await bars(page)).toEqual({ top: 0, bottom: 568 });
+});
+
 test("at 320 × 380 the column scrolls as one, bars included", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 380 });
   await page.goto("/bottom-navigation.html?long");

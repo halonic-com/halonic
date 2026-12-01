@@ -114,7 +114,17 @@ test("the framed panel's top stays put when the window narrows and the tabs fold
 });
 
 test("at 640px the Places button sits on the rail's axis", async ({ page }) => {
-  await openWindow(page, narrow);
+  const rail = await box(await openWindow(page, narrow));
+  const places = await box(page.locator("header").getByRole("button", { name: "Places" }));
+  // The rail shows names there, so it is 72px wide (HAL-22659).
+  expect(rail.width).toBe(72);
+  expect(places.x + places.width / 2).toBe(rail.x + rail.width / 2);
+});
+
+test("in a short window at 640px the Places button sits on the 64px rail's axis", async ({
+  page,
+}) => {
+  await openWindow(page, { width: 640, height: 360 });
   const places = await box(page.locator("header").getByRole("button", { name: "Places" }));
   expect(places.x + places.width / 2).toBe(railAxis);
 });
@@ -129,6 +139,7 @@ test("at 768px each entry's name sits under its icon, inside the rail", async ({
   page,
 }, testInfo) => {
   const rail = await openWindow(page, { width: 768, height: 800 });
+  const railBox = await box(rail);
   const names = ["Home", "Library", "Inbox", "Runs", "Changes", "Messenger", "Settings"];
   let below = 0;
   for (const name of names) {
@@ -138,7 +149,7 @@ test("at 768px each entry's name sits under its icon, inside the rail", async ({
     expect(button.y).toBeGreaterThanOrEqual(below);
     expect(shown.y).toBeGreaterThanOrEqual(button.y + button.height);
     expect(shown.x).toBeGreaterThanOrEqual(0);
-    expect(shown.x + shown.width).toBeLessThanOrEqual(64);
+    expect(shown.x + shown.width).toBeLessThanOrEqual(railBox.x + railBox.width);
     // The box stays inside the rail even when its text overflows it, so the text is measured too.
     const overflow = await label.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
@@ -148,6 +159,30 @@ test("at 768px each entry's name sits under its icon, inside the rail", async ({
     body: await rail.screenshot(),
     contentType: "image/png",
   });
+});
+
+/**
+ * The name's own text, not its box, which `max-w-full` holds to the rail: "Messenger" was 66px in
+ * a 64px rail and crossed into the panel (look check HAL-22653). A `Range` measures the glyphs.
+ */
+test("at 768px the text of every name keeps 2px or more from each edge of the rail", async ({
+  page,
+}) => {
+  const rail = await openWindow(page, { width: 768, height: 800 });
+  const railBox = await box(rail);
+  await expect(rail.locator("[data-rail-name]", { hasText: "Messenger" })).toBeVisible();
+  const texts = await rail.locator("[data-rail-name]").evaluateAll((names) =>
+    names.map((name) => {
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const { left, right } = range.getBoundingClientRect();
+      return { name: name.textContent, left, right };
+    }),
+  );
+  for (const text of texts) {
+    expect(text.left - railBox.x, text.name ?? "").toBeGreaterThanOrEqual(2);
+    expect(railBox.x + railBox.width - text.right, text.name ?? "").toBeGreaterThanOrEqual(2);
+  }
 });
 
 test("at 768px a click on an entry's name opens it, as one on its icon does", async ({ page }) => {

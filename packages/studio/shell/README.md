@@ -262,7 +262,7 @@ layers. An Esc that ends an input method's composition is ignored. `phoneQuery` 
 `usePresentationFromWidth` are the width check the frame uses.
 
 In a narrow window (600 to 899px, `useNarrowWindow`) the rail shows each entry's name under its
-icon, and a tap on the name opens the entry; not in a window 36em high or less (the kit's `short`),
+icon, the rail is 72px wide instead of 64px so "Messenger" fits, and a tap on the name opens the entry; not in a window 36em high or less (the kit's `short`),
 where the names would push Settings out (`shell.rail-tablet`). The sidebar folds into a Places button at the
 title bar's far left, before Studio's logo, with `aria-expanded`, `aria-controls` and a tooltip. It opens the same sidebar as a 264px drawer over the scrim, with focus on the
 current place; a pick, Esc, the scrim or the button closes it again (component specs 24.4). The

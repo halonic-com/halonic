@@ -80,7 +80,8 @@ export interface IconRailProps {
  * (`shell.rail-entry-appears`), and the announcer names the entries that came
  * (`shell.rail-entry-announce`).
  *
- * At a tablet's width each entry shows its name under its icon (`shell.rail-tablet`).
+ * At a tablet's width each entry shows its name under its icon (`shell.rail-tablet`), and the rail
+ * is 72px wide so "Messenger" fits.
  *
  * A Ctrl-click, a Cmd-click or a middle click opens the entry's page in a new tab next to the
  * active one, which stays active, and the announcer says so, as a sidebar place does
@@ -125,7 +126,7 @@ export function IconRail(props: IconRailProps) {
     <nav
       aria-label="Apps"
       data-icon-rail=""
-      className="relative flex h-full w-(--spacing-rail) shrink-0 flex-col items-center gap-1 pb-0.5"
+      className={`relative flex h-full w-(--spacing-rail) shrink-0 flex-col items-center gap-1 pb-0.5 ${names ? namedWidth : ""}`}
     >
       <ul className="flex flex-col items-center gap-1">
         {apps.map((entry) => (
@@ -202,11 +203,18 @@ const nameColumn = [
 ].join(" ");
 
 /**
+ * While the rail shows names it is 72px wide, not 64px: "Messenger" in caption is 66px even set
+ * tighter, so in 64px it ran into the panel. At 72px it has about 3px free on each side; the
+ * buttons stay centred, and the dot measures its place again as the names come (look check
+ * HAL-22653).
+ */
+const namedWidth = "[--spacing-rail:72px]";
+
+/**
  * An entry's name under its icon at a tablet's width (`shell.rail-tablet`), in the text colour
  * while selected and muted otherwise. The button already has the name, so a screen reader doesn't
- * hear it twice. Caption is already the smallest size, and "Messenger" at its normal spacing is
- * about 65px, a pixel wider than the rail, so the names are set a little tighter. The kit's theme
- * drops Tailwind's tracking scale, so the spacing is written out.
+ * hear it twice. Caption is already the smallest size, so the names are set a little tighter. The
+ * kit's theme drops Tailwind's tracking scale, so the spacing is written out.
  */
 function RailName({ label, selected }: { readonly label: string; readonly selected: boolean }) {
   return (
