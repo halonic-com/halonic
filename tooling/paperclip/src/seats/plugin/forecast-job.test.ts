@@ -6,11 +6,7 @@ import type { Calibration } from "../forecast/calibrate.ts";
 import type { ForecastRun } from "../forecast/scenarios.ts";
 import type { WindowKey } from "../forecast/types.ts";
 import type { AgentUsage, SeatReading } from "../records.ts";
-import {
-  type ForecastJobApi,
-  type ForecastJobDeps,
-  runSeatsForecast,
-} from "./forecast-job.ts";
+import { type ForecastJobApi, type ForecastJobDeps, runSeatsForecast } from "./forecast-job.ts";
 import type { StoredSeatReadings } from "./stored-readings.ts";
 
 // Made-up company, seat, folder, connection, agent and model only.
@@ -26,8 +22,7 @@ const settings = {
   scenarios: [{ id: "leaner", label: "Leaner prompts", demandFactor: 0.5 }],
 };
 const now = new Date("2026-11-23T12:00:00.000Z");
-const at = (minutes: number) =>
-  new Date(now.getTime() + minutes * 60_000).toISOString();
+const at = (minutes: number) => new Date(now.getTime() + minutes * 60_000).toISOString();
 
 /** `agent-1`'s tokens in each 10-minute bucket of the last 2 hours. */
 const usage: AgentUsage[] = Array.from({ length: 12 }, (_, index) => ({
@@ -133,8 +128,7 @@ function setup(
         },
       ],
       saveForecastPoints: async (saved) => void points.push(...saved),
-      removeForecastPointsBefore: async (before) =>
-        void removedBefore.push(before),
+      removeForecastPointsBefore: async (before) => void removedBefore.push(before),
     },
     store: { manualResets: async () => [] },
     now: () => now,
@@ -151,9 +145,7 @@ verifies("paperclip.seats-forecast-job", () => {
 
     await runSeatsForecast(ctx, deps);
 
-    expect(
-      points.map((point) => [point.seatId, point.window, point.horizon]),
-    ).toEqual([
+    expect(points.map((point) => [point.seatId, point.window, point.horizon])).toEqual([
       ["seat-a", "session", 60],
       ["seat-a", "session", 300],
       ["seat-a", "session", 1440],
@@ -161,9 +153,7 @@ verifies("paperclip.seats-forecast-job", () => {
       ["seat-a", "week", 300],
       ["seat-a", "week", 1440],
     ]);
-    expect(points.every((point) => point.madeAt === now.toISOString())).toBe(
-      true,
-    );
+    expect(points.every((point) => point.madeAt === now.toISOString())).toBe(true);
     expect(removedBefore).toEqual(["2026-11-16T12:00:00.000Z"]);
     const runs = state.get("latest") as ForecastRun[];
     expect(runs.map((run) => run.scenario)).toEqual(["current", "leaner"]);
@@ -199,11 +189,7 @@ verifies("paperclip.seats-forecast-job", () => {
     await runSeatsForecast(ctx, deps);
 
     const runs = state.get("latest") as ForecastRun[];
-    expect(runs.map((run) => run.scenario)).toEqual([
-      "current",
-      "leaner",
-      "fewer",
-    ]);
+    expect(runs.map((run) => run.scenario)).toEqual(["current", "leaner", "fewer"]);
     expect(logs[0]).toContain("2 settings entries left out or corrected");
   });
 
@@ -239,9 +225,7 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
     };
     const { ctx, deps, errors } = setup({
       recent: [failed],
-      stored: [
-        { seatId: "seat-a", latest: failed, lastGood: stalled.lastGood },
-      ],
+      stored: [{ seatId: "seat-a", latest: failed, lastGood: stalled.lastGood }],
     });
 
     await runSeatsForecast(ctx, deps);
@@ -300,11 +284,7 @@ verifies("paperclip.seats-forecast-empty-alert", () => {
         ],
       },
       recent: [],
-      stored: [
-        seatC,
-        stalled,
-        { seatId: "seat-b", latest: failed, lastGood: undefined },
-      ],
+      stored: [seatC, stalled, { seatId: "seat-b", latest: failed, lastGood: undefined }],
     });
 
     await runSeatsForecast(ctx, deps);

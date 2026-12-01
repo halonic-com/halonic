@@ -72,33 +72,19 @@ function pointsOf(run: ForecastRun): StoredForecastPoint[] {
 }
 
 /** What one forecast run reads, so `seats.plan` forecasts from the same data as `seats.forecast`. */
-export type ForecastInputDeps = Pick<
-  ForecastJobDeps,
-  "readings" | "history" | "store"
-> & {
-  readonly forecast: Pick<
-    ForecastStore,
-    "usageSince" | "calibrationsSince" | "latestActivity"
-  >;
+export type ForecastInputDeps = Pick<ForecastJobDeps, "readings" | "history" | "store"> & {
+  readonly forecast: Pick<ForecastStore, "usageSince" | "calibrationsSince" | "latestActivity">;
 };
 
 /** Loads everything one run reads, as of `now`: the forecast's input and each agent's newest activity. */
-export async function forecastInput(
-  deps: ForecastInputDeps,
-  owner: SeatsOwner,
-  now: Date,
-) {
+export async function forecastInput(deps: ForecastInputDeps, owner: SeatsOwner, now: Date) {
   const at = now.toISOString();
   const activity = await deps.forecast.latestActivity(before(now, activityMs));
-  const usage = await deps.forecast.usageSince(
-    before(now, profileDays * dayMs),
-  );
+  const usage = await deps.forecast.usageSince(before(now, profileDays * dayMs));
   const input: SeatForecastInput = {
     now: at,
     seats: forecastSeats(owner.settings, await deps.store.manualResets(), at),
-    readings: windowReadings(
-      await deps.readings.since(before(now, readingDays * dayMs)),
-    ),
+    readings: windowReadings(await deps.readings.since(before(now, readingDays * dayMs))),
     placements: await deps.history.placementsSince(at),
     profiles: activity.map((row) => demandProfile(row, usage, at)),
     calibrations: await deps.forecast.calibrationsSince(
@@ -116,10 +102,7 @@ export async function forecastInput(
  * forecast points for `seats.accuracy` and keeps the newest runs for the
  * page. It proposes and changes nothing, and logs counts only.
  */
-export async function runSeatsForecast(
-  ctx: ForecastJobApi,
-  deps: ForecastJobDeps,
-): Promise<void> {
+export async function runSeatsForecast(ctx: ForecastJobApi, deps: ForecastJobDeps): Promise<void> {
   const owner = await seatsOwner(ctx);
   if (owner === undefined) {
     return;
@@ -136,18 +119,12 @@ export async function runSeatsForecast(
   }
   const points = pointsOf(current);
   await deps.forecast.saveForecastPoints(points);
-  await deps.forecast.removeForecastPointsBefore(
-    before(now, keepForecastPointDays * dayMs),
-  );
+  await deps.forecast.removeForecastPointsBefore(before(now, keepForecastPointDays * dayMs));
   await ctx.state.set(latestForecastKey(owner.companyId), runs);
   const headroom = current.pool.headroomDaysP50;
   const runOut =
-    headroom === undefined
-      ? `none within ${poolDays} days`
-      : `in ${headroom.toFixed(1)} days`;
-  const uncalibrated = new Set(
-    current.uncalibrated.map((missing) => missing.agentId),
-  ).size;
+    headroom === undefined ? `none within ${poolDays} days` : `in ${headroom.toFixed(1)} days`;
+  const uncalibrated = new Set(current.uncalibrated.map((missing) => missing.agentId)).size;
   ctx.logger.info(
     `seats.forecast: ${counted(current.seats.length, "seat window")}, ${counted(runs.length - 1, "scenario")}, ${counted(points.length, "forecast point")} stored, ${counted(uncalibrated, "agent")} without a fit for a window, ${counted(owner.settings.forecast.ignoredEntries, "settings entry", "settings entries")} left out or corrected; pool run-out (P50) ${runOut}.`,
     { companyId: owner.companyId },
@@ -169,9 +146,7 @@ async function alertEmptyForecast(
   now: Date,
 ): Promise<void> {
   const seatIds = new Set(owner.settings.seats.map((seat) => seat.id));
-  const stored = (await deps.stored.latest()).filter((seat) =>
-    seatIds.has(seat.seatId),
-  );
+  const stored = (await deps.stored.latest()).filter((seat) => seatIds.has(seat.seatId));
   if (stored.length === 0) {
     return;
   }
@@ -192,9 +167,7 @@ async function alertEmptyForecast(
 }
 
 /** The newest time among the readings, in epoch milliseconds, or undefined when there is none. */
-function newestAt(
-  readings: readonly (SeatReading | undefined)[],
-): number | undefined {
+function newestAt(readings: readonly (SeatReading | undefined)[]): number | undefined {
   const times = readings.flatMap((reading) =>
     reading === undefined ? [] : [Date.parse(reading.at)],
   );
