@@ -27,14 +27,15 @@ export const inboxAfterActive = `${activeTabXpath}/following-sibling::*[@role='t
 
 /**
  * One way to ask the rail's Inbox for a new tab: this step's Ctrl-click, or the key step's Ctrl
- * Enter (`rail-new-tab-key.ts`).
+ * Enter (`rail-new-tab-key.ts`). The Changes row step makes the same two presses on a row
+ * (`changes-new-tab.ts`).
  */
 export interface NewTabPress {
   /** What a failing step's note calls the press, such as "Ctrl-click". */
   readonly name: string;
   /** The same press with no key held, which opens in the active tab: "click" or "Enter". */
   readonly plain: string;
-  /** Makes the press on the rail's Inbox; a failing outcome when it couldn't be made. */
+  /** Makes the press on the rail's Inbox, or on the row; a failing outcome when it couldn't be made. */
   readonly make: (context: StepContext) => Promise<StepOutcome | undefined>;
   /** A check of its own once the new tab is where it belongs, before that tab is closed. */
   readonly afterwards?: (context: StepContext) => Promise<StepOutcome>;
@@ -139,7 +140,7 @@ async function pressesInbox(
 }
 
 /** The active tab's id in the strip (`data-tab-id`), or undefined when no tab is active. */
-async function activeTabId(context: StepContext): Promise<string | undefined> {
+export async function activeTabId(context: StepContext): Promise<string | undefined> {
   const id = await context.driver.attribute(activeTabXpath, "data-tab-id").catch(() => null);
   return id ?? undefined;
 }

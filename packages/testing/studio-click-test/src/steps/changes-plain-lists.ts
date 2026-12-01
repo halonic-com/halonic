@@ -22,7 +22,7 @@ export const changesWords = {
  * The list of changes in the window's list column, where a wide window draws it
  * (`source-control.list-column`), outside every tab's page.
  */
-const changesSection = `//*[@data-place-list]//section[@aria-label=${xpathString(changesWords.since.text)}]`;
+export const changesSection = `//*[@data-place-list]//section[@aria-label=${xpathString(changesWords.since.text)}]`;
 
 /** Where the step measures: the list's heading and its first row's content. */
 export const changesListParts = {
@@ -66,7 +66,7 @@ async function opensChanges(context: StepContext): Promise<StepOutcome> {
  * Turns history on when the page offers it, then waits for a changed row. Fails as `NO_GIT` or
  * `CHANGES_LOAD_FAILED` on those lines, and as `NO_CHANGED_ROWS` when no row shows in time.
  */
-async function listWithHistory(context: StepContext): Promise<StepOutcome> {
+export async function listWithHistory(context: StepContext): Promise<StepOutcome> {
   const shown = await waitForText(context, listWaitMs, (text) => {
     if (text.includes(changesWords.noGit.text)) return "NO_GIT";
     if (text.includes(changesWords.loadFailed.text)) return "CHANGES_LOAD_FAILED";

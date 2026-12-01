@@ -12,6 +12,7 @@ import {
 } from "./steps/card-kinds.ts";
 import { cardWrittenAnswer } from "./steps/card-written-answer.ts";
 import { changesHelpRow } from "./steps/changes-help-row.ts";
+import { changesNewTab } from "./steps/changes-new-tab.ts";
 import { changesPlainLists } from "./steps/changes-plain-lists.ts";
 import { changesPullRequests } from "./steps/changes-pull-requests.ts";
 import { closeWorkspace } from "./steps/close-workspace.ts";
@@ -110,7 +111,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * demo and
  * leaves a notice in the Inbox, before Changes turns history on: with history on and no version,
  * Run now asks to make the routine live (HAL-21233), then Changes' plain rows (HAL-21397), late
- * because it turns on the demo's history,
+ * because it turns on the demo's history, then a Ctrl-click and Ctrl Enter on a row of that list,
+ * which each open the row's item in a new tab and close that tab again (HAL-22658),
  * then the Library's list column in a wide window (HAL-21710), then Ctrl Enter on the rail's
  * Inbox, which opens it in a new tab and closes that tab again (HAL-22641), then the WSL setup from the
  * pre-release's parts (HAL-22125), late because agents may run in the sandbox once it is ready,
@@ -197,6 +199,7 @@ export const clickTestSteps: readonly Step[] = [
   railDarkDrawing,
   noticeBell,
   changesPlainLists,
+  changesNewTab,
   changesPullRequests,
   changesHelpRow,
   runCanvasFailed,
