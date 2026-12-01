@@ -44,7 +44,8 @@ export async function riskTable(
     return { ok: false, file: registryFile };
   }
   for (const [reference, entry] of Object.entries(parsed)) {
-    const risk = typeof entry === "object" && entry !== null ? (entry as { risk?: unknown }).risk : undefined;
+    const risk =
+      typeof entry === "object" && entry !== null ? (entry as { risk?: unknown }).risk : undefined;
     if (!isRisk(risk)) return { ok: false, file: registryFile };
     risks.set(reference, risk);
   }

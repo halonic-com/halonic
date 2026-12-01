@@ -50,5 +50,8 @@ export const toolscriptMessages = defineMessages("toolscript", {
     phrase`  expected ${position}. ${capability} ${args}`,
   runFailed: (name: string, reason: string) =>
     phrase`${markPart("failed")} ${name}: the run stopped with ${reason}`,
+  secretInput: () => phrase`(secret, never written down)`,
+  guideInputsHeading: () => phrase`Have these ready:`,
+  guideStepsHeading: () => phrase`Do these steps in order, signed in with your own account:`,
   sentNothing: () => phrase`Nothing was sent.`,
 });

@@ -1,5 +1,8 @@
 import type { Header } from "@halonicjs/toolscript";
 
+import { plainText } from "../../messages/phrase.ts";
+import { toolscriptMessages as words } from "../../messages/toolscript.ts";
+
 /** `{input.repos[]}` reads as `<repos[]>` in a guide: a person fills it in, nothing is substituted. */
 function readable(text: string): string {
   return text.replace(/\{input\.([A-Za-z0-9_]+(?:\[\])?)\}/g, "<$1>");
@@ -43,8 +46,8 @@ function stepLines(header: Header): string[] {
  * guideLines(header); // ["Sync release variables", "", "Changes <name> on each repository.", …]
  */
 export function guideLines(header: Header): string[] {
-  const inputs = Object.entries(header.inputs).map(
-    ([name, field]) => `- ${name}${"secret" in field && field.secret === true ? " (secret, never written down)" : ""}: ${field.description ?? ""}`.trimEnd(),
+  const inputs = Object.entries(header.inputs).map(([name, field]) =>
+    `- ${name}${"secret" in field && field.secret === true ? ` ${plainText(words.secretInput())}` : ""}: ${field.description ?? ""}`.trimEnd(),
   );
   const steps = stepLines(header).map((line, index) => `${index + 1}. ${line}`);
   return [
@@ -53,9 +56,9 @@ export function guideLines(header: Header): string[] {
     readable(header.guide?.intro ?? header.summary),
     "",
     `Risk: ${header.risk}`,
-    ...(inputs.length === 0 ? [] : ["", "Have these ready:", ...inputs]),
+    ...(inputs.length === 0 ? [] : ["", plainText(words.guideInputsHeading()), ...inputs]),
     "",
-    "Do these steps in order, signed in with your own account:",
+    plainText(words.guideStepsHeading()),
     ...steps,
   ];
 }

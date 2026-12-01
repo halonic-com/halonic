@@ -103,7 +103,10 @@ verifies("cli.commands.toolscript.dry-run", () => {
   });
 
   it("fails when an example expects other calls, listing both", async () => {
-    const source = (await readFile(sync, "utf8")).replace('arguments: { repo: "acme/api"', 'arguments: { repo: "acme/docs"');
+    const source = (await readFile(sync, "utf8")).replace(
+      'arguments: { repo: "acme/api"',
+      'arguments: { repo: "acme/docs"',
+    );
     const copy = join(folder, "changed.tool.ts");
     await writeFile(copy, source);
     const { code, text } = await run(["test", copy, "--registry", registry]);

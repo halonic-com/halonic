@@ -19,7 +19,8 @@ const registryOption = {
 
 /** The one file a subcommand works on. */
 function oneFile(input: CommandInput): string {
-  if (input.positionals.length !== 1) throw new UsageError(words.needsOneFile(input.positionals.length));
+  if (input.positionals.length !== 1)
+    throw new UsageError(words.needsOneFile(input.positionals.length));
   return input.positionals[0] ?? "";
 }
 
@@ -43,10 +44,15 @@ async function prepared(input: CommandInput, cwd: string) {
   return { file, text: await source(cwd, file), table: table.risks, options } as const;
 }
 
-function problemLines(file: string, problems: readonly { line: number; column: number; message: string }[]): Phrase[] {
+function problemLines(
+  file: string,
+  problems: readonly { line: number; column: number; message: string }[],
+): Phrase[] {
   return [
     words.problemsIn(file, problems.length).phrase,
-    ...problems.map((problem) => words.problemLine(problem.line, problem.column, problem.message).phrase),
+    ...problems.map(
+      (problem) => words.problemLine(problem.line, problem.column, problem.message).phrase,
+    ),
   ];
 }
 
@@ -59,7 +65,8 @@ const checkSubcommand: CliCommand = {
   options: { registry: registryOption },
   async run(input, context) {
     const setup = await prepared(input, context.cwd);
-    if ("refused" in setup) return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
+    if ("refused" in setup)
+      return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
     const result = checkToolScript(setup.text, setup.options);
     if (result.ok) {
       return {
@@ -88,7 +95,8 @@ const buildSubcommand: CliCommand = {
   },
   async run(input, context) {
     const setup = await prepared(input, context.cwd);
-    if ("refused" in setup) return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
+    if ("refused" in setup)
+      return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
     const built = await buildToolScript(setup.text, { ...setup.options, digest: webCryptoDigest });
     if (!built.ok) {
       return {
@@ -98,7 +106,8 @@ const buildSubcommand: CliCommand = {
       };
     }
     const given = input.options["out"];
-    const out = typeof given === "string" ? given : setup.file.replace(/(\.tool)?\.ts$/, ".artifact.json");
+    const out =
+      typeof given === "string" ? given : setup.file.replace(/(\.tool)?\.ts$/, ".artifact.json");
     await writeFile(resolve(context.cwd, out), `${JSON.stringify(built.artifact, null, 2)}\n`);
     const shown = shownPath(context.cwd, resolve(context.cwd, out));
     return {
@@ -121,7 +130,8 @@ const guideSubcommand: CliCommand = {
   options: { registry: registryOption },
   async run(input, context) {
     const setup = await prepared(input, context.cwd);
-    if ("refused" in setup) return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
+    if ("refused" in setup)
+      return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
     const result = checkToolScript(setup.text, setup.options);
     if (!result.ok) {
       return {
@@ -148,7 +158,8 @@ const testSubcommand: CliCommand = {
   options: { registry: registryOption },
   async run(input, context) {
     const setup = await prepared(input, context.cwd);
-    if ("refused" in setup) return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
+    if ("refused" in setup)
+      return { exitCode: exitCode.failed, lines: setup.refused, json: { registry: "refused" } };
     const built = await buildToolScript(setup.text, { ...setup.options, digest: webCryptoDigest });
     if (!built.ok) {
       return {

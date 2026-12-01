@@ -13,11 +13,14 @@ function sameCalls(
   return JSON.stringify(expected) === JSON.stringify(actual);
 }
 
-function callLines(calls: readonly { capability: string; arguments: unknown }[], expected: boolean): Phrase[] {
+function callLines(
+  calls: readonly { capability: string; arguments: unknown }[],
+  expected: boolean,
+): Phrase[] {
   if (calls.length === 0) return expected ? [] : [words.noCalls().phrase];
   const line = expected ? words.expectedLine : words.callLine;
-  return calls.map((call, index) =>
-    line(index + 1, call.capability, JSON.stringify(call.arguments)).phrase,
+  return calls.map(
+    (call, index) => line(index + 1, call.capability, JSON.stringify(call.arguments)).phrase,
   );
 }
 
@@ -33,7 +36,11 @@ export async function exampleLines(
 ): Promise<CommandResult> {
   const examples = artifact.header.examples ?? [];
   if (examples.length === 0) {
-    return { exitCode: exitCode.failed, lines: [words.noExamples(file).phrase], json: { file, examples: [] } };
+    return {
+      exitCode: exitCode.failed,
+      lines: [words.noExamples(file).phrase],
+      json: { file, examples: [] },
+    };
   }
   const lines: Phrase[] = [];
   const results: unknown[] = [];
@@ -53,5 +60,9 @@ export async function exampleLines(
     results.push({ name: example.name, ok: matches, calls: run.calls });
   }
   lines.push(phrase``, words.sentNothing().phrase);
-  return { exitCode: failed ? exitCode.failed : exitCode.ok, lines, json: { file, examples: results } };
+  return {
+    exitCode: failed ? exitCode.failed : exitCode.ok,
+    lines,
+    json: { file, examples: results },
+  };
 }
