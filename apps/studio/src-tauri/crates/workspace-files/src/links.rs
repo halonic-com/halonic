@@ -46,8 +46,47 @@ pub(crate) fn native_path(root: &Path, path: &str) -> PathBuf {
 /// Whether an error means "there is nothing at this path", as `isMissing`
 /// in `fs-node` reads `ENOENT` and `ENOTDIR`.
 pub(crate) fn is_missing(error: &io::Error) -> bool {
-    matches!(
+    is_missing_on(error, cfg!(windows))
+}
+
+/// `ERROR_INVALID_NAME` and `ERROR_BAD_PATHNAME` (`winerror.h`).
+const WINDOWS_NAME_ERRORS: [i32; 2] = [123, 161];
+
+/// [`is_missing`] on Windows or elsewhere. On Windows a name it can't hold,
+/// such as `<STDIN>`, is missing too: Node's libuv gives those two errors as
+/// `ENOENT`, so the engine's reader finds nothing there, and Studio's trust
+/// check must fingerprint the same files as the engine's (HAL-22502).
+fn is_missing_on(error: &io::Error, windows: bool) -> bool {
+    if matches!(
         error.kind(),
         io::ErrorKind::NotFound | io::ErrorKind::NotADirectory
-    )
+    ) {
+        return true;
+    }
+    windows
+        && error
+            .raw_os_error()
+            .is_some_and(|code| WINDOWS_NAME_ERRORS.contains(&code))
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io;
+
+    use super::is_missing_on;
+
+    #[test]
+    fn is_missing_on_counts_a_name_windows_cant_hold_on_windows_only() {
+        for code in [123, 161] {
+            let error = io::Error::from_raw_os_error(code);
+            assert!(is_missing_on(&error, true), "{code}");
+        }
+        // 123 is ENOMEDIUM on Linux: not a missing file there.
+        assert!(!is_missing_on(&io::Error::from_raw_os_error(123), false));
+        assert!(is_missing_on(&io::ErrorKind::NotFound.into(), false));
+        assert!(!is_missing_on(
+            &io::ErrorKind::PermissionDenied.into(),
+            true
+        ));
+    }
 }

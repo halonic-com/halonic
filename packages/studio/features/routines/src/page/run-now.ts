@@ -2,6 +2,7 @@ import { copyText, type ToastMessage, type ToastStore } from "@halonicjs/studio-
 import {
   engineWordsOf,
   errorReasonFor,
+  isUntrustedRefusal,
   startFailureOf,
   withFullStop,
 } from "@halonicjs/studio-shell";
@@ -67,26 +68,46 @@ export async function runRoutineNow(
       });
       return;
     }
-    const { refusal } = result;
-    if (refusal.reason === "not-trusted" && host.askTrust !== undefined && !trustedJustNow) {
-      // The workspace's one gate opens instead of a toast; Not now leaves the toast's sentence.
-      if ((await host.askTrust()) === "trusted") {
-        return runRoutineNow(host, toasts, routine, openRun, true);
-      }
-    }
-    toasts?.show({
-      tone: "danger",
-      title: refusalSentence(refusal, routine),
-      sticky: true,
-      ...signInStep(host.signIn?.bind(host), toasts, refusal),
-    });
+    await refused(host, toasts, routine, openRun, trustedJustNow, result.refusal);
   } catch (error) {
+    // The engine reads trust again itself, so it may refuse what the page's last check let
+    // through: that refusal opens the same gate, where this window can ask (HAL-22502).
+    if (isUntrustedRefusal(error) && host.askTrust !== undefined) {
+      const refusal = { reason: "not-trusted" } as const;
+      await refused(host, toasts, routine, openRun, trustedJustNow, refusal);
+      return;
+    }
     toasts?.show(
       startFailedToast(error, routine, () =>
         runRoutineNow(host, toasts, routine, openRun, trustedJustNow),
       ),
     );
   }
+}
+
+/**
+ * Says a refusal: a workspace that isn't trusted opens its one gate instead of a toast, once, and
+ * starts the routine again when it is trusted; Not now, or a second refusal, leaves the toast.
+ */
+async function refused(
+  host: RoutinesHost,
+  toasts: ToastStore | null,
+  routine: RunNowRoutine,
+  openRun: ((runId: string) => void) | undefined,
+  trustedJustNow: boolean,
+  refusal: RunNowRefusal,
+): Promise<void> {
+  if (refusal.reason === "not-trusted" && host.askTrust !== undefined && !trustedJustNow) {
+    if ((await host.askTrust()) === "trusted") {
+      return runRoutineNow(host, toasts, routine, openRun, true);
+    }
+  }
+  toasts?.show({
+    tone: "danger",
+    title: refusalSentence(refusal, routine),
+    sticky: true,
+    ...signInStep(host.signIn?.bind(host), toasts, refusal),
+  });
 }
 
 /**

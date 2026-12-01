@@ -2,6 +2,7 @@
 
 import { KindedError } from "@halonicjs/std";
 import { createToastStore } from "@halonicjs/studio-kit";
+import { WorkspaceUntrusted } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { EngineNotAnswering, type RoutinesHost } from "../api.ts";
@@ -112,6 +113,53 @@ verifies("routines.page.run-now-failed", () => {
       title: "Couldn't start Daily.",
       text: "The engine isn't answering. It may still be starting.",
       action: { label: "Try again" },
+    });
+  });
+});
+
+/** The engine's own refusal of a workspace it doesn't find trusted, as `remote-engine.ts` gives it. */
+function engineUntrusted(): WorkspaceUntrusted {
+  return new WorkspaceUntrusted(
+    "This workspace isn't trusted. Trust it on the computer that runs Halonic first.",
+  );
+}
+
+verifies("routines.page.run-now-steps", () => {
+  it("opens the trust gate when the engine refuses the workspace, and starts the run once it is trusted (HAL-22502)", async () => {
+    const { host, runNow } = hostFailing(engineUntrusted());
+    const askTrust = vi.fn(async () => "trusted" as const);
+    const toasts = createToastStore();
+
+    await runRoutineNow({ ...host, askTrust }, toasts, daily, undefined);
+
+    expect(askTrust).toHaveBeenCalledTimes(1);
+    expect(runNow).toHaveBeenCalledTimes(2);
+    expect(toasts.list()).toMatchObject([{ title: "Run started · Daily · Run 1abc23" }]);
+  });
+
+  it("asks only once when the engine still refuses after the workspace was trusted", async () => {
+    const { host, runNow } = hostFailing(engineUntrusted(), engineUntrusted());
+    const askTrust = vi.fn(async () => "trusted" as const);
+    const toasts = createToastStore();
+
+    await runRoutineNow({ ...host, askTrust }, toasts, daily, undefined);
+
+    expect(askTrust).toHaveBeenCalledTimes(1);
+    expect(runNow).toHaveBeenCalledTimes(2);
+    expect(toasts.list()).toMatchObject([
+      { title: "Not started: Daily isn't trusted yet", sticky: true },
+    ]);
+  });
+
+  it("keeps the engine's own sentence where the host can't ask for trust", async () => {
+    const { host } = hostFailing(engineUntrusted());
+    const toasts = createToastStore();
+
+    await runRoutineNow(host, toasts, daily, undefined);
+
+    expect(toasts.list()[0]).toMatchObject({
+      title: "Couldn't start Daily.",
+      text: "This workspace isn't trusted. Trust it on the computer that runs Halonic first.",
     });
   });
 });

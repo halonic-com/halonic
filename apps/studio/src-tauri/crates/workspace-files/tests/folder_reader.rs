@@ -206,6 +206,24 @@ fn folder_reader_gives_a_location_without_the_long_path_prefix() {
     }
 }
 
+/// A connector's arguments are read as paths too, and a Perl or shell
+/// script holds names Windows can't hold. The engine's reader (`fs-node`)
+/// finds nothing there, so this one must too, or Studio's trust check
+/// fingerprints other files than the engine's and the engine refuses a
+/// workspace Studio trusted (HAL-22502).
+#[cfg(windows)]
+#[test]
+fn folder_reader_finds_nothing_at_a_name_windows_cant_hold() {
+    let scratch = Scratch::new("reader-invalid-name");
+    scratch.put("acme/plugin.yaml", "id: acme\n");
+    let reader = FolderReader::new(scratch.path().to_owned());
+
+    for path in ["<STDIN>", "a|b", "what?", "\"quoted\"", "acme/*.yaml"] {
+        assert_eq!(reader.read(path), Ok(None), "{path:?}");
+        assert_eq!(reader.location_of(Some(path)), Ok(None), "{path:?}");
+    }
+}
+
 #[test]
 fn folder_reader_leaves_the_fence_out_and_refuses_it() {
     let scratch = Scratch::new("reader-fence");
