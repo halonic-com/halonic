@@ -1,5 +1,5 @@
 import { type AiChats, AiChatsService } from "@halonicjs/studio-feature-assistant/api";
-import { Button, List, PlusIcon, useToastStore } from "@halonicjs/studio-kit";
+import { Button, PlusIcon, useToastStore } from "@halonicjs/studio-kit";
 import {
   errorReasonFor,
   type HomeListColumnProps,
@@ -8,13 +8,17 @@ import {
   type WorkspaceContext,
 } from "@halonicjs/studio-shell";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { homePinsIn } from "../chat-pins.ts";
 import { homeWords } from "../home-words.ts";
 import { keptOpenChat, type ListedChat } from "../open-chat.ts";
+import { ChatList, PinsFullNote } from "./home-chat-list.tsx";
+import { useHomePins } from "./use-home-pins.tsx";
 
 /**
  * Home's list column (`home.list-column`): "New chat" first, then the folder's AI chats, newest
- * message first, or "No chats yet." when there are none. A picked chat opens in the content pane;
- * a Ctrl-click, Cmd-click or middle click opens it as its tab. The shell sets the column's width.
+ * message first, or "No chats yet." when there are none, with the pinned ones first under
+ * "Pinned" (`home.pinned-chats`). A picked chat opens in the content pane; a Ctrl-click, Cmd-click
+ * or middle click opens it as its tab. The shell sets the column's width.
  * Without the Assistant the column is empty, and the pane shows Home's sections. A failed read
  * shows its reason and "Try again" under "New chat", above the list it last showed; a failed
  * "New chat" shows a danger toast, as the other features do.
@@ -23,6 +27,7 @@ export function HomeListColumn({ context, open, setOpen }: HomeListColumnProps) 
   const chats = context.services.find(AiChatsService);
   const toasts = useToastStore();
   const { listed, failure, retrying, retry } = useListedChats(chats, context, open, setOpen);
+  const pins = useHomePins(chats, context);
   const newChatButton = useRef<HTMLButtonElement>(null);
   // Try again goes once a read works, whichever read it was. If it held the focus and the focus
   // fell to the page with it, the focus moves to New chat; anyone elsewhere keeps their place.
@@ -53,6 +58,7 @@ export function HomeListColumn({ context, open, setOpen }: HomeListColumnProps) 
       >
         {homeWords.newChat}
       </Button>
+      <PinsFullNote full={pins.fullInList} />
       {failure !== undefined && (
         <FailureLine
           reason={failure.reason}
@@ -63,6 +69,7 @@ export function HomeListColumn({ context, open, setOpen }: HomeListColumnProps) 
       )}
       <ChatList
         chats={listed}
+        pins={pins.pins}
         open={open}
         onOpen={setOpen}
         onOpenInNewTab={(chatId) => chats.openInTab(chatId, context)}
@@ -111,34 +118,6 @@ function FailureLine({
   );
 }
 
-/** The AI chats under "New chat", or "No chats yet." when there are none; nothing while they load. */
-function ChatList({
-  chats,
-  open,
-  onOpen,
-  onOpenInNewTab,
-}: {
-  readonly chats: readonly ListedChat[] | undefined;
-  readonly open: string | undefined;
-  readonly onOpen: (chatId: string) => void;
-  readonly onOpenInNewTab: (chatId: string) => void;
-}) {
-  if (chats === undefined) return null;
-  if (chats.length === 0) {
-    return <p className="px-3 text-small text-fg-muted">{homeWords.noChats}</p>;
-  }
-  return (
-    <List
-      plain
-      label={homeWords.chats}
-      rows={chats.map((chat) => ({ id: chat.id, title: chat.title }))}
-      {...(open === undefined ? {} : { current: open })}
-      onOpen={onOpen}
-      onOpenInNewTab={onOpenInNewTab}
-    />
-  );
-}
-
 /**
  * The AI chats, read again after each change to the list. A chat that leaves the list closes in
  * the pane (`keptOpenChat`). A failed read keeps what the list showed, announces what failed and
@@ -169,7 +148,11 @@ function useListedChats(
     let current = true;
     const take = (next: readonly ListedChat[]) => {
       if (!current) return;
-      const { listed: before, open: shown, setOpen: show } = latest.current;
+      const { listed: before, open: shown, setOpen: show, context: now } = latest.current;
+      // Only the pins of the chats this folder lists count toward its 3 (`home.pinned-chats`).
+      const pins = homePinsIn(chats, now);
+      pins.setListed(next.map((chat) => chat.id));
+      pins.reload();
       latest.current = { ...latest.current, listed: next };
       setListed(next);
       setFailure(undefined);

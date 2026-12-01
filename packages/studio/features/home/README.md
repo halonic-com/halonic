@@ -24,4 +24,5 @@ const shell = createShell({ features: [assistantFeature, homeFeature] });
 ## Requirements
 
 - `home.list-column`: "New chat", the AI chats, "No chats yet.".
+- `home.pinned-chats`: up to 3 pinned AI chats per folder under "Pinned", and the open chat's Pin chat / Unpin chat.
 - `home.content-pane`: the open chat, or Home's sections.

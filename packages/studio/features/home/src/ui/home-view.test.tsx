@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import type { AiChats, ChatSummary } from "@halonicjs/studio-feature-assistant/api";
+import type { ChatSummary } from "@halonicjs/studio-feature-assistant/api";
+import { type AiChats, AiChatsService } from "@halonicjs/studio-feature-assistant/api";
 import {
   createToastStore,
   ToastRegion,
@@ -69,7 +70,8 @@ function fakeChats(start: readonly ChatSummary[]) {
 }
 
 function contextWith(service: AiChats | undefined): WorkspaceContext {
-  const services = { get: () => service, find: () => service };
+  const find = (key: unknown) => (key === AiChatsService ? service : undefined);
+  const services = { get: () => service, find };
   return { services, announcer: { announce: vi.fn() } } as unknown as WorkspaceContext;
 }
 

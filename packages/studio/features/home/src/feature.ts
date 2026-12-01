@@ -1,3 +1,4 @@
+import { preferenceStoreKey } from "@halonicjs/app";
 import { AiChatsService } from "@halonicjs/studio-feature-assistant/api";
 import { defineFeature } from "@halonicjs/studio-shell";
 
@@ -10,7 +11,8 @@ import { defineFeature } from "@halonicjs/studio-shell";
 export const homeFeature = defineFeature({
   id: "home",
   title: "Home",
-  wants: [AiChatsService],
+  // Without the device's preferences, the pinned chats last for this page only.
+  wants: [AiChatsService, preferenceStoreKey],
   register(studio) {
     studio.home.setView({
       listColumn: { view: "HomeListColumn", load: () => import("./ui/home-list-column.tsx") },
