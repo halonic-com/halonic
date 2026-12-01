@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22564 (review of #7463: the blocker on Code being announced when a folder opens, and the minor asking for click steps)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:UB/EULffAQHMJApkaskq9kcI5MCyI1xBJuPSeKGXVb2/VP/q5SiJsupmIFwOi7pc12+fL2hRFmPNxe1DIOpOCg==
 
 The rail names entries that appear after its first draw (`shell.rail-entry-announce`). The app lists
 the folder's paths only once the rail listens, so in a folder with a code folder inside, Code always
