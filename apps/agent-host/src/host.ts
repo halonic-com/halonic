@@ -37,6 +37,7 @@ import { RunTable } from "./harness/run-table.ts";
 import { signInRoute } from "./harness/sign-in-route.ts";
 import {
   argumentAfter,
+  connectorStopperOf,
   hostHarnesses,
   hostSecretsOf,
   logToError,
@@ -201,10 +202,11 @@ export async function run(
     realPath: realPathOnDisk,
   });
   const profile = optionalProfileOf(profileFolder);
-  const keychain = hostKeychainOf(args, profile, (text) => io.writeError(text));
-  const channel = shellChannelOf(keychain, places.workspaceRoots, profileFolder, (text) =>
-    io.writeError(text),
-  );
+  const log = (text: string) => io.writeError(text);
+  const keychain = hostKeychainOf(args, profile, log);
+  // Made here, so a folder the shell closes closes its connectors too.
+  const connectors = new ConnectorTable();
+  const channel = shellChannelOf(keychain, places.workspaceRoots, profileFolder, log, connectors);
   const serving = { overStdio: args.includes("--stdio"), profile, holdsLock: lock !== null };
   const home = await remoteHomeFor(remote, serving, (text) => io.writeError(text));
   const host = await hostServices(
@@ -231,6 +233,7 @@ export async function run(
         },
     sharedFolders.length > 0,
     keychain?.pairings,
+    connectors,
   );
   // Waits for the frame stream to run; a move that fails has said why, and is tried again on use.
   keychain?.secrets.moveOutOfFile().catch(() => undefined);
@@ -310,6 +313,7 @@ async function hostServices(
   remote: ServedRemoteHome | undefined,
   onWsl: boolean,
   pairings: SecretStore | undefined,
+  connectorTable: ConnectorTable,
 ): Promise<HostServices> {
   const sessions = new SessionTable();
   // The sessions opened without the sandbox, whose runs start only with the host's environment.
@@ -330,12 +334,11 @@ async function hostServices(
       : { ...remote, ledger, runs, ownPorts: listeningPorts, messaging: messaging.phone },
   );
   const harnesses = hostHarnesses(version);
-  const connectorTable = new ConnectorTable();
   // A workspace's connectors stop before its program copies are swept.
   const programCopies = hostProgramCopies(
     profile,
     connectors.workspaceRoots,
-    (workspace) => connectorTable.closeWorkspace(workspace),
+    connectorStopperOf(connectorTable, logToError),
     logToError,
   );
   const connectorDeps = {

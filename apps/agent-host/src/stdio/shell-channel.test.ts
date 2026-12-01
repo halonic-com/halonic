@@ -24,7 +24,11 @@ verifies("agent-host.opened-workspaces", () => {
     it("takes a notice for itself and passes an answer that waits to the secrets channel", () => {
       const secrets = recordingSecrets();
       const opened: string[] = [];
-      const channel = new ShellChannel(secrets, (folder) => opened.push(folder));
+      const channel = new ShellChannel(
+        secrets,
+        (folder) => opened.push(folder),
+        async () => {},
+      );
 
       channel.receive(dataFrame({ op: "open_workspace", folder: "/work/acme" }));
       channel.receive(dataFrame({ ok: true, value: null }));
@@ -36,10 +40,14 @@ verifies("agent-host.opened-workspaces", () => {
     it("answers each notice with noticed, naming the folder, once the folder is handled", () => {
       const sent: Buffer[] = [];
       const opened: string[] = [];
-      const channel = new ShellChannel(recordingSecrets(), (folder) => {
-        opened.push(folder);
-        expect(sent).toHaveLength(0);
-      });
+      const channel = new ShellChannel(
+        recordingSecrets(),
+        (folder) => {
+          opened.push(folder);
+          expect(sent).toHaveLength(0);
+        },
+        async () => {},
+      );
       channel.open({ send: (frame) => sent.push(frame) });
 
       channel.receive(dataFrame({ op: "open_workspace", folder: "/work/acme" }));
@@ -53,15 +61,54 @@ verifies("agent-host.opened-workspaces", () => {
       });
     });
 
+    it("answers a close notice only once its connectors have closed", async () => {
+      const sent: Buffer[] = [];
+      const closed: string[] = [];
+      let finishClose = () => {};
+      const channel = new ShellChannel(
+        recordingSecrets(),
+        () => {},
+        (folder) => {
+          closed.push(folder);
+          return new Promise((resolve) => {
+            finishClose = resolve;
+          });
+        },
+      );
+      channel.open({ send: (frame) => sent.push(frame) });
+
+      channel.receive(dataFrame({ op: "close_workspace", folder: "/work/acme" }));
+      await Promise.resolve();
+      // Its connectors are still closing, so the shell mustn't take the folder away yet.
+      expect(sent).toHaveLength(0);
+      finishClose();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(closed).toEqual(["/work/acme"]);
+      const answers = new FrameDecoder().push(Buffer.concat(sent));
+      expect(JSON.parse(answers[0]?.bytes.toString("utf8") ?? "")).toEqual({
+        op: "noticed",
+        folder: "/work/acme",
+      });
+    });
+
     it("passes anything that isn't exactly a notice to the secrets channel, which judges it", () => {
       const secrets = recordingSecrets();
       const opened: string[] = [];
-      const channel = new ShellChannel(secrets, (folder) => opened.push(folder));
+      const channel = new ShellChannel(
+        secrets,
+        (folder) => opened.push(folder),
+        async (folder) => {
+          opened.push(folder);
+        },
+      );
       const notNotices = [
         { op: "open_workspace", folder: "/work/acme", extra: true },
         { op: "open_workspace", folder: "" },
         { op: "open_workspace", folder: 7 },
-        { op: "close_workspace", folder: "/work/acme" },
+        { op: "close_workspace", folder: "/work/acme", extra: true },
+        { op: "close_workspace", folder: "" },
+        { op: "remove_workspace", folder: "/work/acme" },
         { op: "open_workspace" },
       ];
       for (const value of notNotices) channel.receive(dataFrame(value));

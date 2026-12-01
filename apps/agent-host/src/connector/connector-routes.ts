@@ -369,7 +369,8 @@ function failed(
   });
 }
 
-function withoutValues(text: string, values: readonly string[]): string {
+/** `text` with each of `values` replaced by `[secret value]`, so a log line never holds one. */
+export function withoutValues(text: string, values: readonly string[]): string {
   // Longest first, so a value that holds a shorter one isn't left half replaced.
   return values
     .filter((value) => value !== "")

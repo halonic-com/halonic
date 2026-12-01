@@ -62,7 +62,10 @@ export async function serveMessagingOnly(
   const profile = optionalProfileOf(profileFolder);
   const log = (text: string) => io.writeError(text);
   const keychain = hostKeychainOf(args, profile, log);
-  const channel = shellChannelOf(keychain, workspaceRoots, profileFolder, log);
+  // This host opens no connectors, so a closed folder has none to close.
+  const channel = shellChannelOf(keychain, workspaceRoots, profileFolder, log, {
+    closeWorkspace: async () => [],
+  });
   // Risky answers wait on this host's own approval desk, which Studio's shell answers.
   const approvals = hostApprovalRoutes(profile, logToError);
   const messaging = hostMessaging(

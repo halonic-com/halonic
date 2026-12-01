@@ -10,8 +10,8 @@ export type OpenedWorkspace = { added: string } | { refused: OpenedWorkspaceRefu
  * Adds `folder`, a folder the person opened after the host started, to
  * `workspaceRoots`, the list every workspace route checks with
  * `namedWorkspace` (requirement `agent-host.opened-workspaces`). The routes
- * hold that same list, so they accept the folder from now on, until the host
- * stops: nothing is saved.
+ * hold that same list, so they accept the folder from now on, until the shell
+ * closes it ({@link closeOpenedWorkspace}) or the host stops: nothing is saved.
  *
  * Only Studio's shell can name one, on its own channel (see
  * `ShellChannel`); no route takes a folder to add. It is checked and added
@@ -61,6 +61,34 @@ export function openWorkspaceReporting(
     log(`A folder Studio opened can't be a workspace here: ${refusalText[opened.refused]}.\n`);
   }
   return opened;
+}
+
+/**
+ * Takes `folder` out of `workspaceRoots` when the shell closes it, so every
+ * workspace route answers `unknown_workspace` for it again (requirement
+ * `agent-host.opened-workspaces`). Only a folder in `opened`, the real paths
+ * the shell's notices added, is taken out: a folder the launcher named at
+ * start stays. The shell closes a folder before it takes it away, so its
+ * real path still resolves; when it doesn't, the path as named is tried.
+ *
+ * @returns the real path taken out, whose connectors the caller closes, or `undefined`
+ */
+export function closeOpenedWorkspace(
+  workspaceRoots: string[],
+  opened: Set<string>,
+  folder: string,
+): string | undefined {
+  const real = realPathOf(folder) ?? folder;
+  if (!opened.has(real)) return undefined;
+  opened.delete(real);
+  const index = workspaceRoots.indexOf(real);
+  if (index !== -1) workspaceRoots.splice(index, 1);
+  return real;
+}
+
+/** The real paths of `roots`, each kept as named when it can't be read. */
+export function realRootsOf(roots: readonly string[]): Set<string> {
+  return new Set(roots.map((root) => realPathOf(root) ?? root));
 }
 
 /** The real path of `path`, or `undefined` when it doesn't exist or can't be read. */

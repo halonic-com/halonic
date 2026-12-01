@@ -11,16 +11,33 @@ import {
   type HostApprovalRoutes,
   hostApprovalRoutes,
 } from "./approvals/host-approvals.ts";
+import type { ConnectorTable } from "./connector/connector-table.ts";
 import { requestLogRoutes } from "./integration-log/request-log-routes.ts";
 import { type HostMessaging, hostMessaging } from "./messaging/host-messaging.ts";
 import { hostWslRemover, type WslRemover } from "./sandbox/wsl-remove-host.ts";
 import type { HostKeychain } from "./secrets/host-keychain.ts";
-import { openWorkspaceReporting } from "./server/opened-workspaces.ts";
+import {
+  closeOpenedWorkspace,
+  openWorkspaceReporting,
+  realRootsOf,
+} from "./server/opened-workspaces.ts";
 import type { HostConnection } from "./stdio/frame-stream.ts";
 import { ShellChannel } from "./stdio/shell-channel.ts";
 import { hostToolApprovalRoutes } from "./tool-approval/tool-approval-routes.ts";
 
 // The small parts `host.ts` puts together, kept here so that file stays short.
+
+/** Closes a workspace's connectors before its program copies are swept, logging each that failed. */
+export function connectorStopperOf(
+  table: ConnectorTable,
+  log: (text: string) => void,
+): (workspace: string) => Promise<void> {
+  return async (workspace) => {
+    for (const failure of await table.closeWorkspace(workspace)) {
+      log(`A connector couldn't be closed before its program copy was swept: ${failure}\n`);
+    }
+  };
+}
 
 /** Removes the WSL setup; not served without a profile, nor inside the distro, which has no `wsl.exe`. */
 export function wslRemoverOf(
@@ -69,19 +86,37 @@ export function hostHarnesses(version: string): Harness[] {
  * The host's connection id 0 when Studio's shell answers for its secrets
  * (`--keychain-relay`): the secrets channel, and the shell's notices of
  * folders the person opened, which join `workspaceRoots` (requirement
- * `agent-host.opened-workspaces`). `undefined` without the shell.
+ * `agent-host.opened-workspaces`) until it closes them. A closed folder's
+ * connectors are closed too, before the shell hears `noticed`. A folder the
+ * launcher named at start is never taken out. `undefined` without the shell.
+ *
+ * @param connectors - closes the connectors of a workspace, named by its real path
  */
 export function shellChannelOf(
   keychain: HostKeychain | undefined,
   workspaceRoots: string[],
   profileFolder: string | undefined,
   log: (text: string) => void,
+  connectors: { closeWorkspace(workspace: string): Promise<readonly string[]> },
 ): HostConnection | undefined {
   if (keychain === undefined) return undefined;
+  // The real paths the shell's notices added, which are the only ones a close may take out.
+  const opened = new Set<string>();
+  const startRoots = realRootsOf(workspaceRoots);
   return new ShellChannel(
     keychain.channel,
     (folder) => {
-      openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
+      const result = openWorkspaceReporting(workspaceRoots, folder, profileFolder, log);
+      if ("added" in result && !startRoots.has(result.added)) opened.add(result.added);
+    },
+    async (folder) => {
+      const closed = closeOpenedWorkspace(workspaceRoots, opened, folder);
+      if (closed === undefined) return;
+      // The table reports each failure without the connector's secret values.
+      const failures = await connectors.closeWorkspace(closed);
+      for (const failure of failures) {
+        log(`A connector of a folder Studio closed couldn't be closed: ${failure}\n`);
+      }
     },
     profileFolder === undefined ? undefined : confirmerKeyRegistration(profileFolder, log),
   );
