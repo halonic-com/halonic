@@ -15,8 +15,15 @@
 #   import-unmount <name>       unmounts the import mount import-<32 hex digits> and removes it
 #   cleanup-import-mounts       unmounts and removes the import mounts a crash left
 #                               under /mnt/halonic (HAL-5402); no arguments, no input
+#   project-mount <name>        reads one Windows drive folder (one line) on standard input,
+#                               mounts it read-write for the halonic user alone at
+#                               /mnt/halonic/<name> while its workspace is open (HAL-22662)
+#   project-unmount <name>      unmounts the project mount <name> and removes its mount point
+#   cleanup-project-mounts      unmounts and removes the project mounts a crash or a stopped
+#                               host left; no arguments, no input
 #   prepare                     what Studio runs before it starts the host, in one
-#                               call (HAL-21484): cleanup-import-mounts, then status;
+#                               call (HAL-21484): cleanup-import-mounts, then
+#                               cleanup-project-mounts, then status;
 #                               no arguments, no input. The clean-up's line comes
 #                               first, the status's last, and it ends with 0 even
 #                               when mounts were left, so the status is never lost
@@ -355,16 +362,20 @@ windows_folder() {
   case "$rest" in *//* | */./* | */../*) return 1 ;; esac
 }
 
-# The Windows folder comes on standard input, never on wsl.exe's command line
-# (W7). Read-only, noexec, nosuid, nodev, owned by halonic and closed to
-# everyone else.
-do_import_mount() {
-  [ $# -eq 0 ] || fail 2 "usage: import-mount < folder"
+# Reads the one Windows folder on standard input into $folder, never from
+# wsl.exe's command line (W7), and checks it.
+read_folder() {
   folder=""
   IFS= read -r folder || fail 2 "no folder on standard input"
   extra=""
   if IFS= read -r extra || [ -n "$extra" ]; then fail 2 "more than one folder on standard input"; fi
   windows_folder "$folder" || fail 2 "not an absolute Windows drive folder"
+}
+
+# Read-only, noexec, nosuid, nodev, owned by halonic and closed to everyone else.
+do_import_mount() {
+  [ $# -eq 0 ] || fail 2 "usage: import-mount < folder"
+  read_folder
   imports_folder
   uid="$(id -u halonic)"
   gid="$(id -g halonic)"
@@ -420,6 +431,61 @@ do_cleanup_import_mounts() {
   [ "$stuck" -eq 0 ] || exit 7
 }
 
+# Project mounts (HAL-22662, requirement sandbox-srt.wsl-projects): the open
+# workspace's Windows folder alone, at /mnt/halonic/<name>, for halonic alone,
+# with driveMountOptions' options. The shell makes the name: lowercase letters,
+# digits and dashes, not starting with a dash, at most 100 characters, which
+# assertProjectName also accepts, and never an import mount's name. Like an
+# import mount it is only ever removed with umount and rmdir.
+project_name() { [[ "$1" =~ ^[a-z0-9][a-z0-9-]{0,99}$ ]] && ! import_name "$1"; }
+
+# The mount point is made fresh, never with -p: an existing one, or a link
+# there, is refused, so a mount never lands on top of another.
+do_project_mount() {
+  [ $# -eq 1 ] && project_name "$1" || fail 2 "usage: project-mount <name> < folder"
+  read_folder
+  imports_folder
+  point="$imports/$1"
+  [ ! -e "$point" ] && [ ! -L "$point" ] || fail 2 "$point already exists"
+  uid="$(id -u halonic)"
+  gid="$(id -g halonic)"
+  mkdir -m 0700 -- "$point"
+  if ! mount -t drvfs "$folder" "$point" -o "uid=$uid,gid=$gid,umask=077,nosuid,nodev"; then
+    rmdir -- "$point"
+    fail 1 "could not mount the folder"
+  fi
+  echo "$point"
+}
+
+do_project_unmount() {
+  [ $# -eq 1 ] && project_name "$1" || fail 2 "usage: project-unmount <name>"
+  imports_folder
+  point="$imports/$1"
+  [ -d "$point" ] && [ ! -L "$point" ] || fail 2 "$point is not a project mount"
+  unmount_one "$point" || exit 7
+  echo "unmounted $point"
+}
+
+# The shell mounts again every folder still open after the host starts, so
+# every project mount found before it starts is stale.
+do_cleanup_project_mounts() {
+  [ $# -eq 0 ] || fail 2 "usage: cleanup-project-mounts"
+  [ -d "$imports" ] && [ ! -L "$imports" ] || { echo "nothing to clean up"; return 0; }
+  cleaned=0
+  stuck=0
+  for folder in "$imports"/*; do
+    project_name "${folder##*/}" || continue
+    [ -d "$folder" ] && [ ! -L "$folder" ] || continue
+    if unmount_one "$folder"; then
+      cleaned=$((cleaned + 1))
+    else
+      stuck=$((stuck + 1))
+    fi
+  done
+  echo "cleaned $cleaned project mounts, $stuck left"
+  [ "$stuck" -eq 0 ] || exit 7
+}
+
 # The clean-up and the status in one wsl.exe call, so Studio's start waits
 # for one distro call instead of two (HAL-21484). The clean-up runs in a
 # subshell, so its exit 7 (or any failure) is printed as a line and the
@@ -429,6 +495,9 @@ do_prepare() {
   local code=0
   ( do_cleanup_import_mounts ) || code=$?
   [ "$code" -eq 0 ] || [ "$code" -eq 7 ] || echo "the clean-up ended with exit $code"
+  code=0
+  ( do_cleanup_project_mounts ) || code=$?
+  [ "$code" -eq 0 ] || [ "$code" -eq 7 ] || echo "the project clean-up ended with exit $code"
   do_status
 }
 
@@ -454,7 +523,10 @@ case "$command" in
   import-mount) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_import_mount "$@" ;;
   import-unmount) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_import_unmount "$@" ;;
   cleanup-import-mounts) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_cleanup_import_mounts "$@" ;;
+  project-mount) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_project_mount "$@" ;;
+  project-unmount) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_project_unmount "$@" ;;
+  cleanup-project-mounts) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_cleanup_project_mounts "$@" ;;
   prepare) [ "$(id -u)" -eq 0 ] || fail 2 "run as root"; do_prepare "$@" ;;
   status) do_status ;;
-  *) fail 2 "usage: halonic-runtime install <version> <sha256> | rollback | security-update | import-mount | import-unmount <name> | cleanup-import-mounts | prepare | status" ;;
+  *) fail 2 "usage: halonic-runtime install <version> <sha256> | rollback | security-update | import-mount | import-unmount <name> | cleanup-import-mounts | project-mount <name> | project-unmount <name> | cleanup-project-mounts | prepare | status" ;;
 esac
