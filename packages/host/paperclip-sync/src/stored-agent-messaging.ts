@@ -58,6 +58,8 @@ export class StoredAgentMessaging implements AgentMessaging {
   readonly #feed = new ChangeFeed();
   /** Set by a channel write, whose result holds no list: reads go to the provider until the next sync. */
   #stale = false;
+  /** The state kind last read, which a later read compares with to tell a flip. */
+  #knownState: StateRead | undefined;
 
   constructor(options: StoredAgentMessagingOptions) {
     this.#live = options.live;
@@ -79,7 +81,7 @@ export class StoredAgentMessaging implements AgentMessaging {
   }
 
   listMessages(conversation: MessagingId): Promise<readonly Message[]> {
-    return this.#live.listMessages(conversation);
+    return this.#call(() => this.#live.listMessages(conversation));
   }
 
   listInboxItems(): Promise<readonly InboxItem[]> {
@@ -92,11 +94,11 @@ export class StoredAgentMessaging implements AgentMessaging {
 
   /** Always the provider's own search, which also finds closed work the store doesn't hold. */
   search(text: string): Promise<readonly SearchHit[]> {
-    return this.#live.search(text);
+    return this.#call(() => this.#live.search(text));
   }
 
   async answer(item: MessagingId, answer: InboxAnswer): Promise<AnswerResult> {
-    const result = await this.#live.answer(item, answer);
+    const result = await this.#call(() => this.#live.answer(item, answer));
     if (result.outcome === "answered") {
       const { answeredAt } = result;
       // Sent back, the row stays listed; without the mark it would go until the next sync.
@@ -111,7 +113,7 @@ export class StoredAgentMessaging implements AgentMessaging {
   }
 
   readAttachment(attachment: MessagingId): Promise<AttachmentRead> {
-    return this.#live.readAttachment(attachment);
+    return this.#call(() => this.#live.readAttachment(attachment));
   }
 
   async send(
@@ -120,7 +122,9 @@ export class StoredAgentMessaging implements AgentMessaging {
     attachments?: readonly OutgoingAttachment[],
     options?: MessageSendOptions,
   ): Promise<SendResult> {
-    const result = await this.#live.send(conversation, body, attachments, options);
+    const result = await this.#call(() =>
+      this.#live.send(conversation, body, attachments, options),
+    );
     if (result.outcome === "sent") {
       const { sentAt } = result.message;
       await this.#store.conversations.update(conversation, (kept) => ({
@@ -138,7 +142,7 @@ export class StoredAgentMessaging implements AgentMessaging {
     members: readonly MessagingId[],
     lead: MessagingId,
   ): Promise<ChannelResult> {
-    return this.#changeChannel(this.#live.startChannel(title, members, lead));
+    return this.#changeChannel(() => this.#live.startChannel(title, members, lead));
   }
 
   setMembers(
@@ -146,24 +150,24 @@ export class StoredAgentMessaging implements AgentMessaging {
     members: readonly MessagingId[],
     lead: MessagingId,
   ): Promise<ChannelResult> {
-    return this.#changeChannel(this.#live.setMembers(channel, members, lead));
+    return this.#changeChannel(() => this.#live.setMembers(channel, members, lead));
   }
 
   browseChannels(): Promise<readonly Conversation[]> {
-    return this.#live.browseChannels();
+    return this.#call(() => this.#live.browseChannels());
   }
 
   /** The provider's own, as messages are: the store keeps no work lines. */
   listOpenAsks(): Promise<readonly OpenAsk[]> {
-    return this.#live.listOpenAsks();
+    return this.#call(() => this.#live.listOpenAsks());
   }
 
   joinChannel(channel: MessagingId): Promise<ChannelResult> {
-    return this.#changeChannel(this.#live.joinChannel(channel));
+    return this.#changeChannel(() => this.#live.joinChannel(channel));
   }
 
   leaveChannel(channel: MessagingId): Promise<ChannelResult> {
-    return this.#changeChannel(this.#live.leaveChannel(channel));
+    return this.#changeChannel(() => this.#live.leaveChannel(channel));
   }
 
   changes(): AsyncIterable<MessagingId> {
@@ -208,7 +212,7 @@ export class StoredAgentMessaging implements AgentMessaging {
     live: () => Promise<readonly Item[]>,
   ): Promise<readonly Item[]> {
     const items = this.#stale ? undefined : await kept.items();
-    return items ?? live();
+    return items ?? this.#call(live);
   }
 
   /**
@@ -217,18 +221,42 @@ export class StoredAgentMessaging implements AgentMessaging {
    * apps must hear of it as of any change (HAL-21511). A failed sync still throws after that.
    */
   async #syncNamingChanges(sync: () => Promise<boolean>): Promise<void> {
-    const before = await this.#readStateKind();
+    const before = await this.#noteState();
     let after = before;
     let changed = false;
     try {
       changed = await sync();
       this.#stale = false;
     } finally {
-      after = await this.#readStateKind();
-      if (changed || flipped(before, after)) this.#feed.push(this.#source);
+      after = await this.#noteState();
+      if (changed || before.flipped || after.flipped) this.#feed.push(this.#source);
     }
     // Reached only when the sync succeeded, so a failed state read can't hide the sync's own error.
-    for (const read of [before, after]) if ("error" in read) throw read.error;
+    for (const { read } of [before, after]) if ("error" in read) throw read.error;
+  }
+
+  /**
+   * Runs one call to the provider and names the source if its state kind flipped meanwhile. The
+   * provider's reader takes the source offline or back online on any request, not only a sync's,
+   * and windows waiting on `changes` must hear of it whichever request saw it first (HAL-22604).
+   */
+  async #call<Result>(call: () => Promise<Result>): Promise<Result> {
+    try {
+      return await call();
+    } finally {
+      if ((await this.#noteState()).flipped) this.#feed.push(this.#source);
+    }
+  }
+
+  /**
+   * Reads this source's state kind and keeps it, answering whether it differs from the kind kept
+   * before, so a flip is named once, by whichever request notes it first.
+   */
+  async #noteState(): Promise<{ read: StateRead; flipped: boolean }> {
+    const read = await this.#readStateKind();
+    const known = this.#knownState;
+    if ("kind" in read) this.#knownState = read;
+    return { read, flipped: known !== undefined && flipped(known, read) };
   }
 
   /** This source's state kind as the provider lists it, or the error that listing it threw. */
@@ -241,8 +269,8 @@ export class StoredAgentMessaging implements AgentMessaging {
     }
   }
 
-  async #changeChannel(write: Promise<ChannelResult>): Promise<ChannelResult> {
-    const result = await write;
+  async #changeChannel(write: () => Promise<ChannelResult>): Promise<ChannelResult> {
+    const result = await this.#call(write);
     if (result.outcome === "done") {
       this.#stale = true;
       this.#feed.push(this.#source);
