@@ -20,6 +20,7 @@ import {
   scopeDriftPass,
   scopeSummary,
 } from "./merge-control-scope.ts";
+import { withRequiredSettings } from "./required-settings.test-helper.ts";
 
 const companyId = "company-1";
 const built = { "reviewer-paths.ts": "a".repeat(40), "routing.ts": "b".repeat(40) };
@@ -46,12 +47,13 @@ function fakeContext(createComment = vi.fn(async () => ({}))) {
   };
   const ctx = {
     config: {
-      get: async () => ({
-        mergeControl: { mode: "shadow", mergerLogin: "acme-queue" },
-        readerAlertTask: "task-16007",
-      }),
+      get: async () =>
+        withRequiredSettings({
+          mergeControl: { mode: "shadow", mergerLogin: "acme-queue" },
+          readerAlertTask: "task-16007",
+        }),
     },
-    secrets: { resolve: vi.fn() },
+    secrets: { resolve: vi.fn(async () => "ghs_reader_token_for_tests") },
     http: { fetch: vi.fn() },
     issues: {
       createComment: async (...args: unknown[]) => {

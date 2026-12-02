@@ -253,7 +253,8 @@ async function readObserved(
 ): Promise<ObservedAction[]> {
   const merger = deps.settings.mergerLogin;
   if (merger === "") {
-    return [];
+    // The pass refuses to run without it (HAL-18132 item 4): never an empty `observed`.
+    throw new Error("Merge control: mergerLogin is empty, so the Merger's actions can't be read.");
   }
   const options = { get: deps.get, repo: deps.settings.repo, merger, caches: deps.caches };
   return [

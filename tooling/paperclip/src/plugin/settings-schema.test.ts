@@ -69,6 +69,16 @@ verifies("paperclip.settings-schema-compatible", () => {
     expect(unrecordedSettings(before, settingsShape(withDefault))).toEqual(["chiefLine"]);
   });
 
+  test("a key whose item type alone changes is named while the copy is unchanged", () => {
+    // Pins the item-type part of the shape compare (Julian's #7535 review).
+    const otherItems = withProperties({
+      repos: { type: "array", items: { type: "integer" }, default: [] },
+    });
+    expect(unrecordedSettings(before, settingsShape(otherItems))).toEqual(["repos"]);
+    const noItems = withProperties({ repos: { type: "array", default: [] } });
+    expect(unrecordedSettings(before, settingsShape(noItems))).toEqual(["repos"]);
+  });
+
   test("an array that loses its item type passes and one that gains it fails", () => {
     const webhookHosts = (items?: object) => ({ type: "array", ...(items ? { items } : {}) });
     const chiefLine = (items?: object) => ({

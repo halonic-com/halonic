@@ -84,7 +84,9 @@ verifies("paperclip.pr-watcher-plugin", () => {
     await runWatcher(ctx, now);
     expect(resolved).toEqual([]);
     expect(sent).toEqual([]);
-    expect(logs[0]?.message).toContain("not configured: githubToken");
+    expect(logs.map((log) => log.message)).toContain(
+      "PR watcher: not configured: githubToken; it runs no pass until the board sets it.",
+    );
   });
 
   test("skips a company the host refuses because it has no saved settings", async () => {
@@ -190,7 +192,7 @@ describe("the job", () => {
       {
         level: "error",
         message:
-          "PR watcher: not configured: githubToken (empty, not bound to the plugin or unreadable); it runs no pass until the setting is fixed.",
+          "PR watcher: not configured: githubToken; it runs no pass until the board sets it.",
         meta: { companyId: "acme" },
       },
     ]);
@@ -232,5 +234,17 @@ describe("the job", () => {
       ...token,
       version: 2,
     });
+  });
+});
+
+verifies("paperclip.required-settings", () => {
+  test("a repository list saved empty runs no pass and sends no GitHub request", async () => {
+    // A saved `[]` isn't the manifest's default: the watcher decides nothing (HAL-18132 item 4).
+    const { ctx, sent, logs } = setUp({ githubToken: token, repos: [], dryRun: false });
+    await runWatcher(ctx, now);
+    expect(sent).toEqual([]);
+    expect(logs.map((log) => log.message)).toContain(
+      "PR watcher: not configured: repos; it runs no pass until the board sets it.",
+    );
   });
 });

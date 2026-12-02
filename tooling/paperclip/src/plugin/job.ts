@@ -43,6 +43,7 @@ import { monitorChecks } from "./monitor-check.ts";
 import { LoggedFailures } from "./paperclip-unreachable.ts";
 import { type ProjectReposApi, takeWatchedSnapshot } from "./project-repos.ts";
 import { checkedReaderToken, watcherTokenOptions } from "./reader-token-check.ts";
+import { emptySecret, refuseOnEmpty } from "./required-settings.ts";
 import { type RunsFetch, reviewerLimitsOf } from "./reviewer-runs.ts";
 import { prWatcherSignalPass, watcherRecorder } from "./signal-pass-job.ts";
 import { addReviewers } from "./snapshot-reviewers.ts";
@@ -98,6 +99,19 @@ function isRepo(value: unknown): value is string {
   );
 }
 
+/**
+ * `["repos"]` when the board saved a repository list with no usable entry,
+ * else none: an unset list takes the manifest's default, but a saved empty
+ * one is a required setting left empty (HAL-18132 item 4).
+ */
+export function emptyRepos(config: Readonly<Record<string, unknown>>): string[] {
+  const saved = config["repos"];
+  if (saved === undefined) {
+    return [];
+  }
+  return Array.isArray(saved) && saved.some(isRepo) ? [] : ["repos"];
+}
+
 /** Reads a company's settings; a missing or odd value falls back to the safe default. */
 export function readSettings(config: Readonly<Record<string, unknown>>): WatcherSettings {
   const token = config["githubToken"] as { type?: unknown; secretId?: unknown } | undefined;
@@ -140,14 +154,6 @@ export async function companyConfig(
     }
     throw error;
   }
-}
-
-async function companySettings(
-  ctx: JobApi,
-  companyId: string,
-): Promise<WatcherSettings | undefined> {
-  const config = await companyConfig(ctx.config, companyId);
-  return config === undefined ? undefined : readSettings(config);
 }
 
 /**
@@ -215,9 +221,25 @@ async function watchCompany(
   lifecycle: LifecycleRunner | undefined,
   paperclipFetch: RunsFetch,
 ): Promise<number> {
-  const settings = await companySettings(ctx, companyId);
-  if (settings === undefined) {
+  const config = await companyConfig(ctx.config, companyId);
+  if (config === undefined) {
     ctx.logger.info("PR watcher: no settings saved for this company, skipped.", { companyId });
+    return 0;
+  }
+  const settings = readSettings(config);
+  // A required setting left empty refuses the pass: it decides nothing on default data (HAL-18132 item 4).
+  const refused = await refuseOnEmpty(ctx, {
+    companyId,
+    job: "PR watcher",
+    required: ["repos", "githubToken"],
+    empty: [
+      ...emptyRepos(config),
+      ...(await emptySecret(ctx, settings.token, companyId, "githubToken")),
+    ],
+    alertTask: settings.watchers.tasks.readerAlertTask,
+    dryRun: settings.watchers.dryRun,
+  });
+  if (refused !== undefined) {
     return 0;
   }
   const { fetch, requests } = countingFetch((url, init) =>
@@ -274,7 +296,6 @@ async function watchCompany(
   // What the watcher decided from, for the signal rule beside it (HAL-18197).
   const recorder = watcherRecorder();
   const log = (line: string) => ctx.logger.info(line, { companyId });
-  const config = await companyConfig(ctx.config, companyId);
   // One read of each base branch's newest green run per pass, shared by every task.
   const facts = snapshotFacts({ snapshot, query, fallback, greenSince: baseGreenSince(get) });
   const conflictFiles = gitHubConflictFiles(get);
@@ -299,16 +320,14 @@ async function watchCompany(
     route: gitHubRoute(get),
     rebaseOnly: gitHubRebaseOnly(get, stackRebase?.tried.baseOf),
     conflictFiles,
-    closeGuards: closeGuardsOf(ctx, companyId, config ?? {}),
+    closeGuards: closeGuardsOf(ctx, companyId, config),
     held: await heldOf(ctx, companyId, settings.repos[0] ?? defaultRepos[0] ?? ""),
     observe: recorder.observe,
     acted: recorder.acted,
     limits: reviewerLimitsOf(ctx, paperclipFetch, config, { companyId, now, log }),
     ...(stackRebase === undefined ? {} : { stackRebase }),
     // One monitor wake per pull request (HAL-20175).
-    ...(dedupeModeOf(config ?? {}) === "on"
-      ? { lastCheck: monitorChecks(ctx, companyId).get }
-      : {}),
+    ...(dedupeModeOf(config) === "on" ? { lastCheck: monitorChecks(ctx, companyId).get } : {}),
   });
   const doneInput = { companyId, snapshot, found, tasks, facts, conflictFiles, log };
   await runDoneOpen(ctx, { ...doneInput, dryRun: settings.dryRun });

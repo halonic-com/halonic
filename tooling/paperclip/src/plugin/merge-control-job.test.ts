@@ -21,6 +21,7 @@ import {
   rulesOf,
 } from "./merge-control-job.ts";
 import { mergeControlNamespace, passLock } from "./merge-control-lock.ts";
+import { withRequiredSettings } from "./required-settings.test-helper.ts";
 
 const companyId = "company-1";
 
@@ -41,7 +42,8 @@ function busyPass(): MergeSnapshot {
   });
 }
 
-function fakeContext(config: Record<string, unknown>, failing: RegExp = /^$/, failStatus = 502) {
+function fakeContext(given: Record<string, unknown>, failing: RegExp = /^$/, failStatus = 502) {
+  const config = withRequiredSettings(given);
   const stored = new Map<string, unknown>();
   const fetch = vi.fn(async (url: string) => {
     const status = failing.test(url) ? failStatus : 200;
@@ -69,6 +71,13 @@ function fakeContext(config: Record<string, unknown>, failing: RegExp = /^$/, fa
 
 const token = { type: "secret_ref", secretId: "secret-1" };
 
+/** How often the queue token was resolved; the reader token's checks don't count. */
+function queueResolves(resolve: { mock: { calls: unknown[][] } }): number {
+  return resolve.mock.calls.filter(
+    (call) => (call[0] as { secretId?: string }).secretId === "secret-1",
+  ).length;
+}
+
 verifies("paperclip.merge-control-shadow", () => {
   test("shadow mode over a busy pass sends no write and never resolves the queue token", async () => {
     const fake = fakeContext({ mergeControl: { mode: "shadow" }, mergeQueueToken: token });
@@ -78,7 +87,7 @@ verifies("paperclip.merge-control-shadow", () => {
     }));
     expect(fake.lines.filter((line) => line.endsWith(": shadow")).length).toBeGreaterThanOrEqual(3);
     expect(fake.fetch).not.toHaveBeenCalled();
-    expect(fake.resolve).not.toHaveBeenCalled();
+    expect(queueResolves(fake.resolve)).toBe(0);
   });
 
   test("the daily diff lists a differing action with its cost, once the day is over", async () => {
@@ -140,7 +149,7 @@ verifies("paperclip.merge-control-write-scope", () => {
     const sent = fake.fetch.mock.calls.length;
     expect(sent).toBeGreaterThanOrEqual(3);
     // Once at the start, to check the setting is readable (HAL-18132), then once per write.
-    expect(fake.resolve).toHaveBeenCalledTimes(sent + 1);
+    expect(queueResolves(fake.resolve)).toBe(sent + 1);
     expect(fake.lines.join("\n")).not.toContain("ghs_queue_token_for_tests");
   });
 
