@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 /**
  * Home's own window in a short window: Home's sections scroll inside the framed panel, as in a tab
@@ -67,3 +67,38 @@ for (const size of shortWindows) {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 }
+
+/** The edge, corner and left side of Home's panel, the window's `main`. */
+async function panelLook(page: Page) {
+  const panel = page.locator('[data-rail-entry-window="home"] main');
+  await expect(panel).toBeVisible();
+  return panel.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      x: element.getBoundingClientRect().x,
+      border: style.borderTopWidth,
+      radius: style.borderTopLeftRadius,
+    };
+  });
+}
+
+// HAL-22751: on a phone, `/?app=home` runs edge to edge under its own heading, as today's phone
+// layout does; the desktop app's window narrowed as far keeps its frame.
+test("at 390 × 844 the served Home runs edge to edge under its visible heading", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/home-window.html?served");
+
+  expect(await panelLook(page)).toEqual({ x: 0, border: "0px", radius: "0px" });
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeInViewport();
+});
+
+test("at 390 × 844 the desktop app's Home window keeps its frame", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/home-window.html");
+
+  const look = await panelLook(page);
+  expect(look.x).toBe(8);
+  expect(look.border).toBe("1px");
+});

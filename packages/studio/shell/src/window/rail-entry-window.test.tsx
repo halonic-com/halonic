@@ -3,6 +3,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { StudioHost } from "../engine/engine-words.ts";
 import { defineFeature } from "../feature.ts";
 import type { PlaceSlotProps } from "../points/frame.ts";
 import { createShell } from "../shell.ts";
@@ -149,7 +150,7 @@ function mountRuns() {
 }
 
 /** Draws the own window labelled `label` on Acme, once it shows `heading`. */
-async function mountEntry(label: string, heading: string) {
+async function mountEntry(label: string, heading: string, host?: StudioHost) {
   const shell = acmeShell();
   const services = new MapTarget();
   shell.services.instantiate(services);
@@ -163,6 +164,7 @@ async function mountEntry(label: string, heading: string) {
       shell,
       ...content,
       workspace,
+      ...(host && { host }),
       language: "en",
       openStudio: () => undefined,
       openInMainWindow: (key) => sent.push(key),
@@ -271,9 +273,9 @@ verifies("shell.rail-entry-window", () => {
 });
 
 verifies("shell.phone-shortcut", () => {
-  it("runs Home alone edge to edge on a phone, under its own visible heading", async () => {
+  it("runs Home alone on the served page edge to edge on a phone, under its own visible heading", async () => {
     media.resize(390, 844);
-    const home = await mountEntry("home", "Home");
+    const home = await mountEntry("home", "Home", "served");
 
     const frame = element.querySelector("[data-focused-app]");
     expect(frame?.className.split(" ")).not.toContain("p-2");
@@ -286,12 +288,28 @@ verifies("shell.phone-shortcut", () => {
     await home.unmount();
   });
 
-  it("keeps the frame and the framed panel from 600px wide", async () => {
+  it("keeps the frame and the framed panel on the served page from 600px wide", async () => {
+    const home = await mountEntry("home", "Home", "served");
+
+    expectFramed();
+    await home.unmount();
+  });
+
+  it("keeps the frame and the framed panel in the desktop app's window narrowed to 390px", async () => {
+    media.resize(390, 844);
     const home = await mountEntry("home", "Home");
 
+    expectFramed();
+    expect(element.querySelector("[data-focused-app]")?.className.split(" ")).toContain(
+      "bg-app-frame",
+    );
+    expect(element.querySelector("main h1")?.className.split(" ")).toContain("sr-only");
+    await home.unmount();
+  });
+
+  function expectFramed() {
     expect(element.querySelector("[data-focused-app]")?.className.split(" ")).toContain("p-2");
     const panel = element.querySelector('[data-rail-entry-window="home"] main');
     expect(panel?.className.split(" ")).toEqual(expect.arrayContaining(["rounded-lg", "border"]));
-    await home.unmount();
-  });
+  }
 });

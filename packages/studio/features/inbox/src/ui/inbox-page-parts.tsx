@@ -2,12 +2,7 @@
 // opens and is current, and the item the decided card's **Next** opens. Kept apart from
 // `InboxView`, which puts them together.
 
-import {
-  framedPanelClass,
-  ListColumnHeader,
-  type ListEmpty,
-  usePresentation,
-} from "@halonicjs/studio-kit";
+import { framedPanelClass, ListColumnHeader, type ListEmpty } from "@halonicjs/studio-kit";
 import type { ReactNode } from "react";
 import type { InboxItem } from "../inbox-items.ts";
 import type { NextItem } from "./decided-bar.tsx";
@@ -30,11 +25,8 @@ export function listEmptyOf(phone: boolean, afterClose: boolean): ListEmpty {
 
 /** The props of {@link ListHeader}. */
 interface ListHeaderProps {
-  /**
-   * A phone's top bar says "Inbox", so the title is for screen readers only. The Inbox's own
-   * window has no top bar, so there it stays visible on a phone too (`shell.phone-shortcut`).
-   */
-  readonly phone: boolean;
+  /** Under a phone's top bar, which says "Inbox": the title is for screen readers only. */
+  readonly titleHidden: boolean;
   /** One pane at a time (a phone or a narrow window): **New request** is a row under the title. */
   readonly onePane: boolean;
   readonly newRequest: ReactNode;
@@ -46,13 +38,13 @@ interface ListHeaderProps {
  * The list's title with **New request** (`inbox.list-header`): the kit's list column header, the
  * same bar as over the Runs list (HAL-22137), with **New request** at its end on a desktop and a
  * full-width row under it with one pane at a time. A phone's top bar says "Inbox", so there the
- * title is for screen readers only.
+ * title is for screen readers only; the served page's own window has no top bar, so it shows there.
  */
-export function ListHeader({ phone, onePane, newRequest, apart = false }: ListHeaderProps) {
+export function ListHeader({ titleHidden, onePane, newRequest, apart = false }: ListHeaderProps) {
   const Title = apart ? "h2" : "h1";
   return (
     <>
-      {phone ? (
+      {titleHidden ? (
         <header className="sr-only">
           <Title>Inbox</Title>
         </header>
@@ -71,6 +63,8 @@ export function ListHeader({ phone, onePane, newRequest, apart = false }: ListHe
 /** The props of {@link InboxPanes}. */
 interface InboxPanesProps {
   readonly framed: boolean;
+  /** The served page's own window on a phone: no frame, so no gap between the panes. */
+  readonly edgeToEdge: boolean;
   /** The one part to draw, while the window draws the list in its list column; else both panes. */
   readonly part: InboxPart | undefined;
   readonly list: ReactNode;
@@ -82,8 +76,8 @@ interface InboxPanesProps {
 /**
  * The Inbox's two panes. In its own window (`framed`) they are the kit's framed sidebar, as
  * Studio's (`inbox.framed-sidebar`): the list on the window's frame and the item on a framed panel
- * 8px beside it, and the page is the window's `main`, since the window draws no panel; on a phone
- * the window has no frame, so the panes run edge to edge, one at a time. In Studio's
+ * 8px beside it, and the page is the window's `main`, since the window draws no panel; the served
+ * page's own window has no frame on a phone (`edgeToEdge`), so the panes run edge to edge. In Studio's
  * window, whose framed panel the page already sits on, the two panes sit side by side with the
  * list's line between them.
  *
@@ -92,8 +86,7 @@ interface InboxPanesProps {
  * read, in the list's place: the item keeps its place among the panes, so it stays drawn when the
  * window crosses 900px.
  */
-export function InboxPanes({ framed, part, list, sheet, item }: InboxPanesProps) {
-  const phone = usePresentation() === "phone";
+export function InboxPanes({ framed, edgeToEdge, part, list, sheet, item }: InboxPanesProps) {
   if (part === "list") return list;
   const first = part === "pane" ? <h1 className="sr-only">Inbox</h1> : list;
   if (!framed) {
@@ -106,7 +99,10 @@ export function InboxPanes({ framed, part, list, sheet, item }: InboxPanesProps)
     );
   }
   return (
-    <main data-sidebar-frame="" className={`flex h-full min-h-0 w-full ${phone ? "" : "gap-2"}`}>
+    <main
+      data-sidebar-frame=""
+      className={`flex h-full min-h-0 w-full ${edgeToEdge ? "" : "gap-2"}`}
+    >
       {first}
       {sheet}
       {item}
@@ -118,17 +114,21 @@ export function InboxPanes({ framed, part, list, sheet, item }: InboxPanesProps)
 export interface FrameLook {
   /** The list on the window's frame and the item on a framed panel beside it. */
   readonly ownFrame: boolean;
+  /** The served page's own window on a phone: no frame, on one ground, as the phone's Inbox. */
+  readonly edgeToEdge: boolean;
   /** A phone's top bar names the Inbox, so the list's title is for screen readers only. */
   readonly titleHidden: boolean;
 }
 
 /**
- * How the Inbox draws: in its own window (`framed`) on the frame, except on a phone, where the
- * window runs edge to edge on one ground as the phone's Inbox does. The own window has no top bar,
- * so there the list keeps its visible title on a phone too (`shell.phone-shortcut`).
+ * How the Inbox draws: in its own window (`framed`) on the frame, except in the served page's own
+ * window on a phone, which runs edge to edge on one ground as the phone's Inbox does and, with no
+ * top bar, keeps the list's visible title (`shell.phone-shortcut`). The desktop app's own window
+ * keeps its frame at every width (`inbox.framed-sidebar`).
  */
-export function frameLookOf(framed: boolean, phone: boolean): FrameLook {
-  return { ownFrame: framed && !phone, titleHidden: phone && !framed };
+export function frameLookOf(framed: boolean, served: boolean, phone: boolean): FrameLook {
+  const edgeToEdge = framed && served && phone;
+  return { ownFrame: framed && !edgeToEdge, edgeToEdge, titleHidden: phone && !edgeToEdge };
 }
 
 /** The list column's size beside the open item: 34 % of the page, at most 380 px. */

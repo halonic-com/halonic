@@ -7,10 +7,15 @@
 ## What changes
 
 `shell.phone-shortcut` gains one sentence and one example. Under 600px wide, a sub-app shown
-alone with `?app=` is drawn edge to edge on one ground, with no frame and no panel edge or
-rounded corners, as today's phone layout is; Home and the Inbox shown alone show their own
-heading there. No existing sentence or example changes, and no test is weakened, skipped or
-deleted.
+alone with `?app=` on the served page is drawn edge to edge on one ground, with no frame and no
+panel edge or rounded corners, as today's phone layout is; Home and the Inbox shown alone show
+their own heading there. The desktop app's own windows keep their frame at every width, so
+`shell.focused-apps`, `inbox.framed-sidebar` and `shell.rail-entry-window` hold as written.
+
+`inbox.list-header`'s phone clause, the title for screen readers only under the top bar, names
+the Inbox shown alone on the served page as its exception, since that page has no top bar; its
+phone example now says it is about Studio's window. No other sentence or example changes, and no
+test is weakened, skipped or deleted.
 
 ## Why
 
@@ -23,3 +28,4 @@ there is no new wording and no top bar.
 ## Covers
 
 - shell.phone-shortcut
+- inbox.list-header

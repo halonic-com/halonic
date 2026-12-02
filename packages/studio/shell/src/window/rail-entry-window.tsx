@@ -1,5 +1,6 @@
 import { framedPanelClass, useNarrow, usePresentation } from "@halonicjs/studio-kit";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useStudioHost } from "../engine/studio-host-context.ts";
 import { isSidebarPlace, placeNames } from "../points/frame.ts";
 import type { ItemRef, OpenItemOptions } from "../points/item-kinds.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -9,7 +10,7 @@ import type { Shell } from "../shell.ts";
 import { columnWidthFor } from "../sidebar/sidebar-width.ts";
 import { currentLocation, homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
-import { OwnWindowContext } from "./own-window.ts";
+import { edgeToEdgeOf, OwnWindowContext } from "./own-window.ts";
 import { frameListAt, PlaceListColumn } from "./place-list-column.tsx";
 import { itemLocationOf } from "./show-item.ts";
 import { StudioPage } from "./studio-page.tsx";
@@ -62,8 +63,8 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
     [entry, tabs, placeOfKind, openInMainWindow],
   );
   const contextFor = useEntryContext(props, openTo);
-  const phone = usePresentation() === "phone";
-  const wide = !phone && !useNarrow();
+  const presentation = usePresentation();
+  const wide = presentation === "desktop" && !useNarrow();
   // The list is as wide as Studio's window's list column at the same window width, with no edge.
   const listWidth = columnWidthFor(useWindowWidth());
   const places = useMemo(() => contributions.places.list(), [contributions]);
@@ -80,8 +81,10 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
       contextFor={contextFor}
     />
   );
-  // On a phone the window draws no frame, so the page runs edge to edge (`shell.phone-shortcut`).
-  const panelClass = phone ? "" : framedPanelClass("app");
+  // On the served page at phone width the window has no frame, so the page runs edge to edge
+  // (`shell.phone-shortcut`); the desktop app's window keeps its panel at every width.
+  const edgeToEdge = edgeToEdgeOf(useStudioHost(), presentation);
+  const panelClass = edgeToEdge ? "" : framedPanelClass("app");
   return (
     <OwnWindowContext value={true}>
       <div data-rail-entry-window={entry.id} className="flex min-h-0 flex-1 gap-2">

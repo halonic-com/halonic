@@ -88,11 +88,16 @@ verifies("inbox.framed-sidebar", () => {
 });
 
 verifies("shell.phone-shortcut", () => {
-  async function openOnPhone() {
+  async function openOnPhone(served: boolean) {
     const root = render(
       <PresentationProvider presentation="phone">
         <NarrowProvider narrow>
-          <InboxView inbox={new Inbox(fakeRuns([review]).runs, now)} now={now} framed />
+          <InboxView
+            inbox={new Inbox(fakeRuns([review]).runs, now)}
+            now={now}
+            framed
+            served={served}
+          />
         </NarrowProvider>
       </PresentationProvider>,
     );
@@ -102,8 +107,8 @@ verifies("shell.phone-shortcut", () => {
     return root;
   }
 
-  it("runs the Inbox's own window on a phone on one ground, as the phone's Inbox, under its heading", async () => {
-    const root = await openOnPhone();
+  it("runs the Inbox's own window on the served page on a phone on one ground, as the phone's Inbox, under its heading", async () => {
+    const root = await openOnPhone(true);
 
     const heading = root.querySelector("h1");
     expect(heading?.textContent).toBe("Inbox");
@@ -121,5 +126,15 @@ verifies("shell.phone-shortcut", () => {
     expect(classesOf(item)).not.toContain("bg-app-panel");
     expect(classesOf(item?.parentElement ?? null)).not.toContain("gap-2");
     expect(item?.textContent).toContain("Approve this reply?");
+  });
+
+  it("keeps the frame in the desktop app's own window at phone width", async () => {
+    const root = await openOnPhone(false);
+
+    expect(root.querySelector("h1")?.closest(".sr-only")).not.toBeNull();
+    await openFirstRow(root);
+    const { item } = panes(root);
+    expect(classesOf(item)).toEqual(expect.arrayContaining(["rounded-lg"]));
+    expect(classesOf(item?.parentElement ?? null)).toContain("gap-2");
   });
 });
