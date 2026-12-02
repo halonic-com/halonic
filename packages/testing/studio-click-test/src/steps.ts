@@ -104,8 +104,8 @@ import { windowTabs } from "./steps/window-tabs.ts";
  * then Home's Needs you (HAL-22439), which starts four runs of its own, after the Runs filters
  * that read the wait card's run,
  * then the file tree (HAL-20764), which
- * switches the sidebar from the places to Files and back, then the kit's menu, toast and dialog in
- * that Files view and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
+ * it opens through Code on the rail, then the kit's menu, toast and dialog in
+ * Code's list column and its tooltip in the window tabs (HAL-20752), then the rail in the wide window
  * (HAL-20944), then the first run in a phone-wide window (HAL-22374), which closes the demo to
  * start the first run over, then a routine's failed run in Notices (HAL-20794), which closes the
  * demo and

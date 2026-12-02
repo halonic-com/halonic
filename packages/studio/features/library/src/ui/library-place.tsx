@@ -1,5 +1,5 @@
 import type { LibraryItemKind } from "@halonicjs/app";
-import { brokenFileActions, requestFilesReveal } from "@halonicjs/studio-feature-files/api";
+import { brokenFileActions, showInCode } from "@halonicjs/studio-feature-files/api";
 import { type ToastStore, usePresentation, useToastStore } from "@halonicjs/studio-kit";
 import {
   FilesWithErrorsService,
@@ -43,21 +43,19 @@ const docsFolder = "docs";
 
 /**
  * The empty Knowledge tab's "Open the docs folder" (requirement `library.open-docs-folder`):
- * shows the Files view with the workspace's docs folder revealed in the tree, or the deepest
- * folder above it when there is none, and then a toast says there's no docs folder. Only the
- * desktop's sidebar has the Files view.
+ * opens Code's page with the workspace's docs folder revealed in its tree, or the deepest folder
+ * above it when there is none, and then a toast says there's no docs folder. The desktop only.
  */
 function openDocsFolder(
-  showSidebarView: PlaceViewProps["context"]["showSidebarView"],
+  openItem: PlaceViewProps["context"]["openItem"],
   toasts: ToastStore | null,
 ): Pick<LibraryPageProps, "onOpenDocsFolder"> {
-  if (showSidebarView === undefined) return {};
+  if (openItem === undefined) return {};
   return {
     onOpenDocsFolder: () => {
-      void requestFilesReveal(docsFolder).then((answer) => {
+      void showInCode(openItem, docsFolder).then((answer) => {
         if (answer === "nearest") toasts?.show({ tone: "info", title: noDocsFolderToast });
       });
-      showSidebarView("files");
     },
   };
 }
@@ -289,7 +287,7 @@ function LibraryKindView({
       onOpen={(each, entry) => openItem?.(refOf(each, entry))}
       onOpenInNewTab={(each, entry) => openItemInNewTab?.(refOf(each, entry))}
       {...openAsFile}
-      {...(desktop ? openDocsFolder(context.showSidebarView, toasts) : {})}
+      {...(desktop ? openDocsFolder(openItem, toasts) : {})}
       {...(onNew === undefined ? {} : { onNew })}
       {...brokenFilesOf(context, toasts)}
     />

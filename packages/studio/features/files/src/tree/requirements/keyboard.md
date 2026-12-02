@@ -9,7 +9,7 @@ The file tree shall let the user move between rows with the up and down arrow ke
 ## Examples
 
 - Given the closed folder "hubs" is focused, when the user presses →, then "hubs" opens; ← closes it again.
-- Given "models.yaml" is focused in the sidebar's tree, when the user presses Enter, then it opens in a tab.
+- Given "models.yaml" is focused in a phone's Code page, when the user presses Enter, then it opens as its own page.
 - Given "models.yaml" is focused in Code's list column, when the user presses Enter, then it opens in Code's content pane.
 - Given "models.yaml" is focused, when the user presses Delete, then it is deleted right away and a toast reads "Deleted models.yaml · Undo".
 - Given a row is focused, when the user presses Home or End, then the first or last shown row is focused; typing letters focuses the next row whose name starts with them; `*` opens the folders next to the focused row.

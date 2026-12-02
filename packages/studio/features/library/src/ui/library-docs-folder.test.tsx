@@ -6,13 +6,13 @@ import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { type LibraryItemsHost, LibraryItemsHostService } from "../library-items-host.ts";
 import { LibraryTabMemoryService } from "../library-tab-memory.ts";
-import { requestFilesReveal } from "../test-support/files-reveal.spec.ts";
+import { showInCode } from "../test-support/files-reveal.spec.ts";
 import { LibraryPlaceInTab } from "../test-support/library-place-in-tab.tsx";
 import { render, unmountAll } from "../test-support/render.tsx";
 
 afterEach(() => {
   unmountAll();
-  requestFilesReveal.mockReset();
+  showInCode.mockReset();
 });
 
 /** A workspace whose Library was last on Knowledge, which lists nothing. */
@@ -60,22 +60,21 @@ verifies("library.open-docs-folder", () => {
       (button) => button.textContent === "Open the docs folder",
     );
 
-  it("shows Files with the workspace's docs folder revealed, writing nothing", async () => {
-    const showSidebarView = vi.fn();
-    const { context } = contextOf({ showSidebarView });
+  it("opens Code with the workspace's docs folder revealed, writing nothing", async () => {
+    const openItem = vi.fn();
+    const { context } = contextOf({ openItem });
     const page = await show(context);
 
     act(() => docsButton(page)?.click());
 
-    expect(requestFilesReveal).toHaveBeenCalledExactlyOnceWith("docs");
-    expect(showSidebarView).toHaveBeenCalledExactlyOnceWith("files");
+    expect(showInCode).toHaveBeenCalledExactlyOnceWith(openItem, "docs");
   });
 
   /** Clicks the button while the reveal answers `answer`, and returns the toasts shown. */
   async function toastsAfterReveal(answer: "shown" | "nearest") {
-    requestFilesReveal.mockResolvedValue(answer);
+    showInCode.mockResolvedValue(answer);
     const toasts = createToastStore();
-    const { context } = contextOf({ showSidebarView: vi.fn() });
+    const { context } = contextOf({ openItem: vi.fn() });
     const page = render(
       <ToastStoreProvider store={toasts}>
         <LibraryPlaceInTab context={context} />
@@ -86,7 +85,7 @@ verifies("library.open-docs-folder", () => {
     return toasts.list();
   }
 
-  it("says politely, once, that there's no docs folder when Files shows the root instead", async () => {
+  it("says politely, once, that there's no docs folder when Code shows the root instead", async () => {
     expect(await toastsAfterReveal("nearest")).toMatchObject([
       {
         tone: "info",
@@ -100,14 +99,14 @@ verifies("library.open-docs-folder", () => {
     expect(await toastsAfterReveal("shown")).toEqual([]);
   });
 
-  it("offers no button where the window has no sidebar views to show", async () => {
+  it("offers no button where the window can't open Code's page", async () => {
     const page = await show(contextOf().context);
     expect(page.textContent).toContain("docs folder");
     expect(docsButton(page)).toBeUndefined();
   });
 
   it("offers no button on a phone", async () => {
-    const { context } = contextOf({ showSidebarView: vi.fn() });
+    const { context } = contextOf({ openItem: vi.fn() });
     const page = await show(context, "phone", "knowledge");
     expect(page.textContent).toContain("docs folder");
     expect(docsButton(page)).toBeUndefined();

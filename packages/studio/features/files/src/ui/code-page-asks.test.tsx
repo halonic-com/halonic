@@ -35,9 +35,23 @@ async function openInPane(page: HTMLElement, path: string): Promise<void> {
 }
 
 verifies("files.code-page", () => {
-  it("leaves a file tab's Rename waiting for the sidebar's tree", async () => {
-    // The sidebar shows Studio, so its tree isn't drawn yet: the ask waits for it.
+  it("takes a file tab's Rename in Code's list column, with the file in the pane", async () => {
     const { page } = await showCodePage();
+
+    act(() => askRename("README.md"));
+    await settled();
+
+    expect(rowNamed(page, "README.md").querySelector("input")).not.toBeNull();
+    expect(
+      codePane(page, "content")?.querySelector('section[aria-label="README.md"]'),
+    ).not.toBeNull();
+    expect(takeRenameAsked()).toBeUndefined();
+  });
+
+  it("leaves a file tab's Rename waiting while Code's page is in a tab behind", async () => {
+    const { page } = await showCodePage();
+    // A tab behind keeps its page mounted, hidden and inert.
+    page.setAttribute("inert", "");
 
     act(() => askRename("README.md"));
     await settled();
@@ -46,8 +60,18 @@ verifies("files.code-page", () => {
     expect(takeRenameAsked()).toBe("README.md");
   });
 
-  it("leaves another feature's reveal request to the sidebar's tree", async () => {
+  it("shows another feature's reveal request in Code's list column", async () => {
     const { page } = await showCodePage();
+    const answer = requestFilesReveal("src/checkout");
+    await settled();
+
+    expect(rowNamed(page, "src").getAttribute("aria-expanded")).toBe("true");
+    expect(await answer).toBe("shown");
+  });
+
+  it("leaves a reveal request waiting while Code's page is in a tab behind", async () => {
+    const { page } = await showCodePage();
+    page.setAttribute("inert", "");
     const answer = requestFilesReveal("src/checkout");
     await settled();
     expect(page.querySelector('[aria-expanded="true"]')).toBeNull();

@@ -7,22 +7,22 @@ import {
   reviewWords,
   seedReview,
 } from "./file-review-seed.ts";
-import { failure, inFilesView, waitForCount } from "./files-kit.ts";
+import { failure, inCodeList, waitForCount } from "./files-kit.ts";
 import { filesTreeParts } from "./files-tree-parts.ts";
 
 /** How long a part may take to show, the tree its rows included. */
 const showWaitMs = 30_000;
 
 /**
- * The file tab's review bar (HAL-21350): a review record for Writer's file, seeded through the
- * shell, then the sidebar's Files view opens the file, whose tab shows the bar with Accept file.
+ * The file's review bar (HAL-21350): a review record for Writer's file, seeded through the
+ * shell, then Code's tree opens the file, whose content pane shows the bar with Accept file.
  * Accept file decides the change, so the bar goes and the demo has nothing left to review.
  */
 export const fileReviewBar: Step = {
   id: "file-review-bar",
   title: "A file with the assistant's changes to review shows its review bar",
   requirements: ["files.ui.file-review", "studio.workspace-file-review"],
-  run: (context) => inFilesView(context, () => withSeededReview(context, showsReviewBar)),
+  run: (context) => inCodeList(context, () => withSeededReview(context, showsReviewBar)),
 };
 
 /**
@@ -55,10 +55,10 @@ export async function acceptsFile(context: StepContext, button: string): Promise
 }
 
 async function showsReviewBar(context: StepContext): Promise<StepOutcome> {
-  // The switch's click mounts the Files view, which shows a skeleton in the field's place till
-  // its tree has loaded (HAL-21448). Without the field there is no row to find either.
+  // Code's click mounts its list column, which shows a skeleton in the field's place till its
+  // tree has loaded (HAL-21448). Without the field there is no row to find either.
   if (!(await foundWithin(context, filesTreeParts.search, showWaitMs))) {
-    return failure(context, "NO_FILE_ROW", "The Files view shows no search field.");
+    return failure(context, "NO_FILE_ROW", "Code's list column shows no search field.");
   }
   await context.driver.type(filesTreeParts.search, reviewedFile.search);
   const row = filesTreeParts.fileRowsHolding(reviewedFile.name);

@@ -25,7 +25,7 @@ import { askFocusOnOpen } from "../focus-on-open.ts";
 import { startingPath } from "../new-file.ts";
 import { removeFile } from "../remove-file.ts";
 import { renamedPath, renameFile, typedNameProblem } from "../rename-file.ts";
-import { type RenameAsks, windowRenameAsks } from "../rename-request.ts";
+import type { RenameAsks } from "../rename-request.ts";
 import { type FilesRevealTaken, takeFilesRevealRequests } from "../reveal-request.ts";
 import { filteredListing, type TreeFilter } from "../tree/tree-filter.ts";
 import { emptyTreeState, type TreeIntent, type TreeState } from "../tree/tree-keyboard.ts";
@@ -35,18 +35,18 @@ import { NewFileDialog } from "./new-file-dialog.tsx";
 import { TitleLine } from "./title-line.tsx";
 import { TreeBody, type TreeNote } from "./tree-body.tsx";
 import { TreeSearchStatus } from "./tree-search-status.tsx";
+import { useRenameAsks } from "./use-rename-asks.tsx";
 import { useTreeSearch } from "./use-tree-search.ts";
 
-/** What the sidebar's Files view gets: the context of the feature that added it. */
+/** What the Files view gets: the context of Code's page that draws it. */
 export interface FilesSidebarViewProps {
   readonly context: WorkspaceContext;
-  /** The page's title on the + button's line, as Code's list column has it; the sidebar's none. */
+  /** The page's title on the + button's line, as Code's list column has it; none by default. */
   readonly title?: string;
   /**
-   * Code's list column only: its page's own rename asks, which it takes in place of the window's.
-   * With them, the view takes no window-wide ask, a file tab's Rename or another feature's reveal
-   * request, so a Code page in a tab behind never takes what the sidebar's tree should
-   * (`files.code-page`).
+   * Code's list column only: its page's own rename asks, which its pane's file makes. The window's
+   * asks, a file tab's Rename and another feature's reveal request, go to whichever tree is on
+   * screen, never to one in a tab behind (`files.code-page`).
    */
   readonly pageAsks?: RenameAsks;
   /** Code's list column only: the chips drawn under the search field. */
@@ -87,7 +87,7 @@ function chipThatOpens(filter: TreeFilter): TreeFilter | undefined {
 }
 
 /**
- * The Files view in the sidebar: the workspace's file tree, with the loading, can't-load and empty
+ * The Files view, which Code's list column and a phone's Code page draw: the workspace's file tree, with the loading, can't-load and empty
  * states. It lists again whenever the host says a file or a mark changed, and keeps the opened
  * folders and the focused row while it does.
  */
@@ -174,25 +174,33 @@ export function FilesSidebarView({
   const search = useTreeSearch(shown, state, setState, chipThatOpens(filter));
   const { roots, allRoots, type: typeSearch } = search;
 
+  // The view is on screen once it is listed, unless its page is in a tab behind, which is inert.
+  // Only then does it take the window's asks: the tree the person sees is the one they meant.
+  const root = useRef<HTMLDivElement>(null);
+  const listedNow = loaded.kind === "ready";
+  const inView = useCallback(
+    () => root.current !== null && root.current.closest("[inert]") === null,
+    [],
+  );
+
   // A tab's ⋮ or F2 asks for its file's name to be edited here; the ask waits until this view is
   // shown. A search could hide the file's row, and its name field with it, so the search ends,
   // and the folders above the file open, as the search may have been all that showed its row.
-  // Code's list column takes only its own page's asks, and its chips show every file again.
-  const renames = pageAsks ?? windowRenameAsks;
+  // The chips show every file again.
   const showAllNow = useRef(showAll);
   showAllNow.current = showAll;
-  useEffect(() => {
-    const takeAsk = () => {
-      const path = renames.take();
-      if (path === undefined) return;
+  useRenameAsks({
+    pageAsks,
+    inView,
+    listed: listedNow,
+    startRename: (path) => {
       showAllNow.current?.();
       typeSearch("");
       setState((was) => ({ ...was, expanded: revealFile(was.expanded, path) }));
       setRenaming(path);
-    };
-    takeAsk();
-    return renames.subscribe(takeAsk);
-  }, [typeSearch, renames]);
+    },
+    openBeside: pageAsks === undefined ? undefined : (path) => context.openItem?.(fileItem(path)),
+  });
 
   // A renamed or restored file takes the focus at its row. Where the search would leave that row
   // out, the search ends and the folders above the file open, so the focus has a row to land on
@@ -224,8 +232,7 @@ export function FilesSidebarView({
   }, []);
 
   // Focus moves to the awaited row as soon as it is drawn; a row that never comes is dropped. The
-  // row is this view's own: the window can hold two trees, the sidebar's and Code's list column.
-  const root = useRef<HTMLDivElement>(null);
+  // row is this view's own: the window can hold two trees, Code's in the window and in a tab behind.
   useEffect(() => {
     const path = pendingFocus.current;
     if (path === undefined || loaded.kind !== "ready") return;
@@ -244,7 +251,7 @@ export function FilesSidebarView({
   // A path another feature asked to show, such as the Library's docs folder, taken once the tree
   // is listed: its row, else its deepest folder there, else the tree's first row. The answer says
   // which, so the Library can say there's no docs folder. A search would hide the row, so it ends.
-  // Requests are meant for the sidebar's tree, so Code's list column leaves them.
+  // A tree in a tab behind leaves the request to the one on screen.
   const revealAsked = useCallback(
     (path: string): FilesRevealTaken => {
       typeSearch("");
@@ -257,10 +264,9 @@ export function FilesSidebarView({
     },
     [allRoots, typeSearch],
   );
-  const listedNow = loaded.kind === "ready";
   useEffect(
-    () => (listedNow && pageAsks === undefined ? takeFilesRevealRequests(revealAsked) : undefined),
-    [listedNow, pageAsks, revealAsked],
+    () => (listedNow ? takeFilesRevealRequests(revealAsked, inView) : undefined),
+    [listedNow, revealAsked, inView],
   );
 
   const applyRename = useCallback(

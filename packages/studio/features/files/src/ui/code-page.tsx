@@ -47,9 +47,10 @@ function NoFilePane() {
  * Code's page (`files.code-page`), like a chat: the file tree under the "Code" title in the list
  * column, and the file picked there in the content pane, which a click on another file replaces.
  * There are no file tabs; a Ctrl-click opens a file in a new window tab. The list column keeps its
- * own rename asks and takes none of the window's, which belong to the sidebar's tree, so a Code
- * page in a tab behind takes nothing meant for the tree in view. A phone shows the tree alone,
- * and a file opens as its own page there.
+ * own rename asks for the pane's file, and takes the window's, a file tab's Rename and other
+ * features' reveal requests, only while it is on screen, so a Code page in a tab behind takes
+ * nothing meant for the tree in view. A phone shows the tree alone, and a file opens as its own
+ * page there.
  *
  * The open file is the one the shell keeps for the tab, when it gives one, so it stays when the
  * window crosses 900px. From there the window draws the tree in its own list column

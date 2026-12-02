@@ -1,6 +1,6 @@
 import { defineFeature, FilesWithErrorsService } from "@halonicjs/studio-shell";
 import { CODE_KIND } from "./code-page.ts";
-import { FILE_KIND, FILES_VIEW, fileName } from "./file-item.ts";
+import { FILE_KIND, fileName } from "./file-item.ts";
 import { FileReviewService } from "./file-review.ts";
 import { FilesHostService } from "./files-host.ts";
 import { filesWords } from "./files-words.ts";
@@ -8,8 +8,9 @@ import { problemsSignal, subscribeProblems } from "./problems/problems-signal.ts
 import { codeRailEntry } from "./rail-entry.ts";
 
 /**
- * The Files feature. Its file tree is the view behind the sidebar's Files switch and the list
- * column of Code's page, and a file opens beside it, or in a tab with the code editor; the
+ * The Files feature. Its file tree is the list column of Code's page, the one way to the tree, and
+ * it adds no sidebar view, so the sidebar shows no switch for it (`files.code-page`). A file opens
+ * beside the tree, or in a tab with the code editor; the
  * dialogs and the strips follow. The workspace's problem count, in the status bar or a phone's
  * strip, and Home's Problems open the files with errors at their first problem.
  */
@@ -38,13 +39,6 @@ export const filesFeature = defineFeature({
       load: () => import("./problems/problems-home-card.tsx"),
       signal: problemsSignal,
       subscribeSignal: subscribeProblems,
-    });
-    studio.sidebarViews.add({
-      id: FILES_VIEW,
-      order: 1,
-      label: filesWords.treeLabel,
-      view: "FilesSidebarView",
-      load: () => import("./ui/files-sidebar-view.tsx"),
     });
     studio.itemKinds.add({
       kind: FILE_KIND,

@@ -1,6 +1,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "./fake-studio.test-helper.ts";
+import { codeWords } from "./steps/code-page-parts.ts";
 import {
   fileMenuButton,
   fileMenuToast,
@@ -11,12 +12,14 @@ import {
   toastCard,
   toastClose,
 } from "./steps/files-kit.ts";
-import { sidebarSwitch } from "./steps/files-tree-parts.ts";
 import { lastTab, tabTooltip, tooltipXpath } from "./steps/tab-tooltip.ts";
 import { tabXpath } from "./steps/window-tabs.ts";
 import { clickTestSteps } from "./steps.ts";
 import { keys } from "./webdriver.ts";
-import { buttonLabels, kitText } from "./words.ts";
+import { buttonLabels, kitText, screenText } from "./words.ts";
+
+const library = screenText.library.text;
+const code = codeWords.railEntry.text;
 
 /** The ⋮'s `id`, which its kit menu names in `aria-labelledby`. */
 const triggerId = "menu-trigger-1";
@@ -35,7 +38,7 @@ interface FilesViewScript {
   readonly escapeClosesDialog?: boolean;
 }
 
-/** The demo with the sidebar's Files switch, a file row, its header's ⋮, Copy path and New file. */
+/** The demo with Code on the rail, a file row, its header's ⋮, Copy path and New file. */
 function studioWithFiles(script: FilesViewScript = {}): FakeStudio {
   const { menuShows = true, menuExpands = true } = script;
   const { escapeCollapsesMenu = true, escapeHidesMenu = true } = script;
@@ -48,10 +51,10 @@ function studioWithFiles(script: FilesViewScript = {}): FakeStudio {
   };
   let open: "menu" | "dialog" | undefined;
   studio.rootAttributes.set("id", triggerId);
-  button(studio, "main", sidebarSwitch.files.text, () => {
+  button(studio, "main", library);
+  button(studio, "main", code, () => {
     main().text = "Files Search files workflows";
   });
-  button(studio, "main", sidebarSwitch.studio.text);
   button(studio, "main", firstFileRow);
   button(studio, "main", fileMenuButton, () => {
     open = "menu";
@@ -114,14 +117,14 @@ verifies("studio-click-test.kit-steps", () => {
       const studio = studioWithFiles();
       await expect(fileMenuToast.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.clicks).toEqual([
-        sidebarSwitch.files.text,
+        library,
+        code,
         firstFileRow,
         fileMenuButton,
         keys.escape,
         fileMenuButton,
         kitText.copyPath.text,
         toastClose,
-        sidebarSwitch.studio.text,
       ]);
     });
 
@@ -135,7 +138,6 @@ verifies("studio-click-test.kit-steps", () => {
       const outcome = await fileMenuToast.run(studio.context);
       expect(outcome).toMatchObject({ passed: false, code: "MENU_NOT_OPEN" });
       expect(outcome.note).toContain("Screen: Files Search files workflows");
-      expect(studio.clicks.at(-1)).toBe(sidebarSwitch.studio.text);
     });
 
     it("fails as MENU_NOT_OPEN when the menu shows but aria-expanded stays false", async () => {
@@ -191,12 +193,12 @@ verifies("studio-click-test.kit-steps", () => {
       });
     });
 
-    it("fails as NO_FILES_VIEW when the sidebar has no Files switch", async () => {
+    it("fails as NO_CODE_IN_RAIL when the rail has no Code", async () => {
       const studio = studioWithFiles();
-      studio.windows.get("main")?.buttons.delete(sidebarSwitch.files.text);
+      studio.windows.get("main")?.buttons.delete(code);
       await expect(fileMenuToast.run(studio.context)).resolves.toMatchObject({
         passed: false,
-        code: "NO_FILES_VIEW",
+        code: "NO_CODE_IN_RAIL",
       });
     });
   });
@@ -205,12 +207,7 @@ verifies("studio-click-test.kit-steps", () => {
     it("passes when New file opens the dialog and Escape closes it", async () => {
       const studio = studioWithFiles();
       await expect(newFileDialog.run(studio.context)).resolves.toEqual({ passed: true });
-      expect(studio.clicks).toEqual([
-        sidebarSwitch.files.text,
-        kitText.newFile.text,
-        keys.escape,
-        sidebarSwitch.studio.text,
-      ]);
+      expect(studio.clicks).toEqual([library, code, kitText.newFile.text, keys.escape]);
     });
 
     it("fails as NO_DIALOG when New file opens no dialog", async () => {

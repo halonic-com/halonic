@@ -46,8 +46,8 @@ const header = `${pane}//header[.//h2[normalize-space()=${xpathString(codePageFi
 export const codePageParts = {
   list,
   /**
-   * Every file tree on screen: the list column's, the page's own and the sidebar's Files view, but
-   * none in a hidden tab's page. Code shows exactly one, so one list column.
+   * Every file tree on screen: the list column's and the page's own, but none in a hidden tab's
+   * page. Code shows exactly one, so one list column.
    */
   trees: "//*[@role='tree'][not(ancestor::div[@data-tab-page and @hidden])]",
   /** The tree's rows in the list column. */

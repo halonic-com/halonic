@@ -5,18 +5,22 @@ import { button, drawStyles, type FakeStudio, fakeStudio } from "../fake-studio.
 import type { StepContext } from "../runner.ts";
 import { clickTestSteps } from "../steps.ts";
 import { keys } from "../webdriver.ts";
+import { screenText } from "../words.ts";
+import { codeWords } from "./code-page-parts.ts";
 import { filesSearches, filesTreeSearch } from "./files-tree.ts";
 import {
+  codeListColumn,
   countWords,
+  filesTreeWords,
   filesTreeParts as parts,
   searchFiles,
-  sidebarPanel,
-  sidebarSwitch,
+  sidebarSwitchList,
 } from "./files-tree-parts.ts";
 import { wideWindow } from "./wide-window.ts";
 
 const repo = new URL("../../../../../", import.meta.url);
-const { files: filesTab, studio: studioTab } = sidebarSwitch;
+const library = screenText.library.text;
+const code = codeWords.railEntry.text;
 
 /** An invented workspace's files: one named after "writer", three under `agents/`. */
 const listed = [
@@ -30,8 +34,10 @@ const listed = [
 
 /** How the fake Files view strays from the app; it strays in nothing by default. */
 interface Strays {
-  /** A tab the sidebar's switch lacks. */
-  readonly withoutTab?: string;
+  /** The rail has no Code, as for a folder without code. */
+  readonly noCodeOnRail?: boolean;
+  /** The list column still shows the sidebar's Studio | Files switch. */
+  readonly withSwitch?: boolean;
   /** The view shows its tree without the search field above it. */
   readonly withoutField?: boolean;
   /** The files the tree lists. */
@@ -89,6 +95,7 @@ function countsWhileSearching(
 function countsOf(view: View, files: readonly string[], strays: Strays): Map<string, number> {
   if (!view.onFiles) return new Map();
   const counts = new Map([
+    [sidebarSwitchList, strays.withSwitch === true ? 1 : 0],
     [parts.search, strays.withoutField === true ? 0 : 1],
     [parts.rowAtLevel(1), Math.min(files.length, 1)],
   ]);
@@ -103,15 +110,17 @@ function countsOf(view: View, files: readonly string[], strays: Strays): Map<str
   return new Map([...countsWhileSearching(shown, line), ...counts]);
 }
 
-/** A demo whose sidebar switches to a tree that searches as the app's does, but for `strays`. */
+/** A demo whose rail's Code shows a tree that searches as the app's does, but for `strays`. */
 function studioWithFiles(strays: Strays = {}): { studio: FakeStudio; context: StepContext } {
   const studio = fakeStudio("Acme");
   const files = strays.files ?? listed;
   const view: View = { onFiles: false, typed: "", searchedBefore: false };
-  for (const tab of [filesTab.text, studioTab.text]) {
-    if (tab === strays.withoutTab) continue;
-    button(studio, "main", tab, () => {
-      view.onFiles = tab === filesTab.text;
+  button(studio, "main", library, () => {
+    view.onFiles = false;
+  });
+  if (strays.noCodeOnRail !== true) {
+    button(studio, "main", code, () => {
+      view.onFiles = true;
     });
   }
   button(studio, "main", keys.escape, () => {
@@ -137,34 +146,44 @@ const narrow = { width: 800, height: 600 };
 
 verifies("studio-click-test.files-tree-step", () => {
   describe("step 35, the file tree's search and rows", () => {
-    it("comes after the places, and names both Files requirements", () => {
+    it("comes after the places, and names the Files requirements it reads", () => {
       const ids = clickTestSteps.map((step) => step.id);
       // Not "last": a step another task adds after it must not fail this test.
       expect(ids.indexOf("files-tree-search")).toBeGreaterThan(ids.indexOf("places-open"));
-      expect(filesTreeSearch.requirements).toEqual(["files.ui.tree-search", "files.ui.tree-rows"]);
+      expect(filesTreeSearch.requirements).toEqual([
+        "files.ui.tree-search",
+        "files.ui.tree-rows",
+        "files.code-page",
+      ]);
     });
 
-    it("searches twice in a wide window, presses Escape after each and goes back to Studio", async () => {
+    it("opens Code from the rail in a wide window, searches twice and presses Escape after each", async () => {
       const { studio, context } = studioWithFiles();
       await expect(filesTreeSearch.run(context)).resolves.toEqual({ passed: true });
       expect(studio.typed).toEqual(["writer", "agents/"]);
-      expect(studio.clicks).toEqual([filesTab.text, keys.escape, keys.escape, studioTab.text]);
+      expect(studio.clicks).toEqual([library, code, keys.escape, keys.escape]);
       expect(studio.resizes).toEqual([wideWindow, narrow]);
     });
 
-    it("fails as NO_FILES_VIEW without the Files tab, and gives the window its size back", async () => {
-      const { studio, context } = studioWithFiles({ withoutTab: filesTab.text });
+    it("fails as NO_CODE_IN_RAIL without Code on the rail, and gives the window its size back", async () => {
+      const { studio, context } = studioWithFiles({ noCodeOnRail: true });
       const outcome = await filesTreeSearch.run(context);
-      expect(outcome).toMatchObject({ passed: false, code: "NO_FILES_VIEW" });
+      expect(outcome).toMatchObject({ passed: false, code: "NO_CODE_IN_RAIL" });
       expect(studio.typed).toEqual([]);
       expect(studio.resizes).toEqual([wideWindow, narrow]);
     });
 
-    it("fails as NO_FILE_TREE when the view lists no rows, and still goes back to Studio", async () => {
+    it("fails as SIDEBAR_SWITCH_SHOWS when the list column still shows the Studio | Files switch", async () => {
+      const { context } = studioWithFiles({ withSwitch: true });
+      const outcome = await filesTreeSearch.run(context);
+      expect(outcome).toMatchObject({ passed: false, code: "SIDEBAR_SWITCH_SHOWS" });
+    });
+
+    it("fails as NO_FILE_TREE when Code's list column lists no rows", async () => {
       const { studio, context } = studioWithFiles({ files: [] });
       const outcome = await filesTreeSearch.run(context);
       expect(outcome).toMatchObject({ passed: false, code: "NO_FILE_TREE" });
-      expect(studio.clicks).toEqual([filesTab.text, studioTab.text]);
+      expect(studio.clicks).toEqual([library, code]);
     });
 
     it("fails as NO_FILE_TREE when the rows show without the search field", async () => {
@@ -246,18 +265,11 @@ verifies("studio-click-test.files-tree-step", () => {
       const outcome = await filesTreeSearch.run(context);
       expect(outcome).toMatchObject({ passed: false, code: "TREE_NOT_BACK" });
       expect(outcome).toMatchObject({ note: expect.stringContaining("shows 5 rows, not the 3") });
-      expect(studio.clicks.at(-1)).toBe(studioTab.text);
-    });
-
-    it("fails as SIDEBAR_NOT_RESTORED when a passing step can't switch back to Studio", async () => {
-      const { context } = studioWithFiles({ withoutTab: studioTab.text });
-      const outcome = await filesTreeSearch.run(context);
-      expect(outcome).toMatchObject({ passed: false, code: "SIDEBAR_NOT_RESTORED" });
     });
   });
 
   describe("the words and files step 35 relies on", () => {
-    it("looks for every part under the sidebar switch's own panel, not in Code's list column", () => {
+    it("looks for every part under Code's list column, not in a page's own tree", () => {
       const xpaths = [
         parts.tree,
         parts.rows,
@@ -270,14 +282,12 @@ verifies("studio-click-test.files-tree-step", () => {
       ];
       for (const xpath of xpaths) {
         // A part that picks its first match is wrapped in brackets.
-        expect(xpath.replace(/^\(/, "").startsWith(`${sidebarPanel}//`), xpath).toBe(true);
+        expect(xpath.replace(/^\(/, "").startsWith(`${codeListColumn}//`), xpath).toBe(true);
       }
-      expect(sidebarPanel).toBe(
-        "//*[@role='tablist' and @aria-label='Sidebar view']/following::*[@role='tabpanel'][1]",
-      );
+      expect(codeListColumn).toBe("//*[@data-place-list and .//h1[normalize-space(.)='Code']]");
     });
 
-    it.each([...Object.values(sidebarSwitch), searchFiles])(
+    it.each([...Object.values(filesTreeWords), searchFiles])(
       '"$text" is still in $file',
       async ({ text, file }) => {
         await expect(readFile(new URL(file, repo), "utf8")).resolves.toContain(`"${text}"`);
