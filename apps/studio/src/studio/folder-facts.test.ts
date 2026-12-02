@@ -1,3 +1,4 @@
+import type { InboxItem as AgentItem } from "@halonicjs/ports";
 import type { InboxItem } from "@halonicjs/studio-feature-inbox/api";
 import type { ChangesRead } from "@halonicjs/studio-feature-source-control/api";
 import { verifies } from "@halonicjs/testing-spec";
@@ -66,6 +67,23 @@ function setup(account: string, fixed = false): InboxItem {
   };
 }
 
+/** An agent's card in the Acme Inbox, open or closed. */
+function agentCard(state: "open" | "closed"): AgentItem {
+  return {
+    id: `card-${state}`,
+    source: "acme-agents",
+    from: { kind: "me" },
+    question: "Ship it?",
+    options: [],
+    attachments: [],
+    createdAt: "2026-11-27T10:00:00Z",
+    state:
+      state === "open"
+        ? { kind: "open" }
+        : { kind: "closed", reason: "cancelled", closedAt: "2026-11-27T11:00:00Z" },
+  };
+}
+
 function setUp() {
   const changes = new FakeState<{ read: ChangesRead | undefined }>({ read: undefined });
   const runs = new FakeState<{ runs: readonly unknown[] }>({ runs: [] });
@@ -73,10 +91,12 @@ function setUp() {
   const paths = new FakePaths(null);
   /** The window: `set` brings it to the front. */
   const front = new FakeState(null);
+  const agentCards = new FakeState<{ items: readonly AgentItem[] }>({ items: [] });
   const facts = new FolderFactsFromServices({
     changes,
     runs,
     inbox,
+    agentCards,
     paths,
     front: (listener) => front.subscribe(listener),
   });
@@ -85,7 +105,7 @@ function setUp() {
     facts.subscribe(() => {
       told += 1;
     });
-  return { changes, runs, inbox, paths, front, facts, listen, told: () => told };
+  return { changes, runs, inbox, agentCards, paths, front, facts, listen, told: () => told };
 }
 
 verifies("studio.folder-facts", () => {
@@ -139,6 +159,14 @@ verifies("studio.folder-facts", () => {
   });
 
   describe("Inbox", () => {
+    it("counts an agent's open card alone, and not one that closed", () => {
+      const folder = setUp();
+      folder.listen();
+      folder.agentCards.set({ items: [agentCard("open"), agentCard("closed")] });
+      expect(folder.facts.facts.waitingCount).toBe(1);
+      expect(folder.told()).toBe(1);
+    });
+
     it("counts what waits, tells the rail once, and leaves a fixed setup out", () => {
       const folder = setUp();
       folder.listen();
@@ -152,6 +180,7 @@ verifies("studio.folder-facts", () => {
         changes: undefined,
         runs: undefined,
         inbox: undefined,
+        agentCards: undefined,
         paths: undefined,
       });
       expect(facts.facts).toEqual({
