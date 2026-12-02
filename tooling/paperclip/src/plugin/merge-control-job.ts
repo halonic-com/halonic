@@ -3,7 +3,6 @@ import type {
   PluginConfigClient,
   PluginEntitiesClient,
   PluginHttpClient,
-  PluginIssuesClient,
   PluginLogger,
   PluginSecretsClient,
 } from "@paperclipai/plugin-sdk";
@@ -30,17 +29,8 @@ import type { ReadOptions } from "../merge-control/facts.ts";
 import { meteredWrites, type ReadFetch, ReadRefused } from "../merge-control/read-client.ts";
 import { keepSent } from "../merge-control/retry.ts";
 import type { ReviewerTasks } from "../merge-control/reviewer-asks.ts";
-import {
-  emptyShadowDay,
-  nextShadowDay,
-  type ObservedAction,
-  recordShadow,
-  type ShadowDay,
-  shadowDiff,
-  shadowDiffText,
-} from "../merge-control/shadow.ts";
-import { checkCopies } from "../merge-control/shadow-copies.ts";
-import { type PassView, passView } from "../merge-control/shadow-reasons.ts";
+import { type ObservedAction, recordShadow, type ShadowDay } from "../merge-control/shadow.ts";
+import { passView } from "../merge-control/shadow-reasons.ts";
 import type { MergeSnapshot } from "../merge-control/snapshot.ts";
 import {
   type Decision,
@@ -51,7 +41,6 @@ import {
   type MergeState,
 } from "../merge-control/state.ts";
 import { type QueueWriteClient, queueWriteClient } from "../merge-control/write-client.ts";
-import { paperclipCopies } from "../verdicts/approval-copies.ts";
 import { withRecordedVerdicts } from "../verdicts/verdict-gate.ts";
 import { companyConfig, readSettings, requestTimeoutMs } from "./job.ts";
 import {
@@ -73,6 +62,8 @@ import {
   type ScopeDriftState,
   scopeFilesDue,
 } from "./merge-control-scope.ts";
+import { type SentLog, sentLog } from "./merge-control-sent.ts";
+import { shadowDay, withCopyChecks } from "./merge-control-shadow-day.ts";
 import { verdictGateOn, verdictReviewerIds } from "./review-verdict-declaration.ts";
 import { resolveSecretSetting, SettingUnreadable } from "./secret-setting.ts";
 import { withVerdictChecks } from "./verdict-shadow.ts";
@@ -207,6 +198,8 @@ export interface StoredMergeControl {
   readonly reviewerTasks?: ReviewerTasks;
   /** The last reviewer scope check (HAL-18132); missing before the first. */
   readonly scopeDrift?: ScopeDriftState;
+  /** When the last pass that read GitHub's facts saved (HAL-18132 item 7); missing before the first. */
+  readonly lastPassAt?: string;
 }
 
 /** The stored entry, or a fresh one; another version is refused, not guessed at. */
@@ -233,64 +226,6 @@ function costLine(action: MergeAction): string | undefined {
     return undefined;
   }
   return `cost: ${action.kind} #${action.number} cancels ${action.cost.groupsCancelled} groups, ${action.cost.runnerMinutes} runner-minutes`;
-}
-
-/**
- * Shadow mode's day: on the first pass of a new UTC day, posts the last
- * day's diff and starts a new one with the pull requests' tracks kept.
- * Returns undefined when the post failed, so the next pass tries again with
- * the old day kept.
- */
-async function shadowDay(
-  ctx: MergeControlApi,
-  companyId: string,
-  settings: MergeControlSettings,
-  day: ShadowDay | null,
-  now: Date,
-): Promise<ShadowDay | undefined> {
-  const today = emptyShadowDay(now);
-  if (day === null || day.day === today.day) {
-    return day ?? today;
-  }
-  const text = shadowDiffText(shadowDiff(day));
-  if (settings.diffTask === "") {
-    ctx.logger.info(text, { companyId });
-    return nextShadowDay(day, now);
-  }
-  try {
-    await ctx.issues.createComment(settings.diffTask, text, companyId);
-    return nextShadowDay(day, now);
-  } catch (error) {
-    ctx.logger.error(`Merge control: couldn't post the shadow diff: ${(error as Error).message}`, {
-      companyId,
-    });
-    return undefined;
-  }
-}
-
-/**
- * The day with this pass's checks of the rule "needs a Paperclip copy with a
- * full-SHA match" (HAL-19324). A failed read is logged and the day kept as it
- * was, so the next pass checks again.
- */
-async function withCopyChecks(
-  ctx: MergeControlApi,
-  companyId: string,
-  day: ShadowDay,
-  snapshot: MergeSnapshot,
-  view: PassView,
-  now: Date,
-): Promise<ShadowDay> {
-  try {
-    const reader = paperclipCopies(ctx, companyId);
-    return { ...day, copies: await checkCopies(snapshot, view, day.copies, reader, now) };
-  } catch (error) {
-    ctx.logger.error(
-      `Merge control: couldn't read the approvals' Paperclip copies: ${(error as Error).message}`,
-      { companyId },
-    );
-    return day;
-  }
 }
 
 /**
@@ -359,8 +294,20 @@ export async function mergeControlPass(
     return undefined;
   }
   return await lock.run(companyId, (state) =>
-    lockedPass(ctx, state, companyId, now, readFacts, settings),
+    lockedPass(ctx, state, companyId, now, readFacts, settings, firstTurn(lock, companyId)),
   );
+}
+
+/** The companies each worker's pass lock has run a pass for; a new worker starts empty. */
+const startedPasses = new WeakMap<PassLock, Set<string>>();
+
+/** Whether this is the worker's first pass for the company, so it says it resumed. */
+function firstTurn(lock: PassLock, companyId: string): boolean {
+  const started = startedPasses.get(lock) ?? new Set<string>();
+  startedPasses.set(lock, started);
+  const first = !started.has(companyId);
+  started.add(companyId);
+  return first;
 }
 
 /** The reader's options: lean on a low REST pool (only REST reads skip), `main`'s scope hourly. */
@@ -370,6 +317,35 @@ function readOptionsOf(stored: StoredMergeControl, settings: MergeControlSetting
   return reviewerScope === undefined ? { lean } : { lean, reviewerScope };
 }
 
+/** Shadow mode's day after this pass: its diff posted once a day is over, its checks added. */
+async function passShadow(
+  ctx: MergeControlApi,
+  pass: {
+    readonly companyId: string;
+    readonly settings: MergeControlSettings;
+    readonly sent: SentLog;
+    readonly facts: MergeFacts;
+    readonly decision: Decision;
+    readonly now: Date;
+  },
+  before: ShadowDay | null,
+): Promise<ShadowDay | null> {
+  const { companyId, settings, facts, now } = pass;
+  const day = await shadowDay(ctx, companyId, settings.diffTask, pass.sent, before, now);
+  if (day === undefined) {
+    return before;
+  }
+  const verdictShadow = {
+    repo: settings.repo,
+    teamLogin: settings.rules.teamLogin,
+    reviewerIds: settings.verdictReviewers,
+  };
+  const view = passView(facts.snapshot, pass.decision, settings.rules);
+  let shadow = recordShadow(day, pass.decision.actions, facts.observed, now, view);
+  shadow = await withCopyChecks(ctx, companyId, shadow, facts.snapshot, view, now);
+  return await withVerdictChecks(ctx, companyId, shadow, facts.snapshot, verdictShadow, now);
+}
+
 async function lockedPass(
   ctx: MergeControlApi,
   stateClient: MergeStateClient,
@@ -377,9 +353,14 @@ async function lockedPass(
   now: Date,
   readFacts: MergeFactsReader,
   settings: MergeControlSettings,
+  first: boolean,
 ): Promise<PassResult> {
   const stored = await loadMergeControl(stateClient, companyId);
   const info = (line: string) => ctx.logger.info(`Merge control: ${line}`, { companyId });
+  if (first && stored.lastPassAt !== undefined) {
+    // A new worker over stored state: Paperclip restarted, or the plugin was reinstalled.
+    info(`resumed after restart (last pass ${stored.lastPassAt})`);
+  }
   const wait = waiting(stored, now);
   if (wait !== undefined) {
     info(wait.summary);
@@ -412,6 +393,7 @@ async function lockedPass(
     facts = { ...facts, snapshot };
   }
   const decision = decide(facts.snapshot, stored.state, settings.rules, now);
+  const sent = await sentLog(ctx, stateClient, companyId, now);
   const writes = meteredWrites((url, init) =>
     ctx.http.fetch(url, { ...init, signal: AbortSignal.timeout(requestTimeoutMs) }),
   );
@@ -432,21 +414,10 @@ async function lockedPass(
   for (const line of [...passLines(decision, results, refusals), summary]) {
     info(line);
   }
-  let shadow = stored.shadow;
-  if (settings.mode === "shadow") {
-    const day = await shadowDay(ctx, companyId, settings, stored.shadow, now);
-    if (day !== undefined) {
-      const verdictShadow = {
-        repo: settings.repo,
-        teamLogin: settings.rules.teamLogin,
-        reviewerIds: settings.verdictReviewers,
-      };
-      const view = passView(facts.snapshot, decision, settings.rules);
-      shadow = recordShadow(day, decision.actions, facts.observed, now, view);
-      shadow = await withCopyChecks(ctx, companyId, shadow, facts.snapshot, view, now);
-      shadow = await withVerdictChecks(ctx, companyId, shadow, facts.snapshot, verdictShadow, now);
-    }
-  }
+  const shadow =
+    settings.mode === "shadow"
+      ? await passShadow(ctx, { companyId, settings, sent, facts, decision, now }, stored.shadow)
+      : stored.shadow;
   const kept = keepRefusals(
     keepSent(stored.state, decision.state, decision.actions, results),
     refusals,
@@ -464,6 +435,7 @@ async function lockedPass(
     rules: settings.rules,
     settings: settings.reviewerTasks,
     before: stored.reviewerTasks ?? {},
+    sent,
   });
   const save = (kept: typeof scope.kept) =>
     stateClient.set(passStateKey(companyId), {
@@ -472,6 +444,7 @@ async function lockedPass(
       shadow,
       budget: budget.stored,
       reviewerTasks,
+      lastPassAt: now.toISOString(),
       ...kept,
     });
   await scope.saveThenPost(save);

@@ -14,6 +14,7 @@ import {
   type ReviewerTasksApi,
   reviewerTasksPass,
 } from "./merge-control-reviewer-tasks.ts";
+import { sentLog } from "./merge-control-sent.ts";
 
 const live: ReviewerTaskSettings = { dryRun: false, noraShadow: true };
 
@@ -36,12 +37,25 @@ function noraPull(changes: Partial<GatePull> = {}): GatePull {
 
 function fakeHost() {
   let made = 0;
-  const create = vi.fn(async (input: { assigneeAgentId?: string }) => ({
-    id: `task-${++made}`,
-    ...input,
-  }));
+  const origins = new Map<string, string>();
+  const create = vi.fn(async (input: { assigneeAgentId?: string; originId?: string }) => {
+    const id = `task-${++made}`;
+    origins.set(input.originId ?? "", id);
+    return { id, ...input };
+  });
+  const list = vi.fn(async (input: { originId?: string }) => {
+    const id = origins.get(input.originId ?? "");
+    return id === undefined ? [] : [{ id }];
+  });
   const update = vi.fn(async () => ({}));
-  const createComment = vi.fn(async (_task: string, _body: string, _companyId: string) => ({}));
+  const comments: { task: string; body: string }[] = [];
+  const createComment = vi.fn(async (task: string, body: string, _companyId: string) => {
+    comments.push({ task, body });
+    return {};
+  });
+  const listComments = vi.fn(async (task: string) =>
+    comments.filter((comment) => comment.task === task),
+  );
   const requestWakeup = vi.fn(async () => ({}));
   const statuses = new Map<string, string>();
   // A made task by its id, with the status the fake keeps; anything else is the author's task.
@@ -55,11 +69,22 @@ function fakeHost() {
     { urlKey: "liam", id: "agent-liam" },
   ];
   const ctx = {
-    issues: { create, update, createComment, requestWakeup, get },
+    issues: { create, list, update, createComment, listComments, requestWakeup, get },
     agents: { list: async () => agents },
     logger: { info: () => undefined, error: () => undefined },
   } as unknown as ReviewerTasksApi;
   return { ctx, create, update, createComment, requestWakeup, statuses };
+}
+
+/** The plugin state the sent keys are kept in; each pass gets a fresh one, as after a reinstall. */
+function freshState() {
+  const rows = new Map<string, unknown>();
+  return {
+    get: async (key: { stateKey: string }) => rows.get(key.stateKey) ?? null,
+    set: async (key: { stateKey: string }, value: unknown) => {
+      rows.set(key.stateKey, value);
+    },
+  };
 }
 
 async function passOf(
@@ -75,6 +100,7 @@ async function passOf(
     rules: testSettings,
     settings,
     before,
+    sent: await sentLog(ctx, freshState(), "c", new Date()),
   });
 }
 
@@ -166,5 +192,44 @@ verifies("paperclip.merge-control-reviewer-tasks", () => {
     await passOf(host.ctx, snapshot({ pulls: [securityPull(), noraPull()] }), {}, dry);
     expect(host.create).not.toHaveBeenCalled();
     expect(host.requestWakeup).not.toHaveBeenCalled();
+  });
+});
+
+verifies("paperclip.merge-control-restart", () => {
+  test("a pass whose state save was lost makes no second task and sends no second wake", async () => {
+    const host = fakeHost();
+    const read = snapshot({ pulls: [securityPull()] });
+    // The first pass made the task, then its state save was lost: the next starts from nothing.
+    const tasks = await passOf(host.ctx, read);
+    expect(await passOf(host.ctx, read)).toEqual(tasks);
+    expect(host.create).toHaveBeenCalledTimes(1);
+
+    const newHead = securityPull({
+      head: headOf(6833, 1),
+      texts: [said(`Liam: approved on head \`${headOf(6833, 1).slice(0, 7)}\``)],
+    });
+    const woken = snapshot({ pulls: [newHead] });
+    await passOf(host.ctx, woken, tasks);
+    // Thrown before its save: the next pass has the old state again, and finds the comment's key.
+    await passOf(host.ctx, woken, tasks);
+    expect(host.createComment).toHaveBeenCalledTimes(1);
+    expect(host.createComment.mock.calls[0]?.[1]).toContain(
+      `<!-- merge-control: review-julian-new-head:6833:${headOf(6833, 1)} -->`,
+    );
+    expect(host.create).toHaveBeenCalledTimes(1);
+  });
+
+  test("a wake whose comment failed to post is sent on the next pass", async () => {
+    const host = fakeHost();
+    const tasks = await passOf(host.ctx, snapshot({ pulls: [securityPull()] }));
+    const newHead = securityPull({
+      head: headOf(6833, 1),
+      texts: [said(`Liam: approved on head \`${headOf(6833, 1).slice(0, 7)}\``)],
+    });
+    host.createComment.mockRejectedValueOnce(new Error("Paperclip unavailable"));
+    await passOf(host.ctx, snapshot({ pulls: [newHead] }), tasks);
+    await passOf(host.ctx, snapshot({ pulls: [newHead] }), tasks);
+    expect(host.createComment).toHaveBeenCalledTimes(2);
+    expect(host.requestWakeup).toHaveBeenCalledTimes(2);
   });
 });

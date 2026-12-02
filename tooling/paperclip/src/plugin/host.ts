@@ -170,6 +170,8 @@ export interface ReviewTask {
   readonly title: string;
   readonly description: string;
   readonly agentId: string;
+  /** The origin it is found by again after a restart (HAL-18132 item 7). */
+  readonly origin?: { readonly kind: `plugin:${string}`; readonly id: string };
 }
 
 /**
@@ -191,6 +193,9 @@ export async function createReviewTask(
     status: "todo",
     priority: "high",
     assigneeAgentId: task.agentId,
+    ...(task.origin === undefined
+      ? {}
+      : { originKind: task.origin.kind, originId: task.origin.id }),
   });
   return issue.id;
 }

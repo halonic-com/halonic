@@ -58,7 +58,7 @@ function fakeContext(config: Record<string, unknown>, failing: RegExp = /^$/, fa
     config: { get: async () => config },
     secrets: { resolve },
     http: { fetch },
-    issues: { createComment },
+    issues: { createComment, listComments: async () => [] },
     logger: { info: (line: string) => lines.push(line), error: (line: string) => lines.push(line) },
   } as unknown as MergeControlApi;
   const lock = passLock(state as never);

@@ -33,15 +33,17 @@ function database() {
 function worker(
   db: ReturnType<typeof database>,
   settings: Record<string, unknown> = { mode: "shadow" },
+  issues: Record<string, unknown> = { createComment: async () => ({}) },
 ) {
+  const lines: string[] = [];
   const ctx = {
     config: { get: async () => ({ mergeControl: settings }) },
     secrets: { resolve: async () => "" },
     http: { fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }) },
-    issues: { createComment: async () => ({}) },
-    logger: { info: () => undefined, error: () => undefined },
+    issues,
+    logger: { info: (line: string) => lines.push(line), error: () => undefined },
   } as unknown as MergeControlApi;
-  return { ctx, lock: passLock(db as never) };
+  return { ctx, lock: passLock(db as never), lines };
 }
 
 const failed: GroupRun = {
@@ -101,5 +103,56 @@ verifies("paperclip.merge-control-unjudged-hold", () => {
     expect(stored.state.failedHeads).toEqual({ "5": headOf(5) });
     expect(stored.state.cooldown).toEqual({ "6": cooldown });
     expect(stored.shadow.passes).toBe(2);
+  });
+});
+
+verifies("paperclip.merge-control-restart", () => {
+  test("after a restart that lost the state, a pull request already in the queue isn't enqueued again", async () => {
+    // The last pass enqueued #5, then the worker restarted before it saved: the database has nothing.
+    const db = database();
+    const queued = snapshot({ pulls: [pull(5)], queue: [entry(5, 1)] });
+    expect(await enqueuesAt(db, now, queued)).toBe(false);
+    expect(await enqueuesAt(db, now, snapshot({ pulls: [pull(5)] }))).toBe(true);
+  });
+
+  test("a cold start over stored state logs the resume line once", async () => {
+    const db = database();
+    const facts = async () => ({ snapshot: snapshot({ pulls: [pull(5)] }), observed: [] });
+    const first = worker(db);
+    await mergeControlPass(first.ctx, first.lock, companyId, now, facts);
+    await mergeControlPass(first.ctx, first.lock, companyId, now, facts);
+    // A new install over an empty database has no last pass to resume from.
+    expect(first.lines.filter((line) => line.includes("resumed after restart"))).toEqual([]);
+
+    const restarted = worker(db);
+    const later = new Date(now.getTime() + 6 * 60_000);
+    await mergeControlPass(restarted.ctx, restarted.lock, companyId, later, facts);
+    await mergeControlPass(restarted.ctx, restarted.lock, companyId, later, facts);
+    expect(restarted.lines.filter((line) => line.includes("resumed after restart"))).toEqual([
+      `Merge control: resumed after restart (last pass ${now.toISOString()})`,
+    ]);
+  });
+
+  test("a shadow diff posted before a lost state save isn't posted again", async () => {
+    const db = database();
+    const posted: string[] = [];
+    const issues = {
+      createComment: async (_task: string, body: string) => posted.push(body),
+      listComments: async () => posted.map((body) => ({ body })),
+    };
+    const settings = { mode: "shadow", diffTask: "HAL-1" };
+    const facts = async () => ({ snapshot: snapshot({ pulls: [pull(5)] }), observed: [] });
+    const first = worker(db, settings, issues);
+    await mergeControlPass(first.ctx, first.lock, companyId, now, facts);
+    const beforeDiff = await db.get({ stateKey: "pass" });
+    const tomorrow = new Date(now.getTime() + 24 * 60 * 60_000);
+    await mergeControlPass(first.ctx, first.lock, companyId, tomorrow, facts);
+    expect(posted).toHaveLength(1);
+    // The restart lost the save after the post: the next worker has yesterday's day again.
+    await db.set({ stateKey: "pass" }, beforeDiff);
+    const restarted = worker(db, settings, issues);
+    await mergeControlPass(restarted.ctx, restarted.lock, companyId, tomorrow, facts);
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toContain("<!-- merge-control: shadow-diff:");
   });
 });

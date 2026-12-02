@@ -314,7 +314,7 @@ verifies("paperclip.paperclip-unreachable", () => {
   test("a recovery comment that fails to post is posted by the next good pass", async () => {
     const down = { value: true };
     const fake = fakeContext(down);
-    fake.ctx.issues.createComment.mockRejectedValueOnce(new Error("Paperclip unavailable"));
+    fake.ctx.issues.createComment.mockRejectedValueOnce(new Error("refused for key pc-secret"));
     const reach = reachOf(fake.ctx);
     const context = contextOf(reach);
     const pass = reach.guard("pr-watch", async () => {
@@ -323,10 +323,58 @@ verifies("paperclip.paperclip-unreachable", () => {
     await pass(companyId, at(0));
     down.value = false;
     await pass(companyId, at(5));
-    expect(fake.lines.join("\n")).toContain("couldn't post the Paperclip recovery");
+    // Only the error's name or code, never its message.
+    expect(fake.lines.join("\n")).toContain("couldn't post the Paperclip recovery: Error");
+    expect(fake.lines.join("\n")).not.toContain("pc-secret");
     await pass(companyId, at(10));
     await pass(companyId, at(15));
     expect(fake.comments).toHaveLength(1);
     expect(fake.comments[0]?.text).toContain("1 skipped pass (pr-watch 1)");
+  });
+
+  test("a GitHub write after a caught unreachable call isn't sent", async () => {
+    const fake = fakeContext({ value: true });
+    const sent: string[] = [];
+    const http = { fetch: async (url: string) => sent.push(url) };
+    const reach = paperclipReach({ ...fake.ctx, http } as unknown as FakeContext & ReachApi);
+    const context = reach.context as unknown as FakeContext & { http: typeof http };
+    const pass = reach.guard("merge-control", async () => {
+      await context.http.fetch("https://api.github.com/before");
+      await context.issues.list().catch(() => []);
+      await context.http.fetch("https://api.github.com/enqueue").catch(() => undefined);
+    });
+    await pass(companyId, at(0));
+    expect(sent).toEqual(["https://api.github.com/before"]);
+    expect(unreachableLines(fake.lines)).toHaveLength(1);
+  });
+
+  test("a GitHub failure alone is not Paperclip unreachable", async () => {
+    const fake = fakeContext({ value: false });
+    const http = { fetch: async () => Promise.reject(timeout) };
+    const reach = paperclipReach({ ...fake.ctx, http } as unknown as FakeContext & ReachApi);
+    const context = reach.context as unknown as FakeContext & { http: typeof http };
+    const pass = reach.guard("merge-control", async () => {
+      await context.http.fetch().catch(() => undefined);
+    });
+    await pass(companyId, at(0));
+    expect(unreachableLines(fake.lines)).toEqual([]);
+  });
+
+  test("a bug in a pass that also lost Paperclip still fails the job", async () => {
+    const fake = fakeContext({ value: true });
+    const reach = reachOf(fake.ctx);
+    const context = contextOf(reach);
+    const bug = new TypeError("Cannot read properties of undefined");
+    const pass = reach.guard("merge-control", async () => {
+      await context.issues.list().catch(() => []);
+      throw bug;
+    });
+    await expect(pass(companyId, at(0))).rejects.toBe(bug);
+    expect(unreachableLines(fake.lines)).toHaveLength(1);
+    // The outage's own error is the skipped pass, not a failure of the job.
+    const outage = reach.guard("merge-control", async () => {
+      await context.issues.list();
+    });
+    await expect(outage(companyId, at(1))).resolves.toBeUndefined();
   });
 });
