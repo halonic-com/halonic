@@ -11,7 +11,7 @@ import {
 } from "@halonicjs/studio-shell";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { WorkflowRef, WorkflowsHost, WorkflowTests } from "../api.ts";
-import { useHostRead } from "../page/use-workflow.ts";
+import { useHostRead } from "../page/use-workflow.tsx";
 import { CaseCard } from "./case-card.tsx";
 import { testRows, testSummary } from "./test-lines.ts";
 import { testsWords as words } from "./tests-words.ts";

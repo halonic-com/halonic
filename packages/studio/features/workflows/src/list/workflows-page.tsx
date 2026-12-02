@@ -32,7 +32,7 @@ import {
   visibleRowIds,
 } from "@halonicjs/studio-shell";
 import { defaultHub } from "@halonicjs/workspace";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type WorkflowListing,
   type WorkflowRef,
@@ -41,9 +41,13 @@ import {
 } from "../api.ts";
 import { NewWorkflowDialog } from "../new/new-workflow-dialog.tsx";
 import { newWorkflowWords } from "../new/new-workflow-words.ts";
-import { listWords } from "./list-words.ts";
+import { failureReason, listWords } from "./list-words.ts";
 import { takeNewWorkflowRequests } from "./new-request.ts";
 import { brokenRowId, rowId, workflowHubs } from "./workflow-rows.tsx";
+import { listingOf, WorkflowsStore, WorkflowsStoreService } from "./workflows-store.ts";
+
+// The list shows every workflow so far; a screen that pages reads a smaller range.
+const wholeList = { from: "index", start: 0, count: Number.MAX_SAFE_INTEGER } as const;
 
 /**
  * Whether the workflows have loaded: the skeleton, a first read that failed, or the list. A list
@@ -88,6 +92,7 @@ export function WorkflowsPage({ context }: PlaceViewProps) {
     <WorkflowsView
       announceState={(key, text) => context.announcer.announceState(key, text)}
       host={context.services.get(WorkflowsHostService)}
+      store={context.services.get(WorkflowsStoreService)}
       engine={engineWordsOf(context)}
       brokenActions={brokenFileActions(context, toasts)}
       {...(filesWithErrors ? { filesWithErrors } : {})}
@@ -102,6 +107,8 @@ export function WorkflowsPage({ context }: PlaceViewProps) {
 /** Props for {@link WorkflowsView}. */
 export interface WorkflowsViewProps {
   readonly host: WorkflowsHost;
+  /** Reads the list by range; one on `host` by default. */
+  readonly store?: WorkflowsStore;
   /** Opens a workflow's page in a tab: a row's click, Enter, and a workflow just created. */
   readonly open?: (ref: WorkflowRef) => void;
   /** Opens a workflow's page in a new tab: a Ctrl-click, a middle click and Ctrl Enter. Without it, those open it in the same tab as a click. */
@@ -134,6 +141,7 @@ export interface WorkflowsViewProps {
  */
 export function WorkflowsView({
   host,
+  store: givenStore,
   open,
   openInNewTab,
   engine,
@@ -144,6 +152,10 @@ export function WorkflowsView({
   describe,
 }: WorkflowsViewProps) {
   const words = engine ?? engineWordsOf({});
+  const store = useMemo(
+    () => givenStore ?? new WorkflowsStore(host, (error) => failureReason(error)),
+    [givenStore, host],
+  );
   const phone = usePresentation() === "phone";
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [creating, setCreating] = useState(false);
@@ -165,9 +177,10 @@ export function WorkflowsView({
           return was.kind === "failed" ? { ...was, retrying: true } : was;
         });
       }
-      host.list().then(
-        (listings) => {
+      store.page(wholeList).then(
+        (page) => {
           if (mine !== newestRead.current) return;
+          const listings = page.items.map(listingOf);
           setLoad({ kind: "ready", listings, stale: undefined, refreshing: false });
           // The button that had the focus is gone: the page's heading takes it.
           if (showProgress) title.current?.focus();
@@ -182,7 +195,7 @@ export function WorkflowsView({
         },
       );
     },
-    [host],
+    [store],
   );
   const tryAgain = () => read(true);
 

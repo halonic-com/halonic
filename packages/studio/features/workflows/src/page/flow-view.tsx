@@ -5,7 +5,7 @@ import { ReviewMarksBand } from "../review/workflow-review.tsx";
 import type { ShownRun } from "../start/run-strip.ts";
 import { startWords } from "../start/start-words.ts";
 import { pageWords } from "./page-words.ts";
-import type { useWorkflow } from "./use-workflow.ts";
+import type { useWorkflow } from "./use-workflow.tsx";
 import { type CanvasEdit, type CanvasFocus, WorkflowCanvas } from "./workflow-canvas.tsx";
 
 /** Props for {@link FlowView}. */

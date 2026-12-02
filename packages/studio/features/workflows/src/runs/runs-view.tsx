@@ -13,10 +13,10 @@ import { flushSync } from "react-dom";
 import type { WorkflowRef } from "../api.ts";
 import { besideDockedCard } from "./docked-card.ts";
 import { RunCard } from "./run-card.tsx";
+import type { RunsLoad } from "./runs-load.ts";
 import { realRunsOf, runRowsOf, runSections } from "./runs-model.ts";
 import { runsWords as words } from "./runs-words.ts";
 import type { SaveAsTestProps } from "./save-as-test.tsx";
-import type { RunsLoad } from "./use-runs.ts";
 
 /** Props for {@link RunsView}. */
 export interface RunsViewProps {

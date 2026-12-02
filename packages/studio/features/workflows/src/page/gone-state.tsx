@@ -1,6 +1,6 @@
 import { ItemGone } from "@halonicjs/studio-shell";
 import type { ReactNode } from "react";
-import type { useWorkflow } from "./use-workflow.ts";
+import type { useWorkflow } from "./use-workflow.tsx";
 
 /**
  * A workflow deleted or renamed outside, or a link to one that never was: the item-gone state

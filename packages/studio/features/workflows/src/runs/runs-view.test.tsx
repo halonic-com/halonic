@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buttonNamed, memoryRuns, runSummary, show, unmount } from "../test-support.tsx";
 import { RunsView } from "./runs-view.tsx";
 import { runsWords } from "./runs-words.ts";
-import { useRuns } from "./use-runs.ts";
+import { useRuns } from "./use-runs.tsx";
 
 // The view dates its rows from the clock: a fixed midday on the runs' own day keeps them the same
 // on any date and in any time zone (HAL-17931).
