@@ -3,6 +3,7 @@
 - Task: HAL-22818
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22818 (the security reviewer's diagnosis and condition on the task: label a machine fault, never skip or pass the fence on one); Liam wrote the pull request, so its reviewer signs this note
 - Kind: internal
+- Signature: ed25519:sha256:s6QbTuo7EHJ-9JxW-RnqP0pi0Jq_Jkrdog_YTzYt1lI:ZtUIUnKDHtw4PXF32FTsiv5hkUmLUX40MhGB0c7u0myE/i91blfbGZfvlt5Kug/yijfP/5159tXeNPfP/fOsBg==
 
 ## What changes
 
