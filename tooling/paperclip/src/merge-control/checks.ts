@@ -72,7 +72,7 @@ export function ciOkOf(pull: GatePull): CiOk {
     return { state: "missing" };
   }
   // A rerun not yet started has no start time, so any unfinished one makes it pending.
-  const unfinished = runs.find((check) => !finished(check) || check.conclusion === null);
+  const unfinished = runs.find((check) => check.conclusion === null);
   if (unfinished !== undefined) {
     return { state: "pending", url: unfinished.url };
   }

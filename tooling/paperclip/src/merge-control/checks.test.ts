@@ -89,6 +89,17 @@ verifies("paperclip.merge-control-required-workflows", () => {
       "Guard notes failure (guard)",
     ]);
   });
+
+  test("a job with a conclusion has finished, whatever its status (HAL-22854)", () => {
+    const done = (conclusion: string) =>
+      check("guard", "Guard notes", { status: "in_progress", conclusion, runCreatedAt: ago(5) });
+    expect(
+      requiredWorkflowProblems(pull(1, { checks: [...greenChecks(), done("success")] })),
+    ).toEqual([]);
+    expect(
+      requiredWorkflowProblems(pull(1, { checks: [...greenChecks(), done("failure")] })),
+    ).toEqual(["Guard notes failure (guard)"]);
+  });
 });
 
 verifies("paperclip.merge-control-live-cloud", () => {
