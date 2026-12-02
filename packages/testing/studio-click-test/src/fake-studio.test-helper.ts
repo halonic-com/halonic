@@ -21,6 +21,8 @@ export interface FakeStudio {
   readonly shortcuts: string[];
   /** How many visible top-level windows each exe has; one it doesn't name has one. */
   readonly topLevel: Map<string, number>;
+  /** What closing each exe's top-level windows does, besides leaving it none. */
+  readonly onCloseTopLevel: Map<string, () => void>;
   /** Where typing goes; by default the page in the frame of the shortcut opened last. */
   focus?: KeyboardFocus;
   /** The page root's attributes, such as `data-theme`. */
@@ -111,6 +113,7 @@ export function fakeStudio(text = ""): FakeStudio {
     onType: new Map(),
     shortcuts: [],
     topLevel: new Map(),
+    onCloseTopLevel: new Map(),
     rootAttributes: new Map(),
     current: "main",
     title: "",
@@ -159,8 +162,8 @@ export function fakeStudio(text = ""): FakeStudio {
     studio.dragHeld = false;
     studio.onRelease();
   };
-  // A Ctrl-click or a middle click works like a button named after the click and the whole XPath,
-  // such as "Ctrl-click //nav…": `button` gives it what the click does to the page.
+  // A Ctrl-click, a middle click or a right click works like a button named after the click and
+  // the whole XPath, such as "Ctrl-click //nav…": `button` gives it what the click does to the page.
   const pointerClick = (kind: string, xpath: string) => {
     const name = `${kind} ${xpath}`;
     const press = window().buttons.get(name);
@@ -171,6 +174,7 @@ export function fakeStudio(text = ""): FakeStudio {
   const driver: Driver = {
     ctrlClick: async (xpath) => pointerClick("Ctrl-click", xpath),
     middleClick: async (xpath) => pointerClick("Middle-click", xpath),
+    rightClick: async (xpath) => pointerClick("Right-click", xpath),
     click: async (xpath) => {
       // A button or an option, named in full or by how it starts, or a row by the text it holds.
       const name = /normalize-space\(\)(?:[=,]|, )'([^']*)'/.exec(xpath)?.[1] ?? xpath;
@@ -293,6 +297,10 @@ export function fakeStudio(text = ""): FakeStudio {
       },
       topLevelWindows: async (exe: string) =>
         Array.from({ length: studio.topLevel.get(exe) ?? 1 }, () => exe),
+      closeTopLevelWindows: async (exe: string) => {
+        studio.topLevel.set(exe, 0);
+        studio.onCloseTopLevel.get(exe)?.();
+      },
       keyboardFocus: async () =>
         studio.focus ?? { image: `${studio.shortcuts.at(-1) ?? "Halonic"}.exe`, focus: "page" },
       mainWindow: "main",

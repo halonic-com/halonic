@@ -47,6 +47,14 @@ const middleClickActions = {
     },
   ],
 };
+const rightClickActions = {
+  actions: [
+    {
+      ...mouse,
+      actions: [ontoE1, { type: "pointerDown", button: 2 }, { type: "pointerUp", button: 2 }],
+    },
+  ],
+};
 
 /** One command the driver sent: its method, its path under the server and its JSON body. */
 interface Sent {
@@ -131,6 +139,16 @@ verifies("studio-click-test.pointer-clicks", () => {
       await driver.middleClick("//nav//button");
       expect(sent.slice(2)).toEqual([
         { method: "POST", path: "/session/s1/actions", body: middleClickActions },
+        { method: "DELETE", path: "/session/s1/actions", body: undefined },
+      ]);
+    });
+
+    it("right-clicks the element the XPath finds, then releases the actions", async () => {
+      const sent = driverServer();
+      const driver = await openSession("http://127.0.0.1:9515", "127.0.0.1:9222");
+      await driver.rightClick("//nav//button");
+      expect(sent.slice(2)).toEqual([
+        { method: "POST", path: "/session/s1/actions", body: rightClickActions },
         { method: "DELETE", path: "/session/s1/actions", body: undefined },
       ]);
     });

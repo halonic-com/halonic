@@ -1,4 +1,5 @@
 import type { StepContext } from "./runner.ts";
+import { WebDriverError } from "./webdriver.ts";
 
 /** How often the steps read the screen again while they wait. */
 export const pollEveryMs = 2_000;
@@ -170,7 +171,10 @@ export async function pickWhenShown(
 
 /**
  * Clicks the element `xpath` finds once it shows and is enabled, waiting at most `waitMs`.
- * Returns undefined once the click lands, else WebDriver's last reason it didn't.
+ * Returns undefined once the click lands, else WebDriver's last reason it didn't. A click that
+ * gets no answer still throws, so the step ends as `STEP_ERROR` naming it: one that lands and
+ * hangs the app, as the pick of step 77's menu did, otherwise costs 120 s on each read and ends
+ * as the step's "not shown" code (studio-preview run 46801571233, HAL-22695).
  */
 export async function clickXPathOrWhyNot(
   context: StepContext,
@@ -182,7 +186,10 @@ export async function clickXPathOrWhyNot(
   for (let read = 0; read < reads; read += 1) {
     const failed = await context.driver.click(xpath).then(
       () => undefined,
-      (error: unknown) => (error instanceof Error ? error.message : String(error)),
+      (error: unknown) => {
+        if (error instanceof WebDriverError && error.code === "no answer") throw error;
+        return error instanceof Error ? error.message : String(error);
+      },
     );
     if (failed === undefined) return undefined;
     whyNot = failed;

@@ -32,6 +32,23 @@ $each = [ClickTest.Windows+EnumWindowsProc]{
 $images
 `;
 
+/**
+ * A PowerShell script that closes the window of every process whose image is named
+ * `$env:CLICK_TEST_EXE`, such as `Halonic Inbox.exe`, as its close button does, and waits up to
+ * 30 seconds for each to end. A frame passes the close on to Halonic's window inside it, so the
+ * shell forgets that window too; WebDriver's close only ends the page (HAL-22695).
+ */
+export const closeTopLevelWindowsScript = `
+$name = [IO.Path]::GetFileNameWithoutExtension($env:CLICK_TEST_EXE)
+$processes = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
+foreach ($process in $processes) {
+  if (-not $process.CloseMainWindow()) { throw "$name ($($process.Id)) has no window to close" }
+}
+foreach ($process in $processes) {
+  if (-not $process.WaitForExit(30000)) { throw "$name ($($process.Id)) still runs 30 s after its window was closed" }
+}
+`;
+
 /** The images {@link topLevelWindowsScript} printed, one per window. */
 export function parseTopLevelWindows(output: string): string[] {
   return output

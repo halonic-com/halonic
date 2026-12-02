@@ -65,6 +65,11 @@ export interface Driver {
    * the page hears as `auxclick`. The element has to be in view, as for {@link Driver.ctrlClick}.
    */
   middleClick(xpath: string): Promise<void>;
+  /**
+   * Clicks the first element the XPath finds with the mouse's right button (button 2), which the
+   * page hears as `contextmenu`. The element has to be in view, as for {@link Driver.ctrlClick}.
+   */
+  rightClick(xpath: string): Promise<void>;
   /** Types text into the first element the XPath finds. */
   type(xpath: string, text: string): Promise<void>;
   /** Presses the keys together, as a shortcut, and lets them go in reverse order. */
@@ -178,6 +183,7 @@ export async function openSession(serverUrl: string, debuggerAddress: string): P
     },
     ctrlClick: (xpath) => pointerClick(xpath, { button: 0, heldKeys: [keys.control] }),
     middleClick: (xpath) => pointerClick(xpath, { button: 1, heldKeys: [] }),
+    rightClick: (xpath) => pointerClick(xpath, { button: 2, heldKeys: [] }),
     type: async (xpath, text) => {
       await call("POST", `/element/${await find(xpath)}/value`, { text });
     },
@@ -339,16 +345,45 @@ const focusedScript = `
   };
 `;
 
-async function command(
+/**
+ * How long one WebDriver command may take before the click test gives up on it. Scripts time out
+ * after 30 s in the driver itself; without a limit here a call the driver never answers waits for
+ * Node's own 5 minutes and fails as a bare "fetch failed", with no word of the call (HAL-22695).
+ */
+export const commandTimeoutMs = 120_000;
+
+/**
+ * Sends one WebDriver command and returns its `value`. A command that gets no answer, or none
+ * within {@link commandTimeoutMs}, fails naming the method and path, so a step's note says which
+ * call it was. `send` is `fetch` and `timeoutMs` {@link commandTimeoutMs}; tests give others.
+ */
+export async function command(
   base: string,
   method: string,
   path: string,
   body?: unknown,
+  send: typeof fetch = fetch,
+  timeoutMs = commandTimeoutMs,
 ): Promise<unknown> {
-  const init: RequestInit = { method, headers: { "content-type": "application/json" } };
+  const limit = new AbortController();
+  const timer = setTimeout(
+    () => limit.abort(new Error(`no answer within ${timeoutMs / 1000} s`)),
+    timeoutMs,
+  );
+  const init: RequestInit = {
+    method,
+    headers: { "content-type": "application/json" },
+    signal: limit.signal,
+  };
   if (body !== undefined) init.body = JSON.stringify(body);
-  const response = await fetch(`${base}${path}`, init);
-  const parsed: unknown = await response.json();
+  let parsed: unknown;
+  let response: Response;
+  try {
+    response = await answerTo(send, `${base}${path}`, init, `${method} ${path || "/"}`);
+    parsed = await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
   const value = isRecord(parsed) ? parsed["value"] : undefined;
   if (!response.ok) {
     const error =
@@ -359,6 +394,21 @@ async function command(
     throw new WebDriverError(error, message);
   }
   return value;
+}
+
+/** `send`'s answer to one call; a call with no answer fails naming it, such as `DELETE /window`. */
+async function answerTo(
+  send: typeof fetch,
+  url: string,
+  init: RequestInit,
+  call: string,
+): Promise<Response> {
+  try {
+    return await send(url, init);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new WebDriverError("no answer", `${call}: ${reason}`);
+  }
 }
 
 function readString(value: unknown, key: string): string {
