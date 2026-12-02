@@ -73,10 +73,11 @@ import { useTrustReview } from "./workspace-trust.ts";
  * The pull-up for the view under a one-pane list, only over the list's short line: nothing waiting
  * can still list rows (a Fixed setup row, an agent's card sent back), and it never goes over a row.
  * Past the kit EmptyState's 32px under that line and the view's own 24px (first-run's `p-6`), the
- * view sits 8px under the line and the two read as one (HAL-22735).
+ * view sits 8px under the line and the two read as one (HAL-22735). An empty class rather than none
+ * keeps the view's box, so a row coming or going doesn't remount the view and lose its state.
  */
-function underShortLineOf(loaded: boolean, rows: number): string | undefined {
-  return loaded && rows === 0 ? "-mt-12" : undefined;
+function underShortLineOf(loaded: boolean, rows: number): string {
+  return loaded && rows === 0 ? "-mt-12" : "";
 }
 
 /** Props for {@link InboxOf}. */

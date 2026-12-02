@@ -310,6 +310,22 @@ verifies("inbox.answered-view-close-one-pane", () => {
     expect(pulledUp(list)).toBeNull();
   });
 
+  it("keeps afterClose's own elements when the last listed row goes, so it keeps its state (HAL-22735)", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const fixed = setupEntry("acct-1", new Date(2026, 10, 30, 9).toISOString(), { fixed: true });
+    const setups = fakeSetups("google", [fixed]);
+    inbox.addSetupSource(setups.source);
+    await settled();
+    const { page } = await windowOf({ inbox, now, requests, wide: false, openPage: vi.fn() });
+    await approveAndLeave(page, page);
+    const list = page.querySelector<HTMLElement>('[data-pane="list"]');
+    await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
+    const runAgain = button(page, "Run again");
+    await act(async () => setups.change([]));
+    await vi.waitFor(() => expect(pulledUp(list)).not.toBeNull());
+    expect(button(page, "Run again")).toBe(runAgain);
+  });
+
   it("pulls nothing up while afterClose loads, so the next block keeps its place (HAL-22735)", async () => {
     const loading: ViewRef = { view: "EmptyAfterView", load: () => new Promise(() => {}) };
     const { inbox } = inboxOf(finishedApprove(loading), [review]);
