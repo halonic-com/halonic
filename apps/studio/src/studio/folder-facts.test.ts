@@ -339,6 +339,7 @@ verifies("studio.folder-facts", () => {
         const failed = folder.paths.listings[0];
         failed?.fail(new Error("The folder can't be read."));
         await failed?.answered;
+        await Promise.resolve();
         expect(folder.facts.settled).toBe(true);
         expect(folder.told()).toBe(1);
       } finally {
