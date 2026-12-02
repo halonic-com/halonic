@@ -6,10 +6,10 @@ import { manifest as seats } from "../seats/plugin/manifest.ts";
 /**
  * pnpm --filter @halonicjs/tooling-paperclip released-settings-schema
  *
- * Writes both plugins' settings, as released, to
- * `src/plugin/settings-schema.released.json` (HAL-18132 item 9). Run it when a
- * release goes out, and in a pull request that renames a setting on purpose,
- * beside the migration that copies the old value across.
+ * Writes both plugins' settings to `src/plugin/settings-schema.released.json`
+ * (HAL-18132 item 9). Builds of `main` ship without a version bump, so run it
+ * in every pull request that adds a setting, and in one that renames or drops
+ * a setting on purpose, beside the migration that copies the old value across.
  */
 const released = {
   agentTools: settingsShape(agentTools.instanceConfigSchema),

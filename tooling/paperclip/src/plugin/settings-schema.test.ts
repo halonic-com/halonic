@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { manifest as seats } from "../seats/plugin/manifest.ts";
 import { manifest as agentTools } from "./manifest.ts";
 import released from "./settings-schema.released.json" with { type: "json" };
-import { schemaBreaks, settingsShape } from "./settings-schema.ts";
+import { schemaBreaks, settingsShape, unrecordedSettings } from "./settings-schema.ts";
 
 /** Settings that survive an upgrade (HAL-18132 item 9). */
 
@@ -12,6 +12,7 @@ const schema = {
   properties: {
     repos: { type: "array", items: { type: "string" }, default: [] },
     dryRun: { type: "boolean", default: true },
+    mode: { type: "string", enum: ["off", "shadow", "act"], default: "off" },
     chiefLine: {
       type: "object",
       properties: { enabled: { type: "boolean" }, webhookHosts: { type: "array" } },
@@ -28,21 +29,29 @@ function withProperties(properties: Record<string, unknown>) {
 }
 
 const before = settingsShape(schema);
-const fix =
-  "rename it back, or add a migration that copies the old value across and run `pnpm --filter @halonicjs/tooling-paperclip released-settings-schema`";
+const command = "pnpm --filter @halonicjs/tooling-paperclip released-settings-schema";
+const fix = `rename it back, or add a migration that copies the old value across and run \`${command}\``;
+const record = `add the new settings to the released copy: run \`${command}\``;
+
+const plugins = [
+  { name: "Agent tools", released: released.agentTools, schema: agentTools.instanceConfigSchema },
+  { name: "seats", released: released.seats, schema: seats.instanceConfigSchema },
+];
 
 verifies("paperclip.settings-schema-compatible", () => {
-  test("the Agent tools plugin's settings keep every released key", () => {
-    const breaks = schemaBreaks(
-      released.agentTools,
-      settingsShape(agentTools.instanceConfigSchema),
-    );
-    expect(breaks, fix).toEqual([]);
-  });
+  for (const plugin of plugins) {
+    test(`the ${plugin.name} plugin's settings keep every released key`, () => {
+      expect(schemaBreaks(plugin.released, settingsShape(plugin.schema)), fix).toEqual([]);
+    });
 
-  test("the seats plugin's settings keep every released key", () => {
-    const breaks = schemaBreaks(released.seats, settingsShape(seats.instanceConfigSchema));
-    expect(breaks, fix).toEqual([]);
+    test(`the released copy holds every setting of the ${plugin.name} plugin`, () => {
+      expect(unrecordedSettings(plugin.released, settingsShape(plugin.schema)), record).toEqual([]);
+    });
+  }
+
+  test("a setting the released copy lacks is named", () => {
+    const after = withProperties({ mergerLogin: { type: "string" } });
+    expect(unrecordedSettings(before, settingsShape(after))).toEqual(["mergerLogin"]);
   });
 
   test("the released copy holds the chief line's settings", () => {
@@ -90,6 +99,41 @@ verifies("paperclip.settings-schema-compatible", () => {
     ]);
     const withDefault = withProperties({ seats: item({ default: "worker" }) });
     expect(schemaBreaks(before, settingsShape(withDefault))).toEqual([]);
+  });
+
+  test("a required key that loses its default fails", () => {
+    const item = (extra: object) => ({
+      type: "array",
+      items: {
+        type: "object",
+        properties: { id: { type: "string", ...extra } },
+        required: ["id"],
+      },
+    });
+    const withDefault = settingsShape(withProperties({ seats: item({ default: "acme" }) }));
+    expect(schemaBreaks(withDefault, settingsShape(withProperties({ seats: item({}) })))).toEqual([
+      "`seats[].id` is required and lost its default",
+    ]);
+  });
+
+  test("a dropped enum value fails and an added one passes", () => {
+    const mode = (values: string[]) => withProperties({ mode: { type: "string", enum: values } });
+    expect(schemaBreaks(before, settingsShape(mode(["off", "act"])))).toEqual([
+      "`mode` no longer allows shadow",
+    ]);
+    expect(schemaBreaks(before, settingsShape(mode(["off", "shadow", "act", "dry"])))).toEqual([]);
+  });
+
+  test("a new enum on a released key fails", () => {
+    const after = withProperties({ dryRun: { type: "boolean", enum: [true], default: true } });
+    expect(schemaBreaks(before, settingsShape(after))).toEqual(["`dryRun` now allows only true"]);
+  });
+
+  test("an array whose items change type fails", () => {
+    const repos = { type: "array", items: { type: "object" }, default: [] };
+    expect(schemaBreaks(before, settingsShape(withProperties({ repos })))).toEqual([
+      "`repos` changed its item type from string to object",
+    ]);
   });
 
   test("a required key inside a new optional object passes", () => {

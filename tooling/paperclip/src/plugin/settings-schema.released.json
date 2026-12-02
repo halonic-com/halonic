@@ -18,7 +18,12 @@
     "mergeControl.mode": {
       "type": "string",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "shadow",
+        "act"
+      ]
     },
     "mergeControl.diffTask": {
       "type": "string",
@@ -148,7 +153,8 @@
     "repos": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "dryRun": {
       "type": "boolean",
@@ -158,7 +164,8 @@
     "fastTrackUnblocks": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "integer"
     },
     "fastTrackLabelAdder": {
       "type": "string",
@@ -168,7 +175,8 @@
     "fastTrackSharedLabelScope": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "mergeWatchersDryRun": {
       "type": "boolean",
@@ -203,7 +211,8 @@
     "handQueueBranches": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "precheckUrl": {
       "type": "string",
@@ -238,7 +247,8 @@
     "ghGuardExemptAgents": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "boardCheckWritesForVersion": {
       "type": "string",
@@ -298,7 +308,12 @@
     "frontBotQuickEffort": {
       "type": "string",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "enum": [
+        "minimal",
+        "low",
+        "medium"
+      ]
     },
     "frontBotQuickModel": {
       "type": "string",
@@ -323,7 +338,8 @@
     "effortReviewers": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "mergeWindowHours": {
       "type": "number",
@@ -343,12 +359,14 @@
     "trialResultsAgents": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "trialFindingsAgents": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "statePacket": {
       "type": "boolean",
@@ -358,12 +376,20 @@
     "wakeGate": {
       "type": "string",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "measure"
+      ]
     },
     "monitorDedupe": {
       "type": "string",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "enum": [
+        "on",
+        "off"
+      ]
     },
     "wakeHoldEnabled": {
       "type": "boolean",
@@ -393,7 +419,8 @@
     "chiefLine.webhookHosts": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "chiefLine.prOutcomes": {
       "type": "boolean",
@@ -408,7 +435,8 @@
     "chiefLine.noPostTasks": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover": {
       "type": "object",
@@ -418,17 +446,24 @@
     "seatMover.mode": {
       "type": "string",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "shadow",
+        "act"
+      ]
     },
     "seatMover.reviewers": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.heavy": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.maxHeavyPerSeat": {
       "type": "integer",
@@ -438,27 +473,32 @@
     "seatMover.fastBurners": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.burnPerHour": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.pinned": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.resetFill": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.excludedSeats": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.sessionMovePercent": {
       "type": "number",
@@ -523,12 +563,18 @@
     "seatMover.runCapMode": {
       "type": "string",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "shadow",
+        "act"
+      ]
     },
     "seatMover.runCaps": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "seatMover.runCapRaiseBelowPercent": {
       "type": "number",
@@ -545,7 +591,8 @@
     "seats": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "object"
     },
     "seats[].id": {
       "type": "string",
@@ -555,7 +602,12 @@
     "seats[].role": {
       "type": "string",
       "required": true,
-      "hasDefault": false
+      "hasDefault": false,
+      "enum": [
+        "pool",
+        "reserve",
+        "paid-api"
+      ]
     },
     "seats[].configDir": {
       "type": "string",
@@ -590,7 +642,8 @@
     "userSeats": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "object"
     },
     "userSeats[].userId": {
       "type": "string",
@@ -605,12 +658,14 @@
     "seatUsageAgents": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "string"
     },
     "modelWindows": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "object"
     },
     "modelWindows[].modelPrefix": {
       "type": "string",
@@ -625,7 +680,8 @@
     "scenarios": {
       "type": "array",
       "required": false,
-      "hasDefault": true
+      "hasDefault": true,
+      "items": "object"
     },
     "scenarios[].id": {
       "type": "string",
@@ -640,7 +696,8 @@
     "scenarios[].agents": {
       "type": "array",
       "required": false,
-      "hasDefault": false
+      "hasDefault": false,
+      "items": "string"
     },
     "scenarios[].capDelta": {
       "type": "integer",
