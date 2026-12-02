@@ -202,10 +202,15 @@ fn a_window_on_no_display_or_with_no_scale_finds_nothing() {
 #[test]
 fn without_access_take_refuses_and_never_reads_or_asks() {
     let captured = Cell::new(false);
-    let taken = take_when_allowed(&area(0, 0, 1, 1), Access::NotGranted, |_| {
-        captured.set(true);
-        Err(StillError::Unavailable)
-    });
+    let taken = take_when_allowed(
+        &area(0, 0, 1, 1),
+        true,
+        || Access::NotGranted,
+        |_| {
+            captured.set(true);
+            Err(StillError::Unavailable)
+        },
+    );
     assert_eq!(taken, Err(StillError::NoPermission));
     assert!(!captured.get());
 }
@@ -217,8 +222,37 @@ fn with_access_take_reads_the_screen() {
         height: 1,
         rgba: vec![1, 2, 3, 0xff],
     };
-    let taken = take_when_allowed(&area(0, 0, 1, 1), Access::Granted, |_| Ok(still.clone()));
+    let taken = take_when_allowed(
+        &area(0, 0, 1, 1),
+        true,
+        || Access::Granted,
+        |_| Ok(still.clone()),
+    );
     assert_eq!(taken, Ok(still));
+}
+
+/// macOS before 14 has no `SCScreenshotManager` (HAL-22290). Whether or
+/// not Screen Recording is allowed, a still is unavailable there, so the
+/// shell shows its not-available window and never the explainer.
+#[test]
+fn where_the_system_has_no_way_in_take_is_unavailable_before_the_permission() {
+    for allowed in [Access::Granted, Access::NotGranted] {
+        let (read_access, captured) = (Cell::new(false), Cell::new(false));
+        let taken = take_when_allowed(
+            &area(0, 0, 1, 1),
+            false,
+            || {
+                read_access.set(true);
+                allowed
+            },
+            |_| {
+                captured.set(true);
+                Err(StillError::NoPermission)
+            },
+        );
+        assert_eq!(taken, Err(StillError::Unavailable), "{allowed:?}");
+        assert!(!read_access.get() && !captured.get(), "{allowed:?}");
+    }
 }
 
 /// On a runner without Screen Recording, `take` refuses at once instead of
