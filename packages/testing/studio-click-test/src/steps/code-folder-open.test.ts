@@ -109,14 +109,17 @@ verifies("studio-click-test.code-folder-open-step", () => {
       ]);
     });
 
-    it("looks for the picker among each window's children too, where its owner's dialog shows", async () => {
-      // UI Automation lists the picker under Studio's window, its owner, not under the desktop:
-      // a search of the desktop's children alone missed it on every run (HAL-22695).
-      const runner = fakeRunner({ code: 0, output: "" });
-      await pickInFolderPicker(pickedFolder, 30_000, runner.run);
-      const [script] = runner.scripts;
-      expect(script).toContain("@($root) + @($root.FindAll($children, $anything))");
-      expect(script).toMatch(/function Find-Picker \{\s+foreach \(\$dialog in Get-Dialogs\)/);
+    it("looks for the picker among the top-level windows' children, where its owner puts it", async () => {
+      // The shell parents the picker to Studio's window, so UI Automation lists it there and not
+      // as a child of the desktop (HAL-22815).
+      let script = "";
+      const run: RunPowershell = async (given) => {
+        script = given;
+        return { code: 0, output: "" };
+      };
+      await pickInFolderPicker(pickedFolder, 30_000, run);
+      expect(script).toContain("foreach ($window in $root.FindAll($children");
+      expect(script).toContain("Find-PickerIn $window");
     });
 
     it("finds the picker's box by the common dialog's id too, not only by its name", async () => {

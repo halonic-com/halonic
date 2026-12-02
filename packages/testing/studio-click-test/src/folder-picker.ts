@@ -7,17 +7,17 @@ import { type RunPowershell, runPowershell } from "./powershell.ts";
  * Windows folder dialog, which WebDriver can't reach, so the click test finds it with Windows UI
  * Automation, as `shell-dialog.ts` finds the shell's task dialogs: a dialog window (`#32770`) with
  * a Select Folder button and the folder's edit box. The shell gives the picker Studio's window as
- * its owner, and UI Automation lists an owned dialog under its owner, not under the desktop, so the
- * script looks among the desktop's windows and among each one's children (HAL-22695: step 83
- * looked only at the desktop's, and missed the picker while the shell waited on `pick_folder`).
+ * its parent (`pick_folder` in `native_dialogs.rs`), and UI Automation lists an owned window under
+ * its owner, not under the desktop, so the script looks among the top-level windows' children too:
+ * the desktop's own children alone never held it (HAL-22815, run 46799752701).
  * The box is the edit named `Folder:`, or else the one with the common dialog's id for it, `edt1`
  * (1152) or `cmb13`'s (1148): on the runner the picker showed with no edit by that name. When UI
  * Automation shows no such box (on the runner it showed only the search box), the script takes the
  * dialog's own Win32 box, the Edit window under its control 1148 or 1152, and sets its text with
  * WM_SETTEXT. It types the folder's path there and presses Select Folder, by its Invoke pattern or
  * else with BM_CLICK to the button's window. If the dialog is still open after that, it prints what
- * the dialog holds for the job log; if none showed, each open dialog's name, its edit and combo
- * boxes and its child windows.
+ * the dialog holds for the job log; if none showed, the top-level windows, and each open dialog's
+ * name, its edit and combo boxes and its child windows.
  */
 const pickScript = `
 Add-Type -AssemblyName UIAutomationClient
@@ -34,12 +34,6 @@ $boxLike = New-Object System.Windows.Automation.OrCondition($editIs,
   (New-Object System.Windows.Automation.PropertyCondition($automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::ComboBox)))
 $selectIs = New-Object System.Windows.Automation.PropertyCondition($automation::NameProperty, 'Select Folder')
 $folderBoxIds = @('1152', '1148')
-function Get-Dialogs {
-  $root = $automation::RootElement
-  foreach ($window in @($root) + @($root.FindAll($children, $anything))) {
-    $window.FindAll($children, $dialogIs)
-  }
-}
 function Find-FolderBox($dialog) {
   foreach ($edit in $dialog.FindAll($descendants, $editIs)) {
     $current = $edit.Current
@@ -49,11 +43,21 @@ function Find-FolderBox($dialog) {
   if ($window -ne [System.IntPtr]::Zero) { return $window }
   return $null
 }
-function Find-Picker {
-  foreach ($dialog in Get-Dialogs) {
+function Find-PickerIn($parent) {
+  foreach ($dialog in $parent.FindAll($children, $dialogIs)) {
     if ($null -eq $dialog.FindFirst($descendants, $selectIs)) { continue }
     $box = Find-FolderBox $dialog
     if ($null -ne $box) { return @($dialog, $box) }
+  }
+  return $null
+}
+function Find-Picker {
+  $root = $automation::RootElement
+  $found = Find-PickerIn $root
+  if ($null -ne $found) { return $found }
+  foreach ($window in $root.FindAll($children, $anything)) {
+    $found = Find-PickerIn $window
+    if ($null -ne $found) { return $found }
   }
   return $null
 }
@@ -129,10 +133,12 @@ do {
   }
   Start-Sleep -Milliseconds 500
 } while ((Get-Date) -lt $deadline)
-$open = Get-Dialogs | ForEach-Object {
+$windows = $automation::RootElement.FindAll($children, $anything)
+[Console]::Out.WriteLine("Top-level windows: " + (($windows | ForEach-Object { "'$($_.Current.Name)' ($($_.Current.ClassName))" }) -join '; '))
+$open = @($automation::RootElement) + @($windows) | ForEach-Object { $_.FindAll($children, $dialogIs) } | ForEach-Object {
   $boxes = $_.FindAll($descendants, $boxLike) | ForEach-Object { "$($_.Current.ControlType.ProgrammaticName) '$($_.Current.Name)' #$($_.Current.AutomationId)" }
-  $windows = [ClickTest.Picker]::Children([System.IntPtr]$_.Current.NativeWindowHandle)
-  "'$($_.Current.Name)' [" + ($boxes -join ', ') + "] windows [" + $windows + "]"
+  $inner = [ClickTest.Picker]::Children([System.IntPtr]$_.Current.NativeWindowHandle)
+  "'$($_.Current.Name)' [" + ($boxes -join ', ') + "] windows [" + $inner + "]"
 }
 if ($null -ne $open) { [Console]::Out.WriteLine("Dialogs open without a folder box: " + ($open -join '; ')) }
 exit 3
