@@ -106,6 +106,25 @@ function shown(selector: string): Promise<Element> {
   );
 }
 
+/**
+ * Checks the lone view runs edge to edge on the page's ground, with no frame, under its visible
+ * heading `name`, as the served page draws it on a phone (HAL-22751).
+ */
+async function expectEdgeToEdgeUnder(name: string): Promise<void> {
+  const frame = await shown("[data-focused-app]");
+  expect(frame.classList).toContain("bg-surface");
+  expect(frame.classList).not.toContain("p-2");
+  const heading = await vi.waitFor(
+    () => {
+      const found = [...element.querySelectorAll("h1")].find((each) => each.textContent === name);
+      expect(found).toBeDefined();
+      return found as HTMLHeadingElement;
+    },
+    { timeout: 4_000 },
+  );
+  expect(heading.closest(".sr-only")).toBeNull();
+}
+
 verifies("shell.phone-shortcut", () => {
   it("shows the Inbox alone, without the bottom bar, at /?app=inbox", async () => {
     started = startAt("/?app=inbox");
@@ -122,6 +141,22 @@ verifies("shell.phone-shortcut", () => {
 
     await shown('[data-rail-entry-window="home"]');
     expect(element.querySelector(bottomBar)).toBeNull();
+  });
+
+  it("runs the Inbox alone edge to edge on a phone, under its heading", async () => {
+    started = startAt("/?app=inbox");
+
+    await expectEdgeToEdgeUnder("Inbox");
+    expect(element.querySelector("[data-sidebar-frame]")?.classList).not.toContain("gap-2");
+  });
+
+  it("runs Home alone edge to edge on a phone, under its heading", async () => {
+    started = startAt("/?app=home");
+
+    await expectEdgeToEdgeUnder("Home");
+    expect(element.querySelector("[data-rail-entry-window] main")?.classList).not.toContain(
+      "border",
+    );
   });
 
   it("keeps today's layout at the normal address", async () => {

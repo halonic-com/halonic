@@ -25,7 +25,7 @@ export interface InboxViewProps {
   readonly view?: InboxViewState | undefined;
   /** In the Inbox's own window: the list on the frame and the item on a framed panel. */
   readonly framed?: boolean | undefined;
-  /** The own window is the served page's, which on a phone runs edge to edge (`shell.phone-shortcut`). */
+  /** The own window is the served page's, which runs edge to edge on a phone. */
   readonly served?: boolean | undefined;
   /** The clock for the waiting times; tests pass a fixed one. */
   readonly now?: () => Date;

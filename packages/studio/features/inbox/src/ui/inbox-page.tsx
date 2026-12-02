@@ -172,9 +172,10 @@ export function InboxWindow({ context }: PlaceViewProps) {
  * as a page with **Back to Inbox** and, for an item that waits, where it is among them ("1 of 4",
  * HAL-11945 Q12); the top bar already says "Inbox", so the page's own heading is for screen
  * readers only. The served page's own window has no top bar, so there it runs edge to edge and
- * keeps its visible heading (`shell.phone-shortcut`). A window narrower than 900px (`useNarrow`, such as 200 % zoom on a laptop) shows
- * one pane at a time in the same way, with **Back to Inbox** and the request sheet, but keeps the
- * list's visible heading, since it has no phone top bar (HAL-17822).
+ * keeps its visible heading (`shell.phone-shortcut`). A window narrower than 900px (`useNarrow`,
+ * such as 200 % zoom on a laptop) shows one pane at a time in the same way, with **Back to Inbox**
+ * and the request sheet, but keeps the list's visible heading, since it has no phone top bar
+ * (HAL-17822).
  *
  * With no card open, the right pane is the request form when the workspace has a workflow with a
  * `start:` block (`InboxRequests`), and **New request** in the header brings it back.

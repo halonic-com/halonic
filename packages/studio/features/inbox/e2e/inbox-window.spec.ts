@@ -55,41 +55,22 @@ test("12 done proposals, opened, scroll in the list, not the window", async ({ p
   await expectLastRowReachable(page, rows);
 });
 
-/** Where the newest row's title starts, at the left of the page. */
-async function firstRowTitleX(page: Page): Promise<number> {
-  const title = page.locator("[data-inbox-rows]").getByText("Approve reply 12?", { exact: true });
-  const box = await title.first().boundingBox();
-  if (box === null) throw new Error("The newest row's title has no box.");
-  return box.x;
-}
-
-/** The colour behind `element`: its own background, else the first ancestor's that has one. */
-function groundOf(locator: Locator): Promise<string> {
-  return locator.evaluate((element) => {
-    for (let at: Element | null = element; at !== null; at = at.parentElement) {
-      const colour = getComputedStyle(at).backgroundColor;
-      if (colour !== "rgba(0, 0, 0, 0)" && colour !== "transparent") return colour;
-    }
-    return "none";
-  });
-}
-
-// HAL-22751: on a phone the served `/?app=inbox` runs edge to edge on one ground, its rows start
-// where today's phone Inbox's do, and the open card's title isn't cut.
-test("at 390 × 844 the served Inbox alone looks as today's phone Inbox", async ({ page }) => {
+// HAL-22751: on a phone the served `/?app=inbox` runs edge to edge under its heading, and the open
+// card's title isn't cut. The list's inset and ground are pinned by class in the jsdom cases.
+test("at 390 × 844 the served Inbox alone runs edge to edge, the card's title in full", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/inbox-window.html?phone");
-  const todayX = await firstRowTitleX(page);
-
   await page.goto("/inbox-window.html?phone&framed");
-  expect(await firstRowTitleX(page)).toBe(todayX);
   await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeInViewport();
-  const listGround = await groundOf(page.locator('[data-pane="list"]'));
 
   await page.locator("[data-inbox-rows]").getByText("Approve reply 12?", { exact: true }).click();
   const item = page.locator('[data-pane="item"]');
   await expect(item).toBeVisible();
-  expect(await groundOf(item)).toBe(listGround);
+  // With one pane the open card slides in; measure where it comes to rest.
+  await item.evaluate((element) => {
+    for (const animation of element.getAnimations({ subtree: true })) animation.finish();
+  });
   const look = await item.evaluate((element) => {
     const style = getComputedStyle(element);
     return {
@@ -99,10 +80,8 @@ test("at 390 × 844 the served Inbox alone looks as today's phone Inbox", async 
     };
   });
   expect(look).toEqual({ x: 0, border: "0px", radius: "0px" });
-  const titles = item.getByText("Approve reply 12?", { exact: true });
-  await expect(titles.first()).toBeVisible();
-  const cut = await titles.evaluateAll(
-    (elements) => elements.filter((element) => element.scrollWidth > element.clientWidth).length,
-  );
-  expect(cut).toBe(0);
+  const title = item.locator("h2", { hasText: "Approve reply 12?" });
+  await expect(title).toBeVisible();
+  const fits = await title.evaluate((element) => element.scrollWidth <= element.clientWidth);
+  expect(fits).toBe(true);
 });

@@ -77,9 +77,9 @@ interface InboxPanesProps {
  * The Inbox's two panes. In its own window (`framed`) they are the kit's framed sidebar, as
  * Studio's (`inbox.framed-sidebar`): the list on the window's frame and the item on a framed panel
  * 8px beside it, and the page is the window's `main`, since the window draws no panel; the served
- * page's own window has no frame on a phone (`edgeToEdge`), so the panes run edge to edge. In Studio's
- * window, whose framed panel the page already sits on, the two panes sit side by side with the
- * list's line between them.
+ * page's own window has no frame on a phone (`edgeToEdge`), so the panes run edge to edge. In
+ * Studio's window, whose framed panel the page already sits on, the two panes sit side by side
+ * with the list's line between them.
  *
  * While the window draws the list in its list column (`inbox.list-column`), the `list` part is the
  * list alone, and the `pane` part is the item with the page's one `h1`, which only screen readers

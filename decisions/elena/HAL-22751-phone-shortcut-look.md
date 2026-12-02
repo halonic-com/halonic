@@ -6,10 +6,10 @@
 
 ## What changes
 
-`shell.phone-shortcut` gains one sentence and one example. Under 600px wide, a sub-app shown
+`shell.phone-shortcut` gains one sentence and two examples. Under 600px wide, a sub-app shown
 alone with `?app=` on the served page is drawn edge to edge on one ground, with no frame and no
-panel edge or rounded corners, as today's phone layout is; Home and the Inbox shown alone show
-their own heading there. The desktop app's own windows keep their frame at every width, so
+panel edge or rounded corners, as today's phone layout is; Home and the Inbox's list shown alone
+show their own heading there. The desktop app's own windows keep their frame at every width, so
 `shell.focused-apps`, `inbox.framed-sidebar` and `shell.rail-entry-window` hold as written.
 
 `inbox.list-header`'s phone clause, the title for screen readers only under the top bar, names
