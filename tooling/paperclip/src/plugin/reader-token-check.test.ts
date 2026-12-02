@@ -40,7 +40,10 @@ function gitHub(byToken: Record<string, readonly Repository[] | number | Error>)
 }
 
 /** A plugin context whose `githubToken` setting reads `tokens` in turn, the last one after that. */
-function setUp(tokens: readonly string[], options: { failPost?: boolean } = {}) {
+function setUp(
+  tokens: readonly string[],
+  options: { failPost?: boolean | ((body: string) => boolean); projectsDown?: boolean } = {},
+) {
   const comments: string[] = [];
   const logs: string[] = [];
   let reads = 0;
@@ -52,7 +55,8 @@ function setUp(tokens: readonly string[], options: { failPost?: boolean } = {}) 
     },
     issues: {
       createComment: async (_task: string, body: string) => {
-        if (options.failPost === true) {
+        const fail = options.failPost;
+        if (fail === true || (typeof fail === "function" && fail(body))) {
           throw new Error("host down");
         }
         comments.push(body);
@@ -64,7 +68,12 @@ function setUp(tokens: readonly string[], options: { failPost?: boolean } = {}) 
       error: (message: string) => logs.push(message),
     },
     projects: {
-      list: async () => [{ id: "website" }] as never,
+      list: async () => {
+        if (options.projectsDown === true) {
+          throw new Error("projects down");
+        }
+        return [{ id: "website" }] as never;
+      },
       listWorkspaces: async () => [{ repoUrl: "https://github.com/halonic-com/website" }] as never,
     },
   };
@@ -256,5 +265,108 @@ verifies("paperclip.reader-token-check", () => {
     expect(outputs.length).toBeGreaterThan(4);
     expect(outputs).toContainEqual(expect.stringContaining("ECONNRESET"));
     expect(outputs.filter((line) => line.includes(secret))).toEqual([]);
+  });
+
+  test("(m) a setting with a line break is never sent and the watcher logs no token", async () => {
+    const secret = "ghs_FAKEKEYONE\nghs_FAKEKEYTWO";
+    const { host } = fakeHost([]);
+    const job = fakeJobContext({
+      host,
+      configs: { acme: { githubToken: { type: "secret_ref", secretId: "reader" } } },
+      answers: {},
+      secret: async () => secret,
+    });
+
+    await runWatcher(job.ctx, start);
+
+    expect(job.sent).toEqual([]);
+    const messages = job.logs.map((log) => `${log.message} ${JSON.stringify(log.meta)}`);
+    expect(messages).toContainEqual(expect.stringContaining("the reader token is malformed"));
+    expect(messages.filter((line) => line.includes("FAKEKEY"))).toEqual([]);
+  });
+
+  test("a malformed setting alerts once and sends nothing; a well-formed one is used at once", async () => {
+    const tokens = ["tok-a\rtok-b"];
+    const { ctx, comments } = setUp(tokens);
+    const { fetch, asked } = gitHub({ "tok-c": projectRepos.map(readOnly) });
+
+    expect(await check(ctx, fetch, start)).toBeUndefined();
+    expect(await check(ctx, fetch, minutes(5))).toBeUndefined();
+    expect(asked).toEqual([]);
+    expect(comments).toEqual([expect.stringContaining("reader token malformed")]);
+    expect(comments[0]).not.toContain("tok-");
+
+    tokens[0] = "tok-c";
+    expect(await check(ctx, fetch, minutes(10))).toBe("tok-c");
+    expect(asked).toHaveLength(1);
+  });
+
+  test("a token with a trailing line break is trimmed and used", async () => {
+    const { ctx, comments } = setUp(["tok-a\n"]);
+    const { fetch } = gitHub({ "tok-a": projectRepos.map(readOnly) });
+
+    expect(await check(ctx, fetch, start)).toBe("tok-a");
+    expect(comments).toEqual([]);
+  });
+
+  for (const refused of [401, "push"] as const) {
+    test(`a new token after a ${refused} finding is checked and used at once, not after an hour`, async () => {
+      const tokens = ["tok-old"];
+      const { ctx } = setUp(tokens);
+      const writable = { full_name: "halonic-com/halonic", permissions: { push: true } };
+      const { fetch, asked } = gitHub({
+        "tok-old": refused === 401 ? 401 : [writable],
+        "tok-new": projectRepos.map(readOnly),
+      });
+
+      expect(await check(ctx, fetch, start)).toBeUndefined();
+      expect(await check(ctx, fetch, minutes(5))).toBeUndefined();
+      const before = asked.length;
+      tokens[0] = "tok-new";
+      expect(await check(ctx, fetch, minutes(10))).toBe("tok-new");
+      expect(asked).toHaveLength(before + 1);
+    });
+  }
+
+  test("a list without permissions alerts once that the write check didn't run, and uses the token", async () => {
+    const { ctx, comments } = setUp(["tok-a"]);
+    const { fetch } = gitHub({ "tok-a": projectRepos.map((name) => ({ full_name: name })) });
+
+    expect(await check(ctx, fetch, start)).toBe("tok-a");
+    expect(await check(ctx, fetch, minutes(61))).toBe("tok-a");
+    expect(comments).toEqual([expect.stringContaining("write permissions weren't checked")]);
+  });
+
+  test("a partly failed post posts only the rest at the next pass", async () => {
+    const post = { failPost: (body: string) => body.includes("`push`") };
+    const { ctx, comments } = setUp(["tok-w"], post);
+    const writable = { full_name: "halonic-com/halonic", permissions: { push: true } };
+    const { fetch } = gitHub({ "tok-w": [writable, readOnly("halonic-com/cloud")] });
+
+    await check(ctx, fetch, start);
+    expect(comments).toEqual([expect.stringContaining("halonic-com/website")]);
+
+    post.failPost = () => false;
+    await check(ctx, fetch, minutes(10));
+    expect(comments).toHaveLength(2);
+    expect(comments[1]).toContain("`push`");
+  });
+
+  test("a failed project list counts as no answer: the last findings stand and alert no more", async () => {
+    const options = { projectsDown: false };
+    const { ctx, comments } = setUp(["tok-a"], options);
+    const { fetch, asked } = gitHub({
+      "tok-a": [readOnly("halonic-com/halonic"), readOnly("halonic-com/cloud")],
+    });
+
+    await check(ctx, fetch, start);
+    options.projectsDown = true;
+    await check(ctx, fetch, minutes(61));
+    await check(ctx, fetch, minutes(62));
+    options.projectsDown = false;
+    await check(ctx, fetch, minutes(63));
+
+    expect(asked).toHaveLength(4);
+    expect(comments).toEqual([expect.stringContaining("halonic-com/website")]);
   });
 });

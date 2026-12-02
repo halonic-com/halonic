@@ -25,6 +25,8 @@ export type TokenAnswer =
       readonly repos: readonly string[];
       /** Each write permission the token has, with the repositories it has it on. */
       readonly writes: Readonly<Record<string, readonly string[]>>;
+      /** The repositories GitHub listed without a `permissions` field, so their writes weren't checked. */
+      readonly unchecked: readonly string[];
     }
   /** GitHub refused the token itself (401). */
   | { readonly kind: "invalid" }
@@ -83,11 +85,17 @@ async function readPage(
 
 const isAnswer = (value: RepositoryPage | TokenAnswer): value is TokenAnswer => "kind" in value;
 
-/** Adds a page's repositories to `repos`, and each one's write permissions to `writes`. */
+/** What the check collects from GitHub's pages. */
+interface Collected {
+  readonly repos: string[];
+  readonly writes: Record<string, string[]>;
+  readonly unchecked: string[];
+}
+
+/** Adds a page's repositories, each one's write permissions, and the ones listed without permissions. */
 function addPage(
   page: NonNullable<RepositoryPage["repositories"]>,
-  repos: string[],
-  writes: Record<string, string[]>,
+  { repos, writes, unchecked }: Collected,
 ): void {
   for (const repository of page) {
     if (typeof repository.full_name !== "string") {
@@ -95,6 +103,10 @@ function addPage(
     }
     const repo = repository.full_name.toLowerCase();
     repos.push(repo);
+    if (typeof repository.permissions !== "object" || repository.permissions === null) {
+      unchecked.push(repo);
+      continue;
+    }
     for (const permission of writePermissions) {
       if (repository.permissions?.[permission] === true) {
         writes[permission] = [...(writes[permission] ?? []), repo];
@@ -105,8 +117,7 @@ function addPage(
 
 /** Asks GitHub which repositories `token` reaches and what it may do there. */
 export async function inspectToken(fetch: Fetch, token: string): Promise<TokenAnswer> {
-  const repos: string[] = [];
-  const writes: Record<string, string[]> = {};
+  const collected: Collected = { repos: [], writes: {}, unchecked: [] };
   for (let page = 1; page <= maxPages; page += 1) {
     const answer = await readPage(fetch, token, page);
     if (isAnswer(answer)) {
@@ -115,18 +126,29 @@ export async function inspectToken(fetch: Fetch, token: string): Promise<TokenAn
     if (!Array.isArray(answer.repositories) || typeof answer.total_count !== "number") {
       return { kind: "unknown", reason: "GitHub's answer has no repository list" };
     }
-    addPage(answer.repositories, repos, writes);
-    if (answer.repositories.length < 100 || repos.length >= answer.total_count) {
-      return { kind: "read", repos, writes };
+    addPage(answer.repositories, collected);
+    if (answer.repositories.length < 100 || collected.repos.length >= answer.total_count) {
+      return { kind: "read", ...collected };
     }
   }
-  return { kind: "read", repos, writes };
+  return { kind: "read", ...collected };
+}
+
+/**
+ * The setting's token, trimmed, when it has a token's form: GitHub's tokens
+ * are visible ASCII only. Anything else, such as two tokens joined by a line
+ * break, is undefined: Node would refuse the request and quote the header.
+ */
+export function wellFormedToken(value: string): string | undefined {
+  const token = value.trim();
+  return /^[\x21-\x7e]+$/.test(token) ? token : undefined;
 }
 
 /**
  * The findings from an answer, each an alert key: `missing:<repo>` for a
  * required repository the token doesn't reach, `write:<permission>` for a
- * write permission it has, `invalid` for a refused token.
+ * write permission it has, `writes-unchecked` when GitHub didn't say what it
+ * may do on some repository, `invalid` for a refused token.
  */
 export function tokenFindings(answer: TokenAnswer, required: readonly string[]): string[] {
   if (answer.kind === "invalid") {
@@ -139,13 +161,30 @@ export function tokenFindings(answer: TokenAnswer, required: readonly string[]):
   return [
     ...required.filter((repo) => !reached.has(repo.toLowerCase())).map((repo) => `missing:${repo}`),
     ...Object.keys(answer.writes).map((permission) => `write:${permission}`),
+    ...(answer.unchecked.length > 0 ? ["writes-unchecked"] : []),
   ];
 }
 
-/** Whether the token mustn't be used for reads: GitHub refused it, or it may write. */
-export function tokenUnusable(findings: readonly string[]): boolean {
-  return findings.some((finding) => finding === "invalid" || finding.startsWith("write:"));
+/** Why the token mustn't be used for reads, for the log: GitHub refused it, it isn't a token, or it may write. */
+export function tokenUnusable(findings: readonly string[]): string | undefined {
+  if (findings.includes("invalid")) {
+    return "invalid";
+  }
+  if (findings.includes("malformed")) {
+    return "malformed";
+  }
+  return findings.some((finding) => finding.startsWith("write:")) ? "not read-only" : undefined;
 }
+
+/** Each finding's alert, but `missing:`, `write:` and `not-rotated:`, which carry a detail. */
+const plainAlerts: Readonly<Record<string, string>> = {
+  invalid:
+    "PR watcher: reader token invalid: mint failed or old key deleted before the new token was minted. The watcher runs no pass until a valid token is set.",
+  malformed:
+    "PR watcher: reader token malformed: the setting holds a character no token has (a line break, a space or a control character), for example two tokens joined. The watcher sends nothing with it and runs no pass until a well-formed token is set.",
+  "writes-unchecked":
+    "PR watcher: reader token's write permissions weren't checked: GitHub's repository list has no `permissions` field for it. The watcher keeps using the token; the board checks the reader App's permissions by hand.",
+};
 
 /** The alert's comment for one finding, for the reader alert task (HAL-16007). */
 export function tokenAlertText(
@@ -161,8 +200,9 @@ export function tokenAlertText(
     const on = writes[detail] ?? [];
     return `PR watcher: reader token has the write permission \`${detail}\`${on.length > 0 ? ` on ${on.join(", ")}` : ""}. It must be read-only: the watcher doesn't use it for reads until it is.`;
   }
-  if (kind === "invalid") {
-    return "PR watcher: reader token invalid: mint failed or old key deleted before the new token was minted. The watcher runs no pass until a valid token is set.";
+  const plain = plainAlerts[kind];
+  if (plain !== undefined) {
+    return plain;
   }
-  return `PR watcher: reader token not rotated: the setting hasn't changed since ${amsterdamTime(detail)} (the host mints a new token every 10 minutes, each valid for 1 hour).`;
+  return `PR watcher: reader token not rotated: the setting has held the same token since at least ${amsterdamTime(detail)} (the host mints a new token every 10 minutes, each valid for 1 hour).`;
 }

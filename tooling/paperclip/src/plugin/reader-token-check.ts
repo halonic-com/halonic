@@ -14,6 +14,7 @@ import {
   tokenAlertText,
   tokenFindings,
   tokenUnusable,
+  wellFormedToken,
 } from "./reader-token.ts";
 import { readSecret } from "./secret-setting.ts";
 
@@ -22,8 +23,10 @@ import { readSecret } from "./secret-setting.ts";
  * worker's first pass, and then at most once an hour, it asks GitHub what the
  * token reaches. Each new finding alerts once on the reader alert task,
  * naming the repository or the permission and never the token; a finding
- * that clears and comes back alerts again. A token GitHub refuses, or one
- * that may write, isn't used for reads, so the watcher runs no pass with it.
+ * that clears and comes back alerts again. A token GitHub refuses, one that
+ * may write, or a setting that isn't a token's form isn't used for reads, so
+ * the watcher runs no pass with it. Merge control reads with the same setting
+ * on its own and isn't gated by this check yet (HAL-18132 follow-up).
  */
 
 /** How often GitHub is asked about the token. */
@@ -84,16 +87,21 @@ export interface ReaderTokenOptions {
 
 const digestOf = (token: string) => createHash("sha256").update(token).digest("hex");
 
-/** Every repository of the configured projects; a project list that fails leaves the settings' ones. */
-async function requiredRepos(ctx: ReaderTokenApi, options: ReaderTokenOptions): Promise<string[]> {
-  const byProject = await projectRepos(ctx, options.companyId).catch((error: unknown) => {
+/** Every repository of the configured projects; undefined when the project list fails. */
+async function requiredRepos(
+  ctx: ReaderTokenApi,
+  options: ReaderTokenOptions,
+): Promise<string[] | undefined> {
+  try {
+    const byProject = await projectRepos(ctx, options.companyId);
+    return [...watchedRepos(options.configured, byProject).watched];
+  } catch (error) {
     ctx.logger.error(
       `PR watcher: couldn't list the projects' repositories for the token check: ${(error as Error).name}`,
       { companyId: options.companyId },
     );
-    return new Map<string, string[]>();
-  });
-  return [...watchedRepos(options.configured, byProject).watched];
+    return undefined;
+  }
 }
 
 /**
@@ -109,43 +117,78 @@ async function askGitHub(
   if (answer.kind !== "invalid") {
     return { token, answer };
   }
-  const again = await readSecret(ctx, "PR watcher", options.ref, options.companyId, "githubToken");
+  const read = await readSecret(ctx, "PR watcher", options.ref, options.companyId, "githubToken");
+  const again = read === undefined ? undefined : wellFormedToken(read);
   if (again === undefined || again === token) {
     return { token, answer };
   }
   return { token: again, answer: await inspectToken(options.fetch, again) };
 }
 
-/** The worker's memory after this pass's read of the setting, and GitHub's answer when one is due. */
-async function seenNow(
+/** What a check found, with the token it checked; undefined when there's no answer to go by. */
+async function checkToken(
   ctx: ReaderTokenApi,
   options: ReaderTokenOptions,
   token: string,
+): Promise<
+  | { readonly token: string; readonly findings: string[]; readonly writes: Seen["writes"] }
+  | undefined
+> {
+  const asked = await askGitHub(ctx, options, token);
+  if (asked.answer.kind === "unknown") {
+    ctx.logger.info(`PR watcher: couldn't check the reader token: ${asked.answer.reason}`, {
+      companyId: options.companyId,
+    });
+    return undefined;
+  }
+  if (asked.answer.kind === "invalid") {
+    return { token: asked.token, findings: ["invalid"], writes: {} };
+  }
+  // A failed project list would drop the projects' `missing:` findings, so it counts as no answer.
+  const required = await requiredRepos(ctx, options);
+  if (required === undefined) {
+    return undefined;
+  }
+  return {
+    token: asked.token,
+    findings: tokenFindings(asked.answer, required),
+    writes: asked.answer.writes,
+  };
+}
+
+/** Whether GitHub is asked at this pass: first, hourly, and at once for a new token after an unusable one. */
+function checkDue(before: Seen | undefined, digest: string, now: number): boolean {
+  if (before?.checkedAt === undefined || now - before.checkedAt >= tokenCheckMinutes * 60_000) {
+    return true;
+  }
+  return tokenUnusable(before.findings) !== undefined && digest !== before.digest;
+}
+
+/**
+ * The worker's memory after this pass's read of the setting, and GitHub's
+ * answer when one is due. A setting that isn't a token's form is never sent:
+ * Node would refuse the request and quote the header in its error.
+ */
+async function seenNow(
+  ctx: ReaderTokenApi,
+  options: ReaderTokenOptions,
+  read: string,
 ): Promise<{ readonly token: string; readonly seen: Seen }> {
   const memory = seenBy.get(ctx.state) ?? new Map<string, Seen>();
   seenBy.set(ctx.state, memory);
   const now = options.now.getTime();
   const before = memory.get(options.companyId);
-  const due =
-    before?.checkedAt === undefined || now - before.checkedAt >= tokenCheckMinutes * 60_000;
-  let used = token;
-  let seen: Seen = before ?? { digest: digestOf(token), since: now, findings: [], writes: {} };
-  if (due) {
-    const asked = await askGitHub(ctx, options, token);
-    used = asked.token;
-    if (asked.answer.kind === "unknown") {
-      // No answer to go by: the last findings stand, and the next pass asks again.
-      ctx.logger.info(`PR watcher: couldn't check the reader token: ${asked.answer.reason}`, {
-        companyId: options.companyId,
-      });
-    } else {
-      const required = await requiredRepos(ctx, options);
-      seen = {
-        ...seen,
-        checkedAt: now,
-        findings: tokenFindings(asked.answer, required),
-        writes: asked.answer.kind === "read" ? asked.answer.writes : {},
-      };
+  const token = wellFormedToken(read);
+  let used = token ?? read;
+  let seen: Seen = before ?? { digest: digestOf(used), since: now, findings: [], writes: {} };
+  if (token === undefined) {
+    seen = { digest: seen.digest, since: seen.since, findings: ["malformed"], writes: {} };
+  } else if (checkDue(before, digestOf(token), now)) {
+    // No answer to go by leaves the last findings, and the next pass asks again.
+    const checked = await checkToken(ctx, options, token);
+    if (checked !== undefined) {
+      used = checked.token;
+      seen = { ...seen, checkedAt: now, findings: checked.findings, writes: checked.writes };
     }
   }
   const digest = digestOf(used);
@@ -167,8 +210,8 @@ function findingsOf(seen: Seen, now: Date): string[] {
 
 /**
  * Saves the findings as alerted, then posts each new one; a failed post saves
- * the old ones back, so the next pass posts again. Nothing it logs or posts
- * holds the token.
+ * the old ones and those already posted back, so the next pass posts only the
+ * rest again. Nothing it logs or posts holds the token.
  */
 async function alertNew(
   ctx: ReaderTokenApi,
@@ -184,6 +227,7 @@ async function alertNew(
     return;
   }
   await ctx.state.set(stateKey(companyId), { version: 1, alerted: findings });
+  const posted: string[] = [];
   for (const finding of fresh) {
     const text = tokenAlertText(finding, writes);
     if (options.dryRun || options.alertTask === "") {
@@ -194,12 +238,13 @@ async function alertNew(
     }
     try {
       await ctx.issues.createComment(options.alertTask, text, companyId);
+      posted.push(finding);
     } catch (error) {
       ctx.logger.error(
         `PR watcher: couldn't post the reader token alert: ${(error as Error).name}`,
         { companyId },
       );
-      await ctx.state.set(stateKey(companyId), { version: 1, alerted: before });
+      await ctx.state.set(stateKey(companyId), { version: 1, alerted: [...before, ...posted] });
       return;
     }
   }
@@ -220,11 +265,11 @@ export async function checkedReaderToken(
   const { token, seen } = await seenNow(ctx, options, read);
   const findings = findingsOf(seen, options.now);
   await alertNew(ctx, options, findings, seen.writes);
-  if (tokenUnusable(findings)) {
-    ctx.logger.error(
-      `PR watcher: the reader token is ${findings.includes("invalid") ? "invalid" : "not read-only"}; it runs no pass with it.`,
-      { companyId: options.companyId },
-    );
+  const unusable = tokenUnusable(findings);
+  if (unusable !== undefined) {
+    ctx.logger.error(`PR watcher: the reader token is ${unusable}; it runs no pass with it.`, {
+      companyId: options.companyId,
+    });
     return undefined;
   }
   return token;
