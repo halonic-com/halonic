@@ -33,6 +33,7 @@ import type { RunVersionLoads } from "../engine/page-run-versions.ts";
 import { loadOpenFolder } from "../studio/folder-items.ts";
 import type { WorkspaceTrust } from "../studio/workspace-trust.ts";
 import { agentHostConnectorFactory } from "./agent-host-tool-lister.ts";
+import { type HostLocationOf, hostRootOf, hostWorkspace, joinedUnder } from "./host-workspace.ts";
 
 /** The sheet hosts of a page's run: none, since the page starts no runner connector. */
 const NO_SHEET_HOSTS: SheetHosts = { plugins: new Map(), integrations: new Map() };
@@ -44,6 +45,8 @@ export interface StudioRunConnectorsInput {
   readonly definitions: DefinitionSource;
   /** The whole folder, for its real location and its agents' real working folders. */
   readonly folder: FolderReader;
+  /** Where the agent host sees the folder, which every route to it names (HAL-22663). */
+  readonly hostLocationOf: HostLocationOf;
   /** Only read: the grant a connector starts with comes from the check a person already saved. */
   readonly trust: Pick<WorkspaceTrust, "checkLoaded">;
   readonly secrets: Secrets;
@@ -93,13 +96,14 @@ export function studioRunConnectors(input: StudioRunConnectorsInput): FolderRunC
           : (await input.versions.loadedOf(run)).workspace;
       const checked = await input.trust.checkLoaded(workspace);
       const workingFolders = harnessWorkingFolders(workspace);
+      const host = await hostWorkspace(input.folder, input.hostLocationOf);
       return {
         connectors: Object.values(definitionsOf(workspace, run.hubId).connectors),
-        trust: checked.status === "trusted" ? checked.grant : null,
+        trust: checked.status === "trusted" ? host.grantOf(checked.grant) : null,
         // In a copy, under the copy: the shell resolves only the workspace folder's own paths.
         workingFoldersOf: async (root) =>
           run.version.reads === "saved-files"
-            ? await resolveWorkingFolders(input.folder, root, workingFolders)
+            ? await host.workingFolders(workingFolders)
             : workingFolders.map((each) => joinedUnder(root, each)),
         // The agent host starts only `stdio` connectors, never a plugin's backend or a local
         // integration, so the page lists no sheet hosts: such a connector isn't local here
@@ -116,9 +120,11 @@ export function studioRunConnectors(input: StudioRunConnectorsInput): FolderRunC
 export interface StudioListedToolApprovalInput {
   /** The workspace's files, for the connectors' files as they are now. */
   readonly definitions: DefinitionSource;
-  /** The whole folder, for its real location: the approvals' key. */
+  /** The whole folder, for its real location. */
   readonly folder: Pick<FolderReader, "locationOf">;
-  /** The approvals the Library writes, the profile's `tool-approvals` the CLI reads too. */
+  /** Where the agent host sees the folder: the approvals' key (HAL-22663). */
+  readonly hostLocationOf: HostLocationOf;
+  /** The approvals the Library writes, which the agent host keeps in its profile. */
   readonly approvals: ToolApprovalStore;
   readonly digest: Digest;
   readonly clock: Clock;
@@ -128,13 +134,13 @@ export interface StudioListedToolApprovalInput {
 
 /**
  * The runs' approval check of listed tools, against what a person approved in the Library. The
- * key and the address are the ones the Library approves at (`WorkspaceListedTools`): the folder's
- * real location, and the connector's server with no pin, since Studio starts none with one.
+ * key and the address are the ones the Library approves at (`WorkspaceListedTools`): the folder as
+ * the agent host knows it, and the connector's server with no pin, since Studio starts none with one.
  *
  * @throws Error when the workspace folder has no location
  *
  * @example
- * const listedToolApproval = await studioListedToolApproval({ definitions, folder, approvals, digest, clock, reportWaiting });
+ * const listedToolApproval = await studioListedToolApproval({ definitions, folder, hostLocationOf, approvals, digest, clock, reportWaiting });
  */
 export async function studioListedToolApproval(
   input: StudioListedToolApprovalInput,
@@ -143,7 +149,7 @@ export async function studioListedToolApproval(
   if (location === null) throw new Error("the workspace folder has no location");
   return {
     kind: "store",
-    location,
+    location: await hostRootOf(input.hostLocationOf, location),
     store: input.approvals,
     digest: input.digest,
     clock: input.clock,
@@ -204,27 +210,6 @@ async function addressOf(
     : { kind: "unaddressable", reason: server.error };
 }
 
-/**
- * Each agent's folder as the shell resolves it, or under the real workspace path while it doesn't
- * exist yet. Shared by the review of listed tools and the runs, so both refuse a program that
- * starts from an agent's folder.
- */
-export async function resolveWorkingFolders(
-  folder: Pick<FolderReader, "locationOf">,
-  root: string,
-  relative: readonly string[],
-): Promise<string[]> {
-  return await Promise.all(
-    relative.map(async (each) => (await folder.locationOf(each)) ?? joinedUnder(root, each)),
-  );
-}
-
-/** `relative`, a workspace path, under `root`, with the separator `root` uses. */
-function joinedUnder(root: string, relative: string): string {
-  const separator = root.includes("\\") && !root.includes("/") ? "\\" : "/";
-  return [root, ...relative.split("/")].join(separator);
-}
-
 /** What a run's connector call checks at the engine's side-effect boundary. */
 export type RunConnectorCalls = NonNullable<
   NonNullable<LocalExecutorOptions["runs"]>["connectorCalls"]
@@ -265,7 +250,10 @@ const sendingOff: SendingSettings = {
  * refused, as the CLI's program folders refuse it.
  */
 function programFoldersOf(
-  input: Pick<StudioRunConnectorsInput, "transport" | "folder" | "versions" | "reportError">,
+  input: Pick<
+    StudioRunConnectorsInput,
+    "transport" | "folder" | "hostLocationOf" | "versions" | "reportError"
+  >,
 ): RunProgramFolders {
   return {
     folderFor: async (version) => {
@@ -275,7 +263,7 @@ function programFoldersOf(
           new Error("Studio runs only the saved files, so it makes no copy at a commit."),
         );
       }
-      const path = await workspaceLocation(input.folder);
+      const path = (await hostWorkspace(input.folder, input.hostLocationOf)).root;
       if (version.reads === "saved-files") return { path, release: async () => undefined };
       return await new AgentHostProgramCopies(input.transport, path, input.reportError).open(
         version.commit,
@@ -291,21 +279,15 @@ function programFoldersOf(
  * engine tries again.
  *
  * @example
- * await startProgramCopies({ transport, folder, reportError });
+ * await startProgramCopies({ transport, folder, hostLocationOf, reportError });
  */
 export async function startProgramCopies(
-  input: Pick<StudioRunConnectorsInput, "transport" | "folder" | "reportError">,
+  input: Pick<StudioRunConnectorsInput, "transport" | "folder" | "hostLocationOf" | "reportError">,
 ): Promise<void> {
   try {
-    const path = await workspaceLocation(input.folder);
+    const path = (await hostWorkspace(input.folder, input.hostLocationOf)).root;
     await new AgentHostProgramCopies(input.transport, path, input.reportError).start();
   } catch (error) {
     input.reportError(error);
   }
-}
-
-async function workspaceLocation(folder: Pick<FolderReader, "locationOf">): Promise<string> {
-  const path = await folder.locationOf();
-  if (path === null) throw new Error("the workspace folder has no location");
-  return path;
 }

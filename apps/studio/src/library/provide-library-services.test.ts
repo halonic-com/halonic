@@ -34,13 +34,19 @@ function acmeHost() {
   return { transport, asked };
 }
 
-/** The Library's services for an Acme folder, with a shell that serves no files. */
+/**
+ * The Library's services for an Acme folder, with a shell that serves no files and runs the agent
+ * host beside it, so the host's path of the folder is the folder's own location.
+ */
 function provideAcme(transport: AgentHostTransport) {
   const services = new ServiceRegistry();
   services.provide(secretsKey, new MemorySecrets());
   services.provide(tokenStoreKey, new MemoryTokenStore());
   const shell = {
-    invoke: () => Promise.reject(new Error("This test's shell serves no files.")),
+    invoke: (command: string) =>
+      command === "agent_host_workspace_location"
+        ? Promise.resolve(null)
+        : Promise.reject(new Error("This test's shell serves no files.")),
     openChannel: () => ({ argument: "__CHANNEL__:1", close: () => {} }),
   } as unknown as TauriFileShell;
   provideLibraryServices(services, {

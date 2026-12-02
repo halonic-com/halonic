@@ -67,6 +67,7 @@ function hostOf(
   const host = new WorkspaceListedTools({
     definitions: options.files ?? acmeFiles(),
     folder: new MemoryFolderReader(options.location),
+    hostLocationOf: async () => null,
     trust: options.trust ?? trustedAs(options.trusted ?? true),
     approvals,
     digest: webCryptoDigest,
