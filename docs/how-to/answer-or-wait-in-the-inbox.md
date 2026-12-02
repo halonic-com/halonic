@@ -53,7 +53,7 @@ Studio's key for approving may have been lost, for example after your
 computer's password store was reset or the profile folder was copied from
 another computer. Studio keeps the key in the Keychain on macOS, in Windows
 Credential Manager on Windows and in your keyring on Linux. When it can't read
-the key there, the card says so: unlock the password store, then close Studio
+the key there, the card says so: unlock the password store, then quit Halonic
 and open it again.
 
 When Halonic is set up with another computer's key, the card says so and offers
@@ -62,8 +62,11 @@ To fix it:
 
 1. Choose **Show folder** on the card. The file manager shows
    `confirmer-key.json` in the `approvals` folder of the Halonic profile folder.
-2. Close Studio.
+2. Quit Halonic.
 3. Delete `confirmer-key.json`.
-4. Open Studio again. It gives the agent host its key again.
+4. Open Halonic again. It gives the agent host its key again.
+
+If the file manager doesn't open the folder, the card says so and offers
+**Copy details**, which copies the system's reason.
 
 See also [accept or reject what a run proposes](accept-or-reject-what-a-run-proposes.md).

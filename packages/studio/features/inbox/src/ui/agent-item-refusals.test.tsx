@@ -2,7 +2,7 @@
 
 import type { ServiceKey } from "@halonicjs/app";
 import type { AgentMessaging } from "@halonicjs/ports";
-import { OpenExternalProvider } from "@halonicjs/studio-kit";
+import { ClipboardProvider, OpenExternalProvider } from "@halonicjs/studio-kit";
 import { FakeAgentMessaging } from "@halonicjs/testing-contracts";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
@@ -57,13 +57,16 @@ function servicesWith(approvalKey: ApprovalKey | undefined) {
 async function openFirstItem(
   messaging: AgentMessaging,
   approvalKey?: ApprovalKey,
+  writeClipboard: (text: string) => Promise<boolean> = async () => true,
 ): Promise<HTMLElement> {
   const inbox = new Inbox(fakeRuns([]).runs);
   const root = render(
     <OpenExternalProvider openExternal={vi.fn(async () => {})}>
-      <ApprovalKeyProvider services={servicesWith(approvalKey)}>
-        <InboxView inbox={inbox} now={() => asked} agentMessaging={messaging} />
-      </ApprovalKeyProvider>
+      <ClipboardProvider writeClipboard={writeClipboard}>
+        <ApprovalKeyProvider services={servicesWith(approvalKey)}>
+          <InboxView inbox={inbox} now={() => asked} agentMessaging={messaging} />
+        </ApprovalKeyProvider>
+      </ClipboardProvider>
     </OpenExternalProvider>,
   );
   await settled();
@@ -138,15 +141,15 @@ verifies("inbox.answer-refused", () => {
     it.each([
       [
         "macos",
-        "Studio can't read its approval key from the Keychain, so it can't confirm approvals on this computer. Unlock your login keychain in Keychain Access, then close Studio and open it again.",
+        "Halonic can't read its approval key from the Keychain, so it can't confirm approvals on this computer. Unlock your login keychain in Keychain Access, then quit Halonic and open it again.",
       ],
       [
         "windows",
-        "Studio can't read its approval key from Windows Credential Manager, so it can't confirm approvals on this computer. Check that you're signed in to Windows with your own account, not someone else's, then close Studio and open it again.",
+        "Halonic can't read its approval key from Windows Credential Manager, so it can't confirm approvals on this computer. Check that you're signed in to Windows with your own account, not someone else's, then quit Halonic and open it again.",
       ],
       [
         "linux",
-        "Studio can't read its approval key from your keyring, so it can't confirm approvals on this computer. Unlock your keyring, such as GNOME Keyring or KWallet, then close Studio and open it again.",
+        "Halonic can't read its approval key from your keyring, so it can't confirm approvals on this computer. Unlock your keyring, such as GNOME Keyring or KWallet, then quit Halonic and open it again.",
       ],
     ] as const)(
       "names the password store and its step on %s with no key",
@@ -175,7 +178,7 @@ verifies("inbox.answer-refused", () => {
       await click(button(root, "Yes"));
 
       expect(alertText(root)).toBe(
-        "Couldn't record your decision. Studio can't read its approval key from your computer's password store, so it can't confirm approvals on this computer. Unlock the password store, then close Studio and open it again. You can still choose another answer.",
+        "Couldn't record your decision. Halonic can't read its approval key from your computer's password store, so it can't confirm approvals on this computer. Unlock the password store, then quit Halonic and open it again. You can still choose another answer.",
       );
       expect(() => button(root, "Try again")).toThrow();
     });
@@ -188,7 +191,7 @@ verifies("inbox.answer-refused", () => {
       await click(button(root, "Yes"));
 
       expect(alertText(root)).toBe(
-        "Couldn't record your decision. Halonic is set up with another computer's approval key. Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again.",
+        "Couldn't record your decision. Halonic is set up with another computer's approval key. Quit Halonic, delete approvals/confirmer-key.json in the Halonic profile folder, and open Halonic again.",
       );
       expect(() => button(root, "Show folder")).toThrow();
       expect(() => button(root, "Try again")).toThrow();
@@ -204,7 +207,7 @@ verifies("inbox.answer-refused", () => {
       await click(button(root, "Show folder"));
 
       expect(alertText(root)).toBe(
-        "Couldn't record your decision. Halonic is set up with another computer's approval key. Show the folder, close Studio, delete confirmer-key.json, and open Studio again.Show folder",
+        "Couldn't record your decision. Halonic is set up with another computer's approval key. Show the folder, quit Halonic, delete confirmer-key.json, and open Halonic again.Show folder",
       );
       expect(showKeyFolder).toHaveBeenCalledTimes(1);
       expect(() => button(root, "Try again")).toThrow();
@@ -222,40 +225,35 @@ verifies("inbox.answer-refused", () => {
       await click(button(root, "Show folder"));
 
       expect(alertText(root)).toContain(
-        "The key file is already gone, so close Studio and open it again.",
+        "The key file is already gone, so quit Halonic and open it again.",
       );
     });
 
-    it("says why when the file manager can't show the folder", async () => {
+    it("says the file manager didn't open the folder, with its reason only in Copy details", async () => {
+      // HAL-22838: the OS's own text is never the reason on screen (microcopy 1.4, 1.6 E3).
       const { messaging } = acme();
       vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
-      const root = await openFirstItem(messaging, {
-        platform: "windows",
-        showKeyFolder: () => Promise.reject("Access is denied. (os error 5)"),
-      });
+      const writeClipboard = vi.fn(async () => true);
+      const root = await openFirstItem(
+        messaging,
+        {
+          platform: "windows",
+          showKeyFolder: () => Promise.reject("Access is denied. (os error 5)"),
+        },
+        writeClipboard,
+      );
 
       await click(button(root, "Yes"));
       await click(button(root, "Show folder"));
 
       expect(alertText(root)).toContain(
-        "Couldn't show the folder: Access is denied. (os error 5).",
+        "Couldn't show the folder: your file manager didn't open it.Copy details",
       );
-      expect(alertText(root)?.toLowerCase().split("couldn't show the folder")).toHaveLength(2);
-    });
-
-    it("ends the file manager's reason with one full stop when it already has one", async () => {
-      const { messaging } = acme();
-      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
-      const root = await openFirstItem(messaging, {
-        platform: "linux",
-        showKeyFolder: () => Promise.reject(new Error("Permission denied.")),
-      });
-
-      await click(button(root, "Yes"));
-      await click(button(root, "Show folder"));
-
-      expect(alertText(root)).toContain("Couldn't show the folder: Permission denied.");
-      expect(alertText(root)).not.toContain("denied..");
+      expect(alertText(root)).not.toContain("Access is denied");
+      await click(button(root, "Copy details"));
+      expect(writeClipboard).toHaveBeenCalledWith(
+        expect.stringContaining("Access is denied. (os error 5)"),
+      );
     });
   });
 });
