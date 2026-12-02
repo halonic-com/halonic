@@ -1,5 +1,5 @@
 import { verifies } from "@halonicjs/testing-spec";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { company } from "./acme-data.test-helper.ts";
 import { FakePaperclip } from "./fake-paperclip.test-helper.ts";
 import { heldRunsLimit, logReadBytes } from "./run-log-reads.ts";
@@ -8,6 +8,8 @@ import { connectRuns } from "./team-runs-fixtures.test-helper.ts";
 const at = "2026-11-25T09:00:00.000Z";
 const output = "acme-secret-output-line";
 const source = "paperclip:acme";
+/** The transport's time limit on a Paperclip read (#7193). */
+const paperclipReadLimitMs = 30_000;
 /** A made-up run UUID ending in `tail`, as Paperclip's run IDs are UUIDs. */
 const uuid = (tail: string) => `00000000-0000-4000-8000-${tail.padStart(12, "0")}`;
 const runId = (tail: string) => `paperclip:acme:run:${uuid(tail)}`;
@@ -54,6 +56,24 @@ function serveLog(
     });
 }
 
+/**
+ * The fake's `fetch`, except that the first request whose path `stalls` picks
+ * never answers, like a connection left half-open, until its signal ends. Like
+ * the platform's `fetch`, it refuses a request whose signal has already ended.
+ */
+function stallingFirst(paperclip: FakePaperclip, stalls: (path: string) => boolean): typeof fetch {
+  let stalled = false;
+  return (input, init) => {
+    const signal = init?.signal;
+    if (signal?.aborted) return Promise.reject(signal.reason);
+    if (stalled || !stalls(new URL(String(input)).pathname)) return paperclip.fetch(input, init);
+    stalled = true;
+    return new Promise((_, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason));
+    });
+  };
+}
+
 verifies("paperclip-client.run-steps", () => {
   describe("reading a run's steps", () => {
     it("reads the company's run once, then its log on from where it stopped", async () => {
@@ -90,6 +110,46 @@ verifies("paperclip-client.run-steps", () => {
         .filter((request) => request.path.endsWith("/log"))
         .map((request) => request.query.get("offset"));
       expect(offsets).toEqual(["0", String(new TextEncoder().encode(commandLines).length)]);
+    });
+
+    it.each([
+      ["log", (path: string) => path.endsWith("/log")],
+      ["run", (path: string) => path === `/api/heartbeat-runs/${uuid("5")}`],
+    ])(
+      "fails a read whose %s request never answers once the time limit passes, so the next read goes on",
+      async (_, stalls) => {
+        vi.useFakeTimers();
+        try {
+          const paperclip = serveLog(new FakePaperclip(), "5", commandLines);
+          const status = connectRuns(paperclip, { fetch: stallingFirst(paperclip, stalls) });
+          const first = status.runSteps({ source, run: runId("5") });
+          const firstFails = expect(first).rejects.toMatchObject({ reason: "offline" });
+          const second = status.runSteps({ source, run: runId("5") });
+          await vi.advanceTimersByTimeAsync(paperclipReadLimitMs);
+          await firstFails;
+          expect((await second)?.total).toBe(1);
+        } finally {
+          vi.useRealTimers();
+        }
+      },
+    );
+
+    it("rejects a failed read for its caller and still runs the next read of the run", async () => {
+      const paperclip = serveLog(new FakePaperclip(), "6", commandLines);
+      const log = paperclip.routes.get(`GET /api/heartbeat-runs/${uuid("6")}/log`);
+      let failing = true;
+      paperclip.on("GET", `/api/heartbeat-runs/${uuid("6")}/log`, (request) => {
+        if (!failing) return log?.(request) ?? {};
+        failing = false;
+        return { status: 500 };
+      });
+      const status = connectRuns(paperclip);
+      const [first, second] = await Promise.allSettled([
+        status.runSteps({ source, run: runId("6") }),
+        status.runSteps({ source, run: runId("6") }),
+      ]);
+      expect(first.status).toBe("rejected");
+      expect(second).toMatchObject({ status: "fulfilled", value: { total: 1 } });
     });
 
     it("doesn't read another company's run's log, or another connection's run", async () => {
