@@ -1,3 +1,4 @@
+import { MonthBars } from "@halonicjs/studio-kit";
 import { defineFeature } from "../../src/feature.ts";
 import { createShell } from "../../src/shell.ts";
 import { MapTarget } from "../../src/test-support/map-target.ts";
@@ -8,7 +9,9 @@ import { StudioWorkspace } from "../../src/window/studio-workspace.ts";
 /**
  * Home's own window (`shell.rail-entry-window`) as the desktop app opens it, with Needs you and
  * Recent runs longer than a short window, so the end-to-end test can check that the page scrolls
- * inside its panel and the window, frame and all, stays put (HAL-22735).
+ * inside its panel and the window, frame and all, stays put (HAL-22735). Below the fold a Spend
+ * card draws the kit's MonthBars, whose screen-reader text is absolute: it must not make the
+ * window taller (HAL-22787).
  */
 function rowsOf(what: string) {
   return function Rows() {
@@ -20,6 +23,19 @@ function rowsOf(what: string) {
       </ul>
     );
   };
+}
+
+function SpendBars() {
+  return (
+    <MonthBars
+      title="Acme spend"
+      emptyText="No spend yet"
+      months={["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"].map((label, index) => ({
+        label,
+        value: index + 1,
+      }))}
+    />
+  );
 }
 
 const homeCards = defineFeature({
@@ -35,6 +51,11 @@ const homeCards = defineFeature({
       id: "recent-runs",
       view: "RecentRunsRows",
       load: async () => ({ RecentRunsRows: rowsOf("Run") }),
+    });
+    studio.home.addCard({
+      id: "spend",
+      view: "SpendBars",
+      load: async () => ({ SpendBars }),
     });
   },
 });

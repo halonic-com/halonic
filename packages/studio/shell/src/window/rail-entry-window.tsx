@@ -96,8 +96,10 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
       )}
       <main className={`flex min-h-0 flex-1 flex-col ${framedPanelClass("app")}`}>
         {/* The page scrolls in the panel, as in a tab of Studio's window, so a Home longer than
-            the window never makes the window scroll with its frame (HAL-22735). */}
-        <div data-rail-entry-page="" className="min-h-0 flex-1 overflow-y-auto">
+            the window never makes the window scroll with its frame (HAL-22735). It is positioned,
+            so an absolute child such as MonthBars' screen-reader text is placed in it, not
+            against the window, which it would make taller (HAL-22787). */}
+        <div data-rail-entry-page="" className="relative min-h-0 flex-1 overflow-y-auto">
           {page}
         </div>
       </main>
