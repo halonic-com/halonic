@@ -3,6 +3,7 @@
 - Task: HAL-22750
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22750 (a team decision on a follow-up of the words and a11y check HAL-22747; no board card, HAL-2282 rule)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:QShlwOv8A3jsO1dtYIJZ0KBbccL+UbleGlwwVHysXeVVzAF4i2iIOZOb8F8yqVy0JSd/s7f3paYjBfYmZ5N6Ag==
 
 ## What changes
 
