@@ -34,8 +34,10 @@ type ReopenAction = Extract<MergeAction, { kind: "reopen" }>;
  * A failed reopen. Once its close went out the pull request is closed and
  * leaves the snapshot, so it is kept as due (Julian's #7460 review), and a
  * due reopen that failed again stays due; one that failed before its close
- * is decided again. A reopen GitHub refused itself, as when the branch is
+ * is decided again. A due reopen GitHub refused itself, as when the branch is
  * gone, isn't kept: sending it every pass can't help (Julian's #7525 review).
+ * A first reopen GitHub refused is still kept due once, so the next pass
+ * tries it a last time.
  */
 function undoReopen(
   before: MergeState,
@@ -50,11 +52,10 @@ function undoReopen(
       labelNoopReopened: restore(before.labelNoopReopened, state.labelNoopReopened, key),
     };
   }
-  if (result.lasting === true) {
-    return state;
-  }
   if (action.closed) {
-    return { ...state, reopenDue: restore(before.reopenDue, state.reopenDue, key) };
+    return result.lasting === true
+      ? state
+      : { ...state, reopenDue: restore(before.reopenDue, state.reopenDue, key) };
   }
   // The pass records the close's time; a missing one counts as expired (`reopensDue`).
   const closedAt = state.labelNoopReopened[key]?.find((each) => each.head === action.head)?.at;
@@ -104,6 +105,25 @@ function undo(
     case "wake":
       return state;
   }
+}
+
+/**
+ * One log line per due reopen `keepSent` drops because GitHub refused it
+ * itself, so the log shows merge control left that pull request closed.
+ */
+export function droppedReopens(
+  actions: readonly MergeAction[],
+  results: readonly ActResult[],
+): string[] {
+  return actions.flatMap((action, index) => {
+    const result = results[index];
+    const dropped =
+      action.kind === "reopen" &&
+      action.closed &&
+      result?.outcome === "failed" &&
+      result.lasting === true;
+    return dropped ? [`REOPEN_DUE_DROPPED #${action.number}: GitHub refused the reopen`] : [];
+  });
 }
 
 /**

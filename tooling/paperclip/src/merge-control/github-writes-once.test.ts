@@ -17,11 +17,11 @@ import {
   stateWith,
   testSettings,
 } from "./merge-control.test-helper.ts";
-import { keepSent } from "./retry.ts";
+import { droppedReopens, keepSent } from "./retry.ts";
 import type { GatePull } from "./snapshot.ts";
 import type { MergeAction, MergeSettings } from "./state.ts";
-import type { QueueWrite } from "./write-client.ts";
-import { WriteFailed, WriteRefused } from "./write-client.ts";
+import type { QueueWrite, QueueWriteClient } from "./write-client.ts";
+import { queueWriteClient, WriteRefused } from "./write-client.ts";
 
 /** Merge control's own GitHub writes after a lost state save (HAL-18132 item 7). */
 
@@ -55,6 +55,23 @@ function reopenOf(changes: Partial<Reopen> = {}): Reopen {
     closed: false,
     ...changes,
   };
+}
+
+/**
+ * The real queue client, with GitHub answering `status` and `body` to every
+ * write `fails` picks (all by default) and the rest going through.
+ */
+function answering(
+  status: number,
+  body: unknown,
+  fails: (kind: QueueWrite["kind"]) => boolean = () => true,
+): QueueWriteClient {
+  const real = queueWriteClient({
+    fetch: async () => ({ ok: status < 300, status, json: async () => body }),
+    token: async () => "ghs_test",
+    repos: [repo],
+  });
+  return { send: async (write) => (fails(write.kind) ? real.send(write) : undefined) };
 }
 
 verifies("paperclip.merge-control-github-writes-once", () => {
@@ -165,19 +182,47 @@ verifies("paperclip.merge-control-github-writes-once", () => {
     expect(actionsOf(old, "reopen")).toEqual([]);
     expect(logText(old)).toContain("REOPEN_DUE_EXPIRED #1");
   });
-  test("a due reopen GitHub refuses itself is dropped; a 5xx keeps it due", async () => {
+  test("a due reopen GitHub refuses itself is dropped and logged; a 5xx, a 401 or a GraphQL server error keeps it due", async () => {
     const due = { "1": { pullId: "PR_1", head: headOf(1), at: ago(5) } };
     const before = stateWith({ reopenDue: due });
     const next = pass(snapshot({ pulls: [] }), before, settings);
-    const answering = (status: number) => ({
-      send: vi.fn(async () => {
-        throw new WriteFailed(`Merge control: the reopen write answered ${status}.`, status);
-      }),
+    const sendAnswered = async (status: number, body: unknown) => {
+      const results = await act(next.actions, { repo, client: answering(status, body) });
+      return {
+        due: keepSent(before, next.state, next.actions, results).reopenDue,
+        log: droppedReopens(next.actions, results),
+      };
+    };
+    const gone = { errors: [{ type: "UNPROCESSABLE", message: "The branch is gone." }] };
+    expect(await sendAnswered(200, gone)).toEqual({
+      due: {},
+      log: ["REOPEN_DUE_DROPPED #1: GitHub refused the reopen"],
     });
-    const refused = await act(next.actions, { repo, client: answering(200) });
-    expect(keepSent(before, next.state, next.actions, refused).reopenDue).toEqual({});
-    const down = await act(next.actions, { repo, client: answering(502) });
-    expect(keepSent(before, next.state, next.actions, down).reopenDue).toEqual(due);
+    const serverSide = {
+      errors: [{ message: "Something went wrong while executing your query." }],
+    };
+    for (const [status, body] of [
+      [502, { message: "Bad gateway" }],
+      [401, { message: "Bad credentials" }],
+      [200, serverSide],
+    ] as const) {
+      expect(await sendAnswered(status, body)).toEqual({ due, log: [] });
+    }
+  });
+
+  test("a first reopen GitHub refuses itself after its close went out is still kept due", async () => {
+    const first = pass(snapshot({ pulls: [noop()] }), stateWith(), settings);
+    const gone = { errors: [{ type: "NOT_FOUND", message: "Could not resolve to a node." }] };
+    const sends: string[] = [];
+    const client = answering(200, gone, (kind) => {
+      sends.push(kind);
+      return kind === "reopen";
+    });
+    const results = await act(first.actions, { repo, client });
+    expect(sends).toContain("close");
+    const saved = keepSent(stateWith(), first.state, first.actions, results);
+    expect(saved.reopenDue["1"]).toMatchObject({ pullId: "PR_1", head: headOf(1) });
+    expect(droppedReopens(first.actions, results)).toEqual([]);
   });
 
   test("shadow mode keeps a due reopen due", async () => {

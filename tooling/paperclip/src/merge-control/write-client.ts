@@ -210,16 +210,22 @@ function requestOf(write: QueueWrite): WriteRequest {
 }
 
 /** GitHub's own reason for a refusal, its `message` or first GraphQL error, cut short. */
-async function reasonOf(response: Pick<Response, "json">): Promise<string> {
+async function reasonOf(
+  response: Pick<Response, "json">,
+): Promise<{ reason: string; type: string }> {
   try {
     const body = (await response.json()) as {
       message?: unknown;
-      errors?: readonly { message?: unknown }[];
+      errors?: readonly { message?: unknown; type?: unknown }[];
     } | null;
     const message = body?.errors?.[0]?.message ?? body?.message;
-    return typeof message === "string" ? `: ${message.slice(0, 200)}` : "";
+    const type = body?.errors?.[0]?.type;
+    return {
+      reason: typeof message === "string" ? `: ${message.slice(0, 200)}` : "",
+      type: typeof type === "string" ? type : "",
+    };
   } catch {
-    return "";
+    return { reason: "", type: "" };
   }
 }
 
@@ -245,16 +251,31 @@ export class WriteRefused extends Error {
  */
 export class WriteFailed extends Error {
   readonly status: number;
+  /** Whether sending the same write again can't help: GitHub refused the write itself (`lastingRefusal`). */
+  readonly lasting: boolean;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, lasting: boolean) {
     super(message);
     this.status = status;
+    this.lasting = lasting;
   }
+}
 
-  /** Whether sending the same write again can't help: GitHub refused it, not a 5xx. */
-  get lasting(): boolean {
-    return this.status < 500;
+/** The GraphQL error types that refuse the mutation itself, such as a reopen of a gone branch. */
+const refusalTypes: ReadonlySet<string> = new Set(["NOT_FOUND", "FORBIDDEN", "UNPROCESSABLE"]);
+
+/**
+ * Whether GitHub refused the write itself, so sending it again can't help
+ * (Julian's #7525 review): a 4xx other than a 401, which is the queue token
+ * failing, or a GraphQL 200 whose error type names a refusal. A 5xx, or a 200
+ * with any other error ("Something went wrong while executing your query"),
+ * failed on GitHub's side and may go through on a later pass.
+ */
+function lastingRefusal(status: number, graphqlType: string): boolean {
+  if (status === 200) {
+    return refusalTypes.has(graphqlType);
   }
+  return status >= 400 && status < 500 && status !== 401;
 }
 
 type WriteResponse = Pick<Response, "ok" | "status" | "json"> & {
@@ -289,13 +310,18 @@ function isLimit(response: WriteResponse, reason: string, retryAfter: number | n
 }
 
 /**
- * Why a write failed, or empty: a status other than 2xx, or for GraphQL a
- * 200 with `errors`, which is how GitHub answers a refused mutation. GitHub's
- * limit throws `WriteRefused`.
+ * Why a write failed, or an empty reason: a status other than 2xx, or for
+ * GraphQL a 200 with `errors`, which is how GitHub answers a refused
+ * mutation; with whether the refusal is lasting. GitHub's limit throws
+ * `WriteRefused`.
  */
-async function failureOf(response: WriteResponse, graphql: boolean, now: number): Promise<string> {
+async function failureOf(
+  response: WriteResponse,
+  graphql: boolean,
+  now: number,
+): Promise<{ failure: string; lasting: boolean }> {
   if (!response.ok || graphql) {
-    const reason = await reasonOf(response);
+    const { reason, type } = await reasonOf(response);
     const retryAfter = retryAfterOf(response);
     if (isLimit(response, reason, retryAfter)) {
       const notBefore = retryAfter === null ? undefined : retryAt(now, retryAfter);
@@ -304,9 +330,10 @@ async function failureOf(response: WriteResponse, graphql: boolean, now: number)
         notBefore,
       );
     }
-    return response.ok && reason === "" ? "" : `answered ${response.status}${reason}`;
+    const failure = response.ok && reason === "" ? "" : `answered ${response.status}${reason}`;
+    return { failure, lasting: lastingRefusal(response.status, type) };
   }
-  return "";
+  return { failure: "", lasting: false };
 }
 
 /**
@@ -341,10 +368,18 @@ export function queueWriteClient(options: {
         redirect: "manual",
         ...(request.body === undefined ? {} : { body: request.body }),
       });
-      const failure = await failureOf(response, request.url === gitHubGraphql, Date.now());
+      const { failure, lasting } = await failureOf(
+        response,
+        request.url === gitHubGraphql,
+        Date.now(),
+      );
       if (failure !== "") {
         const safe = token === "" ? failure : failure.replaceAll(token, "[token]");
-        throw new WriteFailed(`Merge control: the ${write.kind} write ${safe}.`, response.status);
+        throw new WriteFailed(
+          `Merge control: the ${write.kind} write ${safe}.`,
+          response.status,
+          lasting,
+        );
       }
     },
   };

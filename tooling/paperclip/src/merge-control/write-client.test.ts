@@ -13,6 +13,7 @@ import {
   queueWriteClient,
   refusal,
   reopenDocument,
+  WriteFailed,
   WriteRefused,
 } from "./write-client.ts";
 
@@ -194,6 +195,26 @@ verifies("paperclip.merge-control-failed-writes", () => {
     ).rejects.toThrow("the comment write answered 302: Moved.");
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch.mock.calls[0]?.[1].redirect).toBe("manual");
+  });
+
+  test("a refused write throws WriteFailed with GitHub's status, lasting only when GitHub refused the write itself", async () => {
+    const failedOn = async (status: number, body: unknown) => {
+      const caught = await client({ status, body })
+        .client.send({ kind: "reopen", pullId: "PR_1" })
+        .catch((error: unknown) => error);
+      expect(caught).toBeInstanceOf(WriteFailed);
+      const failed = caught as WriteFailed;
+      return [failed.status, failed.lasting];
+    };
+    const refusal = { errors: [{ type: "UNPROCESSABLE", message: "The branch is gone." }] };
+    const serverSide = {
+      errors: [{ message: "Something went wrong while executing your query." }],
+    };
+    expect(await failedOn(200, refusal)).toEqual([200, true]);
+    expect(await failedOn(200, serverSide)).toEqual([200, false]);
+    expect(await failedOn(422, { message: "Unprocessable" })).toEqual([422, true]);
+    expect(await failedOn(401, { message: "Bad credentials" })).toEqual([401, false]);
+    expect(await failedOn(502, { message: "Bad gateway" })).toEqual([502, false]);
   });
 
   test("GitHub's limit on a write throws WriteRefused with its retry-after, never the token", async () => {
