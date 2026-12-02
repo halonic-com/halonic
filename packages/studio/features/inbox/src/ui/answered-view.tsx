@@ -20,6 +20,8 @@ export interface AnsweredViewLoaderProps<Props extends object = AnsweredViewProp
   readonly props: Props;
   /** The answered card, shown while the view loads and if it can't load. */
   readonly fallback: ReactNode;
+  /** Classes for a box around the loaded view only: none while it loads or if it can't load. */
+  readonly className?: string | undefined;
 }
 
 /**
@@ -31,6 +33,7 @@ export function AnsweredView<Props extends object = AnsweredViewProps>({
   view,
   props,
   fallback,
+  className,
 }: AnsweredViewLoaderProps<Props>) {
   const [View, setView] = useState<ComponentType<Props> | null>(null);
   useEffect(() => {
@@ -43,7 +46,13 @@ export function AnsweredView<Props extends object = AnsweredViewProps>({
       current = false;
     };
   }, [view]);
-  return View === null ? fallback : <View {...props} />;
+  if (View === null) return fallback;
+  if (className === undefined) return <View {...props} />;
+  return (
+    <div className={className}>
+      <View {...props} />
+    </div>
+  );
 }
 
 /**
@@ -58,17 +67,20 @@ export function AfterClose({
   openItem,
   root,
   children,
+  className,
 }: AfterCloseViewProps & {
   readonly view: ViewRef | undefined;
   /** Notes where focus was when the view goes. */
   readonly root: (node: HTMLElement | null) => (() => void) | undefined;
   /** None under the list of a one-pane Inbox, which has no empty pane to fall back to. */
   readonly children?: ReactNode;
+  /** Classes for a box around the loaded view only, such as a pull-up that needs its padding. */
+  readonly className?: string | undefined;
 }) {
   if (view === undefined) return children;
   return (
     <div ref={root} className="contents">
-      <AnsweredView view={view} props={{ openItem }} fallback={children} />
+      <AnsweredView view={view} props={{ openItem }} fallback={children} className={className} />
     </div>
   );
 }

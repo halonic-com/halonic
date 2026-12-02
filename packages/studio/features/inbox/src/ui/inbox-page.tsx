@@ -69,6 +69,16 @@ import { useSettleLeftOver } from "./use-settle-left-over.ts";
 import { windowOpeners } from "./window-openers.ts";
 import { useTrustReview } from "./workspace-trust.ts";
 
+/**
+ * The pull-up for the view under a one-pane list, only over the list's short line: nothing waiting
+ * can still list rows (a Fixed setup row, an agent's card sent back), and it never goes over a row.
+ * Past the kit EmptyState's 32px under that line and the view's own 24px (first-run's `p-6`), the
+ * view sits 8px under the line and the two read as one (HAL-22735).
+ */
+function underShortLineOf(loaded: boolean, rows: number): string | undefined {
+  return loaded && rows === 0 ? "-mt-12" : undefined;
+}
+
 /** Props for {@link InboxOf}. */
 interface InboxOfProps extends PlaceViewProps {
   /** In the Inbox's own window: its list on the window's frame (`inbox.framed-sidebar`). */
@@ -260,6 +270,12 @@ export function InboxView({
   // One pane at a time has no item pane while nothing is open: afterClose goes under the list.
   const listAfterClose = onePane ? afterClose : undefined;
   const paneAfterClose = onePane ? undefined : afterClose;
+  const rows = [
+    ...project
+      .own(listed)
+      .map((item) => ({ ...inboxRow(item, now(), runFacts), ...itemMark(item) })),
+    ...agent.rows(now(), project.filter),
+  ];
   // Opening an item marks it read; an agent's row, each of its cards (`inbox.read-marks`).
   const reading = useReadMarks(inbox.readMarks, open, agent.openItemKeys);
   const openKey = open?.key ?? agent.openKey;
@@ -343,16 +359,7 @@ export function InboxView({
                   ),
                 }}
                 rows={reading
-                  .mark(
-                    [
-                      ...project
-                        .own(listed)
-                        .map((item) => ({ ...inboxRow(item, now(), runFacts), ...itemMark(item) })),
-                      ...agent.rows(now(), project.filter),
-                    ],
-                    [...waitingOrder, ...listed.map(readRow)],
-                    openKey,
-                  )
+                  .mark(rows, [...waitingOrder, ...listed.map(readRow)], openKey)
                   .map(withActionRoom)}
                 onOpen={(key) =>
                   paneMotion(
@@ -375,14 +382,12 @@ export function InboxView({
                 onRetry={retry}
               />
             )}
-            {listAfterClose === undefined ? null : (
-              // Only shown with nothing waiting, so always right under the list's short line. Pulled
-              // up past that line's 32px and the view's own 24px, it sits 8px under it and the two
-              // read as one empty state (HAL-22735, look check HAL-22730).
-              <div data-after-close="" className="-mt-12">
-                <AfterClose view={listAfterClose} openItem={openPage} root={afterCloseRoot} />
-              </div>
-            )}
+            <AfterClose
+              view={listAfterClose}
+              openItem={openPage}
+              root={afterCloseRoot}
+              className={underShortLineOf(state.loaded, rows.length)}
+            />
             {agent.settlers}
             {state.loaded && !failedFirst && proposals === undefined && inbox.proposalsElsewhere ? (
               <ProposalsElsewhere />

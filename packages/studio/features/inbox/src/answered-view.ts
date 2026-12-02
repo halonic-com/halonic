@@ -26,6 +26,9 @@ export interface InboxAnsweredView {
    * something waits, another item opens or **New request** asks for the form, and not again after
    * that (`inbox.answered-view-close`). Its module exports a component that takes
    * {@link AfterCloseViewProps}. Left out, the pane shows what it shows with nothing open.
+   *
+   * A one-pane Inbox draws it under the list instead; over the list's empty line it pulls the
+   * view up 48px, counting on 24px of padding at the view's top, as first-run's view has.
    */
   readonly afterClose?: ViewRef | undefined;
 }

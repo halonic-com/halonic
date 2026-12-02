@@ -10,6 +10,7 @@ import type {
   AnsweredViewProps,
   InboxAnsweredView,
 } from "../answered-view.ts";
+import { fakeSetups, setupEntry } from "../fake-setups.test-helper.ts";
 import { Inbox } from "../inbox.ts";
 import type { InboxRuns } from "../inbox-runs.ts";
 import { waitingRun } from "../test-runs.test-helper.ts";
@@ -132,6 +133,10 @@ const focusedText = () => {
   if (!focused || focused === document.body) return "";
   return focused.textContent ?? "";
 };
+
+/** The box pulled up under the list's short line in `list`, if there is one. */
+const pulledUp = (list: HTMLElement | null | undefined) =>
+  list?.querySelector("[class~='-mt-12']") ?? null;
 
 verifies("inbox.answered-view-close", () => {
   it("puts focus on the Needs you heading after Close on a view that took an answered card's place", async () => {
@@ -289,9 +294,30 @@ verifies("inbox.answered-view-close-one-pane", () => {
     const list = page.querySelector<HTMLElement>('[data-pane="list"]');
     await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
     // jsdom lays nothing out: the pull-up past the line's 32px and the view's 24px is the check.
-    const view = list?.querySelector("[data-after-close]");
-    expect(view?.textContent).toContain("Nothing needs you right now.");
-    expect(view?.classList.contains("-mt-12")).toBe(true);
+    expect(pulledUp(list)?.textContent).toContain("Nothing needs you right now.");
+  });
+
+  it("doesn't pull afterClose up over a Fixed setup row that stays listed (HAL-22735)", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const fixed = setupEntry("acct-1", new Date(2026, 10, 30, 9).toISOString(), { fixed: true });
+    inbox.addSetupSource(fakeSetups("google", [fixed]).source);
+    await settled();
+    const { page } = await windowOf({ inbox, now, requests, wide: false, openPage: vi.fn() });
+    await approveAndLeave(page, page);
+    const list = page.querySelector<HTMLElement>('[data-pane="list"]');
+    await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
+    expect(list?.textContent).toContain("Set up Google for x@example.com");
+    expect(pulledUp(list)).toBeNull();
+  });
+
+  it("pulls nothing up while afterClose loads, so the next block keeps its place (HAL-22735)", async () => {
+    const loading: ViewRef = { view: "EmptyAfterView", load: () => new Promise(() => {}) };
+    const { inbox } = inboxOf(finishedApprove(loading), [review]);
+    const { page } = await windowOf({ inbox, now, requests, wide: false, openPage: vi.fn() });
+    await approveAndLeave(page, page);
+    const list = page.querySelector<HTMLElement>('[data-pane="list"]');
+    await vi.waitFor(() => expect(list?.textContent).toContain("Nothing is waiting for you."));
+    expect(pulledUp(list)).toBeNull();
   });
 
   it("shows afterClose with Run again under the list on a phone, over the list's short line", async () => {
