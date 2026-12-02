@@ -9,8 +9,10 @@
 The `Sandbox fence (MXC on Windows 11)` job in `.github/workflows/ci.yml` gets two steps before
 the fence tests. **Machine facts** prints the runner's Windows build revision and its drives.
 **Machine check** runs `packages/adapters/sandbox-mxc/fence/machine-check.test.ts`, which starts one
-program in a BaseContainer box through the MXC SDK alone. When that can't start, the step fails
-with "Machine fault, not a fence result" and tells you to rerun the job.
+program in a BaseContainer box through the MXC SDK alone. When that fails with the known fault
+(`CreateProcessSecurityEnvironment`, HRESULT 0x8007000F), the step fails with "Machine fault, not a
+fence result" and tells you to rerun the job; any other failure fails it with its own message.
+The fence tests then run without that file, so it runs once per job.
 
 Nothing is skipped and nothing may fail quietly: no `continue-on-error`, and the fence tests keep
 their verdict. On a faulty runner the job still fails, only now with a message that says why.

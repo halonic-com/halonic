@@ -3129,7 +3129,7 @@ jobs:
         run: pnpm --filter @halonicjs/adapter-sandbox-mxc --fail-if-no-match run test:fence fence/machine-check.test.ts
       - name: Fence tests
         shell: bash
-        run: pnpm --filter @halonicjs/adapter-sandbox-mxc --fail-if-no-match run test:fence
+        run: pnpm --filter @halonicjs/adapter-sandbox-mxc --fail-if-no-match run test:fence --exclude '**/machine-check.test.ts'
       - name: Runner attack cases (MXC)
         shell: bash
         run: pnpm --filter @halonicjs/adapter-integration-runner --fail-if-no-match run test:fence:mxc

@@ -7,13 +7,22 @@ import { type MxcSdk, mxcSdkLoader } from "../src/machine.ts";
 import { spawnOptions } from "../src/mxc-process.ts";
 import { mxcSdkSetup } from "../src/sdk-setup.ts";
 
+/** The Windows folder, for a host that doesn't say. */
+const defaultSystemRoot = "C:\\Windows"; // leak-guard: allow absolute-path Windows' own folder
+
+/** The failure the faulty runners give: no security environment, "drive not found". */
+function isMachineFault(reason: string): boolean {
+  return /CreateProcessSecurityEnvironment|0x8007000F/i.test(reason);
+}
+
 /**
  * Whether this runner can make a BaseContainer environment at all, asked of
  * the SDK alone, without the adapter's fence proof (HAL-22818). Some hosted
  * `windows-11-arm` machines fail every session before any program starts
  * (`CreateProcessSecurityEnvironment failed`, HRESULT 0x8007000F). The CI job
  * runs this file first, so such a machine fails with a message that names it a
- * machine fault. It still fails: a run that proved nothing must not pass.
+ * machine fault; any other failure keeps its own message. It still fails: a
+ * run that proved nothing must not pass.
  */
 describe("this runner's MXC", () => {
   let folder: string;
@@ -55,7 +64,11 @@ describe("this runner's MXC", () => {
             ingress: { default: "deny", hostLoopback: "deny" },
           },
           ui: { disable: false, clipboard: "none", allowInputInjection: false },
-          environment: {},
+          // MXC refuses a box without these two, as the adapter's `boxEnvironment` knows.
+          environment: {
+            SYSTEMROOT: process.env["SystemRoot"] ?? defaultSystemRoot,
+            LOCALAPPDATA: work,
+          },
           inheritDefaultEnvironment: false,
           timeoutMs: 60_000,
         },
@@ -63,6 +76,8 @@ describe("this runner's MXC", () => {
       )
       .catch((error: unknown) => {
         const reason = error instanceof Error ? error.message : String(error);
+        // Only the known machine fault gets that name; any other refusal is ours to fix.
+        if (!isMachineFault(reason)) throw error;
         throw new Error(
           `Machine fault, not a fence result: MXC can't make a BaseContainer environment on this runner (${reason}). Rerun the job; see HAL-22818.`,
         );
