@@ -2,6 +2,7 @@
 
 - Approval: team wording decision on an approved screen from the 1–2 Dec words check (HAL-22835, HAL-22838), no board card; Liam approves this note in review
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:3KKaYcMw9ZJBMOhuE64NkWhHMHFWH5F7BI8aCR9IkBRoH4uSbF9RyjLRmRA+owz7hUzoijhsAHgtAWcgH/mbCQ==
 
 ## What changes
 
