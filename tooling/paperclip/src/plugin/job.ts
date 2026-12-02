@@ -43,8 +43,8 @@ import { countingFetch, type MetricsApi, writeMetrics } from "./metrics.ts";
 import { monitorChecks } from "./monitor-check.ts";
 import { LoggedFailures } from "./paperclip-unreachable.ts";
 import { type ProjectReposApi, takeWatchedSnapshot } from "./project-repos.ts";
+import { checkedReaderToken, watcherTokenOptions } from "./reader-token-check.ts";
 import { type RunsFetch, reviewerLimitsOf } from "./reviewer-runs.ts";
-import { readSecret } from "./secret-setting.ts";
 import { prWatcherSignalPass, watcherRecorder } from "./signal-pass-job.ts";
 import { addReviewers } from "./snapshot-reviewers.ts";
 import {
@@ -297,15 +297,15 @@ async function watchCompany(
     ctx.logger.info("PR watcher: no settings saved for this company, skipped.", { companyId });
     return 0;
   }
-  // Read at run time, never logged or kept; an unbound one skips the pass (HAL-18132).
-  const token = await readSecret(ctx, "PR watcher", settings.token, companyId, "githubToken");
-  if (token === undefined) {
-    return 0;
-  }
-  const tokenKind: GitHubTokenKind = "shared";
   const { fetch, requests } = countingFetch((url, init) =>
     ctx.http.fetch(url, { ...init, signal: AbortSignal.timeout(requestTimeoutMs) }),
   );
+  // Read at run time, never logged or kept, and checked: unbound or unusable skips the pass (HAL-18132).
+  const token = await checkedReaderToken(ctx, watcherTokenOptions(settings, companyId, fetch, now));
+  if (token === undefined) {
+    return 0;
+  }
+  const checkCalls = requests();
   const get = gitHubReader({ fetch, token });
   const query = gitHubQueryReader({ fetch, token });
   const fallback = (repo: string, sha: string, name: string) => ciOk(get, repo, sha, name);
@@ -318,7 +318,7 @@ async function watchCompany(
     dryRun: settings.watchers.dryRun,
     query,
     fallback,
-    token: tokenKind,
+    token: "shared",
     now,
   });
   // Each open pull request's reviewer, so the tools that read only the snapshot name the shared one (HAL-19653).
@@ -332,7 +332,7 @@ async function watchCompany(
       companyId,
     });
   });
-  const snapshotCalls = requests();
+  const snapshotCalls = requests() - checkCalls; // the token check counts as the watcher's
   const stackRebase = await stackRebaseOf({
     ctx,
     companyId,
@@ -441,7 +441,7 @@ async function watchCompany(
       now,
     ),
     calls: {
-      token: tokenKind,
+      token: "shared",
       snapshot: snapshotCalls,
       watcher: watcherCalls,
       thinSpec: requests() - snapshotCalls - watcherCalls,
