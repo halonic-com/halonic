@@ -2,6 +2,7 @@ import { usePresentation } from "@halonicjs/studio-kit";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import type { HomeCardContribution } from "../points/home.ts";
 import type { Registered } from "../points/point-store.ts";
+import { useTopBarNamesPage } from "../window/own-window.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
 import { HomeErrorReasons, HomeErrorReport } from "./home-errors.ts";
 import { HomeLoadingReport } from "./home-loading.tsx";
@@ -26,13 +27,15 @@ export interface HomePageProps {
  * the place of "Loading Home" while other sections still load.
  *
  * On a phone (PH 2.1, T2-F12) the top bar already shows "Home", so the `h1` is for screen readers
- * only, and the sections run edge to edge as headings over flush lists, 8px apart.
+ * only, and the sections run edge to edge as headings over flush lists, 8px apart. Home's own
+ * window has no top bar, so there the `h1` shows on a phone too (`shell.phone-shortcut`).
  *
  * @example
  * <HomePage cards={shell.contributions.home.cards()} contextFor={(id) => shell.services.contextFor(id, workspace)} />
  */
 export function HomePage({ cards, contextFor }: HomePageProps) {
   const phone = usePresentation() === "phone";
+  const titleHidden = useTopBarNamesPage(phone);
   const [loadingSections, setLoadingSections] = useState(0);
   const reportLoading = useCallback(
     (change: 1 | -1) => setLoadingSections((count) => count + change),
@@ -48,7 +51,7 @@ export function HomePage({ cards, contextFor }: HomePageProps) {
           : "mx-auto flex w-full max-w-page flex-col gap-2 px-6 py-6"
       }
     >
-      <h1 tabIndex={-1} className={phone ? "sr-only" : "text-title"}>
+      <h1 tabIndex={-1} className={headingClassOf(phone, titleHidden)}>
         Home
       </h1>
       <HomeStatus errors={errors} loadingSections={loadingSections} />
@@ -61,6 +64,12 @@ export function HomePage({ cards, contextFor }: HomePageProps) {
       </HomeLoadingReport>
     </div>
   );
+}
+
+/** Home's `h1`: hidden under a phone's top bar, else shown, in line with a phone's sections. */
+function headingClassOf(phone: boolean, titleHidden: boolean): string {
+  if (titleHidden) return "sr-only";
+  return phone ? "px-4 pt-4 text-title" : "text-title";
 }
 
 /**

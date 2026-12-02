@@ -14,12 +14,15 @@ import { InboxView } from "../../src/ui/inbox-page.tsx";
  * The real Inbox with 12 runs waiting, unread, as Studio's window draws it: from 900px its list in
  * the window's list column and the open item in the page beside it. `?framed` draws it as the
  * Inbox's own window does, `?onePane` one pane at a time as under 900px, and `?done` with nothing
- * waiting and 12 done proposals instead (HAL-22735). jsdom lays nothing out, so a real browser
+ * waiting and 12 done proposals instead (HAL-22735). `?phone` draws it on a phone as Studio's
+ * phone layout does, and `?phone&framed` as the served page's `/?app=inbox` does there, edge to
+ * edge on the page's ground (`shell.phone-shortcut`). jsdom lays nothing out, so a real browser
  * measures the window.
  */
 const asked = new URLSearchParams(location.search);
 const framed = asked.has("framed");
 const onePane = asked.has("onePane");
+const phone = asked.has("phone");
 const shown = 12;
 const now = () => new Date("2026-11-22T10:00:00.000Z");
 
@@ -72,6 +75,29 @@ const inbox = new Inbox(
 );
 const view = new InboxViewState(inbox);
 
+/**
+ * The Inbox on a phone, on the page's ground with no frame: in Studio's phone layout, or with
+ * `framed` as the served page's own window draws it.
+ */
+function PhoneInbox() {
+  return (
+    <PresentationProvider presentation="phone">
+      <NarrowProvider narrow>
+        <div className="flex h-dvh flex-col bg-surface">
+          <InboxView
+            inbox={inbox}
+            view={view}
+            framed={framed}
+            served
+            now={now}
+            proposals={proposals}
+          />
+        </div>
+      </NarrowProvider>
+    </PresentationProvider>
+  );
+}
+
 /** The window's frame round the Inbox: its list column, from 900px, and its page. */
 function InboxWindow() {
   const [open, setOpen] = useState<string>();
@@ -99,8 +125,4 @@ function InboxWindow() {
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("The Inbox page needs its #root element (inbox-window.html).");
-createRoot(root).render(
-  <StrictMode>
-    <InboxWindow />
-  </StrictMode>,
-);
+createRoot(root).render(<StrictMode>{phone ? <PhoneInbox /> : <InboxWindow />}</StrictMode>);

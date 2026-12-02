@@ -54,3 +54,40 @@ test("12 done proposals, opened, scroll in the list, not the window", async ({ p
   expect(await windowScroll(page)).toEqual({ scrollHeight: 800, scrollY: 0 });
   await expectLastRowReachable(page, rows);
 });
+
+// HAL-22751: on a phone the served `/?app=inbox` runs edge to edge under its heading, and the open
+// card's title isn't cut. The list's inset and ground are pinned by class in the jsdom cases.
+test("at 390 × 844 the served Inbox alone runs edge to edge, the card's title in full", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/inbox-window.html?phone&framed");
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeInViewport();
+
+  await page.locator("[data-inbox-rows]").getByText("Approve reply 12?", { exact: true }).click();
+  const item = page.locator('[data-pane="item"]');
+  await expect(item).toBeVisible();
+  // With one pane the open card slides in; measure where it comes to rest. An endless animation
+  // in the card, such as a spinner, can't be finished and moves nothing, so it's left running.
+  await item.evaluate((element) => {
+    for (const animation of element.getAnimations({ subtree: true })) {
+      if (animation.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY) {
+        animation.finish();
+      }
+    }
+  });
+  const look = await item.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      x: element.getBoundingClientRect().x,
+      border: style.borderTopWidth,
+      radius: style.borderTopLeftRadius,
+    };
+  });
+  expect(look).toEqual({ x: 0, border: "0px", radius: "0px" });
+  // The header's title, not the card's own heading with the same words.
+  const title = item.locator("h2.truncate", { hasText: "Approve reply 12?" });
+  await expect(title).toBeVisible();
+  const fits = await title.evaluate((element) => element.scrollWidth <= element.clientWidth);
+  expect(fits).toBe(true);
+});

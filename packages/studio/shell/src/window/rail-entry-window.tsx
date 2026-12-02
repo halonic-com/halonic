@@ -1,5 +1,6 @@
 import { framedPanelClass, useNarrow, usePresentation } from "@halonicjs/studio-kit";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { useStudioHost } from "../engine/studio-host-context.ts";
 import { isSidebarPlace, placeNames } from "../points/frame.ts";
 import type { ItemRef, OpenItemOptions } from "../points/item-kinds.ts";
 import type { Registered } from "../points/point-store.ts";
@@ -9,6 +10,7 @@ import type { Shell } from "../shell.ts";
 import { columnWidthFor } from "../sidebar/sidebar-width.ts";
 import { currentLocation, homeLocation, type TabLocation } from "../tabs/tab-set.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
+import { edgeToEdgeOf, OwnWindowContext } from "./own-window.ts";
 import { frameListAt, PlaceListColumn } from "./place-list-column.tsx";
 import { itemLocationOf } from "./show-item.ts";
 import { StudioPage } from "./studio-page.tsx";
@@ -61,7 +63,8 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
     [entry, tabs, placeOfKind, openInMainWindow],
   );
   const contextFor = useEntryContext(props, openTo);
-  const wide = usePresentation() === "desktop" && !useNarrow();
+  const presentation = usePresentation();
+  const wide = presentation === "desktop" && !useNarrow();
   // The list is as wide as Studio's window's list column at the same window width, with no edge.
   const listWidth = columnWidthFor(useWindowWidth());
   const places = useMemo(() => contributions.places.list(), [contributions]);
@@ -78,32 +81,38 @@ export function RailEntryWindow(props: RailEntryWindowProps) {
       contextFor={contextFor}
     />
   );
+  // On the served page at phone width the window has no frame, so the page runs edge to edge
+  // (`shell.phone-shortcut`); the desktop app's window keeps its panel at every width.
+  const edgeToEdge = edgeToEdgeOf(useStudioHost(), presentation);
+  const panelClass = edgeToEdge ? "" : framedPanelClass("app");
   return (
-    <div data-rail-entry-window={entry.id} className="flex min-h-0 flex-1 gap-2">
-      {list === undefined ? null : (
-        <div
-          data-rail-entry-list=""
-          className="flex shrink-0 flex-col"
-          style={{ width: `${listWidth}px` }}
-        >
-          <PlaceListColumn
-            list={list}
-            tabs={tabs}
-            tabId={tabs.active.id}
-            context={contextFor(list.featureId)}
-          />
-        </div>
-      )}
-      <main className={`flex min-h-0 flex-1 flex-col ${framedPanelClass("app")}`}>
-        {/* The page scrolls in the panel, as in a tab of Studio's window, so a Home longer than
-            the window never makes the window scroll with its frame (HAL-22735). It is positioned,
-            so an absolute child such as MonthBars' screen-reader text is placed in it, not
-            against the window, which it would make taller (HAL-22787). */}
-        <div data-rail-entry-page="" className="relative min-h-0 flex-1 overflow-y-auto">
-          {page}
-        </div>
-      </main>
-    </div>
+    <OwnWindowContext value={true}>
+      <div data-rail-entry-window={entry.id} className="flex min-h-0 flex-1 gap-2">
+        {list === undefined ? null : (
+          <div
+            data-rail-entry-list=""
+            className="flex shrink-0 flex-col"
+            style={{ width: `${listWidth}px` }}
+          >
+            <PlaceListColumn
+              list={list}
+              tabs={tabs}
+              tabId={tabs.active.id}
+              context={contextFor(list.featureId)}
+            />
+          </div>
+        )}
+        <main className={`flex min-h-0 flex-1 flex-col ${panelClass}`}>
+          {/* The page scrolls in the panel, as in a tab of Studio's window, so a Home longer than
+              the window never makes the window scroll with its frame (HAL-22735). It is positioned,
+              so an absolute child such as MonthBars' screen-reader text is placed in it, not
+              against the window, which it would make taller (HAL-22787). */}
+          <div data-rail-entry-page="" className="relative min-h-0 flex-1 overflow-y-auto">
+            {page}
+          </div>
+        </main>
+      </div>
+    </OwnWindowContext>
   );
 }
 

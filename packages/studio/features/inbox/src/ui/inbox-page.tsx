@@ -30,6 +30,7 @@ import { ApprovalKeyProvider } from "./approval-key-context.tsx";
 import { DoneSection } from "./done-proposals.tsx";
 import {
   currentRow,
+  frameLookOf,
   InboxPanes,
   itemPaneClass,
   ListHeader,
@@ -111,6 +112,7 @@ function InboxOf({ context, framed, slot, part }: InboxOfProps) {
         inbox={inbox}
         view={view}
         framed={framed}
+        served={context.host !== undefined && context.host !== "desktop-app"}
         slot={slot}
         part={part}
         runs={runs}
@@ -169,9 +171,11 @@ export function InboxWindow({ context }: PlaceViewProps) {
  * On a phone (HAL-8778, phone layout 5) the list is the whole page, and an open item replaces it
  * as a page with **Back to Inbox** and, for an item that waits, where it is among them ("1 of 4",
  * HAL-11945 Q12); the top bar already says "Inbox", so the page's own heading is for screen
- * readers only. A window narrower than 900px (`useNarrow`, such as 200 % zoom on a laptop) shows
- * one pane at a time in the same way, with **Back to Inbox** and the request sheet, but keeps the
- * list's visible heading, since it has no phone top bar (HAL-17822).
+ * readers only. The served page's own window has no top bar, so there it runs edge to edge and
+ * keeps its visible heading (`shell.phone-shortcut`). A window narrower than 900px (`useNarrow`,
+ * such as 200 % zoom on a laptop) shows one pane at a time in the same way, with **Back to Inbox**
+ * and the request sheet, but keeps the list's visible heading, since it has no phone top bar
+ * (HAL-17822).
  *
  * With no card open, the right pane is the request form when the workspace has a workflow with a
  * `start:` block (`InboxRequests`), and **New request** in the header brings it back.
@@ -189,6 +193,7 @@ export function InboxView({
   inbox,
   view: givenView,
   framed = false,
+  served = false,
   now = () => new Date(),
   words = engineWords["desktop-app"],
   requests,
@@ -240,6 +245,7 @@ export function InboxView({
   const needsYouHeading = useRef<HTMLHeadingElement>(null);
   const failedFirst = !state.loaded && state.error !== undefined;
   const phone = usePresentation() === "phone";
+  const { ownFrame, edgeToEdge, titleHidden } = frameLookOf(framed, served, phone);
   // A phone or a narrow window: one pane at a time, the list or the open item (HAL-17822).
   const onePane = useOnePane(part, phone);
   // An agent's card takes the pane as the Inbox's own items do (a11y IN1, HAL-18073).
@@ -315,16 +321,17 @@ export function InboxView({
   return (
     <InboxPanes
       framed={framed}
+      edgeToEdge={edgeToEdge}
       part={part}
       sheet={request.sheet}
       list={
         <div
           ref={listPane}
           data-pane="list"
-          className={listClassOf(part, onePane, itemPage, framed)}
+          className={listClassOf(part, onePane, itemPage, ownFrame)}
         >
           <ListHeader
-            phone={phone}
+            titleHidden={titleHidden}
             onePane={onePane}
             newRequest={request.newRequest}
             apart={part === "list"}
@@ -339,7 +346,7 @@ export function InboxView({
           />
           {agent.lines(now())}
           {project.chips}
-          <div ref={list} data-inbox-rows="" className={listScrollClass(framed)}>
+          <div ref={list} data-inbox-rows="" className={listScrollClass(ownFrame)}>
             {failedFirst ? (
               <EmptyState
                 tone="error"
@@ -417,7 +424,7 @@ export function InboxView({
         </div>
       }
       item={
-        <div ref={itemPane} data-pane="item" className={itemPaneClass(onePane, anyOpen, framed)}>
+        <div ref={itemPane} data-pane="item" className={itemPaneClass(onePane, anyOpen, ownFrame)}>
           {heading === undefined ? null : (
             <ItemHeader
               heading={heading}

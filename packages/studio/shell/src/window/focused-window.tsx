@@ -34,6 +34,7 @@ import { SignInPrompt } from "../sign-in-needed/sign-in-prompt.tsx";
 import { LoadedView } from "../view-loading.tsx";
 import { welcomeOpenWords } from "../welcome/welcome-open-words.ts";
 import type { WorkspaceContext } from "../workspace-context.ts";
+import { edgeToEdgeOf } from "./own-window.ts";
 import type { RailEntryWindowProps } from "./rail-entry-window.tsx";
 import type { PlaceViewProps } from "./studio-page.tsx";
 import type { StudioWorkspace } from "./studio-workspace.ts";
@@ -134,6 +135,7 @@ function FocusedFrame(props: FocusedWindowProps) {
   const { shell, app, workspace, opening, language, regionFormat, chosenFormat } = props;
   const { announcer, closeStack, toasts } = shell;
   const presentation = usePresentationFromWidth();
+  const frameClass = frameClassOf(app, edgeToEdgeOf(props.host ?? "desktop-app", presentation));
   const narrow = useNarrowFromWidth();
   useDocumentLanguage(language);
   useEscapeClosesTopLayer(closeStack);
@@ -151,7 +153,7 @@ function FocusedFrame(props: FocusedWindowProps) {
               <ToastStoreProvider store={toasts}>
                 <div
                   data-focused-app={app.id}
-                  className={`relative flex h-dvh flex-col text-fg ${frameClassOf(app)}`}
+                  className={`relative flex h-dvh flex-col text-fg ${frameClass}`}
                 >
                   <FocusedContent {...props} opening={opening === true} />
                   <ToastRegion store={toasts} />
@@ -166,9 +168,14 @@ function FocusedFrame(props: FocusedWindowProps) {
   );
 }
 
-/** The frame round a focused app's view; a floating app's window is see-through, so it has none. */
-function frameClassOf(app: FocusedAppContribution): string {
-  return app.floating === true ? "" : `p-2 ${focusedFrameClass}`;
+/**
+ * The frame round a focused app's view; a floating app's window is see-through, so it has none. On
+ * the served page at phone width (`edgeToEdge`) the view runs edge to edge on the page's ground, as
+ * the phone layout does (`shell.phone-shortcut`).
+ */
+function frameClassOf(app: FocusedAppContribution, edgeToEdge: boolean): string {
+  if (app.floating === true) return "";
+  return edgeToEdge ? "bg-surface" : `p-2 ${focusedFrameClass}`;
 }
 
 /** The app's page for the workspace, the wait while it opens, or the way to open Halonic. */

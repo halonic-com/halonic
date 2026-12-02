@@ -11,7 +11,8 @@ import { StudioWorkspace } from "../../src/window/studio-workspace.ts";
  * Recent runs longer than a short window, so the end-to-end test can check that the page scrolls
  * inside its panel and the window, frame and all, stays put (HAL-22735). Below the fold a Spend
  * card draws the kit's MonthBars, whose screen-reader text is absolute: it must not make the
- * window taller (HAL-22787).
+ * window taller (HAL-22787). `?served` opens it as the served page's `/?app=home` does
+ * (`shell.phone-shortcut`).
  */
 function rowsOf(what: string) {
   return function Rows() {
@@ -73,6 +74,7 @@ mountFocusedWindow(root, {
   shell,
   ...content,
   workspace,
+  host: new URLSearchParams(location.search).has("served") ? "served" : "desktop-app",
   language: "en",
   openStudio: () => undefined,
 });
