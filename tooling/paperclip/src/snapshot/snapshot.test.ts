@@ -149,6 +149,7 @@ verifies("paperclip.github-snapshot", () => {
           run("Test", "COMPLETED", "FAILURE", "2026-11-22T11:00:00Z"),
           run("ci-ok", "COMPLETED", "FAILURE", "2026-11-22T11:00:00Z"),
           run("Build", "IN_PROGRESS", null, "2026-11-22T11:00:00Z"),
+          run("pick-runner", "IN_PROGRESS", "SUCCESS", "2026-11-22T11:00:00Z"),
         ],
       },
     };

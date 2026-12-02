@@ -92,7 +92,8 @@ export function newestCheck(checkRuns: readonly CheckRun[]): CheckState {
   if (newest === undefined) {
     return "missing";
   }
-  if (newest.status !== "completed") {
+  // GitHub can leave a finished job `in_progress` with its conclusion (HAL-22854).
+  if (newest.status !== "completed" && (newest.conclusion ?? null) === null) {
     return "pending";
   }
   if (newest.conclusion === "success") {

@@ -36,6 +36,15 @@ function fromPull(check: CheckFact): boolean {
   return check.event !== "merge_group";
 }
 
+/**
+ * Whether a check finished: completed, or with a conclusion whatever its
+ * status. GitHub can leave a job `in_progress` with a conclusion and an end
+ * time, as `pick-runner` in a cancelled CI run (HAL-22854).
+ */
+function finished(check: CheckFact): boolean {
+  return check.status === "completed" || check.conclusion !== null;
+}
+
 function byRun(a: CheckFact, b: CheckFact): number {
   return (
     a.runCreatedAt.localeCompare(b.runCreatedAt) ||
@@ -53,7 +62,7 @@ function byRun(a: CheckFact, b: CheckFact): number {
  */
 export function ciOkOf(pull: GatePull): CiOk {
   const checks = pull.checks.filter(fromPull);
-  const running = checks.find((check) => check.workflow === "CI" && check.status !== "completed");
+  const running = checks.find((check) => check.workflow === "CI" && !finished(check));
   if (running !== undefined) {
     return { state: "pending", url: running.url, why: `CI still running: ${running.name}` };
   }
@@ -63,9 +72,7 @@ export function ciOkOf(pull: GatePull): CiOk {
     return { state: "missing" };
   }
   // A rerun not yet started has no start time, so any unfinished one makes it pending.
-  const unfinished = runs.find(
-    (check) => check.status !== "completed" || check.conclusion === null,
-  );
+  const unfinished = runs.find((check) => check.conclusion === null);
   if (unfinished !== undefined) {
     return { state: "pending", url: unfinished.url };
   }
@@ -103,7 +110,7 @@ export function requiredWorkflowProblems(
     );
     if (newest === undefined) {
       problems.push(`${workflow} has not run`);
-    } else if (runs.some((check) => check.status !== "completed")) {
+    } else if (runs.some((check) => !finished(check))) {
       problems.push(`${workflow} pending`);
     } else if (failed !== undefined) {
       problems.push(`${workflow} ${failed.conclusion ?? "pending"} (${failed.name})`);

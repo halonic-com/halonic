@@ -45,6 +45,22 @@ verifies("paperclip.merge-control-ci-ok", () => {
     });
     expect(ciOkOf(pull(1, { checks: [check("ci-ok", "CI"), rerun] })).state).toBe("pending");
   });
+
+  test("a CI job with a conclusion has finished, whatever its status (HAL-22854)", () => {
+    const cancelled = check("Cancel the run on the first failure", "CI", {
+      conclusion: "cancelled",
+    });
+    const pickRunner = check("pick-runner", "CI", { status: "in_progress", conclusion: "success" });
+    expect(ciOkOf(pull(1, { checks: [check("ci-ok", "CI"), cancelled, pickRunner] })).state).toBe(
+      "success",
+    );
+    const running = check("pick-runner", "CI", { status: "in_progress", conclusion: null });
+    expect(ciOkOf(pull(1, { checks: [check("ci-ok", "CI"), cancelled, running] }))).toEqual({
+      state: "pending",
+      url: running.url,
+      why: "CI still running: pick-runner",
+    });
+  });
 });
 
 verifies("paperclip.merge-control-required-workflows", () => {
@@ -72,6 +88,17 @@ verifies("paperclip.merge-control-required-workflows", () => {
     expect(requiredWorkflowProblems(pull(1, { checks: [...greenChecks(), failed] }))).toEqual([
       "Guard notes failure (guard)",
     ]);
+  });
+
+  test("a job with a conclusion has finished, whatever its status (HAL-22854)", () => {
+    const done = (conclusion: string) =>
+      check("guard", "Guard notes", { status: "in_progress", conclusion, runCreatedAt: ago(5) });
+    expect(
+      requiredWorkflowProblems(pull(1, { checks: [...greenChecks(), done("success")] })),
+    ).toEqual([]);
+    expect(
+      requiredWorkflowProblems(pull(1, { checks: [...greenChecks(), done("failure")] })),
+    ).toEqual(["Guard notes failure (guard)"]);
   });
 });
 
