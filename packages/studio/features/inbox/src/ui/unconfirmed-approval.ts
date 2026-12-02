@@ -12,7 +12,7 @@ const unconfirmedKind = "unconfirmed";
 const wayOut = "You can still choose another answer.";
 
 /**
- * Where each OS keeps the approval key (`halonic-keychain`), and what lets Studio read it there.
+ * Where each OS keeps the approval key (`halonic-keychain`), and what lets Halonic read it there.
  * Without the app's {@link ApprovalKey} the OS isn't known, so the line names neither.
  */
 const passwordStores: Record<KeyboardPlatform | "unknown", { store: string; step: string }> = {
@@ -28,18 +28,21 @@ const passwordStores: Record<KeyboardPlatform | "unknown", { store: string; step
 /** What happened when the agent host keeps another computer's key, before the one step. */
 const otherKeyHappened = "Halonic is set up with another computer's approval key.";
 
-/** What the person does without **Show folder**: the shell's `LOST_KEY_FIX`. */
+/**
+ * What the person does without **Show folder**: the shell's `LOST_KEY_FIX`, with the settled
+ * restart step "quit Halonic" (microcopy 4.1, HAL-22838).
+ */
 const otherKeyFix =
-  "Close Studio, delete approvals/confirmer-key.json in the Halonic profile folder, and open Studio again.";
+  "Quit Halonic, delete approvals/confirmer-key.json in the Halonic profile folder, and open Halonic again.";
 
 /** The same step, with **Show folder** right after it. */
 const otherKeyFixWithFolder =
-  "Show the folder, close Studio, delete confirmer-key.json, and open Studio again.";
+  "Show the folder, quit Halonic, delete confirmer-key.json, and open Halonic again.";
 
 /** The no-key line: the password store by name where the OS is known, and its step. */
 function noKeyText(approvalKey: ApprovalKey | undefined): string {
   const { store, step } = passwordStores[approvalKey?.platform ?? "unknown"];
-  return `Studio can't read its approval key from ${store}, so it can't confirm approvals on this computer. ${step}, then close Studio and open it again. ${wayOut}`;
+  return `Halonic can't read its approval key from ${store}, so it can't confirm approvals on this computer. ${step}, then quit Halonic and open it again. ${wayOut}`;
 }
 
 /**
