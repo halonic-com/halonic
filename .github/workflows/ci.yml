@@ -3113,9 +3113,23 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: false
+      # Some hosted windows-11-arm machines can't make any BaseContainer
+      # environment (HRESULT 0x8007000F, HAL-22818). These two steps name such
+      # a machine a machine fault and record what it has; the job still fails
+      # on it, so a fence break can never pass as a bad machine.
+      - name: Machine facts
+        shell: pwsh
+        run: |
+          $version = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+          "Windows build $($version.CurrentBuild).$($version.UBR) ($($version.DisplayVersion))"
+          Get-PSDrive -PSProvider FileSystem | Format-Table -AutoSize Name, Root, Used, Free
+          Get-Volume | Format-Table -AutoSize DriveLetter, FileSystemLabel, FileSystem, DriveType, HealthStatus, Size
+      - name: Machine check (one BaseContainer box)
+        shell: bash
+        run: pnpm --filter @halonicjs/adapter-sandbox-mxc --fail-if-no-match run test:fence fence/machine-check.test.ts
       - name: Fence tests
         shell: bash
-        run: pnpm --filter @halonicjs/adapter-sandbox-mxc --fail-if-no-match run test:fence
+        run: pnpm --filter @halonicjs/adapter-sandbox-mxc --fail-if-no-match run test:fence --exclude '**/machine-check.test.ts'
       - name: Runner attack cases (MXC)
         shell: bash
         run: pnpm --filter @halonicjs/adapter-integration-runner --fail-if-no-match run test:fence:mxc
