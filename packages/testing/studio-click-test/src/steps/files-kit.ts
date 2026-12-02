@@ -3,15 +3,17 @@ import {
   buttonNamed,
   clickXPathWhenShown,
   lastWords,
+  placeNamed,
   pollEveryMs,
-  tabNamed,
   waitForText,
   xpathString,
 } from "../screen.ts";
 import { keys } from "../webdriver.ts";
 import { kitText } from "../words.ts";
-import { filesTreeParts, sidebarSwitch, sidebarSwitchList } from "./files-tree-parts.ts";
+import { codeWords } from "./code-page-parts.ts";
+import { filesTreeParts } from "./files-tree-parts.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
+import { openLibrary } from "./try-it.ts";
 import { inWideWindow } from "./wide-window.ts";
 
 /** How long a view, a menu, a toast or a dialog may take to show or go. */
@@ -20,21 +22,20 @@ const shownWaitMs = 10_000;
 /** How long the file tree may take to list the demo's files. */
 const treeWaitMs = 30_000;
 
-/** A tab of the sidebar's switch, and only there. */
-export function sidebarTab(name: string): string {
-  return `${sidebarSwitchList}${tabNamed(name)}`;
-}
+/** Code's entry on the rail, which opens Code's page with the tree in its list column. */
+export const codeOnRail = placeNamed(codeWords.railEntry.text);
 
-/** The first file row of the sidebar's Files tree, inside the switch's own panel (step 56's parts). */
+/** The first file row of Code's tree, inside Code's list column (step 56's parts). */
 export const firstFileRow = `(${filesTreeParts.fileRows})[1]`;
 
 const moreActions = `starts-with(@aria-label, ${xpathString(kitText.moreActions.text)})`;
 
 /**
- * The ⋮ in the open file's header, a kit `Menu` (`file-header.tsx`). A tree row's ⋮ has the same
- * name but opens the tree's own context menu, and the rows come first in the page.
+ * The ⋮ in the open file's header, a kit `Menu` (`file-header.tsx`), in Code's content pane. A
+ * tree row's ⋮ has the same name but opens the tree's own context menu, and the rows come first
+ * in the page; a page in a tab behind stays mounted, hidden.
  */
-export const fileMenuButton = `(//button[${moreActions} and not(ancestor::*[@role='tree'])])[1]`;
+export const fileMenuButton = `(//button[${moreActions} and not(ancestor::*[@role='tree']) and not(ancestor::div[@data-tab-page and @hidden])])[1]`;
 
 /** The kit menu its trigger's `id` names: the kit keeps every menu's popover in the page. */
 export function menuOf(triggerId: string): string {
@@ -60,7 +61,7 @@ export const toastClose = `(${toastCard}//button[starts-with(@aria-label, ${xpat
 export const newFileDialogXpath = `//dialog[@open][.//h2[normalize-space()=${xpathString(kitText.newFile.text)}]]`;
 
 /**
- * The sidebar's Files view: a file opened from the tree has a ⋮ in its header, which opens the
+ * Code's file tree: a file opened from the tree has a ⋮ in its header, which opens the
  * kit's Menu with `aria-expanded="true"` on it, and Escape closes it again; its Copy path then
  * shows a toast, "Copied …" or, when the clipboard refused, "Couldn't copy the path.", and the
  * toast's close button removes it (HAL-20752).
@@ -69,43 +70,44 @@ export const fileMenuToast: Step = {
   id: "file-menu-toast",
   title: "A file's menu opens and closes, and Copy path shows a toast",
   requirements: ["kit.menu", "kit.toast"],
-  run: (context) => inFilesView(context, () => menuAndToast(context)),
+  run: (context) => inCodeList(context, () => menuAndToast(context)),
 };
 
 /**
- * The sidebar's Files view: New file opens the kit's Dialog, a native `<dialog>` named "New file",
+ * Code's file tree: New file opens the kit's Dialog, a native `<dialog>` named "New file",
  * and Escape cancels it, so it closes (HAL-20752).
  */
 export const newFileDialog: Step = {
   id: "new-file-dialog",
   title: "New file opens a dialog, and Escape closes it",
   requirements: ["kit.dialog"],
-  run: (context) => inFilesView(context, () => opensDialog(context)),
+  run: (context) => inCodeList(context, () => opensDialog(context)),
 };
 
 /**
- * Runs `check` with the sidebar on its Files view, in a wide window where the sidebar is docked,
- * and gives the sidebar back to the places after, as it was before.
+ * Runs `check` on Code's page, in a wide window where the window's list column holds Code's tree.
+ * Code's list column is the one way to the tree (`files.code-page`). It opens Library first: a
+ * click on the selected rail entry leaves the tab as it is, and Code's entry holds file tabs as
+ * well as its page (HAL-21448).
  */
-export function inFilesView(
+export function inCodeList(
   context: StepContext,
   check: () => Promise<StepOutcome>,
 ): Promise<StepOutcome> {
   return inWideWindow(context, async () => {
     const workspace = await onWorkspaceWithoutSettings(context);
     if (!workspace.passed) return workspace;
-    if (!(await clickXPathWhenShown(context, sidebarTab(sidebarSwitch.files.text), shownWaitMs))) {
-      return failure(context, "NO_FILES_VIEW", "No Files in the sidebar's switch.");
+    await openLibrary(context);
+    if (!(await clickXPathWhenShown(context, codeOnRail, shownWaitMs))) {
+      return failure(context, "NO_CODE_IN_RAIL", "Code isn't on the rail.");
     }
-    const outcome = await check();
-    await clickXPathWhenShown(context, sidebarTab(sidebarSwitch.studio.text), shownWaitMs);
-    return outcome;
+    return check();
   });
 }
 
 async function menuAndToast(context: StepContext): Promise<StepOutcome> {
   if (!(await clickXPathWhenShown(context, firstFileRow, treeWaitMs))) {
-    return failure(context, "NO_FILE_ROW", "The Files tree lists no file.");
+    return failure(context, "NO_FILE_ROW", "Code's tree lists no file.");
   }
   if (!(await clickXPathWhenShown(context, fileMenuButton, shownWaitMs))) {
     return failure(context, "NO_FILE_MENU_BUTTON", "The open file's header has no ⋮.");
@@ -145,7 +147,7 @@ async function copyPathToast(context: StepContext, menu: string): Promise<StepOu
 
 async function opensDialog(context: StepContext): Promise<StepOutcome> {
   if (!(await clickXPathWhenShown(context, buttonNamed(kitText.newFile.text), treeWaitMs))) {
-    return failure(context, "NO_NEW_FILE", "No New file button in the Files view.");
+    return failure(context, "NO_NEW_FILE", "No New file button in Code's list column.");
   }
   if (!(await waitForCount(context, newFileDialogXpath, (count) => count === 1))) {
     return failure(context, "NO_DIALOG", "New file opened no dialog.");

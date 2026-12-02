@@ -35,4 +35,5 @@ export { type FollowFilesParts, followFilesHost } from "./follow-host.ts";
 export { requestOpenAtLine } from "./open-at-line.ts";
 export type { RemoveFocus } from "./remove-file.ts";
 export { type FilesRevealAnswer, requestFilesReveal } from "./reveal-request.ts";
+export { showInCode } from "./show-in-code.ts";
 export type { FileMarks, TreeMarks } from "./tree/tree-model.ts";

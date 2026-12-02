@@ -3,35 +3,39 @@ import { verifies } from "@halonicjs/testing-spec";
 import { describe, expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { clickTestSteps } from "../steps.ts";
+import { screenText } from "../words.ts";
+import { codeWords } from "./code-page-parts.ts";
 import { fileReviewBar } from "./file-review.ts";
 import { acceptFileButton, removedLine, reviewedFile, reviewWords } from "./file-review-seed.ts";
-import { filesTreeParts, sidebarSwitch } from "./files-tree-parts.ts";
+import { filesTreeParts } from "./files-tree-parts.ts";
 
 const repo = new URL("../../../../../", import.meta.url);
 const fileRow = filesTreeParts.fileRowsHolding(reviewedFile.name);
 const seedArgs = [reviewedFile.path, removedLine];
+const library = screenText.library.text;
+const code = codeWords.railEntry.text;
 
 /** How the fake app answers: the seeding, and whether the bar shows and goes on Accept file. */
 interface ReviewScript {
   readonly seeded?: string;
   readonly barShows?: boolean;
   readonly barGoes?: boolean;
-  /** Whether the Files view's tree loads, and with it the "Search files" field. */
+  /** Whether Code's tree loads, and with it the "Search files" field. */
   readonly treeLoads?: boolean;
 }
 
-/** The demo with the sidebar's Files switch, Writer's row and its review bar. */
+/** The demo with Code on the rail, Writer's row and its review bar. */
 function studioWithReview(script: ReviewScript = {}): FakeStudio {
   const { barShows = true, barGoes = true, treeLoads = true } = script;
   const studio = fakeStudio("Acme");
   if (script.seeded !== undefined) studio.scriptAnswers.push(script.seeded);
   const bar = (shown: boolean) => studio.elements.set(acceptFileButton, shown ? 1 : 0);
-  // The Files view mounts on the switch's click and shows its field only once its tree has
+  // Code's list column mounts on the rail's click and shows its field only once its tree has
   // loaded: till then a skeleton stands in its place (HAL-21448).
-  button(studio, "main", sidebarSwitch.files.text, () => {
+  button(studio, "main", library);
+  button(studio, "main", code, () => {
     if (treeLoads) studio.elements.set(filesTreeParts.search, 1);
   });
-  button(studio, "main", sidebarSwitch.studio.text);
   button(studio, "main", fileRow, () => {
     if (!barShows) return;
     bar(true);
@@ -57,18 +61,13 @@ verifies("studio-click-test.file-review-steps", () => {
     expect(ids.indexOf("file-review-bar")).toBe(ids.indexOf("code-folder-open") - 1);
   });
 
-  describe("the file tab's review bar", () => {
-    it("seeds the review, opens Writer's file from Files and passes once Accept file takes the bar", async () => {
+  describe("the file's review bar", () => {
+    it("seeds the review, opens Writer's file from Code's tree and passes once Accept file takes the bar", async () => {
       const studio = studioWithReview();
       await expect(fileReviewBar.run(studio.context)).resolves.toEqual({ passed: true });
       expect(studio.scripts).toEqual([seedArgs]);
       expect(studio.typed).toEqual([reviewedFile.search]);
-      expect(studio.clicks).toEqual([
-        sidebarSwitch.files.text,
-        fileRow,
-        reviewWords.acceptFile.text,
-        sidebarSwitch.studio.text,
-      ]);
+      expect(studio.clicks).toEqual([library, code, fileRow, reviewWords.acceptFile.text]);
     });
 
     it("fails as NOT_SEEDED with the answer, having opened no file", async () => {
@@ -79,7 +78,7 @@ verifies("studio-click-test.file-review-steps", () => {
       expect(studio.clicks).not.toContain(fileRow);
     });
 
-    it("waits for the search field while the Files view still shows its skeleton", async () => {
+    it("waits for the search field while Code's list column still shows its skeleton", async () => {
       const studio = studioWithReview({ treeLoads: false });
       let looks = 0;
       const count = studio.context.driver.count;
@@ -104,7 +103,7 @@ verifies("studio-click-test.file-review-steps", () => {
       const studio = studioWithReview({ treeLoads: false });
       const outcome = await fileReviewBar.run(studio.context);
       expect(outcome).toMatchObject({ passed: false, code: "NO_FILE_ROW" });
-      expect(outcome.note).toContain("The Files view shows no search field.");
+      expect(outcome.note).toContain("Code's list column shows no search field.");
       expect(studio.typed).toEqual([]);
       expectSeededThenRemoved(studio);
     });

@@ -21,8 +21,8 @@ export interface CodeListColumnProps {
   /** Opens a file in Code's content pane. */
   readonly setOpen: (path: string) => void;
   /**
-   * Code's own rename asks, from its content pane's Rename and F2. The column takes these in place
-   * of the window's, which belong to the sidebar's tree (`files.code-page`).
+   * Code's own rename asks, from its content pane's Rename and F2. The column takes the window's
+   * too, a file tab's Rename, but only while it is on screen (`files.code-page`).
    */
   readonly renames: RenameAsks;
 }

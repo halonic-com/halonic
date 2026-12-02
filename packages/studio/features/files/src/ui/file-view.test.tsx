@@ -3,8 +3,10 @@ import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, expect, it, vi } from "vitest";
+import { codePageItem } from "../code-page.ts";
 import { fileItem } from "../file-item.ts";
 import type { FileIssue, FilesHost } from "../files-host.ts";
+import { takeFilesRevealRequests } from "../reveal-request.ts";
 import { forgetOpenedEditors, openedEditors as opened } from "../test-support/code-editor.ts";
 import { filesLookup } from "../test-support/lookup.ts";
 import { render, unmountAll } from "../test-support/render.tsx";
@@ -160,6 +162,24 @@ verifies("files.ui.file-tab", () => {
     expect(page.textContent).toContain("This file isn't in this workspace any more.");
     expect([...page.querySelectorAll("button")].map((b) => b.textContent)).toContain("Go to Files");
     expect(opened).toHaveLength(0);
+  });
+
+  it("takes Go to Files to Code's page, with the file's row asked for in its list column", async () => {
+    const page = show(
+      hostOf(async () => null),
+      "docs/gone.md",
+    );
+    await settle();
+    const goTo = [...page.querySelectorAll("button")].find((b) => b.textContent === "Go to Files");
+    act(() => goTo?.click());
+
+    let revealed: string | undefined;
+    takeFilesRevealRequests((path) => {
+      revealed = path;
+      return "nearest";
+    })();
+    expect(openedItems).toEqual([codePageItem.id]);
+    expect(revealed).toBe("docs/gone.md");
   });
 
   it("says the file isn't here any more when it goes away without the trash", async () => {

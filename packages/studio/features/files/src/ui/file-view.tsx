@@ -2,9 +2,10 @@ import { type CodeEditor, languageFor, openCodeEditor } from "@halonicjs/studio-
 import { Callout, useToastStore, useWriteClipboard } from "@halonicjs/studio-kit";
 import { errorReasonFor, type ItemViewProps } from "@halonicjs/studio-shell";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { codePageItem } from "../code-page.ts";
 import { copyPath } from "../copy-path.ts";
 import { fileAsItem } from "../file-as-item.ts";
-import { FILES_VIEW, fileItem, fileName } from "../file-item.ts";
+import { fileItem, fileName } from "../file-item.ts";
 import type { FileMenuActions } from "../file-menu.ts";
 import { sizeOf, textKindOf } from "../file-size.ts";
 import {
@@ -24,6 +25,7 @@ import {
 } from "../problems-elsewhere.ts";
 import { removeFile } from "../remove-file.ts";
 import { askRename } from "../rename-request.ts";
+import { showInCode } from "../show-in-code.ts";
 import { subscribeTrashed, type Trashed, trashedFile } from "../trash.ts";
 import { CompareView } from "./compare-view.tsx";
 import { FileHeader } from "./file-header.tsx";
@@ -86,15 +88,20 @@ interface TreeWays {
   goToFiles(): void;
 }
 
-/** Code's list column for a file in Code's pane, else the sidebar's tree, shown on its switch. */
+/**
+ * Code's list column beside a file in Code's pane. A file in its own tab opens Code's page in the
+ * tab, whose list column takes the file's Rename and shows the file's row for Go to Files.
+ */
 function treeWays(path: string, context: ItemViewProps["context"], list?: BesideList): TreeWays {
   if (list !== undefined) return { rename: () => list.rename(path), goToFiles: list.focusTree };
+  const openItem = context.openItem;
+  if (openItem === undefined) return { rename: () => askRename(path), goToFiles };
   return {
     rename: () => {
       askRename(path);
-      context.showSidebarView?.(FILES_VIEW);
+      openItem(codePageItem);
     },
-    goToFiles,
+    goToFiles: () => void showInCode(openItem, path),
   };
 }
 
@@ -347,7 +354,7 @@ export function FileView({ item, context, list }: FileViewProps) {
     }
   }
 
-  /** Asks the tree to edit the file's name in its row, and shows the tree so the user sees it. */
+  /** Asks Code's tree to edit the file's name in its row, and shows the tree so the user sees it. */
   const ways = treeWays(path, context, list);
   const renameInTree = ways.rename;
 

@@ -1,8 +1,9 @@
 /**
  * A file asking a tree to rename it. The file and the tree are separate views, so the ask waits
  * until the tree takes it: the tree may not be on screen yet. The window has one queue, for a
- * file's tab and the sidebar's tree; Code's page keeps its own, so its pane's Rename reaches its
- * own list column and a file tab's Rename never lands in a Code page behind (`files.code-page`).
+ * file's tab, which the tree on screen takes; Code's page keeps its own, so its pane's Rename
+ * reaches its own list column, and a file tab's Rename never lands in a Code page behind
+ * (`files.code-page`).
  */
 export interface RenameAsks {
   /** Asks for the file's name to be edited in its tree row. */
@@ -41,10 +42,10 @@ export function renameAsks(): RenameAsks {
  */
 export const codeFrameRenameAsks: RenameAsks = renameAsks();
 
-/** The window's queue: a file tab's Rename, which the sidebar's tree takes. */
+/** The window's queue: a file tab's Rename, which the tree on screen takes. */
 export const windowRenameAsks: RenameAsks = renameAsks();
 
-/** Asks the sidebar's tree for the file's name to be edited in its row. */
+/** Asks the tree on screen for the file's name to be edited in its row. */
 export function askRename(path: string): void {
   windowRenameAsks.ask(path);
 }

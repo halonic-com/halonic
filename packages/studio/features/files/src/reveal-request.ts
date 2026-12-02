@@ -1,7 +1,7 @@
 /**
  * A request to show one path in the file tree, made by another feature, such as the Library's
- * "Open the docs folder" (requirement `files.tree.reveal-request`). The feature shows the Files
- * view first, which loads and lists a moment later, so the request waits until the tree takes it.
+ * "Open the docs folder" (requirement `files.tree.reveal-request`). `showInCode` opens Code's page
+ * with it, whose tree lists a moment later, so the request waits until the tree takes it.
  */
 /**
  * What the tree did with a request: `shown` when the path's own row is in the tree and has the
@@ -43,11 +43,15 @@ export function requestFilesReveal(path: string): Promise<FilesRevealAnswer> {
 /**
  * Calls `onRequest` with the waiting request, if there is one, and with each later one; returns
  * the way to stop. A request goes to one listener only, and what `onRequest` returns is the
- * request's answer.
+ * request's answer. While `accepts` says no, as for a tree in a tab behind, the listener leaves
+ * the request waiting for another.
  */
-export function takeFilesRevealRequests(onRequest: (path: string) => FilesRevealTaken): () => void {
+export function takeFilesRevealRequests(
+  onRequest: (path: string) => FilesRevealTaken,
+  accepts: () => boolean = () => true,
+): () => void {
   const take = () => {
-    if (pending === undefined) return;
+    if (pending === undefined || !accepts()) return;
     const { path, answer } = pending;
     pending = undefined;
     answer(onRequest(path));

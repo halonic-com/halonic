@@ -1,17 +1,17 @@
 import type { MenuEntry, ToastStore } from "@halonicjs/studio-kit";
 import type { WorkspaceContext } from "@halonicjs/studio-shell";
 import { brokenFileWords, type FileWithErrors } from "@halonicjs/studio-shell/feature";
-import { FILES_VIEW, fileItem } from "./file-item.ts";
+import { fileItem } from "./file-item.ts";
 import { FilesHostService } from "./files-host.ts";
 import { requestOpenAtLine } from "./open-at-line.ts";
 import { type RemoveFocus, removeFile } from "./remove-file.ts";
-import { requestFilesReveal } from "./reveal-request.ts";
+import { showInCode } from "./show-in-code.ts";
 
 /** What a broken file's row can do with its file; an action the window can't do is absent. */
 export interface BrokenFileActions {
   /** Opens the file's tab with the cursor on its first error (C348 A3). */
   readonly open?: (file: FileWithErrors) => void;
-  /** Shows the Files view with the file's row focused; the desktop only, which has the view. */
+  /** Opens Code's page with the file's row focused in its list column (`files.code-page`). */
   readonly showInFiles?: (file: FileWithErrors) => void;
   /** Deletes the file as the file tree does: no dialog, and a toast with Undo (`files.ui.delete-file`). */
   readonly remove?: (file: FileWithErrors, focus?: RemoveFocus) => void;
@@ -27,11 +27,7 @@ export interface BrokenFileActions {
  * actions.open?.(file); // writer.agent.yaml, cursor on line 2
  */
 export function brokenFileActions(
-  {
-    openItem,
-    showSidebarView,
-    services,
-  }: Pick<WorkspaceContext, "openItem" | "showSidebarView" | "services">,
+  { openItem, services }: Pick<WorkspaceContext, "openItem" | "services">,
   toasts: ToastStore | null,
 ): BrokenFileActions {
   const host = services.find(FilesHostService);
@@ -43,14 +39,7 @@ export function brokenFileActions(
             requestOpenAtLine(file.path, file.firstError.line);
             openItem(fileItem(file.path));
           },
-        }),
-    ...(showSidebarView === undefined
-      ? {}
-      : {
-          showInFiles: (file: FileWithErrors) => {
-            void requestFilesReveal(file.path);
-            showSidebarView(FILES_VIEW);
-          },
+          showInFiles: (file: FileWithErrors) => void showInCode(openItem, file.path),
         }),
     ...(host === undefined
       ? {}

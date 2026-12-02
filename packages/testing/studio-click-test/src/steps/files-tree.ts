@@ -1,15 +1,9 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
-import { clickXPathWhenShown, lastWords, pollEveryMs, tabNamed, waitForText } from "../screen.ts";
+import { lastWords, pollEveryMs, waitForText } from "../screen.ts";
 import { keys } from "../webdriver.ts";
-import {
-  countWords,
-  filesTreeParts as parts,
-  sidebarSwitch,
-  sidebarSwitchList,
-} from "./files-tree-parts.ts";
+import { inCodeList } from "./files-kit.ts";
+import { countWords, filesTreeParts as parts, sidebarSwitchList } from "./files-tree-parts.ts";
 import { rowsLook } from "./files-tree-rows.ts";
-import { onWorkspaceWithoutSettings } from "./open-demo.ts";
-import { inWideWindow } from "./wide-window.ts";
 
 /** How long the tree may take to list the demo's files. */
 const treeWaitMs = 30_000;
@@ -25,36 +19,27 @@ const searchWaitMs = 10_000;
 export const filesSearches = ["writer", "agents/"] as const;
 
 /**
- * Step 56 (HAL-20764): the file tree's search and rows. It switches the sidebar to Files, types in
- * "Search files" and reads the count under the field against the file rows the tree shows, reads
- * how a row is drawn while the search holds the folders open, and presses Escape, which must show
- * the whole tree again. It runs in a wide window, where the sidebar is docked and Escape can't be
- * taken for closing the Places drawer, and it gives the sidebar back to the places at the end.
+ * Step 56 (HAL-20764): the file tree's search and rows. It opens Code from the rail, the one way
+ * to the tree, and reads that the window's list column shows no Studio | Files switch (HAL-22832).
+ * It types in "Search files" and reads the count under the field against the file rows the tree
+ * shows, reads how a row is drawn while the search holds the folders open, and presses Escape,
+ * which must show the whole tree again. It runs in a wide window, where the list column is docked
+ * and Escape can't be taken for closing the Places drawer.
  */
 export const filesTreeSearch: Step = {
   id: "files-tree-search",
   title: "The file tree's search counts its files, and Escape shows the whole tree again",
-  requirements: ["files.ui.tree-search", "files.ui.tree-rows"],
-  run: (context) => inWideWindow(context, () => searchesTheTree(context)),
+  requirements: ["files.ui.tree-search", "files.ui.tree-rows", "files.code-page"],
+  run: (context) => inCodeList(context, () => searchesTheTree(context)),
 };
 
 async function searchesTheTree(context: StepContext): Promise<StepOutcome> {
-  const workspace = await onWorkspaceWithoutSettings(context);
-  if (!workspace.passed) return workspace;
-  if (!(await showSidebarView(context, sidebarSwitch.files.text))) {
-    return { passed: false, code: "NO_FILES_VIEW", note: await screenNote(context) };
-  }
   const outcome = await checkTree(context);
-  // The steps of a later run look for the places, so the sidebar goes back to them.
-  const back = await showSidebarView(context, sidebarSwitch.studio.text);
-  if (!outcome.passed || back) return outcome;
-  const note = `The sidebar's switch didn't go back to ${sidebarSwitch.studio.text}.`;
-  return { passed: false, code: "SIDEBAR_NOT_RESTORED", note };
-}
-
-/** Picks a tab of the sidebar's Studio | Files switch, and only there. */
-function showSidebarView(context: StepContext, name: string): Promise<boolean> {
-  return clickXPathWhenShown(context, `${sidebarSwitchList}${tabNamed(name)}`, searchWaitMs);
+  if (!outcome.passed) return outcome;
+  // Files adds no sidebar view, so no rail entry's list column shows the switch.
+  if ((await context.driver.count(sidebarSwitchList)) === 0) return outcome;
+  const note = "The list column still shows the Studio | Files switch.";
+  return { passed: false, code: "SIDEBAR_SWITCH_SHOWS", note };
 }
 
 async function checkTree(context: StepContext): Promise<StepOutcome> {

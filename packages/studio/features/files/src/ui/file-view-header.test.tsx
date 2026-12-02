@@ -9,6 +9,7 @@ import type { ItemRef, WorkspaceContext } from "@halonicjs/studio-shell";
 import { verifies } from "@halonicjs/testing-spec";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { codePageItem } from "../code-page.ts";
 import { fileItem } from "../file-item.ts";
 import type { FilesHost } from "../files-host.ts";
 import { takeRenameAsked } from "../rename-request.ts";
@@ -37,7 +38,6 @@ afterEach(() => {
 
 async function showFile(path: string, host: FilesHost = contextHost()) {
   const written: string[] = [];
-  const shownViews: string[] = [];
   const opened: ItemRef[] = [];
   const toasts: ToastStore = createToastStore();
   // One host for the whole render: a new object on each read would restart the tab's effects.
@@ -45,7 +45,6 @@ async function showFile(path: string, host: FilesHost = contextHost()) {
   const context = {
     services: filesLookup(readable),
     announcer: { announce: () => {} },
-    showSidebarView: (viewId: string) => shownViews.push(viewId),
     openItem: (item: ItemRef) => opened.push(item),
   } as unknown as WorkspaceContext;
   const page = render(
@@ -65,7 +64,7 @@ async function showFile(path: string, host: FilesHost = contextHost()) {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   }
-  return { page, written, toasts, shownViews, opened };
+  return { page, written, toasts, opened };
 }
 
 const pick = async (label: string) => {
@@ -109,11 +108,11 @@ verifies("files.ui.file-tab-header", () => {
     expect(opened).toEqual([{ kind: "agent", hub: "p", id: "sorter" }]);
   });
 
-  it("asks the tree to rename the file on Rename and on F2, and shows the tree", async () => {
-    const { page, shownViews } = await showFile("hubs/a.yaml");
+  it("asks Code's tree to rename the file on Rename and on F2, and opens Code's page", async () => {
+    const { page, opened } = await showFile("hubs/a.yaml");
     await pick("Rename");
     expect(takeRenameAsked()).toBe("hubs/a.yaml");
-    expect(shownViews).toEqual(["files"]);
+    expect(opened).toEqual([codePageItem]);
 
     await act(async () => {
       page
@@ -121,7 +120,7 @@ verifies("files.ui.file-tab-header", () => {
         ?.dispatchEvent(new KeyboardEvent("keydown", { key: "F2", bubbles: true }));
     });
     expect(takeRenameAsked()).toBe("hubs/a.yaml");
-    expect(shownViews).toEqual(["files", "files"]);
+    expect(opened).toEqual([codePageItem, codePageItem]);
   });
 
   it("copies the path and says so", async () => {
