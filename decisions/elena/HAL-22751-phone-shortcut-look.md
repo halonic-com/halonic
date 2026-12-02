@@ -3,6 +3,7 @@
 - Task: HAL-22751
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22751 (the look check's direction from HAL-22723 and HAL-22748, which asked for this as a new sentence)
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:puLg7+RxeNgKNDckf9fVJSmE6d5tZU1etCBe+dUNhD5XmLi59FWoK6AH351PkVjkdkzAxNUxuA0UWudvZEMzCQ==
 
 ## What changes
 
