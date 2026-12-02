@@ -2,6 +2,7 @@
 
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22695 (A0 delta for 0.2.2 on HAL-22685, Low 2); Liam signs this note in review
 - Kind: internal
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:8d2wHpYYiQlgFp62l7hEaBBNHCqO5CBhzQDVqwF4icmlugPJEV53ik8nmHni5wsmv3HGBXO8xbaGYwaFojwADg==
 
 ## What changes
 
