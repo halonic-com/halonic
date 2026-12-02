@@ -231,15 +231,31 @@ verifies("inbox.answer-refused", () => {
       vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
       const root = await openFirstItem(messaging, {
         platform: "windows",
-        showKeyFolder: () => Promise.reject("the file manager couldn't show the folder: denied"),
+        showKeyFolder: () => Promise.reject("Access is denied. (os error 5)"),
       });
 
       await click(button(root, "Yes"));
       await click(button(root, "Show folder"));
 
       expect(alertText(root)).toContain(
-        "Couldn't show the folder: the file manager couldn't show the folder: denied.",
+        "Couldn't show the folder: Access is denied. (os error 5).",
       );
+      expect(alertText(root)?.toLowerCase().split("couldn't show the folder")).toHaveLength(2);
+    });
+
+    it("ends the file manager's reason with one full stop when it already has one", async () => {
+      const { messaging } = acme();
+      vi.spyOn(messaging, "answer").mockRejectedValueOnce(unconfirmed("other-key"));
+      const root = await openFirstItem(messaging, {
+        platform: "linux",
+        showKeyFolder: () => Promise.reject(new Error("Permission denied.")),
+      });
+
+      await click(button(root, "Yes"));
+      await click(button(root, "Show folder"));
+
+      expect(alertText(root)).toContain("Couldn't show the folder: Permission denied.");
+      expect(alertText(root)).not.toContain("denied..");
     });
   });
 });

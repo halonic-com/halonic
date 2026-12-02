@@ -42,7 +42,7 @@ export function ShowKeyFolderButton({ show }: { readonly show: () => Promise<boo
     try {
       if (!(await show())) setProblem(keyGoneText);
     } catch (error) {
-      setProblem(`Couldn't show the folder: ${reasonOf(error)}.`);
+      setProblem(`Couldn't show the folder: ${withFullStop(reasonOf(error))}`);
     }
   };
   return (
@@ -59,4 +59,9 @@ export function ShowKeyFolderButton({ show }: { readonly show: () => Promise<boo
 function reasonOf(error: unknown): string {
   if (typeof error === "string") return error;
   return error instanceof Error ? error.message : String(error);
+}
+
+/** OS reasons sometimes end in a full stop already; the line ends in exactly one. */
+function withFullStop(reason: string): string {
+  return reason.endsWith(".") ? reason : `${reason}.`;
 }

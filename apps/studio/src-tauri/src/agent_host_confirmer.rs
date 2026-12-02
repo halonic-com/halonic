@@ -147,7 +147,8 @@ fn key_item_to_reveal(root: &Path) -> Option<PathBuf> {
 /// **Show folder** on an approve the host refused for another computer's
 /// key (HAL-22639). The path comes from the CLI's profile, as the host
 /// beside the shell gets it, never from the page. Answers whether there was
-/// a file or folder to show.
+/// a file or folder to show. A failure carries only the OS's reason: the
+/// card already says it couldn't show the folder (HAL-22785).
 #[tauri::command]
 pub async fn approval_key_reveal<R: Runtime>(app: AppHandle<R>) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -157,7 +158,7 @@ pub async fn approval_key_reveal<R: Runtime>(app: AppHandle<R>) -> Result<bool, 
         };
         tauri_plugin_opener::reveal_item_in_dir(&item)
             .map(|()| true)
-            .map_err(|error| format!("the file manager couldn't show the folder: {error}"))
+            .map_err(|error| error.to_string())
     })
     .await
     .map_err(|error| error.to_string())?
