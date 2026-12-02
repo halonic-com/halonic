@@ -26,3 +26,4 @@ its own: it goes to Copy details.
 ## Covers
 
 - inbox.answer-refused
+- packages/studio/features/inbox/src/ui/agent-item-refusals.test.tsx
