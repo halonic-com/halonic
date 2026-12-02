@@ -301,6 +301,22 @@ verifies("paperclip.reader-token-check", () => {
     expect(asked).toHaveLength(1);
   });
 
+  test("a well-formed token after a malformed setting whose first check gets no answer isn't called malformed", async () => {
+    const tokens = ["tok-a\rtok-b"];
+    const { ctx, logs } = setUp(tokens);
+    const answers: Record<string, readonly Repository[] | number | Error> = {
+      "tok-c": new TypeError("fetch failed", { cause: { code: "ECONNRESET" } }),
+    };
+    const { fetch } = gitHub(answers);
+
+    expect(await check(ctx, fetch, start)).toBeUndefined();
+    tokens[0] = "tok-c";
+    expect(await check(ctx, fetch, minutes(10))).toBeUndefined();
+    expect(logs.at(-1)).toContain("the reader token isn't checked yet");
+    answers["tok-c"] = projectRepos.map(readOnly);
+    expect(await check(ctx, fetch, minutes(20))).toBe("tok-c");
+  });
+
   test("a token with a trailing line break is trimmed and used", async () => {
     const { ctx, comments } = setUp(["tok-a\n"]);
     const { fetch } = gitHub({ "tok-a": projectRepos.map(readOnly) });
