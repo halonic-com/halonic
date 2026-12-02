@@ -375,7 +375,14 @@ export function InboxView({
                 onRetry={retry}
               />
             )}
-            <AfterClose view={listAfterClose} openItem={openPage} root={afterCloseRoot} />
+            {listAfterClose === undefined ? null : (
+              // Only shown with nothing waiting, so always right under the list's short line. Pulled
+              // up past that line's 32px and the view's own 24px, it sits 8px under it and the two
+              // read as one empty state (HAL-22735, look check HAL-22730).
+              <div data-after-close="" className="-mt-12">
+                <AfterClose view={listAfterClose} openItem={openPage} root={afterCloseRoot} />
+              </div>
+            )}
             {agent.settlers}
             {state.loaded && !failedFirst && proposals === undefined && inbox.proposalsElsewhere ? (
               <ProposalsElsewhere />

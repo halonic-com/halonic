@@ -282,6 +282,18 @@ verifies("inbox.answered-view-close-one-pane", () => {
     expect(openItem).toHaveBeenCalledWith({ kind: "run", hub: "local", id: "r9" });
   });
 
+  it("pulls afterClose up to 8px under the list's short line, so they read as one (HAL-22735)", async () => {
+    const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
+    const { page } = await windowOf({ inbox, now, requests, wide: false, openPage: vi.fn() });
+    await approveAndLeave(page, page);
+    const list = page.querySelector<HTMLElement>('[data-pane="list"]');
+    await vi.waitFor(() => expect(list?.textContent).toContain("Nothing needs you right now."));
+    // jsdom lays nothing out: the pull-up past the line's 32px and the view's 24px is the check.
+    const view = list?.querySelector("[data-after-close]");
+    expect(view?.textContent).toContain("Nothing needs you right now.");
+    expect(view?.classList.contains("-mt-12")).toBe(true);
+  });
+
   it("shows afterClose with Run again under the list on a phone, over the list's short line", async () => {
     const openItem = vi.fn();
     const { inbox } = inboxOf(finishedApprove(emptyAfter), [review]);
