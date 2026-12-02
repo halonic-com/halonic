@@ -4,7 +4,7 @@
 - Since: unreleased
 - Source: HAL-329 files flow 3.4 (Save A: no Save button, no unsaved dot); HAL-1293; component specs 24.7
 
-Code's page shall open a file picked in its tree in its content pane (`files.code-page`); a file's own tab is named by the file's name. When the user Ctrl-clicks, Cmd-clicks or middle-clicks a file's row in the tree, the Studio shall open the file in a new tab. A file, in its tab or in Code's content pane, shall show its text in the code editor, send every edit to the workspace's files so they save by themselves, show changes the editor didn't make (the workspace's Undo, a rename), and show a loading state, "This file isn't in this workspace any more." with **Go to Files** for a missing file, which shows the file's place in Code's list column, and "Couldn't open this file" with the reason when it can't be read.
+The Studio shall open a file picked in Code's tree in Code's content pane (`files.code-page`); a file's own tab is named by the file's name. When the user Ctrl-clicks, Cmd-clicks or middle-clicks a file's row in the tree, the Studio shall open the file in a new tab. A file, in its tab or in Code's content pane, shall show its text in the code editor, send every edit to the workspace's files so they save by themselves, show changes the editor didn't make (the workspace's Undo, a rename), and show a loading state, "This file isn't in this workspace any more." with **Go to Files** for a missing file, which shows the file's place in Code's list column, and "Couldn't open this file" with the reason when it can't be read.
 
 ## Examples
 
