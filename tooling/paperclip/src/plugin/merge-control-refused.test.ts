@@ -15,6 +15,7 @@ import type { GatePull } from "../merge-control/snapshot.ts";
 import type { MergeAction } from "../merge-control/state.ts";
 import { type MergeControlApi, mergeControlPass } from "./merge-control-job.ts";
 import { passLock } from "./merge-control-lock.ts";
+import { withRequiredSettings } from "./required-settings.test-helper.ts";
 
 const companyId = "company-1";
 const token = { type: "secret_ref", secretId: "secret-1" };
@@ -45,7 +46,10 @@ function refusingGitHub(refusal = ciOkExpected, status = 200) {
     },
   };
   const ctx = {
-    config: { get: async () => ({ mergeControl: { mode: "act" }, mergeQueueToken: token }) },
+    config: {
+      get: async () =>
+        withRequiredSettings({ mergeControl: { mode: "act" }, mergeQueueToken: token }),
+    },
     secrets: { resolve: async () => "ghs_queue_token_for_tests" },
     http: { fetch },
     issues: { createComment: async () => ({}) },

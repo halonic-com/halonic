@@ -42,25 +42,25 @@ verifies("paperclip.merge-control-api-budget", () => {
   test("an unbound githubToken stops the pass before any GitHub call, named once per start, never its value", async () => {
     const fake = unboundContext({
       githubToken: { type: "secret_ref", secretId: "secret-read" },
-      mergeControl: { mode: "shadow" },
+      mergeControl: { mode: "shadow", mergerLogin: "acme-queue" },
     });
     const first = await fake.pass("company-unbound");
     const second = await fake.pass("company-unbound");
+    // Refused before the lock (HAL-18132 item 4), so it stores no pass state.
     expect(first).toEqual({
       degraded: true,
-      summary:
-        "Merge control: not configured: githubToken (empty, not bound to the plugin or unreadable)",
+      summary: "Merge control: not configured: githubToken",
     });
     expect(second).toEqual(first);
     expect(fake.fetch).not.toHaveBeenCalled();
     expect(fake.plainFetch).not.toHaveBeenCalled();
-    expect(fake.stored.size).toBe(0);
-    expect(fake.lines.filter((line) => line.includes("runs no pass"))).toHaveLength(1);
+    expect(fake.stored.has("pass")).toBe(false);
+    expect(fake.lines.filter((line) => line.includes("not configured"))).toHaveLength(1);
     expect(fake.lines.join("\n")).not.toContain("ghs_must_never_show");
   });
 
   test("an empty githubToken setting is named the same way", async () => {
-    const fake = unboundContext({ mergeControl: { mode: "shadow" } });
+    const fake = unboundContext({ mergeControl: { mode: "shadow", mergerLogin: "acme-queue" } });
     const result = await fake.pass("company-empty");
     expect(result?.summary).toContain("not configured: githubToken");
     expect(fake.fetch).not.toHaveBeenCalled();

@@ -147,13 +147,11 @@ verifies("paperclip.merge-control-facts", () => {
     expect(second.sent.filter((request) => request.url.includes("/runs/7001/jobs"))).toEqual([]);
   });
 
-  test("without the Merger's login nothing is observed", async () => {
+  test("without the Merger's login the read fails instead of observing nothing", async () => {
+    // The pass refuses to run first (HAL-18132 item 4); `observed: []` hid it before.
     const { deps } = recorded();
-    const { observed } = await readMergeFacts(
-      { ...deps, settings: { ...deps.settings, mergerLogin: "" } },
-      now,
-    );
-    expect(observed).toEqual([]);
+    const read = readMergeFacts({ ...deps, settings: { ...deps.settings, mergerLogin: "" } }, now);
+    await expect(read).rejects.toThrow("mergerLogin is empty");
   });
 });
 

@@ -50,6 +50,7 @@ import {
   writeLimitForced,
 } from "./merge-control-degraded.ts";
 import { type MergeStateClient, type PassLock, passStateKey } from "./merge-control-lock.ts";
+import { refusedForEmpty } from "./merge-control-required.ts";
 import {
   type ReviewerTaskSettings,
   type ReviewerTasksApi,
@@ -294,6 +295,10 @@ export async function mergeControlPass(
   if (settings.mode === "off") {
     return undefined;
   }
+  const refused = await refusedForEmpty(ctx, lock, companyId, config ?? {}, settings);
+  if (refused !== undefined) {
+    return refused;
+  }
   return await lock.run(companyId, (state) =>
     lockedPass(ctx, state, companyId, now, readFacts, settings, lock),
   );
@@ -371,11 +376,8 @@ async function lockedPass(
   const options = readOptionsOf(stored, settings, now);
   let facts: MergeFacts;
   try {
-    // The secret settings are checked before any GitHub call (HAL-18132): the
-    // queue credential here in act mode, `githubToken` as the reader reads it.
-    if (settings.mode === "act") {
-      await resolveSecretSetting(ctx.secrets, settings.queueToken, companyId, "mergeQueueToken");
-    }
+    // The secret settings were checked before the lock (HAL-18132 item 4); a
+    // `githubToken` unbound since then still stops the pass as the reader reads it.
     facts = await readFacts(companyId, now, options);
   } catch (error) {
     if (error instanceof SettingUnreadable) {

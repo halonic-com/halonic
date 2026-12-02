@@ -12,6 +12,7 @@ import type { GroupRun, MergeSnapshot } from "../merge-control/snapshot.ts";
 import { emptyMergeState } from "../merge-control/state.ts";
 import { type MergeControlApi, mergeControlPass } from "./merge-control-job.ts";
 import { passLock } from "./merge-control-lock.ts";
+import { withRequiredSettings } from "./required-settings.test-helper.ts";
 
 const companyId = "company-1";
 
@@ -37,8 +38,8 @@ function worker(
 ) {
   const lines: string[] = [];
   const ctx = {
-    config: { get: async () => ({ mergeControl: settings }) },
-    secrets: { resolve: async () => "" },
+    config: { get: async () => withRequiredSettings({ mergeControl: settings }) },
+    secrets: { resolve: async () => "ghs_reader_token_for_tests" },
     http: { fetch: async () => ({ ok: true, status: 200, json: async () => ({}) }) },
     issues,
     logger: { info: (line: string) => lines.push(line), error: () => undefined },
