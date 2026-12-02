@@ -27,7 +27,7 @@ import {
 } from "../merge-control/enqueue-refused.ts";
 import type { ReadOptions } from "../merge-control/facts.ts";
 import { meteredWrites, type ReadFetch, ReadRefused } from "../merge-control/read-client.ts";
-import { keepSent } from "../merge-control/retry.ts";
+import { droppedReopens, keepSent } from "../merge-control/retry.ts";
 import type { ReviewerTasks } from "../merge-control/reviewer-asks.ts";
 import { type ObservedAction, recordShadow, type ShadowDay } from "../merge-control/shadow.ts";
 import { passView } from "../merge-control/shadow-reasons.ts";
@@ -413,7 +413,8 @@ async function lockedPass(
     now,
   });
   const summary = `${budget.summary}${refusalSummary(refusals)}${scope.summary}`;
-  for (const line of [...passLines(decision, results, refusals), summary]) {
+  const dropped = droppedReopens(decision.actions, results);
+  for (const line of [...passLines(decision, results, refusals), ...dropped, summary]) {
     info(line);
   }
   const shadow =
