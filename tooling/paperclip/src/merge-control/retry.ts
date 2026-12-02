@@ -28,8 +28,42 @@ function restoreRun(
     .reduce((entries, key) => restore(before, entries, key), decided);
 }
 
+type ReopenAction = Extract<MergeAction, { kind: "reopen" }>;
+
+/**
+ * A failed reopen. Once its close went out the pull request is closed and
+ * leaves the snapshot, so it is kept as due (Julian's #7460 review); a due
+ * reopen that failed again stays due; one that failed before its close is
+ * decided again.
+ */
+function undoReopen(
+  before: MergeState,
+  state: MergeState,
+  action: ReopenAction,
+  sent: readonly string[],
+): MergeState {
+  const key = String(action.number);
+  if (action.closed) {
+    return { ...state, reopenDue: restore(before.reopenDue, state.reopenDue, key) };
+  }
+  if (!sent.includes("close")) {
+    return {
+      ...state,
+      labelNoopReopened: restore(before.labelNoopReopened, state.labelNoopReopened, key),
+    };
+  }
+  const closedAt = state.labelNoopReopened[key]?.find((each) => each.head === action.head)?.at;
+  const due = { pullId: action.pullId, head: action.head, at: closedAt ?? "" };
+  return { ...state, reopenDue: { ...state.reopenDue, [key]: due } };
+}
+
 /** The state with the entries one failed action set put back. */
-function undo(before: MergeState, state: MergeState, action: MergeAction): MergeState {
+function undo(
+  before: MergeState,
+  state: MergeState,
+  action: MergeAction,
+  sent: readonly string[],
+): MergeState {
   switch (action.kind) {
     case "comment":
     case "add-label":
@@ -59,14 +93,7 @@ function undo(before: MergeState, state: MergeState, action: MergeAction): Merge
     case "enqueue":
       return { ...state, lastQueue: state.lastQueue.filter((number) => number !== action.number) };
     case "reopen":
-      return {
-        ...state,
-        labelNoopReopened: restore(
-          before.labelNoopReopened,
-          state.labelNoopReopened,
-          String(action.number),
-        ),
-      };
+      return undoReopen(before, state, action, sent);
     case "cancel-run":
     case "update-branch":
     case "wake":
@@ -87,7 +114,9 @@ export function keepSent(
 ): MergeState {
   return actions.reduce(
     (state, action, index) =>
-      results[index]?.outcome === "failed" ? undo(before, state, action) : state,
+      results[index]?.outcome === "failed"
+        ? undo(before, state, action, results[index]?.sent ?? [])
+        : state,
     decided,
   );
 }

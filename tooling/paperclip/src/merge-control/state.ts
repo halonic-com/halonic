@@ -62,6 +62,14 @@ export interface LabelNoopReopen {
   readonly at: string;
 }
 
+/** A label-noop pull request closed by merge control and not reopened yet. */
+export interface ReopenDue {
+  readonly pullId: string;
+  readonly head: string;
+  /** When the close went out. */
+  readonly at: string;
+}
+
 /** An approved, green head waiting out of the queue, and since when. */
 export interface NotQueued {
   readonly head: string;
@@ -113,6 +121,12 @@ export interface MergeState {
   /** Label-noop reopens of the last 2 days, oldest first. A state saved before HAL-18470 has none. */
   readonly labelNoopReopened: Readonly<Record<string, readonly LabelNoopReopen[]>>;
   /**
+   * Label-noop pull requests merge control closed whose reopen didn't go out,
+   * by number (HAL-18132): a closed one drops out of the snapshot, so only
+   * this brings it back. A state saved before it has none.
+   */
+  readonly reopenDue: Readonly<Record<string, ReopenDue>>;
+  /**
    * Enqueues GitHub refused, by number: not tried again on the same head
    * until the checks change (HAL-18029). A state saved before it has none.
    */
@@ -150,6 +164,7 @@ export const emptyMergeState: MergeState = {
   reran: {},
   reranFlake: {},
   labelNoopReopened: {},
+  reopenDue: {},
   refusedEnqueues: {},
   runnerAlertOn: null,
   lowWaitSince: null,
@@ -198,6 +213,12 @@ export interface MergeSettings {
    * (`MergeSnapshot.recorded`), never PR comments. Off by default.
    */
   readonly verdictGate: boolean;
+  /**
+   * The login merge control writes as, the board's queue login from config
+   * (HAL-16851): only its comment markers show a comment already went out.
+   * Empty: only the state says so.
+   */
+  readonly queueLogin: string;
 }
 
 /** Today's settings (board, 22–24 Nov). */
@@ -215,6 +236,7 @@ export const defaultSettings: MergeSettings = {
   // Goes once HAL-18065 fixes the emulator flake.
   knownFlakyPushJobs: ["Android device keys (emulator)"],
   verdictGate: false,
+  queueLogin: "",
 };
 
 /** The one label merge control adds, and the write client allows (HAL-18506). */
@@ -289,8 +311,10 @@ export type MergeAction =
       readonly number: number;
       readonly pullId: string;
       readonly head: string;
-      /** Posted before the close. */
+      /** Posted before the close; empty when an earlier pass already posted it. */
       readonly comment: string;
+      /** An earlier pass closed it and its reopen didn't go out: only the reopen is left. */
+      readonly closed: boolean;
     }
   | {
       /** Adds `built-on:paperclip` to an approved, green pull request without one (HAL-18506). */
