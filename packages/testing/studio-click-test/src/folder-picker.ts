@@ -16,8 +16,10 @@ import { type RunPowershell, runPowershell } from "./powershell.ts";
  * dialog's own Win32 box, the Edit window under its control 1148 or 1152, and sets its text with
  * WM_SETTEXT. It types the folder's path there and presses Select Folder, by its Invoke pattern or
  * else with BM_CLICK to the button's window. If the dialog is still open after that, it prints what
- * the dialog holds for the job log; if none showed, the top-level windows, and each open dialog's
- * name, its edit and combo boxes and its child windows.
+ * the dialog holds for the job log; if none showed, the top-level windows, each open dialog's
+ * name, its edit and combo boxes and its child windows, and every window of Halonic's processes,
+ * hidden ones too, with its owner: on main the picker showed nowhere UI Automation looks, though the
+ * shell was waiting on it (HAL-22815, run 46823125161).
  */
 const pickScript = `
 Add-Type -AssemblyName UIAutomationClient
@@ -106,6 +108,27 @@ public static string Children(System.IntPtr dialog) {
   }, System.IntPtr.Zero);
   return string.Join(", ", seen);
 }
+[DllImport("user32.dll")] static extern bool EnumWindows(ChildProc proc, System.IntPtr data);
+[DllImport("user32.dll")] static extern int GetWindowThreadProcessId(System.IntPtr window, out int process);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(System.IntPtr window);
+[DllImport("user32.dll")] static extern System.IntPtr GetWindow(System.IntPtr window, int command);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(System.IntPtr window, System.Text.StringBuilder text, int size);
+public static string ProcessWindows(int[] processes) {
+  var seen = new System.Collections.Generic.List<string>();
+  EnumWindows((window, data) => {
+    int process;
+    GetWindowThreadProcessId(window, out process);
+    if (System.Array.IndexOf(processes, process) < 0) return true;
+    var title = new System.Text.StringBuilder(256);
+    GetWindowText(window, title, title.Capacity);
+    var owner = GetWindow(window, 4);
+    var shown = IsWindowVisible(window) ? "shown" : "hidden";
+    var owned = owner == System.IntPtr.Zero ? "" : " owned by " + ClassOf(owner);
+    seen.Add("'" + title + "' (" + ClassOf(window) + ", " + shown + owned + ")");
+    return true;
+  }, System.IntPtr.Zero);
+  return string.Join("; ", seen);
+}
 '@
 $buttonClick = 0x00F5
 $deadline = (Get-Date).AddMilliseconds([int]$env:CLICK_TEST_WAIT_MS)
@@ -141,6 +164,8 @@ $open = @($automation::RootElement) + @($windows) | ForEach-Object { $_.FindAll(
   "'$($_.Current.Name)' [" + ($boxes -join ', ') + "] windows [" + $inner + "]"
 }
 if ($null -ne $open) { [Console]::Out.WriteLine("Dialogs open without a folder box: " + ($open -join '; ')) }
+$halonic = [int[]]@(Get-Process -Name 'Halonic*' -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+[Console]::Out.WriteLine("Halonic's windows: " + [ClickTest.Picker]::ProcessWindows($halonic))
 exit 3
 `;
 

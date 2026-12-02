@@ -122,6 +122,17 @@ verifies("studio-click-test.code-folder-open-step", () => {
       expect(script).toContain("Find-PickerIn $window");
     });
 
+    it("lists every window of Halonic's processes, hidden ones too, when no picker showed", async () => {
+      // On main the shell waited on pick_folder while UI Automation showed no picker anywhere, so
+      // the job log has to say whether the picker exists hidden or never came (HAL-22815).
+      const runner = fakeRunner({ code: 3, output: "" });
+      await pickInFolderPicker(pickedFolder, 30_000, runner.run);
+      const [script] = runner.scripts;
+      expect(script).toContain("Get-Process -Name 'Halonic*'");
+      expect(script).toContain("[ClickTest.Picker]::ProcessWindows($halonic)");
+      expect(script).toContain('IsWindowVisible(window) ? "shown" : "hidden"');
+    });
+
     it("finds the picker's box by the common dialog's id too, not only by its name", async () => {
       // On the runner the Select Folder dialog showed with no edit named "Folder:" (HAL-22695).
       const runner = fakeRunner({ code: 0, output: "" });
