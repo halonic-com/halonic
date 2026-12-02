@@ -5,6 +5,7 @@ import {
   check,
   entry,
   greenChecks,
+  headOf,
   now,
   pull,
   snapshot,
@@ -12,6 +13,7 @@ import {
 import { ReadRefused } from "../merge-control/read-client.ts";
 import type { ObservedAction } from "../merge-control/shadow.ts";
 import type { MergeSnapshot } from "../merge-control/snapshot.ts";
+import { emptyMergeState } from "../merge-control/state.ts";
 import {
   type MergeControlApi,
   mergeControlPass,
@@ -355,5 +357,26 @@ verifies("paperclip.merge-control-github-writes-once", () => {
   test("the queue login whose comment markers count is the board's `mergerLogin`", () => {
     expect(rulesOf({ mergeControl: { mergerLogin: "acme-queue" } }).queueLogin).toBe("acme-queue");
     expect(rulesOf({}).queueLogin).toBe("");
+  });
+
+  test("an act pass logs REOPEN_DUE_DROPPED for a due reopen GitHub refuses itself, and drops it", async () => {
+    const fake = fakeContext(
+      { mergeControl: { mode: "act" }, mergeQueueToken: token },
+      /graphql/,
+      422,
+    );
+    const due = { "5": { pullId: "PR_5", head: headOf(5), at: ago(5) } };
+    fake.stored.set("pass", {
+      version: 1,
+      state: { ...emptyMergeState, reopenDue: due },
+      shadow: null,
+    });
+    await mergeControlPass(fake.ctx, fake.lock, companyId, now, async () => ({
+      snapshot: snapshot({ pulls: [] }),
+      observed: [],
+    }));
+    expect(fake.lines).toContain("Merge control: REOPEN_DUE_DROPPED #5: GitHub refused the reopen");
+    const saved = fake.stored.get("pass") as { state: { reopenDue: object } };
+    expect(saved.state.reopenDue).toEqual({});
   });
 });

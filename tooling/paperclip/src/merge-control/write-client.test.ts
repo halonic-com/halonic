@@ -206,11 +206,13 @@ verifies("paperclip.merge-control-failed-writes", () => {
       const failed = caught as WriteFailed;
       return [failed.status, failed.lasting];
     };
-    const refusal = { errors: [{ type: "UNPROCESSABLE", message: "The branch is gone." }] };
+    const refused = (type: string) => ({ errors: [{ type, message: "The branch is gone." }] });
     const serverSide = {
       errors: [{ message: "Something went wrong while executing your query." }],
     };
-    expect(await failedOn(200, refusal)).toEqual([200, true]);
+    expect(await failedOn(200, refused("UNPROCESSABLE"))).toEqual([200, true]);
+    expect(await failedOn(200, refused("NOT_FOUND"))).toEqual([200, true]);
+    expect(await failedOn(200, refused("FORBIDDEN"))).toEqual([200, true]);
     expect(await failedOn(200, serverSide)).toEqual([200, false]);
     expect(await failedOn(422, { message: "Unprocessable" })).toEqual([422, true]);
     expect(await failedOn(401, { message: "Bad credentials" })).toEqual([401, false]);
