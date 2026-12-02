@@ -34,6 +34,11 @@ interface Listing {
 /** The folder's paths: each listing waits until the test answers it. */
 class FakePaths extends FakeState<null> {
   readonly listings: Listing[] = [];
+  /** The top-level folders git ignores; the `.gitignore` of the invented Acme folder. */
+  readonly ignoredFolders = new Set<string>();
+  ignored(folders: readonly string[]): Promise<ReadonlySet<string>> {
+    return Promise.resolve(new Set(folders.filter((name) => this.ignoredFolders.has(name))));
+  }
   list(): Promise<readonly string[]> {
     const { promise, resolve, reject } = Promise.withResolvers<readonly string[]>();
     this.listings.push({ answered: promise.catch(() => undefined), answer: resolve, fail: reject });
@@ -45,6 +50,8 @@ class FakePaths extends FakeState<null> {
     if (newest === undefined) throw new Error("No listing was asked for.");
     newest.answer(paths);
     await newest.answered;
+    // The git-ignore question after the listing takes a few turns of the event loop.
+    for (let turn = 0; turn < 5; turn += 1) await Promise.resolve();
   }
   /** Says the files changed, as a keystroke or a new file does. */
   change(): void {
@@ -252,6 +259,32 @@ verifies("studio.folder-facts", () => {
       expect(folder.paths.listings).toHaveLength(2);
     });
 
+    it("leaves out a top-level folder git ignores, such as dist/, while the folder is a repository", async () => {
+      const folder = setUp();
+      folder.paths.ignoredFolders.add("dist");
+      folder.changes.set({ read: { kind: "ready", changes: [] } });
+      folder.listen();
+      await folder.paths.answer(["workspace.yaml", "dist/index.js"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(false);
+    });
+
+    it("still counts a folder git doesn't ignore next to an ignored one", async () => {
+      const folder = setUp();
+      folder.paths.ignoredFolders.add("dist");
+      folder.listen();
+      await folder.paths.answer(["dist/index.js", "src/index.ts"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+    });
+
+    it("doesn't ask git when the folder isn't a repository", async () => {
+      const folder = setUp();
+      folder.paths.ignoredFolders.add("dist");
+      folder.changes.set({ read: { kind: "not-a-repository" } });
+      folder.listen();
+      await folder.paths.answer(["dist/index.js"]);
+      expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
+    });
+
     it("lists again when the files change, at most once a second", async () => {
       const folder = setUp();
       folder.listen();
@@ -290,6 +323,7 @@ verifies("studio.folder-facts", () => {
         const failed = folder.paths.listings[1];
         failed?.fail(failure);
         await failed?.answered;
+        await Promise.resolve();
         expect(folder.facts.facts.hasCodeFolderInside).toBe(true);
         expect(report).toHaveBeenCalledWith(expect.any(String), failure);
       } finally {
@@ -305,6 +339,7 @@ verifies("studio.folder-facts", () => {
         const failed = folder.paths.listings[0];
         failed?.fail(new Error("The folder can't be read."));
         await failed?.answered;
+        await Promise.resolve();
         expect(folder.facts.settled).toBe(true);
         expect(folder.told()).toBe(1);
       } finally {

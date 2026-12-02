@@ -46,6 +46,7 @@ import {
   StudioWorkspace,
   windowRoutes,
 } from "@halonicjs/studio-shell";
+import type { GitAnswer } from "../changes/workspace-changes.ts";
 import { showEngineLockLost } from "../engine/engine-lock-lost-toast.ts";
 import { openShellEngine } from "../engine/remote-engine.ts";
 import { provideFeedbackSettings } from "../feedback/provide-feedback-settings.ts";
@@ -74,6 +75,16 @@ import { desktopTrustedSources } from "./trusted-sources.ts";
 import { hostSettingsOf } from "./window-host-settings.ts";
 import { windowLabelOf } from "./window-label.ts";
 import { WorkspaceTrustView } from "./workspace-trust-control.ts";
+
+/** Runs git in the folder through the shell; none outside the shell. */
+function gitOf(
+  ipc: TauriIpc | undefined,
+  location: string,
+): ((args: readonly string[]) => Promise<GitAnswer>) | undefined {
+  if (ipc === undefined) return undefined;
+  return async (args) =>
+    (await ipc.invoke("git", { root: location, args: [...args] })) as GitAnswer;
+}
 
 /** Recent on a page without storage: nothing is remembered. */
 export const noStorage: RecentStorage = {
@@ -214,7 +225,7 @@ export async function openFolder(
     engineReady: backgroundEngine,
     folderFacts: folderFactsOf(
       services,
-      folderPathsOf(files, location, scope?.events),
+      folderPathsOf(files, location, scope?.events, gitOf(ipc, location)),
       (listener) => frontOf(window, listener),
       items,
     ),
