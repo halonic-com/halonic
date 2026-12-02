@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronRightIcon } from "../icons/chevron-right-icon.tsx";
+import { PlusIcon } from "../icons/plus-icon.tsx";
 import { TickIcon } from "../icons/tick-icon.tsx";
 import { List } from "../list/list.tsx";
 import type { ListRow, ListRowAction } from "../list/list-props.ts";
@@ -51,13 +52,19 @@ export interface SetupStep<Id extends string = string> {
   readonly label: string;
   /** The step's check, while it runs or once it found a problem. A done step draws none. */
   readonly check?: SetupStepCheck;
+  /**
+   * What the circle holds in place of a number while the step is to do: `plus` for a row that's
+   * an offer, not a step of a sequence, as Get set up's code-folder offer. A marked step takes no
+   * number, so the steps after it still count from 1. A done step's tick and a check's "!" win.
+   */
+  readonly mark?: "plus";
 }
 
 /** Props for {@link SetupSteps}. */
 export interface SetupStepsProps<Id extends string = string> {
   /** The list's name: "Try the sample". The card's own heading shows it. */
   readonly label: string;
-  /** In order: each step's number is its place. */
+  /** In order: each step's number is its place among the steps without a `mark`. */
   readonly steps: readonly SetupStep<Id>[];
   /** Enter or a click on the row of a step still to do. A done step's row does nothing. */
   readonly onOpen: (id: Id) => void;
@@ -75,7 +82,8 @@ const toDoCircleClasses = {
 /**
  * The 24px circle before a step: its number outlined while to do, in `running` while its check
  * runs, an amber "!" in place of the number when the check found a problem, and a tick on a filled
- * `success` circle once done. The 2px margin centres it in the row's 28px avatar slot.
+ * `success` circle once done. A marked step holds its mark in place of the number, in the same
+ * colours. The 2px margin centres it in the row's 28px avatar slot.
  */
 function StepCircle({ number, step }: { readonly number: number; readonly step: SetupStep }) {
   if (step.done) {
@@ -86,6 +94,13 @@ function StepCircle({ number, step }: { readonly number: number; readonly step: 
     );
   }
   const check = step.check?.state ?? "none";
+  if (check !== "problem" && step.mark === "plus") {
+    return (
+      <span className={`${circleClasses} ${toDoCircleClasses[check]} *:size-icon-sm`}>
+        <PlusIcon />
+      </span>
+    );
+  }
   return (
     <span className={`${circleClasses} ${toDoCircleClasses[check]}`}>
       {check === "problem" ? "!" : number}
@@ -114,6 +129,19 @@ function checkParts(step: SetupStep): Pick<ListRow, "meta" | "under" | "actions"
   return { meta: step.hint };
 }
 
+/**
+ * Each step's number: its place among the steps without a mark, so an offer before the steps
+ * doesn't make them start at 2. A marked step gets 0, which its circle never shows.
+ */
+function stepNumbers(steps: readonly SetupStep[]): number[] {
+  let count = 0;
+  return steps.map((step) => {
+    if (step.mark !== undefined) return 0;
+    count += 1;
+    return count;
+  });
+}
+
 /** The chevron of a step still to do, at the row's right edge so the chevrons line up. */
 function StepChevron() {
   return (
@@ -138,12 +166,13 @@ function StepChevron() {
  * one step never locks another.
  */
 export function SetupSteps<Id extends string>({ label, steps, onOpen }: SetupStepsProps<Id>) {
+  const numbers = stepNumbers(steps);
   const rows: ListRow<Id>[] = steps.map((step, index) => ({
     id: step.id,
     title: step.title,
     ...checkParts(step),
     label: step.label,
-    avatar: <StepCircle number={index + 1} step={step} />,
+    avatar: <StepCircle number={numbers[index] ?? 0} step={step} />,
     muted: step.done,
     inert: step.done,
     wrap: true,
