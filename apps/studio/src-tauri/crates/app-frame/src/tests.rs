@@ -187,3 +187,51 @@ fn a_placement_that_wasnt_kept_whole_is_dropped() {
     };
     assert_eq!(Placement::from_bytes(&empty.to_bytes()), None);
 }
+
+/// A window that notes what `come_forward` asked of it.
+struct NotedWindow {
+    frame: Option<isize>,
+    asked: std::cell::RefCell<Vec<String>>,
+}
+
+impl NotedWindow {
+    fn new(frame: Option<isize>) -> NotedWindow {
+        NotedWindow {
+            frame,
+            asked: std::cell::RefCell::new(Vec::new()),
+        }
+    }
+}
+
+impl ComesForward for NotedWindow {
+    type Error = ();
+
+    fn frame(&self) -> Option<isize> {
+        self.frame
+    }
+
+    fn bring_frame_forward(&self, frame: isize) {
+        self.asked.borrow_mut().push(format!("frame {frame}"));
+    }
+
+    fn bring_window_forward(&self) -> Result<(), ()> {
+        self.asked.borrow_mut().push("window".to_owned());
+        Ok(())
+    }
+}
+
+#[test]
+fn a_window_in_a_frame_comes_forward_through_the_frame_alone() {
+    // HAL-22776: focusing the window too pressed a synthetic Alt that held
+    // every window's input until the frame closed.
+    let window = NotedWindow::new(Some(42));
+    assert_eq!(come_forward(&window), Ok(()));
+    assert_eq!(*window.asked.borrow(), ["frame 42"]);
+}
+
+#[test]
+fn a_window_of_its_own_comes_forward_itself() {
+    let window = NotedWindow::new(None);
+    assert_eq!(come_forward(&window), Ok(()));
+    assert_eq!(*window.asked.borrow(), ["window"]);
+}

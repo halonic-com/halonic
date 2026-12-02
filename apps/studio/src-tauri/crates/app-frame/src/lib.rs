@@ -257,5 +257,36 @@ impl Placement {
     }
 }
 
+/// What `come_forward` needs from one of Halonic's windows.
+pub trait ComesForward {
+    /// What bringing the window itself forward can fail with.
+    type Error;
+    /// The frame the window sits in, or `None` when it is a window of its own.
+    fn frame(&self) -> Option<isize>;
+    /// Brings the frame `frame` forward. A failure is the caller's to log:
+    /// the window is open either way.
+    fn bring_frame_forward(&self, frame: isize);
+    /// Restores, shows and focuses the window itself.
+    fn bring_window_forward(&self) -> Result<(), Self::Error>;
+}
+
+/// Brings `window` forward: through its frame when it sits in one, and
+/// only through it (HAL-22776). The frame hands the window the focus as it
+/// comes forward (`frame::window_proc`'s `WM_SETFOCUS`). Focusing the
+/// window as well went through tao's `set_focus`, which never finds a
+/// child window in front, so it pressed a synthetic Alt to steal the
+/// foreground. That Alt put the frame in menu mode, which held the input
+/// of every window, Studio's and WebView2's included, until the frame
+/// closed.
+pub fn come_forward<W: ComesForward>(window: &W) -> Result<(), W::Error> {
+    match window.frame() {
+        Some(frame) => {
+            window.bring_frame_forward(frame);
+            Ok(())
+        }
+        None => window.bring_window_forward(),
+    }
+}
+
 #[cfg(test)]
 mod tests;
