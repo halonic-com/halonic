@@ -2,7 +2,7 @@
 
 import { verifies } from "@halonicjs/testing-spec";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { normalAddressOf } from "./served-shortcut.ts";
+import { addressSentItems, normalAddressOf } from "./served-shortcut.ts";
 import { type StartedStudio, startStudio } from "./start-studio.ts";
 
 /** A phone's window, 390px wide with a touchscreen. Each `(width < Npx)` query matches below N. */
@@ -141,7 +141,7 @@ verifies("shell.phone-shortcut", () => {
     }
   });
 
-  it("opens Studio at its normal address in the same tab for a page of another sub-app", async () => {
+  it("opens Studio at its normal address in the same tab, with the page of another sub-app open", async () => {
     const opened: string[] = [];
     started = startStudio({
       element,
@@ -165,7 +165,7 @@ verifies("shell.phone-shortcut", () => {
     );
     item.click();
 
-    expect(opened).toEqual(["/studio/"]);
+    expect(opened).toEqual(["/studio/?open=inbox"]);
   });
 
   it("opens Studio at the page's own address, without the shortcut's query", () => {
@@ -173,5 +173,63 @@ verifies("shell.phone-shortcut", () => {
 
     expect(normalAddressOf(page)).toBe("/studio/");
     expect(normalAddressOf({})).toBe("/");
+    expect(normalAddressOf(page, "run/run_acme1")).toBe("/studio/?open=run%2Frun_acme1");
+  });
+
+  it("opens the page the normal address names, in today's layout", async () => {
+    started = startAt("/?open=inbox");
+
+    // The page opens a moment after the window draws, so wait for it rather than read the first
+    // draw.
+    await vi.waitFor(
+      () =>
+        expect(element.querySelector(`${bottomBar} [aria-current="page"]`)?.textContent).toContain(
+          "Inbox",
+        ),
+      { timeout: 4_000 },
+    );
+    expect(element.querySelector("[data-focused-app]")).toBeNull();
+  });
+
+  it("sends the address's page once, to the window that still listens a moment later", async () => {
+    const page = { location: { pathname: "/studio/", search: "?open=inbox" } };
+    const sentItems = addressSentItems(page);
+    const heard: string[][] = [[], [], []];
+    const listenerOf = (index: number) => (key: string) => heard[index]?.push(key);
+
+    const stopFirst = sentItems?.subscribe(listenerOf(0));
+    stopFirst?.();
+    sentItems?.subscribe(listenerOf(1));
+    await settle();
+    sentItems?.subscribe(listenerOf(2));
+    await settle();
+
+    expect(heard).toEqual([[], ["inbox"], []]);
+  });
+
+  it("sends nothing when the only window stopped listening before the moment passed", async () => {
+    const page = { location: { pathname: "/studio/", search: "?open=inbox" } };
+    const heard: string[] = [];
+
+    const stop = addressSentItems(page)?.subscribe((key) => heard.push(key));
+    stop?.();
+    await settle();
+
+    expect(heard).toEqual([]);
+  });
+
+  it("names no page for an address without one, or with an empty one", () => {
+    expect(
+      addressSentItems({ location: { pathname: "/studio/", search: "?open=" } }),
+    ).toBeUndefined();
+    expect(
+      addressSentItems({ location: { pathname: "/studio/", search: "?app=inbox" } }),
+    ).toBeUndefined();
+    expect(addressSentItems({})).toBeUndefined();
   });
 });
+
+/** Lets queued microtasks run, as the address's page is sent on one. */
+function settle(): Promise<void> {
+  return new Promise((resolve) => queueMicrotask(resolve));
+}

@@ -2,6 +2,7 @@ import {
   type AppWindowContent,
   type AppWindowId,
   appWindowFor,
+  type SentItems,
   type Shell,
 } from "@halonicjs/studio-shell";
 
@@ -10,6 +11,12 @@ import {
  * (`shell.phone-shortcut`).
  */
 export const shortcutParameter = "app";
+
+/**
+ * The address's query parameter that names the page Studio opens at its normal address: the one a
+ * sub-app shown alone was asked to open, by its tab key (`shell.phone-shortcut`).
+ */
+export const openParameter = "open";
 
 /**
  * The sub-apps an address can open alone: those with a window of their own on the desktop
@@ -43,14 +50,43 @@ export function shortcutAppOf(page: object, shell: Shell): AppWindowContent | un
 
 /**
  * The served Studio's normal address, the page's own without the shortcut's query, which a
- * sub-app opened alone goes to for Studio, as the desktop brings Studio's window forward.
+ * sub-app opened alone goes to for Studio, as the desktop brings Studio's window forward. With
+ * `key`, the page of another sub-app it was asked to open, the address names it, so Studio opens
+ * with that page open, as the desktop's window does.
  *
  * @example
  * normalAddressOf(window); // at "https://acme.example/studio/?app=inbox": "/studio/"
+ * normalAddressOf(window, "run/run_1"); // "/studio/?open=run%2Frun_1"
  */
-export function normalAddressOf(page: object): string {
-  const location = locationOf(page);
-  return location?.pathname ?? "/";
+export function normalAddressOf(page: object, key?: string): string {
+  const pathname = locationOf(page)?.pathname ?? "/";
+  if (key === undefined) return pathname;
+  return `${pathname}?${new URLSearchParams({ [openParameter]: key }).toString()}`;
+}
+
+/**
+ * The page the address asks Studio to open (`?open=<key>`), sent once to Studio's window as the
+ * desktop's app windows send theirs (`shell.phone-shortcut`). It goes to the listener there is a
+ * moment after the first subscribes, so a window drawn twice, as in React's strict mode, opens it
+ * once. `undefined` when the address names no page.
+ */
+export function addressSentItems(page: object): SentItems | undefined {
+  const key = new URLSearchParams(searchOf(page)).get(openParameter);
+  if (key === null || key === "") return undefined;
+  let taken = false;
+  let current: ((key: string) => void) | undefined;
+  return {
+    subscribe(listener) {
+      current = listener;
+      if (!taken) {
+        taken = true;
+        queueMicrotask(() => current?.(key));
+      }
+      return () => {
+        if (current === listener) current = undefined;
+      };
+    },
+  };
 }
 
 /** The page's query, such as `?app=inbox`, or none when the page has no location. */

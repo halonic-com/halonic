@@ -45,7 +45,7 @@ import { type PageFetch, ServedInboxRuns } from "../runs/served-inbox-runs.ts";
 import { ServedNoticeRuns } from "../runs/served-notice-runs.ts";
 import { halonicVersion } from "./open-trusts.ts";
 import { storageOf } from "./page-window.ts";
-import { normalAddressOf, shortcutAppOf } from "./served-shortcut.ts";
+import { addressSentItems, normalAddressOf, shortcutAppOf } from "./served-shortcut.ts";
 import { loadServedWorkspace } from "./served-workspace.ts";
 import type { StartedStudio, StudioPage } from "./start-studio.ts";
 
@@ -70,7 +70,8 @@ interface ServedStudioOptions {
  * workspace is the sample, for its next step (`inbox.home-next-step`). The Inbox has the desktop's
  * Notices, failed routine runs and budget stops, read from the computer (`studio.served-notices`).
  * An address naming a sub-app, such as `/?app=inbox`, draws only that sub-app, as its own window
- * does on the desktop, so a phone can keep it on its Home Screen (`shell.phone-shortcut`).
+ * does on the desktop, so a phone can keep it on its Home Screen (`shell.phone-shortcut`). An
+ * address with `?open=<key>` draws Studio with that page open, as a sub-app shown alone asks.
  */
 export function startServedStudio(
   page: StudioPage,
@@ -133,10 +134,11 @@ export function startServedStudio(
         host,
         language,
         chosenFormat: chosenFormatOf(display),
-        // The served Studio has one window: Studio opens in this tab, at its normal address. It always
-        // has its workspace here, so the lone view never offers "Open Halonic".
+        // The served Studio has one window: Studio opens in this tab, at its normal address, with
+        // the page asked for open. It always has its workspace here, so the lone view never offers
+        // "Open Halonic".
         openStudio: () => openNormalAddress(page.window),
-        openInMainWindow: () => openNormalAddress(page.window),
+        openInMainWindow: (key) => openNormalAddress(page.window, key),
       });
       return;
     }
@@ -150,6 +152,7 @@ export function startServedStudio(
       load,
       withoutHostSettings: true,
       chosenFormat: chosenFormatOf(display),
+      sentItems: addressSentItems(page.window),
     });
   };
   load().then(draw, () => draw(undefined));
@@ -215,9 +218,12 @@ function windowFocus(page: object): (listener: () => void) => () => void {
   };
 }
 
-/** Opens the served Studio's normal address in the page's own tab, in today's layout. */
-function openNormalAddress(page: object): void {
-  pageOpener(page)(normalAddressOf(page));
+/**
+ * Opens the served Studio's normal address in the page's own tab, in today's layout, with the page
+ * `key` names open.
+ */
+function openNormalAddress(page: object, key?: string): void {
+  pageOpener(page)(normalAddressOf(page, key));
 }
 
 /** Opens an address in the page's own tab, as the account menu's links do. */

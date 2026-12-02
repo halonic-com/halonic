@@ -1,6 +1,7 @@
 import {
   type ChosenFormat,
   type KeyboardPlatform,
+  type SentItems,
   type Shell,
   type StudioHost,
   StudioWindow,
@@ -32,6 +33,11 @@ export interface ServedWindowProps {
   readonly withoutHostSettings?: boolean | undefined;
   /** The format chosen in Settings → Formats, which the window's times follow over the browser's. */
   readonly chosenFormat?: ChosenFormat | undefined;
+  /**
+   * The page the address asks to open, such as one a sub-app shown alone sent
+   * (`shell.phone-shortcut`).
+   */
+  readonly sentItems?: SentItems | undefined;
 }
 
 /**
