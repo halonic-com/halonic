@@ -37,33 +37,72 @@ pub fn page_load<R: Runtime>(webview: &Webview<R>, payload: &PageLoadPayload<'_>
 
 /// `window` asked to close, or closed: what its page started ends.
 pub fn window_event<R: Runtime>(window: &Window<R>, event: &WindowEvent) {
+    // DIAGNOSTIC (HAL-22776, not for merge): every close and destroy, and how long each hook takes.
+    if matches!(event, WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed) {
+        halonic_shell_log::record("diag", format!("window \"{}\": {event:?}", window.label()));
+    }
     #[cfg(desktop)]
     if let WindowEvent::CloseRequested { api, .. } = event {
-        crate::tray::close_requested(window, api);
+        timed(window, "tray::close_requested", || crate::tray::close_requested(window, api));
     }
     // After the tray's close, so a window it hid counts as closed.
     #[cfg(desktop)]
-    crate::open_windows_track::window_event(window, event);
+    timed(window, "open_windows_track", || crate::open_windows_track::window_event(window, event));
     if !matches!(event, WindowEvent::Destroyed) {
         return;
     }
-    window
-        .app_handle()
-        .state::<engine_lock::EngineLockState>()
-        .release_window(window.label());
-    agent_host::end_page_streams(window.app_handle(), window.label());
-    engine::end_page(window.app_handle(), window.label());
+    let app = window.app_handle();
+    let label = window.label();
+    timed(window, "engine_lock", || app.state::<engine_lock::EngineLockState>().release_window(label));
+    timed(window, "agent_host", || agent_host::end_page_streams(app, label));
+    timed(window, "engine", || engine::end_page(app, label));
     #[cfg(desktop)]
-    crate::deployment_calls::end_page(window.app_handle(), window.label());
+    timed(window, "deployment_calls", || crate::deployment_calls::end_page(app, label));
     #[cfg(desktop)]
-    crate::engines::window_closed(window.app_handle(), window.label());
-    http_fetch::end_page_calls(window.app_handle(), window.label());
+    timed(window, "engines", || crate::engines::window_closed(app, label));
+    timed(window, "http_fetch", || http_fetch::end_page_calls(app, label));
     #[cfg(desktop)]
-    crate::actions::end_page(window.app_handle(), window.label());
-    files::end_page_watches(window.app_handle(), window.label());
-    pair_scan::end_page_scan(window.app_handle());
-    phone_tunnel::end_page(window.app_handle(), window.label());
-    phone_nearby::end_page(window.app_handle());
+    timed(window, "actions", || crate::actions::end_page(app, label));
+    timed(window, "files", || files::end_page_watches(app, label));
+    timed(window, "pair_scan", || pair_scan::end_page_scan(app));
+    timed(window, "phone_tunnel", || phone_tunnel::end_page(app, label));
+    timed(window, "phone_nearby", || phone_nearby::end_page(app));
     #[cfg(desktop)]
-    crate::updates::end_page_watches(window.app_handle(), window.label());
+    timed(window, "updates", || crate::updates::end_page_watches(app, label));
+    halonic_shell_log::record("diag", format!("window \"{label}\": every page end ran"));
+}
+
+/// DIAGNOSTIC (HAL-22776): logs `name` before it runs, and how long it took.
+fn timed<R: Runtime>(window: &Window<R>, name: &str, hook: impl FnOnce()) {
+    halonic_shell_log::record("diag", format!("window \"{}\": {name} starts", window.label()));
+    let started = std::time::Instant::now();
+    hook();
+    let took = started.elapsed().as_millis();
+    halonic_shell_log::record("diag", format!("window \"{}\": {name} took {took} ms", window.label()));
+}
+
+/// DIAGNOSTIC (HAL-22776): asks the main thread for an answer every 2 s and
+/// logs when it hasn't answered for 5 s, and again when it does.
+pub fn watch_main_thread<R: Runtime>(app: &tauri::AppHandle<R>) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            let (sent, answered) = std::sync::mpsc::channel();
+            let asked = std::time::Instant::now();
+            if app.run_on_main_thread(move || { let _ = sent.send(()); }).is_err() {
+                return;
+            }
+            let mut told = false;
+            while answered.recv_timeout(std::time::Duration::from_secs(5)).is_err() {
+                told = true;
+                let waited = asked.elapsed().as_secs();
+                halonic_shell_log::record("diag", format!("main thread: no answer for {waited} s"));
+            }
+            if told {
+                let waited = asked.elapsed().as_millis();
+                halonic_shell_log::record("diag", format!("main thread: answered after {waited} ms"));
+            }
+        }
+    });
 }

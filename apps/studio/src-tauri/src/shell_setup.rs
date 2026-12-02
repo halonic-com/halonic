@@ -12,6 +12,7 @@ use tauri::{App, AppHandle, Manager, RunEvent, Runtime};
 /// When the first window can't be opened.
 pub fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Error>> {
     crate::profile::start_shell_log(app.handle());
+    crate::page_ends::watch_main_thread(app.handle());
     // Before any window opens, so the list is kept from the first.
     #[cfg(desktop)]
     crate::open_windows_track::start(app.handle());
