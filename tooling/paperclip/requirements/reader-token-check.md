@@ -4,11 +4,11 @@
 - Since: unreleased
 - Source: HAL-18132 item 8 (checking the reader token after a key rotation); the host mints the read-only App's token every 10 minutes with a 1 hour lifetime, and the plugin never mints and never reads the App key
 
-The PR watcher shall ask GitHub what its `githubToken` reaches (`GET /installation/repositories`, read-only) at a worker's first pass and then at most once an hour, before it reads anything else with the token. After a finding that keeps it from using the token, it shall ask again at the first pass that reads a different token.
+The PR watcher shall ask GitHub what its `githubToken` reaches (`GET /installation/repositories`, read-only) at a worker's first pass and then at most once an hour, before it reads anything else with the token. After a finding that keeps it from using the token, it shall ask again at the first pass that reads a different token, and at each pass after it until GitHub answers for that token.
 
 If the setting, trimmed, holds anything but visible ASCII (such as two tokens joined by a line break), then the PR watcher shall send no request with it, shall post one alert "reader token malformed" and shall run no pass with it.
 
-Only the PR watcher is gated by this check: merge control reads with the same setting on its own, and gating it is a follow-up of HAL-18132.
+Only the PR watcher is gated by this check: merge control reads with the same setting on its own, and gating it is follow-up HAL-22817.
 
 If a repository of the configured projects (the settings' repositories and every project's under the same owners) isn't in the token's list, then the PR watcher shall post one alert on the reader alert task naming that repository.
 

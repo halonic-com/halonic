@@ -326,6 +326,26 @@ verifies("paperclip.reader-token-check", () => {
       expect(await check(ctx, fetch, minutes(10))).toBe("tok-new");
       expect(asked).toHaveLength(before + 1);
     });
+
+    test(`a new token after a ${refused} finding whose first check gets no answer is asked about again at the next pass`, async () => {
+      const tokens = ["tok-old"];
+      const { ctx, logs } = setUp(tokens);
+      const writable = { full_name: "halonic-com/halonic", permissions: { push: true } };
+      const answers: Record<string, readonly Repository[] | number | Error> = {
+        "tok-old": refused === 401 ? 401 : [writable],
+        "tok-new": new TypeError("fetch failed", { cause: { code: "ECONNRESET" } }),
+      };
+      const { fetch, asked } = gitHub(answers);
+
+      expect(await check(ctx, fetch, start)).toBeUndefined();
+      tokens[0] = "tok-new";
+      const before = asked.length;
+      expect(await check(ctx, fetch, minutes(10))).toBeUndefined();
+      expect(logs.at(-1)).toContain("isn't checked yet");
+      answers["tok-new"] = projectRepos.map(readOnly);
+      expect(await check(ctx, fetch, minutes(20))).toBe("tok-new");
+      expect(asked).toHaveLength(before + 2);
+    });
   }
 
   test("a list without permissions alerts once that the write check didn't run, and uses the token", async () => {

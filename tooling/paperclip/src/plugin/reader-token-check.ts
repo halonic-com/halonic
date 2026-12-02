@@ -26,7 +26,7 @@ import { readSecret } from "./secret-setting.ts";
  * that clears and comes back alerts again. A token GitHub refuses, one that
  * may write, or a setting that isn't a token's form isn't used for reads, so
  * the watcher runs no pass with it. Merge control reads with the same setting
- * on its own and isn't gated by this check yet (HAL-18132 follow-up).
+ * on its own and isn't gated by this check yet (follow-up HAL-22817).
  */
 
 /** How often GitHub is asked about the token. */
@@ -43,6 +43,8 @@ interface Seen {
   readonly since: number;
   /** When GitHub last answered the check, ms; missing before the first answer. */
   readonly checkedAt?: number;
+  /** The digest of the token that answer was for; a new token is asked about until GitHub answers for it. */
+  readonly checkedDigest?: string;
   /** The findings of that answer. */
   readonly findings: readonly string[];
   /** Its write permissions, with their repositories, for the alert's text. */
@@ -161,7 +163,7 @@ function checkDue(before: Seen | undefined, digest: string, now: number): boolea
   if (before?.checkedAt === undefined || now - before.checkedAt >= tokenCheckMinutes * 60_000) {
     return true;
   }
-  return tokenUnusable(before.findings) !== undefined && digest !== before.digest;
+  return tokenUnusable(before.findings) !== undefined && digest !== before.checkedDigest;
 }
 
 /**
@@ -173,7 +175,7 @@ async function seenNow(
   ctx: ReaderTokenApi,
   options: ReaderTokenOptions,
   read: string,
-): Promise<{ readonly token: string; readonly seen: Seen }> {
+): Promise<{ readonly token: string | undefined; readonly seen: Seen }> {
   const memory = seenBy.get(ctx.state) ?? new Map<string, Seen>();
   seenBy.set(ctx.state, memory);
   const now = options.now.getTime();
@@ -188,7 +190,13 @@ async function seenNow(
     const checked = await checkToken(ctx, options, token);
     if (checked !== undefined) {
       used = checked.token;
-      seen = { ...seen, checkedAt: now, findings: checked.findings, writes: checked.writes };
+      seen = {
+        ...seen,
+        checkedAt: now,
+        checkedDigest: digestOf(used),
+        findings: checked.findings,
+        writes: checked.writes,
+      };
     }
   }
   const digest = digestOf(used);
@@ -196,7 +204,7 @@ async function seenNow(
     seen = { ...seen, digest, since: now };
   }
   memory.set(options.companyId, seen);
-  return { token: used, seen };
+  return { token: token === undefined ? undefined : used, seen };
 }
 
 /** The findings this pass reports: the last answer's, and a setting not rotated for too long. */
@@ -250,6 +258,14 @@ async function alertNew(
   }
 }
 
+/** Why the pass runs nothing: the token's finding, or a new token GitHub hasn't answered for yet. */
+function unusableText(unusable: string, seen: Seen): string {
+  if (seen.checkedDigest !== undefined && seen.checkedDigest !== seen.digest) {
+    return `the reader token isn't checked yet; the one before it was ${unusable}`;
+  }
+  return `the reader token is ${unusable}`;
+}
+
 /**
  * The reader token for this pass, checked; undefined when the setting can't
  * be read (reported once per start) or the token mustn't be used for reads.
@@ -267,7 +283,7 @@ export async function checkedReaderToken(
   await alertNew(ctx, options, findings, seen.writes);
   const unusable = tokenUnusable(findings);
   if (unusable !== undefined) {
-    ctx.logger.error(`PR watcher: the reader token is ${unusable}; it runs no pass with it.`, {
+    ctx.logger.error(`PR watcher: ${unusableText(unusable, seen)}; it runs no pass with it.`, {
       companyId: options.companyId,
     });
     return undefined;
