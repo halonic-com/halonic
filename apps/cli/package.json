@@ -50,6 +50,8 @@
     "@halonicjs/adapter-secrets-file": "workspace:*",
     "@halonicjs/adapter-system-node": "workspace:*",
     "@halonicjs/adapter-token-store": "workspace:*",
+    "@halonicjs/adapter-toolscript-check": "workspace:*",
+    "@halonicjs/adapter-toolscript-quickjs": "workspace:*",
     "@halonicjs/adapter-toolscript-quickjs-node": "workspace:*",
     "@halonicjs/adapter-workspace-engine-node": "workspace:*",
     "@halonicjs/adapter-workspace-models": "workspace:*",
@@ -75,6 +77,8 @@
     "@halonicjs/target-node-runtime": "workspace:*",
     "@halonicjs/target-paperclip-runtime": "workspace:*",
     "@halonicjs/test-runner": "workspace:*",
+    "@halonicjs/toolscript": "workspace:*",
+    "@halonicjs/toolscript-host": "workspace:*",
     "@halonicjs/words": "workspace:*",
     "@halonicjs/workflow": "workspace:*",
     "@halonicjs/workspace": "workspace:*"
