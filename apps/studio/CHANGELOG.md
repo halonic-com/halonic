@@ -1,5 +1,19 @@
 # @halonicjs/app-studio
 
+## 0.2.3
+
+### Patch Changes
+
+- b18206a: In a code folder without items, Home's Get set up now shows its one row, **Add an agent to this folder**, with a plus in the circle instead of the number "1", so it no longer reads as the first step of a missing list.
+- c679156: The sidebar no longer has a Studio | Files switch: Code on the rail is the one way to the file tree. A file tab's Rename and Go to Files, a broken file's Show in Files and the Library's Open the docs folder now open Code's page with the file's row in its list column.
+- 33c4324: On Windows, opening Halonic Inbox or Halonic Messenger again while its window is already open now just brings that window to the front. Before, every Halonic window could stop responding to clicks and keys until that window was closed.
+- 78163a3: In a narrow Inbox, after you close "Your first run is done.", the line under the list and its **Run again** now sit just under "Nothing is waiting for you.", so the two read as one empty state instead of two lines far apart.
+- 2cab08f: Inbox: when **Show folder** fails, the card says "Couldn't show the folder: your file manager didn't
+  open it." once, with **Copy details** holding the system's reason, instead of showing that reason.
+  The card for an approval Halonic can't confirm now says "Halonic" and "quit Halonic and open it
+  again" in place of "Studio" and "close Studio".
+- b032058: On a phone, the Inbox or Home opened alone with `?app=` now runs edge to edge on one background, as the normal phone layout does, and shows its heading, "Inbox" or "Home", at the top.
+
 ## 0.2.2
 
 ### Patch Changes
