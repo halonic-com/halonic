@@ -67,9 +67,14 @@ test("at 390 × 844 the served Inbox alone runs edge to edge, the card's title i
   await page.locator("[data-inbox-rows]").getByText("Approve reply 12?", { exact: true }).click();
   const item = page.locator('[data-pane="item"]');
   await expect(item).toBeVisible();
-  // With one pane the open card slides in; measure where it comes to rest.
+  // With one pane the open card slides in; measure where it comes to rest. An endless animation
+  // in the card, such as a spinner, can't be finished and moves nothing, so it's left running.
   await item.evaluate((element) => {
-    for (const animation of element.getAnimations({ subtree: true })) animation.finish();
+    for (const animation of element.getAnimations({ subtree: true })) {
+      if (animation.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY) {
+        animation.finish();
+      }
+    }
   });
   const look = await item.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -80,7 +85,8 @@ test("at 390 × 844 the served Inbox alone runs edge to edge, the card's title i
     };
   });
   expect(look).toEqual({ x: 0, border: "0px", radius: "0px" });
-  const title = item.locator("h2", { hasText: "Approve reply 12?" });
+  // The header's title, not the card's own heading with the same words.
+  const title = item.locator("h2.truncate", { hasText: "Approve reply 12?" });
   await expect(title).toBeVisible();
   const fits = await title.evaluate((element) => element.scrollWidth <= element.clientWidth);
   expect(fits).toBe(true);
