@@ -41,7 +41,9 @@ $images
 export const closeTopLevelWindowsScript = `
 $name = [IO.Path]::GetFileNameWithoutExtension($env:CLICK_TEST_EXE)
 $processes = @(Get-Process -Name $name -ErrorAction SilentlyContinue)
-foreach ($process in $processes) { [void]$process.CloseMainWindow() }
+foreach ($process in $processes) {
+  if (-not $process.CloseMainWindow()) { throw "$name ($($process.Id)) has no window to close" }
+}
 foreach ($process in $processes) {
   if (-not $process.WaitForExit(30000)) { throw "$name ($($process.Id)) still runs 30 s after its window was closed" }
 }

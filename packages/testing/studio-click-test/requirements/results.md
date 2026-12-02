@@ -16,5 +16,7 @@ The click test shall run every step in order and save a screenshot after each st
   then the steps after it are "not run", with the reason.
 - Given a step that throws, such as a lost WebDriver session,
   then it fails as `STEP_ERROR` with the message, so the table never blames the app for a driver error.
+- Given a WebDriver call that gets no answer, or none within 120 seconds,
+  then the call fails with an error naming its method and path, such as `DELETE /window`, and the step fails as `STEP_ERROR` with that message.
 - Given every step passed,
   then the table says so and the run exits 0; otherwise it exits 1.

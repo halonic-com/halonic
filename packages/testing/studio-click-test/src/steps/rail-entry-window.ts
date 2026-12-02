@@ -123,20 +123,40 @@ async function openFromMenu(context: StepContext): Promise<StepOutcome | undefin
 
 /**
  * The note for a menu pick that opened no Inbox window: the labels of the windows that are open,
- * and what Studio's page logged, such as the shell's refusal of `open_app_window`. Ends on
- * Studio's window.
+ * and what Studio's page logged, such as the shell's refusal of `open_app_window`. A window that
+ * closes while the step reads the labels shows as `?`. Ends on Studio's window.
  */
 async function whyNoWindow(context: StepContext): Promise<string> {
   const { driver } = context;
   const labels: string[] = [];
   for (const handle of await driver.windowHandles()) {
-    await driver.switchToWindow(handle);
-    labels.push((await driver.windowLabel().catch(() => "")) || "?");
+    labels.push((await labelOf(context, handle)) || "?");
   }
   await driver.switchToWindow(context.mainWindow);
-  const logged = await driver.runAsync(loggedErrorsScript, []).catch(String);
-  const errors = typeof logged === "string" && logged !== "" ? logged : "nothing";
-  return `No Inbox window opened from the menu. Open windows: ${labels.join(", ")}. The page logged: ${errors}.`;
+  return `No Inbox window opened from the menu. Open windows: ${labels.join(", ")}. ${await pageLog(context)}`;
+}
+
+/** What Studio's page logged since {@link watchErrorsScript}, or why that couldn't be read. */
+async function pageLog(context: StepContext): Promise<string> {
+  try {
+    const logged = await context.driver.runAsync(loggedErrorsScript, []);
+    const errors = typeof logged === "string" && logged !== "" ? logged : "nothing";
+    return `The page logged: ${errors}.`;
+  } catch (error) {
+    return `The page's log couldn't be read: ${error instanceof Error ? error.message : String(error)}.`;
+  }
+}
+
+/**
+ * The label of the window with that handle, switched to; `""` when it can't be read, such as for a
+ * window that closed after the handles were listed.
+ */
+async function labelOf(context: StepContext, handle: string): Promise<string> {
+  const { driver } = context;
+  return driver
+    .switchToWindow(handle)
+    .then(() => driver.windowLabel())
+    .catch(() => "");
 }
 
 /** The handle of the window labelled `inbox`, once it shows; `undefined` when none does in time. */
@@ -145,9 +165,7 @@ async function inboxWindow(context: StepContext): Promise<string | undefined> {
   for (let read = 0; read < windowWaitMs / pollEveryMs; read += 1) {
     for (const handle of await driver.windowHandles()) {
       if (handle === context.mainWindow) continue;
-      await driver.switchToWindow(handle);
-      const label = await driver.windowLabel().catch(() => "");
-      if (label === inboxWindowLabel) return handle;
+      if ((await labelOf(context, handle)) === inboxWindowLabel) return handle;
     }
     await context.sleep(pollEveryMs);
   }

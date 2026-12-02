@@ -355,7 +355,7 @@ export const commandTimeoutMs = 120_000;
 /**
  * Sends one WebDriver command and returns its `value`. A command that gets no answer, or none
  * within {@link commandTimeoutMs}, fails naming the method and path, so a step's note says which
- * call it was. `send` is `fetch`; tests give a fake.
+ * call it was. `send` is `fetch` and `timeoutMs` {@link commandTimeoutMs}; tests give others.
  */
 export async function command(
   base: string,
@@ -363,21 +363,27 @@ export async function command(
   path: string,
   body?: unknown,
   send: typeof fetch = fetch,
+  timeoutMs = commandTimeoutMs,
 ): Promise<unknown> {
+  const limit = new AbortController();
+  const timer = setTimeout(
+    () => limit.abort(new Error(`no answer within ${timeoutMs / 1000} s`)),
+    timeoutMs,
+  );
   const init: RequestInit = {
     method,
     headers: { "content-type": "application/json" },
-    signal: AbortSignal.timeout(commandTimeoutMs),
+    signal: limit.signal,
   };
   if (body !== undefined) init.body = JSON.stringify(body);
+  let parsed: unknown;
   let response: Response;
   try {
-    response = await send(`${base}${path}`, init);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new WebDriverError("no answer", `${method} ${path || "/"}: ${reason}`);
+    response = await answerTo(send, `${base}${path}`, init, `${method} ${path || "/"}`);
+    parsed = await response.json();
+  } finally {
+    clearTimeout(timer);
   }
-  const parsed: unknown = await response.json();
   const value = isRecord(parsed) ? parsed["value"] : undefined;
   if (!response.ok) {
     const error =
@@ -388,6 +394,21 @@ export async function command(
     throw new WebDriverError(error, message);
   }
   return value;
+}
+
+/** `send`'s answer to one call; a call with no answer fails naming it, such as `DELETE /window`. */
+async function answerTo(
+  send: typeof fetch,
+  url: string,
+  init: RequestInit,
+  call: string,
+): Promise<Response> {
+  try {
+    return await send(url, init);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new WebDriverError("no answer", `${call}: ${reason}`);
+  }
 }
 
 function readString(value: unknown, key: string): string {

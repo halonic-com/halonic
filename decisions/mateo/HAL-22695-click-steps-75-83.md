@@ -1,6 +1,6 @@
-# Decision: the rail entry window step opens Inbox's menu with a right-click
+# Decision: the rail entry window step opens Inbox's menu with a right-click, and the click test finds the folder picker by its box's id
 
-- Approval: HAL-22695 (A0 delta for 0.2.2 on HAL-22685, Low 2); Liam signs this note in review
+- Approval: https://paperclip.halonic.com/HAL/issues/HAL-22695 (A0 delta for 0.2.2 on HAL-22685, Low 2); Liam signs this note in review
 - Kind: internal
 
 ## What changes
@@ -13,6 +13,19 @@ closes an Inbox window an earlier step left open, and it closes Inbox's window t
 `Halonic Inbox.exe`, as its close button does, not with WebDriver's close. Nothing else in the step
 changes.
 
+`studio-click-test.code-folder-open-step` finds the shell's folder picker as a dialog window with a
+Select Folder button, among the desktop's windows and among each one's children, since the picker
+is owned by Studio's window. It takes the folder's box by its name `Folder:` or by the common
+dialog's id for it (1152 or 1148), or else the dialog's own Win32 Edit window under one of those
+ids, whose text it sets with WM_SETTEXT.
+
+`studio-click-test.pointer-clicks` adds the right click (button 2, which the page hears as
+`contextmenu`) that the rail entry window step uses. `studio-click-test.results` adds that a
+WebDriver call with no answer within 120 seconds fails naming its method and path, so the step's
+`STEP_ERROR` says which call hung. `studio-click-test.paperclip-steps` item 13 now says the click
+test never closes the app's windows with WebDriver's close, since the rail entry window step closes
+Inbox's frame.
+
 ## Why
 
 The click opens the entry's page, which then takes the focus for its heading. Shift F10 went to the
@@ -23,6 +36,14 @@ opens the menu, and the click test still checks that the menu opens one Inbox wi
 
 With the right-click, the run on Runs reached the menu but no window followed, and the note said
 nothing more; the step now runs on Inbox (HAL-22694), and a `NO_WINDOW` says why.
+
+On the runner, step 83 found no picker: UI Automation lists an owned dialog under its owner, not
+under the desktop, and the picker showed no edit box named `Folder:`, only the search box. The
+common dialog's ids for the folder box are the same on every Windows, so the step finds the box
+by them.
+
+Without a limit, a WebDriver call the driver never answered waited for Node's own 5 minutes and
+failed as a bare "fetch failed", which named no call.
 
 On Inbox, the Start menu shortcut steps before it leave Inbox's own window open (studio-preview
 run 46752383805). The menu then only brings that window forward, and the count of one window more
@@ -36,9 +57,14 @@ closes it.
 
 ## What does not change
 
-`shell.rail-entry-window` and the app. The step's place, waits and other failure codes. Its tests
-keep their `expect` calls and add one for the `NO_WINDOW` note and one for an Inbox window left open.
+`shell.rail-entry-window` and the app. Both steps' places, waits and failure codes. The rail entry
+window step's tests keep their `expect` calls and add ones for the `NO_WINDOW` note and for an Inbox
+window left open; the code folder step's tests keep theirs.
 
 ## Covers
 
+- studio-click-test.code-folder-open-step
+- studio-click-test.paperclip-steps
+- studio-click-test.pointer-clicks
 - studio-click-test.rail-entry-window-step
+- studio-click-test.results

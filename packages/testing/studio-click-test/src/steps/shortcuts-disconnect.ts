@@ -13,7 +13,7 @@ import { closeDialogs, onWorkspace, openConnections, openDialog } from "./open-d
  * up in this session. No step opened the Inbox window before, so it must be a
  * new one, showing Needs you (empty after step 9's answer); Messenger's, open
  * since step 9, must show the seeded chat. The test never closes the app's
- * windows: WebDriver's close left a shortcut with no window (run 45730163649).
+ * windows with WebDriver's close: it left a shortcut with no window (run 45730163649).
  * Each page must sit in its app's frame (HAL-20480): one top-level window of
  * `<shortcut>.exe`, no new top-level window of Halonic.exe, and a second start
  * of the shortcut opens no second frame.

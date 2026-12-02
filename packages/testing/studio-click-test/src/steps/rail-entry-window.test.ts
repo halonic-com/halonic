@@ -1,6 +1,7 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
+import type { StepContext } from "../runner.ts";
 import { clickTestSteps } from "../steps.ts";
 import { railNav } from "./rail-current.ts";
 import { inboxOnRail, openInNewWindowItem, railEntryWindow } from "./rail-entry-window.ts";
@@ -115,6 +116,30 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     await expect(railEntryWindow.run(refusing.context)).resolves.toMatchObject({
       code: "NO_WINDOW",
       note: "No Inbox window opened from the menu. Open windows: main. The page logged: The inbox window didn't open: failed.",
+    });
+
+    // A window that closes while the labels are read, and a log that can't be read, still give
+    // NO_WINDOW, not STEP_ERROR, and the note says the log couldn't be read (HAL-22695).
+    const vanishing = studioThat("nothing");
+    const driver = vanishing.context.driver;
+    const context: StepContext = {
+      ...vanishing.context,
+      driver: {
+        ...driver,
+        windowHandles: async () => [...(await driver.windowHandles()), "gone"],
+        switchToWindow: async (handle) => {
+          if (handle === "gone") throw new Error("no such window");
+          await driver.switchToWindow(handle);
+        },
+        runAsync: async (script, args) => {
+          if (script.includes("__clickTestErrors ?? []")) throw new Error("javascript error");
+          return driver.runAsync(script, args);
+        },
+      },
+    };
+    await expect(railEntryWindow.run(context)).resolves.toMatchObject({
+      code: "NO_WINDOW",
+      note: "No Inbox window opened from the menu. Open windows: main, ?. The page's log couldn't be read: javascript error.",
     });
 
     const noMenu = studioThat();
