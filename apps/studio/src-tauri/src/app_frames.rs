@@ -192,9 +192,17 @@ pub fn bring_forward<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()>
         window.show()?;
         return window.set_focus();
     };
-    if let Err(error) = halonic_app_frame::bring_forward(frame) {
-        halonic_shell_log::record("window", error);
-    }
+    // The frame shares its input with Halonic's windows (HAL-22776): moving
+    // it from a command's worker thread, which pumps no messages, stalled
+    // every window's input. The UI thread pumps them.
+    halonic_shell_log::record("diag", "bring_forward: frame queued for the UI thread");
+    window.run_on_main_thread(move || {
+        halonic_shell_log::record("diag", "bring_forward: frame on the UI thread starts");
+        if let Err(error) = halonic_app_frame::bring_forward(frame) {
+            halonic_shell_log::record("window", error);
+        }
+        halonic_shell_log::record("diag", "bring_forward: frame on the UI thread ran");
+    })?;
     window.set_focus()
 }
 
