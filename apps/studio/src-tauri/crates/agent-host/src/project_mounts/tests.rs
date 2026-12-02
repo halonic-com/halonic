@@ -199,39 +199,41 @@ fn project_mounts_keep_a_failed_mounts_stderr_out_of_the_shells_log() {
     let _file = ShellLogFile(file.clone());
     // The only test in this binary that starts the log.
     halonic_shell_log::start(file.clone());
+    // `printf`, not `echo`: dash's `echo` reads `\a` in the folder as an
+    // escape, so the folder would never reach the log whole, fix or not.
+    let failed_mount_script =
+        "read -r folder; printf 'mount: bad superblock on %s\\n' \"$folder\" >&2; exit 1";
     let folder = on_drive(r"Users\acme-person\Acme demo");
-    let failed_mount =
-        stand_in("read -r folder; echo \"mount: bad superblock on $folder\" >&2; exit 1");
     assert_eq!(
-        run_mount_step(failed_mount, &folder),
+        run_mount_step(stand_in(failed_mount_script), &folder),
         Err(WslError::Failed(Some(1)))
     );
-    // A logged step after it: once its line is in the log, the mount's
-    // stderr, had it been logged, would be there too.
-    let marker = "acme stderr marker";
-    let logged = stand_in(&format!("echo '{marker}' >&2"));
-    run_within_bytes(
-        logged,
-        Input::Given(std::process::Stdio::null()),
+    // The same script as a logged step after it, with another folder: it
+    // shows that a logged folder does reach the log whole, and once its line
+    // is there, the mount's stderr, had it been logged, would be there too.
+    let logged_folder = on_drive(r"Users\acme-other\Acme logged");
+    let logged = run_within_bytes(
+        stand_in(failed_mount_script),
+        Input::Bytes(format!("{logged_folder}\n").into_bytes()),
         Duration::from_secs(30),
-    )
-    .expect("the logged step ran");
+    );
+    assert_eq!(logged.map(drop), Err(WslError::Failed(Some(1))));
     let deadline = Instant::now()
         .checked_add(Duration::from_secs(10))
         .expect("a deadline");
     let log = loop {
         let log = std::fs::read_to_string(&file).unwrap_or_default();
-        if log.contains(marker) || Instant::now() >= deadline {
+        if log.contains(&logged_folder) || Instant::now() >= deadline {
             break log;
         }
         std::thread::sleep(Duration::from_millis(20));
     };
     assert!(
-        log.contains(marker),
-        "the logged step's stderr reached the log"
+        log.contains(&logged_folder),
+        "the logged step's folder reached the log whole: {log}"
     );
     assert!(
-        !log.contains("acme-person"),
-        "the folder stayed out of the log: {log}"
+        !log.contains(&folder),
+        "the mount's folder stayed out of the log: {log}"
     );
 }
