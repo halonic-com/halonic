@@ -1,8 +1,14 @@
 import { verifies } from "@halonicjs/testing-spec";
 import { PLUGIN_RPC_ERROR_CODES } from "@paperclipai/plugin-sdk";
 import { expect, test, vi } from "vitest";
+import { type JobApi, runWatcher } from "./job.ts";
 import { paperclipReach, type ReachApi } from "./paperclip-reach.ts";
-import { unreachableCall, unreachableFetch, unreachableResponse } from "./paperclip-unreachable.ts";
+import {
+  LoggedFailures,
+  unreachableCall,
+  unreachableFetch,
+  unreachableResponse,
+} from "./paperclip-unreachable.ts";
 import { resolveSecretSetting } from "./secret-setting.ts";
 
 const companyId = "company-1";
@@ -179,6 +185,23 @@ verifies("paperclip.paperclip-unreachable", () => {
     await pass(companyId, at(0));
     expect(unreachableLines(fake.lines)).toHaveLength(1);
     expect(fake.lines.join("\n")).not.toContain("not configured");
+  });
+
+  test("an unreachable PR watcher pass ends without an error of its own", async () => {
+    const down = { value: true };
+    const fake = fakeContext(down);
+    const githubToken = { type: "secret_ref", secretId: "secret-1" };
+    Object.assign(fake.ctx.config, { get: async () => ({ githubToken }) });
+    const reach = reachOf(fake.ctx);
+    const context = reach.context as unknown as JobApi;
+    const pass = reach.guard("pr-watch", (company, now) =>
+      runWatcher(context, now, async () => [company]),
+    );
+    await pass(companyId, at(0));
+    expect(unreachableLines(fake.lines)).toHaveLength(1);
+    // With Paperclip back, the watcher's own count of failures still fails the job.
+    down.value = false;
+    await expect(pass(companyId, at(1))).rejects.toThrow(LoggedFailures);
   });
 
   test.each([

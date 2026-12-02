@@ -3,6 +3,7 @@ import type { PluginConfigClient, PluginIssuesClient, PluginLogger } from "@pape
 import { amsterdamTime } from "../amsterdam-time.ts";
 import { readSettings } from "./job.ts";
 import {
+  LoggedFailures,
   PaperclipUnreachable,
   reasonText,
   type Unreachable,
@@ -159,10 +160,14 @@ function watchedContext<Context extends object>(ctx: Context, watch: Watch): Con
   });
 }
 
-/** Whether a pass's own error is the outage it hit, not a bug of its own. */
+/**
+ * Whether a pass's own error is the outage it hit, not a bug of its own:
+ * the outage itself, or a count of failures the pass already logged.
+ */
 function isOutage(error: unknown): boolean {
   return (
     error instanceof PaperclipUnreachable ||
+    error instanceof LoggedFailures ||
     unreachableCall(error) !== undefined ||
     unreachableFetch(error) !== undefined
   );

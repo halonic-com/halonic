@@ -294,7 +294,7 @@ export async function mergeControlPass(
     return undefined;
   }
   return await lock.run(companyId, (state) =>
-    lockedPass(ctx, state, companyId, now, readFacts, settings, firstTurn(lock, companyId)),
+    lockedPass(ctx, state, companyId, now, readFacts, settings, lock),
   );
 }
 
@@ -353,11 +353,12 @@ async function lockedPass(
   now: Date,
   readFacts: MergeFactsReader,
   settings: MergeControlSettings,
-  first: boolean,
+  lock: PassLock,
 ): Promise<PassResult> {
   const stored = await loadMergeControl(stateClient, companyId);
   const info = (line: string) => ctx.logger.info(`Merge control: ${line}`, { companyId });
-  if (first && stored.lastPassAt !== undefined) {
+  // Used up only once the state read worked, so a first pass that failed on it still says it later.
+  if (firstTurn(lock, companyId) && stored.lastPassAt !== undefined) {
     // A new worker over stored state: Paperclip restarted, or the plugin was reinstalled.
     info(`resumed after restart (last pass ${stored.lastPassAt})`);
   }

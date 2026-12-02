@@ -23,6 +23,9 @@ const keepMs = 7 * 24 * 60 * 60_000;
 /** How many of the target's newest comments are searched for a marker. */
 const newestComments = 50;
 
+/** A found review task in these is never reused: Paperclip won't wake it. */
+const closedStatuses: ReadonlySet<string> = new Set(["done", "cancelled"]);
+
 /** The origin of a review task merge control creates, so it can be found again. */
 export const reviewTaskOrigin = `plugin:${manifest.id}:merge-control-review` as const;
 
@@ -62,7 +65,7 @@ export interface SentLog {
     task: string,
     send: (marker: string) => Promise<void>,
   ): Promise<"sent" | "already">;
-  /** Creates a task once per key: answers the earlier attempt's task when there is one. */
+  /** Creates a task once per key: answers the earlier attempt's task when one is still open. */
   task(key: string, create: (originId: string) => Promise<string>): Promise<string>;
 }
 
@@ -102,10 +105,11 @@ export async function sentLog(
         companyId,
         originKind: reviewTaskOrigin,
         originId: key,
-        limit: 1,
       });
-      if (found[0] !== undefined) {
-        return found[0].id;
+      // A close step may have closed it since (the ask went away and came back): a new one then.
+      const open = found.find((issue) => !closedStatuses.has(issue.status));
+      if (open !== undefined) {
+        return open.id;
       }
       await record(key);
       return await create(key);

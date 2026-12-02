@@ -37,17 +37,25 @@ function noraPull(changes: Partial<GatePull> = {}): GatePull {
 
 function fakeHost() {
   let made = 0;
-  const origins = new Map<string, string>();
+  const statuses = new Map<string, string>();
+  const origins: { id: string; originId: string }[] = [];
   const create = vi.fn(async (input: { assigneeAgentId?: string; originId?: string }) => {
     const id = `task-${++made}`;
-    origins.set(input.originId ?? "", id);
+    origins.push({ id, originId: input.originId ?? "" });
     return { id, ...input };
   });
-  const list = vi.fn(async (input: { originId?: string }) => {
-    const id = origins.get(input.originId ?? "");
-    return id === undefined ? [] : [{ id }];
+  // Every status, as the SDK's host lists them.
+  const list = vi.fn(async (input: { originId?: string }) =>
+    origins
+      .filter((origin) => origin.originId === input.originId)
+      .map(({ id }) => ({ id, status: statuses.get(id) ?? "todo" })),
+  );
+  const update = vi.fn(async (id: string, patch: { status?: string }) => {
+    if (patch.status !== undefined) {
+      statuses.set(id, patch.status);
+    }
+    return {};
   });
-  const update = vi.fn(async () => ({}));
   const comments: { task: string; body: string }[] = [];
   const createComment = vi.fn(async (task: string, body: string, _companyId: string) => {
     comments.push({ task, body });
@@ -56,8 +64,7 @@ function fakeHost() {
   const listComments = vi.fn(async (task: string) =>
     comments.filter((comment) => comment.task === task),
   );
-  const requestWakeup = vi.fn(async () => ({}));
-  const statuses = new Map<string, string>();
+  const requestWakeup = vi.fn(async (_task: string, _companyId: string, _options: object) => ({}));
   // A made task by its id, with the status the fake keeps; anything else is the author's task.
   const get = vi.fn(async (id: string) =>
     id.startsWith("task-")
@@ -92,6 +99,7 @@ async function passOf(
   read: MergeSnapshot,
   before: ReviewerTasks = {},
   settings: ReviewerTaskSettings = live,
+  state = freshState(),
 ): Promise<ReviewerTasks> {
   return await reviewerTasksPass(ctx, {
     companyId: "c",
@@ -100,9 +108,23 @@ async function passOf(
     rules: testSettings,
     settings,
     before,
-    sent: await sentLog(ctx, freshState(), "c", new Date()),
+    sent: await sentLog(ctx, state, "c", new Date()),
   });
 }
+
+/** #6833 on a newer head, with Liam's approval on it. */
+const securityOnNewHead = () =>
+  securityPull({
+    head: headOf(6833, 1),
+    texts: [said(`Liam: approved on head \`${headOf(6833, 1).slice(0, 7)}\``)],
+  });
+
+/** Each wake's task and idempotency key, in order. */
+const wakesOf = (host: ReturnType<typeof fakeHost>) =>
+  host.requestWakeup.mock.calls.map(([task, , options]) => ({
+    task,
+    key: (options as { idempotencyKey?: string }).idempotencyKey,
+  }));
 
 verifies("paperclip.merge-control-reviewer-tasks", () => {
   test("a gate waiting for Julian's security sign-off gives Julian exactly one task", async () => {
@@ -204,11 +226,7 @@ verifies("paperclip.merge-control-restart", () => {
     expect(await passOf(host.ctx, read)).toEqual(tasks);
     expect(host.create).toHaveBeenCalledTimes(1);
 
-    const newHead = securityPull({
-      head: headOf(6833, 1),
-      texts: [said(`Liam: approved on head \`${headOf(6833, 1).slice(0, 7)}\``)],
-    });
-    const woken = snapshot({ pulls: [newHead] });
+    const woken = snapshot({ pulls: [securityOnNewHead()] });
     await passOf(host.ctx, woken, tasks);
     // Thrown before its save: the next pass has the old state again, and finds the comment's key.
     await passOf(host.ctx, woken, tasks);
@@ -219,13 +237,54 @@ verifies("paperclip.merge-control-restart", () => {
     expect(host.create).toHaveBeenCalledTimes(1);
   });
 
+  test("the wake asked for again carries the first attempt's idempotency key", async () => {
+    const host = fakeHost();
+    const read = snapshot({ pulls: [securityPull()] });
+    const tasks = await passOf(host.ctx, read);
+    await passOf(host.ctx, read);
+    const woken = snapshot({ pulls: [securityOnNewHead()] });
+    await passOf(host.ctx, woken, tasks);
+    await passOf(host.ctx, woken, tasks);
+    const [made, madeAgain, newHead, newHeadAgain] = wakesOf(host);
+    expect(wakesOf(host)).toHaveLength(4);
+    expect(made).toEqual({
+      task: "task-1",
+      key: `merge-control reviewer 6833:julian@${headOf(6833)}`,
+    });
+    expect(madeAgain).toEqual(made);
+    expect(newHead?.task).toBe("task-1");
+    expect(newHead?.key).toContain(`6833:julian@${headOf(6833, 1)}`);
+    expect(newHeadAgain).toEqual(newHead);
+  });
+
+  test("an ask that comes back on the same head after its task was closed gets a new open task", async () => {
+    const host = fakeHost();
+    const read = snapshot({ pulls: [noraPull()] });
+    const tasks = await passOf(host.ctx, read);
+    // Nora's approval withdrawn: the close step closes task-1; given again on the same head.
+    const closed = await passOf(host.ctx, snapshot({ pulls: [noraPull({ texts: [] })] }), tasks);
+    expect(host.statuses.get("task-1")).toBe("done");
+    expect(await passOf(host.ctx, read, closed)).toMatchObject({ "6678:liam": { task: "task-2" } });
+    expect(wakesOf(host).at(-1)?.task).toBe("task-2");
+  });
+
+  test("the key is in the plugin state after a send and after a failed one", async () => {
+    const host = fakeHost();
+    const state = freshState();
+    const tasks = await passOf(host.ctx, snapshot({ pulls: [securityPull()] }), {}, live, state);
+    host.createComment.mockRejectedValueOnce(new Error("Paperclip unavailable"));
+    await passOf(host.ctx, snapshot({ pulls: [securityOnNewHead()] }), tasks, live, state);
+    const sent = await state.get({ stateKey: "sent" });
+    expect(Object.keys(sent as object)).toEqual([
+      `review-julian:6833:${headOf(6833)}`,
+      `review-julian-new-head:6833:${headOf(6833, 1)}`,
+    ]);
+  });
+
   test("a wake whose comment failed to post is sent on the next pass", async () => {
     const host = fakeHost();
     const tasks = await passOf(host.ctx, snapshot({ pulls: [securityPull()] }));
-    const newHead = securityPull({
-      head: headOf(6833, 1),
-      texts: [said(`Liam: approved on head \`${headOf(6833, 1).slice(0, 7)}\``)],
-    });
+    const newHead = securityOnNewHead();
     host.createComment.mockRejectedValueOnce(new Error("Paperclip unavailable"));
     await passOf(host.ctx, snapshot({ pulls: [newHead] }), tasks);
     await passOf(host.ctx, snapshot({ pulls: [newHead] }), tasks);

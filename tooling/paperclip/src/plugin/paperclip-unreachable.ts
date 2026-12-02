@@ -32,6 +32,14 @@ export class PaperclipUnreachable extends Error {
   }
 }
 
+/**
+ * A pass's closing error that only counts failures it already logged one
+ * by one, such as the PR watcher's tasks it couldn't check. In a pass that
+ * hit an outage those failures are the outage's, so the guard doesn't
+ * throw it again; each one is still in the log.
+ */
+export class LoggedFailures extends Error {}
+
 const transportCodes: readonly unknown[] = [
   PLUGIN_RPC_ERROR_CODES.TIMEOUT,
   PLUGIN_RPC_ERROR_CODES.WORKER_UNAVAILABLE,

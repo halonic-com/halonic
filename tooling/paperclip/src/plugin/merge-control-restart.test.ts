@@ -133,6 +133,29 @@ verifies("paperclip.merge-control-restart", () => {
     ]);
   });
 
+  test("a first pass whose state read fails still lets the next one log the resume line", async () => {
+    const db = database();
+    const facts = async () => ({ snapshot: snapshot({ pulls: [pull(5)] }), observed: [] });
+    const first = worker(db);
+    await mergeControlPass(first.ctx, first.lock, companyId, now, facts);
+    const restarted = worker(db);
+    const later = new Date(now.getTime() + 6 * 60_000);
+    // Paperclip still coming up: the restarted worker's first state read fails.
+    const read = db.get;
+    db.get = async () => {
+      db.get = read;
+      throw new Error("worker RPC host is not running");
+    };
+    await expect(
+      mergeControlPass(restarted.ctx, restarted.lock, companyId, later, facts),
+    ).rejects.toThrow("not running");
+    await mergeControlPass(restarted.ctx, restarted.lock, companyId, later, facts);
+    await mergeControlPass(restarted.ctx, restarted.lock, companyId, later, facts);
+    expect(restarted.lines.filter((line) => line.includes("resumed after restart"))).toHaveLength(
+      1,
+    );
+  });
+
   test("a shadow diff posted before a lost state save isn't posted again", async () => {
     const db = database();
     const posted: string[] = [];
