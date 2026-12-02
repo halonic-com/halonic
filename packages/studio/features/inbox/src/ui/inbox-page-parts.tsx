@@ -134,11 +134,16 @@ export function listClassOf(
   return listPaneClass(onePane, itemOpen, framed);
 }
 
-/** The list's scrolling rows. On the window's frame they end 8px from the framed panel. */
+/**
+ * The list's scrolling rows. On the window's frame they end 8px from the framed panel. They are
+ * `relative` so a row's absolute parts (its `sr-only` "new", **Mark as read**, the avatar's dot)
+ * are placed in them and clipped with them, never against the window, which would then scroll
+ * (HAL-22735).
+ */
 export function listScrollClass(framed: boolean): string {
   return framed
-    ? "min-h-0 flex-1 overflow-y-auto ps-2 pb-4"
-    : "min-h-0 flex-1 overflow-y-auto px-2 pb-4";
+    ? "relative min-h-0 flex-1 overflow-y-auto ps-2 pb-4"
+    : "relative min-h-0 flex-1 overflow-y-auto px-2 pb-4";
 }
 
 /**

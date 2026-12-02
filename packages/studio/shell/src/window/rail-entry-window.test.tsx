@@ -212,6 +212,19 @@ verifies("shell.rail-entry-window", () => {
     await home.unmount();
   });
 
+  // jsdom lays nothing out, so the test checks the classes that make the page scroll in the
+  // panel; `e2e/home-window.spec.ts` scrolls a real one with the window kept still (HAL-22735).
+  it("scrolls the entry's page inside its panel, not the window", async () => {
+    const home = await mountEntry("home", "Home");
+
+    const scroller = element.querySelector("main > [data-rail-entry-page]");
+    expect([...(scroller?.classList ?? [])]).toEqual(
+      expect.arrayContaining(["min-h-0", "flex-1", "overflow-y-auto"]),
+    );
+    expect(scroller?.querySelector("h1")?.textContent).toBe("Home");
+    await home.unmount();
+  });
+
   // HAL-22697: as Studio's window's list column, 34% of the window, 180 to 380px.
   it("gives the entry's list the width Studio's window gives its list column", async () => {
     const runs = await mountRuns();

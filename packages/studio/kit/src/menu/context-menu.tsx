@@ -135,6 +135,13 @@ export function ContextMenu({ label, entries, target, onClose }: ContextMenuProp
   function hide(menu: HTMLElement): void {
     if (shown.current) {
       shown.current = false;
+      // With the focus in the menu, `hidePopover` gives it back to the element itself, while it is
+      // still hiding, and a tooltip that shows on that focus throws (HAL-22735). With the focus
+      // out first, `close` gives it back once the menu is hidden.
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && menu.contains(focused)) {
+        focused.blur();
+      }
       menu.hidePopover();
     }
   }
