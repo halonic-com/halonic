@@ -30,14 +30,18 @@ function studioWithReview(script: ReviewScript = {}): FakeStudio {
   const studio = fakeStudio("Acme");
   if (script.seeded !== undefined) studio.scriptAnswers.push(script.seeded);
   const bar = (shown: boolean) => studio.elements.set(acceptFileButton, shown ? 1 : 0);
+  // Code's page reads the review when it opens, and step 84 leaves Writer's file open in its
+  // pane, so a record seeded after Code's click shows no bar (HAL-22861).
+  let seededBeforeCode = false;
   // Code's list column mounts on the rail's click and shows its field only once its tree has
   // loaded: till then a skeleton stands in its place (HAL-21448).
   button(studio, "main", library);
   button(studio, "main", code, () => {
+    seededBeforeCode = studio.scripts.length > 0;
     if (treeLoads) studio.elements.set(filesTreeParts.search, 1);
   });
   button(studio, "main", fileRow, () => {
-    if (!barShows) return;
+    if (!barShows || !seededBeforeCode) return;
     bar(true);
     button(studio, "main", reviewWords.acceptFile.text, () => bar(!barGoes));
   });
@@ -70,12 +74,20 @@ verifies("studio-click-test.file-review-steps", () => {
       expect(studio.clicks).toEqual([library, code, fileRow, reviewWords.acceptFile.text]);
     });
 
-    it("fails as NOT_SEEDED with the answer, having opened no file", async () => {
+    it("fails as NOT_SEEDED with the answer, having opened neither Code nor a file", async () => {
       const studio = studioWithReview({ seeded: "NO_DEMO_FOLDER folder_not_open" });
       const outcome = await fileReviewBar.run(studio.context);
       expect(outcome).toMatchObject({ passed: false, code: "NOT_SEEDED" });
       expect(outcome.note).toContain("NO_DEMO_FOLDER folder_not_open");
-      expect(studio.clicks).not.toContain(fileRow);
+      expect(studio.clicks).toEqual([library]);
+    });
+
+    it("fails as NO_CODE_IN_RAIL without Code on the rail, and removes the review again", async () => {
+      const studio = studioWithReview();
+      studio.windows.get("main")?.buttons.delete(code);
+      const outcome = await fileReviewBar.run(studio.context);
+      expect(outcome).toMatchObject({ passed: false, code: "NO_CODE_IN_RAIL" });
+      expectSeededThenRemoved(studio);
     });
 
     it("waits for the search field while Code's list column still shows its skeleton", async () => {

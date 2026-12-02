@@ -7,8 +7,11 @@ import {
   reviewWords,
   seedReview,
 } from "./file-review-seed.ts";
-import { failure, inCodeList, waitForCount } from "./files-kit.ts";
+import { codeOnRail, failure, waitForCount } from "./files-kit.ts";
 import { filesTreeParts } from "./files-tree-parts.ts";
+import { onWorkspaceWithoutSettings } from "./open-demo.ts";
+import { openLibrary } from "./try-it.ts";
+import { inWideWindow } from "./wide-window.ts";
 
 /** How long a part may take to show, the tree its rows included. */
 const showWaitMs = 30_000;
@@ -22,8 +25,23 @@ export const fileReviewBar: Step = {
   id: "file-review-bar",
   title: "A file with the assistant's changes to review shows its review bar",
   requirements: ["files.ui.file-review", "studio.workspace-file-review"],
-  run: (context) => inCodeList(context, () => withSeededReview(context, showsReviewBar)),
+  run: (context) => inWideWindow(context, () => seedsThenOpensCode(context)),
 };
+
+async function seedsThenOpensCode(context: StepContext): Promise<StepOutcome> {
+  const workspace = await onWorkspaceWithoutSettings(context);
+  if (!workspace.passed) return workspace;
+  // Step 84 leaves Writer's file open in Code's pane, which reads the review when Code's page
+  // opens, and a record the page script writes tells it nothing: a click on the open file's row
+  // reads nothing again. So Library closes Code's page, and Code opens it after the seed (HAL-22861).
+  await openLibrary(context);
+  return withSeededReview(context, async () => {
+    if (!(await clickXPathWhenShown(context, codeOnRail, showWaitMs))) {
+      return failure(context, "NO_CODE_IN_RAIL", "Code isn't on the rail.");
+    }
+    return showsReviewBar(context);
+  });
+}
 
 /**
  * Seeds the review record, then runs `check`. A check that ends before Accept file decided the
