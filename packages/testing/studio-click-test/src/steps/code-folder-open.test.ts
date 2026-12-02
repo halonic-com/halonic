@@ -103,6 +103,19 @@ verifies("studio-click-test.code-folder-open-step", () => {
       ]);
     });
 
+    it("looks for the picker among the top-level windows' children, where its owner puts it", async () => {
+      // The shell parents the picker to Studio's window, so UI Automation lists it there and not
+      // as a child of the desktop (HAL-22815).
+      let script = "";
+      const run: RunPowershell = async (given) => {
+        script = given;
+        return { code: 0, output: "" };
+      };
+      await pickInFolderPicker(pickedFolder, 30_000, run);
+      expect(script).toContain("foreach ($window in $root.FindAll($children");
+      expect(script).toContain("Find-PickerIn $window");
+    });
+
     it("says when no picker showed in time, and passes on what the script printed", async () => {
       const notShown = fakeRunner({ code: 3, output: "" });
       await expect(pickInFolderPicker(pickedFolder, 30_000, notShown.run)).resolves.toBe(
