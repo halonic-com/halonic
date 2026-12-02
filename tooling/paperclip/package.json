@@ -14,7 +14,8 @@
     "build:plugin": "node src/plugin/build.ts",
     "build:seats-plugin": "node src/seats/plugin/build.ts",
     "build:gh-guard": "node src/gh-guard/build.ts",
-    "stepper-shapes": "node src/cli/stepper-shapes.ts"
+    "stepper-shapes": "node src/cli/stepper-shapes.ts",
+    "released-settings-schema": "node src/cli/released-settings-schema.ts"
   },
   "paperclipPlugin": {
     "manifest": "./dist/manifest.js",

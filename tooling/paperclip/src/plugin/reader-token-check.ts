@@ -184,7 +184,14 @@ async function seenNow(
   let used = token ?? read;
   let seen: Seen = before ?? { digest: digestOf(used), since: now, findings: [], writes: {} };
   if (token === undefined) {
-    seen = { digest: seen.digest, since: seen.since, findings: ["malformed"], writes: {} };
+    // The finding belongs to this setting, so a well-formed one after it reads as not checked yet.
+    seen = {
+      digest: seen.digest,
+      since: seen.since,
+      checkedDigest: digestOf(read),
+      findings: ["malformed"],
+      writes: {},
+    };
   } else if (checkDue(before, digestOf(token), now)) {
     // No answer to go by leaves the last findings, and the next pass asks again.
     const checked = await checkToken(ctx, options, token);

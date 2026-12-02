@@ -1,0 +1,718 @@
+{
+  "agentTools": {
+    "githubToken": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeQueueToken": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeControl": {
+      "type": "object",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeControl.mode": {
+      "type": "string",
+      "required": false,
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "shadow",
+        "act"
+      ]
+    },
+    "mergeControl.diffTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeControl.mergerLogin": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeControl.ciStatusUrl": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeControl.prometheusUrl": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergeControl.readBudgetPerHour": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "mergeControl.readLowAt": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "mergeControl.writeBudgetPerHour": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "mergeControl.writeLowAt": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "mergeControl.degradedIntervalMinutes": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "mergerWake": {
+      "type": "object",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergerWake.enabled": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "mergerWake.task": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "mergerWake.agent": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "branchUpdateToken": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "stackRebase": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "improvementsTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "stuckHours": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "runawayRunsPerDay": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "readerAlertTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "prWriteToken": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "verdictReviewers": {
+      "type": "object",
+      "required": false,
+      "hasDefault": false
+    },
+    "verdictReviewers.liam": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "verdictReviewers.julian": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "verdictReviewers.nora": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "verdictGate": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "repos": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "dryRun": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "fastTrackUnblocks": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "integer"
+    },
+    "fastTrackLabelAdder": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "fastTrackSharedLabelScope": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "mergeWatchersDryRun": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "liamWakeTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "julianWakeTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "noraWakeTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "unhandledTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "boardLineTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "handQueueBranches": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "precheckUrl": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "boardCheckerTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "boardAskWakeTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "chiefTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "seatSupervisorTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "redirectGhStatusCalls": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "ghGuardExemptAgents": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "boardCheckWritesForVersion": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "taskEffortWritesForVersion": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "paperclipApiUrl": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "paperclipApiKey": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "difficultyTaggerForVersion": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "frontBotEnabled": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "frontBotAnthropicKey": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "frontBotLookups": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "frontBotMemory": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "frontBotNotesEnabled": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "frontBotRunChoice": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "frontBotQuickEffort": {
+      "type": "string",
+      "required": false,
+      "hasDefault": true,
+      "enum": [
+        "minimal",
+        "low",
+        "medium"
+      ]
+    },
+    "frontBotQuickModel": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "taggerAnthropicKey": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "thinSpecCheckForVersion": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "thinSpecClarifier": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "effortReviewers": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "mergeWindowHours": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "trialResultsUrl": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "trialResultsTokenRef": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "trialResultsAgents": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "trialFindingsAgents": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "statePacket": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "wakeGate": {
+      "type": "string",
+      "required": false,
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "measure"
+      ]
+    },
+    "monitorDedupe": {
+      "type": "string",
+      "required": false,
+      "hasDefault": true,
+      "enum": [
+        "on",
+        "off"
+      ]
+    },
+    "wakeHoldEnabled": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "wakeHoldSeconds": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "chiefLine": {
+      "type": "object",
+      "required": false,
+      "hasDefault": false
+    },
+    "chiefLine.enabled": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "chiefLine.projectId": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "chiefLine.webhookHosts": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "chiefLine.prOutcomes": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "chiefLine.maxPerHour": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "chiefLine.noPostTasks": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover": {
+      "type": "object",
+      "required": false,
+      "hasDefault": false
+    },
+    "seatMover.mode": {
+      "type": "string",
+      "required": false,
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "shadow",
+        "act"
+      ]
+    },
+    "seatMover.reviewers": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.heavy": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.maxHeavyPerSeat": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.fastBurners": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.burnPerHour": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.pinned": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.resetFill": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.excludedSeats": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.sessionMovePercent": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.reviewerSessionMovePercent": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.targetHeadroomPercent": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.quotaFullMinutes": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.weekMovePercent": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.resetSoonHours": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.weekHardStopPercent": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.moveCooldownMinutes": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.readingMaxAgeMinutes": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.readingsPlugin": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "seatMover.logTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "seatMover.boardTask": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "seatMover.runCapMode": {
+      "type": "string",
+      "required": false,
+      "hasDefault": true,
+      "enum": [
+        "off",
+        "shadow",
+        "act"
+      ]
+    },
+    "seatMover.runCaps": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "seatMover.runCapRaiseBelowPercent": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    },
+    "seatMover.runCapRaisesPerHour": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    }
+  },
+  "seats": {
+    "seats": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "object"
+    },
+    "seats[].id": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "seats[].role": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false,
+      "enum": [
+        "pool",
+        "reserve",
+        "paid-api"
+      ]
+    },
+    "seats[].configDir": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "seats[].account": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "seats[].connectionId": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "seats[].resetGroup": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "movesEnabled": {
+      "type": "boolean",
+      "required": false,
+      "hasDefault": true
+    },
+    "proposalTaskId": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "userSeats": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "object"
+    },
+    "userSeats[].userId": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "userSeats[].seatId": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "seatUsageAgents": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "string"
+    },
+    "modelWindows": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "object"
+    },
+    "modelWindows[].modelPrefix": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "modelWindows[].window": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "scenarios": {
+      "type": "array",
+      "required": false,
+      "hasDefault": true,
+      "items": "object"
+    },
+    "scenarios[].id": {
+      "type": "string",
+      "required": true,
+      "hasDefault": false
+    },
+    "scenarios[].label": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "scenarios[].agents": {
+      "type": "array",
+      "required": false,
+      "hasDefault": false,
+      "items": "string"
+    },
+    "scenarios[].capDelta": {
+      "type": "integer",
+      "required": false,
+      "hasDefault": true
+    },
+    "scenarios[].model": {
+      "type": "string",
+      "required": false,
+      "hasDefault": false
+    },
+    "scenarios[].demandFactor": {
+      "type": "number",
+      "required": false,
+      "hasDefault": true
+    }
+  }
+}
