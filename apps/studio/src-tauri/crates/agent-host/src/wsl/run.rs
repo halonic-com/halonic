@@ -17,6 +17,16 @@ pub(crate) enum Input {
     Bytes(Vec<u8>),
 }
 
+/// Where a step's standard error goes.
+#[derive(Clone, Copy)]
+pub(crate) enum Stderr {
+    /// Into the shell's log, a line at a time, as `wsl`.
+    Logged,
+    /// Nowhere: the step's own errors can name a Windows folder, which the
+    /// log must never hold (requirement `studio.src-tauri.project-mounts`).
+    Dropped,
+}
+
 pub(super) fn run(command: Command, input: Input) -> Result<String, WslError> {
     run_within(command, input, Duration::MAX)
 }
@@ -37,7 +47,17 @@ pub(crate) fn run_within_bytes(
     input: Input,
     limit: Duration,
 ) -> Result<Vec<u8>, WslError> {
-    let ended = wait_within(command, input, limit)?;
+    run_within_bytes_to(command, input, limit, Stderr::Logged)
+}
+
+/// As [`run_within_bytes`], with the step's standard error going to `stderr`.
+pub(crate) fn run_within_bytes_to(
+    command: Command,
+    input: Input,
+    limit: Duration,
+    stderr: Stderr,
+) -> Result<Vec<u8>, WslError> {
+    let ended = wait_within(command, input, limit, stderr)?;
     let printed = ending(ended.status, ended.printed)?;
     // A step that ended well without all of its input must not count as done.
     ended.input_sent.map(|()| printed)
@@ -52,12 +72,14 @@ pub(super) struct Ended {
     pub(super) input_sent: Result<(), WslError>,
 }
 
-/// Runs `command` with `input` until it ends or `limit` has passed. The exit
-/// code is left to the caller: only the updater's codes mean [`ending`]'s errors.
+/// Runs `command` with `input` until it ends or `limit` has passed, its
+/// standard error going to `stderr`. The exit code is left to the caller:
+/// only the updater's codes mean [`ending`]'s errors.
 pub(super) fn wait_within(
     mut command: Command,
     input: Input,
     limit: Duration,
+    stderr: Stderr,
 ) -> Result<Ended, WslError> {
     let (stdin, bytes) = match input {
         Input::Given(stdin) => (stdin, None),
@@ -66,11 +88,15 @@ pub(super) fn wait_within(
     command
         .stdin(stdin)
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stderr(match stderr {
+            Stderr::Logged => Stdio::piped(),
+            Stderr::Dropped => Stdio::null(),
+        });
     without_console_window(&mut command);
     let mut child = command
         .spawn()
         .map_err(|error| WslError::Start(format!("wsl.exe could not start: {error}.")))?;
+    // A dropped stderr isn't piped, so there is nothing to log.
     log_stderr(&mut child, "wsl");
     // Written on another thread, so a step that doesn't read yet can't stall the wait.
     let writer = bytes.map(|bytes| {

@@ -1,11 +1,20 @@
 use std::ffi::OsStr;
 use std::path::Path;
 
+#[cfg(unix)]
+use std::process::Command;
+#[cfg(unix)]
+use std::time::{Duration, Instant};
+
+#[cfg(unix)]
+use super::run_mount_step;
 use super::{
     mount_project, project_mount_command, project_mount_name, project_name_allowed,
     project_unmount_command, windows_folder_allowed,
 };
 use crate::wsl::WslError;
+#[cfg(unix)]
+use crate::wsl::run::{Input, run_within_bytes};
 
 const WSL: &str = r"Z:\Windows\System32\wsl.exe"; // leak-guard: allow absolute-path an invented drive in a test
 
@@ -155,4 +164,76 @@ fn opened_workspaces_mount_name_always_passes_the_updaters_check() {
     let name = project_mount_name(&long, |name| name.len() < 95);
     assert!(project_name_allowed(&name), "{name:?}");
     assert!(name.len() <= 100);
+}
+
+/// The shell's log file for this test binary, removed when the test ends.
+#[cfg(unix)]
+struct ShellLogFile(std::path::PathBuf);
+
+#[cfg(unix)]
+impl Drop for ShellLogFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// A `sh -c` stand-in for `wsl.exe` running `script`.
+#[cfg(unix)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a test's programs share its console"
+)]
+fn stand_in(script: &str) -> Command {
+    let mut command = Command::new("/bin/sh");
+    command.args(["-c", script]);
+    command
+}
+
+/// Requirement `studio.src-tauri.project-mounts`: "never the folder". A
+/// failed `mount` can name its source on stderr, as util-linux's "bad
+/// superblock on <source>" does; that line must not reach the shell's log.
+#[cfg(unix)]
+#[test]
+fn project_mounts_keep_a_failed_mounts_stderr_out_of_the_shells_log() {
+    let file = std::env::temp_dir().join(format!("halonic-shell-log-{}", std::process::id()));
+    let _file = ShellLogFile(file.clone());
+    // The only test in this binary that starts the log.
+    halonic_shell_log::start(file.clone());
+    // `printf`, not `echo`: dash's `echo` reads `\a` in the folder as an
+    // escape, so the folder would never reach the log whole, fix or not.
+    let failed_mount_script =
+        "read -r folder; printf 'mount: bad superblock on %s\\n' \"$folder\" >&2; exit 1";
+    let folder = on_drive(r"Users\acme-person\Acme demo");
+    assert_eq!(
+        run_mount_step(stand_in(failed_mount_script), &folder),
+        Err(WslError::Failed(Some(1)))
+    );
+    // The same script as a logged step after it, with another folder: it
+    // shows that a logged folder does reach the log whole, and once its line
+    // is there, the mount's stderr, had it been logged, would be there too.
+    let logged_folder = on_drive(r"Users\acme-other\Acme logged");
+    let logged = run_within_bytes(
+        stand_in(failed_mount_script),
+        Input::Bytes(format!("{logged_folder}\n").into_bytes()),
+        Duration::from_secs(30),
+    );
+    assert_eq!(logged.map(drop), Err(WslError::Failed(Some(1))));
+    let deadline = Instant::now()
+        .checked_add(Duration::from_secs(10))
+        .expect("a deadline");
+    let log = loop {
+        let log = std::fs::read_to_string(&file).unwrap_or_default();
+        if log.contains(&logged_folder) || Instant::now() >= deadline {
+            break log;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    assert!(
+        log.contains(&logged_folder),
+        "the logged step's folder reached the log whole: {log}"
+    );
+    assert!(
+        !log.contains(&folder),
+        "the mount's folder stayed out of the log: {log}"
+    );
 }
