@@ -32,6 +32,8 @@ export function CodeFolderOffer({ context, startChat }: CodeFolderOfferProps) {
     hint: words.hint,
     done: false,
     label: words.label,
+    // One row is an offer, not step 1 of a list that isn't there.
+    mark: "plus" as const,
   };
   return <SetupSteps label={ownCardWords.heading} steps={[row]} onOpen={() => void start()} />;
 }

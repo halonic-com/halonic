@@ -102,6 +102,17 @@ verifies("first-run.code-folder-offer", () => {
     expect(card.textContent).not.toContain("of 3 done");
   });
 
+  it("draws the offer row's circle with a plus, not a step number", async () => {
+    const { context } = acmeContext(async () => EMPTY_CODE_FOLDER);
+    const card = await renderCard(context, vi.fn());
+    await vi.waitFor(() => expect(rowLabels(card)).toEqual([OFFER]));
+    const row = card.querySelector<HTMLElement>(`[role="gridcell"][aria-label="${OFFER}"]`);
+    const circle = row?.querySelector<HTMLElement>('[aria-hidden="true"] > .rounded-full');
+    expect(circle?.querySelector("svg")).not.toBeNull();
+    expect(circle?.textContent).toBe("");
+    expect(row?.textContent).not.toMatch(/\d/);
+  });
+
   it("starts a chat holding the offer's words, unsent, and opens it in Home's pane", async () => {
     const { context, chats, itemChat } = acmeContext(async () => EMPTY_CODE_FOLDER);
     const openChat = vi.fn();

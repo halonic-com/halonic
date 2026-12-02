@@ -1286,6 +1286,12 @@ Amber, not red: nothing has run yet. The screen runs the check and stops it at 5
 only draws it. The row keeps its chevron and still opens, and a problem never locks another step.
 Say the problem in the step's `label` too ("Step 1 of 3: Connect a model, problem").
 
+A row that's an offer, not a step of a sequence, takes `mark: "plus"` (`kit.setup-steps-mark`), as
+Get set up's lone "Add an agent to this folder" row in a code folder without items: its circle keeps
+the to-do outline and colours (or `running` while its check runs) and holds the plus icon in place
+of a number. A marked step takes no number, so the steps after it still count from 1. A done step's
+tick and a check's "!" still win over the mark.
+
 ```tsx
 const step = {
   id: "model",
