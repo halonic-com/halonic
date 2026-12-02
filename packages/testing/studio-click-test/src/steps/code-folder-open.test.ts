@@ -46,9 +46,8 @@ function fakeRunner(result: PowershellResult): {
 }
 
 verifies("studio-click-test.code-folder-open-step", () => {
-  it("runs after every other step but the offer, which runs on the code folder it leaves open", () => {
-    expect(clickTestSteps.at(-2)?.id).toBe("code-folder-open");
-    expect(clickTestSteps.at(-1)?.id).toBe("code-folder-offer");
+  it("is the last step, as it leaves the window on the code folder", () => {
+    expect(clickTestSteps.at(-1)?.id).toBe("code-folder-open");
   });
 
   it("picks Acme's code folder, without workspace.yaml, and passes on Code without Library", async () => {

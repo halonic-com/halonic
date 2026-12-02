@@ -27,8 +27,7 @@ const libraryOnRail = railEntryNamed(screenText.library.text);
  * The step for opening a code folder (HAL-22571; HAL-20673 rail flows, section 0): the workspace
  * menu's Open a folder… opens the shell's folder picker, where the click test picks a made-up
  * folder of Acme's code without `workspace.yaml`. Studio opens it as a code folder without items,
- * so the rail shows Code and no Library. It runs last but for the code folder offer step, which
- * needs the folder it leaves open.
+ * so the rail shows Code and no Library. It runs last: the window stays on that folder.
  */
 export const codeFolderOpen: Step = {
   id: "code-folder-open",
