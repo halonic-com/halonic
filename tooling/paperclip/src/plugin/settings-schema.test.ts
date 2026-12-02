@@ -31,7 +31,7 @@ function withProperties(properties: Record<string, unknown>) {
 const before = settingsShape(schema);
 const command = "pnpm --filter @halonicjs/tooling-paperclip released-settings-schema";
 const fix = `rename it back, or add a migration that copies the old value across and run \`${command}\``;
-const record = `add the new settings to the released copy: run \`${command}\``;
+const record = `record the new or changed settings in the released copy: run \`${command}\``;
 
 const plugins = [
   { name: "Agent tools", released: released.agentTools, schema: agentTools.instanceConfigSchema },
@@ -52,6 +52,34 @@ verifies("paperclip.settings-schema-compatible", () => {
   test("a setting the released copy lacks is named", () => {
     const after = withProperties({ mergerLogin: { type: "string" } });
     expect(unrecordedSettings(before, settingsShape(after))).toEqual(["mergerLogin"]);
+  });
+
+  test("a key whose shape widens while the copy is unchanged is named", () => {
+    const addedValue = withProperties({
+      mode: { type: "string", enum: ["off", "shadow", "act", "dry"], default: "off" },
+    });
+    expect(unrecordedSettings(before, settingsShape(addedValue))).toEqual(["mode"]);
+    const optionalId = withProperties({
+      seats: { type: "array", items: { type: "object", properties: { id: { type: "string" } } } },
+    });
+    expect(unrecordedSettings(before, settingsShape(optionalId))).toEqual(["seats[].id"]);
+    const withDefault = withProperties({
+      chiefLine: { ...schema.properties.chiefLine, default: {} },
+    });
+    expect(unrecordedSettings(before, settingsShape(withDefault))).toEqual(["chiefLine"]);
+  });
+
+  test("an array that loses its item type passes and one that gains it fails", () => {
+    const webhookHosts = (items?: object) => ({ type: "array", ...(items ? { items } : {}) });
+    const chiefLine = (items?: object) => ({
+      type: "object",
+      properties: { enabled: { type: "boolean" }, webhookHosts: webhookHosts(items) },
+    });
+    const typed = settingsShape(withProperties({ chiefLine: chiefLine({ type: "string" }) }));
+    expect(schemaBreaks(before, typed)).toEqual([
+      "`chiefLine.webhookHosts` changed its item type from any to string",
+    ]);
+    expect(schemaBreaks(typed, before)).toEqual([]);
   });
 
   test("the released copy holds the chief line's settings", () => {

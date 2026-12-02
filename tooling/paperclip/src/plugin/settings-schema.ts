@@ -95,8 +95,9 @@ function narrowed(path: string, before: SettingShape, now: SettingShape): string
   if (now.type !== before.type) {
     return `\`${path}\` changed type from ${before.type} to ${now.type}`;
   }
-  if (before.items !== undefined && now.items !== before.items) {
-    return `\`${path}\` changed its item type from ${before.items} to ${now.items ?? "any"}`;
+  // An array that loses its item type takes more values, not fewer.
+  if (now.items !== undefined && now.items !== before.items) {
+    return `\`${path}\` changed its item type from ${before.items ?? "any"} to ${now.items}`;
   }
   const allowed = now.enum;
   if (allowed === undefined) {
@@ -148,11 +149,27 @@ export function schemaBreaks(released: SettingsShape, current: SettingsShape): s
   return breaks;
 }
 
+function sameShape(a: SettingShape, b: SettingShape): boolean {
+  return (
+    a.type === b.type &&
+    a.required === b.required &&
+    a.hasDefault === b.hasDefault &&
+    a.items === b.items &&
+    JSON.stringify(a.enum) === JSON.stringify(b.enum)
+  );
+}
+
 /**
- * The settings in `current` that the released copy lacks. Any merged setting
- * can ship with the next build of `main`, so the copy has to hold it before
- * the test can catch it being dropped.
+ * The settings in `current` that the released copy lacks or records with
+ * another shape. Any merged setting can ship with the next build of `main`,
+ * and the board can save a value it allows, so the copy has to hold its
+ * widest shape before the test can catch a later PR narrowing it again.
  */
 export function unrecordedSettings(released: SettingsShape, current: SettingsShape): string[] {
-  return Object.keys(current).filter((path) => released[path] === undefined);
+  return Object.entries(current)
+    .filter(([path, now]) => {
+      const recorded = released[path];
+      return recorded === undefined || !sameShape(recorded, now);
+    })
+    .map(([path]) => path);
 }

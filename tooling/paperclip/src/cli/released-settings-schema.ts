@@ -8,7 +8,8 @@ import { manifest as seats } from "../seats/plugin/manifest.ts";
  *
  * Writes both plugins' settings to `src/plugin/settings-schema.released.json`
  * (HAL-18132 item 9). Builds of `main` ship without a version bump, so run it
- * in every pull request that adds a setting, and in one that renames or drops
+ * in every pull request that adds a setting or changes how one is recorded
+ * (an enum value, a default, the required flag), and in one that renames or drops
  * a setting on purpose, beside the migration that copies the old value across.
  */
 const released = {
