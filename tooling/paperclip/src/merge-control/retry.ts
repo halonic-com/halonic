@@ -32,26 +32,31 @@ type ReopenAction = Extract<MergeAction, { kind: "reopen" }>;
 
 /**
  * A failed reopen. Once its close went out the pull request is closed and
- * leaves the snapshot, so it is kept as due (Julian's #7460 review); a due
- * reopen that failed again stays due; one that failed before its close is
- * decided again.
+ * leaves the snapshot, so it is kept as due (Julian's #7460 review), and a
+ * due reopen that failed again stays due; one that failed before its close
+ * is decided again. A reopen GitHub refused itself, as when the branch is
+ * gone, isn't kept: sending it every pass can't help (Julian's #7525 review).
  */
 function undoReopen(
   before: MergeState,
   state: MergeState,
   action: ReopenAction,
-  sent: readonly string[],
+  result: ActResult,
 ): MergeState {
   const key = String(action.number);
-  if (action.closed) {
-    return { ...state, reopenDue: restore(before.reopenDue, state.reopenDue, key) };
-  }
-  if (!sent.includes("close")) {
+  if (!action.closed && !(result.sent ?? []).includes("close")) {
     return {
       ...state,
       labelNoopReopened: restore(before.labelNoopReopened, state.labelNoopReopened, key),
     };
   }
+  if (result.lasting === true) {
+    return state;
+  }
+  if (action.closed) {
+    return { ...state, reopenDue: restore(before.reopenDue, state.reopenDue, key) };
+  }
+  // The pass records the close's time; a missing one counts as expired (`reopensDue`).
   const closedAt = state.labelNoopReopened[key]?.find((each) => each.head === action.head)?.at;
   const due = { pullId: action.pullId, head: action.head, at: closedAt ?? "" };
   return { ...state, reopenDue: { ...state.reopenDue, [key]: due } };
@@ -62,7 +67,7 @@ function undo(
   before: MergeState,
   state: MergeState,
   action: MergeAction,
-  sent: readonly string[],
+  result: ActResult,
 ): MergeState {
   switch (action.kind) {
     case "comment":
@@ -93,7 +98,7 @@ function undo(
     case "enqueue":
       return { ...state, lastQueue: state.lastQueue.filter((number) => number !== action.number) };
     case "reopen":
-      return undoReopen(before, state, action, sent);
+      return undoReopen(before, state, action, result);
     case "cancel-run":
     case "update-branch":
     case "wake":
@@ -103,8 +108,8 @@ function undo(
 
 /**
  * The state to save after `act`: `decided`, with each action whose write
- * failed undone against `before`. `results` are `act`'s, one per action in
- * the same order.
+ * failed undone against `before`, and each due reopen shadow mode didn't
+ * send kept due. `results` are `act`'s, one per action in the same order.
  */
 export function keepSent(
   before: MergeState,
@@ -112,11 +117,15 @@ export function keepSent(
   actions: readonly MergeAction[],
   results: readonly ActResult[],
 ): MergeState {
-  return actions.reduce(
-    (state, action, index) =>
-      results[index]?.outcome === "failed"
-        ? undo(before, state, action, results[index]?.sent ?? [])
-        : state,
-    decided,
-  );
+  return actions.reduce((state, action, index) => {
+    const result = results[index];
+    if (result?.outcome === "failed") {
+      return undo(before, state, action, result);
+    }
+    if (result?.outcome === "shadow" && action.kind === "reopen" && action.closed) {
+      const key = String(action.number);
+      return { ...state, reopenDue: restore(before.reopenDue, state.reopenDue, key) };
+    }
+    return state;
+  }, decided);
 }

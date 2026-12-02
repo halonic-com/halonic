@@ -238,6 +238,25 @@ export class WriteRefused extends Error {
   }
 }
 
+/**
+ * A write GitHub answered and refused for a reason other than its limits,
+ * with the status it answered: a 200 for a refused GraphQL mutation, such as
+ * a reopen of a pull request whose branch is gone.
+ */
+export class WriteFailed extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+
+  /** Whether sending the same write again can't help: GitHub refused it, not a 5xx. */
+  get lasting(): boolean {
+    return this.status < 500;
+  }
+}
+
 type WriteResponse = Pick<Response, "ok" | "status" | "json"> & {
   readonly headers?: Pick<Headers, "get">;
 };
@@ -325,7 +344,7 @@ export function queueWriteClient(options: {
       const failure = await failureOf(response, request.url === gitHubGraphql, Date.now());
       if (failure !== "") {
         const safe = token === "" ? failure : failure.replaceAll(token, "[token]");
-        throw new Error(`Merge control: the ${write.kind} write ${safe}.`);
+        throw new WriteFailed(`Merge control: the ${write.kind} write ${safe}.`, response.status);
       }
     },
   };

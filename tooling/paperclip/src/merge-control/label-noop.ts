@@ -46,7 +46,8 @@ function reopensDue(context: PassContext): void {
     if (open.has(key)) {
       continue;
     }
-    if (minutesSince(context, each.at) >= labelNoopKeepMinutes) {
+    // An unparsable time counts as expired, as the scope drift's `checkedAt` does.
+    if (!(minutesSince(context, each.at) < labelNoopKeepMinutes)) {
       logLine(context, "label-noop", `REOPEN_DUE_EXPIRED #${key}: still closed; not reopened`);
       continue;
     }

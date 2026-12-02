@@ -1,6 +1,11 @@
 import { commentMarker, labelNoopKey } from "./context.ts";
 import type { MergeAction } from "./state.ts";
-import { type QueueWrite, type QueueWriteClient, WriteRefused } from "./write-client.ts";
+import {
+  type QueueWrite,
+  type QueueWriteClient,
+  WriteFailed,
+  WriteRefused,
+} from "./write-client.ts";
 
 /**
  * Carries a pass's actions out, one at a time, in the order `decide` gave
@@ -25,6 +30,8 @@ export interface ActResult {
   readonly limit?: { readonly notBefore: string | undefined };
   /** For `failed`: the action's writes that went out before the failure, such as a reopen's close. */
   readonly sent?: readonly QueueWrite["kind"][];
+  /** For `failed`: GitHub refused the write itself (`WriteFailed.lasting`), so sending it again can't help. */
+  readonly lasting?: boolean;
 }
 
 /**
@@ -164,7 +171,8 @@ async function sendAll(
   } catch (error) {
     const message = (error as Error).message;
     if (!(error instanceof WriteRefused)) {
-      return { result: { action: name, outcome: "failed", error: message, sent } };
+      const lasting = error instanceof WriteFailed && error.lasting;
+      return { result: { action: name, outcome: "failed", error: message, sent, lasting } };
     }
     const limit = { notBefore: error.notBefore };
     return {

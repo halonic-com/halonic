@@ -21,7 +21,7 @@ import { keepSent } from "./retry.ts";
 import type { GatePull } from "./snapshot.ts";
 import type { MergeAction, MergeSettings } from "./state.ts";
 import type { QueueWrite } from "./write-client.ts";
-import { WriteRefused } from "./write-client.ts";
+import { WriteFailed, WriteRefused } from "./write-client.ts";
 
 /** Merge control's own GitHub writes after a lost state save (HAL-18132 item 7). */
 
@@ -106,6 +106,12 @@ verifies("paperclip.merge-control-github-writes-once", () => {
     ]);
   });
 
+  test("the label-noop reopen's comment write ends with its key's marker", () => {
+    const [comment] = writesOf(reopenOf(), repo);
+    const marker = commentMarker(labelNoopKey(1, headOf(1)));
+    expect(comment?.kind === "comment" && comment.body.endsWith(marker)).toBe(true);
+  });
+
   test("a close that went out with its reopen refused keeps the reopen due, and only it is sent", async () => {
     const first = pass(snapshot({ pulls: [noop()] }), stateWith(), settings);
     const send = vi.fn(async (write: QueueWrite) => {
@@ -158,5 +164,38 @@ verifies("paperclip.merge-control-github-writes-once", () => {
     );
     expect(actionsOf(old, "reopen")).toEqual([]);
     expect(logText(old)).toContain("REOPEN_DUE_EXPIRED #1");
+  });
+  test("a due reopen GitHub refuses itself is dropped; a 5xx keeps it due", async () => {
+    const due = { "1": { pullId: "PR_1", head: headOf(1), at: ago(5) } };
+    const before = stateWith({ reopenDue: due });
+    const next = pass(snapshot({ pulls: [] }), before, settings);
+    const answering = (status: number) => ({
+      send: vi.fn(async () => {
+        throw new WriteFailed(`Merge control: the reopen write answered ${status}.`, status);
+      }),
+    });
+    const refused = await act(next.actions, { repo, client: answering(200) });
+    expect(keepSent(before, next.state, next.actions, refused).reopenDue).toEqual({});
+    const down = await act(next.actions, { repo, client: answering(502) });
+    expect(keepSent(before, next.state, next.actions, down).reopenDue).toEqual(due);
+  });
+
+  test("shadow mode keeps a due reopen due", async () => {
+    const due = { "1": { pullId: "PR_1", head: headOf(1), at: ago(5) } };
+    const before = stateWith({ reopenDue: due });
+    const next = pass(snapshot({ pulls: [] }), before, settings);
+    const results = await act(next.actions, { repo, client: undefined });
+    expect(results.map((each) => each.outcome)).toContain("shadow");
+    expect(keepSent(before, next.state, next.actions, results).reopenDue).toEqual(due);
+  });
+
+  test("a due reopen whose close time can't be read counts as expired", () => {
+    const unreadable = pass(
+      snapshot({ pulls: [] }),
+      stateWith({ reopenDue: { "1": { pullId: "PR_1", head: headOf(1), at: "" } } }),
+      settings,
+    );
+    expect(actionsOf(unreadable, "reopen")).toEqual([]);
+    expect(logText(unreadable)).toContain("REOPEN_DUE_EXPIRED #1");
   });
 });
