@@ -10,8 +10,10 @@ instead of clicking Inbox and then pressing Shift F10. `NO_MENU` now says the ri
 "Open in new window", and `NO_WINDOW` names the open windows' labels and the errors Studio's page
 logged, where the page puts a refused `open_app_window`. Before it counts the windows, the step
 closes an Inbox window an earlier step left open, and it closes Inbox's window through its frame,
-`Halonic Inbox.exe`, as its close button does, not with WebDriver's close. Nothing else in the step
-changes.
+`Halonic Inbox.exe`, as its close button does, not with WebDriver's close. The step now makes
+Studio's window wide (1280 × 800, `studio-click-test.wide-window`) as the other rail steps do, and
+gives it its size back after, so a failed step's note starts with the size it ran in. Nothing else
+in the step changes.
 
 `studio-click-test.code-folder-open-step` finds the shell's folder picker as a dialog window with a
 Select Folder button, among the desktop's windows and among each one's children, since the picker
@@ -45,6 +47,10 @@ by them.
 Without a limit, a WebDriver call the driver never answered waited for Node's own 5 minutes and
 failed as a bare "fetch failed", which named no call.
 
+In the 800 px window an earlier step leaves, the rail is the narrow one with names under the
+icons, and the right-click landed on Code, not Inbox (studio-preview run 46789585220). The other
+rail steps run in a wide window, so this one does too.
+
 On Inbox, the Start menu shortcut steps before it leave Inbox's own window open (studio-preview
 run 46752383805). The menu then only brings that window forward, and the count of one window more
 can't hold, so the step starts from no Inbox window, as its requirement's example assumes.
@@ -59,7 +65,9 @@ closes it.
 
 `shell.rail-entry-window` and the app. Both steps' places, waits and failure codes. The rail entry
 window step's tests keep their `expect` calls and add ones for the `NO_WINDOW` note and for an Inbox
-window left open; the code folder step's tests keep theirs.
+window left open, for the window's size, and for a call with no answer; the `NO_WINDOW` and
+`SECOND_WINDOW` notes they expect now start with "It ran in a 1280 × 800 window.", as every step in
+a wide window's do. The code folder step's tests keep theirs.
 
 ## Covers
 

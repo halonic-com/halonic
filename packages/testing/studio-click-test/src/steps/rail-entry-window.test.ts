@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import type { StepContext } from "../runner.ts";
 import { clickTestSteps } from "../steps.ts";
+import { WebDriverError } from "../webdriver.ts";
 import { railNav } from "./rail-current.ts";
 import { inboxOnRail, openInNewWindowItem, railEntryWindow } from "./rail-entry-window.ts";
 
@@ -72,6 +73,41 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     expect(studio.current).toBe("main");
   });
 
+  it("right-clicks the rail in a 1280 × 800 window and gives the window its size back", async () => {
+    // In the 800 px window an earlier step leaves, the narrow rail shows names under the icons,
+    // and the right-click landed on Code (studio-preview run 46789585220).
+    const studio = studioThat();
+
+    await railEntryWindow.run(studio.context);
+
+    expect(studio.resizes).toEqual([
+      { width: 1280, height: 800 },
+      { width: 800, height: 600 },
+    ]);
+  });
+
+  it("lets a window switch that gets no answer end the step, naming the call", async () => {
+    // Each such call waits 120 s, so reading it as a closed window cost that on every poll.
+    const studio = studioThat();
+    const driver = studio.context.driver;
+    const context: StepContext = {
+      ...studio.context,
+      driver: {
+        ...driver,
+        switchToWindow: async (handle) => {
+          if (handle === "inbox") {
+            throw new WebDriverError("no answer", "POST /window: no answer within 120 s");
+          }
+          await driver.switchToWindow(handle);
+        },
+      },
+    };
+
+    await expect(railEntryWindow.run(context)).rejects.toThrow(
+      "no answer: POST /window: no answer within 120 s",
+    );
+  });
+
   it("closes an Inbox window an earlier step left open before it counts the windows", async () => {
     // The Start menu shortcut steps leave Inbox's window open (studio-preview run 46752383805).
     // It closes through its frame: WebDriver's close ended only the page, the shell kept the
@@ -91,7 +127,7 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     expect(outcome).toMatchObject({
       passed: false,
       code: "SECOND_WINDOW",
-      note: "1 windows before, 3 after opening Inbox twice.",
+      note: "It ran in a 1280 × 800 window. 1 windows before, 3 after opening Inbox twice.",
     });
     expect(studio.windows.has("inbox")).toBe(false);
   });
@@ -115,7 +151,7 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     refusing.scriptAnswers.push("watching", "The inbox window didn't open: failed");
     await expect(railEntryWindow.run(refusing.context)).resolves.toMatchObject({
       code: "NO_WINDOW",
-      note: "No Inbox window opened from the menu. Open windows: main. The page logged: The inbox window didn't open: failed.",
+      note: "It ran in a 1280 × 800 window. No Inbox window opened from the menu. Open windows: main. The page logged: The inbox window didn't open: failed.",
     });
 
     // A window that closes while the labels are read, and a log that can't be read, still give
@@ -139,7 +175,7 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     };
     await expect(railEntryWindow.run(context)).resolves.toMatchObject({
       code: "NO_WINDOW",
-      note: "No Inbox window opened from the menu. Open windows: main, ?. The page's log couldn't be read: javascript error.",
+      note: "It ran in a 1280 × 800 window. No Inbox window opened from the menu. Open windows: main, ?. The page's log couldn't be read: javascript error.",
     });
 
     const noMenu = studioThat();

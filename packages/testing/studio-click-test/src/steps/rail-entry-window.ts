@@ -1,9 +1,11 @@
 import type { Step, StepContext, StepOutcome } from "../runner.ts";
 import { clickXPathWhenShown, foundWithin, pollEveryMs } from "../screen.ts";
+import { WebDriverError } from "../webdriver.ts";
 import { screenText } from "../words.ts";
 import { railEntryNamed } from "./more-follows-rail.ts";
 import { onWorkspaceWithoutSettings } from "./open-demo.ts";
 import { railNav } from "./rail-current.ts";
+import { inWideWindow } from "./wide-window.ts";
 
 /** Inbox's button on the icon rail, whose menu the step opens. */
 export const inboxOnRail = railEntryNamed(screenText.inbox.text);
@@ -51,26 +53,30 @@ done((window.__clickTestErrors ?? []).join(" | "));
  * flows, lines 37 and 39): on the workspace, a right-click on Inbox in the rail opens its menu, and
  * "Open in new window" opens Inbox's own window, titled "Inbox · <workspace> · Halonic Inbox",
  * with no rail. The same again brings that window forward and opens no second one. The step closes
- * the window after, so the desktop app doesn't reopen it at its next start.
+ * the window after, so the desktop app doesn't reopen it at its next start. It runs in
+ * {@link inWideWindow}, as the other rail steps do: in the 800 px window an earlier step leaves,
+ * the narrow rail with names under the icons, the right-click landed on Code (run 46789585220).
  */
 export const railEntryWindow: Step = {
   id: "rail-entry-window",
   title: "Open in new window on a rail entry opens its own window, once",
   requirements: ["shell.rail-entry-window", "studio.src-tauri.focused-apps"],
-  run: async (context) => {
-    const workspace = await onWorkspaceWithoutSettings(context);
-    if (!workspace.passed) return workspace;
-    // The Start menu shortcut steps leave Inbox's window open, and with it open the menu only
-    // brings it forward, so the step would never see the window open (run 46752383805).
-    await closeInboxWindow(context);
-    const before = await context.driver.windowHandles();
-    try {
-      return await opensOneWindow(context, before.length);
-    } finally {
-      await closeInboxWindow(context);
-    }
-  },
+  run: (context) => inWideWindow(context, () => opensFromRail(context)),
 };
+
+async function opensFromRail(context: StepContext): Promise<StepOutcome> {
+  const workspace = await onWorkspaceWithoutSettings(context);
+  if (!workspace.passed) return workspace;
+  // The Start menu shortcut steps leave Inbox's window open, and with it open the menu only
+  // brings it forward, so the step would never see the window open (run 46752383805).
+  await closeInboxWindow(context);
+  const before = await context.driver.windowHandles();
+  try {
+    return await opensOneWindow(context, before.length);
+  } finally {
+    await closeInboxWindow(context);
+  }
+}
 
 async function opensOneWindow(context: StepContext, windowsBefore: number): Promise<StepOutcome> {
   const { driver } = context;
@@ -149,14 +155,18 @@ async function pageLog(context: StepContext): Promise<string> {
 
 /**
  * The label of the window with that handle, switched to; `""` when it can't be read, such as for a
- * window that closed after the handles were listed.
+ * window that closed after the handles were listed. A call that gets no answer still throws, so
+ * the step ends as `STEP_ERROR` naming it rather than waiting 120 s on each poll (HAL-22695).
  */
 async function labelOf(context: StepContext, handle: string): Promise<string> {
   const { driver } = context;
   return driver
     .switchToWindow(handle)
     .then(() => driver.windowLabel())
-    .catch(() => "");
+    .catch((error: unknown) => {
+      if (error instanceof WebDriverError && error.code === "no answer") throw error;
+      return "";
+    });
 }
 
 /** The handle of the window labelled `inbox`, once it shows; `undefined` when none does in time. */
