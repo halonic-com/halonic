@@ -18,11 +18,16 @@ desktop app doesn't ship. The step only ever ran on `main`, so its pull requests
 So the step, its test and its requirement go, and step 86 is the last step again, as it was
 before #7508. `first-run.code-folder-offer`, `kit.setup-steps-mark` and `shell.home-open-chat`
 keep their unit tests. The step comes back with the Assistant in the desktop app, which is the
-board's call (asked on HAL-22862).
+board's call (asked on HAL-22868).
+
+`studio-click-test.step-requirements` loses one test and one check with it: its per-step case for
+step 87 goes, because the step is no longer in the list.
 
 ## Covers
 
 - studio-click-test.code-folder-offer-step
 - studio-click-test.code-folder-open-step
+- studio-click-test.step-requirements
 - packages/testing/studio-click-test/src/steps/code-folder-offer.test.ts
 - packages/testing/studio-click-test/src/steps/code-folder-open.test.ts
+- packages/testing/studio-click-test/src/step-requirements.test.ts
