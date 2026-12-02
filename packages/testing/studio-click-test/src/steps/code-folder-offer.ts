@@ -25,12 +25,14 @@ const showWaitMs = 30_000;
  * The step for Get set up's offer in a code folder (HAL-22574; HAL-20673 rail flows, line 18).
  * It runs right after `code-folder-open`, on the code folder without items that step leaves open:
  * on Home, Get set up shows "Add an agent to this folder" with a plus in its circle, and opening
- * it opens a new chat in Home's content pane whose box holds those words, unsent.
+ * it opens a new chat in Home's content pane whose box holds those words, unsent. It needs
+ * `code-folder-open`, so a change that picks only this step still gets the code folder.
  */
 export const codeFolderOffer: Step = {
   id: "code-folder-offer",
   title: "Home's Get set up offers Add an agent to this folder in a code folder without items",
   requirements: ["first-run.code-folder-offer", "kit.setup-steps-mark", "shell.home-open-chat"],
+  needs: ["code-folder-open"],
   run: (context) => inWideWindow(context, () => offersAgent(context)),
 };
 

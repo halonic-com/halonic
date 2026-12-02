@@ -35,6 +35,10 @@ verifies("studio-click-test.code-folder-offer-step", () => {
     expect(ids.slice(-2)).toEqual(["code-folder-open", "code-folder-offer"]);
   });
 
+  it("needs the code folder step, whose folder it opens Home on", () => {
+    expect(codeFolderOffer.needs).toEqual(["code-folder-open"]);
+  });
+
   it("opens Home, opens the offer, and passes when the new chat's box holds its words", async () => {
     const studio = studioThat();
     await expect(codeFolderOffer.run(studio.context)).resolves.toEqual({ passed: true });
@@ -54,6 +58,16 @@ verifies("studio-click-test.code-folder-offer-step", () => {
     const outcome = await codeFolderOffer.run(studio.context);
     expect(outcome).toMatchObject({ passed: false, code: "OFFER_NOT_PLUS" });
     expect(outcome.note).toContain('shows "1"');
+    expect(studio.clicks).toEqual([homeOnRail]);
+  });
+
+  it("fails as NO_OFFER when the row shows a plus but can't be clicked", async () => {
+    const studio = fakeStudio("Acme billing code");
+    button(studio, "main", homeOnRail);
+    studio.elements.set(offerCircle, 1);
+    studio.scriptAnswers.push("plus");
+    const outcome = await codeFolderOffer.run(studio.context);
+    expect(outcome).toMatchObject({ passed: false, code: "NO_OFFER" });
     expect(studio.clicks).toEqual([homeOnRail]);
   });
 
