@@ -108,6 +108,29 @@ verifies("studio-click-test.rail-entry-window-step", () => {
     );
   });
 
+  it("lets a pick of the menu item that gets no answer end the step, naming the call", async () => {
+    // The pick landed and hung the app: retried on each read, it took 30 minutes and ended as
+    // NO_MENU (studio-preview run 46801571233).
+    const studio = studioThat();
+    const driver = studio.context.driver;
+    const context: StepContext = {
+      ...studio.context,
+      driver: {
+        ...driver,
+        click: async (xpath) => {
+          if (xpath === openInNewWindowItem) {
+            throw new WebDriverError("no answer", "POST /element/click: no answer within 120 s");
+          }
+          await driver.click(xpath);
+        },
+      },
+    };
+
+    await expect(railEntryWindow.run(context)).rejects.toThrow(
+      "no answer: POST /element/click: no answer within 120 s",
+    );
+  });
+
   it("closes an Inbox window an earlier step left open before it counts the windows", async () => {
     // The Start menu shortcut steps leave Inbox's window open (studio-preview run 46752383805).
     // It closes through its frame: WebDriver's close ended only the page, the shell kept the
