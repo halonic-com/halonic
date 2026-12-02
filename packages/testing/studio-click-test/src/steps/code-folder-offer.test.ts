@@ -2,19 +2,25 @@ import { verifies } from "@halonicjs/testing-spec";
 import { expect, it } from "vitest";
 import { button, type FakeStudio, fakeStudio } from "../fake-studio.test-helper.ts";
 import { clickTestSteps } from "../steps.ts";
-import { codeFolderOffer, offerChatBox, offerWords } from "./code-folder-offer.ts";
+import { codeFolderOffer, offerChatBox, offerCircle, offerWords } from "./code-folder-offer.ts";
 import { railEntryNamed } from "./more-follows-rail.ts";
 
 const homeOnRail = railEntryNamed("Home");
 
 /**
- * A Studio on Acme's code folder: Home on the rail, Get set up's offer when `offered`, and the
- * offer opening a chat whose box holds `box`.
+ * A Studio on Acme's code folder: Home on the rail, Get set up's offer when `offered`, its circle
+ * read as `circle`, and the offer opening a chat whose box holds `box`.
  */
-function studioThat({ offered = true, box = offerWords as string | null } = {}): FakeStudio {
+function studioThat({
+  offered = true,
+  circle = "plus" as string | null,
+  box = offerWords as string | null,
+} = {}): FakeStudio {
   const studio = fakeStudio("Acme billing code");
   button(studio, "main", homeOnRail);
   if (offered) {
+    studio.elements.set(offerCircle, 1);
+    studio.scriptAnswers.push(circle);
     button(studio, "main", offerWords, () => {
       studio.elements.set(offerChatBox, 1);
       studio.scriptAnswers.push(box);
@@ -41,6 +47,18 @@ verifies("studio-click-test.code-folder-offer-step", () => {
       passed: false,
       code: "NO_OFFER",
     });
+  });
+
+  it("fails as OFFER_NOT_PLUS, without opening the row, when its circle shows a number", async () => {
+    const studio = studioThat({ circle: "1" });
+    const outcome = await codeFolderOffer.run(studio.context);
+    expect(outcome).toMatchObject({ passed: false, code: "OFFER_NOT_PLUS" });
+    expect(outcome.note).toContain('shows "1"');
+    expect(studio.clicks).toEqual([homeOnRail]);
+  });
+
+  it("lists the plus's requirement, kit.setup-steps-mark", () => {
+    expect(codeFolderOffer.requirements).toContain("kit.setup-steps-mark");
   });
 
   it("fails as NO_CHAT when the offer opens no chat in Home's pane", async () => {
