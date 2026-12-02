@@ -583,14 +583,18 @@ jobs:
           CLICK_TEST_BUILD: ${{ needs.resolve.outputs.sha }}
           HALONIC_DEVTOOLS: 127.0.0.1:9222
         run: |
+          # DIAGNOSTIC (HAL-22776): WebView2's browser log and msedgedriver's verbose log.
+          $diag = Join-Path $env:RUNNER_TEMP 'diag-logs'
+          New-Item -ItemType Directory -Force $diag | Out-Null
+          $webviewLog = Join-Path $diag 'webview2.log'
           foreach ($key in 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments', 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments') {
             New-Item -Path $key -Force | Out-Null
-            New-ItemProperty -Path $key -Name 'Halonic.exe' -Value '--remote-debugging-port=9222' -PropertyType String -Force | Out-Null
+            New-ItemProperty -Path $key -Name 'Halonic.exe' -Value "--remote-debugging-port=9222 --enable-logging --v=1 --log-file=`"$webviewLog`"" -PropertyType String -Force | Out-Null
           }
           # A Halonic the installer left running would take the shortcut's start.
           Get-Process Halonic, halonic-agent-host -ErrorAction SilentlyContinue | Stop-Process -Force
           $driver = Get-ChildItem (Join-Path $env:RUNNER_TEMP 'edgedriver') -Recurse -Filter msedgedriver.exe | Select-Object -First 1
-          Start-Process $driver.FullName -WindowStyle Hidden -ArgumentList '--port=9515' `
+          Start-Process $driver.FullName -WindowStyle Hidden -ArgumentList '--port=9515', '--verbose', "--log-path=`"$diag\msedgedriver-verbose.log`"" `
             -RedirectStandardOutput "$env:RUNNER_TEMP/msedgedriver.log" -RedirectStandardError "$env:RUNNER_TEMP/msedgedriver.err.log"
           $up = $false
           foreach ($i in 1..30) {
@@ -607,6 +611,14 @@ jobs:
           name: halonic-studio-preview-windows
           path: ${{ runner.temp }}/setups/dist/Halonic-*-windows-x64-setup.exe
           if-no-files-found: error
+          retention-days: 7
+      - name: DIAGNOSTIC (HAL-22776) keep the WebView2 and msedgedriver logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: halonic-diag-logs
+          path: ${{ runner.temp }}/diag-logs
+          if-no-files-found: ignore
           retention-days: 7
       - name: Put the results table in the summary
         if: always()
