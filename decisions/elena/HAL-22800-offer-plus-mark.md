@@ -3,6 +3,7 @@
 - Task: HAL-22800
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22800 (the look decided as the component's spec in the post-merge design check HAL-22796; the kit plan OK'd by the maintainer on HAL-22801); the reviewer of the pull request signs this note
 - Kind: user-visible
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:T/rdPjKzwE2zqtiFZL3ctc1fgz3YRNqazBaGqznvL8+0JyDOlCorr8oJENlhyyC9UNGPiXHxzp9+tAtPGnm1DQ==
 
 ## What changes
 
