@@ -184,18 +184,33 @@ pub fn frame_of<R: Runtime>(window: &WebviewWindow<R>) -> Option<isize> {
     (root != own).then_some(root)
 }
 
-/// Brings `window` forward: its frame, when it sits in one, with the focus
-/// on the window; otherwise the window itself.
+/// Brings `window` forward: its frame, which hands it the focus, when it
+/// sits in one; otherwise the window itself (`halonic_app_frame::come_forward`).
 pub fn bring_forward<R: Runtime>(window: &WebviewWindow<R>) -> tauri::Result<()> {
-    let Some(frame) = frame_of(window) else {
-        window.unminimize()?;
-        window.show()?;
-        return window.set_focus();
-    };
-    if let Err(error) = halonic_app_frame::bring_forward(frame) {
-        halonic_shell_log::record("window", error);
+    halonic_app_frame::come_forward(&Forwarded(window))
+}
+
+/// A window as `halonic_app_frame::come_forward` takes it.
+struct Forwarded<'a, R: Runtime>(&'a WebviewWindow<R>);
+
+impl<R: Runtime> halonic_app_frame::ComesForward for Forwarded<'_, R> {
+    type Error = tauri::Error;
+
+    fn frame(&self) -> Option<isize> {
+        frame_of(self.0)
     }
-    window.set_focus()
+
+    fn bring_frame_forward(&self, frame: isize) {
+        if let Err(error) = halonic_app_frame::bring_forward(frame) {
+            halonic_shell_log::record("window", error);
+        }
+    }
+
+    fn bring_window_forward(&self) -> tauri::Result<()> {
+        self.0.unminimize()?;
+        self.0.show()?;
+        self.0.set_focus()
+    }
 }
 
 /// Gives `window`'s frame the title `title`, when it sits in one.
