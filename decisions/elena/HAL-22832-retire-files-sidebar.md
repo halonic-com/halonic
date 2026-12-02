@@ -3,7 +3,7 @@
 - Task: HAL-22832
 - Approval: https://paperclip.halonic.com/HAL/issues/HAL-22831 (Liam's option A; asked for on HAL-22832)
 - Kind: user-visible
-- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:mOuNWo6wvLc5HwHzL6lcWHsr/qDRC7uy8ugfktuYuBOfhhiG0M2zUqLvU+G5IkWaifSHkzI6ijjimFMI+QJiDg==
+- Signature: ed25519:sha256:H_TEiCBwniz-xuAw0H_8Qyq9EdLD-LQUeUHvFk2fKeM:yFgrdyQQ8tBZrggCpVZnyaoLbfhZDq7xCV4rk5OGATNXvFpvYMes7s2xhOLoN/sGpmn/nYxVbhON9axeBKeFCg==
 
 ## What changes
 
