@@ -70,7 +70,8 @@ interface ServedStudioOptions {
  * workspace is the sample, for its next step (`inbox.home-next-step`). The Inbox has the desktop's
  * Notices, failed routine runs and budget stops, read from the computer (`studio.served-notices`).
  * An address naming a sub-app, such as `/?app=inbox`, draws only that sub-app, as its own window
- * does on the desktop, so a phone can keep it on its Home Screen (`shell.phone-shortcut`).
+ * does on the desktop, so a phone can keep it on its Home Screen (`shell.phone-shortcut`). An
+ * address with `?open=<key>` draws Studio with that page open, as a sub-app shown alone asks.
  */
 export function startServedStudio(
   page: StudioPage,
@@ -133,8 +134,8 @@ export function startServedStudio(
         host,
         language,
         chosenFormat: chosenFormatOf(display),
-        // The served Studio has one window: Studio opens in this tab, at its normal address, with the
-        // page asked for open. It always has its workspace here, so the lone view never offers
+        // The served Studio has one window: Studio opens in this tab, at its normal address, with
+        // the page asked for open. It always has its workspace here, so the lone view never offers
         // "Open Halonic".
         openStudio: () => openNormalAddress(page.window),
         openInMainWindow: (key) => openNormalAddress(page.window, key),

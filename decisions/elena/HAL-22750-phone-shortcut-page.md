@@ -6,13 +6,14 @@
 
 ## What changes
 
-In the served Studio, a sub-app shown alone (`/?app=inbox`) that opens a page of another sub-app
-went to Studio's normal address and dropped the page, so the person landed on the default view.
+In the served Studio, a sub-app shown alone that opens a page of another sub-app, such as Home
+shown alone (`/?app=home`) whose Needs you item opens the Inbox, went to Studio's normal address
+and dropped the page, so the person landed on the default view.
 It now goes to the normal address with the page's tab key in `?open=<key>`, and Studio opens that
 page, as Studio's window does on the desktop.
 
-The requirement `shell.phone-shortcut` adds "with that page open" to its sentence about the normal
-address, and gains an example. Its test of that sentence now expects the address with the page;
+The requirement `shell.phone-shortcut` adds "with that page open, as Studio's window opens it on
+the desktop" to its sentence about the normal address, and gains an example. Its test of that sentence now expects the address with the page;
 a new test opens the page the address names. No test was weakened or skipped.
 
 ## Why
