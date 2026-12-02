@@ -100,6 +100,32 @@ verifies("studio.workspace-routines-make-live", () => {
       expect(await subject.makeLivePaths(path, runLoads)).toEqual([path, workflow, renamed]);
     });
 
+    it("adds the run's changed settings a version has, once each, only with a new item", async () => {
+      const models = (staged: boolean): VcsChange => ({
+        path: "models.yaml",
+        status: "modified",
+        staged,
+      });
+      const analyst: VcsChange = {
+        path: "hubs/acme/agents/analyst.agent.yaml",
+        status: "modified",
+        staged: false,
+      };
+      const gone: VcsChange = { path: "hubs/acme/hub.yaml", status: "deleted", staged: false };
+      const loadsAll = () => true;
+      const withNew = liveness(
+        ready(models(true), models(false), analyst, gone, untracked(workflow)),
+        {},
+      );
+      expect(await withNew.subject.makeLivePaths(path, loadsAll)).toEqual([
+        path,
+        "models.yaml",
+        workflow,
+      ]);
+      const withoutNew = liveness(ready(models(false), analyst), {});
+      expect(await withoutNew.subject.makeLivePaths(path, loadsAll)).toEqual([path]);
+    });
+
     it("gives every changed item while the workspace has no version yet", async () => {
       const { subject } = liveness(
         ready(untracked(workflow), untracked(path)),

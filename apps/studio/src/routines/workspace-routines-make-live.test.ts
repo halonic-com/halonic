@@ -128,6 +128,24 @@ verifies("studio.workspace-routines-make-live", () => {
       );
       expect(items).toEqual([routine, writer, workflow]);
     });
+
+    // HAL-22310: the new `writer` uses the alias `fast`, which only the saved `models.yaml` has.
+    it("holds a changed models.yaml a version has when a new agent goes in, but not without one", async () => {
+      const writer = "hubs/acme/agents/writer.agent.yaml";
+      const models = { path: "models.yaml", status: "modified", staged: false } as const;
+      const writerRuns = {
+        [workflow]: `id: brief\nname: Brief\ninitial: write\nstates:\n  write:\n    agent: writer\n    on:\n      - to: done\n  done:\n    type: final\n`,
+        [writer]: "id: writer\nname: Writer\nmodel: fast\ninstructions: Write.\n",
+      };
+      const withNew = await makeLiveItems(
+        [models, untracked(writer), untracked(workflow), untracked(routine)],
+        writerRuns,
+      );
+      expect(withNew).toEqual([routine, "models.yaml", writer, workflow]);
+
+      const withoutNew = await makeLiveItems([models, untracked(routine)]);
+      expect(withoutNew).toEqual([routine]);
+    });
   });
 
   it("has no Make live where the app can't open Create version", () => {
