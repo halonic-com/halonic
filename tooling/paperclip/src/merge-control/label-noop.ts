@@ -1,4 +1,4 @@
-import { logLine, minutesSince, type PassContext } from "./context.ts";
+import { labelNoopKey, logLine, minutesSince, type PassContext, postedOnPull } from "./context.ts";
 import type { GateRow } from "./gate.ts";
 import { texts } from "./texts.ts";
 
@@ -33,9 +33,47 @@ function prune(context: PassContext): void {
   }
 }
 
+/**
+ * Reopens the pull requests an earlier pass closed whose reopen didn't go
+ * out (HAL-18132). One open again is done; one still closed after 2 days is
+ * given up with a log line, as a person may have closed it since.
+ */
+function reopensDue(context: PassContext): void {
+  const due = context.state.reopenDue;
+  const open = new Set(context.snapshot.pulls.map((pull) => String(pull.number)));
+  for (const [key, each] of Object.entries(due)) {
+    delete due[key];
+    if (open.has(key)) {
+      continue;
+    }
+    // An unparsable time counts as expired, as the scope drift's `checkedAt` does.
+    if (!(minutesSince(context, each.at) < labelNoopKeepMinutes)) {
+      logLine(context, "label-noop", `REOPEN_DUE_EXPIRED #${key}: still closed; not reopened`);
+      continue;
+    }
+    context.actions.push({
+      kind: "reopen",
+      number: Number(key),
+      pullId: each.pullId,
+      head: each.head,
+      comment: "",
+      closed: true,
+    });
+    logLine(context, "label-noop", `reopenDue=#${key}`);
+  }
+}
+
+/** The label-noop comment, unless an earlier pass posted it on this head. */
+function commentOf(context: PassContext, number: number, head: string): string {
+  return postedOnPull(context, number, labelNoopKey(number, head))
+    ? ""
+    : texts.labelNoopReopen(head);
+}
+
 /** Adds a `reopen` for each approved, unqueued candidate whose head shows `label-noop`. */
 export function labelNoopReopens(context: PassContext, rows: readonly GateRow[]): void {
   prune(context);
+  reopensDue(context);
   const done = context.state.labelNoopReopened;
   const reopened: string[] = [];
   const loops: string[] = [];
@@ -65,7 +103,8 @@ export function labelNoopReopens(context: PassContext, rows: readonly GateRow[])
       number: pull.number,
       pullId: pull.id,
       head: pull.head,
-      comment: texts.labelNoopReopen(pull.head),
+      comment: commentOf(context, pull.number, pull.head),
+      closed: false,
     });
     reopened.push(`#${pull.number}`);
   }

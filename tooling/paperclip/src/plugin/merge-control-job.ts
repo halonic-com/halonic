@@ -159,6 +159,7 @@ export function rulesOf(config: Readonly<Record<string, unknown>>): MergeSetting
       ...(login === "" || defaultSettings.autoLabelAuthors.includes(login) ? [] : [login]),
     ],
     verdictGate: verdictGateOn(config),
+    queueLogin: login,
   };
 }
 

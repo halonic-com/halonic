@@ -1,5 +1,11 @@
+import { commentMarker, labelNoopKey } from "./context.ts";
 import type { MergeAction } from "./state.ts";
-import { type QueueWrite, type QueueWriteClient, WriteRefused } from "./write-client.ts";
+import {
+  type QueueWrite,
+  type QueueWriteClient,
+  WriteFailed,
+  WriteRefused,
+} from "./write-client.ts";
 
 /**
  * Carries a pass's actions out, one at a time, in the order `decide` gave
@@ -22,6 +28,18 @@ export interface ActResult {
   readonly error?: string;
   /** Set when GitHub's limit stopped this action: when GitHub allows the next write, if it said. */
   readonly limit?: { readonly notBefore: string | undefined };
+  /** For `failed`: the action's writes that went out before the failure, such as a reopen's close. */
+  readonly sent?: readonly QueueWrite["kind"][];
+  /** For `failed`: GitHub refused the write itself (`WriteFailed.lasting`), so sending it again can't help. */
+  readonly lasting?: boolean;
+}
+
+/**
+ * A comment's body with its key's hidden marker, so a pass whose state save
+ * was lost sees the comment went out (`postedOnPull`).
+ */
+function marked(body: string, key: string): string {
+  return `${body}\n\n${commentMarker(key)}`;
 }
 
 /** The writes one action needs, in order; none for the kinds no client sends yet. */
@@ -46,11 +64,22 @@ export function writesOf(action: MergeAction, repo: string): QueueWrite[] {
     case "cancel-run":
       return [{ kind: action.kind, repo, runId: action.runId }];
     case "comment":
-      return [{ kind: "comment", repo, number: action.number, body: action.body }];
+      return [
+        { kind: "comment", repo, number: action.number, body: marked(action.body, action.key) },
+      ];
     case "reopen":
       return [
-        { kind: "comment", repo, number: action.number, body: action.comment },
-        { kind: "close", pullId: action.pullId },
+        ...(action.comment === ""
+          ? []
+          : [
+              {
+                kind: "comment" as const,
+                repo,
+                number: action.number,
+                body: marked(action.comment, labelNoopKey(action.number, action.head)),
+              },
+            ]),
+        ...(action.closed ? [] : [{ kind: "close" as const, pullId: action.pullId }]),
         { kind: "reopen", pullId: action.pullId },
       ];
     // The branch credential and the wake path come in later pull requests (ADR).
@@ -132,17 +161,23 @@ async function sendAll(
   name: string,
   writes: readonly QueueWrite[],
 ): Promise<{ readonly result: ActResult; readonly limited?: WriteRefused }> {
+  const sent: QueueWrite["kind"][] = [];
   try {
     for (const write of writes) {
       await sendOf(client, write);
+      sent.push(write.kind);
     }
     return { result: { action: name, outcome: "sent" } };
   } catch (error) {
     const message = (error as Error).message;
     if (!(error instanceof WriteRefused)) {
-      return { result: { action: name, outcome: "failed", error: message } };
+      const lasting = error instanceof WriteFailed && error.lasting;
+      return { result: { action: name, outcome: "failed", error: message, sent, lasting } };
     }
     const limit = { notBefore: error.notBefore };
-    return { result: { action: name, outcome: "failed", error: message, limit }, limited: error };
+    return {
+      result: { action: name, outcome: "failed", error: message, limit, sent },
+      limited: error,
+    };
   }
 }

@@ -43,9 +43,38 @@ export function minutesSince(context: PassContext, at: string): number {
   return (context.now.getTime() - Date.parse(at)) / 60_000;
 }
 
+/** The hidden line a merge-control comment ends with: `<kind>#<number>@<head>`. */
+export function commentMarker(key: string): string {
+  return `<!-- merge-control: ${key} -->`;
+}
+
+/** The marker key of a label-noop reopen's comment. */
+export function labelNoopKey(number: number, head: string): string {
+  return `label-noop#${number}@${head}`;
+}
+
+/**
+ * Whether the pull request already has a comment with `key`'s marker by the
+ * login merge control writes as (HAL-18132 item 7). The state says the same
+ * unless a restart lost its save after the comment went out; a marker by
+ * anyone else counts for nothing, so nobody can silence a note.
+ */
+export function postedOnPull(context: PassContext, number: number, key: string): boolean {
+  const login = context.settings.queueLogin;
+  if (login === "") {
+    return false;
+  }
+  const marker = commentMarker(key);
+  const pull = context.snapshot.pulls.find((each) => each.number === number);
+  return (pull?.texts ?? []).some(
+    (text) => text.kind === "comment" && text.by === login && text.body.includes(marker),
+  );
+}
+
 /**
  * Adds a comment on a pull request unless the same kind was already posted
- * on this head (MERGER.md §4 "Comments": once per head).
+ * on this head (MERGER.md §4 "Comments": once per head), by the state or by
+ * the comment's marker on the pull request.
  */
 export function commentOnce(
   context: PassContext,
@@ -59,6 +88,10 @@ export function commentOnce(
     return false;
   }
   context.state.noted[key] = head;
+  // The write adds the key's marker to the body (`writesOf`).
+  if (postedOnPull(context, number, `${key}@${head}`)) {
+    return false;
+  }
   context.actions.push({ kind: "comment", number, key: `${key}@${head}`, body });
   return true;
 }

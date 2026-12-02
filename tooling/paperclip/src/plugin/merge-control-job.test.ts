@@ -350,3 +350,10 @@ verifies("paperclip.merge-control-fast-track", () => {
     expect(rulesOf({}).fastTrackLabellers).toEqual([]);
   });
 });
+
+verifies("paperclip.merge-control-github-writes-once", () => {
+  test("the queue login whose comment markers count is the board's `mergerLogin`", () => {
+    expect(rulesOf({ mergeControl: { mergerLogin: "acme-queue" } }).queueLogin).toBe("acme-queue");
+    expect(rulesOf({}).queueLogin).toBe("");
+  });
+});

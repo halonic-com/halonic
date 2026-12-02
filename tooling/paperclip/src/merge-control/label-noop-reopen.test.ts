@@ -54,6 +54,7 @@ verifies("paperclip.merge-control-label-noop-reopen", () => {
         pullId: "PR_1",
         head: headOf(1),
         comment: texts.labelNoopReopen(headOf(1)),
+        closed: false,
       },
     ]);
     expect(logText(first.decision)).toContain("labelNoopReopened=#1");
