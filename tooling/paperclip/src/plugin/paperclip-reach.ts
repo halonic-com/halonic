@@ -3,6 +3,7 @@ import type { PluginConfigClient, PluginIssuesClient, PluginLogger } from "@pape
 import { amsterdamTime } from "../amsterdam-time.ts";
 import { readSettings } from "./job.ts";
 import {
+  LoggedFailures,
   PaperclipUnreachable,
   reasonText,
   type Unreachable,
@@ -20,7 +21,8 @@ import {
  * call fails on the way there (the host timed out or isn't running, the
  * network failed, a 5xx, or an empty 403 from Cloudflare Access) ends as
  * `paperclip-unreachable`: from that call on, every Paperclip call in the
- * pass fails at once, so it decides nothing more on old data. Its state
+ * pass fails at once, and so does every GitHub call through `http`, so it
+ * decides nothing more on old data. A bug of its own is still thrown. Its state
  * save still goes out, since it only records what the pass already did; if
  * Paperclip is still down, it fails by itself. An answer from Paperclip,
  * such as a refused scope or a task that can't be woken, is not an outage
@@ -44,6 +46,14 @@ const paperclipClients = [
   "secrets",
   "state",
 ];
+
+/**
+ * Clients that aren't Paperclip but act on what the pass read: GitHub's
+ * writes go through `http`. After a failure they fail at once too, so the
+ * pass decides nothing on GitHub from data it read before Paperclip went
+ * away; their own failures are never counted as Paperclip's.
+ */
+const heldClients = ["http"];
 
 /** Calls that go out even after a failure: the state save records what the pass already did. */
 const alwaysThrough = new Set(["state.set"]);
@@ -110,8 +120,11 @@ function watchOf(passes: AsyncLocalStorage<PassRecord>): Watch {
   };
 }
 
-/** A client whose methods, nested clients' too (`issues.relations`), go through `watch`. */
-function watchedClient<T extends object>(target: T, path: string, watch: Watch): T {
+/**
+ * A client whose methods, nested clients' too (`issues.relations`), go
+ * through `watch`; a held client's failures are never counted.
+ */
+function watchedClient<T extends object>(target: T, path: string, watch: Watch, counts = true): T {
   return new Proxy(target, {
     get(object, key, receiver) {
       const value = Reflect.get(object, key, receiver);
@@ -120,28 +133,44 @@ function watchedClient<T extends object>(target: T, path: string, watch: Watch):
         return (...args: unknown[]) =>
           watch(
             async () => await value.apply(object, args),
-            (error) => unreachableCall(error, name),
+            (error) => (counts ? unreachableCall(error, name) : undefined),
             alwaysThrough.has(name),
           );
       }
       return value !== null && typeof value === "object"
-        ? watchedClient(value, name, watch)
+        ? watchedClient(value, name, watch, counts)
         : value;
     },
   });
 }
 
-/** The plugin context with its Paperclip clients watched and everything else as it was. */
+/** The plugin context with its Paperclip and held clients watched and everything else as it was. */
 function watchedContext<Context extends object>(ctx: Context, watch: Watch): Context {
   return new Proxy(ctx, {
     get(object, key, receiver) {
       const value = Reflect.get(object, key, receiver);
-      const isPaperclip = typeof key === "string" && paperclipClients.includes(key);
-      return isPaperclip && value !== null && typeof value === "object"
-        ? watchedClient(value, key, watch)
-        : value;
+      if (typeof key !== "string" || value === null || typeof value !== "object") {
+        return value;
+      }
+      if (paperclipClients.includes(key)) {
+        return watchedClient(value, key, watch);
+      }
+      return heldClients.includes(key) ? watchedClient(value, key, watch, false) : value;
     },
   });
+}
+
+/**
+ * Whether a pass's own error is the outage it hit, not a bug of its own:
+ * the outage itself, or a count of failures the pass already logged.
+ */
+function isOutage(error: unknown): boolean {
+  return (
+    error instanceof PaperclipUnreachable ||
+    error instanceof LoggedFailures ||
+    unreachableCall(error) !== undefined ||
+    unreachableFetch(error) !== undefined
+  );
 }
 
 /** A Paperclip API fetch whose failures to get there end the pass. */
@@ -210,7 +239,10 @@ function gapLog(ctx: ReachApi) {
         }
       } catch (error) {
         gaps.set(companyId, keptGap(gap, gaps.get(companyId)));
-        const line = `${job}: couldn't post the Paperclip recovery: ${(error as Error).message}`;
+        // Only the code, like every reason here: a message could quote a key or URL.
+        const why = unreachableCall(error, "issues.createComment");
+        const reason = why === undefined ? (error as Error).name : reasonText(why);
+        const line = `${job}: couldn't post the Paperclip recovery: ${reason}`;
         ctx.logger.error(line, { companyId });
       }
     },
@@ -238,6 +270,10 @@ export function paperclipReach<Context extends object>(ctx: Context & ReachApi) 
       }
       if (record.failure !== undefined) {
         gaps.skipped(job, companyId, record.failure, now);
+        // A bug of the pass's own still fails the job, so an outage never hides it.
+        if (failed !== undefined && !isOutage(failed)) {
+          throw failed;
+        }
         return;
       }
       await gaps.reached(job, companyId, now);

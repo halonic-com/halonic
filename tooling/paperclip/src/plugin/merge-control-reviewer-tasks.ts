@@ -9,7 +9,8 @@ import {
 import type { MergeSnapshot } from "../merge-control/snapshot.ts";
 import type { MergeSettings } from "../merge-control/state.ts";
 import { taskOfBranch } from "../pr-watcher/discover.ts";
-import { createReviewTask, type HostApi, paperclipHost } from "./host.ts";
+import { createReviewTask, type HostApi, paperclipHost, wakeAssignee } from "./host.ts";
+import { reviewTaskOrigin, type SentLog, sentKey } from "./merge-control-sent.ts";
 
 /**
  * The review tasks of each merge-control pass (HAL-20636): one task per pull
@@ -54,6 +55,8 @@ export interface ReviewerTasksInput {
   readonly rules: MergeSettings;
   readonly settings: ReviewerTaskSettings;
   readonly before: ReviewerTasks;
+  /** The pass's record of its wakes and new tasks, so a restart repeats none. */
+  readonly sent: SentLog;
 }
 
 const askTitles: Readonly<Record<ReviewerAsk["kind"], string>> = {
@@ -105,15 +108,20 @@ async function create(
     );
     return "";
   }
-  const task = await createReviewTask(
-    ctx.issues,
-    {
-      parent,
-      title: reviewerTaskTitle(ask),
-      description: reviewerTaskText(ask, input.repo),
-      agentId,
-    },
-    companyId,
+  // Once per reviewer and head, even when a restart lost the pass's state (HAL-18132 item 7).
+  const key = sentKey(`review-${ask.reviewer}`, ask.pull.number, ask.pull.head);
+  const task = await input.sent.task(key, (originId) =>
+    createReviewTask(
+      ctx.issues,
+      {
+        parent,
+        title: reviewerTaskTitle(ask),
+        description: reviewerTaskText(ask, input.repo),
+        agentId,
+        origin: { kind: reviewTaskOrigin, id: originId },
+      },
+      companyId,
+    ),
   );
   // Like a plugin's comment, a plugin's new task wakes nobody by itself.
   await ctx.issues.requestWakeup(task, companyId, {
@@ -121,6 +129,27 @@ async function create(
     idempotencyKey: wakeKey(ask),
   });
   return task;
+}
+
+/**
+ * Wakes the task on a new head, once per head (HAL-18132 item 7); `closed`
+ * when the reviewer closed it. When an earlier attempt's comment is there,
+ * the wake is asked for again: Paperclip drops it if it went out.
+ */
+async function wakeOnNewHead(
+  ctx: ReviewerTasksApi,
+  input: ReviewerTasksInput,
+  task: string,
+  ask: ReviewerAsk,
+): Promise<string> {
+  const host = paperclipHost(ctx, input.companyId);
+  const body = `New head \`${ask.pull.head.slice(0, 9)}\`, still waiting for you. ${nextStep(ask)}`;
+  const key = sentKey(`review-${ask.reviewer}-new-head`, ask.pull.number, ask.pull.head);
+  let woken: string = "written";
+  const sent = await input.sent.comment(key, task, async (marker) => {
+    woken = await host.wake(task, `${body}\n\n${marker}`, wakeKey(ask), { todo: true });
+  });
+  return sent === "already" ? await wakeAssignee(ctx, task, input.companyId, wakeKey(ask)) : woken;
 }
 
 async function apply(
@@ -134,9 +163,7 @@ async function apply(
     case "create":
       return await create(ctx, input, step.ask, await agents());
     case "new-head": {
-      const h9 = step.ask.pull.head.slice(0, 9);
-      const body = `New head \`${h9}\`, still waiting for you. ${nextStep(step.ask)}`;
-      const woken = await host.wake(step.task, body, wakeKey(step.ask), { todo: true });
+      const woken = await wakeOnNewHead(ctx, input, step.task, step.ask);
       // The reviewer closed it on an older head: a new task for this one.
       return woken === "closed" ? await create(ctx, input, step.ask, await agents()) : step.task;
     }

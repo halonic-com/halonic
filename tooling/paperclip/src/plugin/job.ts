@@ -41,6 +41,7 @@ import { type HostApi, paperclipHost } from "./host.ts";
 import { passStateKey } from "./merge-control-lock.ts";
 import { countingFetch, type MetricsApi, writeMetrics } from "./metrics.ts";
 import { monitorChecks } from "./monitor-check.ts";
+import { LoggedFailures } from "./paperclip-unreachable.ts";
 import { type ProjectReposApi, takeWatchedSnapshot } from "./project-repos.ts";
 import { type RunsFetch, reviewerLimitsOf } from "./reviewer-runs.ts";
 import { readSecret } from "./secret-setting.ts";
@@ -451,12 +452,10 @@ async function watchCompany(
 }
 
 /**
- * One watcher pass for every company `companies` names that has a token
- * set. The worker runs it for one company at a time, inside that company's
- * dispatch event (see `scheduled.ts`). A company that fails is logged and
- * the others still run; the pass fails at the end, so the log shows it.
- * `paperclipFetch` reads reviewers' runs from Paperclip's API: Node's own
- * `fetch`, like the plugin's other Paperclip API calls (see reviewer-runs.ts).
+ * One watcher pass for every company `companies` names that has a token set,
+ * one company at a time inside its dispatch event (`scheduled.ts`). A failing
+ * company is logged and the others still run; the pass then ends with
+ * `LoggedFailures`. `paperclipFetch` reads reviewers' runs (reviewer-runs.ts).
  */
 export async function runWatcher(
   ctx: JobApi,
@@ -475,6 +474,7 @@ export async function runWatcher(
     }
   }
   if (failed > 0) {
-    throw new Error(`PR watcher: ${failed} tasks or companies couldn't be checked; see the log.`);
+    const text = `PR watcher: ${failed} tasks or companies couldn't be checked; see the log.`;
+    throw new LoggedFailures(text);
   }
 }
