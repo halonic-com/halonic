@@ -65,6 +65,9 @@ verifies("yaml.round-trip", () => {
  */
 const parityRoot =
   process.env["HALONIC_PARITY_FIXTURES"] ??
+  (process.env["GITHUB_WORKSPACE"]
+    ? join(process.env["GITHUB_WORKSPACE"], "packages", "testing", "parity", "fixtures")
+    : undefined) ??
   join(import.meta.dirname, "..", "..", "..", "testing", "parity", "fixtures");
 
 interface Recording {
@@ -73,8 +76,8 @@ interface Recording {
 
 /**
  * The broken cases: the file, and the line the old app's recording gave for
- * its syntax problem. An unclosed quote is the exception: the old app gave
- * the end of the file, and we give the line the quote opens on, which is the
+ * its syntax problem. An unclosed quote is the exception: the old app gave the
+ * end of the file, and we give the line the quote opens on, which is the
  * line the case expects (HAL-14261).
  */
 const brokenCases = filesUnder(join(parityRoot, "cases"))
